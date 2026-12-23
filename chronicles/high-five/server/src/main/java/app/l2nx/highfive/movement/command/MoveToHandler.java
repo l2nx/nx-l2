@@ -78,6 +78,11 @@ class MoveToHandler implements ContextCommandHandler<Player, MoveTo> {
             return;
         }
 
+        if ((command.turns() != null) && !walkTurns(player, command.turns())) {
+            player.getPort().emit(ActionCancelled.INSTANCE);
+            return;
+        }
+
         final int targetX = command.targetX();
         final int targetY = command.targetY();
         final int targetZ = command.targetZ();
@@ -92,13 +97,7 @@ class MoveToHandler implements ContextCommandHandler<Player, MoveTo> {
             return;
         }
 
-        // A door between the last server position and the current one is the door logout exploit.
-        final Location last = player.getLastServerPosition();
-        if (Geo.obstructed(
-                new GeoPoint(last.getX(), last.getY(), last.getZ()),
-                new GeoPoint(player.getX(), player.getY(), player.getZ()),
-                player.getInstanceId())) {
-            player.stopMove(last);
+        if (stoppedAtADoor(player)) {
             player.getPort().emit(ActionCancelled.INSTANCE);
             return;
         }
@@ -111,8 +110,7 @@ class MoveToHandler implements ContextCommandHandler<Player, MoveTo> {
                 return;
             }
 
-            // On board its place is that of the vehicle, and the client means one on the deck.
-            if (!player.isBlinkActive() && !player.isInVehicle()) {
+            if (isLedByItsClient(player)) {
                 places.follow(player, command.originX(), command.originY(), command.originZ());
             }
             player.setCursorKeyMovement(true);
@@ -150,5 +148,38 @@ class MoveToHandler implements ContextCommandHandler<Player, MoveTo> {
         player.getAI().setIntentionMoveTo(new Location(targetX, targetY, targetZ));
 
         player.onActionRequest();
+    }
+
+    /** The steps this one stands for, as if each had come alone; {@code false} when a door has stopped the player. */
+    private boolean walkTurns(Player player, Turns turns) {
+        if (!PlayerConfig.ENABLE_KEYBOARD_MOVEMENT || !isLedByItsClient(player)) {
+            return true;
+        }
+        if (stoppedAtADoor(player)) {
+            return false;
+        }
+        for (GeoPoint turn : turns.inOrder()) {
+            places.follow(player, turn.x(), turn.y(), turn.z());
+            player.setLastServerPosition(player.getX(), player.getY(), player.getZ());
+        }
+        return true;
+    }
+
+    /** On board its place is that of the vehicle, and the client means one on the deck. */
+    private static boolean isLedByItsClient(Player player) {
+        return !player.isBlinkActive() && !player.isInVehicle();
+    }
+
+    /** A door between the last server position and the current one is the door logout exploit. */
+    private static boolean stoppedAtADoor(Player player) {
+        final Location last = player.getLastServerPosition();
+        if (!Geo.obstructed(
+                new GeoPoint(last.getX(), last.getY(), last.getZ()),
+                new GeoPoint(player.getX(), player.getY(), player.getZ()),
+                player.getInstanceId())) {
+            return false;
+        }
+        player.stopMove(last);
+        return true;
     }
 }

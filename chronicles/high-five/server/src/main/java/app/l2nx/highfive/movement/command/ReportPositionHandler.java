@@ -89,14 +89,20 @@ class ReportPositionHandler implements ContextCommandHandler<Player, ReportPosit
             player.untransform();
         }
 
-        final int realY = player.getY();
-        final int realZ = player.getZ();
+        if ((command.turns() != null) && player.isCursorKeyMovement() && !player.isBlinkActive()) {
+            for (GeoPoint turn : command.turns().inOrder()) {
+                follow(player, turn);
+            }
+        }
+
+        final GeoPoint reported = new GeoPoint(x, y, z);
+        final GeoPoint before = new GeoPoint(player.getX(), player.getY(), player.getZ());
         if (player.isBlinkActive()) {
             // The client is still on its way to where a skill has put the player.
             WorldPartition.loop()
                     .schedule(() -> player.setBlinkActive(false), BLINK_RESET_MILLIS, TimeUnit.MILLISECONDS);
         } else if (player.isCursorKeyMovement()) {
-            if (places.follow(player, x, y, z)) {
+            if (follow(player, reported)) {
                 Replication.emitPlaceToViewers(player, PositionCorrected.of(player));
                 // The ground gives a player its height, the water does not: see ReportedPlaces.refuse.
                 if (!ReportedPlaces.floats(player)) {
@@ -107,8 +113,21 @@ class ReportPositionHandler implements ContextCommandHandler<Player, ReportPosit
             compare(player, x, y, z);
         }
 
-        if (!Geo.obstructed(new GeoPoint(realX, realY, realZ), new GeoPoint(x, y, z), player.getInstanceId())) {
-            player.setLastServerPosition(realX, realY, realZ);
+        if (!player.isCursorKeyMovement()) {
+            keepLastPlace(player, before, reported);
+        }
+    }
+
+    private boolean follow(Player player, GeoPoint reported) {
+        final GeoPoint before = new GeoPoint(player.getX(), player.getY(), player.getZ());
+        final boolean moved = places.follow(player, reported.x(), reported.y(), reported.z());
+        keepLastPlace(player, before, reported);
+        return moved;
+    }
+
+    private static void keepLastPlace(Player player, GeoPoint before, GeoPoint reported) {
+        if (!Geo.obstructed(before, reported, player.getInstanceId())) {
+            player.setLastServerPosition(before.x(), before.y(), before.z());
         }
     }
 
