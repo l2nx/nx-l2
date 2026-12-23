@@ -472,6 +472,11 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
   to one whose character is being loaded, and its item can be taken. Who sent freight goes over to the other character of the account and finds it there.
 - **Who leaves takes an invitation to a party along,** in the round with a saved ground: the one who made it, then the one who got it. The other one is free at once, not after the
   15 seconds an invitation lasts. Then two in a party share adena that somebody dropped who has left the game, and the one who picks up the next pile logs out in that moment.
+- **One character only changes its classes** (`SubclassClient`), at a village master in each round without late answers: it adds a subclass, changes to another one and
+  replaces one, every 2.5 to 6 seconds, by the links a page offers. In each class it puts down a shortcut that names the class. The laws (`SubclassLaws`) hold after every commit:
+  the class in play is one it has; skills and shortcuts stored at a class index are of the class at that index; a new class has skills; level, experience and SP of the base class never change;
+  the item a cardinal is given is there exactly as long as the cardinal. After a kill the classes are those it was told of, but for changes younger than the save window plus 5 s. Not covered:
+  cooldowns, dyes and recipes of a class, and a class transfer.
 - **A quest rewards a full bag:** a client of its own hands in 25 teeth for one of five pieces of armour, again and again in each round. An NPC does not talk to somebody
   with more than 72 slots used, so it puts things down, asks for the page, picks them up until all 80 slots are used, and takes the reward as the 81st. In every
   commit the teeth and what was given for the others are worth the same.
