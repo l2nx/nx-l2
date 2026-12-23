@@ -338,7 +338,7 @@ public final class WornScenes {
 
     public static List<Scene> sets() {
         return ItemData.getInstance().getAllArmorsId().stream()
-                .filter(ArmorSetData.getInstance()::isArmorSet)
+                .filter(chest -> ArmorSetData.getInstance().getSet(chest) != null)
                 .sorted()
                 .map(chest -> new Scene(PlayerClass.WARRIOR, HIGHEST, record -> recordSet(record, chest)))
                 .toList();

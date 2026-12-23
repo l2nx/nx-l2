@@ -18,7 +18,7 @@ take off 641 | evasion=129.000>137.000, -skill 3550=1, -slot 7=641+0 | 62 62 32 
 put on again 641 | evasion=137.000>129.000, +skill 3550=1, +slot 7=641+0 | 62 32 fe:00da 21 5f
 take off 641 | evasion=129.000>137.000, -skill 3550=1, -slot 7=641+0 | 62 62 32 fe:00da 21 85 5f
 take off 5777 | con=45.0000>43.0000, maxCp=4136.00>3913.00, maxHp=5170.00>4891.00, onTargetPDef=770.820>702.960, pAtk=7.79520>8.35200, pAtkOnTarget=7.79520>8.35200, pDef=770.820>702.960, shownMaxHp=5170.00>4891.00, -skill 3006=1, -skill 3530=1, -slot 12=5777+0, str=38.0000>40.0000 | 62 62 62 32 fe:00da 21 85 5f
-take off 5765 | onTargetPDef=702.960>636.840, pDef=702.960>636.840, -slot 10=5765+0 | 62 32 fe:00da 21 5f
-take off 512 | onTargetPDef=636.840>537.660, pDef=636.840>537.660, -slot 1=512+0 | 62 32 fe:00da 21 5f
-take off 388 | onTargetPDef=537.660>382.800, pDef=537.660>382.800, -slot 11=388+0 | 62 32 fe:00da 21 5f
-take off 365 | onTargetPDef=382.800>139.200, pDef=382.800>139.200, -slot 6=365+0 | 62 32 fe:00da 21 5f
+take off 5765 | onTargetPDef=702.960>636.840, pDef=702.960>636.840, -slot 10=5765+0 | 62 32 fe:00da 21
+take off 512 | onTargetPDef=636.840>537.660, pDef=636.840>537.660, -slot 1=512+0 | 62 32 fe:00da 21
+take off 388 | onTargetPDef=537.660>382.800, pDef=537.660>382.800, -slot 11=388+0 | 62 32 fe:00da 21
+take off 365 | onTargetPDef=382.800>139.200, pDef=382.800>139.200, -slot 6=365+0 | 62 32 fe:00da 21

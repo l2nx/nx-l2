@@ -316,7 +316,7 @@ class ItemsTest {
     }
 
     private static Item worn(Item item) {
-        item.setItemLocation(ItemLocation.PAPERDOLL, Inventory.PAPERDOLL_RFINGER, false);
+        item.setItemLocation(ItemLocation.PAPERDOLL, Inventory.PAPERDOLL_RFINGER);
         return item;
     }
 }

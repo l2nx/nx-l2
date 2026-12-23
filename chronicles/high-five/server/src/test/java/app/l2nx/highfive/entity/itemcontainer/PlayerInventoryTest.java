@@ -22,6 +22,7 @@ import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.templates.PlayerTemplate;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
@@ -355,6 +356,27 @@ class PlayerInventoryTest {
         }
     }
 
+    /** Others see what a player wears, whoever changes it. */
+    @Nested
+    class SetPaperdollItem {
+        @Test
+        void setPaperdollItem_shouldRefreshTheLookOnce_forEachChange() {
+            final Player owner = mock(Player.class);
+            when(owner.getTemplate()).thenReturn(mock(PlayerTemplate.class));
+            final PlayerInventory inventory = new PlayerInventory(owner);
+
+            WorldLoopExtension.runInPass(() -> {
+                final Item item = item(ring);
+                inventory.addItem(item);
+                inventory.setPaperdollItem(Inventory.PAPERDOLL_LFINGER, item);
+                inventory.setPaperdollItem(Inventory.PAPERDOLL_LFINGER, item);
+                inventory.setPaperdollItem(Inventory.PAPERDOLL_LFINGER, null);
+            });
+
+            verify(owner, times(2)).broadcastUserInfo();
+        }
+    }
+
     @Nested
     class SpendTalisman {
         private static final int ENERGY = 3;
@@ -441,7 +463,7 @@ class PlayerInventoryTest {
     }
 
     private static Item worn(Item item) {
-        item.setItemLocation(ItemLocation.PAPERDOLL, Inventory.PAPERDOLL_RFINGER, false);
+        item.setItemLocation(ItemLocation.PAPERDOLL, Inventory.PAPERDOLL_RFINGER);
         return item;
     }
 
