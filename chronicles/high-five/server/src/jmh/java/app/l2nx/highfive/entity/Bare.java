@@ -11,6 +11,7 @@ import app.l2nx.highfive.network.GameClientAdapter;
 import app.l2nx.highfive.network.GameConnection;
 import java.lang.reflect.Field;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import sun.reflect.ReflectionFactory;
 
 /** Real objects without their constructor, which would ask for half a server: a benchmark sets only the fields its code reads. */
@@ -81,6 +82,8 @@ public final class Bare {
     public static GameClient client(GameConnection connection) {
         final Session session = of(Session.class);
         session.bindPort(new GameClientAdapter(connection));
+        // No input comes, and nobody drains it: a release has nothing to wake.
+        set(Session.class, session, "signalled", new AtomicBoolean(true));
         final GameClient client = new GameClient(connection);
         connection.bind(session, client);
         return client;
