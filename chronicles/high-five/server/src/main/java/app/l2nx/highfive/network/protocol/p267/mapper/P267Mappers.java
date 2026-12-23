@@ -20,6 +20,7 @@ import app.l2nx.highfive.network.protocol.p267.P267Adapter;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.wire.WirePacket;
 import app.l2nx.highfive.shortcut.view.KeyMappingLoaded;
+import app.l2nx.highfive.subclass.view.ClassesShown;
 import app.l2nx.protocol.codec.Frames;
 import app.l2nx.protocol.game.p267.serverpackets.GameServerPacket;
 import io.netty.buffer.ByteBuf;
@@ -36,13 +37,14 @@ import org.springframework.stereotype.Component;
 
 @Component
 public final class P267Mappers {
-    // The High Five client does not know these, or gets them from legacy packets: the window of the blocked, key
-    // mapping, manor list, starting
-    // classes.
+    // The High Five client does not know these, or gets them from legacy packets: the window of the blocked, the list
+    // of
+    // the own classes, key mapping, manor list, starting classes.
     private static final Set<Class<? extends ViewEvent>> DROPPED = Set.of(
             Authenticated.class,
             BlockedShown.class,
             CharacterNameChecked.class,
+            ClassesShown.class,
             StartingClassesShown.class,
             KeyMappingLoaded.class,
             ManorCastlesListed.class,
