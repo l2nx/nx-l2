@@ -234,6 +234,25 @@ class OlympiadAggregateWriteTest extends RepositoryTest {
             assertThat(stored()).containsExactly("VALIDATION, points 0, passes 110000");
         }
 
+        /** However many months it was off: one period ends, and the validation of it begins now. */
+        @Test
+        void load_shouldEndThePeriodAtOnce_whenItWasDueWhileTheServerWasOff() {
+            JDBC.sql("UPDATE olympiad_status SET olympiad_ends_at = ?")
+                    .param(WorldLoopExtension.WALL_START
+                            .minus(Duration.ofDays(100))
+                            .atOffset(ZoneOffset.UTC))
+                    .update();
+
+            WorldLoopExtension.runInPass(() -> olympiad().load());
+            save();
+
+            assertThat(stored()).containsExactly("VALIDATION, points 0, passes 110000");
+            assertThat(statusRows.findAll()).singleElement().satisfies(status -> {
+                assertThat(status.currentCycle()).isEqualTo(3);
+                assertThat(status.validationEndsAt()).isAfter(WorldLoopExtension.WALL_START);
+            });
+        }
+
         @Test
         void run_shouldPayNobodyAgain_whenTheServerStartsInTheValidation() {
             WorldLoopExtension.runInPass(() -> beforeTheEnd.new OlympiadEndTask(beforeTheEnd.heroesToBe).run());
