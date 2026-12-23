@@ -34,7 +34,7 @@ import app.l2nx.highfive.combat.view.Revived;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature.MoveData;
-import app.l2nx.highfive.entity.actor.stat.CreatureStat;
+import app.l2nx.highfive.entity.actor.stat.NpcStat;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneRegion;
@@ -325,7 +325,7 @@ class CreatureTest {
                         waysTold.incrementAndGet();
                     }
                 };
-                final CreatureStat stat = mock(CreatureStat.class);
+                final NpcStat stat = mock(NpcStat.class);
                 when(stat.getMoveSpeed()).thenReturn(100d);
                 moving.setStat(stat);
                 moving.setLocation(new Location(0, 0, 0)); // setXYZ refuses the origin.
