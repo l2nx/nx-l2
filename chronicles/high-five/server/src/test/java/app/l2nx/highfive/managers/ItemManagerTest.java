@@ -111,9 +111,13 @@ class ItemManagerTest {
 
     @AfterEach
     void forgetItems() {
-        // The loop outlives the test: a character left loading or in flight would keep its rows in the next one.
+        // The loop outlives the test: whoever is left in memory, loading or in flight would keep its rows in the next
+        // one.
         WorldLoopExtension.runInPass(() -> {
             spawned.forEach(LiveItems::remove);
+            WorldPartition.writeBehind()
+                    .aggregates()
+                    .forEach(aggregate -> WorldPartition.writeBehind().unregister(aggregate.id()));
             if (WorldPartition.loadedCharacters().isBusy(ownerId)) {
                 WorldPartition.loadedCharacters().loadEnded(ownerId);
             }
@@ -151,7 +155,7 @@ class ItemManagerTest {
         void destroyItemsOfTemplates_shouldTakeTheItemsInPortions_andTheRowsAfterTheLastOne() {
             final ItemContainer warehouse = loadClanWarehouse();
             WorldLoopExtension.runInPass(() -> {
-                for (int i = 0; i < 150; i++) {
+                for (int i = 0; i < 15; i++) {
                     warehouse.addItem(ItemProcessType.NONE, item(), null, null);
                 }
             });
@@ -163,7 +167,7 @@ class ItemManagerTest {
                 WorldLoopExtension.runInPass(() -> manager.destroyItemsOfTemplates(List.of(EVENT_ITEM)));
                 runOffLoop();
                 assertThat(WorldLoopExtension.callInPass(() -> LiveItems.of(EVENT_ITEM)))
-                        .hasSize(50);
+                        .hasSize(5);
                 verify(items, never()).deleteByItemIdExcept(anyInt(), anyCollection(), anyCollection());
 
                 WorldLoopExtension.passAfter(Duration.ofMillis(10));
@@ -278,7 +282,6 @@ class ItemManagerTest {
             });
 
             runOffLoop();
-            WorldLoopExtension.runInPass(() -> WorldPartition.writeBehind().unregister(ownerId));
 
             verify(items).deleteByItemIdExcept(EVENT_ITEM, List.of(), Set.of(ownerId));
             verify(persistence, never()).applyToCharacter(anyInt(), any(), any());

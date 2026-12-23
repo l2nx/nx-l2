@@ -89,8 +89,8 @@ import org.springframework.util.backoff.BackOffExecution;
 @Component
 @SingleWriter
 public class ItemManager {
-    /** A millisecond or two of work. */
-    private static final int DESTROYED_AT_ONCE = 100;
+    /** Few, as one that is worn costs its owner new stats; more follow while the share of the pass lasts. */
+    private static final int DESTROYED_AT_ONCE = 10;
 
     private static final Logger ITEM_LOG = LoggerFactory.getLogger("item");
 
