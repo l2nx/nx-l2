@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.item.ItemViews;
+import app.l2nx.highfive.item.PlayerInventoryHooksExtension;
 import app.l2nx.highfive.item.view.InventoryChanged;
 import app.l2nx.highfive.item.view.InventoryChanged.Change;
 import app.l2nx.highfive.item.view.InventoryChanged.Kind;
@@ -51,6 +52,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -60,6 +62,7 @@ import org.mockito.MockedStatic;
 /** Nobody tells the client what to show: it follows from what happened to the inventory. */
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
+@ExtendWith(PlayerInventoryHooksExtension.class)
 class InventoryEventsTest {
     @RegisterExtension
     static final WorldLoopExtension WORLD = WorldLoopExtension.perTest();
