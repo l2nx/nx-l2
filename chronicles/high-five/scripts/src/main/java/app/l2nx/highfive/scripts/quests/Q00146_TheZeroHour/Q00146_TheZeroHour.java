@@ -68,10 +68,11 @@ public class Q00146_TheZeroHour extends Quest {
 
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final Player partyMember = getRandomPartyMember(killer, 1);
-        if ((partyMember != null) && !hasQuestItems(partyMember, FANG)) {
+        final QuestState qs = getRandomPartyMemberState(killer, 1, npc);
+        if ((qs != null) && !hasQuestItems(qs.getPlayer(), FANG)) {
+            final Player partyMember = qs.getPlayer();
             giveItems(partyMember, FANG, 1);
-            getQuestState(partyMember, false).setCond(2, true);
+            qs.setCond(2, true);
         }
     }
 

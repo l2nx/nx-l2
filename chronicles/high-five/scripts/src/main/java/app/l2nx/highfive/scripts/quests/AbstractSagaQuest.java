@@ -23,23 +23,20 @@
 package app.l2nx.highfive.scripts.quests;
 
 import app.l2nx.highfive.chat.ChatType;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.quest.PartyDraw;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.script.OldScriptEvents;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.subclass.ClassTransfers;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -530,30 +527,12 @@ public abstract class AbstractSagaQuest extends Quest {
         QuestState st = getQuestState(player, false);
         for (int archonMinion = 21646; archonMinion < 21652; archonMinion++) {
             if (npcId == archonMinion) {
-                final Party party = player.getParty();
-                if (party != null) {
-                    final List<QuestState> partyQuestMembers = new ArrayList<>();
-                    try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                        party.collectMembers(members);
-                        for (Player player1 : members) {
-                            final QuestState st1 = findQuest(player1);
-                            if ((st1 != null)
-                                    && st1.isCond(15)
-                                    && player1.isInsideRadius2D(player, PlayerConfig.ALT_PARTY_RANGE)) {
-                                partyQuestMembers.add(st1);
-                            }
-                        }
-                    }
-
-                    if (!partyQuestMembers.isEmpty()) {
-                        final QuestState st2 = partyQuestMembers.get(getRandom(partyQuestMembers.size()));
-                        giveHalishaMark(st2);
-                    }
-                } else {
-                    final QuestState st1 = findQuest(player);
-                    if ((st1 != null) && st1.isCond(15)) {
-                        giveHalishaMark(st1);
-                    }
+                final Player member = PartyDraw.draw(player, npc, each -> {
+                    final QuestState state = findQuest(each);
+                    return (state != null) && state.isCond(15);
+                });
+                if (member != null) {
+                    giveHalishaMark(findQuest(member));
                 }
                 return;
             }

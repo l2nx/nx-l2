@@ -6,7 +6,6 @@ package app.l2nx.highfive.quest;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -57,7 +56,6 @@ class QuestKillTest {
                 .collectMembers(any());
         for (Player member : List.of(killer, friend, stranger)) {
             when(member.getParty()).thenReturn(party);
-            when(member.isInsideRadius3D(any(), anyInt())).thenReturn(true);
         }
         play.click(killer, GIVER, "start.htm");
         play.click(friend, GIVER, "start.htm");
@@ -86,6 +84,17 @@ class QuestKillTest {
     }
 
     @Test
+    void byRandomMember_shouldCreditNobody_whenTheDrawFallsOnAMemberTooFarAway() {
+        when(friend.getX()).thenReturn(50_000);
+
+        for (int i = 0; i < 100; i++) {
+            play.kill(stranger, BY_RANDOM_MEMBER);
+        }
+
+        assertThat(credited).containsOnly(killer).hasSizeBetween(20, 80);
+    }
+
+    @Test
     void byEveryMember_shouldCreditAllAtTheStep() {
         play.kill(stranger, BY_EVERY_MEMBER);
 
@@ -94,8 +103,8 @@ class QuestKillTest {
 
     @Test
     void byEveryMember_shouldLeaveOutAMemberTooFarAway_butNotTheKiller() {
-        when(killer.isInsideRadius3D(any(), anyInt())).thenReturn(false);
-        when(friend.isInsideRadius3D(any(), anyInt())).thenReturn(false);
+        when(killer.getX()).thenReturn(50_000);
+        when(friend.getX()).thenReturn(50_000);
 
         play.kill(killer, BY_EVERY_MEMBER);
 

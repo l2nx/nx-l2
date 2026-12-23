@@ -116,9 +116,9 @@ public class Q00618_IntoTheFlame extends Quest {
 
     @Override
     public void onKill(Npc npc, Player player, boolean isPet) {
-        final Player member = getRandomPartyMember(player, 2);
-        if (member != null) {
-            final QuestState qs = getQuestState(member, false);
+        final QuestState qs = getRandomPartyMemberState(player, 2, npc);
+        if (qs != null) {
+            final Player member = qs.getPlayer();
             if ((getQuestItemsCount(member, VACUALITE_ORE) < REQUIRED_COUNT)
                     && (getRandom(1000) < MONSTERS.get(npc.getId()))) {
                 giveItems(member, VACUALITE_ORE, 1);

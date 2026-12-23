@@ -98,11 +98,12 @@ public class Q00701_ProofOfExistence extends Quest {
 
     @Override
     public void onKill(Npc npc, Player player, boolean isSummon) {
-        final Player member = getRandomPartyMember(player, 1);
-        if (member == null) {
+        final QuestState qs = getRandomPartyMemberState(player, 1, npc);
+        if (qs == null) {
             return;
         }
 
+        final Player member = qs.getPlayer();
         if (npc.getId() == ENIRA) {
             final int chance = getRandom(1000);
             final int count;

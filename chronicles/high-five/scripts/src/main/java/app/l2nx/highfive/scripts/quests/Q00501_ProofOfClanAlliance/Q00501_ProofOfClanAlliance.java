@@ -21,9 +21,7 @@ package app.l2nx.highfive.scripts.quests.Q00501_ProofOfClanAlliance;
 
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -34,8 +32,7 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.util.LocationUtil;
-import java.util.ArrayList;
+import app.l2nx.highfive.quest.PartyDraw;
 import java.util.Arrays;
 import java.util.List;
 
@@ -236,12 +233,12 @@ public class Q00501_ProofOfClanAlliance extends Quest {
 
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, -1, 3, npc);
-        if (qs == null) {
+        // Only the leader of the clan starts the quest.
+        final Player player = PartyDraw.draw(killer, npc, member -> getQuestState(member, false) != null);
+        if (player == null) {
             return;
         }
 
-        final Player player = qs.getPlayer();
         final QuestState lqs = getLeaderQuestState(player, getName());
         if (lqs != null) {
             switch (npc.getId()) {
@@ -453,53 +450,5 @@ public class Q00501_ProofOfClanAlliance extends Quest {
         }
 
         return null;
-    }
-
-    @Override
-    public QuestState getRandomPartyMemberState(Player player, int condition, int playerChance, Npc target) {
-        if ((player == null) || (playerChance < 1)) {
-            return null;
-        }
-
-        QuestState qs = getQuestState(player, false);
-        if (!player.isInParty()) {
-            if (!LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, player, target, true)) {
-                return null;
-            }
-
-            return qs;
-        }
-
-        final List<QuestState> candidates = new ArrayList<>();
-        if ((qs != null) && (playerChance > 0)) {
-            for (int i = 0; i < playerChance; i++) {
-                candidates.add(qs);
-            }
-        }
-
-        try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-            player.getParty().collectMembers(members);
-            for (Player member : members) {
-                if (member == player) {
-                    continue;
-                }
-
-                qs = getQuestState(member, false);
-                if (qs != null) {
-                    candidates.add(qs);
-                }
-            }
-        }
-
-        if (candidates.isEmpty()) {
-            return null;
-        }
-
-        qs = candidates.get(getRandom(candidates.size()));
-        if (!LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, qs.getPlayer(), target, true)) {
-            return null;
-        }
-
-        return qs;
     }
 }

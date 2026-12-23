@@ -81,12 +81,12 @@ public class Q00053_LinnaeusSpecialBait extends Quest {
 
     @Override
     public void onKill(Npc npc, Player player, boolean isSummon) {
-        final Player partyMember = getRandomPartyMember(player, 1);
-        if (partyMember == null) {
+        final QuestState qs = getRandomPartyMemberState(player, 1, npc);
+        if (qs == null) {
             return;
         }
 
-        final QuestState qs = getQuestState(partyMember, false);
+        final Player partyMember = qs.getPlayer();
         if (getQuestItemsCount(partyMember, CRIMSON_DRAKE_HEART) < 100) {
             if (getRandom(100) < 33) {
                 rewardItems(partyMember, CRIMSON_DRAKE_HEART, 1);

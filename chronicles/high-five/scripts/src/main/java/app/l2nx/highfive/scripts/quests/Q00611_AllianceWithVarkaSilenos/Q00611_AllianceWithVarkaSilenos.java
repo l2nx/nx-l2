@@ -268,9 +268,9 @@ public class Q00611_AllianceWithVarkaSilenos extends Quest {
 
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final Player member = getRandomPartyMemberState(killer, State.STARTED);
-        if (member != null) {
-            final QuestState qs = getQuestState(member, false);
+        final QuestState qs = getRandomPartyMemberState(killer, -1, npc);
+        if (qs != null) {
+            final Player member = qs.getPlayer();
             final DropInfo info = MOBS.get(npc.getId());
             if ((qs.getCond() >= info.getMinCond())
                     && (qs.getCond() < 6)

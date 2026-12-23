@@ -42,4 +42,10 @@ class ScriptArchitectureTest {
 
     @ArchTest
     static final ArchRule damage = ScriptRules.DAMAGE_IS_DONE_BY_A_DAMAGE_EFFECT;
+
+    @ArchTest
+    static void whoOfAPartyGetsAnItem_shouldBeDrawnInOnePlace(JavaClasses classes) {
+        assertThat(ScriptRules.questMethodsWithAPartyAndARoll(classes))
+                .containsExactlyInAnyOrderElementsOf(ScriptRules.QUEST_METHODS_WITH_A_PARTY_AND_A_ROLL);
+    }
 }

@@ -193,8 +193,9 @@ public class Q00309_ForAGoodCause extends Quest {
 
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final Player partyMember = getRandomPartyMember(killer, 1);
-        if (partyMember != null) {
+        final QuestState qs = getRandomPartyMemberState(killer, 1, npc);
+        if (qs != null) {
+            final Player partyMember = qs.getPlayer();
             if (getRandom(1000) < MUCROKIANS.get(npc.getId())) {
                 if (npc.getId() == CORRUPTED_MUCROKIAN) {
                     giveItems(partyMember, FALLEN_MUCROKIAN_HIDE, 1);

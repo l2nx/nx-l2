@@ -66,12 +66,6 @@ public class Q00370_AnElderSowsSeeds extends Quest {
     }
 
     @Override
-    public boolean checkPartyMember(Player member, Npc npc) {
-        final QuestState qs = getQuestState(member, false);
-        return ((qs != null) && qs.isStarted());
-    }
-
-    @Override
     public String onEvent(String event, Npc npc, Player player) {
         final QuestState qs = getQuestState(player, false);
         if (qs == null) {
@@ -118,16 +112,13 @@ public class Q00370_AnElderSowsSeeds extends Quest {
 
     @Override
     public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, -1, 3, npc);
+        final QuestState qs = getRandomPartyMemberState(player, -1, npc);
         if (qs != null) {
             final int npcId = npc.getId();
             final Integer mobs1Chance = MOBS1.get(npcId);
             if (mobs1Chance != null) {
                 if (getRandom(100) < mobs1Chance) {
-                    final Player luckyPlayer = getRandomPartyMember(player, npc);
-                    if (luckyPlayer != null) {
-                        giveItemRandomly(luckyPlayer, npc, SPELLBOOK_PAGE, 1, 0, 1, true);
-                    }
+                    giveItemRandomly(qs.getPlayer(), npc, SPELLBOOK_PAGE, 1, 0, 1, true);
                 }
             } else {
                 giveItemRandomly(qs.getPlayer(), npc, SPELLBOOK_PAGE, 1, 0, MOBS2.get(npcId), true);

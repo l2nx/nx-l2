@@ -99,12 +99,12 @@ public class Q00461_RumbleInTheBase extends Quest {
                 }
             }
         } else {
-            final Player member = getRandomPartyMember(player, 1);
-            if (member == null) {
+            qs = getRandomPartyMemberState(player, 1, npc);
+            if (qs == null) {
                 return;
             }
 
-            qs = getQuestState(member, false);
+            final Player member = qs.getPlayer();
             if (getQuestItemsCount(member, SHOES_STRING_OF_SEL_MAHUM) < 10) {
                 giveItems(member, SHOES_STRING_OF_SEL_MAHUM, 1);
                 playSound(member, QuestSound.ITEMSOUND_QUEST_ITEMGET);

@@ -74,9 +74,11 @@ service of its module, so `script` knows none of them and a boss does not depend
   again. This is the rule of [#322](https://github.com/l2nx/nx-l2/issues/322) in the API instead of in 695 methods.
 - **D4. A quest kill names who gets the credit:** `byKiller()`, `byRandomMember()` or `byEveryMember()`. The handler's
   `player()` and `progress()` belong to that person.
-  - Candidates are the members who are at the named step and within party range of the killed NPC. Some quests today
-    draw from the whole party and give nothing when the draw falls on somebody without the quest; there the item will
-    come more often, which is meant.
+  - `byEveryMember()` credits the members who are at the named step and within party range of the killed NPC.
+  - `byRandomMember()` draws among the members at the named step, wherever they are, and the killer has three lots, each
+    other member one. When the draw falls on a member out of party range, nobody gets the item. This is one rule for all
+    quests, written with this API or not (`PartyDraw`), decided in [#514](https://github.com/l2nx/nx-l2/issues/514). Whether retail
+    does the same is not known. Some old scripts name another number of lots for the killer, one or two.
   - The kill hook runs once, after the rewards and before the decay. A handler that fails takes no reward back.
   - The killer themselves is always in reach: the hook runs seconds after the kill, when they may have walked on. The other members
     are measured from the corpse.

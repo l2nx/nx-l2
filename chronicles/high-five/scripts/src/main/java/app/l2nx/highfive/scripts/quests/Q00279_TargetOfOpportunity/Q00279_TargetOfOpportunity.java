@@ -75,13 +75,13 @@ public class Q00279_TargetOfOpportunity extends Quest {
 
     @Override
     public void onKill(Npc npc, Player player, boolean isSummon) {
-        final Player pl = getRandomPartyMember(player, "progress", "1");
+        final QuestState qs = getRandomPartyMemberState(player, -1, npc);
         final int idx = Arrays.binarySearch(MONSTERS, npc.getId());
-        if ((pl == null) || (idx < 0)) {
+        if ((qs == null) || (idx < 0)) {
             return;
         }
 
-        final QuestState qs = getQuestState(pl, false);
+        final Player pl = qs.getPlayer();
         if ((getRandom(1000) < 311) && !hasQuestItems(pl, SEAL_COMPONENTS[idx])) {
             giveItems(pl, SEAL_COMPONENTS[idx], 1);
             if (haveAllExceptThis(pl, idx)) {

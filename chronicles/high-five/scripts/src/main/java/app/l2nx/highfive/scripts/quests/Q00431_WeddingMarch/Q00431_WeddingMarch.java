@@ -83,11 +83,12 @@ public class Q00431_WeddingMarch extends Quest {
 
     @Override
     public void onKill(Npc npc, Player player, boolean isSummon) {
-        final Player member = getRandomPartyMember(player, 1);
-        if ((member != null) && getRandomBoolean()) {
+        final QuestState qs = getRandomPartyMemberState(player, 1, npc);
+        if ((qs != null) && getRandomBoolean()) {
+            final Player member = qs.getPlayer();
             giveItems(member, SILVER_CRYSTAL, 1);
             if (getQuestItemsCount(member, SILVER_CRYSTAL) >= CRYSTAL_COUNT) {
-                getQuestState(member, false).setCond(2, true);
+                qs.setCond(2, true);
             } else {
                 playSound(member, QuestSound.ITEMSOUND_QUEST_ITEMGET);
             }

@@ -67,12 +67,12 @@ public class Q00240_ImTheOnlyOneYouCanTrust extends Quest {
 
     @Override
     public void onKill(Npc npc, Player player, boolean isSummon) {
-        final Player partyMember = getRandomPartyMember(player, 1);
-        if (partyMember == null) {
+        final QuestState qs = getRandomPartyMemberState(player, 1, npc);
+        if (qs == null) {
             return;
         }
 
-        final QuestState qs = getQuestState(partyMember, false);
+        final Player partyMember = qs.getPlayer();
         giveItems(partyMember, STAKATO_FANG, 1);
         if (getQuestItemsCount(partyMember, STAKATO_FANG) >= 25) {
             qs.setCond(2, true);

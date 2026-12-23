@@ -214,12 +214,12 @@ public class Q00241_PossessorOfAPreciousSoul1 extends Quest {
         final QuestState qs;
         switch (npc.getId()) {
             case BARAHAM: {
-                partyMember = getRandomPartyMember(player, 3);
-                if (partyMember == null) {
+                qs = getRandomPartyMemberState(player, 3, npc);
+                if (qs == null) {
                     return;
                 }
 
-                qs = getQuestState(partyMember, false);
+                partyMember = qs.getPlayer();
                 giveItems(partyMember, LEGEND_OF_SEVENTEEN, 1);
                 qs.setCond(4, true);
                 break;
@@ -228,12 +228,12 @@ public class Q00241_PossessorOfAPreciousSoul1 extends Quest {
             case MALRUK_SUCCUBUS_TUREN_1:
             case MALRUK_SUCCUBUS_2:
             case MALRUK_SUCCUBUS_TUREN_2: {
-                partyMember = getRandomPartyMember(player, 6);
-                if (partyMember == null) {
+                qs = getRandomPartyMemberState(player, 6, npc);
+                if (qs == null) {
                     return;
                 }
 
-                qs = getQuestState(partyMember, false);
+                partyMember = qs.getPlayer();
                 if ((MALRUK_SUCCUBUS_CLAW_CHANCE >= getRandom(100))
                         && (getQuestItemsCount(partyMember, MALRUK_SUCCUBUS_CLAW) < 10)) {
                     giveItems(partyMember, MALRUK_SUCCUBUS_CLAW, 1);
@@ -246,12 +246,12 @@ public class Q00241_PossessorOfAPreciousSoul1 extends Quest {
                 break;
             }
             case TAIK_ORC_SUPPLY_LEADER: {
-                partyMember = getRandomPartyMember(player, 14);
-                if (partyMember == null) {
+                qs = getRandomPartyMemberState(player, 14, npc);
+                if (qs == null) {
                     return;
                 }
 
-                qs = getQuestState(partyMember, false);
+                partyMember = qs.getPlayer();
                 if ((CRIMSON_MOSS_CHANCE >= getRandom(100)) && (getQuestItemsCount(partyMember, CRIMSON_MOSS) < 5)) {
                     giveItems(partyMember, CRIMSON_MOSS, 1);
                     if (getQuestItemsCount(partyMember, CRIMSON_MOSS) >= 5) {

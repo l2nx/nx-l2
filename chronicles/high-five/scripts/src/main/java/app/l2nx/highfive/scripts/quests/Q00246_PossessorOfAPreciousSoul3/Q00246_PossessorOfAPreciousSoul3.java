@@ -141,14 +141,19 @@ public class Q00246_PossessorOfAPreciousSoul3 extends Quest {
     }
 
     @Override
+    public boolean checkPartyMember(QuestState qs, Npc npc) {
+        return "1".equals(qs.get(npc.getId() == PILGRIM_OF_SPLENDOR ? "awaitsWaterbinder" : "awaitsEvergreen"));
+    }
+
+    @Override
     public void onKill(Npc npc, Player player, boolean isSummon) {
         final Player partyMember;
         final QuestState st;
         switch (npc.getId()) {
             case PILGRIM_OF_SPLENDOR: {
-                partyMember = getRandomPartyMember(player, "awaitsWaterbinder", "1");
-                if (partyMember != null) {
-                    st = getQuestState(partyMember, false);
+                st = getRandomPartyMemberState(player, -1, npc);
+                if (st != null) {
+                    partyMember = st.getPlayer();
                     final int chance = getRandom(100);
                     if (st.isCond(2) && !hasQuestItems(partyMember, WATERBINDER) && (chance < CHANCE_FOR_DROP)) {
                         giveItems(partyMember, WATERBINDER, 1);
@@ -163,9 +168,9 @@ public class Q00246_PossessorOfAPreciousSoul3 extends Quest {
                 break;
             }
             case JUDGE_OF_SPLENDOR: {
-                partyMember = getRandomPartyMember(player, "awaitsEvergreen", "1");
-                if (partyMember != null) {
-                    st = getQuestState(partyMember, false);
+                st = getRandomPartyMemberState(player, -1, npc);
+                if (st != null) {
+                    partyMember = st.getPlayer();
                     final long chance = getRandom(100);
                     if (st.isCond(2) && !hasQuestItems(partyMember, EVERGREEN) && (chance < CHANCE_FOR_DROP)) {
                         giveItems(partyMember, EVERGREEN, 1);

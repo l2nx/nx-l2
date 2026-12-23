@@ -19,14 +19,12 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00645_GhostsOfBatur;
 
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.util.LocationUtil;
 
 /**
  * Ghosts of Batur (645)
@@ -90,11 +88,9 @@ public class Q00645_GhostsOfBatur extends Quest {
 
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final Player player = getRandomPartyMember(killer, 1);
-        if ((player != null)
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, player, false)
-                && (getRandom(1000) < CHANCES[npc.getId() - CONTAMINATED_MOREK_WARRIOR])) {
-            final QuestState qs = getQuestState(player, false);
+        final QuestState qs = getRandomPartyMemberState(killer, 1, npc);
+        if ((qs != null) && (getRandom(1000) < CHANCES[npc.getId() - CONTAMINATED_MOREK_WARRIOR])) {
+            final Player player = qs.getPlayer();
             giveItems(player, CURSED_BURIAL_ITEMS, 1);
             if (qs.isCond(1) && (getQuestItemsCount(player, CURSED_BURIAL_ITEMS) >= 500)) {
                 qs.setCond(2, true);

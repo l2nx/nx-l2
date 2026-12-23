@@ -124,11 +124,12 @@ public class Q00691_MatrasSuspiciousRequest extends Quest {
 
     @Override
     public void onKill(Npc npc, Player player, boolean isSummon) {
-        final Player pl = getRandomPartyMember(player, 1);
-        if (pl == null) {
+        final QuestState qs = getRandomPartyMemberState(player, 1, npc);
+        if (qs == null) {
             return;
         }
 
+        final Player pl = qs.getPlayer();
         int chance = REWARD_CHANCES.get(npc.getId());
         final int numItems = Math.max((chance / 1000), 1);
         chance = chance % 1000;

@@ -88,11 +88,12 @@ public class Q00690_JudesRequest extends Quest {
 
     @Override
     public void onKill(Npc npc, Player player, boolean isSummon) {
-        final Player partyMember = getRandomPartyMember(player, 1);
-        if (partyMember == null) {
+        final QuestState qs = getRandomPartyMemberState(player, 1, npc);
+        if (qs == null) {
             return;
         }
 
+        final Player partyMember = qs.getPlayer();
         final int npcId = npc.getId();
         int chance = 0;
         if (npcId == LESSER_EVIL) {

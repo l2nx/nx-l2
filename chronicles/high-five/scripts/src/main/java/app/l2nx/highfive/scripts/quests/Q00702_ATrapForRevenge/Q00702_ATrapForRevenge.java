@@ -193,11 +193,12 @@ public class Q00702_ATrapForRevenge extends Quest {
 
     @Override
     public void onKill(Npc npc, Player player, boolean isSummon) {
-        final Player partyMember = getRandomPartyMember(player, 2);
-        if (partyMember == null) {
+        final QuestState qs = getRandomPartyMemberState(player, 2, npc);
+        if (qs == null) {
             return;
         }
 
+        final Player partyMember = qs.getPlayer();
         final int chance = getRandom(1000);
         switch (npc.getId()) {
             case 22612: {

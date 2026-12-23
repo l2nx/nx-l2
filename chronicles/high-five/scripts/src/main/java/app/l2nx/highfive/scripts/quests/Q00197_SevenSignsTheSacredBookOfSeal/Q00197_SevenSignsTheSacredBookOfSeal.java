@@ -25,7 +25,6 @@ package app.l2nx.highfive.scripts.quests.Q00197_SevenSignsTheSacredBookOfSeal;
 
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Monster;
@@ -201,17 +200,15 @@ public class Q00197_SevenSignsTheSacredBookOfSeal extends Quest {
 
     @Override
     public void onKill(Npc npc, Player player, boolean isSummon) {
-        final Player partyMember = getRandomPartyMember(player, 3);
-        if (partyMember == null) {
+        final QuestState qs = getRandomPartyMemberState(player, 3, npc);
+        if (qs == null) {
             return;
         }
 
-        final QuestState qs = getQuestState(partyMember, false);
-        if (npc.isInsideRadius3D(partyMember, PlayerConfig.ALT_PARTY_RANGE)) {
-            giveItems(partyMember, SCULPTURE_OF_DOUBT, 1);
-            playSound(partyMember, QuestSound.ITEMSOUND_QUEST_FINISH);
-            qs.setCond(4);
-        }
+        final Player partyMember = qs.getPlayer();
+        giveItems(partyMember, SCULPTURE_OF_DOUBT, 1);
+        playSound(partyMember, QuestSound.ITEMSOUND_QUEST_FINISH);
+        qs.setCond(4);
 
         npc.say(
                 ChatType.NPC_GENERAL,
