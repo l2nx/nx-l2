@@ -87,7 +87,8 @@ The run fails, and still records the other quests, when a quest takes longer tha
 quest comes without `-Pquest.plans`. Read "links and timers not reached" in `summary.txt` before the rewrite: a page there is either dead in the old script, no page links to
 it, or it needs a test.
 
-The record plays talks, links, kills, hits and skills cast at an NPC. It writes down pages, messages, sounds, items, progress, timers and spawns, and of the NPC what it says and casts, its death and that it is gone. Gestures and lines on the
+The record plays talks, links, double clicks on an item, kills, hits and skills cast at an NPC. Where the source asks for it, the quest is also begun by a clan of the levels around the
+limit, at the stage of the Seed of Infinity it names, and by a clan that holds the fort or the castle. It writes down pages, messages, sounds, items, progress, timers and spawns, and of the NPC what it says and casts, its death and that it is gone. Gestures and lines on the
 screen it does not. A hit is played at 100, 75, 35, 25 and 5 % of health, with each weapon among the items and each skill the old source asks for, and with one skill it does not ask for. A note in `summary.txt` names the NPCs no hit and
 no skill got an answer from.
 
