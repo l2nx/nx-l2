@@ -82,11 +82,9 @@ import app.l2nx.highfive.data.holders.PetLevelData;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.sql.CharSummonTable;
 import app.l2nx.highfive.data.sql.ClanTable;
-import app.l2nx.highfive.data.sql.StoredEffectRows;
 import app.l2nx.highfive.data.sql.SummonEffectTable;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.data.xml.CategoryData;
-import app.l2nx.highfive.data.xml.ClassListData;
 import app.l2nx.highfive.data.xml.EnchantSkillGroupsData;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.data.xml.ExperienceLossData;
@@ -110,7 +108,6 @@ import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
-import app.l2nx.highfive.entity.actor.enums.player.IllegalActionPunishmentType;
 import app.l2nx.highfive.entity.actor.enums.player.MountType;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
@@ -235,11 +232,10 @@ import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
-import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.mechanics.skill.StoredEffect;
+import app.l2nx.highfive.mechanics.skill.SkillSaves;
 import app.l2nx.highfive.mechanics.skill.enums.FlyType;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.holders.EnchantSkillLearn;
@@ -302,7 +298,6 @@ import app.l2nx.highfive.repository.character.model.CharacterTransmog;
 import app.l2nx.highfive.repository.character.model.CharacterVariable;
 import app.l2nx.highfive.repository.character.model.Faction;
 import app.l2nx.highfive.repository.character.model.OnlineStatus;
-import app.l2nx.highfive.repository.character.model.SkillRestoreType;
 import app.l2nx.highfive.repository.offline.model.CharacterOfflinePlayPartyMember;
 import app.l2nx.highfive.repository.offline.model.CharacterOfflinePlaySetting;
 import app.l2nx.highfive.repository.offline.model.OfflinePlayEntryType;
@@ -314,10 +309,8 @@ import app.l2nx.highfive.repository.social.model.RelationType;
 import app.l2nx.highfive.shortcut.ShortcutType;
 import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.shortcut.view.ShortcutsShown;
-import app.l2nx.highfive.skill.Cooldown;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.ItemCooldown;
-import app.l2nx.highfive.skill.SkillCooldown;
 import app.l2nx.highfive.skill.view.CooldownsShown;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.skill.view.SkillsShown;
@@ -585,7 +578,6 @@ public class Player extends Playable {
     private StoredCharacter.WorldEntry storedWorldEntry;
 
     // The saves not yet applied: the classes not active, and the active class until the world entry applies its own.
-    private final Map<Integer, List<CharacterSkillSave>> classSkillSaves = new HashMap<>();
 
     private final Map<Integer, CharacterSummon> storedServitors = new HashMap<>();
 
@@ -3625,7 +3617,7 @@ public class Player extends Playable {
                 .deathPenaltyLevel(deathPenaltyBuffLevel)
                 .bookmarkSlots(Bookmarks.slotsOf(this))
                 .pcCafePoints(pcCafePoints)
-                .effectsSavedAtGameMs(storesRunningEffects(savedAt) ? savedAt : null)
+                .effectsSavedAtGameMs(SkillSaves.storesLiveEffects(this, savedAt) ? savedAt : null)
                 .clanId(storedIdOrNull(clanId))
                 .pledgeType(ClanMemberships.subunitOf(this))
                 .powerGrade(positiveOrNull(ClanMemberships.ownRankOf(this)))
@@ -3834,12 +3826,8 @@ public class Player extends Playable {
     // Only the active class is applied; the rows of the others wait in memory for a class switch.
     private void restoreClasses(StoredCharacter stored) {
         LearnedSkills.load(this, stored.skills());
-        restoreSkills(LearnedSkills.levels(this, classIndex));
-        // The saves of the class that was in play are read against the character row's save time.
-        stored.skillSaves()
-                .forEach((index, saves) -> classSkillSaves.put(
-                        index, frozen(saves, stored.character().effectsSavedAtGameMs())));
-
+        LearnedSkills.restore(this);
+        SkillSaves.load(this, stored.skillSaves(), stored.character().effectsSavedAtGameMs());
         Shortcuts.load(this, stored.shortcuts());
     }
 
@@ -4108,20 +4096,7 @@ public class Player extends Playable {
      */
     public List<CharacterSkillSave> skillSaveRows() {
         WorldPartition.assertOwner();
-        final List<CharacterSkillSave> rows = new ArrayList<>();
-        classSkillSaves.values().forEach(rows::addAll);
-        rows.addAll(runningSkillSaves(saveTime()));
-        return rows;
-    }
-
-    /**
-     * Drops the saves of the skill from every class whose saves still wait in memory: the classes not active, and the
-     * active one before the world entry applied them.
-     */
-    public void removeWaitingSkillSaves(int skillId) {
-        WorldPartition.assertOwner();
-        classSkillSaves.replaceAll((index, saves) ->
-                saves.stream().filter(save -> save.id().skillId() != skillId).toList());
+        return SkillSaves.rows(this, saveTime());
     }
 
     /**
@@ -4130,117 +4105,6 @@ public class Player extends Playable {
      */
     private long saveTime() {
         return leftWorldAt != 0 ? leftWorldAt : ClockBridge.gameMillis();
-    }
-
-    /**
-     * The saves of the class in play once its stored ones are restored, read against the character row's
-     * {@code effectsSavedAtGameMs}.
-     */
-    private List<CharacterSkillSave> runningSkillSaves(long now) {
-        return savesRunning() ? activeSkillSaves(true, now) : List.of();
-    }
-
-    /** Whether {@link #runningSkillSaves} holds an effect row, without building the rows. */
-    private boolean storesRunningEffects(long now) {
-        return savesRunning()
-                && getEffectList().getEffects().stream().anyMatch(info -> storedEffect(info, now) != null);
-    }
-
-    private boolean savesRunning() {
-        return PlayerConfig.STORE_SKILL_COOLTIME && !classSkillSaves.containsKey(classIndex);
-    }
-
-    /** @return the state an effect is saved with, {@code null} for one that is not saved */
-    private static StoredEffect storedEffect(BuffInfo info, long now) {
-        if (info == null) {
-            return null;
-        }
-
-        final Skill skill = info.getSkill();
-
-        if (skill.getAbnormalType() == AbnormalType.LIFE_FORCE_OTHERS) {
-            return null;
-        }
-
-        // Toggles are skipped, unless they are necessary to be always on.
-        if (skill.isToggle() && !PlayerConfig.ALT_STORE_TOGGLES) {
-            return null;
-        }
-
-        // Dances and songs are not kept in retail.
-        if (skill.isDance() && !PlayerConfig.ALT_STORE_DANCES) {
-            return null;
-        }
-
-        return info.toStoredEffect(now);
-    }
-
-    // The effects of a class not in play keep the game time they stopped at, so they stand still until it is in play.
-    private static List<CharacterSkillSave> frozen(List<CharacterSkillSave> saves, Long at) {
-        return saves.stream()
-                .map(save -> (save.restoreType() == SkillRestoreType.EFFECT) && (save.frozenAtGameMs() == null)
-                        ? save.toBuilder().frozenAtGameMs(at).build()
-                        : save)
-                .toList();
-    }
-
-    private List<CharacterSkillSave> activeSkillSaves(boolean storeEffects, long now) {
-        final List<CharacterSkillSave> saves = new ArrayList<>();
-        final List<Integer> storedSkills = new ArrayList<>();
-
-        if (storeEffects) {
-            for (BuffInfo info : getEffectList().getEffects()) {
-                final StoredEffect stored = storedEffect(info, now);
-                if (stored == null) {
-                    continue;
-                }
-
-                final Skill skill = info.getSkill();
-                if (storedSkills.contains(skill.getReuseHashCode())) {
-                    continue;
-                }
-
-                storedSkills.add(skill.getReuseHashCode());
-
-                final Cooldown cooldown = Cooldowns.of(this, skill);
-                final boolean running = (cooldown != null) && cooldown.isRunningAt(now);
-                saves.add(CharacterSkillSave.builder()
-                        .id(CharacterSkillSave.Key.builder()
-                                .characterId(characterId)
-                                .classIndex(classIndex)
-                                .skillId(skill.getId())
-                                .skillLevel(skill.getLevel())
-                                .build())
-                        .buffOrder(saves.size() + 1)
-                        .restoreType(SkillRestoreType.EFFECT)
-                        .endsAtGameMs(StoredEffectRows.endsAt(stored, now))
-                        .tickOriginGameMs(StoredEffectRows.tickOrigin(stored, now))
-                        .reuseDelayMs(running ? cooldown.wholeMillis() : 0)
-                        .reuseEndsAt(running ? cooldown.endsAt() : null)
-                        .build());
-            }
-        }
-
-        for (SkillCooldown cooldown : Cooldowns.ofSkills(this, now)) {
-            if (storedSkills.contains(cooldown.reuseHash())) {
-                continue;
-            }
-
-            saves.add(CharacterSkillSave.builder()
-                    .id(CharacterSkillSave.Key.builder()
-                            .characterId(characterId)
-                            .classIndex(classIndex)
-                            .skillId(cooldown.skillId())
-                            .skillLevel(cooldown.skillLevel())
-                            .build())
-                    .buffOrder(saves.size() + 1)
-                    .restoreType(SkillRestoreType.REUSE)
-                    .reuseDelayMs(cooldown.time().wholeMillis())
-                    .reuseEndsAt(cooldown.time().endsAt())
-                    .build());
-        }
-
-        return saves;
     }
 
     /** @return the reuses still running of the items the character holds */
@@ -4400,80 +4264,11 @@ public class Player extends Playable {
         return oldSkill;
     }
 
-    private void restoreSkills(Map<Integer, Integer> stored) {
-        for (Map.Entry<Integer, Integer> row : stored.entrySet()) {
-            final int id = row.getKey();
-            final int level = row.getValue();
-
-            final Skill skill = SkillData.getInstance().getSkill(id, level);
-            if (skill == null) {
-                log.warn(
-                        "Skipped null skill Id: {} Level: {} while restoring player skills for playerObjId: {}",
-                        id,
-                        level,
-                        getObjectId());
-                continue;
-            }
-
-            addSkill(skill);
-
-            if (GeneralConfig.SKILL_CHECK_ENABLE
-                    && (!isGM() || GeneralConfig.SKILL_CHECK_GM)
-                    && !SkillTreeData.getInstance().isSkillAllowed(this, skill)) {
-                PunishmentManager.handleIllegalPlayerAction(
-                        this,
-                        "Player " + getName() + " has invalid skill " + skill.getName() + " (" + skill.getId()
-                                + "/" + skill.getLevel() + "), class:"
-                                + ClassListData.getInstance()
-                                        .getClass(getPlayerClass())
-                                        .className(),
-                        IllegalActionPunishmentType.BROADCAST);
-                if (GeneralConfig.SKILL_CHECK_REMOVE) {
-                    removeSkill(skill);
-                }
-            }
-        }
-    }
-
     /** Applies the saves of the active class once; from then on its effects and reuses are the live ones. */
     @Override
     public void restoreEffects() {
         WorldPartition.assertOwner();
-        final List<CharacterSkillSave> stored = classSkillSaves.remove(classIndex);
-        if (stored != null) {
-            restoreEffects(stored);
-        }
-    }
-
-    private void restoreEffects(List<CharacterSkillSave> stored) {
-        final GameClock clock = ClockBridge.clock();
-        for (CharacterSkillSave save : stored) {
-            final Skill skill = SkillData.getInstance()
-                    .getSkill(save.id().skillId(), save.id().skillLevel());
-            if (skill == null) {
-                continue;
-            }
-
-            if (save.reuseEndsAt() != null) {
-                final long endsAt = clock.gameMillisAtWall(save.reuseEndsAt().toEpochMilli());
-                final long remaining = endsAt - clock.gameMillis();
-                if (remaining > 10) {
-                    Cooldowns.resume(this, skill, save.reuseDelayMs(), save.reuseEndsAt());
-                }
-            }
-
-            if (save.restoreType() == SkillRestoreType.REUSE) {
-                continue;
-            }
-
-            StoredEffectRows.readAnchors(
-                            save.endsAtGameMs(),
-                            save.tickOriginGameMs(),
-                            save.frozenAtGameMs(),
-                            getObjectId(),
-                            save.id().skillId())
-                    .ifPresent(effects -> skill.applyStoredEffects(this, effects));
-        }
+        SkillSaves.restore(this);
     }
 
     private void restoreItemReuse(List<CharacterItemReuse> stored) {
@@ -5689,7 +5484,7 @@ public class Player extends Playable {
 
     private void forgetClassRows(int index) {
         LearnedSkills.forgetClass(this, index);
-        classSkillSaves.remove(index);
+        SkillSaves.forgetClass(this, index);
         Shortcuts.forgetClass(this, index);
         PlayerLifecycles.current().classRemoved(this, index);
     }
@@ -5762,10 +5557,7 @@ public class Player extends Playable {
             }
 
             final int leftClassIndex = this.classIndex;
-            final long now = ClockBridge.gameMillis();
-            final List<CharacterSkillSave> leftSkillSaves = PlayerConfig.STORE_SKILL_COOLTIME
-                    ? frozen(activeSkillSaves(PlayerConfig.SUBCLASS_STORE_SKILL_COOLTIME, now), now)
-                    : null;
+            final List<CharacterSkillSave> leftSkillSaves = SkillSaves.ofLeaving(this);
 
             Cooldowns.endOfSkills(this);
 
@@ -5793,7 +5585,7 @@ public class Player extends Playable {
             }
 
             this.classIndex = classIndex;
-            keepClassRows(leftClassIndex, leftSkillSaves);
+            SkillSaves.keep(this, leftClassIndex, leftSkillSaves);
             setLearningClass(getPlayerClass());
 
             if (isInParty()) {
@@ -5813,7 +5605,7 @@ public class Player extends Playable {
 
             restoreDeathPenaltyBuffLevel();
 
-            restoreSkills(LearnedSkills.levels(this, classIndex));
+            LearnedSkills.restore(this);
             rewardSkills();
             regiveTemporarySkills();
             getInventory().applyItemSkills();
@@ -5853,13 +5645,6 @@ public class Player extends Playable {
             return true;
         } finally {
             changingClass = false;
-        }
-    }
-
-    // The rows of the class left wait in memory for the switch back; its skills are kept by every skill change.
-    private void keepClassRows(int leftClassIndex, List<CharacterSkillSave> leftSkillSaves) {
-        if (leftSkillSaves != null) {
-            classSkillSaves.put(leftClassIndex, leftSkillSaves);
         }
     }
 

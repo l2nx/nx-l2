@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.SkillSaves;
 import app.l2nx.highfive.partition.JdbcOnLoopProbe;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -37,6 +38,8 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.CharacterSkillSaveRepository;
+import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
+import app.l2nx.highfive.repository.character.model.SkillRestoreType;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.world.GlobalVariableRepository;
 import app.l2nx.highfive.skill.Cooldowns;
@@ -53,6 +56,7 @@ import java.time.ZoneOffset;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import javax.sql.DataSource;
@@ -378,13 +382,19 @@ class DailyResetManagerTest extends RepositoryTest {
         @Test
         void load_shouldDropTheDailySkillSavesEveryClassOfAHeldCharacterKeeps_atTheNextReset() {
             final Player player = mock(Player.class);
+            final CharacterSkillSave cubic = CharacterSkillSave.builder()
+                    .id(new CharacterSkillSave.Key(UUID.randomUUID(), 1, WONDROUS_CUBIC, 1))
+                    .restoreType(SkillRestoreType.REUSE)
+                    .build();
+            WorldLoopExtension.runInPass(() -> SkillSaves.load(player, Map.of(1, List.of(cubic)), null));
             hold(player);
             loadAfterTodaysReset();
 
             passToTheNextReset();
             WorldLoopExtension.settle(executor);
 
-            verify(player).removeWaitingSkillSaves(WONDROUS_CUBIC);
+            final List<CharacterSkillSave> actual = WorldLoopExtension.callInPass(() -> SkillSaves.rows(player, 0));
+            assertThat(actual).isEmpty();
         }
 
         @Test
