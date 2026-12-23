@@ -261,6 +261,12 @@ class AuthenticationResultHandlerTest {
         public void stateChanged(SessionState from, SessionState to) {}
 
         @Override
+        public void pauseReading() {}
+
+        @Override
+        public void resumeReading() {}
+
+        @Override
         public void close(CloseReason reason) {}
     }
 }

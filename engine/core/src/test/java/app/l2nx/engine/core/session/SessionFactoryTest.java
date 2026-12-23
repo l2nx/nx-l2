@@ -181,13 +181,12 @@ class SessionFactoryTest {
             session.offer(session.input(new Ping("queued")));
 
             stopping.stopInput();
-            final boolean accepted = session.offer(session.input(new Ping("after the stop")));
+            session.offer(session.input(new Ping("after the stop")));
             session.offerInternal(new Ping("internal"));
             transport.runTasks();
             runPending();
 
             assertThat(handled).isEmpty();
-            assertThat(accepted).as("dropped input is no flood").isTrue();
             assertThat(transport.closes).isEmpty();
             assertThat(session.state()).isEqualTo(SessionState.CONNECTED);
         }

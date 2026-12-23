@@ -22,6 +22,7 @@ runs on the world loop and its meters time it.
 | `l2nx_engine_domain_event_failures_total` | `event`                        | listeners of a domain event that threw, per event                                                                                     |
 | `l2nx_legacy_packet_seconds`              | `type`, `outcome`, `exception` | run time per client packet class: `_count`, `_sum`, `_max`                                                                            |
 | `executor_*`                              | `name`                         | pool size, active threads, queued tasks of the background and network pools (spec 002)                                                |
+| `l2nx_session_backlogs_total`             |                                | times a full session queue has paused the reading of its client: the loop is behind, or one client has sent a burst                    |
 | `l2nx_session_queue_depth`                |                                | items in a session queue right after each enqueue, one histogram                                                                      |
 
 `type` is the fully qualified packet class name; `outcome` is `SUCCESS` or `ERROR`, `exception` the simple name of the
