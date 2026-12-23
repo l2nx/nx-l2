@@ -21,13 +21,16 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.variables.NpcVariables;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.reflection.ReflectionEntry;
+import app.l2nx.highfive.scripts.instances.CastleDungeon.CastleDungeon;
 import app.l2nx.highfive.scripts.instances.CavernOfThePirateCaptain.CavernOfThePirateCaptain;
 import java.util.ArrayList;
 import java.util.List;
@@ -115,5 +118,23 @@ class RunsAfterALogoutTest {
         });
 
         assertThat(ofTheNpcAlone).containsExactly("SHOW_ZAKEN");
+    }
+
+    @Test
+    void castleDungeon_shouldTakeBackWhoHasARun_andNobodyElseWithoutTheLeader() {
+        final CastleDungeon dungeon = script(CastleDungeon.class);
+        when(npc.getId()).thenReturn(GLUDIO_WARDEN);
+        final Party party = mock(Party.class);
+        when(player.getParty()).thenReturn(party);
+
+        WorldLoopExtension.runInPass(() -> dungeon.onTalk(npc, player));
+        entries.verifyNoInteractions();
+        verify(player).tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
+
+        final InstanceWorld run = run(GLUDIO_DUNGEON);
+        when(manager.getPlayerWorld(player)).thenReturn(run);
+        WorldLoopExtension.runInPass(() -> dungeon.onTalk(npc, player));
+
+        entries.verify(() -> ReflectionEntry.enter(eq(player), eq(GLUDIO_DUNGEON), any(), any()));
     }
 }
