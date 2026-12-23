@@ -111,5 +111,12 @@ class TerritoryWarSuperClassTest {
 
             verify(territory).exitQuest(false);
         }
+
+        @Test
+        void setOnEnterWorld_shouldNoLongerAskOfTheDeathOfAFighter_whenTheWarEnds() {
+            WorldLoopExtension.runInPass(() -> war.setOnEnterWorld(false));
+
+            questLog.verify(() -> QuestLog.forgetDeathOf(fighter, "kill"));
+        }
     }
 }

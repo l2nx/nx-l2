@@ -240,13 +240,9 @@ public class TerritoryWarSuperClass extends Quest {
             }
         }
 
-        final TerritoryWarSuperClass killthe =
-                TerritoryWarSuperClassLoader.getKillTheScripts().get(player.getClassIndex());
-        if (killthe != null) {
-            final QuestState state = player.getQuestState(killthe.getName());
-            if (state != null) {
-                QuestLog.forgetDeathOf(player, state.getQuestName());
-            }
+        // Of every class: it may have changed since the war began.
+        for (Quest killthe : TerritoryWarSuperClassLoader.getKillTheScripts().values()) {
+            QuestLog.forgetDeathOf(player, killthe.getName());
         }
     }
 
