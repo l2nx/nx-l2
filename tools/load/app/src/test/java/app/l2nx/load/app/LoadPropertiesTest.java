@@ -55,7 +55,8 @@ class LoadPropertiesTest {
                 names = {"LOGIN_CONNECT", "CLOSING", "STOPPED"},
                 mode = EnumSource.Mode.EXCLUDE)
         void isFinalStateValid_shouldAccept_whenTheStateLiesBetweenConnectAndTheGame(LoadBotState state) {
-            assertThat(new LoadProperties.LoginStorm(state).isFinalStateValid()).isTrue();
+            assertThat(new LoadProperties.LoginStorm(state, null).isFinalStateValid())
+                    .isTrue();
         }
 
         @ParameterizedTest(name = "{0}")
@@ -63,7 +64,8 @@ class LoadPropertiesTest {
                 value = LoadBotState.class,
                 names = {"LOGIN_CONNECT", "CLOSING", "STOPPED"})
         void isFinalStateValid_shouldRefuse_whenTheStateMeasuresNothingOrEndsTheSession(LoadBotState state) {
-            assertThat(new LoadProperties.LoginStorm(state).isFinalStateValid()).isFalse();
+            assertThat(new LoadProperties.LoginStorm(state, null).isFinalStateValid())
+                    .isFalse();
         }
     }
 

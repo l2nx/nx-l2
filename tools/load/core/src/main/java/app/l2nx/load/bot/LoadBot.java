@@ -351,12 +351,30 @@ public final class LoadBot implements LoadBotView {
                         .account(identity.account())
                         .password(identity.password())
                         .build());
-            case SERVER_LIST -> sendArrival(new SelectServer());
+            case SERVER_LIST -> chooseServer();
             case CHARACTER_SELECT -> chooseCharacter();
             case ENTERING -> sendArrival(new EnterWorld());
             case IN_GAME -> enterGame();
             default -> {}
         }
+    }
+
+    private void chooseServer() {
+        final Duration within = scenario.entersWithin();
+        if (within == null) {
+            sendArrival(new SelectServer());
+            return;
+        }
+        // The wait is no step of the server: no deadline runs, and the step counts from the choice.
+        cancelLifecycleDeadline();
+        schedule(timeline.entersAt(identity.index(), within), () -> {
+            if (finished || departing() || state != LoadBotState.SERVER_LIST) {
+                return;
+            }
+            enteredAt = timeline.now();
+            armLifecycleDeadline();
+            sendArrival(new SelectServer());
+        });
     }
 
     private void chooseCharacter() {
