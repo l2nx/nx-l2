@@ -14,9 +14,11 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
+import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
+import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.instance.OlympiadManager;
@@ -25,7 +27,9 @@ import app.l2nx.highfive.entity.actor.instance.UCTower;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCTeam;
+import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.world.combat.Disposition;
 import java.time.Clock;
@@ -77,6 +81,44 @@ class DamageTest {
 
             assertThat(peaceful.vitals().hp()).isEqualTo(peaceful.getMaxHp());
         });
+    }
+
+    @ParameterizedTest(name = "{0}, trade {1}, craft {2}")
+    @CsvSource({
+        "SELL, true, false, true",
+        "PACKAGE_SELL, true, false, true",
+        "BUY, true, false, true",
+        "MANUFACTURE, false, true, true",
+        "SELL, false, true, false",
+        "MANUFACTURE, true, false, false"
+    })
+    void strike_shouldSpareAnOfflineStore_whichItsSettingKeeps(
+            PrivateStoreType kind, boolean trade, boolean craft, boolean spared) {
+        final boolean noDamage = OfflineTradeConfig.OFFLINE_MODE_NO_DAMAGE;
+        final boolean tradeEnabled = OfflineTradeConfig.OFFLINE_TRADE_ENABLE;
+        final boolean craftEnabled = OfflineTradeConfig.OFFLINE_CRAFT_ENABLE;
+        OfflineTradeConfig.OFFLINE_MODE_NO_DAMAGE = true;
+        OfflineTradeConfig.OFFLINE_TRADE_ENABLE = trade;
+        OfflineTradeConfig.OFFLINE_CRAFT_ENABLE = craft;
+        try {
+            final Player trader = player();
+            final GameClient client = mock(GameClient.class);
+            when(client.isDetached()).thenReturn(true);
+            when(trader.getClient()).thenReturn(client);
+            final Creature attacker = mock(Creature.class);
+            when(attacker.isPlayable()).thenReturn(true);
+
+            WorldLoopExtension.runInPass(() -> {
+                PrivateStores.open(trader, kind);
+                Damage.strike(trader, 300, attacker, null);
+
+                assertThat(trader.vitals().cp()).isEqualTo(spared ? 1_000.0 : 700.0);
+            });
+        } finally {
+            OfflineTradeConfig.OFFLINE_MODE_NO_DAMAGE = noDamage;
+            OfflineTradeConfig.OFFLINE_TRADE_ENABLE = tradeEnabled;
+            OfflineTradeConfig.OFFLINE_CRAFT_ENABLE = craftEnabled;
+        }
     }
 
     @Test

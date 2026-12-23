@@ -240,24 +240,7 @@ public class OfflineTraderTable {
             return false;
         }
 
-        boolean canSetShop = false;
-        switch (PrivateStores.kindOf(player)) {
-            case SELL:
-            case PACKAGE_SELL:
-            case BUY: {
-                canSetShop = OfflineTradeConfig.OFFLINE_TRADE_ENABLE;
-                break;
-            }
-            case MANUFACTURE: {
-                canSetShop = OfflineTradeConfig.OFFLINE_TRADE_ENABLE;
-                break;
-            }
-            default: {
-                canSetShop = false;
-                break;
-            }
-        }
-
+        boolean canSetShop = isStoreKept(PrivateStores.kindOf(player));
         if (OfflineTradeConfig.OFFLINE_MODE_IN_PEACE_ZONE && !player.isInsideZone(ZoneId.PEACE)) {
             canSetShop = false;
         }
