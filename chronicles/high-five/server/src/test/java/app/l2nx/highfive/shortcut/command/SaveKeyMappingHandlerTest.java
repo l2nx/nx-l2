@@ -27,4 +27,13 @@ class SaveKeyMappingHandlerTest {
         verify(keyMappings).store(player, "p557", longest);
         verifyNoMoreInteractions(keyMappings);
     }
+
+    @Test
+    void save_shouldStoreTheLargestMappingAStockClientUploads() {
+        final byte[] mapping = new byte[8_741];
+
+        new SaveKeyMappingHandler(keyMappings).handle(player, new SaveKeyMapping("p557", mapping));
+
+        verify(keyMappings).store(player, "p557", mapping);
+    }
 }

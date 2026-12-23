@@ -4,7 +4,7 @@ buffer_schemes | CHECK ((name <> ''::text)) | client app.l2nx.highfive.entity.ac
 character_hennas | CHECK (((slot >= 1) AND (slot <= 3))) | server
 character_hennas | CHECK ((class_index >= 0)) | server
 character_item_reuse_saves | CHECK ((reuse_delay_ms >= 0)) | server
-character_key_mappings | CHECK (((octet_length(mapping) >= 1) AND (octet_length(mapping) <= 8192))) | client app.l2nx.highfive.shortcut.command.SaveKeyMappingHandlerTest#save_shouldStoreAMappingUpToTheLimit_andRefuseALongerOne
+character_key_mappings | CHECK (((octet_length(mapping) >= 1) AND (octet_length(mapping) <= 12288))) | client app.l2nx.highfive.shortcut.command.SaveKeyMappingHandlerTest#save_shouldStoreAMappingUpToTheLimit_andRefuseALongerOne
 character_key_mappings | CHECK ((client_format <> ''::text)) | server
 character_macros | CHECK ((acronym <> ''::text)) | client app.l2nx.highfive.shortcut.MacrosTest#rows_shouldHoldNoEmptyText
 character_macros | CHECK ((commands <> ''::text)) | client app.l2nx.highfive.shortcut.MacrosTest#rows_shouldHoldNoEmptyText

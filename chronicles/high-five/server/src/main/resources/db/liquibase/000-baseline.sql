@@ -685,7 +685,7 @@ CREATE TABLE character_macros (
 CREATE TABLE character_key_mappings (
     character_id  uuid NOT NULL REFERENCES characters (id) ON DELETE CASCADE,
     client_format text NOT NULL CHECK (client_format <> ''),
-    mapping       bytea NOT NULL CHECK (octet_length(mapping) BETWEEN 1 AND 8192),
+    mapping       bytea NOT NULL CHECK (octet_length(mapping) BETWEEN 1 AND 12288),
     PRIMARY KEY (character_id, client_format)
 );
 
