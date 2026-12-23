@@ -92,7 +92,7 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
     private static final Logger OLYMPIAD_LOG = LoggerFactory.getLogger("olympiad");
 
     private final Map<Integer, StatSet> nobleStats = new LinkedHashMap<>();
-    private final List<StatSet> heroesToBe = new ArrayList<>();
+    final List<StatSet> heroesToBe = new ArrayList<>();
     private final Map<Integer, Integer> nobleRanks = new LinkedHashMap<>();
     // The nobles as the last period ended, keyed like nobleStats.
     private final Map<Integer, StatSet> snapshot = new LinkedHashMap<>();
@@ -947,6 +947,8 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
             return;
         }
 
+        // Those of the cycle before, when the server has not been started since.
+        heroesToBe.clear();
         // Thousands of lines at once fill the queue of the log, and the world would wait for it.
         MassWork.run(MassWork.Kind.CROWD, () -> OLYMPIAD_LOG.info("Noble,charid,classid,compDone,points"));
         StatSet nobleInfo;
