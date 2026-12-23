@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -47,13 +51,12 @@ public class AbyssGaze extends Script {
         }
 
         if (event.equals("request_permission")) {
-            if ((SeedOfInfinityManager.getCurrentStage() == 2) || (SeedOfInfinityManager.getCurrentStage() == 5)) {
-                htmltext = "32539-2.htm";
-            } else if ((SeedOfInfinityManager.getCurrentStage() == 3) && SeedOfInfinityManager.isSeedOpen()) {
-                htmltext = "32539-3.htm";
-            } else {
-                htmltext = "32539-1.htm";
-            }
+            htmltext = switch (SeedOfInfinityManager.getCurrentStage()) {
+                case 2 -> "32539-2.htm";
+                case 3 -> SeedOfInfinityManager.isSeedOpen() ? "32539-3.htm" : "32539-1.htm";
+                case 5 -> "32539-4.htm";
+                default -> "32539-1.htm";
+            };
         } else if (event.equals("enter_seed") && (SeedOfInfinityManager.getCurrentStage() == 3)) {
             return null;
         }
