@@ -65,7 +65,6 @@ public enum ClientPackets {
     REQUEST_HENNA_REMOVE_LIST(0x70, RequestHennaRemoveList::new),
     REQUEST_HENNA_ITEM_REMOVE_INFO(0x71, RequestHennaItemRemoveInfo::new),
     REQUEST_HENNA_REMOVE(0x72, RequestHennaRemove::new),
-    SEND_BYPASS_BUILD_CMD(0x74, SendBypassBuildCmd::new),
     REQUEST_MOVE_TO_LOCATION_IN_VEHICLE(0x75, RequestMoveToLocationInVehicle::new),
     CANNOT_MOVE_ANYMORE_IN_VEHICLE(0x76, CannotMoveAnymoreInVehicle::new),
     REQUEST_GM_COMMAND(0x7E, RequestGMCommand::new),

@@ -4,12 +4,14 @@
  */
 package app.l2nx.highfive.network.protocol.p557.decoder;
 
+import app.l2nx.highfive.admin.command.UseAdminCommand;
 import app.l2nx.highfive.chat.command.SendChat;
 import app.l2nx.highfive.chat.command.StopSnooping;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.protocol.OpcodeTable;
 import app.l2nx.highfive.network.protocol.p557.P557Adapter;
 import app.l2nx.highfive.network.protocol.p557.P557ChatTypes;
+import app.l2nx.protocol.game.p557.wire.CBuilderCommand;
 import app.l2nx.protocol.game.p557.wire.CSay2;
 import app.l2nx.protocol.game.p557.wire.CSnoopQuit;
 import io.netty.buffer.ByteBuf;
@@ -33,5 +35,9 @@ public final class ChatDecoders {
 
     public static Object snoopQuit(ByteBuf frame, GameConnection connection) {
         return new StopSnooping(CSnoopQuit.decode(frame).snoopedId());
+    }
+
+    public static Object adminCommand(ByteBuf frame, GameConnection connection) {
+        return new UseAdminCommand(CBuilderCommand.decode(frame).line());
     }
 }

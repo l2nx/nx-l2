@@ -17,6 +17,7 @@ import app.l2nx.engine.mail.command.ReturnMail;
 import app.l2nx.engine.mail.command.SendMail;
 import app.l2nx.highfive.action.command.ClearTarget;
 import app.l2nx.highfive.action.command.ClickObject;
+import app.l2nx.highfive.admin.command.UseAdminCommand;
 import app.l2nx.highfive.block.command.UseBlockList;
 import app.l2nx.highfive.character.command.AnswerCoupleGesture;
 import app.l2nx.highfive.character.command.CreateCharacter;
@@ -223,6 +224,7 @@ public final class P267Inbound {
     private static final int REQUEST_OUST_PLEDGE_MEMBER = 0x29;
     private static final int REQUEST_PLEDGE_MEMBER_LIST = 0x4D;
     private static final int REQUEST_BLOCK = 0xA9;
+    private static final int SEND_BYPASS_BUILD_CMD = 0x74;
     private static final int REQUEST_FRIEND_INVITE = 0x77;
     private static final int REQUEST_ANSWER_FRIEND_INVITE = 0x78;
     private static final int REQUEST_FRIEND_LIST = 0x79;
@@ -471,6 +473,7 @@ public final class P267Inbound {
         table.command(REQUEST_OUST_PLEDGE_MEMBER, ExpelFromClan.class, ClanDecoders::expel);
         table.command(REQUEST_PLEDGE_MEMBER_LIST, ShowClan.class, ClanDecoders::show);
         table.command(REQUEST_BLOCK, UseBlockList.class, BlockDecoders::block);
+        table.command(SEND_BYPASS_BUILD_CMD, UseAdminCommand.class, ChatDecoders::adminCommand);
         table.command(REQUEST_FRIEND_INVITE, InviteFriend.class, FriendDecoders::invite);
         table.command(REQUEST_ANSWER_FRIEND_INVITE, AnswerFriendInvitation.class, FriendDecoders::answer);
         table.command(REQUEST_FRIEND_DEL, EndFriendship.class, FriendDecoders::end);

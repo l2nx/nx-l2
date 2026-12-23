@@ -7,6 +7,7 @@ package app.l2nx.highfive.network.protocol.p267.decoder;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
+import app.l2nx.highfive.admin.command.UseAdminCommand;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.command.SendChat;
 import app.l2nx.highfive.chat.command.StopSnooping;
@@ -16,6 +17,7 @@ import app.l2nx.protocol.game.p267.ChatChannel;
 import app.l2nx.protocol.game.p267.clientpackets.CSay2;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
+import java.util.HexFormat;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -32,6 +34,15 @@ class ChatDecodersTest {
         } finally {
             frame.release();
         }
+    }
+
+    /** {@code //heal 5} in the chat, byte by byte. */
+    @Test
+    void adminCommand_shouldGiveTheLineBehindTheSlashes() {
+        final ByteBuf frame = Unpooled.wrappedBuffer(
+                HexFormat.ofDelimiter(" ").parseHex("68 00 65 00 61 00 6c 00 20 00 35 00 00 00"));
+
+        assertThat(ChatDecoders.adminCommand(frame, null)).isEqualTo(new UseAdminCommand("heal 5"));
     }
 
     @Nested
