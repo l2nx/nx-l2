@@ -62,8 +62,6 @@ class DoorsTest {
         when(door.getTemplate()).thenReturn(template);
         doCallRealMethod().when(door).isOpen();
         doCallRealMethod().when(door).setOpen(anyBoolean());
-        doCallRealMethod().when(door).openMe();
-        doCallRealMethod().when(door).closeMe();
         when(data.getDoor(id)).thenReturn(door);
         return door;
     }
@@ -78,11 +76,11 @@ class DoorsTest {
     }
 
     private static void open(Door door) {
-        WorldLoopExtension.runInPass(door::openMe);
+        WorldLoopExtension.runInPass(() -> Doors.open(door));
     }
 
     private static void close(Door door) {
-        WorldLoopExtension.runInPass(door::closeMe);
+        WorldLoopExtension.runInPass(() -> Doors.close(door));
     }
 
     private static List<Boolean> areOpen(Door... asked) {

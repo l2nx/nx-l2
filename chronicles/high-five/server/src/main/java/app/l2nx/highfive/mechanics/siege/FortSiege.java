@@ -32,6 +32,7 @@ import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
+import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -581,7 +582,7 @@ public class FortSiege implements Siegable {
                     }
 
                     // TODO this also opens control room door at big fort
-                    door.openMe();
+                    Doors.open(door);
                 }
 
                 fort.getSiege().announceToPlayer(MessageShown.of(MessageKey.ALL_BARRACKS_ARE_OCCUPIED));

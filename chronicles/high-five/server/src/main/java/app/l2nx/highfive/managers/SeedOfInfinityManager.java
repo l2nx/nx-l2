@@ -25,6 +25,7 @@ package app.l2nx.highfive.managers;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GraciaSeedsConfig;
 import app.l2nx.highfive.data.xml.DoorData;
+import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -113,7 +114,7 @@ public class SeedOfInfinityManager {
                 "Seed of Infinity Manager: Opening the seed until {}",
                 DateFormatUtils.format(closeTime, "dd/MM/yyyy HH:mm:ss"));
         spawnOpenedSeed();
-        DoorData.getInstance().getDoor(14240102).openMe();
+        Doors.open(DoorData.getInstance().getDoor(14240102));
 
         WorldPartition.loop()
                 .schedule(
@@ -130,7 +131,7 @@ public class SeedOfInfinityManager {
         GlobalVariablesManager.getInstance().remove("SoI_opened");
 
         // EnergySeeds.SoiSeedStop();
-        DoorData.getInstance().getDoor(14240102).closeMe();
+        Doors.close(DoorData.getInstance().getDoor(14240102));
         for (Player ch : ZoneManager.getInstance().getZoneById(60010).getPlayersInside()) {
             if (ch != null) {
                 ch.teleToLocation(-183285, 205996, -12896);

@@ -30,6 +30,7 @@ import app.l2nx.highfive.chat.view.ScreenLineShown.Position;
 import app.l2nx.highfive.chat.view.ScreenTextShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.custom.DualboxCheckConfig;
+import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
@@ -38,7 +39,6 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
-import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
@@ -292,7 +292,7 @@ public class TvT extends Event {
                 PVP_WORLD = world;
 
                 // Make sure doors are closed.
-                PVP_WORLD.getDoors().forEach(Door::closeMe);
+                PVP_WORLD.getDoors().forEach(Doors::close);
 
                 // Randomize player list and separate teams.
                 final List<Player> playerList = new ArrayList<>(PLAYER_LIST.size());

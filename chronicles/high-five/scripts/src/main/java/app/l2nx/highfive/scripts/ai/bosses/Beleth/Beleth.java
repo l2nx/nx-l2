@@ -24,6 +24,7 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GrandBossConfig;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.data.xml.MapRegionData;
+import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
@@ -136,7 +137,7 @@ public class Beleth extends Script {
             GrandBossManager.getInstance().setStatus(REAL_BELETH, ALIVE);
         }
 
-        DoorData.getInstance().getDoor(DOOR1).openMe();
+        Doors.open(DoorData.getInstance().getDoor(DOOR1));
     }
 
     @Override
@@ -144,7 +145,7 @@ public class Beleth extends Script {
         switch (event) {
             case "BELETH_UNLOCK": {
                 GrandBossManager.getInstance().setStatus(REAL_BELETH, ALIVE);
-                DoorData.getInstance().getDoor(DOOR1).openMe();
+                Doors.open(DoorData.getInstance().getDoor(DOOR1));
                 break;
             }
             case "CAST": {
@@ -197,7 +198,7 @@ public class Beleth extends Script {
             }
             case "SPAWN6": {
                 final Door door = DoorData.getInstance().getDoor(DOOR1);
-                door.closeMe();
+                Doors.close(door);
 
                 startQuestTimer("SPAWN7", 1700, null, null);
                 break;
@@ -477,9 +478,9 @@ public class Beleth extends Script {
                         .inWidescreen());
 
                 final Door door2 = DoorData.getInstance().getDoor(DOOR2);
-                door2.openMe();
+                Doors.open(door2);
 
-                DoorData.getInstance().getDoor(DOOR3).openMe();
+                Doors.open(DoorData.getInstance().getDoor(DOOR3));
 
                 camera1.deleteMe();
                 camera2.deleteMe();

@@ -26,9 +26,8 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.Audience;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.DoorAI;
-import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.sql.ClanHallTable;
-import app.l2nx.highfive.data.xml.DoorData;
+import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
@@ -36,13 +35,11 @@ import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.stat.DoorStat;
 import app.l2nx.highfive.entity.actor.status.DoorStatus;
 import app.l2nx.highfive.entity.actor.templates.DoorTemplate;
-import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.residences.ClanHall;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
-import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -52,9 +49,6 @@ import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.replication.view.DoorShown;
 import app.l2nx.highfive.replication.view.EmitterSwitched;
 import app.l2nx.highfive.siege.Gates;
-import java.util.Set;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -79,8 +73,6 @@ public class Door extends Creature {
 
     private int meshIndex = 1;
 
-    private ScheduledFuture<?> autoCloseTask;
-
     public Door(DoorTemplate template) {
         super(template);
         setInstanceType(InstanceType.Door);
@@ -89,9 +81,7 @@ public class Door extends Creature {
         open = template.isOpenByDefault();
         attackableDoor = template.isAttackable();
         targetable = template.isTargetable();
-        if (isOpenableByTime()) {
-            startTimerOpen();
-        }
+        Doors.startClock(this);
 
         final int clanhallId = template.getClanHallId();
         if (clanhallId > 0) {
@@ -142,15 +132,6 @@ public class Door extends Creature {
     @Override
     protected CreatureAI initAI() {
         return new DoorAI(this);
-    }
-
-    private void startTimerOpen() {
-        int delay = open ? getTemplate().getOpenTime() : getTemplate().getCloseTime();
-        if (getTemplate().getRandomTime() > 0) {
-            delay += ClockBridge.random().nextInt(getTemplate().getRandomTime());
-        }
-
-        WorldPartition.loop().schedule(new TimerOpen(), delay * 1000, TimeUnit.MILLISECONDS);
     }
 
     @Override
@@ -220,17 +201,10 @@ public class Door extends Creature {
         return getTemplate().getId();
     }
 
+    /** The bare state: {@link Doors} opens and closes. */
     public void setOpen(boolean open) {
         WorldPartition.assertOwner();
         this.open = open;
-        if (getChildId() > 0) {
-            final Door sibling = getSiblingDoor(getChildId());
-            if (sibling != null) {
-                sibling.notifyChildEvent(open);
-            } else {
-                log.warn("Cannot find child id: {}", getChildId());
-            }
-        }
     }
 
     public boolean isShowHp() {
@@ -317,69 +291,6 @@ public class Door extends Creature {
     public void broadcastStatusUpdate() {
         WorldPartition.assertOwner();
         Replication.markChanged(this, StateChange.APPEARANCE);
-    }
-
-    public void openMe() {
-        WorldPartition.assertOwner();
-        if (getGroupName() != null) {
-            manageGroupOpen(true, getGroupName());
-            return;
-        }
-
-        if (!isOpen()) {
-            setOpen(true);
-            broadcastStatusUpdate();
-            startAutoCloseTask();
-        }
-    }
-
-    public void closeMe() {
-        WorldPartition.assertOwner();
-        final ScheduledFuture<?> oldTask = autoCloseTask;
-        if (oldTask != null) {
-            autoCloseTask = null;
-            oldTask.cancel(false);
-        }
-
-        if (getGroupName() != null) {
-            manageGroupOpen(false, getGroupName());
-            return;
-        }
-
-        if (isOpen()) {
-            setOpen(false);
-            broadcastStatusUpdate();
-        }
-    }
-
-    private void manageGroupOpen(boolean open, String groupName) {
-        final Set<Integer> set = DoorData.getInstance().getDoorsByGroup(groupName);
-        Door first = null;
-        for (Integer id : set) {
-            final Door door = getSiblingDoor(id);
-            if (first == null) {
-                first = door;
-            }
-
-            if (door.isOpen() != open) {
-                door.setOpen(open);
-                door.broadcastStatusUpdate();
-            }
-        }
-
-        if ((first != null) && open) {
-            first.startAutoCloseTask(); // only one from group
-        }
-    }
-
-    private void notifyChildEvent(boolean open) {
-        final byte openThis =
-                open ? getTemplate().getMasterDoorOpen() : getTemplate().getMasterDoorClose();
-        if (openThis == 1) {
-            openMe();
-        } else if (openThis == -1) {
-            closeMe();
-        }
     }
 
     public String getDoorName() {
@@ -520,67 +431,6 @@ public class Door extends Creature {
     public boolean checkCollision() {
         WorldPartition.assertOwner();
         return getTemplate().isCheckCollision();
-    }
-
-    // Instance doors are not in DoorData.
-    private Door getSiblingDoor(int doorId) {
-        if (!isInInstance()) {
-            return DoorData.getInstance().getDoor(doorId);
-        }
-
-        final Instance inst = InstanceManager.getInstance().getInstance(getInstanceId());
-        if (inst != null) {
-            return inst.getDoor(doorId);
-        }
-
-        return null;
-    }
-
-    private void startAutoCloseTask() {
-        final DoorTemplate template = getTemplate();
-        if ((template.getCloseTime() < 0) || isOpenableByTime()) {
-            return;
-        }
-
-        if (template.getClanHallId() > 0) {
-            return;
-        }
-
-        final ScheduledFuture<?> oldTask = autoCloseTask;
-        if (oldTask != null) {
-            autoCloseTask = null;
-            oldTask.cancel(false);
-        }
-
-        autoCloseTask = WorldPartition.loop()
-                .schedule(new AutoClose(), getTemplate().getCloseTime() * 1000, TimeUnit.MILLISECONDS);
-    }
-
-    class AutoClose implements Runnable {
-        @Override
-        public void run() {
-            if (open) {
-                closeMe();
-            }
-        }
-    }
-
-    class TimerOpen implements Runnable {
-        @Override
-        public void run() {
-            if (open) {
-                closeMe();
-            } else {
-                openMe();
-            }
-
-            int delay = open ? getTemplate().getCloseTime() : getTemplate().getOpenTime();
-            if (getTemplate().getRandomTime() > 0) {
-                delay += ClockBridge.random().nextInt(getTemplate().getRandomTime());
-            }
-
-            WorldPartition.loop().schedule(this, delay * 1000, TimeUnit.MILLISECONDS);
-        }
     }
 
     @Override

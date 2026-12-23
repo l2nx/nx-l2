@@ -68,6 +68,7 @@ public final class SliceLayoutRules {
             "clan",
             "subclass",
             "siege",
+            "door",
             "manor",
             "shortcut",
             "skill",

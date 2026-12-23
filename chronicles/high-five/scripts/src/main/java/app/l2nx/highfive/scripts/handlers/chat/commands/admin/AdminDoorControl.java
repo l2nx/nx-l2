@@ -23,6 +23,7 @@
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.highfive.data.xml.DoorData;
+import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
@@ -59,11 +60,11 @@ public class AdminDoorControl implements IAdminCommandHandler {
                 final int doorId = Integer.parseInt(command.substring(11));
                 final Door door = DoorData.getInstance().getDoor(doorId);
                 if (door != null) {
-                    door.openMe();
+                    Doors.open(door);
                 } else {
                     for (Castle castle : CastleManager.getInstance().getCastles()) {
                         if (castle.getDoor(doorId) != null) {
-                            castle.getDoor(doorId).openMe();
+                            Doors.open(castle.getDoor(doorId));
                         }
                     }
                 }
@@ -71,45 +72,45 @@ public class AdminDoorControl implements IAdminCommandHandler {
                 final int doorId = Integer.parseInt(command.substring(12));
                 final Door door = DoorData.getInstance().getDoor(doorId);
                 if (door != null) {
-                    door.closeMe();
+                    Doors.close(door);
                 } else {
                     for (Castle castle : CastleManager.getInstance().getCastles()) {
                         if (castle.getDoor(doorId) != null) {
-                            castle.getDoor(doorId).closeMe();
+                            Doors.close(castle.getDoor(doorId));
                         }
                     }
                 }
             } else if (command.equals("admin_closeall")) {
                 for (Door door : DoorData.getInstance().getDoors()) {
-                    door.closeMe();
+                    Doors.close(door);
                 }
 
                 for (Castle castle : CastleManager.getInstance().getCastles()) {
                     for (Door door : castle.getDoors()) {
-                        door.closeMe();
+                        Doors.close(door);
                     }
                 }
             } else if (command.equals("admin_openall")) {
                 for (Door door : DoorData.getInstance().getDoors()) {
-                    door.openMe();
+                    Doors.open(door);
                 }
 
                 for (Castle castle : CastleManager.getInstance().getCastles()) {
                     for (Door door : castle.getDoors()) {
-                        door.openMe();
+                        Doors.open(door);
                     }
                 }
             } else if (command.equals("admin_open")) {
                 final WorldObject target = activeChar.getTarget();
                 if ((target != null) && target.isDoor()) {
-                    target.asDoor().openMe();
+                    Doors.open(target.asDoor());
                 } else {
                     activeChar.sendSysMessage("Incorrect target.");
                 }
             } else if (command.equals("admin_close")) {
                 final WorldObject target = activeChar.getTarget();
                 if ((target != null) && target.isDoor()) {
-                    target.asDoor().closeMe();
+                    Doors.close(target.asDoor());
                 } else {
                     activeChar.sendSysMessage("Incorrect target.");
                 }

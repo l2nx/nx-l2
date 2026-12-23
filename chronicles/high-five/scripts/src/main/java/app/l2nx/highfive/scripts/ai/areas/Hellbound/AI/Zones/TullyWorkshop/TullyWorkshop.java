@@ -24,6 +24,7 @@ import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
@@ -511,7 +512,7 @@ public class TullyWorkshop extends Script {
 
             final int[] doors = TULLY_DOORLIST.get(npcId);
             for (int doorId : doors) {
-                DoorData.getInstance().getDoor(doorId).closeMe();
+                Doors.close(DoorData.getInstance().getDoor(doorId));
             }
         }
 
@@ -587,7 +588,7 @@ public class TullyWorkshop extends Script {
 
             final int[] doors = TULLY_DOORLIST.get(npcId);
             for (int doorId : doors) {
-                DoorData.getInstance().getDoor(doorId).openMe();
+                Doors.open(DoorData.getInstance().getDoor(doorId));
             }
 
             startQuestTimer("close", 120000, npc, null);
@@ -886,8 +887,8 @@ public class TullyWorkshop extends Script {
                 postMortemSpawn.add(spawnedNpc);
             }
 
-            DoorData.getInstance().getDoor(19260051).openMe();
-            DoorData.getInstance().getDoor(19260052).openMe();
+            Doors.open(DoorData.getInstance().getDoor(19260051));
+            Doors.open(DoorData.getInstance().getDoor(19260052));
 
             countdownTime = 600000;
             countdown = WorldPartition.loop()
@@ -1189,8 +1190,8 @@ public class TullyWorkshop extends Script {
     }
 
     private void handleDoorsOnDeath() {
-        DoorData.getInstance().getDoor(20250005).openMe();
-        DoorData.getInstance().getDoor(20250004).openMe();
+        Doors.open(DoorData.getInstance().getDoor(20250005));
+        Doors.open(DoorData.getInstance().getDoor(20250004));
         WorldPartition.loop()
                 .schedule(new DoorTask(new int[] {20250006, 20250007}, STATE_OPEN), 2000, TimeUnit.MILLISECONDS);
         WorldPartition.loop().schedule(new DoorTask(new int[] {20250778}, STATE_CLOSE), 3000, TimeUnit.MILLISECONDS);
@@ -1200,8 +1201,8 @@ public class TullyWorkshop extends Script {
     }
 
     private void handleDoorsOnRespawn() {
-        DoorData.getInstance().getDoor(20250009).closeMe();
-        DoorData.getInstance().getDoor(20250008).closeMe();
+        Doors.close(DoorData.getInstance().getDoor(20250009));
+        Doors.close(DoorData.getInstance().getDoor(20250008));
         WorldPartition.loop()
                 .schedule(new DoorTask(new int[] {20250777, 20250778}, STATE_OPEN), 1000, TimeUnit.MILLISECONDS);
         WorldPartition.loop()
@@ -1228,11 +1229,11 @@ public class TullyWorkshop extends Script {
                 if (door != null) {
                     switch (state) {
                         case STATE_OPEN: {
-                            door.openMe();
+                            Doors.open(door);
                             break;
                         }
                         case STATE_CLOSE: {
-                            door.closeMe();
+                            Doors.close(door);
                             break;
                         }
                     }

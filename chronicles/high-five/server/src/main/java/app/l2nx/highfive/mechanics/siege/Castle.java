@@ -40,6 +40,7 @@ import app.l2nx.highfive.data.xml.CastleData;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
+import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.World;
@@ -400,9 +401,9 @@ public class Castle extends AbstractResidence {
         final Door door = getDoor(doorId);
         if (door != null) {
             if (open) {
-                door.openMe();
+                Doors.open(door);
             } else {
-                door.closeMe();
+                Doors.close(door);
             }
         }
     }
@@ -519,7 +520,7 @@ public class Castle extends AbstractResidence {
                 }
 
                 if (door.isOpen()) {
-                    door.closeMe();
+                    Doors.close(door);
                 }
             }
         }

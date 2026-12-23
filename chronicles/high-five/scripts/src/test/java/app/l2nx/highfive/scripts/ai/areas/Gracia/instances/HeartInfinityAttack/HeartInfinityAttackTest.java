@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.entity.actor.instance.Monster;
+import app.l2nx.highfive.entity.actor.templates.DoorTemplate;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
@@ -426,7 +427,9 @@ class HeartInfinityAttackTest {
         final InstanceWorld created = (InstanceWorld) constructor.newInstance(script);
         final Instance instance = mock(Instance.class);
         when(instance.getId()).thenReturn(instanceId);
-        when(instance.getDoor(anyInt())).thenReturn(mock(Door.class));
+        final Door door = mock(Door.class);
+        when(door.getTemplate()).thenReturn(mock(DoorTemplate.class));
+        when(instance.getDoor(anyInt())).thenReturn(door);
         WorldLoopExtension.runInPass(() -> created.setInstance(instance));
         worlds.put(instanceId, created);
         instances.put(instanceId, instance);

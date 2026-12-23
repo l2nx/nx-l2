@@ -42,6 +42,7 @@ import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.data.xml.TerritoryData;
+import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
@@ -399,7 +400,7 @@ public class TerritoryWarManager implements Siegable {
         }
 
         for (Door door : CastleManager.getInstance().getCastleById(castleId).getDoors()) {
-            door.openMe();
+            Doors.open(door);
         }
     }
 

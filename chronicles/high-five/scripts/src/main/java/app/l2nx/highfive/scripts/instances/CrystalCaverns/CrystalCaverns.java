@@ -30,6 +30,7 @@ import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
@@ -2244,7 +2245,7 @@ public class CrystalCaverns extends InstanceScript {
                                 runEmeraldRooms(world, spawns, room);
                             }
 
-                            door.openMe();
+                            Doors.open(door);
                             takeItems(creature.asPlayer(), SECRET_KEY, 1);
                             world.putOpenedDoors(door, creature.asPlayer());
                             break;
@@ -2286,7 +2287,7 @@ public class CrystalCaverns extends InstanceScript {
                             .getDoors()) {
                         if (door.getId() == doorId) {
                             if (door.isOpen() && (world.getOpenedDoors(door) == creature)) {
-                                door.closeMe();
+                                Doors.close(door);
                                 world.removeOpenedDoors(door);
                             }
                             break;

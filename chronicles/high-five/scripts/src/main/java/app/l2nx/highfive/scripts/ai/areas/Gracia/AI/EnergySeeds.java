@@ -25,6 +25,7 @@ package app.l2nx.highfive.scripts.ai.areas.Gracia.AI;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.data.xml.NpcData;
+import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -285,7 +286,7 @@ public class EnergySeeds extends Script {
             for (int doorId : SEED_OF_DESTRUCTION_DOORS) {
                 final Door doorInstance = DoorData.getInstance().getDoor(doorId);
                 if (doorInstance != null) {
-                    doorInstance.openMe();
+                    Doors.open(doorInstance);
                 }
             }
 
@@ -294,7 +295,7 @@ public class EnergySeeds extends Script {
             for (int doorId : SEED_OF_DESTRUCTION_DOORS) {
                 final Door doorInstance = DoorData.getInstance().getDoor(doorId);
                 if (doorInstance != null) {
-                    doorInstance.closeMe();
+                    Doors.close(doorInstance);
                 }
             }
 

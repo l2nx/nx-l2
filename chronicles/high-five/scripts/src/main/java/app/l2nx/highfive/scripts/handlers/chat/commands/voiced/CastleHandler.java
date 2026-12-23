@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.voiced;
 
+import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.handler.IVoicedCommandHandler;
@@ -67,7 +68,7 @@ public class CastleHandler implements IVoicedCommandHandler {
 
                 if (castle.checkIfInZone(door.getX(), door.getY(), door.getZ())) {
                     activeChar.tell(MessageKey.THE_GATE_IS_BEING_OPENED);
-                    door.openMe();
+                    Doors.open(door);
                 }
                 break;
             }
@@ -102,7 +103,7 @@ public class CastleHandler implements IVoicedCommandHandler {
 
                 if (castle.checkIfInZone(door.getX(), door.getY(), door.getZ())) {
                     activeChar.tell(ScriptText.GATE_CLOSING);
-                    door.closeMe();
+                    Doors.close(door);
                 }
                 break;
             }

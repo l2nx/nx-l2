@@ -26,6 +26,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.data.SpawnTable;
+import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -494,9 +495,9 @@ public class KrateiArena {
         for (Door door : doors) {
             if (door != null) {
                 if (isOpen) {
-                    door.openMe();
+                    Doors.open(door);
                 } else {
-                    door.closeMe();
+                    Doors.close(door);
                 }
             }
         }

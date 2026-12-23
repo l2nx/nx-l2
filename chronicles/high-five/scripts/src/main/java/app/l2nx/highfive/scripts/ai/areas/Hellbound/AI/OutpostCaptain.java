@@ -20,6 +20,7 @@
 package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI;
 
 import app.l2nx.highfive.data.xml.DoorData;
+import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Door;
@@ -48,7 +49,7 @@ public class OutpostCaptain extends Script {
     public void onKill(Npc npc, Player killer, boolean isSummon) {
         final Door door = DoorData.getInstance().getDoor(20250001);
         if (door != null) {
-            door.openMe();
+            Doors.open(door);
         }
 
         if (HellboundEngine.getInstance().getLevel() == 8) {
@@ -68,7 +69,7 @@ public class OutpostCaptain extends Script {
             } else {
                 final Door door = DoorData.getInstance().getDoor(20250001);
                 if (door != null) {
-                    door.closeMe();
+                    Doors.close(door);
                 }
             }
         }

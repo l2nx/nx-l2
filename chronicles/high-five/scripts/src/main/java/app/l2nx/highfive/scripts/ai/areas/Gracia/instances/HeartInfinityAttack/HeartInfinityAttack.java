@@ -33,6 +33,7 @@ import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GraciaSeedsConfig;
+import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -564,10 +565,8 @@ public class HeartInfinityAttack extends Script {
             }
         }
 
-        InstanceManager.getInstance()
-                .getInstance(world.getInstanceId())
-                .getDoor(14240102)
-                .openMe();
+        Doors.open(
+                InstanceManager.getInstance().getInstance(world.getInstanceId()).getDoor(14240102));
         tell(
                 world,
                 ScreenLineShown.of(

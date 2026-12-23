@@ -29,6 +29,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.sql.ClanTable;
+import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -144,7 +145,7 @@ public class SiegableHall extends ClanHall {
             }
 
             if (door.isOpen()) {
-                door.closeMe();
+                Doors.close(door);
             }
         }
     }
