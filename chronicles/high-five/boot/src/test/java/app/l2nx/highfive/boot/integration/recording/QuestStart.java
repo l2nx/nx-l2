@@ -18,6 +18,7 @@ import java.util.SortedMap;
 import java.util.SortedSet;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.stream.Stream;
 import lombok.Builder;
 
 /**
@@ -25,6 +26,7 @@ import lombok.Builder;
  *
  * @param variables the number that each variable of the script is, {@code null} when it set none yet
  * @param memoState {@code null} when the script set none yet
+ * @param around what is so around it, {@link Circumstances#USUAL} for most cases
  * @param completed the other quests it is done with: all the quest asks about, or none
  * @param items the quest items it holds many of
  * @param holds the name of that choice of items
@@ -40,6 +42,7 @@ record QuestStart(
         Integer variables,
         SortedSet<String> namesOfVariables,
         Set<Rank> ranks,
+        Circumstances around,
         Set<String> completed,
         SortedSet<Integer> items,
         String holds,
@@ -68,6 +71,7 @@ record QuestStart(
                 .level(HIGHEST_LEVEL)
                 .state(State.CREATED)
                 .ranks(Set.of())
+                .around(Circumstances.USUAL)
                 .completed(Set.of())
                 .items(new TreeSet<>())
                 .holds(NOTHING)
@@ -82,6 +86,8 @@ record QuestStart(
         starts.add(created.toBuilder().state(State.COMPLETED).build());
         addWithVariables(starts, plan, created.toBuilder().state(State.STARTED).build());
         addRanked(starts, plan);
+        addWithResidence(starts, plan, created);
+        addBegunElsewhere(starts, plan, created);
         return starts;
     }
 
@@ -123,6 +129,39 @@ record QuestStart(
         }
     }
 
+    /** Everything once more by a player whose clan holds what the quest asks for, also with one more of the clan. */
+    private static void addWithResidence(Set<QuestStart> starts, QuestPlan plan, QuestStart created) {
+        final List<QuestStart> anywhere = List.copyOf(starts);
+        for (Circumstances.Residence residence : plan.residences()) {
+            final Circumstances around =
+                    Circumstances.builder().residence(residence).build();
+            final QuestStart ofTheClan = created.toBuilder().around(around).build();
+            for (QuestStart start : anywhere) {
+                final QuestStart holder = start.toBuilder().around(around).build();
+                starts.add(holder);
+                if (plan.party() == PartyMoves.ALL) {
+                    starts.add(holder.toBuilder().member(ofTheClan).build());
+                }
+            }
+        }
+    }
+
+    /** Only the beginning: what a clan and the world have to be like is asked there. */
+    private static void addBegunElsewhere(Set<QuestStart> starts, QuestPlan plan, QuestStart created) {
+        final QuestStart withAll = created.withAll(plan);
+        final List<QuestStart> begun =
+                List.of(created, withAll, withAll.toBuilder().holds(ONE_OF_EACH).build());
+        Stream.concat(
+                        plan.clanLevels().stream()
+                                .map(level ->
+                                        Circumstances.builder().clanLevel(level).build()),
+                        plan.seedStages().stream()
+                                .map(stage ->
+                                        Circumstances.builder().seedStage(stage).build()))
+                .forEach(around -> begun.forEach(start -> starts.add(
+                        start.toBuilder().ranks(plan.ranks()).around(around).build())));
+    }
+
     /** One of the two has no quest or both are at the same step. The script chooses among them. */
     static Set<QuestStart> inPartyOf(QuestPlan plan) {
         final Set<QuestStart> starts = new LinkedHashSet<>();
@@ -134,6 +173,7 @@ record QuestStart(
                 .level(HIGHEST_LEVEL)
                 .state(State.CREATED)
                 .ranks(Set.of())
+                .around(Circumstances.USUAL)
                 .completed(Set.of())
                 .items(new TreeSet<>())
                 .holds(NOTHING)
@@ -239,6 +279,7 @@ record QuestStart(
                 .playerClass(playerClass)
                 .level(level)
                 .ranks(ranks)
+                .around(around)
                 .state(state == State.CREATED ? null : state)
                 .completed(completed)
                 .variables(variablesOfTheQuest)
@@ -285,6 +326,9 @@ record QuestStart(
         }
         if (level != HIGHEST_LEVEL) {
             parts.add("level " + level);
+        }
+        if (!around.equals(Circumstances.USUAL)) {
+            parts.add(around.toString());
         }
         if (member != null) {
             parts.add("member " + member.asMember());
