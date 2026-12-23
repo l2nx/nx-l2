@@ -68,6 +68,7 @@ import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.IllegalActionPunishmentType;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
+import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -529,6 +530,18 @@ public final class PlayerWorldEntry {
             player.getWarehouse().collectItems(items, Item::isTimeLimitedItem);
             for (Item i : items) {
                 i.scheduleLifeTimeTask();
+            }
+
+            items.clear();
+            // Not of the pet whose body still lies in the world: that one has its own time.
+            final Summon summon = player.getSummon();
+            player.getInventory()
+                    .collectItems(
+                            items,
+                            i -> (i.getPet() != null)
+                                    && ((summon == null) || (summon.getControlObjectId() != i.getObjectId())));
+            for (Item i : items) {
+                Pet.endWhenItsBodyIsGone(player, i);
             }
         }
 
