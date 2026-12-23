@@ -810,6 +810,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                     .sp(20)
                     .fed(80)
                     .effectsSavedAtGameMs(9_000_000_000L)
+                    .diedAt(NOW)
                     .skillSaves(List.of(
                             PetSkillSave.builder()
                                     .skillId(1068)

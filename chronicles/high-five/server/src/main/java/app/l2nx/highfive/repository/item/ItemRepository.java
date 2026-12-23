@@ -254,15 +254,6 @@ public class ItemRepository implements PartWriter<ItemEntity> {
         deleteExcept(where, params, keptObjectIds);
     }
 
-    /** Nothing when the item is gone or has another owner. */
-    public void deleteOfOwner(UUID itemId, UUID ownerId) {
-        jdbcClient
-                .sql("DELETE FROM items WHERE id = :id AND owner_id = :owner")
-                .param("id", itemId)
-                .param("owner", ownerId)
-                .update();
-    }
-
     public void deleteOfOwnerByItemIdExcept(int itemId, UUID ownerId, Collection<Integer> keptObjectIds) {
         final Map<String, Object> params = new HashMap<>();
         params.put("templateId", itemId);

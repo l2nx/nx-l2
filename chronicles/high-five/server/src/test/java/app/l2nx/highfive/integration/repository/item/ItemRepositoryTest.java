@@ -360,23 +360,6 @@ class ItemRepositoryTest extends RepositoryTest {
         }
 
         @Test
-        void deleteOfOwner_shouldDeleteTheItem_onlyWhileThatOwnerHasIt() {
-            final int template = uniqueTemplate();
-            final UUID owner = insertCharacter();
-            final UUID item = insertItem(owner, template, 1);
-            final UUID given = insertItem(insertCharacter(), template, 1);
-
-            repository.deleteOfOwner(item, owner);
-            repository.deleteOfOwner(given, owner);
-
-            assertThat(JDBC.sql("SELECT id FROM items WHERE item_template_id = ?")
-                            .param(template)
-                            .query(UUID.class)
-                            .list())
-                    .containsExactly(given);
-        }
-
-        @Test
         void deleteOfOwnerByItemIdExcept_shouldDeleteOnlyThatOwnersRows_exceptTheKeptItems() {
             final int template = uniqueTemplate();
             final UUID owner = insertCharacter();

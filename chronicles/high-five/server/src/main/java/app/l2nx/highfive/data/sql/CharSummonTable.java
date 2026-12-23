@@ -128,6 +128,10 @@ public class CharSummonTable {
             return;
         }
 
+        if (Pet.endWhenItsBodyIsGone(player, item)) {
+            return;
+        }
+
         final NpcTemplate npcTemplate = NpcData.getInstance().getTemplate(petData.getNpcId());
         if (npcTemplate == null) {
             log.warn("Null pet NPC template for: {} and pet Id:{}", player, petData.getNpcId());

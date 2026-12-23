@@ -39,6 +39,7 @@ import app.l2nx.highfive.data.holders.PetData;
 import app.l2nx.highfive.data.holders.PetLevelData;
 import app.l2nx.highfive.data.sql.CharSummonTable;
 import app.l2nx.highfive.data.sql.StoredEffectRows;
+import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.PetDataTable;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.duel.Duels;
@@ -60,12 +61,12 @@ import app.l2nx.highfive.handler.ItemHandler;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.StoredEffect;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExChangeNpcState;
@@ -76,11 +77,12 @@ import app.l2nx.highfive.repository.pet.model.PetSkillSave;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
@@ -94,8 +96,6 @@ public class Pet extends Summon {
     final PetInventory inventory;
 
     private final int controlObjectId;
-    // The body may outlast the control item, whose handle then goes to another item.
-    private final UUID controlItemId;
 
     private boolean respawned;
 
@@ -106,6 +106,8 @@ public class Pet extends Summon {
     private PetLevelData leveldata;
 
     private long expBeforeDeath = 0;
+    // Wall time, null while it lives.
+    private Instant diedAt;
 
     private int curWeightPenalty = 0;
 
@@ -119,7 +121,6 @@ public class Pet extends Summon {
         setInstanceType(InstanceType.Pet);
 
         controlObjectId = control.getObjectId();
-        controlItemId = control.getPersistentId();
         getStat().setLevel((byte) Math.max(level, PetDataTable.getInstance().getPetMinLevel(template.getId())));
         inventory = new PetInventory(this);
         inventory.restore();
@@ -267,6 +268,52 @@ public class Pet extends Summon {
         }
     }
 
+    /**
+     * The master was away when the time of the body ran out, or the server was: the pet goes now, and its items to the
+     * master, unless another pet is there to carry them.
+     *
+     * @return whether it has
+     */
+    public static boolean endWhenItsBodyIsGone(Player master, Item control) {
+        WorldPartition.assertOwner();
+        final PetEntity kept = control.getPet();
+        if ((kept == null) || (kept.diedAt() == null)) {
+            return false;
+        }
+        final int npcId =
+                PetDataTable.getInstance().getPetDataByItemId(control.getId()).getNpcId();
+        if (leftOfTheBody(NpcData.getInstance().getTemplate(npcId), kept.diedAt())
+                .isPositive()) {
+            return false;
+        }
+
+        if (ItemTransfers.take(ItemProcessType.DESTROY, master, control, 1, null)) {
+            master.tell(Items.lost(control.getId(), 1));
+        }
+        PetInventory.giveWithoutControlItem(master);
+        master.tell(ServerText.PET_BODY_DISAPPEARED);
+        return true;
+    }
+
+    private static Duration leftOfTheBody(NpcTemplate template, Instant diedAt) {
+        return Duration.between(
+                Instant.ofEpochMilli(ClockBridge.wallMillis()), diedAt.plusSeconds(template.getCorpseTime()));
+    }
+
+    /** The body begins or goes on to lie for what is left of its time. */
+    void lieDown() {
+        DecayTaskManager.getInstance().add(this, leftOfTheBody(getTemplate(), diedAt));
+    }
+
+    @Override
+    public void onSpawn() {
+        WorldPartition.assertOwner();
+        super.onSpawn();
+        if (isDead()) {
+            lieDown();
+        }
+    }
+
     public static Pet spawnPet(NpcTemplate template, Player owner, Item control) {
         WorldPartition.assertOwner();
         final Pet existingPet = World.getPet(owner.getObjectId());
@@ -384,10 +431,13 @@ public class Pet extends Summon {
         }
         super.deleteMe(owner);
         if (ownerLeft) {
+            // The control item knows when the pet has died: its master is told by the next login or call.
             World.removePet(owner.getObjectId());
-            ItemManager.getInstance().destroyControlItemOf(owner.getObjectId(), controlItemId);
         } else {
             destroyControlItem(owner, false);
+            if (isDead()) {
+                owner.tell(ServerText.PET_BODY_DISAPPEARED);
+            }
         }
         CharSummonTable.getInstance().setPetRestored(getOwner().getObjectId(), getControlObjectId(), false);
     }
@@ -408,7 +458,8 @@ public class Pet extends Summon {
         tell(
                 MessageKey
                         .THE_PET_HAS_BEEN_KILLED_IF_YOU_DON_T_RESURRECT_IT_WITHIN_24_HOURS_THE_PET_S_BODY_WILL_DISAPPEAR_ALONG_WITH_ALL_THE_PET_S_ITEMS);
-        DecayTaskManager.getInstance().add(this);
+        diedAt = Instant.ofEpochMilli(ClockBridge.wallMillis());
+        lieDown();
 
         return true;
     }
@@ -420,6 +471,7 @@ public class Pet extends Summon {
 
         super.doRevive();
 
+        diedAt = null;
         DecayTaskManager.getInstance().cancel(this);
         startFeed();
         if (!isHungry()) {
@@ -489,6 +541,8 @@ public class Pet extends Summon {
         Health.setCp(pet, pet.getMaxCp());
         if (row.currentHp() < 1) {
             pet.vitals().setDead(true);
+            // One that has died before the time was kept begins its time now.
+            pet.diedAt = row.diedAt() == null ? Instant.ofEpochMilli(ClockBridge.wallMillis()) : row.diedAt();
         }
 
         pet.setCurrentFed(row.fed());
@@ -570,6 +624,7 @@ public class Pet extends Summon {
                 .sp(getStat().getSp())
                 .fed(currentFed)
                 .restore(restoreSummon)
+                .diedAt(diedAt)
                 .skillSaves(kept == null ? List.of() : kept.skillSaves())
                 .effectsSavedAtGameMs(kept == null ? null : kept.effectsSavedAtGameMs())
                 .build();

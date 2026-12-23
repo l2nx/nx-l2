@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.StatSet;
+import java.time.Duration;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -20,7 +21,16 @@ final class TestNpcs {
     private TestNpcs() {}
 
     static NpcTemplate template() {
-        final NpcTemplate template = new NpcTemplate(new StatSet(Map.of("id", NPC_ID, "baseHpMax", 1_000)));
+        return template(Map.of("id", NPC_ID, "baseHpMax", 1_000));
+    }
+
+    /** @param time until the body is gone */
+    static NpcTemplate lyingFor(Duration time) {
+        return template(Map.of("id", NPC_ID, "baseHpMax", 1_000, "corpseTime", (int) time.toSeconds()));
+    }
+
+    private static NpcTemplate template(Map<String, Object> stats) {
+        final NpcTemplate template = new NpcTemplate(new StatSet(stats));
         template.setSkills(Map.of());
         template.setParameters(new StatSet());
         return template;
