@@ -538,7 +538,8 @@ public class Q00216_TrialOfTheGuildsman extends Quest {
     }
 
     @Override
-    public boolean checkPartyMember(Player player, Npc npc) {
+    public boolean checkPartyMember(QuestState qs, Npc npc) {
+        final Player player = qs.getPlayer();
         boolean check = false;
         switch (npc.getId()) {
             case ANT:
@@ -574,8 +575,8 @@ public class Q00216_TrialOfTheGuildsman extends Quest {
             case BREKA_ORC_SHAMAN:
             case BREKA_ORC_OVERLORD:
             case BREKA_ORC_WARRIOR: {
-                check = hasQuestItems(player, ALLTRANS_INSTRUCTIONS, NORMANS_INSTRUCTIONS, DUNINGS_INSTRUCTIONS)
-                        && (getQuestItemsCount(player, DUNINGS_KEY) < 30);
+                // The kill that finds the keys complete takes Duning's instructions.
+                check = hasQuestItems(player, ALLTRANS_INSTRUCTIONS, NORMANS_INSTRUCTIONS, DUNINGS_INSTRUCTIONS);
                 break;
             }
         }
