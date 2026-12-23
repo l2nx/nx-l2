@@ -6,22 +6,14 @@ package app.l2nx.highfive.action.command;
 
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
-import app.l2nx.highfive.action.Targets;
-import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.NpcConfig;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.session.GameContexts;
 import org.springframework.stereotype.Component;
 
 @Component
 class ClickObjectHandler implements ContextCommandHandler<Player, ClickObject> {
-    /** The number of a click among the actions the penalty of a reported player may forbid. */
-    private static final int CLICKING = -4;
-
     @Override
     public ContextResolver<Player> context() {
         return GameContexts.WORLD;
@@ -33,18 +25,8 @@ class ClickObjectHandler implements ContextCommandHandler<Player, ClickObject> {
             return;
         }
 
-        if (player.inObserverMode()) {
-            refuse(player, MessageKey.OBSERVERS_CANNOT_PARTICIPATE);
-            return;
-        }
-        if (Targets.isForbidden(player, CLICKING)) {
-            refuse(player, MessageKey.REPORTED_AS_ILLEGAL_PROGRAM);
-            return;
-        }
-
-        final WorldObject object = find(player, command.handle());
-        if ((object == null) || !Targets.mayName(player, object)) {
-            player.getPort().emit(ActionCancelled.INSTANCE);
+        final WorldObject object = Clicks.clickable(player, command.handle());
+        if (object == null) {
             return;
         }
 
@@ -56,22 +38,6 @@ class ClickObjectHandler implements ContextCommandHandler<Player, ClickObject> {
         } else {
             object.onAction(player, false);
         }
-    }
-
-    private static void refuse(Player player, MessageKey reason) {
-        player.getPort().emit(MessageShown.of(reason));
-        player.getPort().emit(ActionCancelled.INSTANCE);
-    }
-
-    /** {@code null} for a handle that names nothing any more, as after several quick clicks on one item. */
-    private static WorldObject find(Player player, int handle) {
-        if (player.getTargetId() == handle) {
-            return player.getTarget();
-        }
-        if (player.isInAirShip() && (player.getAirShip().getHelmObjectId() == handle)) {
-            return player.getAirShip();
-        }
-        return World.findObject(handle);
     }
 
     private static boolean showsItsData(Player player, WorldObject object) {

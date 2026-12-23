@@ -605,6 +605,7 @@ Delivery 2e, for both protocols: click, target, links of a dialog, leaving from 
 | Client packet                                | Command       | Slice       |
 | -------------------------------------------- | ------------- | ----------- |
 | `C_ACTION`                                   | `ClickObject` | `action`    |
+| `C_EX_TARGET_ACTION_MENU` (557 only)         | `SelectTarget` | `action`   |
 | `C_TARGET_UNSELECTED`                        | `ClearTarget` | `action`    |
 | `C_PASS_CMD_TO_SERVER`, `C_LINK_HTML`        | `FollowLink` (exists) | `html` |
 | `C_LOGOUT`                                   | `Logout`      | `character` |
@@ -617,6 +618,9 @@ Delivery 2e, for both protocols: click, target, links of a dialog, leaving from 
 
 - **The rules of a click do not change:** what a click does stays in the click handlers of each kind of object. The attack request
   (`C_ATTACK_REQUEST`) comes with the fight.
+- **A selection is a command of its own:** the 557 client selects without a click, often within milliseconds of one, so the
+  interval between two clicks would drop it. The packet limit bounds it, at the price of a move. It only selects a
+  creature: an item would be picked up by the same handler.
 - **Every click ends with an answer,** carried out or refused (`ActionCancelled`): the client waits for it.
 - **The HP of a target is exact, of another player too,** as before in `p267`. Whether a stranger gets only the share of the bar is
   decided for both protocols in [#418](https://github.com/l2nx/nx-l2/issues/418).

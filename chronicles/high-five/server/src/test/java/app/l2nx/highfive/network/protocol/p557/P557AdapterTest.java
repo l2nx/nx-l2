@@ -21,6 +21,7 @@ import app.l2nx.engine.mail.command.SendMail;
 import app.l2nx.engine.mail.view.MailBox;
 import app.l2nx.highfive.action.command.ClearTarget;
 import app.l2nx.highfive.action.command.ClickObject;
+import app.l2nx.highfive.action.command.SelectTarget;
 import app.l2nx.highfive.character.command.CheckCharacterName;
 import app.l2nx.highfive.character.command.CreateCharacter;
 import app.l2nx.highfive.character.command.DeleteCharacter;
@@ -147,6 +148,7 @@ import app.l2nx.protocol.game.p557.wire.CExRequestReceivedPostList;
 import app.l2nx.protocol.game.p557.wire.CExRequestSentPost;
 import app.l2nx.protocol.game.p557.wire.CExSaveUiSetting;
 import app.l2nx.protocol.game.p557.wire.CExShowFortressMapInfo;
+import app.l2nx.protocol.game.p557.wire.CExTargetActionMenu;
 import app.l2nx.protocol.game.p557.wire.CItemList;
 import app.l2nx.protocol.game.p557.wire.CLinkHtml;
 import app.l2nx.protocol.game.p557.wire.CMagicSkillUse;
@@ -303,6 +305,7 @@ class P557AdapterTest {
                 command(
                         new UseSkill(370, new CastPoint(1, -2, 3), false, true),
                         new CExMagicSkillUseGround(1, -2, 3, 370, false, true)::write),
+                command(new SelectTarget(7), new CExTargetActionMenu(7, 1)::write),
                 command(new DispelAbnormal(9, 1_204), new CExDispel(9, 1_204, 2, 1_001)::write),
                 command(OpenMap.INSTANCE, out -> out.writeByte(0x6C)),
                 command(ListCursedWeapons.INSTANCE, out -> out.writeByte(0xD0).writeShortLE(0x2A)),

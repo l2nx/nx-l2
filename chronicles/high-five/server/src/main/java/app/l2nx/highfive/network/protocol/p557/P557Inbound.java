@@ -18,6 +18,7 @@ import app.l2nx.engine.mail.command.ReturnMail;
 import app.l2nx.engine.mail.command.SendMail;
 import app.l2nx.highfive.action.command.ClearTarget;
 import app.l2nx.highfive.action.command.ClickObject;
+import app.l2nx.highfive.action.command.SelectTarget;
 import app.l2nx.highfive.admin.command.UseAdminCommand;
 import app.l2nx.highfive.block.command.UseBlockList;
 import app.l2nx.highfive.character.command.AnswerCoupleGesture;
@@ -213,6 +214,7 @@ import app.l2nx.protocol.game.p557.wire.CExSaveUiSetting;
 import app.l2nx.protocol.game.p557.wire.CExSetAcademyMaster;
 import app.l2nx.protocol.game.p557.wire.CExSetPledgePowerGrade;
 import app.l2nx.protocol.game.p557.wire.CExShowFortressMapInfo;
+import app.l2nx.protocol.game.p557.wire.CExTargetActionMenu;
 import app.l2nx.protocol.game.p557.wire.CExViewPledgeMemberInfo;
 import app.l2nx.protocol.game.p557.wire.CExViewPledgePower;
 import app.l2nx.protocol.game.p557.wire.CExViewPledgeWarlist;
@@ -340,6 +342,7 @@ final class P557Inbound {
         table.command(GameClientOpcode.APPEARING.opcode(), CompleteTeleport.class, MovementDecoders::appearing);
         table.command(GameClientOpcode.LOGOUT.opcode(), Logout.class, CharacterDecoders::logout);
         table.command(GameClientOpcode.ACTION.opcode(), ClickObject.class, ActionDecoders::action);
+        table.exCommand(CExTargetActionMenu.EX_OPCODE, SelectTarget.class, ActionDecoders::select);
         // An order to a summon has a command of its own.
         table.command(ICON_ACTION, Command.class, ActionDecoders::use);
         table.exCommand(ANSWER_COUPLE_ACTION, AnswerCoupleGesture.class, ActionDecoders::answerCouple);
@@ -376,6 +379,7 @@ final class P557Inbound {
         table.extraCost(CSay2.OPCODE, 3);
         table.extraCost(GameClientOpcode.PASS_CMD_TO_SERVER.opcode(), 3);
         table.extraCost(CMoveToLocation.OPCODE, 1);
+        table.exExtraCost(CExTargetActionMenu.EX_OPCODE, 1);
         for (int exchange : new int[] {CTradeRequest.OPCODE, CTradeAdd.OPCODE, CTradeDone.OPCODE, CTradeStart.OPCODE}) {
             table.extraCost(exchange, 3);
         }
