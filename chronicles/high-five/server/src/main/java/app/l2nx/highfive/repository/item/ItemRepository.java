@@ -230,10 +230,6 @@ public class ItemRepository implements PartWriter<ItemEntity> {
                 .update();
     }
 
-    public Set<UUID> findOwnersOfTemplate(int itemId, Collection<UUID> owners) {
-        return findOwnersOfTemplates(List.of(itemId), owners);
-    }
-
     public Set<UUID> findOwnersOfTemplates(Collection<Integer> itemIds, Collection<UUID> owners) {
         if (itemIds.isEmpty() || owners.isEmpty()) {
             return Set.of();
@@ -246,17 +242,14 @@ public class ItemRepository implements PartWriter<ItemEntity> {
                 .list());
     }
 
-    public void deleteByItemIdExcept(int itemId, Collection<Integer> keptObjectIds) {
-        deleteByItemIdExcept(itemId, keptObjectIds, List.of());
-    }
-
     public void deleteByItemIdExcept(int itemId, Collection<Integer> keptObjectIds, Collection<UUID> keptOwners) {
         final Map<String, Object> params = new HashMap<>();
         params.put("templateId", itemId);
         String where = "item_template_id = :templateId AND mail_id IS NULL";
         if (!keptOwners.isEmpty()) {
-            where += " AND (owner_id IS NULL OR owner_id NOT IN (:owners))";
-            params.put("owners", keptOwners);
+            // One array: everybody in memory would take more parameters than a statement may have.
+            where += " AND (owner_id IS NULL OR owner_id <> ALL (:owners))";
+            params.put("owners", keptOwners.toArray(UUID[]::new));
         }
         deleteExcept(where, params, keptObjectIds);
     }
