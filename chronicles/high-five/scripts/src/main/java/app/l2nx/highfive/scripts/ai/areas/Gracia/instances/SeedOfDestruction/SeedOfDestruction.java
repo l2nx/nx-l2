@@ -217,6 +217,7 @@ public class SeedOfDestruction extends Script {
     // NPCs
     private static final int ALENOS = 32526;
     private static final int TELEPORT = 32601;
+    private static final int WON = 9;
     private static final int OBELISK = 18776;
     private static final int POWERFUL_DEVICE = 18777;
     private static final int THRONE_POWERFUL_DEVICE = 18778;
@@ -1310,6 +1311,8 @@ public class SeedOfDestruction extends Script {
                             .getInstance(world.getInstanceId())
                             .getNpcs()
                             .forEach(Npc::deleteMe);
+                    // Where she stood: all others have gone, and with them the one of the square.
+                    addSpawn(TELEPORT, -250400, 207271, -11961, 16285, false, 0, false, world.getInstanceId());
                     break;
                 }
                 case "Spawn": {
@@ -1377,7 +1380,7 @@ public class SeedOfDestruction extends Script {
                 }
             } else if (world.getStatus() >= 7) {
                 if (npc.getId() == TIAT) {
-                    world.incStatus();
+                    world.setStatus(WON);
                     SeedOfDestructionManager.getInstance().increaseSoDTiatKilled();
                     for (Npc mob : InstanceManager.getInstance()
                             .getInstance(world.getInstanceId())
@@ -1444,6 +1447,11 @@ public class SeedOfDestruction extends Script {
             final InstanceWorld tmpworld = InstanceManager.getInstance().getWorld(npc);
             if (tmpworld instanceof SODWorld) {
                 final SODWorld world = (SODWorld) tmpworld;
+                if (world.getStatus() == WON) {
+                    world.ejectPlayer(player);
+                    return "";
+                }
+
                 final teleCoord tele = new teleCoord();
                 tele.x = -245802;
                 tele.y = 220528;
@@ -1470,11 +1478,11 @@ public class SeedOfDestruction extends Script {
                     return "32601-1.htm";
                 }
 
-                if ((world.getStatus() > 2) && (world.getStatus() < 9)) {
+                if ((world.getStatus() > 2) && (world.getStatus() < WON)) {
                     return "32601-2.htm";
                 }
 
-                if (world.getStatus() == 9) {
+                if (world.getStatus() == WON) {
                     return "32601-3.htm";
                 }
             }
