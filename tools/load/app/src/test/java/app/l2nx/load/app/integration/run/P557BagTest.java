@@ -61,6 +61,18 @@ class P557BagTest {
     private static final int FIRE_STONE = 9_546;
     private static final int ADENA = 57;
     private static final int WARRIOR = 1;
+    private static final int CREATE_ITEM = 172;
+    private static final int ARROW_RECIPE = 1;
+    private static final int ARROW_RECIPE_ITEM = 1_666;
+    private static final int STEM = 1_864;
+    private static final int STEMS = 4;
+    private static final int IRON_ORE = 1_869;
+    private static final int ORES = 2;
+    private static final int ARROW = 17;
+    private static final int ARROWS = 500;
+    private static final long PRICE = 100;
+    private static final int USE_ITEM = 0x19;
+    private static final int OPEN_WORKSHOP = 0xBB;
     private static final int SYMBOL_MAKER = 31_049;
     private static final int STRENGTH_DYE = 4_445;
     private static final int STRENGTH_HENNA = 1;
@@ -81,6 +93,9 @@ class P557BagTest {
         servers = new LocalServers(database, database.getDatabaseName(), logs);
         servers.enableGameAssertions();
         servers.configureGame("Player.ini", Map.of("EnchantChanceElementStone", "100"));
+        // Two stand beside each other in the middle of a village.
+        servers.configureGame(
+                "Custom/PrivateStoreRange.ini", Map.of("ShopMinRangeFromPlayer", "0", "ShopMinRangeFromNpc", "0"));
         // The seed profile creates accounts and lets everybody use the commands of a game master.
         servers.startLogin("login", "load,load-seed");
         servers.startGame("game", "load,load-seed");
@@ -112,6 +127,8 @@ class P557BagTest {
                     () -> count(player.bag().values(), SCROLL) == 3);
 
             enchant(player);
+            craft(player);
+            orderFrom(neighbour, player);
             drawAHenna(player);
 
             player.destroy(held(player, SHIRT).objectId(), 1);
@@ -210,6 +227,63 @@ class P557BagTest {
         until(player, "three stones gone", () -> count(player.bag().values(), FIRE_STONE) == 2);
         // The first stone gives 20, each other 5.
         until(player, "the attribute", () -> player.attributes().getOrDefault(weapon, 0) == 30);
+    }
+
+    /** Several pieces at once, of which each takes its own materials and MP. */
+    private static void craft(BagClient player) {
+        player.click(player.objectId());
+        until(player, "itself as the target", () -> player.target() == player.objectId());
+        player.command("set_level 40");
+        player.command("heal");
+        player.command("setskill " + CREATE_ITEM + " 1");
+        player.command("create_item " + ARROW_RECIPE_ITEM + " 1");
+        player.command("create_item " + STEM + " " + 5 * STEMS);
+        player.command("create_item " + IRON_ORE + " " + 5 * ORES);
+        until(player, "the materials", () -> count(player.bag().values(), IRON_ORE) == 5 * ORES);
+        player.use(held(player, ARROW_RECIPE_ITEM).objectId());
+        until(player, "the recipe learned", () -> count(player.bag().values(), ARROW_RECIPE_ITEM) == 0);
+
+        // The sixth has no materials.
+        player.craft(ARROW_RECIPE, 6);
+
+        until(player, "five pieces", () -> count(player.bag().values(), ARROW) == 5 * ARROWS);
+        assertThat(count(player.bag().values(), STEM)).isZero();
+        assertThat(count(player.bag().values(), IRON_ORE)).isZero();
+    }
+
+    /** The neighbour keeps a workshop with a client of High Five. */
+    private static void orderFrom(GameClient neighbour, BagClient player) {
+        neighbour.click(neighbour.objectId());
+        neighbour.send(new AdminCommand("set_level 40"));
+        neighbour.send(new AdminCommand("heal"));
+        neighbour.send(new AdminCommand("setskill " + CREATE_ITEM + " 1"));
+        neighbour.send(new AdminCommand("create_item " + ARROW_RECIPE_ITEM + " 1"));
+        until(player, "a recipe for the neighbour", () -> count(neighbour.bag().values(), ARROW_RECIPE_ITEM) == 1);
+        neighbour.write(out -> out.writeByte(USE_ITEM)
+                .writeIntLE(held(neighbour.bag().values(), ARROW_RECIPE_ITEM).objectId())
+                .writeIntLE(0));
+        until(player, "its recipe learned", () -> count(neighbour.bag().values(), ARROW_RECIPE_ITEM) == 0);
+        neighbour.write(out -> out.writeByte(OPEN_WORKSHOP)
+                .writeIntLE(1)
+                .writeIntLE(ARROW_RECIPE)
+                .writeLongLE(PRICE));
+        until(player, "the sign of its workshop", () -> player.workshop() == neighbour.objectId());
+        player.command("create_item " + STEM + " " + 3 * STEMS);
+        player.command("create_item " + IRON_ORE + " " + 3 * ORES);
+        player.command("create_item " + ADENA + " 1000");
+        until(
+                player,
+                "materials for three",
+                () -> count(player.bag().values(), IRON_ORE) == 3 * ORES
+                        && count(player.bag().values(), ADENA) >= 1_000);
+        final long adena = count(player.bag().values(), ADENA);
+        final long income = count(neighbour.bag().values(), ADENA);
+
+        player.order(neighbour.objectId(), ARROW_RECIPE, PRICE, 3);
+
+        until(player, "three pieces more", () -> count(player.bag().values(), ARROW) == 8 * ARROWS);
+        assertThat(count(player.bag().values(), ADENA)).isEqualTo(adena - 3 * PRICE);
+        until(player, "paid", () -> count(neighbour.bag().values(), ADENA) == income + 3 * PRICE);
     }
 
     /** A symbol maker beside the player; a warrior of level 40 may wear the henna. */
