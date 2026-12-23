@@ -15,16 +15,19 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.CastleMercenaryRepository;
 import app.l2nx.highfive.repository.residence.model.CastleMercenary;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -90,6 +93,36 @@ class MercTicketManagerTest {
             });
 
             assertThat(actual).containsExactly(kept);
+        }
+
+        @Test
+        void saveMercenary_shouldCommitWithTheMoveThatTakesTheTicket() {
+            assertThat(linkedWithAPlayer(manager -> manager.saveMercenary(mercenary(35_010, X))))
+                    .isTrue();
+        }
+
+        @Test
+        void deleteMercenary_shouldCommitWithTheMoveThatGivesTheTicketBack() {
+            assertThat(linkedWithAPlayer(manager -> manager.deleteMercenary(35_011, X, Y, Z)))
+                    .isTrue();
+            assertThat(linkedWithAPlayer(manager -> manager.deleteMercenary(35_011, X + 1, Y, Z)))
+                    .as("nobody is hired there")
+                    .isFalse();
+        }
+
+        /** Whether the hired of the castle are saved together with the player whose move changes them. */
+        private static boolean linkedWithAPlayer(Consumer<MercTicketManager> change) {
+            return WorldLoopExtension.callInPass(() -> {
+                final MercTicketManager manager = new MercTicketManager(
+                        mock(CastleMercenaryRepository.class), mock(JdbcAggregateOperations.class));
+                manager.saveMercenary(mercenary(35_011, X));
+                WorldPartition.writeBehind().move(() -> {
+                    WorldPartition.writeBehind().join(EntityIds.next());
+                    change.accept(manager);
+                });
+                return WorldPartition.writeBehind()
+                        .isLinked(AggregateIds.named(CastleMercenariesAggregate.TYPE, GLUDIO));
+            });
         }
     }
 
