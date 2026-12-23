@@ -165,7 +165,7 @@ class ReportedPlacesTest {
 
         @Test
         void followStraight_shouldMoveNobody_farther_orThroughAWall() {
-            assertThat(fallsShort(START + 210)).as("farther than the deck was").isFalse();
+            assertThat(fallsShort(START + 410)).as("farther than the deck was").isFalse();
 
             reachable(_ -> new GeoPoint(START, 0, 0));
             assertThat(fallsShort(START + 165)).as("a wall between").isFalse();

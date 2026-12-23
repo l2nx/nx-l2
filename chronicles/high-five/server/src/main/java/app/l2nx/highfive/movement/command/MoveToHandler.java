@@ -30,6 +30,7 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.ZoneBuildManager;
 import app.l2nx.highfive.message.MessageKey;
@@ -104,6 +105,12 @@ class MoveToHandler implements ContextCommandHandler<Player, MoveTo> {
         }
 
         if (command.input() == MoveInput.MOUSE) {
+            // The side of a boat has stopped it, often in the water, and it does not wait to be told that it is ashore.
+            final double units =
+                    Boat.unitsToMissedDeck(player, command.originX(), command.originY(), command.originZ());
+            if (units > 0) {
+                places.followStraight(player, units, command.originX(), command.originY(), command.originZ());
+            }
             player.setCursorKeyMovement(false);
         } else {
             if (!PlayerConfig.ENABLE_KEYBOARD_MOVEMENT && !player.inObserverMode()) {
