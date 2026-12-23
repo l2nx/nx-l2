@@ -154,7 +154,13 @@ class MassWorkTest {
 
             MassWork.finish(leaving);
             assertThat(done).containsExactly(0, 1, 3, 5);
+            assertThat(work.waiting(Kind.CROWD)).isEqualTo(2);
+            MassWork.finish(leaving);
         });
+        WorldLoopExtension.passAfter(MassWork.INTERVAL);
+
+        assertThat(done).containsExactly(0, 1, 3, 5, 2, 4);
+        assertThat(work.waiting(Kind.CROWD)).isZero();
     }
 
     @Test
