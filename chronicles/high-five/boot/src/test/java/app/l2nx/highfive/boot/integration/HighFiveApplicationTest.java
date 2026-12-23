@@ -481,6 +481,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
         private static final int ARCHANGEL = 29_021;
         private static final int ORFEN = 29_014;
         private static final int DEAD = 3;
+        /** Far less than the 30 seconds of the write-behind window. */
+        private static final Duration AT_ONCE = Duration.ofSeconds(5);
 
         @Autowired
         JdbcClient jdbc;
@@ -504,7 +506,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
             });
 
             assertThat(bosses).isNotEmpty();
-            await().atMost(Duration.ofSeconds(30))
+            await().atMost(AT_ONCE)
                     .untilAsserted(() -> assertThat(jdbc.sql("""
                                     SELECT npc_id FROM grand_boss_states
                                     WHERE status <> :alive AND respawn_at > now() + interval '1 hour'
@@ -575,7 +577,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 return GrandBossManager.getInstance().getBoss(BAIUM).doDie(Quest.addSpawn(ARCHANGEL, place));
             });
 
-            await().atMost(Duration.ofSeconds(30))
+            await().atMost(AT_ONCE)
                     .untilAsserted(() -> assertThat(
                                     jdbc.sql("""
                                     SELECT status, respawn_at > now() + interval '1 day' AS returns_later

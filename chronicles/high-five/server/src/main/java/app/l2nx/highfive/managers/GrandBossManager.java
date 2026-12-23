@@ -30,6 +30,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
+import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.highfive.character.CharacterRowHolder;
 import app.l2nx.highfive.data.holders.GrandBossSpawn;
@@ -313,13 +314,15 @@ public class GrandBossManager implements CharacterRowHolder {
 
     /**
      * The status and the date in one step: a dead boss without a date stands there again after a restart. For the handler of the
-     * death itself, not of a kill, of which a script hears only from a player.
+     * death itself, not of a kill, of which a script hears only from a player. It is stored at once and not
+     * with the window of the write-behind, to which only a failed save is left.
      */
     public void recordDeath(int bossId, int deadStatus, Instant comesBack) {
         WorldPartition.assertOwner();
         storedInfo.get(bossId).set("respawn_time", comesBack.toEpochMilli());
         setStatus(bossId, deadStatus);
         log.info("Boss {} comes back at {}", bossId, comesBack);
+        WorldPartition.writeBehind().save(AGGREGATE_ID, CommitMode.SYNCHRONOUS, _ -> {});
     }
 
     public void addBoss(GrandBoss boss) {

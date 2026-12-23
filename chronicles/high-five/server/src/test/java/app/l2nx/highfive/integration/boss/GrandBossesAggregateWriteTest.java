@@ -32,6 +32,7 @@ import app.l2nx.highfive.repository.boss.GrandBossStateRepository;
 import app.l2nx.highfive.repository.boss.GrandBossZoneCharacterRepository;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -158,6 +159,18 @@ class GrandBossesAggregateWriteTest extends RepositoryTest {
                     Named.of(
                             "grand_boss_zone_characters: delete of a deleted character",
                             t -> t.manager.forgetCharacter(t.entrant, t.registry.assignId(t.entrant))));
+        }
+
+        @Test
+        void recordDeath_shouldBeStoredWithoutWaitingForTheWindow() {
+            final Instant comesBack = Instant.parse("2026-12-28T13:02:12.070Z");
+
+            WorldLoopExtension.runInPass(() -> manager.recordDeath(STORED_BOSS_ID, 3, comesBack));
+
+            assertThat(stateRows.findById(STORED_BOSS_ID)).hasValueSatisfying(row -> {
+                assertThat(row.status()).isEqualTo(3);
+                assertThat(row.respawnAt()).isEqualTo(comesBack);
+            });
         }
 
         @Test
