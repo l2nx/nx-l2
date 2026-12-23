@@ -42,6 +42,7 @@ import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.OnDailyReset;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mechanics.skill.SkillSaves;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterSkillSaveRepository;
@@ -269,7 +270,7 @@ public class DailyResetManager {
                 enabled = true;
             }
 
-            player.removeWaitingSkillSaves(skillId);
+            SkillSaves.dropWaiting(player, skillId);
         }
 
         if (enabled) {
