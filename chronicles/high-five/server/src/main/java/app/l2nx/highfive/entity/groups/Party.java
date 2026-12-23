@@ -38,14 +38,14 @@ import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCloseMPCC;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOpenMPCC;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.party.PartyLeaderChanged;
 import app.l2nx.highfive.party.PartyWindows;
+import app.l2nx.highfive.party.view.ChannelClosed;
+import app.l2nx.highfive.party.view.ChannelOpened;
 import app.l2nx.highfive.party.view.PartyClosed;
 import app.l2nx.highfive.party.view.PartyDistributionAsked;
 import app.l2nx.highfive.party.view.PartyDistributionDecided;
@@ -263,7 +263,7 @@ public class Party extends AbstractPlayerGroup {
         }
 
         if (commandChannel != null) {
-            player.sendPacket(ExOpenMPCC.STATIC_PACKET);
+            player.tell(ChannelOpened.INSTANCE);
         }
 
         if (positionBroadcastTask == null) {
@@ -342,7 +342,7 @@ public class Party extends AbstractPlayerGroup {
             }
 
             if (isInCommandChannel()) {
-                player.sendPacket(new ExCloseMPCC());
+                player.tell(ChannelClosed.INSTANCE);
             }
 
             if (isLeader

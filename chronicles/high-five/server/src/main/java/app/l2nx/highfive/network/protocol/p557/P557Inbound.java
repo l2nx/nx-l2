@@ -152,13 +152,17 @@ import app.l2nx.highfive.network.protocol.p557.decoder.SkillDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.StoreDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.WarehouseDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.WorldDecoders;
+import app.l2nx.highfive.party.command.AnswerCommandChannelInvitation;
 import app.l2nx.highfive.party.command.AnswerPartyDistribution;
 import app.l2nx.highfive.party.command.AnswerPartyInvitation;
 import app.l2nx.highfive.party.command.ChangePartyLeader;
+import app.l2nx.highfive.party.command.DismissPartyFromChannel;
 import app.l2nx.highfive.party.command.DismissPartyMember;
+import app.l2nx.highfive.party.command.InviteToCommandChannel;
 import app.l2nx.highfive.party.command.InviteToParty;
 import app.l2nx.highfive.party.command.LeaveParty;
 import app.l2nx.highfive.party.command.ProposePartyDistribution;
+import app.l2nx.highfive.party.command.ShowPartyOfChannel;
 import app.l2nx.highfive.pet.command.GiveToPet;
 import app.l2nx.highfive.pet.command.SendPetToPickUp;
 import app.l2nx.highfive.pet.command.TakeFromPet;
@@ -363,6 +367,10 @@ final class P557Inbound {
     private static final int ANSWER_PARTY_ROOM_INVITATION = 0x30;
     private static final int PARTY_SEEKERS = 0x31;
     private static final int STOP_SEEKING_PARTY = 0x25;
+    private static final int INVITE_TO_CHANNEL = 0x06;
+    private static final int ANSWER_CHANNEL_INVITATION = 0x07;
+    private static final int DISMISS_FROM_CHANNEL = 0x08;
+    private static final int SHOW_PARTY_OF_CHANNEL = 0x2D;
     private static final int CHANNEL_ROOMS = 0x5A;
     private static final int DISMISS_CHANNEL_ROOM = 0x5E;
     private static final int START_ROTATING = 0x5B;
@@ -436,6 +444,7 @@ final class P557Inbound {
         map(table);
         party(table);
         matching(table);
+        commandChannel(table);
         friends(table);
         clan(table);
         skills(table);
@@ -685,6 +694,13 @@ final class P557Inbound {
     private static String exName(int opcode) {
         final GameClientExOpcode known = GameClientExOpcode.of(opcode);
         return known == null ? "0x%02X:0x%02X".formatted(EX_PREFIX, opcode) : known.name();
+    }
+
+    private static void commandChannel(OpcodeTable.Builder table) {
+        table.exCommand(INVITE_TO_CHANNEL, InviteToCommandChannel.class, PartyDecoders::inviteToChannel);
+        table.exCommand(ANSWER_CHANNEL_INVITATION, AnswerCommandChannelInvitation.class, PartyDecoders::answerChannel);
+        table.exCommand(DISMISS_FROM_CHANNEL, DismissPartyFromChannel.class, PartyDecoders::dismissFromChannel);
+        table.exCommand(SHOW_PARTY_OF_CHANNEL, ShowPartyOfChannel.class, PartyDecoders::showPartyOfChannel);
     }
 
     private static void matching(OpcodeTable.Builder table) {

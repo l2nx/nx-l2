@@ -6,22 +6,19 @@ package app.l2nx.highfive.entity.groups;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.isA;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.RecordingPort;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCloseMPCC;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExMPCCPartyInfoUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOpenMPCC;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.party.PartyTestObjects;
+import app.l2nx.highfive.party.view.ChannelClosed;
+import app.l2nx.highfive.party.view.ChannelOpened;
+import app.l2nx.highfive.party.view.ChannelPartyChanged;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -49,10 +46,14 @@ class CommandChannelTest {
 
     private static Player player(int objectId, String name) {
         final Player player = mock(Player.class);
-        when(player.getPort()).thenReturn(ClientPort.DETACHED);
+        when(player.getPort()).thenReturn(new RecordingPort());
         when(player.getObjectId()).thenReturn(objectId);
         when(player.getName()).thenReturn(name);
         return PartyTestObjects.shownInAParty(player);
+    }
+
+    private static List<ViewEvent> told(Player player) {
+        return ((RecordingPort) player.getPort()).events();
     }
 
     private static Party party(Player leader, Player member) {
@@ -147,8 +148,10 @@ class CommandChannelTest {
             });
 
             assertThat(actual).isEqualTo(3);
-            verify(secondMember, times(1)).sendPacket(ExOpenMPCC.STATIC_PACKET);
-            verify(firstMember, times(2)).sendPacket(isA(ExMPCCPartyInfoUpdate.class));
+            assertThat(told(secondMember)).containsOnlyOnce(ChannelOpened.INSTANCE);
+            assertThat(told(firstMember))
+                    .filteredOn(ChannelPartyChanged.class::isInstance)
+                    .hasSize(2);
         }
     }
 
@@ -237,22 +240,20 @@ class CommandChannelTest {
 
             assertThat(actual).isZero();
             for (Player member : List.of(firstLeader, firstMember, secondLeader, thirdMember)) {
-                verify(member, times(1)).sendPacket(isA(ExCloseMPCC.class));
+                assertThat(told(member)).containsOnlyOnce(ChannelClosed.INSTANCE);
             }
         }
 
         @Test
         void disbandChannel_shouldTellEverybodyOnce_andNobodyOfAnotherPartyThatLeaves() {
             final Channel channel = channelOfThree();
-            final RecordingPort port = new RecordingPort();
-            when(firstMember.getPort()).thenReturn(port);
+            final int before = told(firstMember).size();
 
             WorldLoopExtension.runInPass(() -> channel.channel().disbandChannel());
 
-            assertThat(port.events())
-                    .containsExactly(MessageShown.of(MessageKey.THE_COMMAND_CHANNEL_HAS_BEEN_DISBANDED));
-            // Of the two that joined after its own.
-            verify(firstMember, times(2)).sendPacket(isA(ExMPCCPartyInfoUpdate.class));
+            assertThat(told(firstMember).subList(before, told(firstMember).size()))
+                    .containsExactly(
+                            MessageShown.of(MessageKey.THE_COMMAND_CHANNEL_HAS_BEEN_DISBANDED), ChannelClosed.INSTANCE);
         }
     }
 }

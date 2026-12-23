@@ -13,6 +13,9 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.network.protocol.Rows;
+import app.l2nx.highfive.party.view.ChannelClosed;
+import app.l2nx.highfive.party.view.ChannelInvited;
+import app.l2nx.highfive.party.view.ChannelOpened;
 import app.l2nx.highfive.party.view.PartyClosed;
 import app.l2nx.highfive.party.view.PartyDistributionAsked;
 import app.l2nx.highfive.party.view.PartyDistributionDecided;
@@ -59,6 +62,12 @@ class PartyMappersTest {
                         PartyEvents.CHANGED,
                         "52" + "11000000ff02" + "01000000020000000300000004000000050000000600000055580009000000"),
                 arguments(new PartyClosed(), "50"),
+                arguments(ChannelOpened.INSTANCE, "fe1200"),
+                arguments(ChannelClosed.INSTANCE, "fe1300"),
+                arguments(new ChannelInvited("A"), "fe1a004100000000000000"),
+                arguments(PartyEvents.CHANNEL_CHANGED, "fe5c0041000000110000000900000001000000"),
+                arguments(PartyEvents.CHANNEL, "fe310041000000000000001200000001000000410000001100000009000000"),
+                arguments(PartyEvents.CHANNEL_MEMBERS, "fe4c0001000000410000001100000058000000"),
                 arguments(
                         PartyEvents.JOINED,
                         "4f" + "1100000003000000"

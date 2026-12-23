@@ -11,6 +11,9 @@ import static org.mockito.Mockito.mock;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.party.view.ChannelClosed;
+import app.l2nx.highfive.party.view.ChannelInvited;
+import app.l2nx.highfive.party.view.ChannelOpened;
 import app.l2nx.highfive.party.view.PartyClosed;
 import app.l2nx.highfive.party.view.PartyDistributionAsked;
 import app.l2nx.highfive.party.view.PartyDistributionDecided;
@@ -52,6 +55,12 @@ class PartyMappersTest {
                         PartyEvents.CHANGED,
                         "52" + "1100000041000000" + "0100000002000000030000000400000005000000060000005500000058000000"),
                 arguments(new PartyClosed(), "50"),
+                arguments(ChannelOpened.INSTANCE, "fe1200"),
+                arguments(ChannelClosed.INSTANCE, "fe1300"),
+                arguments(new ChannelInvited("A"), "fe1a0041000000"),
+                arguments(PartyEvents.CHANNEL_CHANGED, "fe5b0041000000110000000900000001000000"),
+                arguments(PartyEvents.CHANNEL, "fe310041000000000000001200000001000000410000001100000009000000"),
+                arguments(PartyEvents.CHANNEL_MEMBERS, "fe4b0001000000410000001100000058000000"),
                 arguments(
                         PartyEvents.JOINED,
                         "4f" + "1100000003000000"

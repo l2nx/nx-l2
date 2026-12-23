@@ -36,14 +36,15 @@ import java.util.stream.Stream;
 
 /**
  * A packet that changes a clan, an alliance, a party, a command channel or a matching room asks whether the player may.
- * That it also refuses is checked packet by packet in {@code ClanRightsTest} and {@code PartyRoomHandlersTest} of the server
+ * That it also refuses is checked one by one in {@code CommandChannelHandlersTest} and {@code PartyRoomHandlersTest} of the server
  * module: a new packet gets a line there. A change made through {@code Player} is not seen here.
  */
 @AnalyzeClasses(
         packages = {
             "app.l2nx.highfive.network.protocol.p267.clientpackets",
             "app.l2nx.highfive.clan",
-            "app.l2nx.highfive.matching.command"
+            "app.l2nx.highfive.matching.command",
+            "app.l2nx.highfive.party.command"
         },
         importOptions = ImportOption.DoNotIncludeTests.class)
 class ClanRightsArchitectureTest {
@@ -76,7 +77,11 @@ class ClanRightsArchitectureTest {
 
     /** The player answers an invitation, enters or leaves: everybody decides that for themselves. */
     private static final Set<String> OWN_DECISIONS = Set.of(
-            "RequestExAcceptJoinMPCC", "EnterPartyRoomHandler", "EnterAnyPartyRoomHandler", "LeavePartyRoomHandler");
+            "AnswerPartyDistributionHandler",
+            "LeavePartyHandler",
+            "EnterPartyRoomHandler",
+            "EnterAnyPartyRoomHandler",
+            "LeavePartyRoomHandler");
 
     @ArchTest
     static void everyPacketThatChangesAClanOrAGroup_shouldAskForTheRight(JavaClasses classes) {

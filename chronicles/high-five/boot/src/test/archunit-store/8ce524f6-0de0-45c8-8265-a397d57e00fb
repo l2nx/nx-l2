@@ -59,11 +59,6 @@ app.l2nx.highfive.entity.actor.stat.PlayerStat references app.l2nx.highfive.netw
 app.l2nx.highfive.entity.actor.tasks.player.IllegalPlayerActionTask references app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld
 app.l2nx.highfive.entity.clan.Clan references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.groups.AbstractPlayerGroup references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
-app.l2nx.highfive.entity.groups.CommandChannel references app.l2nx.highfive.network.protocol.p267.serverpackets.ExCloseMPCC
-app.l2nx.highfive.entity.groups.CommandChannel references app.l2nx.highfive.network.protocol.p267.serverpackets.ExMPCCPartyInfoUpdate
-app.l2nx.highfive.entity.groups.CommandChannel references app.l2nx.highfive.network.protocol.p267.serverpackets.ExOpenMPCC
-app.l2nx.highfive.entity.groups.Party references app.l2nx.highfive.network.protocol.p267.serverpackets.ExCloseMPCC
-app.l2nx.highfive.entity.groups.Party references app.l2nx.highfive.network.protocol.p267.serverpackets.ExOpenMPCC
 app.l2nx.highfive.entity.groups.Party references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.instancezone.InstanceWorld references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.zone.ZoneType references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket

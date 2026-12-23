@@ -19,36 +19,26 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.party.view.ChannelPartyChanged;
+import app.l2nx.highfive.party.view.ChannelPartyView;
 import app.l2nx.network.codec.PacketWriter;
+import lombok.RequiredArgsConstructor;
 
 /**
  * @author chris_00
  */
+@RequiredArgsConstructor
 public class ExMPCCPartyInfoUpdate extends ServerPacket {
-    private final int mode;
-    private final int leaderOID;
-    private final int memberCount;
-    private final String name;
-
-    /**
-     * @param party
-     * @param mode 0 = Remove, 1 = Add
-     */
-    public ExMPCCPartyInfoUpdate(Party party, int mode) {
-        name = party.getLeader().getName();
-        leaderOID = party.getLeaderObjectId();
-        memberCount = party.getMemberCount();
-        this.mode = mode;
-    }
+    private final ChannelPartyChanged changed;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_MPCC_PARTY_INFO_UPDATE.writeId(this, buffer);
-        buffer.writeString(name);
-        buffer.writeInt(leaderOID);
-        buffer.writeInt(memberCount);
-        buffer.writeInt(mode); // mode 0 = Remove Party, 1 = AddParty, maybe more...
+        final ChannelPartyView party = changed.party();
+        buffer.writeString(party.leaderName());
+        buffer.writeInt(party.leaderHandle());
+        buffer.writeInt(party.members());
+        buffer.writeInt(changed.joined());
     }
 }
