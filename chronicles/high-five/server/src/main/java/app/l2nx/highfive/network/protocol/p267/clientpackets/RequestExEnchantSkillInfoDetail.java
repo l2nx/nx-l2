@@ -62,6 +62,12 @@ public class RequestExEnchantSkillInfoDetail extends ClientPacket {
             reqskillLevel = skillLevel; // change route
         }
 
+        final EnchantSkillLearn learn = EnchantSkillGroupsData.getInstance().getSkillEnchantmentBySkillId(skillId);
+        // Back to the plain skill is no step of a route.
+        if ((learn == null) || (reqskillLevel == -2) || ((type != 2) && !learn.hasStep(skillLevel))) {
+            return;
+        }
+
         final int playerskillLevel = Skills.levelFrom(player, SkillSource.LEARNED, skillId);
 
         // does not have such skill

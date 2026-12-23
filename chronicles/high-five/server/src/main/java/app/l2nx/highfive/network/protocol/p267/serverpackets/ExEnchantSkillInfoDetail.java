@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
+import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.EnchantSkillGroupsData;
 import app.l2nx.highfive.entity.actor.Player;
@@ -70,9 +71,9 @@ public class ExEnchantSkillInfoDetail extends ServerPacket {
         }
 
         if (type == 0) {
-            multi = EnchantSkillGroupsData.NORMAL_ENCHANT_COST_MULTIPLIER;
+            multi = GeneralConfig.NORMAL_ENCHANT_COST_MULTIPLIER;
         } else if (type == 1) {
-            multi = EnchantSkillGroupsData.SAFE_ENCHANT_COST_MULTIPLIER;
+            multi = GeneralConfig.SAFE_ENCHANT_COST_MULTIPLIER;
         }
 
         chance = esd.getRate(ply);

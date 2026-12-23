@@ -85,6 +85,19 @@ public class EnchantSkillLearn {
                         .size();
     }
 
+    /** Whether the skill can be enchanted to this level at all: the route is there and goes that far. */
+    public boolean hasStep(int level) {
+        final Integer group = enchantRoutes.get(getEnchantRoute(level));
+        final int index = getEnchantIndex(level);
+        return (group != null)
+                && (index >= 0)
+                && (index
+                        < EnchantSkillGroupsData.getInstance()
+                                .getEnchantSkillGroupById(group)
+                                .getEnchantGroupDetails()
+                                .size());
+    }
+
     public EnchantSkillHolder getEnchantSkillHolder(int level) {
         final int enchantType = getEnchantRoute(level);
         if ((enchantType < 1) || !enchantRoutes.containsKey(enchantType)) {

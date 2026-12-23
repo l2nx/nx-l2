@@ -112,7 +112,7 @@ public class RequestExEnchantSkill extends ClientPacket {
         }
 
         final EnchantSkillLearn s = EnchantSkillGroupsData.getInstance().getSkillEnchantmentBySkillId(skillId);
-        if (s == null) {
+        if ((s == null) || !s.hasStep(skillLevel)) {
             return;
         }
 
@@ -123,7 +123,7 @@ public class RequestExEnchantSkill extends ClientPacket {
 
         final EnchantSkillHolder esd = s.getEnchantSkillHolder(skillLevel);
 
-        final int costMultiplier = EnchantSkillGroupsData.NORMAL_ENCHANT_COST_MULTIPLIER;
+        final int costMultiplier = GeneralConfig.NORMAL_ENCHANT_COST_MULTIPLIER;
         final int requiredSp = esd.getSpCost() * costMultiplier;
         if (player.getSp() >= requiredSp) {
             // only first level requires book
@@ -193,7 +193,9 @@ public class RequestExEnchantSkill extends ClientPacket {
             player.sendSkillList();
             final int afterEnchantSkillLevel = Skills.levelFrom(player, SkillSource.LEARNED, skillId);
             player.sendPacket(new ExEnchantSkillInfo(skillId, afterEnchantSkillLevel));
-            player.sendPacket(new ExEnchantSkillInfoDetail(0, skillId, afterEnchantSkillLevel + 1, player));
+            if (!s.isMaxEnchant(afterEnchantSkillLevel)) {
+                player.sendPacket(new ExEnchantSkillInfoDetail(0, skillId, afterEnchantSkillLevel + 1, player));
+            }
             Shortcuts.changeSkillLevel(player, skillId, afterEnchantSkillLevel);
         } else {
             player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_SP_TO_ENCHANT_THAT_SKILL);

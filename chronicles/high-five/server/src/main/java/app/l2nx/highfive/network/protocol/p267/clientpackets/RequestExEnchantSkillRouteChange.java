@@ -103,7 +103,7 @@ public class RequestExEnchantSkillRouteChange extends ClientPacket {
         }
 
         final EnchantSkillLearn s = EnchantSkillGroupsData.getInstance().getSkillEnchantmentBySkillId(skillId);
-        if (s == null) {
+        if ((s == null) || !s.hasStep(skillLevel)) {
             return;
         }
 

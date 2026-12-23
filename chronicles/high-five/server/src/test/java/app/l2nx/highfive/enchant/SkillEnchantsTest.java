@@ -82,15 +82,12 @@ class SkillEnchantsTest {
     private static final int ADENA = 1_000;
     private static final int SP = 50;
 
-    static {
-        GeneralConfig.NORMAL_ENCHANT_COST_MULTIPLIER = 1;
-        GeneralConfig.SAFE_ENCHANT_COST_MULTIPLIER = 5;
-    }
-
     private final GameClient client = mock(GameClient.class);
     private final List<String> told = new ArrayList<>();
     private final EnchantSkillGroup steps = new EnchantSkillGroup(1);
     private final boolean needsBook = PlayerConfig.ES_SP_BOOK_NEEDED;
+    private final int normal = GeneralConfig.NORMAL_ENCHANT_COST_MULTIPLIER;
+    private final int safe = GeneralConfig.SAFE_ENCHANT_COST_MULTIPLIER;
     private HeldItems items;
     private MockedStatic<SkillData> skillBridge;
     private MockedStatic<EnchantSkillGroupsData> groupBridge;
@@ -100,6 +97,8 @@ class SkillEnchantsTest {
     @BeforeEach
     void setUp() {
         PlayerConfig.ES_SP_BOOK_NEEDED = true;
+        GeneralConfig.NORMAL_ENCHANT_COST_MULTIPLIER = 1;
+        GeneralConfig.SAFE_ENCHANT_COST_MULTIPLIER = 5;
         items = new HeldItems();
         player = WorldLoopExtension.callInPass(() -> items.player(80, 100, 1_000_000));
         final PlayerStat stat = mock(PlayerStat.class);
@@ -160,6 +159,8 @@ class SkillEnchantsTest {
         skillBridge.close();
         items.close();
         PlayerConfig.ES_SP_BOOK_NEEDED = needsBook;
+        GeneralConfig.NORMAL_ENCHANT_COST_MULTIPLIER = normal;
+        GeneralConfig.SAFE_ENCHANT_COST_MULTIPLIER = safe;
     }
 
     private void listen() {
@@ -440,6 +441,55 @@ class SkillEnchantsTest {
             change(wanted);
 
             assertNothingHappened(before);
+        }
+    }
+
+    /** The server answers for a level that is not there with the last plain one: the player would pay and lose all. */
+    @Nested
+    class NoSuchStep {
+        @ParameterizedTest(name = "from {0} to {1}")
+        @CsvSource({"103, 104", "37, 301"})
+        void enchant_shouldTakeNothing(int before, int wanted) {
+            knows(before);
+
+            normal(wanted);
+            safe(wanted);
+
+            assertNothingHappened(before);
+        }
+
+        @Test
+        void change_shouldTakeNothing() {
+            knows(102);
+
+            change(302);
+
+            assertNothingHappened(102);
+        }
+
+        @Test
+        void price_shouldNotBeShown_afterTheLastStep() {
+            knows(102);
+
+            normal(103);
+
+            assertThat(told).contains(window(103, 103, 203)).noneMatch(line -> line.startsWith("fe5e00"));
+        }
+
+        @ParameterizedTest(name = "skill {0}, kind {1}, level {2}")
+        @CsvSource({"345, 0, 104", "345, 1, 104", "345, 3, 303", "346, 0, 6", "345, 7, 104"})
+        void price_shouldNotBeAnswered_withAnythingElse(int skill, int kind, int level) {
+            knows(103);
+            WorldLoopExtension.runInPass(() -> {
+                final Skill plain = mock(Skill.class);
+                when(plain.getId()).thenReturn(346);
+                when(plain.getLevel()).thenReturn(5);
+                LearnedSkills.learn(player, plain);
+            });
+
+            run(new RequestExEnchantSkillInfoDetail(), kind, skill, level);
+
+            assertThat(told).isEmpty();
         }
     }
 
