@@ -61,15 +61,19 @@ class ItemStatementsMeasureTest extends RepositoryTest {
         }
         stored.addAll(items.findOwned(owner, Set.of(ItemLocation.INVENTORY)));
         final TransactionTemplate transaction = new TransactionTemplate(new DataSourceTransactionManager(counted));
-        for (int size : new int[] {1, 5, 100}) {
-            final List<ItemEntity> now = stored.subList(0, size).stream()
-                    .map(item -> item.toBuilder().count(item.count() + 1).build())
+        final app.l2nx.highfive.repository.pet.model.PetEntity pet = app.l2nx.highfive.repository.pet.model.PetEntity.builder()
+                .name("Rex").level(5).currentHp(100).currentMp(50).exp(1_000).sp(10).fed(70)
+                .skillSaves(List.of()).build();
+        stored.set(0, items.save(stored.getFirst().toBuilder().pet(pet).build()));
+        for (int size : new int[] {-1, -6, 1, 1, 5, 100, 100}) {
+            final List<ItemEntity> now = stored.subList(size < 0 ? 0 : 0, Math.abs(size)).stream()
+                    .map(item -> (size < 0) && (item.pet() != null) ? item.toBuilder().pet(item.pet().toBuilder().exp(item.pet().exp() + 1).build()).build() : item.toBuilder().count(item.count() + 1).build())
                     .toList();
             sent.clear();
             final long start = System.nanoTime();
             final List<ItemEntity> written = transaction.execute(_ -> items.update(now));
             final long micros = (System.nanoTime() - start) / 1_000;
-            for (int i = 0; i < size; i++) {
+            for (int i = 0; i < Math.abs(size); i++) {
                 stored.set(i, written.get(i));
             }
             final StringBuilder line = new StringBuilder();
