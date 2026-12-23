@@ -1,0 +1,24 @@
+## 1. What ships do today
+
+- [x] 1.1 Recorded on the old code: the whole round of all five ferries and of the airship to Gracia, a voyage of a clan airship with helm, map, fuel and teleport; seen by a passenger, a stowaway, both piers and somebody who comes up under way (`VoyageScenes`).
+- [ ] 1.2 Measured on the old code: a step with 0, 50 and 500 passengers, 500 put ashore.
+
+## 2. A ship that is no creature
+
+- [ ] 2.1 Slice `vehicle`: moved as it is.
+- [ ] 2.2 Commands and view events; the bytes of protocol 267 stay the same.
+- [ ] 2.3 A movement of its own (`Voyage`). A pass longer than a whole leg skips no point that does something.
+- [ ] 2.4 `Aboard` and `Passengers`: one list. Ashore in portions: 500 on board, one logs out half way, one dies.
+- [ ] 2.5 `Vehicle` on `WorldObject`; the AI classes, the stats, the templates and the subclasses go.
+- [ ] 2.6 The fuel in the licence (#638).
+- [ ] 2.7 The other client sees ships.
+
+## 3. Walks over the creatures of the world
+
+A ship is no longer found by any of them.
+
+- **Found one and no longer does:** `Confuse` (a confused monster may go for a ship and strike it in vain), `TrapTask` (a trap without a master goes off at one), `//kill`, `//heal` and `//res` with a radius and the effects of a game master.
+- **An NPC that sees somebody (`ON_CREATURE_SEE`), read one by one:** none of the sixteen scripts wants a ship.
+  - Ask for a player: `LegendOrcBuff`, `Rooney`, `PrimevalIsle`, `Dorian`, `Gordon`, `IceQueensCastle`, `PailakaInjuredDragon`, `PailakaSongOfIceAndFire`, `Q00021_HiddenTruth`, `Q00114_ResurrectionOfAnOldManager`, `Q00275_DarkWingedSpies`, `Q00454_CompletelyLost`.
+  - `SilentValley` asks for a player or its servitor, `ShadowSummoner` for the id of one NPC, `Baium` for somebody in its lair.
+  - `BlackdaggerWing` casts at whoever it sees: it could cast at a ship, without any effect.
