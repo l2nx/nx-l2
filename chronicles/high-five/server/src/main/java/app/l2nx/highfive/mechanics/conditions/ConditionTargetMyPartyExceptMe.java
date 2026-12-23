@@ -20,6 +20,7 @@
 package app.l2nx.highfive.mechanics.conditions;
 
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -39,15 +40,15 @@ public class ConditionTargetMyPartyExceptMe extends Condition {
     }
 
     @Override
-    public boolean testImpl(Creature effector, Creature effected, Skill skill, ItemTemplate item) {
+    public boolean testImpl(Creature effector, Damageable effected, Skill skill, ItemTemplate item) {
         boolean isPartyMember = true;
         final Player player = effector.controller();
-        if ((player == null) || (effected == null) || !effected.isPlayer()) {
+        if ((player == null) || !(effected instanceof Player other)) {
             isPartyMember = false;
-        } else if (player == effected) {
+        } else if (player == other) {
             player.tell(MessageKey.YOU_CANNOT_USE_THIS_ON_YOURSELF);
             isPartyMember = false;
-        } else if (!player.isInParty() || !player.getParty().equals(effected.getParty())) {
+        } else if (!player.isInParty() || !player.getParty().equals(other.getParty())) {
             final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
             sm.skill(skill.getId(), skill.getLevel());
             player.tell(sm.build());

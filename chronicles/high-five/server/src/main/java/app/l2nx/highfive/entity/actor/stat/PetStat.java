@@ -26,7 +26,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.custom.ClassBalanceConfig;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.data.xml.PetDataTable;
-import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Stat;
@@ -179,25 +179,25 @@ public class PetStat extends SummonStat {
     }
 
     @Override
-    public double getMAtk(Creature target, Skill skill) {
+    public double getMAtk(Damageable target, Skill skill) {
         WorldPartition.assertOwner();
         return calc(Stat.MAGIC_ATTACK, getActiveChar().getPetLevelData().getPetMAtk(), target, skill);
     }
 
     @Override
-    public double getMDef(Creature target, Skill skill) {
+    public double getMDef(Damageable target, Skill skill) {
         WorldPartition.assertOwner();
         return calc(Stat.MAGIC_DEFENCE, getActiveChar().getPetLevelData().getPetMDef(), target, skill);
     }
 
     @Override
-    public double getPAtk(Creature target) {
+    public double getPAtk(Damageable target) {
         WorldPartition.assertOwner();
         return calc(Stat.POWER_ATTACK, getActiveChar().getPetLevelData().getPetPAtk(), target, null);
     }
 
     @Override
-    public double getPDef(Creature target) {
+    public double getPDef(Damageable target) {
         WorldPartition.assertOwner();
         final Pet pet = getActiveChar();
         if (target != null) {

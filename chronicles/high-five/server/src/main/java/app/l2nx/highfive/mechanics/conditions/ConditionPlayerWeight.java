@@ -20,6 +20,7 @@
 package app.l2nx.highfive.mechanics.conditions;
 
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -40,7 +41,7 @@ public class ConditionPlayerWeight extends Condition {
     }
 
     @Override
-    public boolean testImpl(Creature effector, Creature effected, Skill skill, ItemTemplate item) {
+    public boolean testImpl(Creature effector, Damageable effected, Skill skill, ItemTemplate item) {
         final Player player = effector.controller();
         if ((player != null) && (player.getMaxLoad() > 0)) {
             final int weightproc =

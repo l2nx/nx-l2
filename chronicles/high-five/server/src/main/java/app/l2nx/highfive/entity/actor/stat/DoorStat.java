@@ -23,7 +23,7 @@
 package app.l2nx.highfive.entity.actor.stat;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -60,13 +60,13 @@ public class DoorStat extends CreatureStat {
     }
 
     @Override
-    public double getPDef(Creature target) {
+    public double getPDef(Damageable target) {
         WorldPartition.assertOwner();
         return super.getPDef(target) * Gates.pDefMultiplier();
     }
 
     @Override
-    public double getMDef(Creature target, Skill skill) {
+    public double getMDef(Damageable target, Skill skill) {
         WorldPartition.assertOwner();
         return super.getMDef(target, skill) * Gates.mDefMultiplier();
     }
