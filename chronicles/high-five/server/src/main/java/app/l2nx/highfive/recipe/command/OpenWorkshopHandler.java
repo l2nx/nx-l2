@@ -68,9 +68,8 @@ class OpenWorkshopHandler implements ContextCommandHandler<Player, OpenWorkshop>
                         .allMatch(offer -> RecipeData.getInstance().getRecipeList(offer.recipeId()) != null);
     }
 
-    // Both can happen to an honest player: a recipe stays in an open window after it is forgotten, and stays in the
-    // book
-    // when the player loses levels or replaces the class that learned it.
+    // An honest player may have forgotten the recipe while the window was open, or have lost the skill for it with
+    // its level or its class.
     private static boolean mayOffer(Player player, OpenWorkshop command) {
         for (WorkshopOffer offer : command.offers()) {
             if (offer.price() > PlayerConfig.MAX_ADENA) {
