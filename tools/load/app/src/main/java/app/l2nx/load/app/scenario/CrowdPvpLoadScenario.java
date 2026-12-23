@@ -8,13 +8,13 @@ import app.l2nx.load.app.seed.model.CharacterKit;
 import app.l2nx.load.app.seed.model.CharacterPlan;
 import app.l2nx.load.bot.LoadBotView;
 import app.l2nx.load.bot.intent.IntentKind;
-import app.l2nx.load.bot.intent.ResurrectInPlace;
 import app.l2nx.load.bot.model.CharacterTeam;
 import app.l2nx.load.bot.observation.ObjectSeen;
 import app.l2nx.load.scenario.LoadBehaviour;
 import app.l2nx.load.scenario.LoadScenario;
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 import org.springframework.stereotype.Component;
 
@@ -40,6 +40,11 @@ public final class CrowdPvpLoadScenario implements LoadScenario {
     }
 
     @Override
+    public Set<IntentKind> mustSucceed() {
+        return Set.of(IntentKind.ATTACK, IntentKind.USE_SKILL);
+    }
+
+    @Override
     public int characterSlot() {
         return CharacterPlan.ARENA.slot();
     }
@@ -49,12 +54,10 @@ public final class CrowdPvpLoadScenario implements LoadScenario {
         final int index = bot.identity().index();
         final int team = CharacterTeam.ofIndex(index);
         return new CombatBehaviour(
-                bot.position(),
                 CharacterKit.of(index).skillId(),
                 seen -> seen.kind() == ObjectSeen.Kind.CHARACTER
                         && seen.team() != CharacterTeam.NONE
                         && seen.team() != team,
-                false,
-                new ResurrectInPlace());
+                List.of());
     }
 }
