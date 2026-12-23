@@ -857,12 +857,16 @@ slice, E10).
 - **What thousands do or suffer at the same moment goes through `MassWork`:** an arrival after a teleport, the way to a village, a logout or a lost
   connection, being sent out of a castle, a zone or an instance, the guards of a siege, a changed PvP flag, the creatures of day and night, a skill that hits more than 20, the items of an event that ends. A piece runs at once while all such work has taken
   less than 5 ms of the running 10 ms (25 ms while timers are late), so a single player notices nothing; otherwise it waits in the queue of its kind, served by a loop timer. The kinds
-  (`PLAYER`, `CROWD`, `FLAG`, `HIT`, `LOOT`, `HOUR`) take turns, so a castle that is emptied does not hold up a traveller. Within a kind the order is kept, so whoever has to follow a crowd is a
+  (`PLAYER`, `CROWD`, `FLAG`, `HIT`, `LOOT`, `WAY`, `HOUR`) take turns, so a castle that is emptied does not hold up a traveller. Within a kind the order is kept, so whoever has to follow a crowd is a
   piece behind it: a siege opens when the last enemy is out and its guards stand, an instance ends when its last player has left. Each piece asks again
   when its turn comes, since the player may have left the place or the game. A piece may belong to a player and is then done before the player leaves. A
   stopping server does all of it at once, before the last saves. Portions of 5 ms and not more: the timers of a pass share 25 ms, and replication comes on top. Rejected: a queue inside
   every teleport, since callers rely on where the player stands afterwards. `l2nx.mass.work.waiting{kind}` is a gauge of the pieces that wait; one that has waited for over a second since the world caught up after its start is a
   warning in the log: the crowd brings more than its share can do.
+- **A path search of a monster is such a piece** (`WAY`, [#364](https://github.com/l2nx/nx-l2/issues/364)). One search takes 2 ms at most, but one without a way takes 1.2 ms (p50, 18,000 searches
+  between real spawn places), so a pack of 40 behind a fence took a whole pass. Without time left the monster stands, or goes on as it went, and its last order
+  (`AwaitedWay`) is given again when its turn comes; the 40th of a pack waits 70 ms. An order in between takes the place of the one before and keeps its turn; a stop, a death or another
+  intention ends the waiting. Waiting is neither arrival nor being stuck. Players and their summons do not wait: each has a limit of searches of its own.
 - **A big map has its size from the start.** A map that is full copies all its entries in the thread that adds one, so in the pass of the world loop. Measured
   on a CI machine with 4 cores; the numbers of entries for 10,000 players are estimates, not measurements:
 

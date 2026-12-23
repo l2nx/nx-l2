@@ -362,8 +362,9 @@ public class Door extends Creature {
     }
 
     @Override
-    public void moveToLocation(int x, int y, int z, int offset) {
+    public boolean moveToLocation(int x, int y, int z, int offset) {
         WorldPartition.assertOwner();
+        return true;
     }
 
     @Override

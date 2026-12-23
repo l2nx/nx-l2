@@ -1997,6 +1997,7 @@ public abstract class Creature extends WorldObject {
     public void stopMove(Location loc) {
         WorldPartition.assertOwner();
         move = null;
+        Routes.stopAwaiting(this);
 
         if (loc != null) {
             setXYZ(loc.getX(), loc.getY(), loc.getZ());
@@ -2027,13 +2028,17 @@ public abstract class Creature extends WorldObject {
         return 0;
     }
 
-    /** Only sets up the move; tells no client. */
-    public void moveToLocation(int xValue, int yValue, int zValue, int offsetValue) {
+    /**
+     * Only sets up the move; tells no client.
+     *
+     * @return {@code false} when the way is not known yet, so the order has to be given again
+     */
+    public boolean moveToLocation(int xValue, int yValue, int zValue, int offsetValue) {
         WorldPartition.assertOwner();
         final double speed = stat.getMoveSpeed();
         if ((speed <= 0) || isMovementDisabled()) {
             tell(ActionCancelled.INSTANCE);
-            return;
+            return true;
         }
 
         int x = xValue;
@@ -2090,9 +2095,10 @@ public abstract class Creature extends WorldObject {
             }
 
             if ((distance < 1) || ((distance - offset) <= 0)) {
+                Routes.stopAwaiting(this);
                 getAI().notifyActionArrived();
                 tell(ActionCancelled.INSTANCE);
-                return;
+                return true;
             }
 
             sin = dy / distance;
@@ -2131,7 +2137,7 @@ public abstract class Creature extends WorldObject {
                     if (onPath && !Routes.endsShort(this)) {
                         tell(ActionCancelled.INSTANCE);
                     }
-                    return;
+                    return true;
                 }
                 if (onPath) {
                     currentMove.onGeodataPathIndex = -1;
@@ -2178,11 +2184,14 @@ public abstract class Creature extends WorldObject {
                     route = Routes.around(this, asked, new GeoPoint(originalX, originalY, originalZ), offsetValue);
                     move.geoPath = route.turns();
                     switch (route.kind()) {
+                        case WAIT -> {
+                            return false;
+                        }
                         case STAND -> {
                             if (isMoving()) {
                                 stopMove(getLocation());
                             }
-                            return;
+                            return true;
                         }
                         case AS_FAR_AS_OPEN -> {}
                         case PATH -> {
@@ -2241,7 +2250,7 @@ public abstract class Creature extends WorldObject {
                 }
 
                 tell(ActionCancelled.INSTANCE);
-                return;
+                return true;
             }
         }
 
@@ -2271,6 +2280,7 @@ public abstract class Creature extends WorldObject {
         if ((ticksToMove * GameTime.MILLIS_IN_TICK) > 3000) {
             WorldPartition.loop().schedule(() -> getAI().notifyActionArrivedRevalidate(), 2000, TimeUnit.MILLISECONDS);
         }
+        return true;
     }
 
     public boolean moveToNextRoutePoint() {

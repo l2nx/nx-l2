@@ -17,6 +17,7 @@ import lombok.Builder;
 @Builder(toBuilder = true)
 public record Route(Kind kind, List<GeoPoint> turns, boolean endsShort) {
     static final Route STAND = new Route(Kind.STAND, List.of(), true);
+    static final Route WAIT = new Route(Kind.WAIT, List.of(), true);
     static final Route AS_FAR_AS_OPEN = new Route(Kind.AS_FAR_AS_OPEN, List.of(), true);
 
     public enum Kind {
@@ -27,7 +28,9 @@ public record Route(Kind kind, List<GeoPoint> turns, boolean endsShort) {
         /** From turn to turn. */
         PATH,
         /** To the end, whatever is in the way. */
-        STRAIGHT
+        STRAIGHT,
+        /** Not known yet: the order has to be given again. */
+        WAIT
     }
 
     static Route along(List<GeoPoint> turns, boolean endsShort) {

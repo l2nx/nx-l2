@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.ai;
 
+import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.combat.RestartPoints;
@@ -187,7 +188,9 @@ public abstract class AbstractAI {
                 return;
             }
 
-            actor.moveToLocation(pawn.getX(), pawn.getY(), pawn.getZ(), offset);
+            if (!walk(pawn, pawn.getX(), pawn.getY(), pawn.getZ(), offset)) {
+                return;
+            }
             if (actor.isAttackable() && !actor.isMoving()) {
                 clientMovingToPawnOffset = 0;
                 return;
@@ -221,12 +224,24 @@ public abstract class AbstractAI {
         if (!actor.isMovementDisabled()) {
             clientMovingToPawnOffset = 0;
 
-            actor.moveToLocation(x, y, z, 0);
-
-            actor.broadcastMoveToLocation();
+            if (walk(null, x, y, z, 0)) {
+                actor.broadcastMoveToLocation();
+            }
         } else {
             clientActionFailed();
         }
+    }
+
+    /** @return {@code false} when the way is not known yet: nothing is to be shown, the order comes again */
+    private boolean walk(WorldObject pawn, int x, int y, int z, int offset) {
+        if (actor.moveToLocation(x, y, z, offset)) {
+            Routes.stopAwaiting(actor);
+            return true;
+        }
+        // First: the order may be given again at once, and is no repeated one then.
+        clientMovingToPawnOffset = 0;
+        Routes.await(actor, pawn, new GeoPoint(x, y, z), offset);
+        return false;
     }
 
     public void clientStopMoving(Location loc) {
@@ -234,6 +249,7 @@ public abstract class AbstractAI {
             actor.stopMove(loc);
         }
 
+        Routes.stopAwaiting(actor);
         clientMovingToPawnOffset = 0;
     }
 

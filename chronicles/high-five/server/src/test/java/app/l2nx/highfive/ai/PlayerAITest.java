@@ -63,6 +63,7 @@ class PlayerAITest {
         when(player.controller()).thenReturn(player);
         when(player.isSpawned()).thenReturn(true);
         when(player.hasAI()).thenReturn(true);
+        when(player.moveToLocation(anyInt(), anyInt(), anyInt(), anyInt())).thenReturn(true);
         ai = new PlayerAI(player);
     }
 
