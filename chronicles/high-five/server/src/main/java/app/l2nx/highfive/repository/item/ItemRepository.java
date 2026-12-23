@@ -57,8 +57,8 @@ public class ItemRepository implements PartWriter<ItemEntity> {
         WHERE %s
         ORDER BY location_slot NULLS FIRST\
         """;
-    private static final String BY_OWNER = "owner_id = :owner";
-    private static final String BY_OWNER_OR_HELD = "owner_id = :owner OR id IN (:held)";
+    private static final String BY_OWNERS = "owner_id IN (:owners)";
+    private static final String BY_OWNERS_OR_HELD = "owner_id IN (:owners) OR id IN (:held)";
     private static final String BY_OWNER_AND_LOCATIONS = "owner_id = :owner AND location IN (:locations)";
     private static final String BY_IDS = "id IN (:ids)";
     private static final String SELECT_AUGMENTATIONS =
@@ -213,12 +213,16 @@ public class ItemRepository implements PartWriter<ItemEntity> {
 
     /** The rows the character owns, plus those of {@code held} that belong to another owner or none. */
     public Map<UUID, ItemEntity> findHeld(UUID ownerId, Set<UUID> held) {
-        final List<ItemEntity> items = held.isEmpty()
-                ? find(BY_OWNER, Map.of("owner", ownerId))
-                : find(BY_OWNER_OR_HELD, Map.of("owner", ownerId, "held", held));
         final Map<UUID, ItemEntity> rows = new HashMap<>();
-        items.forEach(item -> rows.put(item.id(), item));
+        findHeld(Set.of(ownerId), held).forEach(item -> rows.put(item.id(), item));
         return rows;
+    }
+
+    /** The rows these characters own, plus those of {@code held}. */
+    public List<ItemEntity> findHeld(Set<UUID> ownerIds, Set<UUID> held) {
+        return held.isEmpty()
+                ? find(BY_OWNERS, Map.of("owners", ownerIds))
+                : find(BY_OWNERS_OR_HELD, Map.of("owners", ownerIds, "held", held));
     }
 
     public Optional<ItemEntity> find(UUID itemId) {

@@ -45,6 +45,9 @@ public final class AggregateWriter {
     static final String CONSTRAINT_TAG = "constraint";
     private static final String NO_NAME = "none";
     private static final String LINKED_TYPE = "linked";
+
+    private static final int MOST_MEMBERS_READ = 200;
+    private static final int MOST_ROWS_READ = 10_000;
     // Bounds the wait on a still-running earlier transaction, which would otherwise pin a second connection.
     /** In a line of the log: a group may have thousands. */
     private static final int MOST_NAMED_MEMBERS = 10;
@@ -235,10 +238,7 @@ public final class AggregateWriter {
             written = transaction(save, status -> {
                 begin(save);
                 final List<List<RowChanges<?, ?>>> changes =
-                        new ArrayList<>(save.members().size());
-                for (Member member : save.members()) {
-                    changes.add(write(member));
-                }
+                        save.repeated() ? writeRepeated(save.members()) : writeOneByOne(save.members());
                 final List<Runnable> committed = new ArrayList<>(save.unheld().size());
                 for (UnheldRow.Write row : save.unheld().values()) {
                     committed.add(row.write());
@@ -329,16 +329,63 @@ public final class AggregateWriter {
         return name == null ? NO_NAME : name;
     }
 
-    private static List<RowChanges<?, ?>> write(Member member) {
-        final List<RowChanges<?, ?>> changes = member.changes();
+    private static List<List<RowChanges<?, ?>>> writeOneByOne(List<Member> members) {
+        final List<List<RowChanges<?, ?>>> written = new ArrayList<>(members.size());
+        for (Member member : members) {
+            final List<RowChanges<?, ?>> changes = member.changes();
+            written.add(upsert(member, changes));
+            delete(member, changes);
+        }
+        return written;
+    }
+
+    /**
+     * All members are compared with the same moment of the database, read before anything is written, and rows are deleted
+     * last of all: the row of an item takes others along, which a member compared before may be about to update.
+     */
+    private static List<List<RowChanges<?, ?>>> writeRepeated(List<Member> members) {
+        final List<List<RowChanges<?, ?>>> changes = new ArrayList<>(members.size());
+        for (int from = 0; from < members.size(); ) {
+            final int until = endOfRead(members, from);
+            final StoredRows stored = StoredRows.read(members.subList(from, until));
+            members.subList(from, until).forEach(member -> changes.add(member.changesAgainst(stored)));
+            from = until;
+        }
+        final List<List<RowChanges<?, ?>>> written = new ArrayList<>(members.size());
+        for (int i = 0; i < members.size(); i++) {
+            written.add(upsert(members.get(i), changes.get(i)));
+        }
+        for (int i = 0; i < members.size(); i++) {
+            delete(members.get(i), changes.get(i));
+        }
+        return written;
+    }
+
+    /** A statement takes so many parameters only, and the rows of thousands of members do not have to be in memory twice. */
+    private static int endOfRead(List<Member> members, int from) {
+        int rows = 0;
+        int until = from;
+        while ((until < members.size()) && (until - from < MOST_MEMBERS_READ) && (rows < MOST_ROWS_READ)) {
+            rows += members.get(until).frozen().stream()
+                    .mapToInt(part -> part.rows().size())
+                    .sum();
+            until++;
+        }
+        return until;
+    }
+
+    private static List<RowChanges<?, ?>> upsert(Member member, List<RowChanges<?, ?>> changes) {
         final List<RowChanges<?, ?>> upserted = new ArrayList<>(changes.size());
         for (int i = 0; i < member.parts().size(); i++) {
             upserted.add(upsert(member.parts().get(i), changes.get(i)));
         }
+        return upserted;
+    }
+
+    private static void delete(Member member, List<RowChanges<?, ?>> changes) {
         for (int i = member.parts().size() - 1; i >= 0; i--) {
             delete(member.parts().get(i), changes.get(i));
         }
-        return upserted;
     }
 
     private void count(String type, List<RowChanges<?, ?>> written) {
@@ -413,6 +460,23 @@ public final class AggregateWriter {
 
         private static MemberBuilder of(Aggregate aggregate) {
             return Member.builder().id(aggregate.id()).type(aggregate.type()).parts(aggregate.parts());
+        }
+
+        /** Inside the transaction, of a member that is compared with the database. */
+        List<RowChanges<?, ?>> changesAgainst(StoredRows stored) {
+            final List<RowChanges<?, ?>> changes = new ArrayList<>(parts.size());
+            for (int i = 0; i < parts.size(); i++) {
+                changes.add(changesAgainst(stored, parts.get(i), frozen.get(i)));
+            }
+            return changes;
+        }
+
+        // The frozen part at a part's index is that part's own.
+        @SuppressWarnings("unchecked")
+        private static <K, R> RowChanges<K, R> changesAgainst(
+                StoredRows stored, AggregatePart<K, R> part, AggregatePart.Frozen<?, ?> frozen) {
+            final AggregatePart.Frozen<K, R> own = (AggregatePart.Frozen<K, R>) frozen;
+            return part.changesAgainst(stored.of(part, own), own);
         }
 
         /** Inside the transaction. */

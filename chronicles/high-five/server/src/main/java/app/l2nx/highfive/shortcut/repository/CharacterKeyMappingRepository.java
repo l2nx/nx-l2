@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.shortcut.repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jdbc.repository.query.Query;
@@ -11,6 +12,10 @@ import org.springframework.data.repository.ListCrudRepository;
 
 public interface CharacterKeyMappingRepository
         extends ListCrudRepository<CharacterKeyMapping, CharacterKeyMapping.Key> {
-    @Query("SELECT * FROM character_key_mappings WHERE character_id = :characterId")
-    List<CharacterKeyMapping> findAllByCharacterId(UUID characterId);
+    default List<CharacterKeyMapping> findAllByCharacterId(UUID characterId) {
+        return findAllByCharacterIds(List.of(characterId));
+    }
+
+    @Query("SELECT * FROM character_key_mappings WHERE character_id IN (:characterIds)")
+    List<CharacterKeyMapping> findAllByCharacterIds(Collection<UUID> characterIds);
 }

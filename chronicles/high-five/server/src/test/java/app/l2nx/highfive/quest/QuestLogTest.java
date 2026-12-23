@@ -92,7 +92,7 @@ class QuestLogTest {
     }
 
     private void load(CharacterQuestVariable... rows) {
-        when(quests.findAllByCharacterId(CHARACTER_ID)).thenReturn(List.of(rows));
+        when(quests.findAllByCharacterIds(List.of(CHARACTER_ID))).thenReturn(List.of(rows));
         log.loaded(player, SavedRows.read(List.of(table), CHARACTER_ID));
     }
 
