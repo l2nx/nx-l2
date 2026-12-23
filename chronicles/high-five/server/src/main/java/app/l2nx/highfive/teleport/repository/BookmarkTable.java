@@ -9,6 +9,7 @@ import static app.l2nx.highfive.repository.LegacyValues.textOrNull;
 import app.l2nx.highfive.entity.PlayerTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.teleport.model.SavedBookmarks;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -25,8 +26,13 @@ public class BookmarkTable implements PlayerTable<CharacterTeleportBookmark.Key,
     }
 
     @Override
-    public List<CharacterTeleportBookmark> read(UUID characterId) {
-        return bookmarks.findAllByCharacterId(characterId);
+    public List<CharacterTeleportBookmark> read(Collection<UUID> characterIds) {
+        return bookmarks.findAllByCharacterIds(characterIds);
+    }
+
+    @Override
+    public UUID characterOf(CharacterTeleportBookmark row) {
+        return row.id().characterId();
     }
 
     @Override
