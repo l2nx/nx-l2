@@ -22,6 +22,8 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class NetworkEventLoopsTest {
     @Nested
@@ -35,6 +37,21 @@ class NetworkEventLoopsTest {
                 assertThat(count(loops.workers())).isEqualTo(3);
                 assertThat(loops.transport().transport()).isNotEqualTo(Transport.AUTO);
             }
+        }
+    }
+
+    @Nested
+    class WorkerThreads {
+        @ParameterizedTest(name = "{0} processors")
+        @CsvSource({"1, 1", "2, 1", "3, 1", "4, 2", "8, 4", "16, 8", "32, 8", "128, 8"})
+        void workerThreads_shouldLeaveProcessorsFree_whenNoneAreConfigured(int processors, int expected) {
+            assertThat(NetworkEventLoops.workerThreads(withWorkers(0), processors))
+                    .isEqualTo(expected);
+        }
+
+        @Test
+        void workerThreads_shouldBeTheConfiguredOnes_howeverManyProcessorsThereAre() {
+            assertThat(NetworkEventLoops.workerThreads(withWorkers(20), 2)).isEqualTo(20);
         }
     }
 

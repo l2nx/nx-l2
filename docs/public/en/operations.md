@@ -94,7 +94,7 @@ game server only. The defaults suit a public server:
 | `l2nx.network.max-connections`                            | `10000`          | concurrent connections per server                                                                                                                   |
 | `l2nx.network.flush-interval`                             | `25ms`           | average time between two sends to one client in a crowd: longer saves CPU, shorter shows events sooner; a client that gets few packets never waits  |
 | `l2nx.network.outbound-limit`                             | `1MB`            | unsent data per connection before it is closed                                                                                                      |
-| `l2nx.network.worker-threads`                             | `0`              | event loop threads; `0` takes twice the available processors                                                                                        |
+| `l2nx.network.worker-threads`                             | `0`              | network threads; `0` takes half of the available processors, at most 8 (see [Processors](#processors))                                              |
 | `l2nx.network.write-buffer-low` / `write-buffer-high`     | `32KB` / `128KB` | unsent data per connection above which the client counts as slow (`high`) and below which it recovers (`low`); see `slow-client-timeout`            |
 | `l2nx.network.slow-client-timeout`                        | `10s`            | how long a connection may stay over `write-buffer-high` before it is closed                                                                         |
 | `l2nx.network.shutdown-quiet-period` / `shutdown-timeout` | `2s` / `15s`     | on shutdown: quiet time before the event loops stop, and the bound of each network stop step (see [Docker](#docker))                                |
@@ -359,6 +359,20 @@ Log events pass through a queue of 4096 events that one background thread writes
 queue out first; a killed or crashed process loses what is still in it, audit channels included. When the disk cannot
 keep up and the queue is full, the server waits for it, so keep `./log` on a disk that is not saturated.
 `JAVA_OPTS=-Dlog4j2.asyncLoggerRingBufferSize=16384` makes the queue longer, at the cost of heap.
+
+## Processors
+
+The world of the game server runs on one thread, and everybody in the game waits when that thread waits. It needs a
+processor of its own at any moment:
+
+- **Do not share the machine with programs that take all processors:** builds, backups that compress, a second game
+  server, a database under load. In a test with 500 players beside a program that kept every processor busy, the world
+  stood still for 60 to 85 ms at a time; on the quiet machine it did not. No setting of the server cures that. Give the
+  others fewer processors (`cpuset` in Compose, `taskset` on Linux) or another machine.
+- **Network threads:** `l2nx.network.worker-threads` takes half of the processors, at most 8. Leave it there: more threads do
+  not make the game faster, they cost the world work and compete with it.
+- **A pass of the world that took too long** is in the log, `Loop world pass … took … ms`, with the time it was `on the CPU`.
+  If that is much less than the pass took, the thread did not work but waited: look at what else runs on the machine.
 
 ## Memory
 

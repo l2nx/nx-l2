@@ -7,6 +7,7 @@ package app.l2nx.network.transport;
 import app.l2nx.network.config.NetworkProperties;
 import io.netty.channel.EventLoopGroup;
 import io.netty.channel.MultiThreadIoEventLoopGroup;
+import io.netty.util.NettyRuntime;
 import io.netty.util.concurrent.DefaultThreadFactory;
 import io.netty.util.concurrent.Future;
 import java.time.Duration;
@@ -19,6 +20,9 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 public final class NetworkEventLoops implements AutoCloseable {
+    /** A broadcast is handed to each of them, so more cost the world loop more. */
+    private static final int MOST_WORKERS_BY_DEFAULT = 8;
+
     private final ResolvedTransport transport;
     private final EventLoopGroup boss;
     private final EventLoopGroup workers;
@@ -27,7 +31,10 @@ public final class NetworkEventLoops implements AutoCloseable {
 
     public NetworkEventLoops(NetworkProperties properties, TransportResolver resolver) {
         this(properties, resolver.resolve(properties.transport()));
-        log.info("Network transport {}", transport.transport());
+        log.info(
+                "Network transport {}, {} worker threads",
+                transport.transport(),
+                workerThreads(properties, NettyRuntime.availableProcessors()));
     }
 
     private NetworkEventLoops(NetworkProperties properties, ResolvedTransport transport) {
@@ -45,10 +52,17 @@ public final class NetworkEventLoops implements AutoCloseable {
                 orShutDown(
                         boss,
                         () -> new MultiThreadIoEventLoopGroup(
-                                properties.workerThreads(),
+                                workerThreads(properties, NettyRuntime.availableProcessors()),
                                 new DefaultThreadFactory("l2nx-net-io"),
                                 transport.ioHandlerFactory())),
                 properties);
+    }
+
+    /** The other half is for the world loop, which must never wait for a processor. */
+    static int workerThreads(NetworkProperties properties, int processors) {
+        return properties.workerThreads() > 0
+                ? properties.workerThreads()
+                : Math.clamp(processors / 2, 1, MOST_WORKERS_BY_DEFAULT);
     }
 
     static EventLoopGroup orShutDown(EventLoopGroup boss, Supplier<EventLoopGroup> workers) {

@@ -61,7 +61,7 @@ The GS-link is configured by Spring Boot's gRPC properties (`spring.grpc.server.
 | Property                               | Default        | Meaning                                                                                                                                            |
 | -------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `transport`                            | `auto`         | `auto`, `epoll`, `nio`, `io-uring` (§4)                                                                                                            |
-| `worker-threads`                       | Netty default  | IO threads per process                                                                                                                             |
+| `worker-threads`                       | half of the processors, 1 to 8 | IO threads per process (§4)                                                                                                                             |
 | `max-frame`                            | 16 KB (login 2 KB) | largest inbound frame; larger closes the connection                                                                                                |
 | `ping-interval`                        | 30 s           | from `AUTHED`, read idle this long sends `NetPing`                                                                                                 |
 | `ping-misses`                          | 3              | unanswered pings in a row that close an authenticated connection                                                                                   |
@@ -93,6 +93,11 @@ The GS-link is configured by Spring Boot's gRPC properties (`spring.grpc.server.
   send, and Docker's default profile [blocks it](https://docs.docker.com/engine/security/seccomp/) as a way out of a
   container.
 - **Groups:** one boss thread and one worker group per process, shared by every bootstrap in it.
+- **Worker threads:** half of the available processors, at least 1 and at most 8. The world loop is one thread, and it stands
+  still when others take every processor. More workers also cost it work on an idle machine, as a broadcast is handed over
+  once per event loop: with 500 players in a siege the loop spent half as much on who comes and goes with 8 workers as with
+  64, and 4 did no better than 8 (sampled, [#536](https://github.com/l2nx/nx-l2/issues/536)). Rejected: Netty's default, twice
+  the processors, made for servers that have nothing but event loops.
 - **Allocator:** Netty's default (adaptive, pooled). Buffers allocated on non-Netty threads (serialization, §6) use
   the same allocator; their thread caches are bounded by the allocator's defaults.
 

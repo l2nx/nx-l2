@@ -21,7 +21,7 @@ import org.springframework.util.unit.DataSize;
 import org.springframework.validation.annotation.Validated;
 
 /**
- * @param workerThreads 0 takes Netty's default (twice the available processors)
+ * @param workerThreads 0 takes half of the available processors, at most 8
  * @param flushInterval average time between two flushes of one connection under load
  */
 @Validated
