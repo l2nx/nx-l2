@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
+import app.l2nx.highfive.combat.Damage;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
@@ -74,7 +75,7 @@ public class DamOverTime extends AbstractEffect {
         }
 
         effected.reduceCurrentHpByDOT(damage, effector, skill);
-        effected.notifyDamageReceived(damage, effector, skill, false, true);
+        Damage.announce(effected, damage, effector, skill, false, true);
         return skill.isToggle();
     }
 }

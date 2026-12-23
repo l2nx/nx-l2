@@ -20,6 +20,7 @@
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Damage;
 import app.l2nx.highfive.combat.FakeDeaths;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.item.enums.ShotType;
@@ -65,10 +66,10 @@ public class MagicalDamageByAbnormal extends DamageEffect {
             if (effected.calcStat(Stat.VENGEANCE_SKILL_MAGIC_DAMAGE, 0, effected, skill)
                     > ClockBridge.random().nextInt(100)) {
                 effector.reduceCurrentHp(damage, effected, skill);
-                effector.notifyDamageReceived(damage, effected, skill, mcrit, false);
+                Damage.announce(effector, damage, effected, skill, mcrit, false);
             } else {
                 effected.reduceCurrentHp(damage, effector, skill);
-                effected.notifyDamageReceived(damage, effector, skill, mcrit, false);
+                Damage.announce(effected, damage, effector, skill, mcrit, false);
                 effector.sendDamageMessage(effected, damage, mcrit, false, false);
             }
         }

@@ -22,6 +22,7 @@ package app.l2nx.highfive.entity.actor.instance;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
@@ -274,7 +275,7 @@ public class Trap extends Npc {
     }
 
     @Override
-    public void sendDamageMessage(Creature target, int damage, boolean mcrit, boolean pcrit, boolean miss) {
+    public void sendDamageMessage(Damageable target, int damage, boolean mcrit, boolean pcrit, boolean miss) {
         WorldPartition.assertOwner();
         if (miss || (owner == null)) {
             return;

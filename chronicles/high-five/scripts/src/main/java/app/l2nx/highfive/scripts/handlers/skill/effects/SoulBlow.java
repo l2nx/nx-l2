@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
+import app.l2nx.highfive.combat.Damage;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ShotType;
@@ -66,7 +67,7 @@ public class SoulBlow extends DamageEffect {
         }
 
         effected.reduceCurrentHp(damage, effector, skill);
-        effected.notifyDamageReceived(damage, effector, skill, false, false);
+        Damage.announce(effected, damage, effector, skill, false, false);
 
         // Manage attack or cast break of the target (calculating rate, sending message...)
         if (!effected.isRaid() && Formulas.calcAtkBreak(effected, damage)) {

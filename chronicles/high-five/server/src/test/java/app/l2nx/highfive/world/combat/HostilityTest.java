@@ -18,6 +18,7 @@ import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 import static org.springframework.test.util.ReflectionTestUtils.setField;
 
+import app.l2nx.highfive.combat.Damage;
 import app.l2nx.highfive.combat.Vitals;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
@@ -551,7 +552,7 @@ class HostilityTest {
             try (MockedStatic<EventDispatcher> dispatcher = mockStatic(EventDispatcher.class)) {
                 dispatcher.when(EventDispatcher::getInstance).thenReturn(events);
 
-                WorldLoopExtension.runInPass(() -> npc.notifyDamageReceived(100, attacker, null, false, false));
+                WorldLoopExtension.runInPass(() -> Damage.announce(npc, 100, attacker, null, false, false));
             }
 
             verify(events, times(disposition.isHarmed() ? 1 : 0))

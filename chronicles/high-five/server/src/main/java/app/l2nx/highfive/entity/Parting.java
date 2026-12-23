@@ -52,7 +52,7 @@ public final class Parting {
     }
 
     /** Both are being sent away together and do not see each other any more: no blow lands from nowhere. A cast that has begun does. */
-    public static boolean haveParted(Creature one, Creature other) {
+    public static boolean haveParted(Creature one, WorldObject other) {
         WorldPartition.assertOwner();
         final Player viewer = one.controller();
         return viewer != null
