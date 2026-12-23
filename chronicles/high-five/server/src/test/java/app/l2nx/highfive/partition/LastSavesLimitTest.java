@@ -245,6 +245,34 @@ class LastSavesLimitTest {
         }
     }
 
+    @Test
+    void measure() {
+        for (int round = 0; round < 3; round++) {
+            for (int c = 0; c < 10_000; c++) {
+                final Map<String, Integer> before = new java.util.HashMap<>();
+                for (int i = 0; i < 1_000; i++) {
+                    before.put("row " + i, 1);
+                }
+                final Map<String, Integer> now = new java.util.HashMap<>(before);
+                for (int i = 0; i < 50; i++) {
+                    now.put("row " + i, 2);
+                }
+                final List<AggregatePart<?, ?>> parts =
+                        List.of(new AggregatePart<>("rows", before, () -> now, new Rows(), _ -> Map.of()));
+                WorldLoopExtension.runInPass(() ->
+                        WorldPartition.writeBehind().register(new Held(EntityIds.next(), "character", parts)));
+            }
+            begin();
+            over = false;
+            final long start = System.nanoTime();
+            advance(61);
+            System.out.println("GIVEUP over=" + over + " ms=" + (System.nanoTime() - start) / 1_000_000);
+            endWhatIsInFlight();
+            executor.clear();
+            installTheWriter();
+        }
+    }
+
     @Nested
     class WaitingFor {
         @Test
