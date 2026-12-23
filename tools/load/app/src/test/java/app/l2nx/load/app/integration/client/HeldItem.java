@@ -8,7 +8,8 @@ import io.netty.buffer.ByteBuf;
 import lombok.Builder;
 
 @Builder(toBuilder = true)
-public record HeldItem(int objectId, int templateId, long count, boolean equipped, int enchantLevel) {
+public record HeldItem(
+        int objectId, int templateId, long count, boolean equipped, int enchantLevel, boolean augmented) {
     private static final int BLOCK_BYTES = 68;
 
     public static HeldItem read(ByteBuf in) {
@@ -19,6 +20,8 @@ public record HeldItem(int objectId, int templateId, long count, boolean equippe
         block.skipBytes(2 * Short.BYTES); // kind of item, custom type
         item.equipped(block.readUnsignedShortLE() == 1);
         block.skipBytes(Integer.BYTES); // body part
-        return item.enchantLevel(block.readUnsignedShortLE()).build();
+        item.enchantLevel(block.readUnsignedShortLE());
+        block.skipBytes(Short.BYTES); // second custom type
+        return item.augmented(block.readIntLE() != 0).build();
     }
 }
