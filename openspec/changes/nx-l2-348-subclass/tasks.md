@@ -13,7 +13,7 @@
 ## 3. What goes with a replaced class
 
 - [x] 3.1 The items and the mark of the old class are taken in the same action, those of the new class given in it.
-- [ ] 3.2 The dwarven recipes of the class are forgotten.
+- [x] 3.2 The dwarven recipes of the class are forgotten.
 - [x] 3.3 The cooldowns and effects of an active class are not kept for the one in its place.
 
 ## 4. The waiting list of the Olympiad

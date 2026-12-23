@@ -78,6 +78,15 @@ class RecipeBooksTest {
         return WorldLoopExtension.callInPass(() -> RecipeBooks.holds(player, recipeId));
     }
 
+    @Test
+    void classRemoved_shouldForgetTheDwarvenRecipesOfThatClassOnly() {
+        with(
+                List.of(row(0, 10, false), row(1, 11, true), row(2, 12, true)),
+                () -> new RecipeBooks(table).classRemoved(player, 1));
+
+        assertThat(rowsNow()).containsExactlyInAnyOrder(row(0, 10, false), row(2, 12, true));
+    }
+
     @Nested
     class Holds {
         @Test
