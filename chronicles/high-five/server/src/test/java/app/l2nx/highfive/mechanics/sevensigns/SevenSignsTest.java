@@ -59,6 +59,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
+import org.springframework.data.jdbc.core.convert.DataAccessStrategy;
 import org.springframework.data.util.Streamable;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
@@ -105,9 +106,9 @@ class SevenSignsTest {
         when(template.insertAll(any()))
                 .thenAnswer(
                         call -> Streamable.of(call.<Iterable<?>>getArgument(0)).toList());
-        when(template.updateAll(any()))
-                .thenAnswer(
-                        call -> Streamable.of(call.<Iterable<?>>getArgument(0)).toList());
+        final DataAccessStrategy updates = mock(DataAccessStrategy.class);
+        when(template.getDataAccessStrategy()).thenReturn(updates);
+        when(updates.update(any(), any())).thenReturn(true);
         signs = new SevenSigns(participants, statuses, template);
         final SevenSignsFestival festival = new SevenSignsFestival(
                 mock(SevenSignsFestivalScoreRepository.class), mock(JdbcAggregateOperations.class));

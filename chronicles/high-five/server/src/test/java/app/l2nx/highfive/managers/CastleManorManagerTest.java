@@ -78,6 +78,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
+import org.springframework.data.jdbc.core.convert.DataAccessStrategy;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionStatus;
@@ -173,7 +174,9 @@ class CastleManorManagerTest {
                 .setManorPeriodStartedAt(any());
         when(castles.getCastles()).thenReturn(List.of(castle));
         when(template.insertAll(any())).thenAnswer(call -> call.getArgument(0));
-        when(template.updateAll(any())).thenAnswer(call -> call.getArgument(0));
+        final DataAccessStrategy updates = mock(DataAccessStrategy.class);
+        when(template.getDataAccessStrategy()).thenReturn(updates);
+        when(updates.update(any(), any())).thenReturn(true);
         bind(CastleManager.class, CastleManager::getInstance, castles);
         final ItemData itemData = mock(ItemData.class);
         final ItemTemplate matureCrop = mock(ItemTemplate.class);
