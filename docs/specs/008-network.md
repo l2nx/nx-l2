@@ -678,7 +678,7 @@ Scene and vitality, for `p557`: every event of the slices `message`, `vitality` 
   vitality points, the three packets of Nevit, music, the camera, an earthquake, the radar, the sky of the Seven Signs and the close of the tutorial window.
 - **The bar in the middle of the screen** (`GaugeShown`: a cast, the reload of a bow, breath, the mount) has the layout and the colours of High Five; a real 557 client confirms the layout.
 - **Recommendations** whose bonus time is over are told as in the recorded sessions, state 0, where High Five has a state of its own, 10.
-- **A turn of the camera, a sound of an object and a voice** have the layout of High Five. By no recorded session.
+- **A turn of the camera, a sound of an object and a voice** have the layout of High Five. No real client confirms them.
 - **A line on the screen** follows the rule of an NPC's speech: the id of the client's string, or our English text where this client has another text under the id.
 
 Summons, for `p557`: `SummonShown` is `S_EX_PET_INFO` (FE:161), whose layout behind the opcode is that of the recorded `S_NPC_INFO`; `OwnSummonShown` is `S_PET_INFO`, the window of the owner; `OwnSummonLeft` is
