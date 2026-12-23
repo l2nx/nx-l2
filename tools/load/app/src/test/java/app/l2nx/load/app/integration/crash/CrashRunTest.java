@@ -2437,15 +2437,7 @@ class CrashRunTest {
     private void comeBackToAPet(
             Connection connection, EventLoop loop, List<CrashBot> bots, Journal journal, Duties duties, Round round)
             throws Exception {
-        final List<CrashBot> owners = playing(loop, bots).stream()
-                .filter(bot -> !wholeItems(bot).isEmpty() && counts(bot.bag()).containsKey(SeededItems.PET_COLLAR))
-                .toList();
-        final CrashBot owner = owners.get(random.nextInt(owners.size()));
-        loop.submit(owner::rest).sync();
-        awaitIdle(loop, List.of(owner));
-        callPet(loop, owner);
-        // Food as well: the pet would eat of it meanwhile.
-        unloadPet(loop, owner, journal);
+        final CrashBot owner = ownerWithAnItem(loop, bots, journal);
         loop.submit(() -> owner.loadPet(journal)).sync();
         await(
                 "the pet of " + owner.account() + " carries two things",
@@ -2464,6 +2456,31 @@ class CrashRunTest {
                 .as("what the pet of %s carries after the login", back.account())
                 .isEqualTo(carried);
         playAgain(loop, bots, back, journal, duties, round);
+    }
+
+    /** At rest beside its empty pet. Until it was called, nobody sees what a pet carries, and that may be all its owner has. */
+    private CrashBot ownerWithAnItem(EventLoop loop, List<CrashBot> bots, Journal journal) throws Exception {
+        final AtomicReference<CrashBot> found = new AtomicReference<>();
+        await("an owner of a pet has an item to give it", () -> {
+            final List<CrashBot> owners = new ArrayList<>(playing(loop, bots).stream()
+                    .filter(bot -> has(bot, SeededItems.PET_COLLAR))
+                    .toList());
+            Collections.shuffle(owners, random);
+            for (CrashBot owner : owners) {
+                loop.submit(owner::rest).sync();
+                awaitIdle(loop, List.of(owner));
+                callPet(loop, owner);
+                // Food as well: the pet would eat of it meanwhile.
+                unloadPet(loop, owner, journal);
+                if (!wholeItems(owner).isEmpty()) {
+                    found.set(owner);
+                    return true;
+                }
+                loop.submit(owner::wakeUp).sync();
+            }
+            return false;
+        });
+        return found.get();
     }
 
     /** The login server refuses the second client and has the first one thrown out; the second one tries until it is in. */
