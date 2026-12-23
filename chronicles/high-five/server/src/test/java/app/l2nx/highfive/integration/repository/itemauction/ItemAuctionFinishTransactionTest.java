@@ -42,6 +42,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 
 class ItemAuctionFinishTransactionTest extends RepositoryTest {
@@ -49,7 +50,11 @@ class ItemAuctionFinishTransactionTest extends RepositoryTest {
     private static final int SWORD = 1;
 
     private final ItemRepository itemRepository = new ItemRepository(
-            JDBC, registry, SpringDataJdbc.over(DATA_SOURCE).template(), new PetRepository(JDBC, registry));
+            JDBC,
+            new NamedParameterJdbcTemplate(JDBC_TEMPLATE),
+            registry,
+            SpringDataJdbc.over(DATA_SOURCE).template(),
+            new PetRepository(JDBC, registry));
     private final ItemRowRepository rows = new ItemRowRepository(
             JDBC,
             itemRepository,
