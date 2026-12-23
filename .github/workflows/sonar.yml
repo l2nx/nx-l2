@@ -1,8 +1,8 @@
 name: SonarQube Cloud
 
 on:
-  push:
-    branches: [main]
+  # From the build of main, which has measured the coverage.
+  workflow_call:
   # A merge train, once, before it lands: gh workflow run sonar.yml --ref gate/<train>
   workflow_dispatch:
 
@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: sonar-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -18,6 +18,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      # Reads the coverage that the build of this commit has left.
+      actions: read
       # Exchanged for a token that lives half an hour and can only upload an analysis: no secret is stored.
       id-token: write
     steps:
@@ -33,6 +35,18 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       # The rules read bytecode as well. Before the token, which the build has no use for.
       - run: ./gradlew testClasses
+      # The tests do not run a second time. Called from the build it is the run itself, by hand that of the last push of this commit.
+      - run: |
+          run=$RUN
+          if [ -z "$run" ]; then
+            run=$(gh run list --workflow ci.yml --event push --commit "$COMMIT" --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          fi
+          [ -n "$run" ] || { echo "No build of $COMMIT has measured its coverage"; exit 1; }
+          gh run download "$run" --name coverage --dir build/reports/jacoco/testCodeCoverageReport
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ github.sha }}
+          RUN: ${{ github.event_name == 'push' && github.run_id || '' }}
       - uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2.0
         id: auth
         with:

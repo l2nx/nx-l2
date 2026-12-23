@@ -3,6 +3,29 @@
 plugins {
     id("nx-l2.java-conventions") apply false
     alias(libs.plugins.sonar)
+    `jacoco-report-aggregation`
+}
+
+val coverageReport = layout.buildDirectory.file("reports/jacoco/testCodeCoverageReport/testCodeCoverageReport.xml")
+
+// One report for all modules: most of the server is tested from the module boot.
+if (providers.gradleProperty("coverage").isPresent) {
+    jacoco {
+        toolVersion = libs.versions.jacoco.get()
+    }
+    dependencies {
+        subprojects.filter { it.buildFile.exists() }.forEach { jacocoAggregation(it) }
+    }
+    reporting {
+        reports {
+            create<JacocoCoverageReport>("testCodeCoverageReport") {
+                testSuiteName = "test"
+                reportTask {
+                    reports.html.required = false
+                }
+            }
+        }
+    }
 }
 
 sonar {
@@ -10,6 +33,8 @@ sonar {
         property("sonar.organization", "l2nx")
         property("sonar.projectKey", "l2nx_nx-l2")
         property("sonar.scanner.javaOpts", "-Xmx6g")
+        // From the build in CI, which has run the tests already.
+        property("sonar.coverage.jacoco.xmlReportPaths", coverageReport.get().asFile.path)
         // Tables of ids written by a script.
         property("sonar.exclusions", "**/NpcStringId.java,**/SystemMessageId.java")
     }

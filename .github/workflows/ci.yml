@@ -22,6 +22,9 @@ jobs:
     # A run by hand is for the crash job; the push has built the branch.
     if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
+    env:
+      # What SonarQube analyzes: main, and a merge train before it lands.
+      ANALYZED: ${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/gate/train') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -30,7 +33,14 @@ jobs:
           java-version: 25
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       # --continue: one run reports every failing module, not only the first.
-      - run: ./gradlew build --continue
+      - run: ./gradlew build ${{ env.ANALYZED == 'true' && 'testCodeCoverageReport -Pcoverage' || '' }} --continue
+      - if: env.ANALYZED == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage
+          path: build/reports/jacoco/testCodeCoverageReport/testCodeCoverageReport.xml
+          if-no-files-found: error
+          retention-days: 14
       # The numbers that only go down, to lower their limits by.
       - name: Pinned sizes
         if: ${{ !cancelled() }}
@@ -45,6 +55,16 @@ jobs:
             **/build/reports/tests/
             **/build/test-results/
           retention-days: 14
+
+  sonar:
+    # Not for a merge train: that one is analyzed once, by hand, when it is closed.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    uses: ./.github/workflows/sonar.yml
 
   # Kills the game server under play and checks every item after every commit. Not for each push of a branch: it takes minutes; "gh workflow run ci.yml --ref <branch>" starts it by hand.
   crash:
