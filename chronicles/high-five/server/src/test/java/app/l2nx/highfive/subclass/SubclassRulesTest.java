@@ -1,0 +1,144 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.subclass;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.when;
+
+import app.l2nx.highfive.data.enums.CategoryType;
+import app.l2nx.highfive.data.xml.CategoryData;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.entity.actor.holders.player.SubClassHolder;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import java.util.Arrays;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.MockedStatic;
+
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
+class SubclassRulesTest {
+    private final SubclassTrainer trainer = mock(SubclassTrainer.class);
+    private MockedStatic<CategoryData> categories;
+
+    /** The trainer teaches everybody. */
+    @BeforeEach
+    void bindCategories() {
+        when(trainer.checkVillageMaster(any())).thenReturn(true);
+        final CategoryData data = mock(CategoryData.class);
+        when(data.getCategoryByType(CategoryType.THIRD_CLASS_GROUP)).thenReturn(ofLevel(2));
+        when(data.isInCategory(any(), anyInt())).thenAnswer(call -> {
+            final CategoryType type = call.getArgument(0);
+            return ofLevel(type == CategoryType.THIRD_CLASS_GROUP ? 2 : 3).contains(call.<Integer>getArgument(1));
+        });
+        categories = mockStatic(CategoryData.class);
+        categories.when(CategoryData::getInstance).thenReturn(data);
+    }
+
+    @AfterEach
+    void release() {
+        categories.close();
+    }
+
+    private static Set<Integer> ofLevel(int level) {
+        return Arrays.stream(PlayerClass.values())
+                .filter(playerClass -> playerClass.level() == level)
+                .map(PlayerClass::getId)
+                .collect(Collectors.toSet());
+    }
+
+    private static Player player(PlayerClass base, boolean female, PlayerClass... subclasses) {
+        final Player player = mock(Player.class);
+        final PlayerAppearance appearance = mock(PlayerAppearance.class);
+        when(appearance.isFemale()).thenReturn(female);
+        final Map<Integer, SubClassHolder> held = new TreeMap<>();
+        for (int i = 0; i < subclasses.length; i++) {
+            final SubClassHolder holder = mock(SubClassHolder.class);
+            when(holder.getPlayerClass()).thenReturn(subclasses[i]);
+            when(holder.getId()).thenReturn(subclasses[i].getId());
+            when(holder.getLevel()).thenReturn((byte) (i == 1 ? 75 : 60));
+            held.put(i + 1, holder);
+        }
+        when(player.getAppearance()).thenReturn(appearance);
+        when(player.getBaseClass()).thenReturn(base.getId());
+        when(player.getPlayerClass()).thenReturn(base);
+        when(player.getRace()).thenReturn(base.getRace());
+        when(player.getSubClasses()).thenReturn(held);
+        when(player.hasSubClass(anyInt())).thenAnswer(call -> held.containsKey(call.<Integer>getArgument(0)));
+        when(player.getSubClass(anyInt())).thenAnswer(call -> held.get(call.<Integer>getArgument(0)));
+        return player;
+    }
+
+    private boolean mayBecome(Player player, PlayerClass wanted) {
+        return WorldLoopExtension.callInPass(() -> SubclassRules.isAvailable(player, trainer, wanted.getId()));
+    }
+
+    @ParameterizedTest(name = "{0} may become {1}: {2}")
+    @CsvSource({
+        "PALADIN, WARLORD, true",
+        "PALADIN, DARK_AVENGER, false",
+        "PALADIN, PALADIN, false",
+        "PHOENIX_KNIGHT, TEMPLE_KNIGHT, false",
+        "WARLORD, OVERLORD, false",
+        "WARLORD, WARSMITH, false",
+        "SWORDSINGER, BLADEDANCER, false",
+        "BLADEDANCER, SWORDSINGER, false",
+        "WARLORD, BERSERKER, false",
+        "BERSERKER, WARLORD, false",
+        "BERSERKER, ARBALESTER, true",
+        "BERSERKER, MALE_SOULBREAKER, true",
+        "BERSERKER, FEMALE_SOULBREAKER, false",
+        "BERSERKER, INSPECTOR, false",
+        "WARRIOR, PALADIN, false"
+    })
+    void subclass_shouldDependOnTheBaseClass(PlayerClass base, PlayerClass wanted, boolean available) {
+        assertThat(mayBecome(player(base, false), wanted)).isEqualTo(available);
+    }
+
+    @Test
+    void subclass_shouldNotBeOneThePlayerHas_alsoAfterItsThirdTransfer() {
+        final Player player = player(PlayerClass.PALADIN, false, PlayerClass.DREADNOUGHT);
+
+        assertThat(mayBecome(player, PlayerClass.WARLORD)).isFalse();
+        assertThat(mayBecome(player, PlayerClass.GLADIATOR)).isTrue();
+    }
+
+    @Test
+    void subclass_shouldBeOneTheTrainerTeaches() {
+        when(trainer.checkVillageMaster(PlayerClass.WARLORD)).thenReturn(false);
+
+        assertThat(mayBecome(player(PlayerClass.PALADIN, false), PlayerClass.WARLORD))
+                .isFalse();
+    }
+
+    // The number comes from the client.
+    @ParameterizedTest
+    @ValueSource(ints = {-1, 60, 100_000})
+    void subclass_shouldBeAClassThereIs(int classId) {
+        final boolean actual = WorldLoopExtension.callInPass(
+                () -> SubclassRules.isAvailable(player(PlayerClass.PALADIN, false), trainer, classId));
+
+        assertThat(actual).isFalse();
+    }
+}

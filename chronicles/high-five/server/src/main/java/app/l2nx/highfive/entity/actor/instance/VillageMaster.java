@@ -32,33 +32,24 @@ import app.l2nx.highfive.clan.ClanLeadership;
 import app.l2nx.highfive.clan.ClanSubunitManagement;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.ServerConfig;
-import app.l2nx.highfive.data.enums.CategoryType;
-import app.l2nx.highfive.data.xml.CategoryData;
-import app.l2nx.highfive.data.xml.ClassListData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.entity.actor.holders.player.SubClassHolder;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.skill.SkillLearning;
 import app.l2nx.highfive.skill.SkillTreeKind;
 import app.l2nx.highfive.skill.view.CastLaunched;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
-import java.util.EnumMap;
-import java.util.EnumSet;
-import java.util.Iterator;
+import app.l2nx.highfive.subclass.SubclassDialog;
+import app.l2nx.highfive.subclass.SubclassTrainer;
 import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -66,46 +57,7 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 @SingleWriter
-public class VillageMaster extends Folk {
-
-    private static final Set<PlayerClass> mainSubclassSet;
-    private static final Set<PlayerClass> neverSubclassed = EnumSet.of(PlayerClass.OVERLORD, PlayerClass.WARSMITH);
-    private static final Set<PlayerClass> subclasseSet1 = EnumSet.of(
-            PlayerClass.DARK_AVENGER, PlayerClass.PALADIN, PlayerClass.TEMPLE_KNIGHT, PlayerClass.SHILLIEN_KNIGHT);
-    private static final Set<PlayerClass> subclasseSet2 =
-            EnumSet.of(PlayerClass.TREASURE_HUNTER, PlayerClass.ABYSS_WALKER, PlayerClass.PLAINS_WALKER);
-    private static final Set<PlayerClass> subclasseSet3 =
-            EnumSet.of(PlayerClass.HAWKEYE, PlayerClass.SILVER_RANGER, PlayerClass.PHANTOM_RANGER);
-    private static final Set<PlayerClass> subclasseSet4 =
-            EnumSet.of(PlayerClass.WARLOCK, PlayerClass.ELEMENTAL_SUMMONER, PlayerClass.PHANTOM_SUMMONER);
-    private static final Set<PlayerClass> subclasseSet5 =
-            EnumSet.of(PlayerClass.SORCERER, PlayerClass.SPELLSINGER, PlayerClass.SPELLHOWLER);
-    private static final EnumMap<PlayerClass, Set<PlayerClass>> subclassSetMap = new EnumMap<>(PlayerClass.class);
-
-    static {
-        final Set<PlayerClass> subclasses =
-                CategoryData.getInstance().getCategoryByType(CategoryType.THIRD_CLASS_GROUP).stream()
-                        .map(PlayerClass::getPlayerClass)
-                        .collect(Collectors.toSet());
-        subclasses.removeAll(neverSubclassed);
-        mainSubclassSet = subclasses;
-        subclassSetMap.put(PlayerClass.DARK_AVENGER, subclasseSet1);
-        subclassSetMap.put(PlayerClass.PALADIN, subclasseSet1);
-        subclassSetMap.put(PlayerClass.TEMPLE_KNIGHT, subclasseSet1);
-        subclassSetMap.put(PlayerClass.SHILLIEN_KNIGHT, subclasseSet1);
-        subclassSetMap.put(PlayerClass.TREASURE_HUNTER, subclasseSet2);
-        subclassSetMap.put(PlayerClass.ABYSS_WALKER, subclasseSet2);
-        subclassSetMap.put(PlayerClass.PLAINS_WALKER, subclasseSet2);
-        subclassSetMap.put(PlayerClass.HAWKEYE, subclasseSet3);
-        subclassSetMap.put(PlayerClass.SILVER_RANGER, subclasseSet3);
-        subclassSetMap.put(PlayerClass.PHANTOM_RANGER, subclasseSet3);
-        subclassSetMap.put(PlayerClass.WARLOCK, subclasseSet4);
-        subclassSetMap.put(PlayerClass.ELEMENTAL_SUMMONER, subclasseSet4);
-        subclassSetMap.put(PlayerClass.PHANTOM_SUMMONER, subclasseSet4);
-        subclassSetMap.put(PlayerClass.SORCERER, subclasseSet5);
-        subclassSetMap.put(PlayerClass.SPELLSINGER, subclasseSet5);
-        subclassSetMap.put(PlayerClass.SPELLHOWLER, subclasseSet5);
-    }
+public class VillageMaster extends Folk implements SubclassTrainer {
 
     public VillageMaster(NpcTemplate template) {
         super(template);
@@ -217,345 +169,15 @@ public class VillageMaster extends Folk {
             }
             player.tell(ActionCancelled.INSTANCE);
         } else if (command.startsWith("Subclass")) {
-            if (player.isCastingNow() || player.isAllSkillsDisabled()) {
-                player.tell(MessageKey.SUBCLASSES_MAY_NOT_BE_CREATED_OR_CHANGED_WHILE_A_SKILL_IS_IN_USE);
-                return;
-            }
-
-            if (OlympiadManager.getInstance().isRegisteredInComp(player)) {
-                OlympiadManager.getInstance().unRegisterNoble(player);
-            }
-
-            final HtmlDialog html = new HtmlDialog(getObjectId());
-
-            if (player.getTransformation() != null) {
-                html.setFile(player, "data/html/villagemaster/SubClass_NoTransformed.htm");
-                player.showHtml(html);
-                return;
-            }
-
-            if (player.hasSummon()) {
-                html.setFile(player, "data/html/villagemaster/SubClass_NoSummon.htm");
-                player.showHtml(html);
-                return;
-            }
-
-            if (!player.isInventoryUnder90(true)) {
-                player.tell(
-                        MessageKey
-                                .A_SUB_CLASS_CANNOT_BE_CREATED_OR_CHANGED_BECAUSE_YOU_HAVE_EXCEEDED_YOUR_INVENTORY_LIMIT);
-                return;
-            }
-
-            if (player.getWeightPenalty() >= 2) {
-                player.tell(MessageKey.A_SUB_CLASS_CANNOT_BE_CREATED_OR_CHANGED_WHILE_YOU_ARE_OVER_YOUR_WEIGHT_LIMIT);
-                return;
-            }
-
-            int cmdChoice = 0;
-            int paramOne = 0;
-            int paramTwo = 0;
-            try {
-                cmdChoice = Integer.parseInt(command.substring(9, 10).trim());
-                int endIndex = command.indexOf(' ', 11);
-                if (endIndex == -1) {
-                    endIndex = command.length();
-                }
-
-                if (command.length() > 11) {
-                    paramOne = Integer.parseInt(command.substring(11, endIndex).trim());
-                    if (command.length() > endIndex) {
-                        paramTwo = Integer.parseInt(command.substring(endIndex).trim());
-                    }
-                }
-            } catch (Exception nfe) {
-                log.warn("{}: Wrong numeric values for command {}", VillageMaster.class.getName(), command);
-            }
-
-            Set<PlayerClass> subsAvailable = null;
-            switch (cmdChoice) {
-                case 0: {
-                    html.setFile(player, getSubClassMenu(player.getRace()));
-                    break;
-                }
-                case 1: {
-                    if (player.getTotalSubClasses() >= PlayerConfig.MAX_SUBCLASS) {
-                        html.setFile(player, getSubClassFail());
-                        break;
-                    }
-
-                    subsAvailable = getAvailableSubClasses(player);
-                    if ((subsAvailable != null) && !subsAvailable.isEmpty()) {
-                        html.setFile(player, "data/html/villagemaster/SubClass_Add.htm");
-                        final StringBuilder content1 = new StringBuilder(200);
-                        for (PlayerClass subClass : subsAvailable) {
-                            content1.append("<a action=\"bypass npc_%objectId%_Subclass 4 " + subClass.getId()
-                                    + "\" msg=\"1268;"
-                                    + ClassListData.getInstance()
-                                            .getClass(subClass.getId())
-                                            .className() + "\">"
-                                    + ClassListData.getInstance()
-                                            .getClass(subClass.getId())
-                                            .className() + "</a><br>");
-                        }
-
-                        html.replace("%list%", content1.toString());
-                    } else {
-                        if ((player.getRace() == Race.ELF) || (player.getRace() == Race.DARK_ELF)) {
-                            html.setFile(player, "data/html/villagemaster/SubClass_Fail_Elves.htm");
-                            player.showHtml(html);
-                        } else if (player.getRace() == Race.KAMAEL) {
-                            html.setFile(player, "data/html/villagemaster/SubClass_Fail_Kamael.htm");
-                            player.showHtml(html);
-                        } else {
-                            // TODO: Retail message
-                            player.tell(ServerText.NO_SUBCLASSES);
-                        }
-                        return;
-                    }
-                    break;
-                }
-                case 2: {
-                    if (!player.hasSubClasses()) {
-                        html.setFile(player, "data/html/villagemaster/SubClass_ChangeNo.htm");
-                    } else {
-                        final StringBuilder content2 = new StringBuilder(200);
-                        if (checkVillageMaster(player.getBaseClass())) {
-                            content2.append("<a action=\"bypass -h npc_%objectId%_Subclass 5 0\">"
-                                    + ClassListData.getInstance()
-                                            .getClass(player.getBaseClass())
-                                            .className() + "</a><br>");
-                        }
-
-                        for (Iterator<SubClassHolder> subList = iterSubClasses(player); subList.hasNext(); ) {
-                            final SubClassHolder subClass = subList.next();
-                            if (checkVillageMaster(subClass.getPlayerClass())) {
-                                content2.append("<a action=\"bypass -h npc_%objectId%_Subclass 5 "
-                                        + subClass.getClassIndex() + "\">"
-                                        + ClassListData.getInstance()
-                                                .getClass(subClass.getId())
-                                                .className() + "</a><br>");
-                            }
-                        }
-
-                        if (!content2.isEmpty()) {
-                            html.setFile(player, "data/html/villagemaster/SubClass_Change.htm");
-                            html.replace("%list%", content2.toString());
-                        } else {
-                            html.setFile(player, "data/html/villagemaster/SubClass_ChangeNotFound.htm");
-                        }
-                    }
-                    break;
-                }
-                case 3: {
-                    if (!player.hasSubClasses()) {
-                        html.setFile(player, "data/html/villagemaster/SubClass_ModifyEmpty.htm");
-                        break;
-                    }
-
-                    if (player.getTotalSubClasses() > 3) {
-                        html.setFile(player, "data/html/villagemaster/SubClass_ModifyCustom.htm");
-                        final StringBuilder content3 = new StringBuilder(200);
-                        int classIndex = 1;
-                        for (Iterator<SubClassHolder> subList = iterSubClasses(player); subList.hasNext(); ) {
-                            final SubClassHolder subClass = subList.next();
-                            content3.append(
-                                    "Sub-class " + classIndex++ + "<br><a action=\"bypass -h npc_%objectId%_Subclass 6 "
-                                            + subClass.getClassIndex() + "\">"
-                                            + ClassListData.getInstance()
-                                                    .getClass(subClass.getId())
-                                                    .className() + "</a><br>");
-                        }
-
-                        html.replace("%list%", content3.toString());
-                    } else {
-                        html.setFile(player, "data/html/villagemaster/SubClass_Modify.htm");
-                        if (player.hasSubClass(1)) {
-                            html.replace(
-                                    "%sub1%",
-                                    ClassListData.getInstance()
-                                            .getClass(player.getSubClass(1).getId())
-                                            .className());
-                        } else {
-                            html.replace("<a action=\"bypass npc_%objectId%_Subclass 6 1\">%sub1%</a><br>", "");
-                        }
-
-                        if (player.hasSubClass(2)) {
-                            html.replace(
-                                    "%sub2%",
-                                    ClassListData.getInstance()
-                                            .getClass(player.getSubClass(2).getId())
-                                            .className());
-                        } else {
-                            html.replace("<a action=\"bypass npc_%objectId%_Subclass 6 2\">%sub2%</a><br>", "");
-                        }
-
-                        if (player.hasSubClass(3)) {
-                            html.replace(
-                                    "%sub3%",
-                                    ClassListData.getInstance()
-                                            .getClass(player.getSubClass(3).getId())
-                                            .className());
-                        } else {
-                            html.replace("<a action=\"bypass npc_%objectId%_Subclass 6 3\">%sub3%</a><br>", "");
-                        }
-                    }
-                    break;
-                }
-                case 4: {
-                    if (!player.getClient().getFloodProtectors().canChangeSubclass()) {
-                        return;
-                    }
-
-                    boolean allowAddition = true;
-                    if (player.getTotalSubClasses() >= PlayerConfig.MAX_SUBCLASS) {
-                        allowAddition = false;
-                    }
-
-                    if (player.getLevel() < 75) {
-                        allowAddition = false;
-                    }
-
-                    if (allowAddition && player.hasSubClasses()) {
-                        for (Iterator<SubClassHolder> subList = iterSubClasses(player); subList.hasNext(); ) {
-                            final SubClassHolder subClass = subList.next();
-                            if (subClass.getLevel() < 75) {
-                                allowAddition = false;
-                                break;
-                            }
-                        }
-                    }
-
-                    if (allowAddition && !PlayerConfig.ALT_GAME_SUBCLASS_WITHOUT_QUESTS) {
-                        allowAddition = checkQuests(player);
-                    }
-
-                    if (allowAddition && isValidNewSubClass(player, paramOne)) {
-                        if (!player.addSubClass(paramOne, player.getTotalSubClasses() + 1)) {
-                            return;
-                        }
-
-                        player.setActiveClass(player.getTotalSubClasses());
-
-                        html.setFile(player, "data/html/villagemaster/SubClass_AddOk.htm");
-                        player.tell(MessageKey.THE_NEW_SUBCLASS_HAS_BEEN_ADDED);
-                    } else {
-                        html.setFile(player, getSubClassFail());
-                    }
-                    break;
-                }
-                case 5: {
-                    if (!player.getClient().getFloodProtectors().canChangeSubclass()) {
-                        return;
-                    }
-
-                    if (player.getClassIndex() == paramOne) {
-                        html.setFile(player, "data/html/villagemaster/SubClass_Current.htm");
-                        break;
-                    }
-
-                    if (paramOne == 0) {
-                        if (!checkVillageMaster(player.getBaseClass())) {
-                            return;
-                        }
-                    } else {
-                        try {
-                            if (!checkVillageMaster(player.getSubClass(paramOne).getPlayerClass())) {
-                                return;
-                            }
-                        } catch (NullPointerException e) {
-                            return;
-                        }
-                    }
-
-                    if (player.setActiveClass(paramOne)) {
-                        player.tell(MessageKey.YOU_HAVE_SUCCESSFULLY_SWITCHED_TO_YOUR_SUBCLASS);
-                    }
-                    return;
-                }
-                case 6: {
-                    if ((paramOne < 1) || (paramOne > PlayerConfig.MAX_SUBCLASS)) {
-                        return;
-                    }
-
-                    subsAvailable = getAvailableSubClasses(player);
-
-                    if ((subsAvailable == null) || subsAvailable.isEmpty()) {
-                        // TODO: Retail message
-                        player.tell(ServerText.NO_SUBCLASSES);
-                        return;
-                    }
-
-                    final StringBuilder content6 = new StringBuilder(200);
-                    for (PlayerClass subClass : subsAvailable) {
-                        content6.append("<a action=\"bypass npc_%objectId%_Subclass 7 " + paramOne + " "
-                                + subClass.getId() + "\" msg=\"1445;\">"
-                                + ClassListData.getInstance()
-                                        .getClass(subClass.getId())
-                                        .className() + "</a><br>");
-                    }
-
-                    switch (paramOne) {
-                        case 1: {
-                            html.setFile(player, "data/html/villagemaster/SubClass_ModifyChoice1.htm");
-                            break;
-                        }
-                        case 2: {
-                            html.setFile(player, "data/html/villagemaster/SubClass_ModifyChoice2.htm");
-                            break;
-                        }
-                        case 3: {
-                            html.setFile(player, "data/html/villagemaster/SubClass_ModifyChoice3.htm");
-                            break;
-                        }
-                        default: {
-                            html.setFile(player, "data/html/villagemaster/SubClass_ModifyChoice.htm");
-                        }
-                    }
-
-                    html.replace("%list%", content6.toString());
-                    break;
-                }
-                case 7: {
-                    if (!player.getClient().getFloodProtectors().canChangeSubclass()) {
-                        return;
-                    }
-
-                    if (!isValidNewSubClass(player, paramTwo)) {
-                        return;
-                    }
-
-                    if (player.modifySubClass(paramOne, paramTwo)) {
-                        player.abortCast();
-                        player.stopAllEffectsExceptThoseThatLastThroughDeath();
-                        player.stopAllEffectsNotStayOnSubclassChange();
-                        player.stopCubics();
-                        player.setActiveClass(paramOne);
-
-                        html.setFile(player, "data/html/villagemaster/SubClass_ModifyOk.htm");
-                        html.replace(
-                                "%name%",
-                                ClassListData.getInstance().getClass(paramTwo).className());
-                        player.tell(MessageKey.THE_NEW_SUBCLASS_HAS_BEEN_ADDED);
-                    } else {
-                        // modifySubClass() dropped the subclass from memory; a stale class index throws
-                        // IndexOutOfBoundsException.
-                        player.setActiveClass(0);
-                        player.tell(ServerText.SUBCLASS_NOT_ADDED);
-                        return;
-                    }
-                    break;
-                }
-            }
-
-            html.replace("%objectId%", String.valueOf(getObjectId()));
-            player.showHtml(html);
+            SubclassDialog.answer(this, player, command);
         } else {
             super.onBypassFeedback(player, command);
         }
     }
 
-    protected String getSubClassMenu(Race race) {
+    @Override
+    public String getSubClassMenu(Race race) {
+        WorldPartition.assertOwner();
         if (PlayerConfig.ALT_GAME_SUBCLASS_EVERYWHERE || (race != Race.KAMAEL)) {
             return "data/html/villagemaster/SubClass.htm";
         }
@@ -563,11 +185,15 @@ public class VillageMaster extends Folk {
         return "data/html/villagemaster/SubClass_NoOther.htm";
     }
 
-    protected String getSubClassFail() {
+    @Override
+    public String getSubClassFail() {
+        WorldPartition.assertOwner();
         return "data/html/villagemaster/SubClass_Fail.htm";
     }
 
-    protected boolean checkQuests(Player player) {
+    @Override
+    public boolean checkQuests(Player player) {
+        WorldPartition.assertOwner();
         if (player.isNoble()) {
             return true;
         }
@@ -585,152 +211,6 @@ public class VillageMaster extends Folk {
         return true;
     }
 
-    private Set<PlayerClass> getAvailableSubClasses(Player player) {
-        final int currentBaseId = player.getBaseClass();
-        final PlayerClass baseCID = PlayerClass.getPlayerClass(currentBaseId);
-
-        final int baseClassId;
-        if (baseCID.level() > 2) {
-            baseClassId = baseCID.getParent().getId();
-        } else {
-            baseClassId = currentBaseId;
-        }
-
-        final Set<PlayerClass> availSubs = getSubclasses(player, baseClassId);
-        if ((availSubs != null) && !availSubs.isEmpty()) {
-            for (Iterator<PlayerClass> availSub = availSubs.iterator(); availSub.hasNext(); ) {
-                final PlayerClass pclass = availSub.next();
-
-                if (!checkVillageMaster(pclass)) {
-                    availSub.remove();
-                    continue;
-                }
-
-                final int availClassId = pclass.getId();
-                final PlayerClass cid = PlayerClass.getPlayerClass(availClassId);
-                SubClassHolder prevSubClass;
-                PlayerClass subClassId;
-                for (Iterator<SubClassHolder> subList = iterSubClasses(player); subList.hasNext(); ) {
-                    prevSubClass = subList.next();
-                    subClassId = PlayerClass.getPlayerClass(prevSubClass.getId());
-                    if (subClassId.equalsOrChildOf(cid)) {
-                        availSub.remove();
-                        break;
-                    }
-                }
-            }
-        }
-
-        return availSubs;
-    }
-
-    public Set<PlayerClass> getSubclasses(Player player, int classId) {
-        WorldPartition.assertOwner();
-        Set<PlayerClass> subclasses = null;
-        final PlayerClass pClass = PlayerClass.getPlayerClass(classId);
-        if (CategoryData.getInstance().isInCategory(CategoryType.THIRD_CLASS_GROUP, classId)
-                || (CategoryData.getInstance().isInCategory(CategoryType.FOURTH_CLASS_GROUP, classId))) {
-            subclasses = EnumSet.copyOf(mainSubclassSet);
-            subclasses.remove(pClass);
-
-            if (player.getRace() == Race.KAMAEL) {
-                for (PlayerClass cid : PlayerClass.values()) {
-                    if (cid.getRace() != Race.KAMAEL) {
-                        subclasses.remove(cid);
-                    }
-                }
-
-                if (player.getAppearance().isFemale()) {
-                    subclasses.remove(PlayerClass.MALE_SOULBREAKER);
-                } else {
-                    subclasses.remove(PlayerClass.FEMALE_SOULBREAKER);
-                }
-
-                if (!player.hasSubClass(2) || (player.getSubClass(2).getLevel() < 75)) {
-                    subclasses.remove(PlayerClass.INSPECTOR);
-                }
-            } else {
-                if (player.getRace() == Race.ELF) {
-                    for (PlayerClass cid : PlayerClass.values()) {
-                        if (cid.getRace() == Race.DARK_ELF) {
-                            subclasses.remove(cid);
-                        }
-                    }
-                } else if (player.getRace() == Race.DARK_ELF) {
-                    for (PlayerClass cid : PlayerClass.values()) {
-                        if (cid.getRace() == Race.ELF) {
-                            subclasses.remove(cid);
-                        }
-                    }
-                }
-
-                for (PlayerClass cid : PlayerClass.values()) {
-                    if (cid.getRace() == Race.KAMAEL) {
-                        subclasses.remove(cid);
-                    }
-                }
-            }
-
-            final Set<PlayerClass> unavailableClasses = subclassSetMap.get(pClass);
-            if (unavailableClasses != null) {
-                subclasses.removeAll(unavailableClasses);
-            }
-        }
-
-        if (subclasses != null) {
-            final PlayerClass currClassId = player.getPlayerClass();
-            for (PlayerClass tempClass : subclasses) {
-                if (currClassId.equalsOrChildOf(tempClass)) {
-                    subclasses.remove(tempClass);
-                }
-            }
-        }
-
-        return subclasses;
-    }
-
-    private boolean isValidNewSubClass(Player player, int classId) {
-        if (!checkVillageMaster(classId)) {
-            return false;
-        }
-
-        final PlayerClass cid = PlayerClass.getPlayerClass(classId);
-        SubClassHolder sub;
-        PlayerClass subClassId;
-        for (Iterator<SubClassHolder> subList = iterSubClasses(player); subList.hasNext(); ) {
-            sub = subList.next();
-            subClassId = PlayerClass.getPlayerClass(sub.getId());
-            if (subClassId.equalsOrChildOf(cid)) {
-                return false;
-            }
-        }
-
-        final int currentBaseId = player.getBaseClass();
-        final PlayerClass baseCID = PlayerClass.getPlayerClass(currentBaseId);
-
-        final int baseClassId;
-        if (baseCID.level() > 2) {
-            baseClassId = baseCID.getParent().getId();
-        } else {
-            baseClassId = currentBaseId;
-        }
-
-        final Set<PlayerClass> availSubs = getSubclasses(player, baseClassId);
-        if ((availSubs == null) || availSubs.isEmpty()) {
-            return false;
-        }
-
-        boolean found = false;
-        for (PlayerClass pclass : availSubs) {
-            if (pclass.getId() == classId) {
-                found = true;
-                break;
-            }
-        }
-
-        return found;
-    }
-
     protected boolean checkVillageMasterRace(PlayerClass pClass) {
         return true;
     }
@@ -744,6 +224,7 @@ public class VillageMaster extends Folk {
         return checkVillageMaster(PlayerClass.getPlayerClass(classId));
     }
 
+    @Override
     public boolean checkVillageMaster(PlayerClass pclass) {
         WorldPartition.assertOwner();
         if (PlayerConfig.ALT_GAME_SUBCLASS_EVERYWHERE) {
@@ -751,10 +232,6 @@ public class VillageMaster extends Folk {
         }
 
         return checkVillageMasterRace(pclass) && checkVillageMasterTeachType(pclass);
-    }
-
-    private static Iterator<SubClassHolder> iterSubClasses(Player player) {
-        return player.getSubClasses().values().iterator();
     }
 
     private static boolean isValidName(String name) {
