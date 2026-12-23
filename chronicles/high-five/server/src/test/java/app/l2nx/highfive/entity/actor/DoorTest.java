@@ -15,7 +15,7 @@ import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.RecordingPort;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.ChangedState;
-import app.l2nx.highfive.replication.Receivers;
+import app.l2nx.highfive.replication.ReplicationLane;
 import app.l2nx.highfive.replication.view.DoorShown;
 import app.l2nx.highfive.replication.view.EmitterSwitched;
 import java.util.List;
@@ -40,7 +40,7 @@ class DoorTest {
         void broadcastStatusUpdate_shouldWaitWithWhatEveryViewerSees() {
             final ChangedState viewers = new ChangedState();
             final Door door = mock(Door.class);
-            when(door.changedState(Receivers.VIEWERS)).thenReturn(viewers);
+            when(door.changedState(ReplicationLane.VIEWERS)).thenReturn(viewers);
             doCallRealMethod().when(door).broadcastStatusUpdate();
 
             final boolean waiting = WorldLoopExtension.callInPass(() -> {

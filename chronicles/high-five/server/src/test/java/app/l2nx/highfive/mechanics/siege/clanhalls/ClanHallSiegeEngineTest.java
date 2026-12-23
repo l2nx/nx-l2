@@ -27,7 +27,7 @@ import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.ChangedState;
-import app.l2nx.highfive.replication.Receivers;
+import app.l2nx.highfive.replication.ReplicationLane;
 import java.time.Duration;
 import java.util.Calendar;
 import java.util.List;
@@ -131,7 +131,7 @@ class ClanHallSiegeEngineTest {
 
         @BeforeEach
         void register() {
-            when(player.changedState(Receivers.RELATIONS)).thenReturn(new ChangedState());
+            when(player.changedState(ReplicationLane.RELATIONS)).thenReturn(new ChangedState());
             final ClanTable clans = mock(ClanTable.class);
             when(clans.getClan(ATTACKER)).thenReturn(clan);
             when(clan.getOnlineMembers(0)).thenReturn(List.of(player));
