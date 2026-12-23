@@ -5,17 +5,22 @@
 package app.l2nx.highfive.boot.integration.recording;
 
 import app.l2nx.highfive.combat.Health;
+import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.entity.actor.instance.Monster;
+import app.l2nx.highfive.entity.actor.instance.Servitor;
+import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
 import com.sun.management.ThreadMXBean;
 import java.lang.management.ManagementFactory;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -42,7 +47,62 @@ public final class FightSpeeds {
     private static final int WIND_STRIKE = 1_177;
     private static final int BLAZING_CIRCLE = 1_171;
 
+    /** Of a high level: a weaker spell is resisted. */
+    private static final int HURRICANE = 1_239;
+
+    private static final int GATE_OF_GLUDIO = 19_210_001;
+    private static final int KAT_THE_CAT = 14_111;
+    /** Of the mixture before all else: enough for the compiler to see every kind of target in each place. */
+    private static final int MIXED_STEPS = 20_000;
+
     private FightSpeeds() {}
+
+    /**
+     * Blows and casts at targets of every kind by turns. On a server one place in the code meets them all, and a call there
+     * costs more than one that has only ever met monsters.
+     */
+    public static void mix(RecordedFight fight) {
+        fight.act(() -> {
+            // Strong enough, or who is struck has its HP back before anybody looks.
+            final Player hero = fight.player("hero", PlayerClass.WARRIOR, 80, 1);
+            fight.equip(hero, 1);
+            final SkillData skills = SkillData.getInstance();
+            Skills.add(hero, SkillSource.LEARNED, skills.getSkill(HURRICANE, skills.getMaxLevel(HURRICANE)));
+            final Player other = fight.player("other", PlayerClass.CLERIC, 80, 20);
+            fight.monster("monster", 20).disableCoreAI(true);
+            final Servitor servitor = new Servitor(NpcData.getInstance().getTemplate(KAT_THE_CAT), other);
+            servitor.setLifeTime((int) Duration.ofDays(20).toMillis());
+            other.setPet(servitor);
+            fight.place("servitor", servitor, 20);
+            FightScenes.door(fight, "gate", GATE_OF_GLUDIO);
+            fight.<Door>creature("gate").setIsAttackableDoor(true);
+            fight.creatures().forEach(creature -> creature.setMortal(false));
+        });
+        final Player hero = fight.creature("hero");
+        final Skill hurricane = hero.getKnownSkill(HURRICANE);
+        final List<Measured> kinds = new ArrayList<>();
+        for (Creature target : creatures(fight, "monster", "other", "servitor", "gate")) {
+            kinds.add(new Measured(hero, () -> hero.doAttack(target), PASSES_OF_A_BLOW, List.of(target)));
+            kinds.add(new Measured(
+                    hero,
+                    () -> {
+                        hero.setTarget(target);
+                        hero.doCast(hurricane);
+                    },
+                    PASSES_OF_A_CAST,
+                    List.of(target)));
+        }
+        final double[][] lost = new double[kinds.size()][1];
+        for (int step = 0; step < MIXED_STEPS; step++) {
+            final int kind = step % kinds.size();
+            // Or its CP would take it all.
+            fight.act(() -> Health.setCp(fight.creature("other"), 0));
+            step(fight, kinds.get(kind), lost[kind]);
+        }
+        for (double[] byOneKind : lost) {
+            require("targets of every kind are hit, not " + Arrays.deepToString(lost), byOneKind[0] > 0);
+        }
+    }
 
     /**
      * @param action a blow or a cast of the fighter, {@code null} for nothing but the passes
