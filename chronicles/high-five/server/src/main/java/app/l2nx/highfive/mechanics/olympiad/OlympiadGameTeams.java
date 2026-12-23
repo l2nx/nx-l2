@@ -288,25 +288,12 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
 
     @Override
     protected void playersStatusBack() {
-        Participant par;
         for (int i = teamOneSize; --i >= 0; ) {
-            par = teamOne[i];
-            if ((par.getPlayer() != null)
-                    && !par.isDefaulted()
-                    && !par.isDisconnected()
-                    && (par.getPlayer().getOlympiadGameId() == stadiumId)) {
-                playerStatusBack(par.getPlayer());
-            }
+            statusBack(teamOne[i]);
         }
 
         for (int i = teamTwoSize; --i >= 0; ) {
-            par = teamTwo[i];
-            if ((par.getPlayer() != null)
-                    && !par.isDefaulted()
-                    && !par.isDisconnected()
-                    && (par.getPlayer().getOlympiadGameId() == stadiumId)) {
-                playerStatusBack(par.getPlayer());
-            }
+            statusBack(teamTwo[i]);
         }
     }
 
