@@ -25,10 +25,11 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCloseMPCC;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExMPCCPartyInfoUpdate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOpenMPCC;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.party.ChannelWindows;
+import app.l2nx.highfive.party.view.ChannelClosed;
+import app.l2nx.highfive.party.view.ChannelOpened;
+import app.l2nx.highfive.party.view.ChannelPartyChanged;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
 import java.util.List;
@@ -52,7 +53,7 @@ public class CommandChannel extends AbstractPlayerGroup {
         level = party.getLevel();
         party.setCommandChannel(this);
         party.tell(MessageShown.of(MessageKey.THE_COMMAND_CHANNEL_HAS_BEEN_FORMED));
-        party.broadcastPacket(ExOpenMPCC.STATIC_PACKET);
+        party.tell(ChannelOpened.INSTANCE);
     }
 
     @Override
@@ -120,7 +121,7 @@ public class CommandChannel extends AbstractPlayerGroup {
             return;
         }
 
-        broadcastPacket(new ExMPCCPartyInfoUpdate(party, 1));
+        tell(new ChannelPartyChanged(ChannelWindows.party(party), true));
         parties.add(party);
 
         if (party.getLevel() > level) {
@@ -129,7 +130,7 @@ public class CommandChannel extends AbstractPlayerGroup {
 
         party.setCommandChannel(this);
         party.tell(MessageShown.of(MessageKey.YOU_HAVE_JOINED_THE_COMMAND_CHANNEL));
-        party.broadcastPacket(ExOpenMPCC.STATIC_PACKET);
+        party.tell(ChannelOpened.INSTANCE);
     }
 
     public void removeParty(Party party) {
@@ -147,11 +148,11 @@ public class CommandChannel extends AbstractPlayerGroup {
         }
 
         party.setCommandChannel(null);
-        party.broadcastPacket(new ExCloseMPCC());
+        party.tell(ChannelClosed.INSTANCE);
         if (parties.size() < 2) {
             disbandChannel();
         } else {
-            broadcastPacket(new ExMPCCPartyInfoUpdate(party, 0));
+            tell(new ChannelPartyChanged(ChannelWindows.party(party), false));
         }
     }
 
@@ -159,7 +160,7 @@ public class CommandChannel extends AbstractPlayerGroup {
     public void disbandChannel() {
         WorldPartition.assertOwner();
         tell(MessageShown.of(MessageKey.THE_COMMAND_CHANNEL_HAS_BEEN_DISBANDED));
-        broadcastPacket(new ExCloseMPCC());
+        tell(ChannelClosed.INSTANCE);
         parties.forEach(party -> party.setCommandChannel(null));
         parties.clear();
     }

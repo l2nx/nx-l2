@@ -32,9 +32,6 @@ class PacketCostArchitectureTest {
     /** The appearance of a player goes out at most ten times a second, however often it is marked. */
     private static final String SHOWS = "broadcast(?!UserInfo$).*|resend|sendToAll|forEachViewer(Port)?";
 
-    /** Each needs what cannot be repeated at will: an invitation, a party in the channel, a clan to leave. */
-    private static final Set<String> BOUNDED = Set.of("RequestExOustFromMPCC");
-
     /** TODO: a limit for each when the work on boats is done; the set only gets smaller. */
     private static final Set<String> NOT_YET =
             Set.of("RequestGetOffVehicle", "RequestGetOnVehicle", "RequestMoveToLocationInVehicle");
@@ -49,9 +46,7 @@ class PacketCostArchitectureTest {
                 .map(JavaClass::getSimpleName)
                 .collect(Collectors.toCollection(TreeSet::new));
 
-        final Set<String> expected = new TreeSet<>(BOUNDED);
-        expected.addAll(NOT_YET);
-        assertThat(unlimited).isEqualTo(expected);
+        assertThat(unlimited).isEqualTo(NOT_YET);
     }
 
     /** An event told to a player reaches one client, told to a group or a zone everybody in it. */

@@ -155,13 +155,17 @@ import app.l2nx.highfive.network.protocol.p267.decoder.SkillDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.StoreDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.WarehouseDecoders;
 import app.l2nx.highfive.network.protocol.p267.wire.CSnoopQuit;
+import app.l2nx.highfive.party.command.AnswerCommandChannelInvitation;
 import app.l2nx.highfive.party.command.AnswerPartyDistribution;
 import app.l2nx.highfive.party.command.AnswerPartyInvitation;
 import app.l2nx.highfive.party.command.ChangePartyLeader;
+import app.l2nx.highfive.party.command.DismissPartyFromChannel;
 import app.l2nx.highfive.party.command.DismissPartyMember;
+import app.l2nx.highfive.party.command.InviteToCommandChannel;
 import app.l2nx.highfive.party.command.InviteToParty;
 import app.l2nx.highfive.party.command.LeaveParty;
 import app.l2nx.highfive.party.command.ProposePartyDistribution;
+import app.l2nx.highfive.party.command.ShowPartyOfChannel;
 import app.l2nx.highfive.pet.command.GiveToPet;
 import app.l2nx.highfive.pet.command.SendPetToPickUp;
 import app.l2nx.highfive.pet.command.TakeFromPet;
@@ -307,6 +311,10 @@ public final class P267Inbound {
     private static final int ANSWER_PARTY_ROOM_INVITATION = 0x30;
     private static final int PARTY_SEEKERS = 0x31;
     private static final int STOP_SEEKING_PARTY = 0x25;
+    private static final int INVITE_TO_CHANNEL = 0x06;
+    private static final int ANSWER_CHANNEL_INVITATION = 0x07;
+    private static final int DISMISS_FROM_CHANNEL = 0x08;
+    private static final int SHOW_PARTY_OF_CHANNEL = 0x2D;
     private static final int REQUEST_MAGIC_SKILL_USE = 0x39;
     private static final int REQUEST_EX_MAGIC_SKILL_USE_GROUND = 0x44;
     private static final int REQUEST_DISPEL = 0x4B;
@@ -419,6 +427,7 @@ public final class P267Inbound {
         map(table);
         recipes(table);
         matching(table);
+        commandChannel(table);
         costs(table);
         return table.build();
     }
@@ -693,6 +702,13 @@ public final class P267Inbound {
         }
         packet.decode(connection.client(), frame);
         return packet;
+    }
+
+    private static void commandChannel(OpcodeTable.Builder table) {
+        table.exCommand(INVITE_TO_CHANNEL, InviteToCommandChannel.class, PartyDecoders::inviteToChannel);
+        table.exCommand(ANSWER_CHANNEL_INVITATION, AnswerCommandChannelInvitation.class, PartyDecoders::answerChannel);
+        table.exCommand(DISMISS_FROM_CHANNEL, DismissPartyFromChannel.class, PartyDecoders::dismissFromChannel);
+        table.exCommand(SHOW_PARTY_OF_CHANNEL, ShowPartyOfChannel.class, PartyDecoders::showPartyOfChannel);
     }
 
     private static void matching(OpcodeTable.Builder table) {

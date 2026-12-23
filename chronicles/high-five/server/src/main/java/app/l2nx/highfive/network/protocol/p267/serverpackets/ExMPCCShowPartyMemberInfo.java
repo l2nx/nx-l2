@@ -19,33 +19,26 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.ScratchBuffers;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.party.view.ChannelPartyShown;
 import app.l2nx.network.codec.PacketWriter;
+import lombok.RequiredArgsConstructor;
 
 /**
  * @author chris_00
  */
+@RequiredArgsConstructor
 public class ExMPCCShowPartyMemberInfo extends ServerPacket {
-    private final Party party;
-
-    public ExMPCCShowPartyMemberInfo(Party party) {
-        this.party = party;
-    }
+    private final ChannelPartyShown party;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_MPCC_SHOW_PARTY_MEMBER_INFO.writeId(this, buffer);
-        buffer.writeInt(party.getMemberCount());
-        try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-            party.collectMembers(members);
-            for (Player pc : members) {
-                buffer.writeString(pc.getName());
-                buffer.writeInt(pc.getObjectId());
-                buffer.writeInt(pc.getPlayerClass().getId());
-            }
+        buffer.writeInt(party.members().size());
+        for (ChannelPartyShown.Member member : party.members()) {
+            buffer.writeString(member.name());
+            buffer.writeInt(member.handle());
+            buffer.writeInt(member.classId());
         }
     }
 }

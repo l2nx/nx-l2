@@ -8,7 +8,13 @@ import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AskJoinParty;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAskJoinMPCC;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAskModifyPartyLooting;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCloseMPCC;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ExMPCCPartyInfoUpdate;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ExMPCCShowPartyMemberInfo;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ExMultiPartyCommandChannelInfo;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOpenMPCC;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPartyPetWindow;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPartyPetWindowDelete;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSetPartyLooting;
@@ -21,6 +27,12 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.PartySmallWindowDel
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PartySmallWindowUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PartySpelled;
 import app.l2nx.highfive.party.PartyAnswer;
+import app.l2nx.highfive.party.view.ChannelClosed;
+import app.l2nx.highfive.party.view.ChannelInvited;
+import app.l2nx.highfive.party.view.ChannelOpened;
+import app.l2nx.highfive.party.view.ChannelPartyChanged;
+import app.l2nx.highfive.party.view.ChannelPartyShown;
+import app.l2nx.highfive.party.view.ChannelShown;
 import app.l2nx.highfive.party.view.PartyClosed;
 import app.l2nx.highfive.party.view.PartyDistributionAsked;
 import app.l2nx.highfive.party.view.PartyDistributionDecided;
@@ -56,7 +68,13 @@ final class PartyMappers implements P267Table {
                 shared(PartySummonLeft.class, event -> new ExPartyPetWindowDelete(event.summon())),
                 shared(PartyPositionsShown.class, PartyMemberPosition::new),
                 shared(PartyDistributionAsked.class, ExAskModifyPartyLooting::new),
-                shared(PartyDistributionDecided.class, ExSetPartyLooting::new));
+                shared(PartyDistributionDecided.class, ExSetPartyLooting::new),
+                shared(ChannelOpened.class, _ -> ExOpenMPCC.STATIC_PACKET),
+                shared(ChannelClosed.class, _ -> new ExCloseMPCC()),
+                shared(ChannelInvited.class, event -> new ExAskJoinMPCC(event.inviterName())),
+                shared(ChannelPartyChanged.class, ExMPCCPartyInfoUpdate::new),
+                shared(ChannelShown.class, ExMultiPartyCommandChannelInfo::new),
+                shared(ChannelPartyShown.class, ExMPCCShowPartyMemberInfo::new));
     }
 
     private static int numberOf(PartyAnswer answer) {

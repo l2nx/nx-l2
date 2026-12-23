@@ -53,6 +53,11 @@ public final class PartyEvents {
             0x11, PartyDistributionType.BY_TURN, SHOWN.others().get(1));
     public static final PartyPositionsShown POSITIONS =
             new PartyPositionsShown(List.of(new PartyPositionsShown.Place(0x11, new Location(1, 2, -3))));
+    private static final ChannelPartyView CHANNEL_PARTY = new ChannelPartyView("A", 0x11, 9);
+    public static final ChannelPartyChanged CHANNEL_CHANGED = new ChannelPartyChanged(CHANNEL_PARTY, true);
+    public static final ChannelShown CHANNEL = new ChannelShown("A", 18, List.of(CHANNEL_PARTY));
+    public static final ChannelPartyShown CHANNEL_MEMBERS =
+            new ChannelPartyShown(List.of(new ChannelPartyShown.Member("A", 0x11, 88)));
     public static final PartyMemberAbnormalsShown EFFECTS = new PartyMemberAbnormalsShown(
             0x11, Kind.SERVITOR, List.of(new EffectIcon(1_204, 102, 1_200), new EffectIcon(5, 1, null)));
 
