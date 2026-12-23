@@ -544,6 +544,7 @@ public class Loop {
         ownWork = false;
         slowest = null;
         slowestNanos = 0;
+        systems.beginPass();
         Arrays.fill(phaseNanos, 0);
         passCpuStart = THREADS.getCurrentThreadCpuTime();
         final long start = metrics.monotonicTime();
@@ -853,15 +854,14 @@ public class Loop {
         if (durationNanos > passBudgetNanos) {
             metrics.overBudget();
             log.warn(
-                    "Loop {} pass {} took {} ms, over the {} ms budget: {}; on the CPU {} ms; slowest task {} ms: {}",
+                    "Loop {} pass {} took {} ms, over the {} ms budget: {}; on the CPU {} ms; {}",
                     name,
                     pass,
                     LoopMetrics.millis(durationNanos),
                     settings.passBudget().toMillis(),
                     breakdown(phaseNanos),
                     LoopMetrics.millis(THREADS.getCurrentThreadCpuTime() - passCpuStart),
-                    LoopMetrics.millis(slowestNanos),
-                    taskName(slowest));
+                    slowestOfThePass());
         }
     }
 
@@ -872,19 +872,23 @@ public class Loop {
         }
         final String lag = (durationNanos <= passBudgetNanos) && (overdue == 0)
                 ? null
-                : "pass %d took %s ms with %d overdue timers, slowest task %s ms: %s"
-                        .formatted(
-                                pass,
-                                LoopMetrics.millis(durationNanos),
-                                overdue,
-                                LoopMetrics.millis(slowestNanos),
-                                slowest == null ? "none" : taskName(slowest));
+                : "pass %d took %s ms with %d overdue timers; %s"
+                        .formatted(pass, LoopMetrics.millis(durationNanos), overdue, slowestOfThePass());
         if (waiting.pass(pass, now, durationNanos, lag) && (catchUp == waiting)) {
             catchUp = null;
         }
     }
 
     // The class only: the text of a client command holds what players write to each other.
+    private String slowestOfThePass() {
+        return "slowest system %s ms: %s; slowest task %s ms: %s"
+                .formatted(
+                        LoopMetrics.millis(systems.slowestNanos()),
+                        Objects.requireNonNullElse(systems.slowestName(), "none"),
+                        LoopMetrics.millis(slowestNanos),
+                        taskName(slowest));
+    }
+
     private static String taskName(Object item) {
         return switch (item) {
             case null -> "none";

@@ -15,6 +15,8 @@ import java.util.Objects;
 /** Owner thread only. */
 public final class PeriodicSchedule {
     private final List<Slot> slots = new ArrayList<>();
+    private Slot slowest;
+    private long slowestNanos;
 
     public void add(String name, Duration cadence, PeriodicSystem system, long now, PeriodicMetrics metrics) {
         Objects.requireNonNull(name, "name");
@@ -44,6 +46,20 @@ public final class PeriodicSchedule {
         return next;
     }
 
+    public void beginPass() {
+        slowest = null;
+        slowestNanos = 0;
+    }
+
+    /** Of the systems that ran in this pass, {@code null} when none did. */
+    public String slowestName() {
+        return slowest == null ? null : slowest.name;
+    }
+
+    public long slowestNanos() {
+        return slowestNanos;
+    }
+
     public void runDue(Loop loop, long now, PeriodicMetrics metrics, FailureHandler failures) {
         for (int i = 0; i < slots.size(); i++) {
             final Slot slot = slots.get(i);
@@ -56,7 +72,12 @@ public final class PeriodicSchedule {
             } catch (RuntimeException | StackOverflowError | LinkageError e) {
                 failures.onFailure(PassPhase.SYSTEMS, slot.name, e);
             }
-            slot.meters.recordRun(metrics.monotonicTime() - start);
+            final long nanos = metrics.monotonicTime() - start;
+            slot.meters.recordRun(nanos);
+            if ((slowest == null) || (nanos > slowestNanos)) {
+                slowest = slot;
+                slowestNanos = nanos;
+            }
             // Missed runs are skipped, not replayed in a burst; the next run stays on the cadence grid.
             final long missed = (now - slot.next) / slot.cadence;
             if (missed > 0) {
