@@ -210,7 +210,9 @@ CREATE TABLE pets (
     restore_on_login boolean NOT NULL,
     -- Game time of the save that wrote the pet's skill saves, NULL when it has none: their anchors are read against
     -- it, so the effects stand still while the pet is not summoned.
-    effects_saved_at_game_ms bigint
+    effects_saved_at_game_ms bigint,
+    -- The body lies for 24 hours of wall time, whether the server runs or not; NULL for a living pet.
+    died_at timestamptz
 );
 
 -- Game-time anchors of the save of pets.effects_saved_at_game_ms: the effect's end (NULL for an effect without a

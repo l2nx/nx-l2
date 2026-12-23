@@ -29,6 +29,7 @@ import app.l2nx.highfive.data.holders.PetData;
 import app.l2nx.highfive.data.holders.PetLevelData;
 import app.l2nx.highfive.data.sql.CharSummonTable;
 import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
+import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.PetDataTable;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.Location;
@@ -41,10 +42,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.geo.Geo;
-import app.l2nx.highfive.item.KeptPetItems;
-import app.l2nx.highfive.item.PlayerFreight;
 import app.l2nx.highfive.item.PlayerInventory;
-import app.l2nx.highfive.item.PlayerWarehouse;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
@@ -53,19 +51,21 @@ import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.pet.CharacterSummonRepository;
 import app.l2nx.highfive.repository.pet.PetRepository;
 import app.l2nx.highfive.repository.pet.model.PetEntity;
+import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.util.StatSet;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.function.Consumer;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -247,55 +247,99 @@ class PetTest {
             }
         }
 
-        /** The control item has a new handle by then: the login built it from its row. */
         @Test
-        void deleteMe_shouldDestroyTheControlItemAndGiveTheItems_whenTheMasterWasLoadingMeanwhile() {
-            final Item held = decay();
-            final ArgumentCaptor<Consumer<Player>> inWorld = ArgumentCaptor.captor();
-            verify(persistence).applyToCharacter(eq(MASTER_HANDLE), inWorld.capture(), any());
-            when(masterInventory.getItems()).thenReturn(List.of());
-            when(master.getWarehouse()).thenReturn(mock(PlayerWarehouse.class));
-            when(master.getFreight()).thenReturn(mock(PlayerFreight.class));
-            WorldLoopExtension.runInPass(() -> KeptPetItems.keep(master, List.of(held)));
+        void deleteMe_shouldLeaveTheControlItem_whenTheMasterHasLeft() {
+            decay();
 
-            WorldLoopExtension.runInPass(() -> {
-                final int renewed = registry.renewHandle(control.getPersistentId());
-                when(masterInventory.getItemByObjectId(renewed)).thenReturn(control);
-                when(masterInventory.getItemByObjectId(control.getObjectId())).thenReturn(control);
-                inWorld.getValue().accept(master);
-                LiveItems.remove(held);
+            verify(masterInventory, never()).destroyItem(any(), any(Item.class), anyLong(), any(), any());
+            verifyNoInteractions(persistence, items);
+        }
+    }
+
+    /** The body lies for 24 hours of wall time, whoever is there to see it. */
+    @Nested
+    class Body {
+        private static final Duration A_DAY = Duration.ofDays(1);
+
+        private final Item control = control();
+        private final DecayTaskManager decay = mock(DecayTaskManager.class);
+        private final NpcTemplate template = TestNpcs.lyingFor(A_DAY);
+
+        @Test
+        void onSpawn_shouldGiveTheBodyWhatIsLeftOfItsTime(ManualGameClock clock) {
+            final Instant diedAt = WorldLoopExtension.callInPass(() -> Instant.ofEpochMilli(ClockBridge.wallMillis()));
+            store(dead(diedAt));
+            clock.advance(Duration.ofHours(10));
+
+            assertThat(leftAfterACall()).isEqualTo(Duration.ofHours(14));
+        }
+
+        @Test
+        void onSpawn_shouldGiveTheWholeTime_andKeepItsBeginning_whenTheDeathWasNotStored() {
+            store(dead(null));
+
+            assertThat(leftAfterACall()).isEqualTo(A_DAY);
+            assertThat(WorldLoopExtension.callInPass(() -> control.getPet().diedAt()))
+                    .isEqualTo(WorldLoopExtension.callInPass(() -> Instant.ofEpochMilli(ClockBridge.wallMillis())));
+        }
+
+        @Test
+        void endWhenItsBodyIsGone_shouldTakeTheControlItem_andTellTheMaster(ManualGameClock clock) {
+            store(dead(WorldLoopExtension.callInPass(() -> Instant.ofEpochMilli(ClockBridge.wallMillis()))));
+            clock.advance(A_DAY);
+
+            assertThat(ends()).isTrue();
+
+            verify(masterInventory).destroyItem(eq(ItemProcessType.DESTROY), same(control), eq(1L), any(), any());
+            verify(master).tell(ServerText.PET_BODY_DISAPPEARED);
+        }
+
+        @Test
+        void endWhenItsBodyIsGone_shouldLeaveABodyThatHasTime_andALivingPet() {
+            store(dead(WorldLoopExtension.callInPass(() -> Instant.ofEpochMilli(ClockBridge.wallMillis()))));
+            assertThat(ends()).isFalse();
+
+            store(dead(null).toBuilder().currentHp(900).build());
+            assertThat(ends()).isFalse();
+
+            verify(masterInventory, never()).destroyItem(any(), any(Item.class), anyLong(), any(), any());
+        }
+
+        private boolean ends() {
+            return inPetWorld(() -> {
+                final PetData kind = mock(PetData.class);
+                when(PetDataTable.getInstance().getPetDataByItemId(COLLAR_ID)).thenReturn(kind);
+                final NpcData npcs = mock(NpcData.class);
+                when(npcs.getTemplate(anyInt())).thenReturn(template);
+                try (MockedStatic<NpcData> bridge = mockStatic(NpcData.class)) {
+                    bridge.when(NpcData::getInstance).thenReturn(npcs);
+                    return Pet.endWhenItsBodyIsGone(master, control);
+                }
             });
-
-            verify(masterInventory).destroyItem(ItemProcessType.DESTROY, control, 1, master, null);
-            verify(masterInventory).addItem(any(), same(held), any(), any());
-            verify(master).setPetInvItems(false);
         }
 
-        @Test
-        void deleteMe_shouldDeleteTheRowOfTheControlItem_whenTheMasterHasLeft() {
-            final UUID masterId = EntityIds.next();
-
-            decay();
-
-            final ArgumentCaptor<Consumer<UUID>> absent = ArgumentCaptor.captor();
-            verify(persistence).applyToCharacter(eq(MASTER_HANDLE), any(), absent.capture());
-            absent.getValue().accept(masterId);
-            final UUID controlId = WorldLoopExtension.callInPass(() -> control.getPersistentId());
-            verify(items).deleteOfOwner(controlId, masterId);
+        private Duration leftAfterACall() {
+            inPetWorld(() -> {
+                try (MockedStatic<DecayTaskManager> bridge = mockStatic(DecayTaskManager.class)) {
+                    bridge.when(DecayTaskManager::getInstance).thenReturn(decay);
+                    World.init();
+                    final Pet pet = Pet.spawnPet(template, master, control);
+                    pet.lieDown();
+                    pet.storeMe();
+                    return pet;
+                }
+            });
+            final ArgumentCaptor<Duration> left = ArgumentCaptor.captor();
+            verify(decay).add(any(), left.capture());
+            return left.getValue();
         }
 
-        @Test
-        void deleteMe_shouldDeleteTheRowOfTheControlItem_whenItsHandleWasReleasedBeforeThePetIsGone() {
-            final UUID masterId = EntityIds.next();
-            WorldLoopExtension.runInPass(() -> registry.release(control.getObjectId()));
+        private void store(PetEntity pet) {
+            WorldLoopExtension.runInPass(() -> control.setPet(pet));
+        }
 
-            decay();
-
-            final ArgumentCaptor<Consumer<UUID>> absent = ArgumentCaptor.captor();
-            verify(persistence).applyToCharacter(eq(MASTER_HANDLE), any(), absent.capture());
-            absent.getValue().accept(masterId);
-            final UUID controlId = WorldLoopExtension.callInPass(control::getPersistentId);
-            verify(items).deleteOfOwner(controlId, masterId);
+        private static PetEntity dead(Instant diedAt) {
+            return PetEntity.builder().level(55).currentHp(0).diedAt(diedAt).build();
         }
     }
 
