@@ -18,4 +18,4 @@
 
 ## 4. The waiting list of the Olympiad
 
-- [ ] 4.1 Only an action takes the player off it.
+- [x] 4.1 Only an action takes the player off it.

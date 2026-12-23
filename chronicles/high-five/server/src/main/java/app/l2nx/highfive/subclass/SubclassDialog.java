@@ -33,9 +33,6 @@ public final class SubclassDialog {
             player.tell(MessageKey.SUBCLASSES_MAY_NOT_BE_CREATED_OR_CHANGED_WHILE_A_SKILL_IS_IN_USE);
             return;
         }
-        if (OlympiadManager.getInstance().isRegisteredInComp(player)) {
-            OlympiadManager.getInstance().unRegisterNoble(player);
-        }
         if (player.getTransformation() != null) {
             show(trainer, player, page(trainer, player, "SubClass_NoTransformed.htm"));
             return;
@@ -203,6 +200,7 @@ public final class SubclassDialog {
         if (!Subclasses.add(player, classId)) {
             return file(trainer, player, trainer.getSubClassFail());
         }
+        leaveTheOlympiadQueue(player);
         player.tell(MessageKey.THE_NEW_SUBCLASS_HAS_BEEN_ADDED);
         return page(trainer, player, "SubClass_AddOk.htm");
     }
@@ -221,6 +219,7 @@ public final class SubclassDialog {
                 ? PlayerClass.getPlayerClass(player.getBaseClass())
                 : player.getSubClass(classIndex).getPlayerClass();
         if (trainer.checkVillageMaster(next) && Subclasses.change(player, classIndex)) {
+            leaveTheOlympiadQueue(player);
             player.tell(MessageKey.YOU_HAVE_SUCCESSFULLY_SWITCHED_TO_YOUR_SUBCLASS);
         }
         return null;
@@ -255,9 +254,17 @@ public final class SubclassDialog {
             player.tell(ServerText.SUBCLASS_NOT_ADDED);
             return null;
         }
+        leaveTheOlympiadQueue(player);
         player.tell(MessageKey.THE_NEW_SUBCLASS_HAS_BEEN_ADDED);
         final HtmlDialog page = page(trainer, player, "SubClass_ModifyOk.htm");
         page.replace("%name%", nameOf(classId));
         return page;
+    }
+
+    // A match waits for the class that was registered.
+    private static void leaveTheOlympiadQueue(Player player) {
+        if (OlympiadManager.getInstance().isRegisteredInComp(player)) {
+            OlympiadManager.getInstance().unRegisterNoble(player);
+        }
     }
 }
