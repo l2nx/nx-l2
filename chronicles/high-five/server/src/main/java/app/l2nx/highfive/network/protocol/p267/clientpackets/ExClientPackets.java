@@ -115,7 +115,6 @@ public enum ExClientPackets {
     BR_EVENT_RANKER_LIST(0x7B, BrEventRankerList::new),
     REQUEST_ASK_MEMBERSHIP(0x7C, null),
     REQUEST_ADD_EXPAND_QUEST_ALARM(0x7D, null),
-    REQUEST_NEW_VOTE_SYSTEM(0x7E, RequestVoteNew::new),
     REQUEST_AGIT_ACTION(0x80, null), // TODO: Implement / HANDLE SWITCH
     REQUEST_EX_ADD_POST_FRIEND_FOR_POST_BOX(0x84, RequestExAddContactToContactList::new),
     REQUEST_EX_DELETE_POST_FRIEND_FOR_POST_BOX(0x85, RequestExDeleteContactFromContactList::new),

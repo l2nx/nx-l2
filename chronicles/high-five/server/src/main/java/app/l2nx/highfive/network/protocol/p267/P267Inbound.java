@@ -185,6 +185,7 @@ import app.l2nx.highfive.trade.command.OpenBuyStore;
 import app.l2nx.highfive.trade.command.OpenSellStore;
 import app.l2nx.highfive.trade.command.SellToStore;
 import app.l2nx.highfive.trade.command.WriteSign;
+import app.l2nx.highfive.vitality.command.Recommend;
 import app.l2nx.highfive.warehouse.command.DepositItems;
 import app.l2nx.highfive.warehouse.command.WithdrawItems;
 import app.l2nx.protocol.codec.Bodies;
@@ -248,6 +249,7 @@ public final class P267Inbound {
     private static final int REQUEST_BLOCK = 0xA9;
     private static final int SEND_BYPASS_BUILD_CMD = 0x74;
     private static final int BYPASS_USER_CMD = 0xB3;
+    private static final int RECOMMEND = 0x7E;
     private static final int START_ROTATING = 0x5B;
     private static final int FINISH_ROTATING = 0x5C;
     private static final int REQUEST_FRIEND_INVITE = 0x77;
@@ -443,6 +445,7 @@ public final class P267Inbound {
         table.command(CSnoopQuit.OPCODE, StopSnooping.class, ChatDecoders::snoopQuit);
         table.command(BYPASS_USER_CMD, RunUserCommand.class, ChatDecoders::userCommand);
         table.command(GameClientOpcode.ACTION.opcode(), ClickObject.class, ActionDecoders::action);
+        table.exCommand(RECOMMEND, Recommend.class, ActionDecoders::recommend);
         table.command(REQUEST_TARGET_CANCEL, ClearTarget.class, ActionDecoders::targetCancel);
         table.exCommand(ANSWER_COUPLE_ACTION, AnswerCoupleGesture.class, ActionDecoders::answerCouple);
         table.command(REQUEST_RESTART_POINT, ReturnToRestartPoint.class, CombatDecoders::restartPoint);
