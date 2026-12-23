@@ -37,7 +37,8 @@ public record LoginProperties(
         boolean autoCreateAccounts,
         @NotNull File datapackRoot) {
     /**
-     * @param maxConcurrentTasks blocking packet tasks (RSA, database) running at once across all connections
+     * @param maxConcurrentTasks blocking packet tasks (RSA, database) running at once across all connections, besides
+     *     the logins that wait for their password hash
      */
     @Builder(toBuilder = true)
     public record Client(
