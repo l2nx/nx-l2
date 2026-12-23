@@ -6,14 +6,27 @@ package app.l2nx.highfive.mechanics.sevensigns;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.FeatureConfig;
+import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.mechanics.skill.CommonSkill;
+import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.partition.BusyMassWork;
+import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.sevensigns.SevenSignsFestivalScoreRepository;
@@ -34,6 +47,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -157,6 +171,118 @@ class SevenSignsTest {
             });
 
             assertThat(actual).isFalse();
+        }
+    }
+
+    /** The participant is of Dawn. */
+    @Nested
+    class PeriodChange {
+        private final Player participant = player(PARTICIPANT);
+        private final Player stranger = player(0x10000002);
+
+        private Player player(int handle) {
+            final Player player = mock(Player.class);
+            when(player.getObjectId()).thenReturn(handle);
+            when(player.isPlayer()).thenReturn(true);
+            when(player.isOnline()).thenReturn(true);
+            when(player.isIn7sDungeon()).thenReturn(true);
+            return player;
+        }
+
+        private MockedStatic<SkillData> skills() {
+            final SkillData skills = mock(SkillData.class);
+            when(skills.getSkill(anyInt(), anyInt())).thenAnswer(call -> {
+                final int id = call.getArgument(0);
+                final Skill skill = mock(Skill.class);
+                when(skill.getId()).thenReturn(id);
+                return skill;
+            });
+            final MockedStatic<SkillData> data = mockStatic(SkillData.class);
+            data.when(SkillData::getInstance).thenReturn(skills);
+            return data;
+        }
+
+        private void period(SevenSignsPeriod period) {
+            when(statuses.findById(0))
+                    .thenReturn(Optional.of(SevenSignsStatus.builder()
+                            .id(0)
+                            .activePeriod(period)
+                            .build()));
+            WorldLoopExtension.runInPass(signs::restoreSevenSignsData);
+        }
+
+        private void inTheWorld(Runnable change) {
+            WorldLoopExtension.runInPass(() -> List.of(participant, stranger).forEach(World::addObject));
+            try {
+                change.run();
+            } finally {
+                WorldLoopExtension.runInPass(
+                        () -> List.of(participant, stranger).forEach(World::removeObject));
+            }
+        }
+
+        @ParameterizedTest(name = "{0}, won by {1}: the participant goes {2}")
+        @CsvSource({"SEAL_VALIDATION, dawn, false", "SEAL_VALIDATION, dusk, true", "COMPETITION, dusk, false"})
+        void teleLosingCabal_shouldSendOutTheLosers_andWhoHasNoCabal(
+                SevenSignsPeriod period, String winner, boolean participantGoes) {
+            period(period);
+
+            inTheWorld(() -> WorldLoopExtension.runInPass(() -> signs.teleLosingCabalFromDungeons(winner)));
+
+            verify(participant, times(participantGoes ? 1 : 0)).teleToLocation(TeleportWhereType.TOWN);
+            verify(stranger).teleToLocation(TeleportWhereType.TOWN);
+        }
+
+        @Test
+        void removeCPMult_shouldTakeTheSkillsFromWhoLeavesBeforeItsTurn() {
+            try (MockedStatic<SkillData> data = skills()) {
+                inTheWorld(() -> {
+                    try (BusyMassWork others = new BusyMassWork()) {
+                        WorldLoopExtension.runInPass(signs::removeCPMult);
+                        verify(participant, never()).removeSkill(any(Skill.class));
+
+                        WorldLoopExtension.runInPass(() -> MassWork.finish(participant));
+                        verify(participant, times(2)).removeSkill(any(Skill.class));
+                        others.end();
+                    }
+                });
+            }
+        }
+
+        @ParameterizedTest(name = "the seal belongs to {0}: skill {1}")
+        @CsvSource({"DAWN, THE_VICTOR_OF_WAR", "DUSK, THE_VANQUISHED_OF_WAR"})
+        void giveCPMult_shouldGiveTheSkillOfItsCabal_evenToWhoLeavesBeforeItsTurn(Cabal owner, CommonSkill expected) {
+            final int strifeOwner = owner == Cabal.DAWN ? SevenSigns.CABAL_DAWN : SevenSigns.CABAL_DUSK;
+            try (MockedStatic<SkillData> data = skills()) {
+                inTheWorld(() -> {
+                    try (BusyMassWork others = new BusyMassWork()) {
+                        WorldLoopExtension.runInPass(() -> {
+                            signs.giveCPMult(strifeOwner);
+                            verify(participant, never()).addSkill(any(Skill.class));
+                            MassWork.finish(participant);
+                        });
+                        verify(participant).addSkill(argThat(skill -> skill.getId() == expected.getId()));
+                        others.end();
+                    }
+                });
+            }
+            verify(stranger, never()).addSkill(any(Skill.class));
+        }
+
+        @Test
+        void teleLosingCabal_shouldLeaveOutWhoLeftTheDungeonBeforeItsTurn() {
+            period(SevenSignsPeriod.SEAL_VALIDATION);
+
+            inTheWorld(() -> {
+                try (BusyMassWork others = new BusyMassWork()) {
+                    WorldLoopExtension.runInPass(() -> signs.teleLosingCabalFromDungeons("dusk"));
+                    when(participant.isIn7sDungeon()).thenReturn(false);
+                    others.end();
+                }
+            });
+
+            verify(participant, never()).teleToLocation(any(TeleportWhereType.class));
+            verify(stranger).teleToLocation(TeleportWhereType.TOWN);
         }
     }
 

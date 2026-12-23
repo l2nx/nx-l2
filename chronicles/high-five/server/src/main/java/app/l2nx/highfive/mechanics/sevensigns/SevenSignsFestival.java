@@ -61,6 +61,8 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.repository.sevensigns.SevenSignsFestivalScoreRepository;
@@ -1096,8 +1098,10 @@ public class SevenSignsFestival implements CharacterRowHolder {
 
         // Remove any unused blood offerings from online players.
         for (Player player : World.getPlayers()) {
-            final long held = player.getInventory().getInventoryItemCount(FESTIVAL_OFFERING_ID, -1);
-            ItemTransfers.take(ItemProcessType.FEE, player, FESTIVAL_OFFERING_ID, held, null);
+            MassWork.run(Kind.CROWD, player, () -> {
+                final long held = player.getInventory().getInventoryItemCount(FESTIVAL_OFFERING_ID, -1);
+                ItemTransfers.take(ItemProcessType.FEE, player, FESTIVAL_OFFERING_ID, held, null);
+            });
         }
 
         log.info("Reinitialized engine for next competition period.");

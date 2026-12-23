@@ -5956,20 +5956,20 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         startWarnUserTakeBreak();
 
+        final int cabal = SevenSigns.getInstance().getPlayerCabal(getObjectId());
         if (SevenSigns.getInstance().isSealValidationPeriod()
                 || SevenSigns.getInstance().isCompResultsPeriod()) {
+            // After a draw nobody has won, whoever has no cabal least of all.
             if (!isGM()
                     && isIn7sDungeon()
-                    && (SevenSigns.getInstance().getPlayerCabal(getObjectId())
-                            != SevenSigns.getInstance().getCabalHighestScore())) {
+                    && (cabal == SevenSigns.CABAL_NULL
+                            || cabal != SevenSigns.getInstance().getCabalHighestScore())) {
                 teleToLocation(TeleportWhereType.TOWN);
                 setIn7sDungeon(false);
                 tell(ServerText.SENT_TO_TOWN_BY_SEAL_VALIDATION);
             }
         } else {
-            if (!isGM()
-                    && isIn7sDungeon()
-                    && (SevenSigns.getInstance().getPlayerCabal(getObjectId()) == SevenSigns.CABAL_NULL)) {
+            if (!isGM() && isIn7sDungeon() && cabal == SevenSigns.CABAL_NULL) {
                 teleToLocation(TeleportWhereType.TOWN);
                 setIn7sDungeon(false);
                 tell(ServerText.SENT_TO_TOWN_WITHOUT_CABAL);
