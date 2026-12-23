@@ -155,7 +155,7 @@ public class Hennas implements PlayerLifecycle {
 
     @Override
     public void classRemoved(Player player, int classIndex) {
-        DrawnHennas.KEY.get(player).getByClass().remove(classIndex);
+        DrawnHennas.KEY.require(player).getByClass().remove(classIndex);
     }
 
     private void show(Player player) {
@@ -163,7 +163,7 @@ public class Hennas implements PlayerLifecycle {
     }
 
     private static int[] slotsOf(Player player) {
-        return DrawnHennas.KEY.get(player).of(player.getClassIndex());
+        return DrawnHennas.KEY.require(player).of(player.getClassIndex());
     }
 
     private void changed(Player player) {

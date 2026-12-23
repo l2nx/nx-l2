@@ -159,7 +159,7 @@ public class Angling implements PlayerLifecycle {
         // Tenths of a second times percent: milliseconds.
         final int period = fish.getBiteCheckTenths() * lure.getBiteCheckPercent();
         CAST_LINE
-                .get(player)
+                .require(player)
                 .setBiteCheck(WorldPartition.loop()
                         .scheduleAtFixedRate(
                                 () -> checkBite(player, lure, fish, deadline),

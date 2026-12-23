@@ -53,7 +53,7 @@ public final class FriendLists {
         if (FRIENDS.get(player) == null) {
             FRIENDS.attach(player, new FriendList(new IntLinkedOpenHashSet()));
         }
-        FRIENDS.get(player).handles().add(handle);
+        FRIENDS.require(player).handles().add(handle);
     }
 
     /** From this list only: the friend was deleted, or {@link Friendships} takes the player off the other list too. */

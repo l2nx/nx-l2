@@ -68,21 +68,21 @@ public class Reentries implements PlayerLifecycle {
 
     /** @return the end of the lock, possibly in the past, or {@link #NOT_LOCKED} */
     public static long lockedUntil(Player player, int templateId) {
-        return ReentryLocks.KEY.get(player).getUntilByTemplate().getOrDefault(templateId, NOT_LOCKED);
+        return ReentryLocks.KEY.require(player).getUntilByTemplate().getOrDefault(templateId, NOT_LOCKED);
     }
 
     /** @return a copy: the caller may unlock while it walks over them */
     public static Map<Integer, Long> locksOf(Player player) {
         return Collections.unmodifiableMap(
-                new HashMap<>(ReentryLocks.KEY.get(player).getUntilByTemplate()));
+                new HashMap<>(ReentryLocks.KEY.require(player).getUntilByTemplate()));
     }
 
     public static void lock(Player player, int templateId, long until) {
-        ReentryLocks.KEY.get(player).getUntilByTemplate().put(templateId, until);
+        ReentryLocks.KEY.require(player).getUntilByTemplate().put(templateId, until);
     }
 
     public static void unlock(Player player, int templateId) {
-        ReentryLocks.KEY.get(player).getUntilByTemplate().remove(templateId);
+        ReentryLocks.KEY.require(player).getUntilByTemplate().remove(templateId);
     }
 
     /** Locks the template of the instance for everybody who belongs to it, until its first reset, and tells them. */

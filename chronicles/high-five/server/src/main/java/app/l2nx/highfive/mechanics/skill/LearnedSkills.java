@@ -71,7 +71,7 @@ public final class LearnedSkills {
 
     /** By skill id, read-only. */
     public static Map<Integer, Integer> levels(Player player, int classIndex) {
-        return Collections.unmodifiableMap(KEY.get(player).levels(classIndex));
+        return Collections.unmodifiableMap(KEY.require(player).levels(classIndex));
     }
 
     /** Gives the player the skills of the class in play. */
@@ -117,7 +117,7 @@ public final class LearnedSkills {
 
     public static void forget(Player player, int classIndex, int skillId) {
         // Most skills taken away were given for a time and never learned: Seven Signs takes one from everybody at once.
-        if (KEY.get(player).levels(classIndex).containsKey(skillId)) {
+        if (KEY.require(player).levels(classIndex).containsKey(skillId)) {
             change(player, classIndex, levels -> levels.remove(skillId));
         }
     }
@@ -127,7 +127,7 @@ public final class LearnedSkills {
     }
 
     private static void change(Player player, int classIndex, Consumer<Map<Integer, Integer>> change) {
-        final Learned before = KEY.get(player);
+        final Learned before = KEY.require(player);
         final Map<Integer, Integer> levels = new LinkedHashMap<>(before.levels(classIndex));
         change.accept(levels);
         if (levels.equals(before.levels(classIndex))) {
@@ -146,11 +146,11 @@ public final class LearnedSkills {
 
     /** Fails for a player that was never loaded: taken for one without skills, its save would delete the rows. */
     public static Snapshot<CharacterSkill.Key, CharacterSkill> take(Player player) {
-        return new TakenSkills(player.getCharacterId(), KEY.get(player).byClass());
+        return new TakenSkills(player.getCharacterId(), KEY.require(player).byClass());
     }
 
     public static List<CharacterSkill> rows(Player player) {
-        return rows(player.getCharacterId(), KEY.get(player).byClass());
+        return rows(player.getCharacterId(), KEY.require(player).byClass());
     }
 
     private static List<CharacterSkill> rows(UUID characterId, Map<Integer, Map<Integer, Integer>> byClass) {

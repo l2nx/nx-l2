@@ -41,13 +41,13 @@ public class Vitality implements PlayerLifecycle {
     }
 
     public static int pointsOf(Player player) {
-        return (int) VITALITY_RESERVE.get(player).getPoints();
+        return (int) VITALITY_RESERVE.require(player).getPoints();
     }
 
     public static int levelOf(Player player) {
         return Nevit.isBlessed(player)
                 ? MAX_LEVEL
-                : level(VITALITY_RESERVE.get(player).getPoints());
+                : level(VITALITY_RESERVE.require(player).getPoints());
     }
 
     /** @param level 0 to 3 */
@@ -70,7 +70,7 @@ public class Vitality implements PlayerLifecycle {
     }
 
     public static void set(Player player, int points) {
-        final VitalityReserve reserve = VITALITY_RESERVE.get(player);
+        final VitalityReserve reserve = VITALITY_RESERVE.require(player);
         final int allowed = Math.clamp(points, MIN_POINTS, MAX_POINTS);
         if (allowed != reserve.getPoints()) {
             reserve.setPoints(allowed);
@@ -80,7 +80,7 @@ public class Vitality implements PlayerLifecycle {
 
     /** Adds the points as they are, or takes them when negative. */
     public static void add(Player player, float points) {
-        final int before = level(VITALITY_RESERVE.get(player).getPoints());
+        final int before = level(VITALITY_RESERVE.require(player).getPoints());
         change(player, points);
         tellLevel(player, before);
     }
@@ -125,7 +125,7 @@ public class Vitality implements PlayerLifecycle {
     public void entered(Player player) {
         if (PlayerConfig.ENABLE_VITALITY) {
             VITALITY_RESERVE
-                    .get(player)
+                    .require(player)
                     .setRecovery(WorldPartition.loop()
                             .scheduleAtFixedRate(
                                     () -> recover(player),
@@ -137,7 +137,7 @@ public class Vitality implements PlayerLifecycle {
 
     @Override
     public void leaving(Player player) {
-        final ScheduledFuture<?> recovery = VITALITY_RESERVE.get(player).getRecovery();
+        final ScheduledFuture<?> recovery = VITALITY_RESERVE.require(player).getRecovery();
         if (recovery != null) {
             recovery.cancel(false);
         }
@@ -152,7 +152,7 @@ public class Vitality implements PlayerLifecycle {
 
     private static void change(Player player, float points) {
         if (PlayerConfig.ENABLE_VITALITY) {
-            final VitalityReserve reserve = VITALITY_RESERVE.get(player);
+            final VitalityReserve reserve = VITALITY_RESERVE.require(player);
             reserve.setPoints(Math.clamp(reserve.getPoints() + points, MIN_POINTS, MAX_POINTS));
         }
     }
@@ -166,7 +166,7 @@ public class Vitality implements PlayerLifecycle {
     }
 
     private static void tellLevel(Player player, int before) {
-        final int level = level(VITALITY_RESERVE.get(player).getPoints());
+        final int level = level(VITALITY_RESERVE.require(player).getPoints());
         if (level == before) {
             return;
         }

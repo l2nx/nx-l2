@@ -35,7 +35,7 @@ public class RecipeBookTable implements PlayerTable<CharacterRecipe.Key, Charact
 
     @Override
     public List<CharacterRecipe> rows(Player player) {
-        final RecipeBook book = RecipeBook.KEY.get(player);
+        final RecipeBook book = RecipeBook.KEY.require(player);
         final List<CharacterRecipe> rows = new ArrayList<>();
         book.common().forEach(recipeId -> rows.add(row(player, 0, recipeId, false)));
         book.dwarven()

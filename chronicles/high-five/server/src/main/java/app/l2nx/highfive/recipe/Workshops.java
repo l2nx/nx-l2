@@ -29,7 +29,7 @@ public class Workshops implements PlayerLifecycle {
     private final WorkshopTable table;
 
     public static List<WorkshopOffer> offersOf(Player player) {
-        return Workshop.KEY.get(player).offers();
+        return Workshop.KEY.require(player).offers();
     }
 
     /** @return {@code null} when the player does not offer the recipe */
@@ -42,7 +42,7 @@ public class Workshops implements PlayerLifecycle {
 
     /** @return {@code null} without a title */
     public static String titleOf(Player player) {
-        return Workshop.KEY.get(player).title();
+        return Workshop.KEY.require(player).title();
     }
 
     /** The client may name a recipe twice. It is offered once, where it was named first and for the price named last. */

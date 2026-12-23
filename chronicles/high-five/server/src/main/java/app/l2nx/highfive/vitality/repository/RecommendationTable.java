@@ -34,7 +34,7 @@ public class RecommendationTable implements PlayerTable<UUID, CharacterRecommend
 
     @Override
     public List<CharacterRecommendation> rows(Player player) {
-        final Recommendation recommendation = Recommendation.KEY.get(player);
+        final Recommendation recommendation = Recommendation.KEY.require(player);
         return List.of(CharacterRecommendation.builder()
                 .characterId(player.getCharacterId())
                 .received(recommendation.getReceived())

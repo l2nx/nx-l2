@@ -49,7 +49,7 @@ public final class EnchantWindows {
     /** The client of High Five fills a bar once the item is in, and only then lets the player go on. */
     public static boolean isBarFull(Player player) {
         return isEnchanting(player)
-                && (SCROLL_WINDOW.get(player).getTargetPlacedAt() <= (ClockBridge.gameMillis() - BAR_MILLIS));
+                && (SCROLL_WINDOW.require(player).getTargetPlacedAt() <= (ClockBridge.gameMillis() - BAR_MILLIS));
     }
 
     /** The item may not leave the player: it is a scroll, a support item or a stone in an open window. */
@@ -82,17 +82,17 @@ public final class EnchantWindows {
 
     /** The scroll window is open. */
     public static void placeTarget(Player player, long gameMillis) {
-        SCROLL_WINDOW.get(player).setTargetPlacedAt(gameMillis);
+        SCROLL_WINDOW.require(player).setTargetPlacedAt(gameMillis);
     }
 
     /** The scroll window is open. */
     public static void placeSupport(Player player, Item support) {
-        SCROLL_WINDOW.get(player).setSupport(support.getObjectId());
+        SCROLL_WINDOW.require(player).setSupport(support.getObjectId());
     }
 
     /** The scroll window is open. */
     public static void removeSupport(Player player) {
-        SCROLL_WINDOW.get(player).setSupport(0);
+        SCROLL_WINDOW.require(player).setSupport(0);
     }
 
     public static void closeScroll(Player player) {

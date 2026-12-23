@@ -39,12 +39,12 @@ public final class RaceBets {
 
     /** The lane is chosen. */
     public static int laneOf(Player player) {
-        return RACE_BET.get(player).lane();
+        return RACE_BET.require(player).lane();
     }
 
     /** The ticket is filled in. */
     public static int priceOf(Player player) {
-        return RACE_BET.get(player).price();
+        return RACE_BET.require(player).price();
     }
 
     /**

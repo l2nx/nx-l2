@@ -142,7 +142,7 @@ class HennasTest {
         @Test
         void rows_shouldFail_whenTheComponentIsMissing() {
             assertThatThrownBy(() -> WorldLoopExtension.runInPass(() -> table.rows(player)))
-                    .hasStackTraceContaining("NullPointerException");
+                    .hasStackTraceContaining("has no DrawnHennas");
         }
 
         @Test
