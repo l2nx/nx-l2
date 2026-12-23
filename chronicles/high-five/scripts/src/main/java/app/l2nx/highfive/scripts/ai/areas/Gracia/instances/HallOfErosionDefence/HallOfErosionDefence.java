@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -70,6 +74,10 @@ public class HallOfErosionDefence extends Script {
         private Npc deadTumor;
         private long startTime = 0;
         private ScheduledFuture<?> finishTask = null;
+        private boolean ended;
+        private boolean soulwagonSpawned;
+        private int tumorKillCount;
+        private long tumorRespawnTime = 180 * 1000;
 
         public void setNpcList(List<Attackable> npcList) {
             WorldPartition.assertOwner();
@@ -152,12 +160,6 @@ public class HallOfErosionDefence extends Script {
     private static final int TUMOR_ALIVE = 18708;
     private static final int TUMOR_DEAD = 32535;
     private static final int SEED = 32541;
-
-    public int tumorKillCount = 0;
-    protected boolean conquestEnded = false;
-    private boolean soulwagonSpawned = false;
-    private static int seedKills = 0;
-    private long tumorRespawnTime;
 
     private static final int[] ENTER_TELEPORT = {-179659, 211061, -12784};
 
@@ -274,8 +276,6 @@ public class HallOfErosionDefence extends Script {
         addKillId(TUMOR_ALIVE);
         addKillId(SEED);
         addKillId(18711);
-
-        tumorRespawnTime = 180 * 1000;
     }
 
     private void teleportPlayer(Player player, int[] coords, int instanceId) {
@@ -449,7 +449,7 @@ public class HallOfErosionDefence extends Script {
         WorldPartition.loop()
                 .schedule(
                         () -> {
-                            if (!conquestEnded) {
+                            if (!world.ended) {
                                 stopDeadTumors(world);
                                 for (int[] spawn : TUMOR_ALIVE_SPAWN) {
                                     for (int i = 0; i < spawn[6]; i++) {
@@ -598,8 +598,9 @@ public class HallOfErosionDefence extends Script {
                 npc.dropItem(player, 13797, getRandom(2, 5));
                 npc.deleteMe();
                 notifyTumorDeath(npc, world);
-                world.setDeadTumor(addSpawn(TUMOR_DEAD, npc.getLocation(), world.getInstanceId()));
-                world.addDeadTumors(world.getDeadTumor());
+                final Npc deadTumor = addSpawn(TUMOR_DEAD, npc.getLocation(), world.getInstanceId());
+                world.setDeadTumor(deadTumor);
+                world.addDeadTumors(deadTumor);
                 tell(
                         world,
                         ScreenLineShown.of(
@@ -609,9 +610,13 @@ public class HallOfErosionDefence extends Script {
                 WorldPartition.loop()
                         .schedule(
                                 () -> {
-                                    world.getDeadTumor().deleteMe();
-                                    final Npc tumor = addSpawn(
-                                            TUMOR_ALIVE, world.getDeadTumor().getLocation(), world.getInstanceId());
+                                    if (world.ended) {
+                                        return;
+                                    }
+
+                                    deadTumor.deleteMe();
+                                    final Npc tumor =
+                                            addSpawn(TUMOR_ALIVE, deadTumor.getLocation(), world.getInstanceId());
                                     world.addAlivetumor(tumor);
                                     tell(
                                             world,
@@ -620,31 +625,25 @@ public class HallOfErosionDefence extends Script {
                                                             .THE_TUMOR_INSIDE_S1_HAS_COMPLETELY_REVIVED_NRECOVERED_NEARBY_UNDEAD_ARE_SWARMING_TOWARD_SEED_OF_LIFE,
                                                     Duration.ofSeconds(8)));
                                 },
-                                tumorRespawnTime,
+                                world.tumorRespawnTime,
                                 TimeUnit.MILLISECONDS);
             }
 
             if (npc.getId() == 18711) {
-                tumorRespawnTime += 5 * 1000;
+                world.tumorRespawnTime += 5 * 1000;
             }
-        }
-    }
 
-    public void onKillByMob(Npc npc, Npc killer) {
-        final InstanceWorld tmpworld = InstanceManager.getInstance().getWorld(npc);
-        if (tmpworld instanceof HEDWorld) {
-            final HEDWorld world = (HEDWorld) tmpworld;
-            seedKills++;
-            if (seedKills >= 1) {
+            // A seed is killed by the undead, never by a player.
+            if (npc.getId() == SEED) {
                 conquestConclusion(world);
             }
         }
     }
 
     private void notifyTumorDeath(Npc npc, HEDWorld world) {
-        tumorKillCount++;
-        if ((tumorKillCount == 4) && !soulwagonSpawned) {
-            soulwagonSpawned = true;
+        world.tumorKillCount++;
+        if ((world.tumorKillCount == 4) && !world.soulwagonSpawned) {
+            world.soulwagonSpawned = true;
             final Npc soul = addSpawn(25636, npc.getLocation(), world.getInstanceId());
             soul.say(ChatType.SHOUT, NpcStringId.HA_HA_HA);
         }
@@ -661,7 +660,7 @@ public class HallOfErosionDefence extends Script {
 
         @Override
         public void run() {
-            if (conquestEnded) {
+            if (world.ended) {
                 return;
             }
 
@@ -681,12 +680,12 @@ public class HallOfErosionDefence extends Script {
 
         @Override
         public void run() {
-            if (world != null) {
-                conquestEnded = true;
+            if (!world.ended) {
+                world.ended = true;
                 final Instance inst = InstanceManager.getInstance().getInstance(world.getInstanceId());
                 if (inst != null) {
                     for (Player player : world.getAllowed()) {
-                        if (player != null) {
+                        if (player.getInstanceId() == world.getInstanceId()) {
                             final QuestState qs =
                                     player.getQuestState(Q00697_DefendTheHallOfErosion.class.getSimpleName());
                             if ((qs != null) && qs.isCond(1)) {
@@ -723,7 +722,7 @@ public class HallOfErosionDefence extends Script {
                 world,
                 ScreenLineShown.of(
                         NpcStringId.YOU_HAVE_FAILED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE, Duration.ofSeconds(8)));
-        conquestEnded = true;
+        world.ended = true;
         final Instance inst = InstanceManager.getInstance().getInstance(world.getInstanceId());
         if (inst != null) {
             inst.removeNpcs();
