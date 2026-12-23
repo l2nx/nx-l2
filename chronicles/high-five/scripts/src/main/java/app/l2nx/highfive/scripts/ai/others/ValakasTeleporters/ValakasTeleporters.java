@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -51,13 +55,13 @@ public class ValakasTeleporters extends Script {
         31759, // Teleportation Cubic: Teleport out of Lair of Valakas.
     };
 
+    private static final int MAX_PLAYERS = 200;
+
     // Items
     private static final int VACUALITE_FLOATING_STONE = 7267;
     private static final Location ENTER_HALL_OF_FLAMES = new Location(183813, -115157, -3303);
     private static final Location TELEPORT_INTO_VALAKAS_LAIR = new Location(204328, -111874, 70);
     private static final Location TELEPORT_OUT_OF_VALAKAS_LAIR = new Location(150037, -57720, -2976);
-
-    private static int playerCount = 0;
 
     private ValakasTeleporters() {
         addStartNpc(NPCs);
@@ -84,11 +88,11 @@ public class ValakasTeleporters extends Script {
                 if (valakasAI() != null) {
                     int status = GrandBossManager.getInstance().getStatus(29028);
                     if (((status == 0) || (status == 1)) && (qs.getInt("allowEnter") == 1)) {
-                        if (playerCount >= 200) {
+                        if (playersInTheLair() >= MAX_PLAYERS) {
                             htmltext = "31385-03.htm";
                         } else {
                             qs.unset("allowEnter");
-                            BossZone zone = GrandBossManager.getInstance().getZone(212852, -114842, -1632);
+                            final BossZone zone = lair();
                             if (zone != null) {
                                 zone.allowPlayerEntry(player, 30);
                             }
@@ -97,7 +101,6 @@ public class ValakasTeleporters extends Script {
                                     TELEPORT_INTO_VALAKAS_LAIR.getX() + getRandom(600),
                                     TELEPORT_INTO_VALAKAS_LAIR.getY() + getRandom(600),
                                     TELEPORT_INTO_VALAKAS_LAIR.getZ());
-                            playerCount++;
 
                             if (status == 0) {
                                 final GrandBoss valakas =
@@ -152,13 +155,14 @@ public class ValakasTeleporters extends Script {
         switch (npc.getId()) {
             case 31540: // Watcher of Valakas Klein
             {
-                if (playerCount < 50) {
+                final int players = playersInTheLair();
+                if (players < 50) {
                     return "31540-01.htm";
-                } else if (playerCount < 100) {
+                } else if (players < 100) {
                     return "31540-02.htm";
-                } else if (playerCount < 150) {
+                } else if (players < 150) {
                     return "31540-03.htm";
-                } else if (playerCount < 200) {
+                } else if (players < MAX_PLAYERS) {
                     return "31540-04.htm";
                 } else {
                     return "31540-05.htm";
@@ -168,6 +172,16 @@ public class ValakasTeleporters extends Script {
                 return npc.getId() + ".htm";
             }
         }
+    }
+
+    /** Those who are there now: who has left or died and gone to town makes room for another. */
+    private static int playersInTheLair() {
+        final BossZone lair = lair();
+        return lair == null ? 0 : lair.getPlayersInside().size();
+    }
+
+    private static BossZone lair() {
+        return GrandBossManager.getInstance().getZone(212852, -114842, -1632);
     }
 
     private Quest valakasAI() {

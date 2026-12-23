@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -144,6 +148,8 @@ public class FourSepulchers extends Script implements IXmlReader {
     private static final int EMPEROR_ZONE = 200222;
     private static final int GREAT_SAGES_ZONE = 200224;
     private static final int JUDGE_ZONE = 200223;
+    private static final Map<Integer, Integer> SEPULCHER_OF_MANAGER =
+            Map.of(CONQUEROR_MANAGER, 1, EMPEROR_MANAGER, 2, GREAT_SAGES_MANAGER, 3, JUDGE_MANAGER, 4);
     private static final Map<Integer, Integer> MANAGER_ZONES = new HashMap<>();
 
     static {
@@ -311,7 +317,7 @@ public class FourSepulchers extends Script implements IXmlReader {
                     if (hasQuestItems(player, CHAPEL_KEY)) {
                         npc.setScriptValue(1);
                         takeItems(player, CHAPEL_KEY, -1);
-                        final int sepulcherId = getSepulcherId(player);
+                        final int sepulcherId = getSepulcherId(npc);
                         final int currentWave = STORED_PROGRESS.get(sepulcherId) + 1;
                         STORED_PROGRESS.put(sepulcherId, currentWave); // update progress
                         for (int[] doorInfo : DOORS) {
@@ -324,9 +330,9 @@ public class FourSepulchers extends Script implements IXmlReader {
                         }
 
                         if (currentWave < 7) {
-                            spawnMysteriousChest(player);
+                            spawnMysteriousChest(sepulcherId);
                         } else {
-                            spawnNextWave(player);
+                            spawnNextWave(sepulcherId);
                         }
 
                         npc.say(ChatType.NPC_GENERAL, NpcStringId.THE_MONSTERS_HAVE_SPAWNED);
@@ -344,7 +350,7 @@ public class FourSepulchers extends Script implements IXmlReader {
                 break;
             }
             case "SPAWN_MYSTERIOUS_CHEST": {
-                spawnMysteriousChest(player);
+                spawnMysteriousChest(sepulcherOf(npc));
                 return null;
             }
             case "VICTIM_FLEE": {
@@ -371,12 +377,12 @@ public class FourSepulchers extends Script implements IXmlReader {
                 return null;
             }
             case "WAVE_DEFEATED_CHECK": {
-                final int sepulcherId = getSepulcherId(player);
+                final int sepulcherId = sepulcherOf(npc);
                 final int currentWave = STORED_PROGRESS.get(sepulcherId);
                 Location lastLocation = null;
                 for (Npc spawn : List.copyOf(STORED_MONSTER_SPAWNS.get(sepulcherId))) {
                     lastLocation = spawn.getLocation();
-                    if (spawn.isDead()) {
+                    if (spawn.isDead() || spawn.isDecayed()) {
                         STORED_MONSTER_SPAWNS.get(sepulcherId).remove(spawn);
                     }
                 }
@@ -384,16 +390,16 @@ public class FourSepulchers extends Script implements IXmlReader {
                 if (STORED_MONSTER_SPAWNS.get(sepulcherId).isEmpty()) {
                     if (currentWave == 2) {
                         if (getRandomBoolean()) {
-                            spawnNextWave(player);
+                            spawnNextWave(sepulcherId);
                         } else {
-                            spawnKeyChest(player, lastLocation);
+                            spawnKeyChest(lastLocation);
                         }
                     } else if (currentWave == 5) {
                         STORED_PROGRESS.put(sepulcherId, currentWave + 1);
-                        spawnNextWave(player);
+                        spawnNextWave(sepulcherId);
                     }
-                } else if (sepulcherId > 0) {
-                    startQuestTimer("WAVE_DEFEATED_CHECK", 5000, null, player, false);
+                } else {
+                    startQuestTimer("WAVE_DEFEATED_CHECK", 5000, npc, null, false);
                 }
 
                 return null;
@@ -435,8 +441,9 @@ public class FourSepulchers extends Script implements IXmlReader {
         if (npc.getId() == MYSTERIOUS_CHEST) {
             if (npc.isScriptValue(0)) {
                 npc.setScriptValue(1);
+                final int sepulcherId = getSepulcherId(npc);
                 npc.deleteMe();
-                spawnNextWave(player);
+                spawnNextWave(sepulcherId);
             }
 
             return null;
@@ -501,7 +508,7 @@ public class FourSepulchers extends Script implements IXmlReader {
             case EMPEROR_BOSS:
             case GREAT_SAGES_BOSS:
             case JUDGE_BOSS: {
-                final int sepulcherId = getSepulcherId(killer);
+                final int sepulcherId = getSepulcherId(npc);
                 final int currentWave = STORED_PROGRESS.get(sepulcherId);
                 STORED_PROGRESS.put(sepulcherId, currentWave + 1);
 
@@ -523,7 +530,7 @@ public class FourSepulchers extends Script implements IXmlReader {
                     }
                 }
 
-                spawnNextWave(killer);
+                spawnNextWave(sepulcherId);
 
                 addSpawn(TELEPORTER, npc, true, 0, false);
                 break;
@@ -533,7 +540,7 @@ public class FourSepulchers extends Script implements IXmlReader {
                 break;
             }
             default: {
-                spawnKeyChest(killer, npc.getLocation());
+                spawnKeyChest(npc.getLocation());
                 break;
             }
         }
@@ -571,7 +578,6 @@ public class FourSepulchers extends Script implements IXmlReader {
 
         // Set the timer to spawn the chest when event start.
         final int timeUntilNextHour = (60 - currentMinute) * 60 * 1000;
-        startQuestTimer("SPAWN_MYSTERIOUS_CHEST", timeUntilNextHour, npc, player, false);
 
         try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
             party.collectMembers(members);
@@ -594,7 +600,12 @@ public class FourSepulchers extends Script implements IXmlReader {
             }
         }
 
-        final int sepulcherId = getSepulcherId(player);
+        // Of the statue: it stands outside, and so does the party in front of it.
+        final int sepulcherId = sepulcherOf(npc);
+        cancelQuestTimer("SPAWN_MYSTERIOUS_CHEST", npc, null);
+        cancelQuestTimer("WAVE_DEFEATED_CHECK", npc, null);
+        startQuestTimer("SPAWN_MYSTERIOUS_CHEST", timeUntilNextHour, npc, null, false);
+        STORED_MONSTER_SPAWNS.get(sepulcherId).clear();
 
         // Delete any existing spawns.
         for (Creature creature :
@@ -606,20 +617,14 @@ public class FourSepulchers extends Script implements IXmlReader {
                                     || (creature.asNpc().getId() == KEY_CHEST)
                                     || (creature.asNpc().getId() == TELEPORTER)))) {
                 creature.deleteMe();
+            } else if (creature.isNpc()) {
+                // The gatekeepers stay from run to run: their gates can be opened again.
+                creature.asNpc().setScriptValue(0);
             }
         }
 
         // Disable EffectZones.
-        for (int[] spawnInfo : CHEST_SPAWN_LOCATIONS) {
-            if ((spawnInfo[0] == sepulcherId) && (spawnInfo[1] == 4)) {
-                for (ZoneType zone : ZoneManager.getInstance().getZones(spawnInfo[2], spawnInfo[3], spawnInfo[4])) {
-                    if (zone instanceof EffectZone) {
-                        zone.setEnabled(false);
-                    }
-                }
-                break;
-            }
-        }
+        enableEffectZones(sepulcherId, false);
 
         // Close all doors.
         for (int[] doorInfo : DOORS) {
@@ -662,8 +667,20 @@ public class FourSepulchers extends Script implements IXmlReader {
         STORED_PROGRESS.put(sepulcherId, 1); // Start from 1.
     }
 
-    private void spawnNextWave(Player player) {
-        final int sepulcherId = getSepulcherId(player);
+    private static void enableEffectZones(int sepulcherId, boolean enabled) {
+        for (int[] spawnInfo : CHEST_SPAWN_LOCATIONS) {
+            if ((spawnInfo[0] == sepulcherId) && (spawnInfo[1] == 4)) {
+                for (ZoneType zone : ZoneManager.getInstance().getZones(spawnInfo[2], spawnInfo[3], spawnInfo[4])) {
+                    if (zone instanceof EffectZone) {
+                        zone.setEnabled(enabled);
+                    }
+                }
+                break;
+            }
+        }
+    }
+
+    private void spawnNextWave(int sepulcherId) {
         final int currentWave = STORED_PROGRESS.get(sepulcherId);
         for (int[] spawnInfo : ROOM_SPAWN_DATA) {
             if ((spawnInfo[0] == sepulcherId) && (spawnInfo[1] == currentWave)) {
@@ -674,22 +691,17 @@ public class FourSepulchers extends Script implements IXmlReader {
         }
 
         if (currentWave == 4) {
-            for (ZoneType zone : ZoneManager.getInstance().getZones(player)) {
-                if (zone instanceof EffectZone) {
-                    zone.setEnabled(true);
-                }
-            }
+            enableEffectZones(sepulcherId, true);
         }
 
         if ((currentWave == 2) || (currentWave == 5)) {
-            startQuestTimer("WAVE_DEFEATED_CHECK", 5000, null, player, false);
+            startQuestTimer("WAVE_DEFEATED_CHECK", 5000, World.getNpc(managerOf(sepulcherId)), null, false);
         } else {
             STORED_MONSTER_SPAWNS.get(sepulcherId).clear(); // no need check for these waves
         }
     }
 
-    private void spawnMysteriousChest(Player player) {
-        final int sepulcherId = getSepulcherId(player);
+    private void spawnMysteriousChest(int sepulcherId) {
         final int currentWave = STORED_PROGRESS.get(sepulcherId);
         for (int[] spawnInfo : CHEST_SPAWN_LOCATIONS) {
             if ((spawnInfo[0] == sepulcherId) && (spawnInfo[1] == currentWave)) {
@@ -699,24 +711,36 @@ public class FourSepulchers extends Script implements IXmlReader {
         }
     }
 
-    private void spawnKeyChest(Player player, Location loc) {
-        addSpawn(KEY_CHEST, loc != null ? loc : player);
+    private void spawnKeyChest(Location loc) {
+        addSpawn(KEY_CHEST, loc);
     }
 
-    private int getSepulcherId(Player player) {
-        if (ZoneManager.getInstance().getZoneById(CONQUEROR_ZONE).isCharacterInZone(player)) {
+    private static int sepulcherOf(Npc manager) {
+        return SEPULCHER_OF_MANAGER.get(manager.getId());
+    }
+
+    private static int managerOf(int sepulcherId) {
+        return SEPULCHER_OF_MANAGER.entrySet().stream()
+                .filter(manager -> manager.getValue() == sepulcherId)
+                .findFirst()
+                .orElseThrow()
+                .getKey();
+    }
+
+    private int getSepulcherId(Creature creature) {
+        if (ZoneManager.getInstance().getZoneById(CONQUEROR_ZONE).isCharacterInZone(creature)) {
             return 1;
         }
 
-        if (ZoneManager.getInstance().getZoneById(EMPEROR_ZONE).isCharacterInZone(player)) {
+        if (ZoneManager.getInstance().getZoneById(EMPEROR_ZONE).isCharacterInZone(creature)) {
             return 2;
         }
 
-        if (ZoneManager.getInstance().getZoneById(GREAT_SAGES_ZONE).isCharacterInZone(player)) {
+        if (ZoneManager.getInstance().getZoneById(GREAT_SAGES_ZONE).isCharacterInZone(creature)) {
             return 3;
         }
 
-        if (ZoneManager.getInstance().getZoneById(JUDGE_ZONE).isCharacterInZone(player)) {
+        if (ZoneManager.getInstance().getZoneById(JUDGE_ZONE).isCharacterInZone(creature)) {
             return 4;
         }
 
