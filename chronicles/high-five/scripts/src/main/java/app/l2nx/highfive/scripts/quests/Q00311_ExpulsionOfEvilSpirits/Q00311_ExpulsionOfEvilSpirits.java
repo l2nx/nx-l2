@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -220,43 +224,25 @@ public class Q00311_ExpulsionOfEvilSpirits extends Quest {
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
         final QuestState qs = getRandomPartyMemberState(killer, 1, 2, npc);
+        // They are gone whoever killed them, also a player without the quest: else nobody could call them again.
+        if (npc.getId() == VARANGKA) {
+            endTheFightAtTheAltar(killer);
+            if (qs != null) {
+                takeItems(qs.getPlayer(), PROTECTION_SOULS_PENDANT, 1);
+            }
+            return;
+        } else if (npc.getId() == (VARANGKA + 1)) {
+            varangkaMinion1 = null;
+            startQuestTimer("minion1", ClockBridge.random().nextInt(60000, 120001), npc, killer);
+            return;
+        } else if (npc.getId() == (VARANGKA + 2)) {
+            varangkaMinion2 = null;
+            startQuestTimer("minion2", ClockBridge.random().nextInt(60000, 120001), npc, killer);
+            return;
+        }
+
         if (qs != null) {
             final Player member = qs.getPlayer();
-            if (npc.getId() == VARANGKA) {
-                if (!qs.isCond(1)) {
-                    return;
-                }
-
-                altar.doDie(killer);
-                altar = null;
-                varangka = null;
-                if (checkIfSpawned(VARANGKA + 1)) {
-                    varangkaMinion1.doDie(killer);
-                }
-
-                if (checkIfSpawned(VARANGKA + 2)) {
-                    varangkaMinion2.doDie(killer);
-                }
-
-                cancelQuestTimers("minion1");
-                cancelQuestTimers("minion2");
-                varangkaMinion1 = null;
-                varangkaMinion2 = null;
-                final long respawn = ClockBridge.random().nextInt(14400000, 28800001);
-                GlobalVariablesManager.getInstance().set("VarangkaRespawn", ClockBridge.wallMillis() + respawn);
-                startQuestTimer("altarSpawn", respawn, null, null);
-                takeItems(member, PROTECTION_SOULS_PENDANT, 1);
-                return;
-            } else if (npc.getId() == (VARANGKA + 1)) {
-                varangkaMinion1 = null;
-                startQuestTimer("minion1", ClockBridge.random().nextInt(60000, 120001), npc, killer);
-                return;
-            } else if (npc.getId() == (VARANGKA + 2)) {
-                varangkaMinion2 = null;
-                startQuestTimer("minion2", ClockBridge.random().nextInt(60000, 120001), npc, killer);
-                return;
-            }
-
             final int count = qs.getMemoStateEx(1) + 1;
             if ((count >= RAGNA_ORCS_KILLS_COUNT) && (getRandom(20) < ((count % 100) + 1))) {
                 qs.setMemoStateEx(1, 0);
@@ -270,6 +256,27 @@ public class Q00311_ExpulsionOfEvilSpirits extends Quest {
                 giveItems(member, RAGNA_ORCS_AMULET, 1);
             }
         }
+    }
+
+    private void endTheFightAtTheAltar(Player killer) {
+        altar.doDie(killer);
+        altar = null;
+        varangka = null;
+        if (varangkaMinion1 != null) {
+            varangkaMinion1.doDie(killer);
+        }
+
+        if (varangkaMinion2 != null) {
+            varangkaMinion2.doDie(killer);
+        }
+
+        cancelQuestTimers("minion1");
+        cancelQuestTimers("minion2");
+        varangkaMinion1 = null;
+        varangkaMinion2 = null;
+        final long respawn = ClockBridge.random().nextInt(14400000, 28800001);
+        GlobalVariablesManager.getInstance().set("VarangkaRespawn", ClockBridge.wallMillis() + respawn);
+        startQuestTimer("altarSpawn", respawn, null, null);
     }
 
     @Override
