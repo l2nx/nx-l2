@@ -922,6 +922,10 @@ Packets not yet moved to ports pass through the `p267` adapter as they are:
   IO thread. A channel holds an executor slot for at most a batch of its tasks and then queues again behind the
   others (a fair semaphore), so a busy channel cannot starve logins; tasks the executor can no longer run after
   close go to the channel's rejection handler instead of running against a closing context.
+  A login keeps its slot while it waits for its password hash. The login server therefore has `max-concurrent-tasks` slots
+  plus one for every hash that runs or may wait, so the work of the game servers, which takes slots of the same executor, does not
+  wait behind passwords ([#633](https://github.com/l2nx/nx-l2/issues/633)), and whoever finds the queue of the hashes full is told "system error, log in later". Rejected: a second
+  executor for the link; players who only ask for the server list would still wait. A waiting login holds no database connection.
 - **Passwords** are Argon2id hashes through Spring Security's `DelegatingPasswordEncoder` with Argon2id as its only
   encoding (19 MiB, 2 iterations, one lane: the minimum of the
   [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html);
