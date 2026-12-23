@@ -123,16 +123,18 @@ public final class MassWork {
      */
     public static void finish(Player of) {
         WorldPartition.assertOwner();
-        if (of == null) {
-            return;
-        }
-        final List<Piece> own = installed.ofPlayers.remove(of);
+        final List<Piece> own = of == null ? null : installed.ofPlayers.get(of);
         if (own == null) {
             return;
         }
-        own.forEach(installed::leave);
-        own.sort(Comparator.comparing(piece -> piece.kind));
-        own.forEach(MassWork::runOne);
+        // Each is taken out only before it runs: one may kill the player, and that death asks for the rest first.
+        for (Piece piece :
+                own.stream().sorted(Comparator.comparing(piece -> piece.kind)).toList()) {
+            if (!piece.done) {
+                installed.leave(piece);
+                runOne(piece);
+            }
+        }
     }
 
     /** All of it, and whatever comes from now on at once: a server that stops has no timers left. */
@@ -170,6 +172,11 @@ public final class MassWork {
     /** Read for the metrics by another thread: a moment late is no matter. */
     int waiting(Kind kind) {
         return waiting[kind.ordinal()];
+    }
+
+    /** Pieces the queues hold, those done before their turn too. */
+    int held() {
+        return queues.stream().mapToInt(Queue::size).sum();
     }
 
     private void add(Kind kind, Player of, Runnable work) {
@@ -212,16 +219,8 @@ public final class MassWork {
         while ((piece != null) && piece.done) {
             piece = queue.poll();
         }
-        if (piece == null) {
-            return null;
-        }
-        leave(piece);
-        final List<Piece> own = ofPlayers.get(piece.of);
-        if (own != null) {
-            own.remove(piece);
-            if (own.isEmpty()) {
-                ofPlayers.remove(piece.of);
-            }
+        if (piece != null) {
+            leave(piece);
         }
         return piece;
     }
@@ -229,6 +228,17 @@ public final class MassWork {
     private void leave(Piece piece) {
         piece.done = true;
         waiting[piece.kind.ordinal()]--;
+        if (waiting(piece.kind) == 0) {
+            // Only those done before their turn are left, and they would keep their players.
+            queues.get(piece.kind.ordinal()).clear();
+        }
+        final List<Piece> own = ofPlayers.get(piece.of);
+        if (own != null) {
+            own.remove(piece);
+            if (own.isEmpty()) {
+                ofPlayers.remove(piece.of);
+            }
+        }
     }
 
     private void runTimed(Piece piece) {
