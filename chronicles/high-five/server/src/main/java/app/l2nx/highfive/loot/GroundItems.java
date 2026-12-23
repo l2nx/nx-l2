@@ -17,6 +17,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.EventMonster;
+import app.l2nx.highfive.entity.actor.instance.GrandBoss;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
@@ -176,6 +177,9 @@ public final class GroundItems {
         if (looter != null) {
             laid.leaveToLooter(looter.handle(), looter.aloneMillis());
         }
+        if (npc instanceof GrandBoss) {
+            laid.setLeftByAnEpic();
+        }
         return laid;
     }
 
@@ -285,6 +289,9 @@ public final class GroundItems {
             Replication.emit(player, announcedPickUp(player, item));
         }
         give(party == null ? ItemProcessType.PICKUP : ItemProcessType.LOOT, shares, item, picker);
+        if (ground.isLeftByAnEpic()) {
+            shares.forEach(share -> Loot.storeAtOnce(share.player()));
+        }
         if (party != null) {
             PartyLoot.tellTheOthers(party, shares.getFirst(), item.getId(), false);
         }
@@ -340,6 +347,9 @@ public final class GroundItems {
         ground.pickUp(pet);
         master.getPort().emit(pickedUpByPet(item));
         ItemTransfers.put(ItemProcessType.PICKUP, pet.getInventory(), item, master, pet);
+        if (ground.isLeftByAnEpic()) {
+            Loot.storeAtOnce(master);
+        }
     }
 
     private static void give(ItemProcessType process, List<Share> shares, Item item, Playable picker) {
