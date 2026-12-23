@@ -21,10 +21,10 @@ package app.l2nx.highfive.scripts.handlers.skill.targets;
 
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.instance.StaticObject;
 import app.l2nx.highfive.handler.ITargetTypeHandler;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -33,11 +33,8 @@ import java.util.List;
 public class FlagPole implements ITargetTypeHandler {
     @Override
     public List<WorldObject> getTargetList(Skill skill, Creature creature, boolean onlyFirst, Creature target) {
-        if (!creature.isPlayer()) {
-            return Collections.emptyList();
-        }
-
-        return Collections.singletonList(target);
+        // Not a creature, so it does not come as the target.
+        return creature.isPlayer() && (creature.getTarget() instanceof StaticObject pole) ? List.of(pole) : List.of();
     }
 
     @Override

@@ -874,13 +874,18 @@ public class Skill {
 
     private void activateSkill(Creature caster, Cubic cubic, Collection<WorldObject> targets) {
         for (WorldObject target : targets) {
-            activateAt(caster, target.asCreature(), false);
+            activateAt(caster, receiverAt(caster, target), false);
         }
         activateAtSelf(caster);
         if (cubic == null) {
             spendShots(caster);
         }
         endWithSuicide(caster);
+    }
+
+    /** Who gets the effects of a skill aimed at the target: a flag pole can have none, so the caster does. */
+    public Creature receiverAt(Creature caster, WorldObject target) {
+        return targetType == TargetType.FLAGPOLE ? caster : target.asCreature();
     }
 
     /** @param landed the skill had hit before, and the turn of this target has come only now */

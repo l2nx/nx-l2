@@ -308,7 +308,9 @@ public class AutoUseTaskManager {
                                 break SKILLS;
                             }
 
-                            if ((target == null) || target.asCreature().isDead()) {
+                            if ((target == null)
+                                    || !target.isCreature()
+                                    || target.asCreature().isDead()) {
                                 if (player.getQueuedSkill() != null) {
                                     player.setQueuedSkill(null, false, false);
                                 }

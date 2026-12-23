@@ -20,27 +20,20 @@
 package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.ai.CreatureAI;
-import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.engine.core.session.outbound.Audience;
+import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
-import app.l2nx.highfive.entity.actor.stat.StaticObjectStat;
-import app.l2nx.highfive.entity.actor.status.StaticObjectStatus;
-import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
-import app.l2nx.highfive.entity.item.Weapon;
-import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.message.view.TownMapShown;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.view.StaticObjectShown;
 
 /**
  * @author godson
  */
 @SingleWriter
-public class StaticObject extends Creature {
+public final class StaticObject extends WorldObject {
     public static final int INTERACTION_DISTANCE = 150;
 
     private final int id;
@@ -50,8 +43,8 @@ public class StaticObject extends Creature {
     private int type = -1; // 0 map signs, 1 throne, 2 arena signs
     private TownMapShown map;
 
-    public StaticObject(CreatureTemplate template, int staticId) {
-        super(template);
+    public StaticObject(int staticId) {
+        super(IdManager.getInstance().getNextId());
         setInstanceType(InstanceType.StaticObject);
         id = staticId;
     }
@@ -82,80 +75,16 @@ public class StaticObject extends Creature {
         return map;
     }
 
-    @Override
-    protected CreatureAI initAI() {
-        return null;
-    }
-
-    @Override
-    public StaticObjectStat getStat() {
-        WorldPartition.assertOwner();
-        return (StaticObjectStat) super.getStat();
-    }
-
-    @Override
-    public void initCharStat() {
-        WorldPartition.assertOwner();
-        setStat(new StaticObjectStat(this));
-    }
-
-    @Override
-    public StaticObjectStatus getStatus() {
-        WorldPartition.assertOwner();
-        return (StaticObjectStatus) super.getStatus();
-    }
-
-    @Override
-    public void initCharStatus() {
-        WorldPartition.assertOwner();
-        setStatus(new StaticObjectStatus(this));
-    }
-
     public void setMap(String texture, int x, int y) {
         WorldPartition.assertOwner();
         map = TownMapShown.builder().texture("town_map." + texture).x(x).y(y).build();
-    }
-
-    @Override
-    public int getLevel() {
-        WorldPartition.assertOwner();
-        return 1;
-    }
-
-    @Override
-    public Item getActiveWeaponInstance() {
-        WorldPartition.assertOwner();
-        return null;
-    }
-
-    @Override
-    public Weapon getActiveWeaponItem() {
-        WorldPartition.assertOwner();
-        return null;
-    }
-
-    @Override
-    public Item getSecondaryWeaponInstance() {
-        WorldPartition.assertOwner();
-        return null;
-    }
-
-    @Override
-    public Weapon getSecondaryWeaponItem() {
-        WorldPartition.assertOwner();
-        return null;
     }
 
     /** 0 = default textures, 1 = alternate textures. */
     public void setMeshIndex(int meshIndex) {
         WorldPartition.assertOwner();
         this.meshIndex = meshIndex;
-        Replication.emit(this, shown());
-    }
-
-    @Override
-    public void updateAbnormalEffect() {
-        WorldPartition.assertOwner();
+        Audience.emit(shown(), this::forEachViewerPort);
     }
 
     @Override
@@ -170,25 +99,5 @@ public class StaticObject extends Creature {
                 .staticId(id)
                 .meshIndex(meshIndex)
                 .build();
-    }
-
-    @Override
-    public void moveToLocation(int x, int y, int z, int offset) {
-        WorldPartition.assertOwner();
-    }
-
-    @Override
-    public void stopMove(Location loc) {
-        WorldPartition.assertOwner();
-    }
-
-    @Override
-    public void doAttack(Creature target) {
-        WorldPartition.assertOwner();
-    }
-
-    @Override
-    public void doCast(Skill skill) {
-        WorldPartition.assertOwner();
     }
 }

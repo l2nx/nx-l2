@@ -137,12 +137,13 @@ public final class Casts {
     }
 
     private static boolean begin(
-            Creature caster, Skill skill, boolean beside, Creature target, List<WorldObject> targets) {
+            Creature caster, Skill skill, boolean beside, WorldObject target, List<WorldObject> targets) {
         if ((target == null) || isRefusedByAScript(caster, skill, beside, target, targets)) {
             return refuse(caster);
         }
         if (skill.hasEffectType(EffectType.RESURRECTION)
-                && (caster.isResurrectionBlocked() || target.isResurrectionBlocked())) {
+                && (caster.isResurrectionBlocked()
+                        || (target instanceof Creature dead && dead.isResurrectionBlocked()))) {
             caster.tell(MessageKey.REJECT_RESURRECTION);
             target.tell(MessageKey.REJECT_RESURRECTION);
             return refuse(caster);
@@ -165,7 +166,7 @@ public final class Casts {
         }
     }
 
-    private static boolean play(Cast cast, Creature target) {
+    private static boolean play(Cast cast, WorldObject target) {
         final Creature caster = cast.caster;
         final Skill skill = cast.skill;
         final int cooldown = CastPrice.startCooldown(caster, skill);
@@ -176,7 +177,8 @@ public final class Casts {
         }
         show(cast, target, cooldown);
         if (skill.hasEffects(EffectScope.START)) {
-            skill.applyEffectScope(EffectScope.START, new BuffInfo(caster, target, skill), true, false);
+            skill.applyEffectScope(
+                    EffectScope.START, new BuffInfo(caster, skill.receiverAt(caster, target), skill), true, false);
         }
         if (cast.ended) {
             return true;
@@ -197,7 +199,7 @@ public final class Casts {
     }
 
     private static boolean isRefusedByAScript(
-            Creature caster, Skill skill, boolean beside, Creature target, List<WorldObject> targets) {
+            Creature caster, Skill skill, boolean beside, WorldObject target, List<WorldObject> targets) {
         if (!EventDispatcher.getInstance().hasListener(EventType.ON_CREATURE_SKILL_USE, caster)) {
             return false;
         }
@@ -250,7 +252,7 @@ public final class Casts {
         return running;
     }
 
-    private static void turn(Creature caster, Skill skill, Creature target) {
+    private static void turn(Creature caster, Skill skill, WorldObject target) {
         if (target != caster) {
             caster.setHeading(LocationUtil.calculateHeadingFrom(caster, target));
         } else if ((skill.getTargetType() == TargetType.GROUND) && (caster instanceof Player player)) {
@@ -261,7 +263,7 @@ public final class Casts {
         Replication.emit(caster, Turned.of(caster));
     }
 
-    private static void show(Cast cast, Creature target, int cooldown) {
+    private static void show(Cast cast, WorldObject target, int cooldown) {
         final Creature caster = cast.caster;
         final Skill skill = cast.skill;
         if (skill.getFlyType() != null) {

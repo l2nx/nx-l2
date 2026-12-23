@@ -20,7 +20,6 @@
 package app.l2nx.highfive.data.xml;
 
 import app.l2nx.highfive.entity.actor.instance.StaticObject;
-import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
 import app.l2nx.highfive.util.StatSet;
 import java.io.File;
 import java.util.Collection;
@@ -78,7 +77,7 @@ public class StaticObjectData implements IXmlReader {
      * @param set the stats set to add.
      */
     private void addObject(StatSet set) {
-        final StaticObject obj = new StaticObject(new CreatureTemplate(new StatSet()), set.getInt("id"));
+        final StaticObject obj = new StaticObject(set.getInt("id"));
         obj.setType(set.getInt("type", 0));
         obj.setName(set.getString("name"));
         obj.setMap(set.getString("texture", "none"), set.getInt("map_x", 0), set.getInt("map_y", 0));

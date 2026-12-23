@@ -22,7 +22,6 @@ import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.instance.StaticObject;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.entity.actor.status.PlayerStatus;
-import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
 import app.l2nx.highfive.entity.actor.templates.PlayerTemplate;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
@@ -112,7 +111,6 @@ class FlagDisplayTest {
         when(leader.isInsideRadius2D(any(), anyInt())).thenReturn(true);
         near(true);
         doCallRealMethod().when(leader).doCast(any(Skill.class));
-        doCallRealMethod().when(leader).callSkill(any(), any());
 
         final Path file = Files.writeString(folder.resolve("skill.xml"), "<list>" + textOfTheSkill() + "</list>");
         WorldLoopExtension.runInPass(() -> {
@@ -146,10 +144,7 @@ class FlagDisplayTest {
     private static StaticObject pole() {
         final StaticObject pole = mock(StaticObject.class);
         when(pole.getObjectId()).thenReturn(2);
-        when(pole.asCreature()).thenReturn(pole);
-        when(pole.isCreature()).thenReturn(true);
         when(pole.isSpawned()).thenReturn(true);
-        when(pole.getTemplate()).thenReturn(mock(CreatureTemplate.class));
         return pole;
     }
 
@@ -159,6 +154,7 @@ class FlagDisplayTest {
     }
 
     private boolean isAllowed(StaticObject target) {
+        when(leader.getTarget()).thenReturn(target);
         return WorldLoopExtension.callInPass(() -> skill.checkCondition(leader, target, false));
     }
 

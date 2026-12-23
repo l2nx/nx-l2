@@ -23,11 +23,12 @@ final class CastTargets {
     private CastTargets() {}
 
     /** Whom the caster turns to; {@code null} when there is nobody to cast at. */
-    static Creature aimOf(Creature caster, Skill skill, List<WorldObject> targets) {
+    static WorldObject aimOf(Creature caster, Skill skill, List<WorldObject> targets) {
         return switch (skill.getTargetType()) {
             case AREA_SUMMON -> caster instanceof Player player ? player.getSummon() : null;
             case AURA, AURA_CORPSE_MOB, FRONT_AURA, BEHIND_AURA, GROUND, AURA_FRIENDLY -> caster;
-            case SELF, PET, SERVITOR, SUMMON, OWNER_PET, PARTY, CLAN, PARTY_CLAN, COMMAND_CHANNEL -> firstOf(targets);
+            case SELF, PET, SERVITOR, SUMMON, OWNER_PET, PARTY, CLAN, PARTY_CLAN, COMMAND_CHANNEL, FLAGPOLE ->
+                firstOf(targets);
             default -> {
                 if (targets.isEmpty()) {
                     yield null;
@@ -41,8 +42,8 @@ final class CastTargets {
         };
     }
 
-    private static Creature firstOf(List<WorldObject> targets) {
-        return targets.isEmpty() ? null : targets.getFirst().asCreature();
+    private static WorldObject firstOf(List<WorldObject> targets) {
+        return targets.isEmpty() ? null : targets.getFirst();
     }
 
     static boolean keepTargetsInReach(Cast cast) {
@@ -64,9 +65,6 @@ final class CastTargets {
         MessageKey peaceful = null;
         final List<WorldObject> reached = new ArrayList<>();
         for (WorldObject target : cast.targets) {
-            if (!target.isCreature()) {
-                continue;
-            }
             if (!caster.isInsideRadius3D(
                     target.getX(),
                     target.getY(),
@@ -75,7 +73,7 @@ final class CastTargets {
                 tooFar = MessageKey.THE_DISTANCE_IS_TOO_FAR_AND_SO_THE_CASTING_HAS_BEEN_STOPPED;
             } else if (needsSight(cast) && !Geo.canSee(caster, target)) {
                 hidden = MessageKey.CANNOT_SEE_TARGET;
-            } else if (skill.hasNegativeEffect() && isAtPeace(caster, target)) {
+            } else if (skill.hasNegativeEffect() && target.isCreature() && isAtPeace(caster, target)) {
                 peaceful = MessageKey.A_MALICIOUS_SKILL_CANNOT_BE_USED_IN_A_PEACE_ZONE;
             } else {
                 reached.add(target);

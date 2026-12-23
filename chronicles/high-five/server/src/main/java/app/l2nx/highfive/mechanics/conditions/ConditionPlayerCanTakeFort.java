@@ -61,10 +61,10 @@ public class ConditionPlayerCanTakeFort extends Condition {
             sm.skill(skill.getId(), skill.getLevel());
             player.tell(sm.build());
             canTakeFort = false;
-        } else if (fort.getFlagPole() != effected) {
+        } else if (fort.getFlagPole() != player.getTarget()) {
             player.tell(MessageKey.INVALID_TARGET);
             canTakeFort = false;
-        } else if (!LocationUtil.checkIfInRange(200, player, effected, true)) {
+        } else if (!LocationUtil.checkIfInRange(200, player, fort.getFlagPole(), true)) {
             player.tell(MessageKey.THE_DISTANCE_IS_TOO_FAR_AND_SO_THE_CASTING_HAS_BEEN_STOPPED);
             canTakeFort = false;
         }

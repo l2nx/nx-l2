@@ -42,6 +42,18 @@ public final class Targets {
             Replication.showWhole(selected, player);
         }
 
+        showToViewers(player, target);
+    }
+
+    /** A sign or another thing without HP. */
+    public static void show(Player player, WorldObject target) {
+        WorldPartition.assertOwner();
+        player.getPort()
+                .emit(OwnTargetSelected.builder().handle(target.getObjectId()).build());
+        showToViewers(player, target);
+    }
+
+    private static void showToViewers(Player player, WorldObject target) {
         Replication.emitToViewers(
                 player,
                 TargetSelected.builder()

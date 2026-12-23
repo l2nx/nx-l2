@@ -35,7 +35,7 @@ public enum InstanceType {
     Folk(Npc),
     Merchant(Folk),
     Warehouse(Folk),
-    StaticObject(Creature),
+    StaticObject(WorldObject),
     Door(Creature),
     TerrainObject(Npc),
     EffectPoint(Npc),
