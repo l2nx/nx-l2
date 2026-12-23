@@ -28,9 +28,13 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.Charset;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Properties;
+import java.util.function.Function;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -40,24 +44,78 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class ConfigReader {
 
-    private final Properties properties = new Properties();
+    /** The files of a reload, read off the loop beforehand; {@code null} at the start, which reads the disk. */
+    private static Map<Path, Properties> reloaded;
+
+    private static String lastAsked;
+
+    private final Properties properties;
     private final File file;
 
-    /** Reads in the platform default charset; a missing or unreadable file leaves the reader empty. */
+    /** Reads in the platform default charset; at the start a missing or unreadable file leaves the reader empty. */
     public ConfigReader(String filePath) {
         file = new File(filePath);
-
-        if (!Files.exists(file.toPath())) {
-            log.warn("Configuration file not found: {}", file.getAbsolutePath());
-            return;
+        properties = reloaded == null ? readOrEmpty(file) : reloaded.get(key(file));
+        if (properties == null) {
+            throw new BadSettingException(file.getName() + ": there is no such file");
         }
+    }
 
+    /** World loop only: every reader made by {@code load} takes its file from {@code files} and refuses a bad value. */
+    static void reload(Map<Path, Properties> files, Runnable load) {
+        reloaded = files;
+        try {
+            load.run();
+        } finally {
+            reloaded = null;
+        }
+    }
+
+    static Path key(File file) {
+        return file.toPath().toAbsolutePath().normalize();
+    }
+
+    static Properties read(File file) throws IOException {
+        final Properties read = new Properties();
         try (InputStream input = Files.newInputStream(file.toPath());
                 InputStreamReader reader = new InputStreamReader(input, Charset.defaultCharset())) {
-            properties.load(reader);
+            read.load(reader);
+        }
+        return read;
+    }
+
+    private static Properties readOrEmpty(File file) {
+        if (!file.exists()) {
+            log.warn("Configuration file not found: {}", file.getAbsolutePath());
+            return new Properties();
+        }
+        try {
+            return read(file);
         } catch (IOException e) {
             log.warn("Failed to load configurations from {}: {}", file.getName(), e.getMessage());
+            return new Properties();
         }
+    }
+
+    /** A bad value leaves the default at the start; a reload is refused for it. */
+    public void badValue(String config, String value) {
+        if (reloaded != null) {
+            throw new BadSettingException(
+                    "%s in %s: the value '%s' is not valid".formatted(config, file.getName(), value));
+        }
+        log.warn("Config '{}' in file '{}' has an invalid value '{}', it is ignored.", config, file.getName(), value);
+    }
+
+    /** The setting read last: a settings class that parses a value by itself does it right after asking for it. */
+    static String lastAsked() {
+        return lastAsked;
+    }
+
+    private String value(String config) {
+        if (reloaded != null) {
+            lastAsked = config + " in " + file.getName();
+        }
+        return properties.getProperty(config);
     }
 
     public boolean containsKey(String config) {
@@ -65,7 +123,7 @@ public class ConfigReader {
     }
 
     public String getValue(String config) {
-        return properties.getProperty(config);
+        return value(config);
     }
 
     public Collection<String> getStringPropertyNames() {
@@ -73,35 +131,28 @@ public class ConfigReader {
     }
 
     public boolean getBoolean(String config, boolean defaultValue) {
-        final String value = properties.getProperty(config);
-        if (value != null) {
-            try {
-                return Boolean.parseBoolean(value);
-            } catch (Exception e) {
-                log.warn(
-                        "Invalid boolean for config '{}' in file '{}', using default: {}.",
-                        config,
-                        file.getName(),
-                        defaultValue);
-            }
-        } else {
+        final String value = value(config);
+        if (value == null) {
             log.warn("Config '{}' not found in file '{}', using default: {}.", config, file.getName(), defaultValue);
+            return defaultValue;
         }
 
-        return defaultValue;
+        // A space after the value is kept by Properties, and "True " would mean false.
+        final String trimmed = value.trim();
+        if (!trimmed.equalsIgnoreCase("true") && !trimmed.equalsIgnoreCase("false")) {
+            badValue(config, value);
+            return defaultValue;
+        }
+        return Boolean.parseBoolean(trimmed);
     }
 
     public byte getByte(String config, byte defaultValue) {
-        final String value = properties.getProperty(config);
+        final String value = value(config);
         if (value != null) {
             try {
                 return Byte.parseByte(value);
             } catch (Exception e) {
-                log.warn(
-                        "Invalid byte for config '{}' in file '{}', using default: {}.",
-                        config,
-                        file.getName(),
-                        defaultValue);
+                badValue(config, value);
             }
         } else {
             log.warn("Config '{}' not found in file '{}', using default: {}.", config, file.getName(), defaultValue);
@@ -111,16 +162,12 @@ public class ConfigReader {
     }
 
     public short getShort(String config, short defaultValue) {
-        final String value = properties.getProperty(config);
+        final String value = value(config);
         if (value != null) {
             try {
                 return Short.parseShort(value);
             } catch (Exception e) {
-                log.warn(
-                        "Invalid short for config '{}' in file '{}', using default: {}.",
-                        config,
-                        file.getName(),
-                        defaultValue);
+                badValue(config, value);
             }
         } else {
             log.warn("Config '{}' not found in file '{}', using default: {}.", config, file.getName(), defaultValue);
@@ -130,16 +177,12 @@ public class ConfigReader {
     }
 
     public int getInt(String config, int defaultValue) {
-        final String value = properties.getProperty(config);
+        final String value = value(config);
         if (value != null) {
             try {
                 return Integer.parseInt(value);
             } catch (Exception e) {
-                log.warn(
-                        "Invalid int for config '{}' in file '{}', using default: {}.",
-                        config,
-                        file.getName(),
-                        defaultValue);
+                badValue(config, value);
             }
         } else {
             log.warn("Config '{}' not found in file '{}', using default: {}.", config, file.getName(), defaultValue);
@@ -149,16 +192,12 @@ public class ConfigReader {
     }
 
     public long getLong(String config, long defaultValue) {
-        final String value = properties.getProperty(config);
+        final String value = value(config);
         if (value != null) {
             try {
                 return Long.parseLong(value);
             } catch (Exception e) {
-                log.warn(
-                        "Invalid long for config '{}' in file '{}', using default: {}.",
-                        config,
-                        file.getName(),
-                        defaultValue);
+                badValue(config, value);
             }
         } else {
             log.warn("Config '{}' not found in file '{}', using default: {}.", config, file.getName(), defaultValue);
@@ -187,16 +226,12 @@ public class ConfigReader {
     }
 
     public float getFloat(String config, float defaultValue) {
-        final String value = properties.getProperty(config);
+        final String value = value(config);
         if (value != null) {
             try {
                 return Float.parseFloat(value);
             } catch (Exception e) {
-                log.warn(
-                        "Invalid float for config '{}' in file '{}', using default: {}.",
-                        config,
-                        file.getName(),
-                        defaultValue);
+                badValue(config, value);
             }
         } else {
             log.warn("Config '{}' not found in file '{}', using default: {}.", config, file.getName(), defaultValue);
@@ -206,16 +241,12 @@ public class ConfigReader {
     }
 
     public double getDouble(String config, double defaultValue) {
-        final String value = properties.getProperty(config);
+        final String value = value(config);
         if (value != null) {
             try {
                 return Double.parseDouble(value);
             } catch (Exception e) {
-                log.warn(
-                        "Invalid double for config '{}' in file '{}', using default: {}.",
-                        config,
-                        file.getName(),
-                        defaultValue);
+                badValue(config, value);
             }
         } else {
             log.warn("Config '{}' not found in file '{}', using default: {}.", config, file.getName(), defaultValue);
@@ -225,7 +256,7 @@ public class ConfigReader {
     }
 
     public String getString(String config, String defaultValue) {
-        final String value = properties.getProperty(config);
+        final String value = value(config);
         if (value == null) {
             log.warn("Config '{}' not found in file '{}', using default: {}.", config, file.getName(), defaultValue);
             return defaultValue;
@@ -246,16 +277,12 @@ public class ConfigReader {
     }
 
     public <T extends Enum<T>> T getEnum(String config, Class<T> clazz, T defaultValue) {
-        final String value = properties.getProperty(config);
+        final String value = value(config);
         if (value != null) {
             try {
                 return Enum.valueOf(clazz, value);
             } catch (Exception e) {
-                log.warn(
-                        "Invalid enum for config '{}' in file '{}', using default: {}.",
-                        config,
-                        file.getName(),
-                        defaultValue);
+                badValue(config, value);
             }
         } else {
             log.warn("Config '{}' not found in file '{}', using default: {}.", config, file.getName(), defaultValue);
@@ -266,7 +293,7 @@ public class ConfigReader {
 
     /** {@code delimiter} is a regex; an unparsable default yields an empty array. */
     public int[] getIntArray(String config, String delimiter, String defaultValue) {
-        final String value = properties.getProperty(config);
+        final String value = value(config);
         if (value != null) {
             try {
                 return Arrays.stream(value.split(delimiter))
@@ -274,10 +301,7 @@ public class ConfigReader {
                         .mapToInt(Integer::parseInt)
                         .toArray();
             } catch (NumberFormatException e) {
-                log.warn(
-                        "Invalid int array for config '{}' in file '{}', using default values.",
-                        config,
-                        file.getName());
+                badValue(config, value);
             }
         } else {
             log.warn("Config '{}' not found in file '{}', using default values.", config, file.getName());
@@ -293,5 +317,33 @@ public class ConfigReader {
         }
 
         return new int[0];
+    }
+
+    /** {@code id,value;id,value}: a bad pair is skipped at the start and refuses a reload. */
+    public <V> Map<Integer, V> getById(String config, Function<String, V> parser) {
+        final Map<Integer, V> values = new HashMap<>();
+        for (String pair : getString(config, "").split(";")) {
+            final String[] parts = pair.split(",");
+            if (pair.isBlank()) {
+                continue;
+            }
+            if (parts.length != 2) {
+                badValue(config, pair);
+                continue;
+            }
+            try {
+                values.put(Integer.valueOf(parts[0].trim()), parser.apply(parts[1].trim()));
+            } catch (NumberFormatException e) {
+                badValue(config, pair);
+            }
+        }
+        return values;
+    }
+
+    /** Names the setting, for the game master who asked for the reload. */
+    static final class BadSettingException extends IllegalArgumentException {
+        BadSettingException(String message) {
+            super(message);
+        }
     }
 }

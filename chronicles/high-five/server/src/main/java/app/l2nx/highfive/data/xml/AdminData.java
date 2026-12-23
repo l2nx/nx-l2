@@ -24,113 +24,66 @@ package app.l2nx.highfive.data.xml;
 
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.holders.AccessRight;
-import app.l2nx.highfive.util.StatSet;
-import java.io.File;
+import app.l2nx.highfive.reload.Reload;
 import java.util.Collection;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
-import org.w3c.dom.Document;
 
 /**
  * Loads administrator access levels and commands.
  * @author UnAfraid, Mobius
  */
 @Slf4j
-public class AdminData implements IXmlReader {
-
+public class AdminData implements Reload<AccessRights> {
     private static final AccessLevel UNDEFINED = new AccessLevel();
 
-    // Read off the loop too (mail GM check): a plain field is safe because the published map is immutable.
-    private Map<Integer, AccessLevel> accessLevels = Map.of();
-    private Map<String, AccessRight> adminCommandAccessRights = Map.of();
-    private Map<Integer, AccessLevel> parsedLevels;
-    private Map<String, AccessRight> parsedCommandAccessRights;
-    private int highestLevel = 0;
+    // Read off the loop too (mail GM check): a plain field is safe because the published maps are immutable.
+    private AccessRights rights;
 
     protected AdminData() {
-        load();
+        swap(new AccessReader(false).read());
     }
 
     @Override
-    public void load() {
-        parsedLevels = new HashMap<>();
-        parsedCommandAccessRights = new LinkedHashMap<>();
-
-        parseFiles();
-        // A file that cannot be read must not take the rights of everybody.
-        if (parsedLevels.isEmpty() || parsedCommandAccessRights.isEmpty()) {
-            log.error("The access levels or the access commands are empty, the rights stay as they were.");
-        } else {
-            highestLevel = Collections.max(parsedLevels.keySet());
-            accessLevels = Map.copyOf(parsedLevels);
-            adminCommandAccessRights = Collections.unmodifiableMap(parsedCommandAccessRights);
-        }
-
-        parsedLevels = null;
-        parsedCommandAccessRights = null;
-        log.info("Loaded {} access levels.", accessLevels.size());
-        log.info("Loaded {} access commands.", adminCommandAccessRights.size());
-    }
-
-    void parseFiles() {
-        parseDatapackFile("config/AccessLevels.xml");
-        parseDatapackFile("config/AdminCommands.xml");
+    public AccessRights read() {
+        return new AccessReader(true).read();
     }
 
     @Override
-    public void parseDocument(Document document, File file) {
-        forEach(document, n -> {
-            if ("list".equalsIgnoreCase(n.getNodeName())) {
-                forEach(n, d -> {
-                    switch (d.getNodeName()) {
-                        case "access": {
-                            final StatSet set = new StatSet(parseAttributes(d));
-                            final AccessLevel level = new AccessLevel(set);
-                            parsedLevels.put(level.getLevel(), level);
-                            break;
-                        }
-                        case "admin": {
-                            final StatSet set = new StatSet(parseAttributes(d));
-                            final AccessRight command = new AccessRight(set);
-                            parsedCommandAccessRights.put(command.getCommand(), command);
-                            break;
-                        }
-                    }
-                });
-            }
-        });
+    public void swap(AccessRights read) {
+        rights = read;
+        log.info(
+                "Loaded {} access levels and {} access commands.",
+                read.levels().size(),
+                read.commands().size());
     }
 
     /** An undefined level yields a plain user's. */
     public AccessLevel getAccessLevel(int accessLevel) {
         if (accessLevel < 0) {
-            return accessLevels.get(-1);
+            return rights.levels().get(-1);
         }
 
-        return accessLevels.getOrDefault(accessLevel, UNDEFINED);
+        return rights.levels().getOrDefault(accessLevel, UNDEFINED);
     }
 
     public AccessLevel getMasterAccessLevel() {
-        return accessLevels.get(highestLevel);
+        return rights.levels().get(rights.highestLevel());
     }
 
     public boolean hasAccessLevel(int accessLevel) {
-        return accessLevels.containsKey(accessLevel);
+        return rights.levels().containsKey(accessLevel);
     }
 
     /** Safe off the world loop: reads one published snapshot of the levels. */
     public boolean isGm(int accessLevel) {
-        final AccessLevel level = accessLevels.get(accessLevel);
+        final AccessLevel level = rights.levels().get(accessLevel);
         return (level != null) && level.isGm();
     }
 
     public boolean hasAccess(String adminCommand, AccessLevel accessLevel) {
-        final AccessRight accessRight = adminCommandAccessRights.get(adminCommand);
+        final AccessRight accessRight = rights.commands().get(adminCommand);
         if (accessRight == null) {
-            if ((accessLevel.getLevel() > 0) && (accessLevel.getLevel() == highestLevel)) {
+            if ((accessLevel.getLevel() > 0) && (accessLevel.getLevel() == rights.highestLevel())) {
                 log.info(
                         "No rights defined for admin command {}, allowed to the master access level {}.",
                         adminCommand,
@@ -146,12 +99,12 @@ public class AdminData implements IXmlReader {
     }
 
     public boolean requireConfirm(String command) {
-        final AccessRight accessRight = adminCommandAccessRights.get(command);
+        final AccessRight accessRight = rights.commands().get(command);
         return (accessRight == null) || accessRight.requireConfirm();
     }
 
     public Collection<AccessRight> getAdminCommandAccessRights() {
-        return adminCommandAccessRights.values();
+        return rights.commands().values();
     }
 
     public static AdminData getInstance() {

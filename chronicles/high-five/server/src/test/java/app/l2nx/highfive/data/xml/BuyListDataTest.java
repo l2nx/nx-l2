@@ -5,6 +5,7 @@
 package app.l2nx.highfive.data.xml;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
@@ -31,6 +32,8 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 
@@ -48,8 +51,13 @@ class BuyListDataTest {
     private final BuyListData buyLists =
             new BuyListData(mock(BuylistStockRepository.class), mock(JdbcAggregateOperations.class)) {
                 @Override
-                public boolean parseDatapackDirectory(String path, boolean recursive) {
-                    return parseDirectory(dir.toFile(), recursive, 1);
+                BuyListReader reader(boolean refusesBadFiles) {
+                    return new BuyListReader(refusesBadFiles) {
+                        @Override
+                        public boolean parseDatapackDirectory(String path, boolean recursive) {
+                            return parseDirectory(dir.toFile(), recursive, 1);
+                        }
+                    };
                 }
             };
 
@@ -86,6 +94,18 @@ class BuyListDataTest {
                 assertThat(reloaded).isNotSameAs(sold);
                 assertThat(stockOf(reloaded)).isEqualTo(expected).startsWith(2L);
             }
+        }
+    }
+
+    @Nested
+    class Read {
+        /** At the start such a file is skipped, and its shop would be gone. */
+        @ParameterizedTest(name = "{0}")
+        @ValueSource(strings = {"<list><item", "<list><item id=\"arrow\" /></list>"})
+        void read_shouldNameTheFile_whenOneOfThemIsBad(String content) throws IOException {
+            Files.writeString(dir.resolve("9002.xml"), content);
+
+            assertThatThrownBy(buyLists::read).hasMessageContaining("9002.xml");
         }
     }
 

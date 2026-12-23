@@ -51,7 +51,7 @@ public class BuyListHolder {
     }
 
     public void addProduct(Product product) {
-        products.put(product.getItemId(), product);
+        products.put(product.itemId(), product);
     }
 
     public void addAllowedNpc(int npcId) {

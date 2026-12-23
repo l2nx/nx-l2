@@ -65,7 +65,7 @@ public class OfflineTradeConfig {
         OFFLINE_DISCONNECT_SAME_ACCOUNT = config.getBoolean("OfflineDisconnectSameAccount", false);
         ENABLE_OFFLINE_COMMAND = config.getBoolean("EnableOfflineCommand", true);
 
-        OFFLINE_ABNORMAL_EFFECTS.clear();
+        OFFLINE_ABNORMAL_EFFECTS = new ArrayList<>();
         final String offlineAbnormalEffects =
                 config.getString("OfflineAbnormalEffect", "").trim();
         if (!offlineAbnormalEffects.isEmpty()) {

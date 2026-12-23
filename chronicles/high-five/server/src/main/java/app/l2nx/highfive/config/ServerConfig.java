@@ -30,6 +30,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
+import java.io.UncheckedIOException;
 import java.net.Inet6Address;
 import java.net.InterfaceAddress;
 import java.net.NetworkInterface;
@@ -48,6 +49,7 @@ import java.util.Properties;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.w3c.dom.Document;
@@ -103,13 +105,11 @@ public class ServerConfig {
     public static int SERVER_ID;
     public static byte[] HEX_ID;
 
+    /** At the start. A reload leaves alone what is read here: the port, the folder, the addresses and the id. */
     public static void load() {
         final ConfigReader config = new ConfigReader(SERVER_CONFIG_FILE);
         GAMESERVER_HOSTNAME = config.getString("GameserverHostname", "0.0.0.0");
         PORT_GAME = config.getInt("GameserverPort", 7777);
-        REQUEST_ID = config.getInt("RequestServerID", 0);
-        ACCEPT_ALTERNATE_ID = config.getBoolean("AcceptAlternateID", true);
-
         try {
             DATAPACK_ROOT = new File(config.getString("DatapackRoot", ".").replace('\\', '/')).getCanonicalFile();
         } catch (IOException e) {
@@ -117,13 +117,33 @@ public class ServerConfig {
             DATAPACK_ROOT = new File(".");
         }
 
+        final IPConfigData ipConfigData = new IPConfigData();
+        GAME_SERVER_SUBNETS = ipConfigData.getSubnets();
+        GAME_SERVER_HOSTS = ipConfigData.getHosts();
+
+        try {
+            FILTER_LIST = readChatFilter();
+            log.info("Loaded {} Filter Words.", FILTER_LIST.size());
+        } catch (IOException e) {
+            log.warn("Error while loading chat filter words!", e);
+        }
+
+        loadHexid();
+        loadSettings();
+    }
+
+    static void loadSettings() {
+        final ConfigReader config = new ConfigReader(SERVER_CONFIG_FILE);
+        REQUEST_ID = config.getInt("RequestServerID", 0);
+        ACCEPT_ALTERNATE_ID = config.getBoolean("AcceptAlternateID", true);
+
         THREADS_FOR_LOADING = config.getBoolean("ThreadsForLoading", false);
 
         Pattern charNamePattern;
         try {
             charNamePattern = Pattern.compile(config.getString("CnameTemplate", ".*"));
         } catch (PatternSyntaxException e) {
-            log.warn("Character name pattern is invalid!", e);
+            config.badValue("CnameTemplate", e.getPattern());
             charNamePattern = Pattern.compile(".*");
         }
         CHARNAME_TEMPLATE_PATTERN = charNamePattern;
@@ -132,7 +152,7 @@ public class ServerConfig {
         try {
             petNamePattern = Pattern.compile(config.getString("PetNameTemplate", ".*"));
         } catch (PatternSyntaxException e) {
-            log.warn("Pet name pattern is invalid!", e);
+            config.badValue("PetNameTemplate", e.getPattern());
             petNamePattern = Pattern.compile(".*");
         }
         PET_NAME_TEMPLATE_PATTERN = petNamePattern;
@@ -141,7 +161,7 @@ public class ServerConfig {
         try {
             clanNamePattern = Pattern.compile(config.getString("ClanNameTemplate", ".*"));
         } catch (PatternSyntaxException e) {
-            log.warn("Clan name pattern is invalid!", e);
+            config.badValue("ClanNameTemplate", e.getPattern());
             clanNamePattern = Pattern.compile(".*");
         }
 
@@ -180,25 +200,15 @@ public class ServerConfig {
         PRECAUTIONARY_RESTART_CHECKS = config.getBoolean("PrecautionaryRestartChecks", true);
         PRECAUTIONARY_RESTART_PERCENTAGE = config.getInt("PrecautionaryRestartPercentage", 95);
         PRECAUTIONARY_RESTART_DELAY = config.getInt("PrecautionaryRestartDelay", 60) * 1000;
-
-        final IPConfigData ipConfigData = new IPConfigData();
-        GAME_SERVER_SUBNETS = ipConfigData.getSubnets();
-        GAME_SERVER_HOSTS = ipConfigData.getHosts();
-
-        loadChatFilter();
-
-        loadHexid();
     }
 
-    private static void loadChatFilter() {
-        try {
-            FILTER_LIST = Files.lines(Paths.get(CHAT_FILTER_FILE), StandardCharsets.UTF_8)
-                    .map(String::trim)
+    static List<String> readChatFilter() throws IOException {
+        try (Stream<String> lines = Files.lines(Paths.get(CHAT_FILTER_FILE), StandardCharsets.UTF_8)) {
+            return lines.map(String::trim)
                     .filter(line -> (!line.isEmpty() && (line.charAt(0) != '#')))
                     .toList();
-            log.info("Loaded {} Filter Words.", FILTER_LIST.size());
-        } catch (IOException e) {
-            log.warn("Error while loading chat filter words!", e);
+        } catch (UncheckedIOException e) {
+            throw new IOException(CHAT_FILTER_FILE + " is no UTF-8 text", e);
         }
     }
 
@@ -318,8 +328,8 @@ public class ServerConfig {
 
     @Slf4j
     private static class IPConfigData implements IXmlReader {
-        private static final List<String> subnets = new ArrayList<>(5);
-        private static final List<String> hosts = new ArrayList<>(5);
+        private final List<String> subnets = new ArrayList<>(5);
+        private final List<String> hosts = new ArrayList<>(5);
 
         public IPConfigData() {
             load();

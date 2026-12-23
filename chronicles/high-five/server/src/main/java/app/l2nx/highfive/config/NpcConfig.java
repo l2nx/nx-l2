@@ -23,16 +23,13 @@
 package app.l2nx.highfive.config;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * This class loads all the NPC related configurations.
  * @author Mobius
  */
-@Slf4j
 public class NpcConfig {
 
     // File
@@ -169,25 +166,7 @@ public class NpcConfig {
         RAID_MAX_RESPAWN_MULTIPLIER = config.getFloat("RaidMaxRespawnMultiplier", 1.0f);
         RAID_MINION_RESPAWN_TIMER = config.getInt("RaidMinionRespawnTime", 300000);
 
-        split = config.getString("CustomMinionsRespawnTime", "").split(";");
-        MINIONS_RESPAWN_TIME = new HashMap<>(split.length);
-        for (String prop : split) {
-            final String[] propSplit = prop.split(",");
-            if (propSplit.length != 2) {
-                log.warn(
-                        "[CustomMinionsRespawnTime]: invalid config property -> CustomMinionsRespawnTime \"{}\"", prop);
-            }
-            try {
-                MINIONS_RESPAWN_TIME.put(Integer.parseInt(propSplit[0]), Integer.parseInt(propSplit[1]));
-            } catch (NumberFormatException nfe) {
-                if (!prop.isEmpty()) {
-                    log.warn(
-                            "[CustomMinionsRespawnTime]: invalid config property -> CustomMinionsRespawnTime \"{}\"{}",
-                            propSplit[0],
-                            propSplit[1]);
-                }
-            }
-        }
+        MINIONS_RESPAWN_TIME = config.getById("CustomMinionsRespawnTime", Integer::valueOf);
 
         FORCE_DELETE_MINIONS = config.getBoolean("ForceDeleteMinions", false);
         RAID_DISABLE_CURSE = config.getBoolean("DisableRaidCurse", false);

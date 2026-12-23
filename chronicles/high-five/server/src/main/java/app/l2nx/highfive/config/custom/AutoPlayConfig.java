@@ -61,7 +61,7 @@ public class AutoPlayConfig {
         AUTO_PLAY_LONG_RANGE = config.getInt("LongRange", 1400);
         AUTO_PLAY_PREMIUM = config.getBoolean("AutoPlayPremium", false);
 
-        DISABLED_AUTO_SKILLS.clear();
+        DISABLED_AUTO_SKILLS = new HashSet<>();
         final String disabledSkills = config.getString("DisabledSkillIds", "");
         if (!disabledSkills.isEmpty()) {
             for (String s : disabledSkills.split(",")) {
@@ -69,7 +69,7 @@ public class AutoPlayConfig {
             }
         }
 
-        DISABLED_AUTO_ITEMS.clear();
+        DISABLED_AUTO_ITEMS = new HashSet<>();
         final String disabledItems = config.getString("DisabledItemIds", "");
         if (!disabledItems.isEmpty()) {
             for (String s : disabledItems.split(",")) {
@@ -77,7 +77,7 @@ public class AutoPlayConfig {
             }
         }
 
-        IGNORED_AUTO_PICK_ITEMS.clear();
+        IGNORED_AUTO_PICK_ITEMS = new HashSet<>();
         final String ignoredAutoPickItems =
                 config.getString("IgnoredAutoPickItems", "").trim();
         if (!ignoredAutoPickItems.isEmpty()) {

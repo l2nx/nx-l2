@@ -31,10 +31,15 @@ import app.l2nx.highfive.boot.integration.recording.FightScenes;
 import app.l2nx.highfive.boot.integration.recording.FightSpeeds;
 import app.l2nx.highfive.boot.integration.recording.KarmaDeath;
 import app.l2nx.highfive.boot.integration.recording.RecordedFight;
+import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.combat.LostExp;
+import app.l2nx.highfive.config.ConfigLoader;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.ServerConfig;
+import app.l2nx.highfive.data.xml.AdminData;
+import app.l2nx.highfive.data.xml.BuyListData;
+import app.l2nx.highfive.data.xml.MultisellData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.OptionData;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -92,6 +97,8 @@ import app.l2nx.highfive.network.protocol.p557.P557Adapter;
 import app.l2nx.highfive.network.protocol.text.TextFiles;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.reload.Reload;
+import app.l2nx.highfive.reload.Reloads;
 import app.l2nx.highfive.script.ScriptLoader;
 import app.l2nx.highfive.script.ScriptState;
 import app.l2nx.highfive.script.Scripts;
@@ -151,6 +158,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -1143,6 +1151,34 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         private static void logIn(Player player) {
             EventDispatcher.getInstance().notifyEvent(new OnPlayerLogin(player, null), player);
+        }
+    }
+
+    /** A reload refuses what the start only warns of, so the files of the datapack must have nothing of the kind. */
+    @Nested
+    @Order(3)
+    class FileReloads {
+        static Stream<Arguments> kinds() {
+            return Stream.of(
+                    Arguments.of("access", (Supplier<Reload<?>>) AdminData::getInstance),
+                    Arguments.of("buylist", (Supplier<Reload<?>>) BuyListData::getInstance),
+                    Arguments.of("config", (Supplier<Reload<?>>) ConfigLoader::reload),
+                    Arguments.of("html", (Supplier<Reload<?>>)
+                            () -> HtmCache.getInstance().all()),
+                    Arguments.of("localisations", (Supplier<Reload<?>>) TextFiles::getInstance),
+                    Arguments.of("multisell", (Supplier<Reload<?>>) MultisellData::getInstance));
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("kinds")
+        void request_shouldTakeTheFilesOfTheDatapack(String kind, Supplier<Reload<?>> reload) {
+            final CompletableFuture<String> outcome = new CompletableFuture<>();
+            StatCalculation.onLoop(() -> {
+                Reloads.getInstance().request(kind, reload.get(), () -> outcome.complete("done"), outcome::complete);
+                return null;
+            });
+
+            assertThat(outcome).succeedsWithin(Duration.ofMinutes(1)).isEqualTo("done");
         }
     }
 

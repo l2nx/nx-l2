@@ -53,7 +53,7 @@ public class BossAnnouncementsConfig {
         GRANDBOSS_DEFEAT_ANNOUNCEMENTS = config.getBoolean("GrandBossDefeatAnnouncements", false);
         GRANDBOSS_INSTANCE_ANNOUNCEMENTS = config.getBoolean("GrandBossInstanceAnnouncements", false);
 
-        RAIDBOSSES_EXCLUDED_FROM_SPAWN_ANNOUNCEMENTS.clear();
+        RAIDBOSSES_EXCLUDED_FROM_SPAWN_ANNOUNCEMENTS = new HashSet<>();
         for (String raidbossId :
                 config.getString("RaidbossExcludedFromSpawnAnnouncements", "").split(",")) {
             if (!raidbossId.isEmpty()) {
@@ -61,7 +61,7 @@ public class BossAnnouncementsConfig {
             }
         }
 
-        RAIDBOSSES_EXCLUDED_FROM_DEFEAT_ANNOUNCEMENTS.clear();
+        RAIDBOSSES_EXCLUDED_FROM_DEFEAT_ANNOUNCEMENTS = new HashSet<>();
         for (String raidbossId :
                 config.getString("RaidbossExcludedFromDefeatAnnouncements", "").split(",")) {
             if (!raidbossId.isEmpty()) {

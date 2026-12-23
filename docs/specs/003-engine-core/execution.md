@@ -429,7 +429,14 @@ listed here, and anything else is a defect found by the ownership check.
   reports it after the port has opened.
 - **No file is read while the world runs** ([#532](https://github.com/l2nx/nx-l2/issues/532)): templates of instances and
   all dialog pages are in memory after the load, and the arenas of the Olympiad are made in it. An edited page needs
-  `//reload htm`. The exceptions are commands of a game master; the ArchUnit rule `FileReadRules` names each.
+  `//reload htm`. The exceptions are commands of a game master that write a file; the ArchUnit rule `FileReadRules`
+  names each.
+- **A reload reads in the background and swaps in one pass** ([#417](https://github.com/l2nx/nx-l2/issues/417)):
+  `Reload.read` makes the finished data off the loop, `Reload.swap` puts it in place on it, and `Reloads` runs one at a
+  time, so an older state of a file never replaces a newer one. A bad file or value refuses the whole reload and is named
+  to the game master; at the start the same readers skip it with a warning. The configuration is static fields of many
+  classes with nothing to swap: the files are read in the background, one pass assigns the fields and puts the old
+  values back when a value is bad. Rejected for it: a dry run, which needs a second copy of every settings class.
 
 **Character selection and world entry read nothing on the loop** ([#204](https://github.com/l2nx/nx-l2/issues/204)).
 The selection runs on the loop inside the in-flight registry's `whenIdle` ([persistence.md

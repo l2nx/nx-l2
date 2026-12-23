@@ -79,7 +79,7 @@ public class ChampionMonstersConfig {
         CHAMPION_REWARD_LOWER_LEVEL_ITEM_CHANCE = config.getInt("ChampionRewardLowerLvlItemChance", 0);
         CHAMPION_REWARD_HIGHER_LEVEL_ITEM_CHANCE = config.getInt("ChampionRewardHigherLvlItemChance", 0);
 
-        CHAMPION_REWARD_ITEMS.clear();
+        CHAMPION_REWARD_ITEMS = new ArrayList<>();
         for (String s : config.getString("ChampionRewardItems", "4356,10").split(";")) {
             if (s.isEmpty()) {
                 continue;

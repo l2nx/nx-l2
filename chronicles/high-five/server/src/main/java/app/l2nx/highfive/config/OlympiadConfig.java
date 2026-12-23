@@ -26,13 +26,11 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * This class loads all the olympiad related configurations.
  * @author Mobius
  */
-@Slf4j
 public class OlympiadConfig {
 
     // File
@@ -100,9 +98,12 @@ public class OlympiadConfig {
         OLYMPIAD_NONCLASSED = config.getInt("OlympiadNonClassedParticipants", 11);
         OLYMPIAD_TEAMS = config.getInt("OlympiadTeamsParticipants", 6);
         OLYMPIAD_REG_DISPLAY = config.getInt("OlympiadRegistrationDisplayNumber", 100);
-        OLYMPIAD_CLASSED_REWARD = parseItemsList(config.getString("OlympiadClassedReward", "13722,50"));
-        OLYMPIAD_NONCLASSED_REWARD = parseItemsList(config.getString("OlympiadNonClassedReward", "13722,40"));
-        OLYMPIAD_TEAM_REWARD = parseItemsList(config.getString("OlympiadTeamReward", "13722,85"));
+        OLYMPIAD_CLASSED_REWARD =
+                parseItemsList(config, "OlympiadClassedReward", config.getString("OlympiadClassedReward", "13722,50"));
+        OLYMPIAD_NONCLASSED_REWARD = parseItemsList(
+                config, "OlympiadNonClassedReward", config.getString("OlympiadNonClassedReward", "13722,40"));
+        OLYMPIAD_TEAM_REWARD =
+                parseItemsList(config, "OlympiadTeamReward", config.getString("OlympiadTeamReward", "13722,85"));
         OLYMPIAD_COMP_RITEM = config.getInt("OlympiadCompRewItem", 13722);
         OLYMPIAD_MIN_MATCHES = config.getInt("OlympiadMinMatchesForPoints", 15);
         OLYMPIAD_GP_PER_POINT = config.getInt("OlympiadGPPerPoint", 1000);
@@ -132,7 +133,7 @@ public class OlympiadConfig {
             }
         } else // In case of reload with removal of all items ids.
         {
-            LIST_OLY_RESTRICTED_ITEMS.clear();
+            LIST_OLY_RESTRICTED_ITEMS = new HashSet<>();
         }
         OLYMPIAD_DISABLE_BLESSED_SPIRITSHOTS = config.getBoolean("OlympiadDisableBlessedSpiritShots", false);
         OLYMPIAD_ENCHANT_LIMIT = config.getInt("OlympiadEnchantLimit", -1);
@@ -150,10 +151,11 @@ public class OlympiadConfig {
     /**
      * Parse a config value from its string representation to a two-dimensional int array.<br>
      * The format of the value to be parsed should be as follows: "item1Id,item1Amount;item2Id,item2Amount;...itemNId,itemNAmount".
+     * @param key the setting, named when an entry is bad
      * @param line the value of the parameter to parse
      * @return the parsed list or {@code null} if nothing was parsed
      */
-    private static int[][] parseItemsList(String line) {
+    private static int[][] parseItemsList(ConfigReader config, String key, String line) {
         final String[] propertySplit = line.split(";");
         if (propertySplit.length == 0) {
             return null;
@@ -166,9 +168,7 @@ public class OlympiadConfig {
         for (String value : propertySplit) {
             valueSplit = value.split(",");
             if (valueSplit.length != 2) {
-                log.warn(
-                        "parseItemsList[Config.load()]: invalid entry -> \"{}\", should be itemId,itemNumber. Skipping to the next entry in the list.",
-                        valueSplit[0]);
+                config.badValue(key, value);
                 continue;
             }
 
@@ -176,17 +176,13 @@ public class OlympiadConfig {
             try {
                 tmp[0] = Integer.parseInt(valueSplit[0]);
             } catch (NumberFormatException e) {
-                log.warn(
-                        "parseItemsList[Config.load()]: invalid itemId -> \"{}\", value must be an integer. Skipping to the next entry in the list.",
-                        valueSplit[0]);
+                config.badValue(key, value);
                 continue;
             }
             try {
                 tmp[1] = Integer.parseInt(valueSplit[1]);
             } catch (NumberFormatException e) {
-                log.warn(
-                        "parseItemsList[Config.load()]: invalid item number -> \"{}\", value must be an integer. Skipping to the next entry in the list.",
-                        valueSplit[1]);
+                config.badValue(key, value);
                 continue;
             }
             result[i++] = tmp;

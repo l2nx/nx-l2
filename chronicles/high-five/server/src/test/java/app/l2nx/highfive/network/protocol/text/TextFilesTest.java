@@ -5,6 +5,7 @@
 package app.l2nx.highfive.network.protocol.text;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -64,9 +65,16 @@ class TextFilesTest {
         assertThat(files.template("server", "A", "ru")).isEqualTo("Нельзя использовать $s1.");
     }
 
+    @Test
+    void read_shouldNameTheFile_whenItIsBroken() throws IOException {
+        Files.writeString(folder.resolve("server_uk.properties"), "A=\\u12G4\n");
+
+        assertThatThrownBy(() -> TextFiles.read(folder)).hasMessageContaining("server_uk.properties");
+    }
+
     private TextFiles loaded() {
         final TextFiles files = new TextFiles();
-        files.load(folder);
+        files.swap(TextFiles.read(folder));
         return files;
     }
 }

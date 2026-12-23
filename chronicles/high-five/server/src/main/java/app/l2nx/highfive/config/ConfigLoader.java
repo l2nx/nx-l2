@@ -66,6 +66,8 @@ import app.l2nx.highfive.config.custom.WalkerBotProtectionConfig;
 import app.l2nx.highfive.config.custom.WarehouseSortingConfig;
 import app.l2nx.highfive.config.custom.WeddingConfig;
 import app.l2nx.highfive.data.xml.ItemData;
+import app.l2nx.highfive.reload.Reload;
+import java.util.List;
 
 /**
  * Central configuration loader for initializing all server configuration components.<br>
@@ -74,10 +76,65 @@ import app.l2nx.highfive.data.xml.ItemData;
  * @author Mobius
  */
 public class ConfigLoader {
-    public static void reload() {
-        init();
-        checkItemTemplates();
-    }
+    /** In the order they are read: some take a value of an earlier one. */
+    static final List<Settings> SETTINGS = List.of(
+            new Settings(ConquerableHallSiegeConfig.class, ConquerableHallSiegeConfig::load),
+            new Settings(DevelopmentConfig.class, DevelopmentConfig::load),
+            new Settings(FeatureConfig.class, FeatureConfig::load),
+            new Settings(FloodProtectorConfig.class, FloodProtectorConfig::load),
+            new Settings(GeneralConfig.class, GeneralConfig::load),
+            new Settings(GeoEngineConfig.class, GeoEngineConfig::load),
+            new Settings(GraciaSeedsConfig.class, GraciaSeedsConfig::load),
+            new Settings(GrandBossConfig.class, GrandBossConfig::load),
+            new Settings(NpcConfig.class, NpcConfig::load),
+            new Settings(OlympiadConfig.class, OlympiadConfig::load),
+            new Settings(PlayerConfig.class, PlayerConfig::load),
+            new Settings(PvpConfig.class, PvpConfig::load),
+            new Settings(RatesConfig.class, RatesConfig::load),
+            new Settings(UndergroundColiseumConfig.class, UndergroundColiseumConfig::load),
+            new Settings(AllowedPlayerRacesConfig.class, AllowedPlayerRacesConfig::load),
+            new Settings(AutoPlayConfig.class, AutoPlayConfig::load),
+            new Settings(AutoPotionsConfig.class, AutoPotionsConfig::load),
+            new Settings(BankingConfig.class, BankingConfig::load),
+            new Settings(BossAnnouncementsConfig.class, BossAnnouncementsConfig::load),
+            new Settings(CancelReturnConfig.class, CancelReturnConfig::load),
+            new Settings(CaptchaConfig.class, CaptchaConfig::load),
+            new Settings(ChampionMonstersConfig.class, ChampionMonstersConfig::load),
+            new Settings(ChatModerationConfig.class, ChatModerationConfig::load),
+            new Settings(ClassBalanceConfig.class, ClassBalanceConfig::load),
+            new Settings(CommunityBoardConfig.class, CommunityBoardConfig::load),
+            new Settings(DelevelManagerConfig.class, DelevelManagerConfig::load),
+            new Settings(DualboxCheckConfig.class, DualboxCheckConfig::load),
+            new Settings(FactionSystemConfig.class, FactionSystemConfig::load),
+            new Settings(FakePlayersConfig.class, FakePlayersConfig::load),
+            new Settings(FindPvpConfig.class, FindPvpConfig::load),
+            new Settings(FreeMountsConfig.class, FreeMountsConfig::load),
+            new Settings(HellboundStatusConfig.class, HellboundStatusConfig::load),
+            new Settings(MerchantZeroSellPriceConfig.class, MerchantZeroSellPriceConfig::load),
+            new Settings(MultilingualSupportConfig.class, MultilingualSupportConfig::load),
+            new Settings(NoblessMasterConfig.class, NoblessMasterConfig::load),
+            new Settings(NpcStatMultipliersConfig.class, NpcStatMultipliersConfig::load),
+            new Settings(OfflinePlayConfig.class, OfflinePlayConfig::load),
+            new Settings(OfflineTradeConfig.class, OfflineTradeConfig::load),
+            new Settings(OnlineInfoConfig.class, OnlineInfoConfig::load),
+            new Settings(PasswordChangeConfig.class, PasswordChangeConfig::load),
+            new Settings(PremiumSystemConfig.class, PremiumSystemConfig::load),
+            new Settings(PrivateStoreRangeConfig.class, PrivateStoreRangeConfig::load),
+            new Settings(PvpAnnounceConfig.class, PvpAnnounceConfig::load),
+            new Settings(PvpRewardItemConfig.class, PvpRewardItemConfig::load),
+            new Settings(PvpTitleColorConfig.class, PvpTitleColorConfig::load),
+            new Settings(RandomSpawnsConfig.class, RandomSpawnsConfig::load),
+            new Settings(RebirthConfig.class, RebirthConfig::load),
+            new Settings(SchemeBufferConfig.class, SchemeBufferConfig::load),
+            new Settings(ScreenWelcomeMessageConfig.class, ScreenWelcomeMessageConfig::load),
+            new Settings(SellBuffsConfig.class, SellBuffsConfig::load),
+            new Settings(ServerTimeConfig.class, ServerTimeConfig::load),
+            new Settings(StartingLocationConfig.class, StartingLocationConfig::load),
+            new Settings(StartingTitleConfig.class, StartingTitleConfig::load),
+            new Settings(TransmogConfig.class, TransmogConfig::load),
+            new Settings(WalkerBotProtectionConfig.class, WalkerBotProtectionConfig::load),
+            new Settings(WarehouseSortingConfig.class, WarehouseSortingConfig::load),
+            new Settings(WeddingConfig.class, WeddingConfig::load));
 
     /** Needs loaded item templates, so at start it runs after the settings, not inside {@link #init()}. */
     public static void checkItemTemplates() {
@@ -86,64 +143,13 @@ public class ConfigLoader {
 
     public static void init() {
         ServerConfig.load();
-
-        ConquerableHallSiegeConfig.load();
-        DevelopmentConfig.load();
-        FeatureConfig.load();
-        FloodProtectorConfig.load();
-        GeneralConfig.load();
-        GeoEngineConfig.load();
-        GraciaSeedsConfig.load();
-        GrandBossConfig.load();
-        NpcConfig.load();
-        OlympiadConfig.load();
-        PlayerConfig.load();
-        PvpConfig.load();
-        RatesConfig.load();
-        UndergroundColiseumConfig.load();
-
-        AllowedPlayerRacesConfig.load();
-        AutoPlayConfig.load();
-        AutoPotionsConfig.load();
-        BankingConfig.load();
-        BossAnnouncementsConfig.load();
-        CancelReturnConfig.load();
-        CaptchaConfig.load();
-        ChampionMonstersConfig.load();
-        ChatModerationConfig.load();
-        ClassBalanceConfig.load();
-        CommunityBoardConfig.load();
-        DelevelManagerConfig.load();
-        DualboxCheckConfig.load();
-        FactionSystemConfig.load();
-        FakePlayersConfig.load();
-        FindPvpConfig.load();
-        FreeMountsConfig.load();
-        HellboundStatusConfig.load();
-        MerchantZeroSellPriceConfig.load();
-        MultilingualSupportConfig.load();
-        NoblessMasterConfig.load();
-        NpcStatMultipliersConfig.load();
-        OfflinePlayConfig.load();
-        OfflineTradeConfig.load();
-        OnlineInfoConfig.load();
-        PasswordChangeConfig.load();
-        PremiumSystemConfig.load();
-        PrivateStoreRangeConfig.load();
-        PvpAnnounceConfig.load();
-        PvpRewardItemConfig.load();
-        PvpTitleColorConfig.load();
-        RandomSpawnsConfig.load();
-        RebirthConfig.load();
-        SchemeBufferConfig.load();
-        ScreenWelcomeMessageConfig.load();
-        SellBuffsConfig.load();
-        ServerTimeConfig.load();
-        StartingLocationConfig.load();
-        StartingTitleConfig.load();
-        TransmogConfig.load();
-        WalkerBotProtectionConfig.load();
-        WarehouseSortingConfig.load();
-        WeddingConfig.load();
+        SETTINGS.forEach(settings -> settings.load().run());
+        DualboxCheckConfig.DUALBOX_CHECK_WHITELIST = DualboxCheckConfig.readWhitelist(false);
     }
+
+    public static Reload<ConfigFiles> reload() {
+        return new ConfigReload(SETTINGS);
+    }
+
+    record Settings(Class<?> type, Runnable load) {}
 }

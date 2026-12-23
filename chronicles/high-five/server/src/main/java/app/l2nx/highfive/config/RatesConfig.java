@@ -25,16 +25,13 @@ package app.l2nx.highfive.config;
 import app.l2nx.highfive.entity.actor.enums.npc.DropType;
 import app.l2nx.highfive.entity.actor.holders.npc.DropHolder;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * This class loads all the rates related configurations.
  * @author Mobius
  */
-@Slf4j
 public class RatesConfig {
 
     // File
@@ -164,48 +161,8 @@ public class RatesConfig {
         RATE_SPOIL_DROP_CHANCE_MULTIPLIER = config.getFloat("SpoilDropChanceMultiplier", 1);
         RATE_HERB_DROP_CHANCE_MULTIPLIER = config.getFloat("HerbDropChanceMultiplier", 1);
         RATE_RAID_DROP_CHANCE_MULTIPLIER = config.getFloat("RaidDropChanceMultiplier", 1);
-        final String[] dropAmountMultiplier =
-                config.getString("DropAmountMultiplierByItemId", "").split(";");
-        RATE_DROP_AMOUNT_BY_ID = new HashMap<>(dropAmountMultiplier.length);
-        if (!dropAmountMultiplier[0].isEmpty()) {
-            for (String item : dropAmountMultiplier) {
-                final String[] itemSplit = item.split(",");
-                if (itemSplit.length != 2) {
-                    log.warn("Config.load(): invalid config property -> DropAmountMultiplierByItemId \"{}\"", item);
-                } else {
-                    try {
-                        RATE_DROP_AMOUNT_BY_ID.put(Integer.parseInt(itemSplit[0]), Float.parseFloat(itemSplit[1]));
-                    } catch (NumberFormatException nfe) {
-                        if (!item.isEmpty()) {
-                            log.warn(
-                                    "Config.load(): invalid config property -> DropAmountMultiplierByItemId \"{}\"",
-                                    item);
-                        }
-                    }
-                }
-            }
-        }
-        final String[] dropChanceMultiplier =
-                config.getString("DropChanceMultiplierByItemId", "").split(";");
-        RATE_DROP_CHANCE_BY_ID = new HashMap<>(dropChanceMultiplier.length);
-        if (!dropChanceMultiplier[0].isEmpty()) {
-            for (String item : dropChanceMultiplier) {
-                final String[] itemSplit = item.split(",");
-                if (itemSplit.length != 2) {
-                    log.warn("Config.load(): invalid config property -> DropChanceMultiplierByItemId \"{}\"", item);
-                } else {
-                    try {
-                        RATE_DROP_CHANCE_BY_ID.put(Integer.parseInt(itemSplit[0]), Float.parseFloat(itemSplit[1]));
-                    } catch (NumberFormatException nfe) {
-                        if (!item.isEmpty()) {
-                            log.warn(
-                                    "Config.load(): invalid config property -> DropChanceMultiplierByItemId \"{}\"",
-                                    item);
-                        }
-                    }
-                }
-            }
-        }
+        RATE_DROP_AMOUNT_BY_ID = config.getById("DropAmountMultiplierByItemId", Float::valueOf);
+        RATE_DROP_CHANCE_BY_ID = config.getById("DropChanceMultiplierByItemId", Float::valueOf);
         DROP_MAX_OCCURRENCES_NORMAL = config.getInt("DropMaxOccurrencesNormal", 2);
         DROP_MAX_OCCURRENCES_RAIDBOSS = config.getInt("DropMaxOccurrencesRaidboss", 7);
         DROP_ADENA_MIN_LEVEL_DIFFERENCE = config.getInt("DropAdenaMinLevelDifference", 8);
@@ -218,7 +175,7 @@ public class RatesConfig {
         BOSS_DROP_ENABLED = config.getBoolean("BossDropEnable", false);
         BOSS_DROP_MIN_LEVEL = config.getInt("BossDropMinLevel", 40);
         BOSS_DROP_MAX_LEVEL = config.getInt("BossDropMaxLevel", 999);
-        BOSS_DROP_LIST.clear();
+        BOSS_DROP_LIST = new ArrayList<>();
         for (String s : config.getString("BossDropList", "").trim().split(";")) {
             if (s.isEmpty()) {
                 continue;

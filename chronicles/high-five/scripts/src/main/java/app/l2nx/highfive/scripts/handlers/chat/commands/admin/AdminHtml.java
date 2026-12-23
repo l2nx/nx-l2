@@ -24,6 +24,7 @@ import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.reload.Reloads;
 import java.io.File;
 import java.util.StringTokenizer;
 
@@ -55,7 +56,13 @@ public class AdminHtml implements IAdminCommandHandler {
                 }
 
                 final String path = st.nextToken();
-                showHtml(activeChar, path, true);
+                final File file = new File(ServerConfig.DATAPACK_ROOT, path);
+                Reloads.getInstance()
+                        .request(
+                                path,
+                                HtmCache.getInstance().only(file),
+                                () -> showHtml(activeChar, path),
+                                activeChar::sendSysMessage);
                 break;
             }
         }
@@ -69,24 +76,12 @@ public class AdminHtml implements IAdminCommandHandler {
      * @param path relative path from directory data/html/admin/ to html
      */
     public static void showAdminHtml(Player activeChar, String path) {
-        showHtml(activeChar, "data/html/admin/" + path, false);
+        showHtml(activeChar, "data/html/admin/" + path);
     }
 
-    /**
-     * Shows a html message to activeChar.
-     * @param activeChar activeChar where html message is shown.
-     * @param path relative path from Config.DATAPACK_ROOT to html.
-     * @param reload {@code true} will reload html and show it {@code false} will show it from cache.
-     */
-    private static void showHtml(Player activeChar, String path, boolean reload) {
-        String content = null;
-        if (!reload) {
-            content = HtmCache.getInstance().getHtm(activeChar, path);
-        } else {
-            final File file = new File(ServerConfig.DATAPACK_ROOT, path);
-            content = HtmCache.getInstance().loadFile(file);
-        }
-
+    /** @param path under the datapack */
+    private static void showHtml(Player activeChar, String path) {
+        final String content = HtmCache.getInstance().getHtm(activeChar, path);
         final HtmlDialog html = new HtmlDialog();
         if (content != null) {
             html.setHtml(content);

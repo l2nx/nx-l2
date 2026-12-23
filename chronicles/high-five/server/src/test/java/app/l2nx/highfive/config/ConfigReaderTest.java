@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class ConfigReaderTest {
@@ -24,6 +25,17 @@ class ConfigReaderTest {
         final Path file = dir.resolve("Test.ini");
         Files.writeString(file, content);
         return new ConfigReader(file.toString());
+    }
+
+    @Nested
+    class GetBoolean {
+        @ParameterizedTest(name = "[{0}] by default {1}")
+        @CsvSource({"'True ', false, true", "'false ', true, false", "yes, true, true", "yes, false, false"})
+        void getBoolean_shouldIgnoreASpaceAndTakeTheDefault_whenTheValueIsNeither(
+                String value, boolean defaultValue, boolean expected) throws IOException {
+            assertThat(reader("Enabled = " + value).getBoolean("Enabled", defaultValue))
+                    .isEqualTo(expected);
+        }
     }
 
     @Nested

@@ -39,8 +39,15 @@ public final class FileReadRules {
 
     private static final String XML_READER = "app.l2nx.highfive.data.xml.IXmlReader";
     private static final Pattern XML_READ = Pattern.compile("parse(File|Directory|DatapackFile|DatapackDirectory)");
-    /** Runs at the start, or because a game master has asked for it. */
-    private static final Pattern LOAD = Pattern.compile("(re)?load.*|init|<clinit>|parse.*|isValidXmlFile");
+    private static final String RELOAD = "app.l2nx.highfive.reload.Reload";
+    private static final String START = "app.l2nx.highfive.WorldLoader";
+    /** Steps of a load: who begins one is checked in its place. */
+    private static final Pattern STEP = Pattern.compile("<clinit>|parse.*|isValidXmlFile");
+    /**
+     * Such a name is no pass: a load called while the world runs reads on the loop. {@code onActivate} is the load of a
+     * script, which {@code ScriptManager} begins once, at the start.
+     */
+    private static final Pattern LOAD = Pattern.compile("(re)?load.*|init|onActivate");
 
     /** Classes, or their methods as {@code Class#method}, that read or write a file while the world runs. */
     static final Map<String, String> WHILE_THE_WORLD_RUNS = Map.of(
@@ -51,9 +58,7 @@ public final class FileReadRules {
             "app.l2nx.highfive.managers.ZoneBuildManager#buildZone",
             "a game master saves a zone",
             "app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminGeodata#onCommand",
-            "a game master saves geodata",
-            "app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminReload#onCommand",
-            "a game master reloads a page");
+            "a game master saves geodata");
 
     static final ArchRule NO_FILE_WHILE_THE_WORLD_RUNS =
             noFileWhileTheWorldRuns("app.l2nx.highfive", WHILE_THE_WORLD_RUNS);
@@ -62,8 +67,9 @@ public final class FileReadRules {
 
     /**
      * A constructor counts as part of the load: the data of a singleton is read in it, and {@code WorldLoader} makes
-     * every one of them, which the boot test checks ({@link #singletonsReadingAFile}). A private method counts as what calls it; a
-     * {@code parse} method is a step of the load, and who begins one is checked in its place.
+     * every one of them, which the boot test checks ({@link #singletonsReadingAFile}). So does {@code Reload.read}, which
+     * runs in the background. A {@code load} method and one that is not public count as what calls them; a {@code parse}
+     * method is a step of the load, and who begins one is checked in its place.
      */
     static ArchRule noFileWhileTheWorldRuns(String gamePackage, Map<String, String> exceptions) {
         return noClasses()
@@ -95,13 +101,20 @@ public final class FileReadRules {
         return seen.add(unit)
                 && unit.getCallsFromSelf().stream()
                         .anyMatch(call -> reachesAFile(call)
-                                || (call.getTargetOwner().equals(unit.getOwner())
+                                || (isOwnOrItsHelper(unit.getOwner(), call.getTargetOwner())
                                         && call.getTarget()
                                                 .resolveMember()
                                                 .filter(JavaCodeUnit.class::isInstance)
                                                 .map(JavaCodeUnit.class::cast)
                                                 .filter(called -> readsAFile(called, seen))
                                                 .isPresent()));
+    }
+
+    /** A table leaves the reading to a reader of its package. */
+    private static boolean isOwnOrItsHelper(JavaClass type, JavaClass called) {
+        return called.equals(type)
+                || (called.getPackageName().equals(type.getPackageName())
+                        && !called.getModifiers().contains(JavaModifier.PUBLIC));
     }
 
     private static boolean reachesAFile(JavaCall<?> call) {
@@ -116,13 +129,16 @@ public final class FileReadRules {
     private static boolean isPartOfTheLoad(JavaCodeUnit unit, Map<String, String> exceptions, Set<JavaCodeUnit> seen) {
         final String type = unit.getOwner().getName();
         if ((unit instanceof JavaConstructor)
-                || LOAD.matcher(unit.getName()).matches()
+                || STEP.matcher(unit.getName()).matches()
                 || type.equals(XML_READER)
+                || type.equals(START)
+                || (unit.getName().equals("read") && unit.getOwner().isAssignableTo(RELOAD))
                 || exceptions.containsKey(type)
                 || exceptions.containsKey(type + "#" + unit.getName())) {
             return true;
         }
-        if (!unit.getModifiers().contains(JavaModifier.PRIVATE)) {
+        final boolean load = LOAD.matcher(unit.getName()).matches();
+        if (!load && unit.getModifiers().contains(JavaModifier.PUBLIC)) {
             return false;
         }
         // One that calls itself is judged by its other callers.
@@ -130,7 +146,8 @@ public final class FileReadRules {
             return true;
         }
         final Set<? extends JavaAccess<?>> accesses = unit.getAccessesToSelf();
-        return !accesses.isEmpty()
+        // A load nobody calls by its class is called through the interface of the readers, by one of their steps.
+        return (load || !accesses.isEmpty())
                 && accesses.stream().allMatch(access -> isPartOfTheLoad(access.getOrigin(), exceptions, seen));
     }
 }

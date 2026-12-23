@@ -80,6 +80,11 @@ public class Product {
 
     public int getItemId() {
         WorldPartition.assertOwner();
+        return itemId();
+    }
+
+    /** Never changes: a list is put together off the loop, before the world knows it. */
+    int itemId() {
         return item.getId();
     }
 

@@ -5,10 +5,14 @@
 package app.l2nx.highfive.data.xml;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -17,27 +21,32 @@ class AdminDataTest {
 
     private final AdminData levels = new AdminData();
 
+    /** Nobody would be a game master any more, the one who asked for the reload included. */
     @Nested
-    class Load {
+    class Read {
         @Test
-        void load_shouldKeepTheRights_whenTheFilesGiveNone() {
-            final AtomicBoolean broken = new AtomicBoolean();
-            final AdminData reloaded = new AdminData() {
+        void read_shouldRefuse_whenTheFilesGiveNoRights() {
+            final AccessReader empty = new AccessReader(true) {
                 @Override
-                void parseFiles() {
-                    if (broken.get()) {
-                        return;
-                    }
-                    super.parseFiles();
+                public void load() {}
+            };
+
+            assertThatThrownBy(empty::read).hasMessageContaining("AccessLevels.xml");
+        }
+
+        @Test
+        void read_shouldNameTheFile_whenItIsNoXml(@TempDir Path folder) throws IOException {
+            final Path broken = Files.writeString(folder.resolve("AccessLevels.xml"), "<list>\n<access");
+            final AccessReader reader = new AccessReader(true) {
+                @Override
+                public void load() {
+                    parseFile(broken.toFile());
                 }
             };
 
-            broken.set(true);
-            reloaded.load();
-
-            assertThat(reloaded.isGm(100)).isTrue();
-            assertThat(reloaded.hasAccess("admin_snoop", reloaded.getMasterAccessLevel()))
-                    .isTrue();
+            assertThatThrownBy(reader::read)
+                    .hasMessageContaining("AccessLevels.xml")
+                    .hasMessageContaining("line 2");
         }
     }
 

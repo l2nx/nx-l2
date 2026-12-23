@@ -507,6 +507,30 @@ Prometheus and the load harness in containers (`docker compose --profile load up
 runs: the login-to-game link is plaintext inside one container network and the credentials are fixed, so it is not a
 production layout. For production, run the two servers with `docker run` as above or as distributions.
 
+## Changes without a restart
+
+A game master reads changed files again with `//reload`:
+
+| Command                 | Files                                                                    |
+| ----------------------- | ------------------------------------------------------------------------ |
+| `//reload multisell`    | `data/multisell`                                                         |
+| `//reload buylist`      | `data/buylists`; goods of limited stock keep what is left of them        |
+| `//reload html`         | all pages; `//reload html <path>` one page or folder under `data/html`   |
+| `//reload localisations`| `data/lang/*.properties`                                                 |
+| `//reload access`       | `config/AccessLevels.xml`, `config/AdminCommands.xml`                    |
+| `//reload config`       | `config/**/*.ini`, `config/chatfilter.txt`                               |
+
+The files are read in the background and the game goes on meanwhile; the new data comes into use all at once. Several
+reloads run one after another, in the order they were asked for.
+
+**A mistake changes nothing.** A file that is missing or cannot be read, or a setting with a value that makes no sense,
+cancels the whole reload: the old data stays, and the game master is told the file or the setting. The server log has
+the details.
+
+**A restart is needed** for everything else, above all items, skills, NPCs, spawns, zones, doors and scripts. Of the
+settings, a restart is needed for `DatapackRoot`, `config/ipconfig.xml`, `config/hexid.txt` and whatever the server uses
+only as it starts, such as its port.
+
 ## Restart
 
 The process never restarts itself. It exits with a code, and the supervisor decides.
