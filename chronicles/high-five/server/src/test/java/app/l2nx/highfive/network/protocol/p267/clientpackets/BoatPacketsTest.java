@@ -285,7 +285,6 @@ class BoatPacketsTest {
             run(new RequestGetOffVehicle(), 3);
 
             final InOrder order = inOrder(player, ai);
-            order.verify(player).endMove();
             order.verify(ai).setIntentionIdle();
             order.verify(player).setXYZ(0, 1, 2);
             verify(player, never()).stopMove(any());

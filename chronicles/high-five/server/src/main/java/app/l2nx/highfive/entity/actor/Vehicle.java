@@ -40,6 +40,7 @@ import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.movement.Movement;
+import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.util.LocationUtil;
@@ -268,6 +269,20 @@ public abstract class Vehicle extends Creature {
     public Location getOustLoc() {
         WorldPartition.assertOwner();
         return oustLoc != null ? oustLoc : MapRegionData.getInstance().getTeleToLocation(this, TeleportWhereType.TOWN);
+    }
+
+    /**
+     * Ends the walk of a player that steps ashore without a word to anybody: its client stands there already. A way told
+     * now, or a stop at the place the server has walked it to, makes the client step back on board and off again until the
+     * connection is closed for it.
+     */
+    public static void endWalkOnDeck(Player player) {
+        WorldPartition.assertOwner();
+        if (player.isMoving()) {
+            player.move = null;
+            Routes.stopAwaiting(player);
+            player.getAI().setIntentionIdle();
+        }
     }
 
     /** @return whether a place relative to the vehicle, as clients report it, can be one on its deck */

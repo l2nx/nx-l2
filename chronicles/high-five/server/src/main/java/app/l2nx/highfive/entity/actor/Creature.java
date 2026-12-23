@@ -1978,16 +1978,10 @@ public abstract class Creature extends WorldObject {
         }
     }
 
-    /** Ends the walk without a word to anybody, for a client that has ended it by itself. */
-    public void endMove() {
+    public void stopMove(Location loc) {
         WorldPartition.assertOwner();
         move = null;
         Routes.stopAwaiting(this);
-    }
-
-    public void stopMove(Location loc) {
-        WorldPartition.assertOwner();
-        endMove();
 
         if (loc != null) {
             setXYZ(loc.getX(), loc.getY(), loc.getZ());

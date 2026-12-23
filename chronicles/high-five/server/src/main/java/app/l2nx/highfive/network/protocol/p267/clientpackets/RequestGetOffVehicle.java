@@ -22,6 +22,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.GetOffVehicle;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StopMoveInVehicle;
@@ -65,13 +66,7 @@ public class RequestGetOffVehicle extends ClientPacket {
             return;
         }
 
-        // The client stands where it steps ashore. A way told now, or a stop at the place the server has walked it to,
-        // makes it step back on board and off again until the connection is closed for it.
-        if (player.isMoving()) {
-            player.endMove();
-            player.getAI().setIntentionIdle();
-        }
-
+        Vehicle.endWalkOnDeck(player);
         player.broadcastPacket(new StopMoveInVehicle(player, boatId));
         player.setVehicle(null);
         player.setInVehiclePosition(null);
