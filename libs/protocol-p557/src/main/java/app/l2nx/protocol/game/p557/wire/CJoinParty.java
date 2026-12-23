@@ -11,6 +11,7 @@ import io.netty.buffer.ByteBuf;
 /**
  * Invites a player into the party.
  *
+ * @param name chooses the player. The client writes the object id of that player at the end; the id is not read as a choice.
  * @param distribution number of the way to share loot, for a party that does not exist yet
  */
 public record CJoinParty(String name, int distribution) implements WirePacket {
