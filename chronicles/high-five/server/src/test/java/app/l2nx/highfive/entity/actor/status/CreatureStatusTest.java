@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.combat.Vitals;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
@@ -24,7 +25,6 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.StatSet;
-import java.lang.reflect.Field;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -259,7 +259,7 @@ class CreatureStatusTest {
         }
 
         @Test
-        void reduceHp_shouldWakeThePlayerAndLetCpAbsorbTheDamage_whenCalledWithTwoArguments() throws Exception {
+        void reduceHp_shouldWakeThePlayerAndLetCpAbsorbTheDamage_whenCalledWithTwoArguments() {
             final Player player = mock(Player.class);
             final PlayerStat stat = mock(PlayerStat.class);
             when(player.getStat()).thenReturn(stat);
@@ -267,10 +267,13 @@ class CreatureStatusTest {
             when(player.getCurrentHp()).thenReturn(1_000.0);
             final Creature attacker = mock(Creature.class);
             when(attacker.isPlayable()).thenReturn(true);
-            final PlayerStatus status = new PlayerStatus(player);
-            final Field currentCp = PlayerStatus.class.getDeclaredField("currentCp");
-            currentCp.setAccessible(true);
-            currentCp.setDouble(status, 1_000);
+            final Vitals vitals = new Vitals();
+            when(player.vitals()).thenReturn(vitals);
+            final PlayerStatus status = WorldLoopExtension.callInPass(() -> {
+                vitals.setHp(1_000, 1_000);
+                vitals.setCp(1_000, 2_000);
+                return new PlayerStatus(player);
+            });
 
             final double actual = WorldLoopExtension.callInPass(() -> {
                 status.reduceHp(300, attacker);

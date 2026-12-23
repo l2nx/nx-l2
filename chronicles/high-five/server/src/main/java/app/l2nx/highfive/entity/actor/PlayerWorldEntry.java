@@ -266,7 +266,7 @@ public final class PlayerWorldEntry {
         }
 
         if (player.getCurrentHp() < 0.5) {
-            player.setDead(true);
+            player.vitals().setDead(true);
         }
 
         boolean showClanNotice = false;

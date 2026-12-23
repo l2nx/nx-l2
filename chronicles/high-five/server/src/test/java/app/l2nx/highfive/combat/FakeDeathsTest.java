@@ -16,7 +16,6 @@ import app.l2nx.highfive.combat.view.Revived;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.status.PlayerStatus;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.movement.Posture;
 import app.l2nx.highfive.movement.view.PostureChanged;
@@ -46,7 +45,7 @@ class FakeDeathsTest {
         PlayerConfig.PLAYER_FAKEDEATH_UP_PROTECTION = 5;
         PlayerConfig.FAKE_DEATH_DAMAGE_STAND = true;
         when(player.getAI()).thenReturn(mock(PlayerAI.class));
-        when(player.getStatus()).thenReturn(new PlayerStatus(player));
+        when(player.vitals()).thenReturn(new Vitals());
         // As the effect does when it is taken off.
         doAnswer(_ -> {
                     FakeDeaths.rise(player);

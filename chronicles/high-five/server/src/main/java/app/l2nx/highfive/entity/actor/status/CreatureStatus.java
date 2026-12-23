@@ -24,6 +24,7 @@ package app.l2nx.highfive.entity.actor.status;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Vitals;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
@@ -41,9 +42,7 @@ public class CreatureStatus {
 
     private final Creature activeChar;
 
-    private double currentHp = 0;
-
-    private double currentMp = 0;
+    protected final Vitals vitals;
 
     // Created on the first listener: most creatures are never targeted. Linked for a stable send order.
     private ObjectLinkedOpenHashSet<Creature> statusListener;
@@ -58,6 +57,7 @@ public class CreatureStatus {
 
     public CreatureStatus(Creature creature) {
         activeChar = creature;
+        vitals = creature.vitals();
     }
 
     public Creature getActiveChar() {
@@ -67,12 +67,12 @@ public class CreatureStatus {
 
     public double getCurrentHp() {
         WorldPartition.assertOwner();
-        return currentHp;
+        return vitals.hp();
     }
 
     public double getCurrentMp() {
         WorldPartition.assertOwner();
-        return currentMp;
+        return vitals.mp();
     }
 
     public void addStatusListener(Creature object) {
@@ -132,7 +132,7 @@ public class CreatureStatus {
 
     public void reduceHp(double value, Creature attacker, boolean awake, boolean isDOT, boolean isHPConsumption) {
         WorldPartition.assertOwner();
-        if (activeChar.isDead()) {
+        if (vitals.isDead()) {
             return;
         }
 
@@ -157,10 +157,10 @@ public class CreatureStatus {
         }
 
         if (value > 0) {
-            setCurrentHp(Math.max(currentHp - value, 0), true);
+            setCurrentHp(Math.max(vitals.hp() - value, 0), true);
         }
 
-        if ((activeChar.getCurrentHp() < 0.5) && activeChar.isMortal()) {
+        if ((vitals.hp() < 0.5) && activeChar.isMortal()) {
             activeChar.abortAttack();
             activeChar.abortCast();
 
@@ -170,12 +170,12 @@ public class CreatureStatus {
 
     public void reduceMp(double value) {
         WorldPartition.assertOwner();
-        setCurrentMp(Math.max(currentMp - value, 0), true);
+        setCurrentMp(Math.max(vitals.mp() - value, 0), true);
     }
 
     public void startHpMpRegeneration() {
         WorldPartition.assertOwner();
-        if ((regTask == null) && !activeChar.isDead() && activeChar.isSpawned()) {
+        if ((regTask == null) && !vitals.isDead() && activeChar.isSpawned()) {
             final int period = Formulas.getRegeneratePeriod(activeChar);
 
             regTask = WorldPartition.loop()
@@ -205,9 +205,9 @@ public class CreatureStatus {
         }
     }
 
-    public double getCurrentCp() {
+    public final double getCurrentCp() {
         WorldPartition.assertOwner();
-        return 0;
+        return vitals.cp();
     }
 
     public void setCurrentCp(double newCp) {
@@ -221,28 +221,28 @@ public class CreatureStatus {
 
     public boolean setCurrentHp(double newHp, boolean broadcastPacket) {
         WorldPartition.assertOwner();
-        final int currentHp = (int) this.currentHp;
+        final int before = (int) vitals.hp();
         final double maxHp = activeChar.getMaxHp();
 
-        if (activeChar.isDead()) {
+        if (vitals.isDead()) {
             return false;
         }
 
         if (newHp >= maxHp) {
-            this.currentHp = maxHp;
+            vitals.setHp(maxHp, maxHp);
             flagsRegenActive &= ~REGEN_FLAG_HP;
 
             if (flagsRegenActive == 0) {
                 stopHpMpRegeneration();
             }
         } else {
-            this.currentHp = newHp;
+            vitals.setHp(newHp, maxHp);
             flagsRegenActive |= REGEN_FLAG_HP;
 
             startHpMpRegeneration();
         }
 
-        final boolean hpWasChanged = currentHp != this.currentHp;
+        final boolean hpWasChanged = before != vitals.hp();
 
         if (hpWasChanged && broadcastPacket) {
             activeChar.broadcastStatusUpdate();
@@ -271,28 +271,28 @@ public class CreatureStatus {
 
     public final boolean setCurrentMp(double newMp, boolean broadcastPacket) {
         WorldPartition.assertOwner();
-        final int currentMp = (int) this.currentMp;
+        final int before = (int) vitals.mp();
         final int maxMp = activeChar.getMaxMp();
 
-        if (activeChar.isDead()) {
+        if (vitals.isDead()) {
             return false;
         }
 
         if (newMp >= maxMp) {
-            this.currentMp = maxMp;
+            vitals.setMp(maxMp, maxMp);
             flagsRegenActive &= ~REGEN_FLAG_MP;
 
             if (flagsRegenActive == 0) {
                 stopHpMpRegeneration();
             }
         } else {
-            this.currentMp = newMp;
+            vitals.setMp(newMp, maxMp);
             flagsRegenActive |= REGEN_FLAG_MP;
 
             startHpMpRegeneration();
         }
 
-        final boolean mpWasChanged = currentMp != this.currentMp;
+        final boolean mpWasChanged = before != vitals.mp();
 
         if (mpWasChanged && broadcastPacket) {
             activeChar.broadcastStatusUpdate();
@@ -304,25 +304,26 @@ public class CreatureStatus {
     /** Call after a maximum changes. The dead are clamped too, since dying can cost a level. */
     public void followMaximum() {
         WorldPartition.assertOwner();
-        if (activeChar.isDead()) {
-            currentHp = Math.min(currentHp, activeChar.getMaxHp());
-            currentMp = Math.min(currentMp, activeChar.getMaxMp());
+        if (vitals.isDead()) {
+            vitals.setHp(vitals.hp(), activeChar.getMaxHp());
+            vitals.setMp(vitals.mp(), activeChar.getMaxMp());
             return;
         }
 
-        if (currentHp != activeChar.getMaxHp()) {
-            setCurrentHp(currentHp);
+        if (vitals.hp() != activeChar.getMaxHp()) {
+            setCurrentHp(vitals.hp());
         }
-        if (currentMp != activeChar.getMaxMp()) {
-            setCurrentMp(currentMp);
+        if (vitals.mp() != activeChar.getMaxMp()) {
+            setCurrentMp(vitals.mp());
         }
     }
 
     protected void doRegeneration() {
-        if (!activeChar.isDead()
-                && ((currentHp < activeChar.getMaxRecoverableHp()) || (currentMp < activeChar.getMaxRecoverableMp()))) {
-            final double newHp = currentHp + Formulas.calcHpRegen(activeChar);
-            final double newMp = currentMp + Formulas.calcMpRegen(activeChar);
+        if (!vitals.isDead()
+                && ((vitals.hp() < activeChar.getMaxRecoverableHp())
+                        || (vitals.mp() < activeChar.getMaxRecoverableMp()))) {
+            final double newHp = vitals.hp() + Formulas.calcHpRegen(activeChar);
+            final double newMp = vitals.mp() + Formulas.calcMpRegen(activeChar);
             setCurrentHpMp(newHp, newMp);
         } else {
             stopHpMpRegeneration();

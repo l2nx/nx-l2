@@ -13,7 +13,9 @@ import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.util.ReflectionTestUtils.setField;
 
+import app.l2nx.highfive.combat.Vitals;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -108,6 +110,7 @@ class NpcServicesTest {
     @Test
     void aTeleport_shouldEndEveryService() {
         final Player traveller = mock(Player.class, CALLS_REAL_METHODS);
+        setField(traveller, "vitals", new Vitals());
         doReturn(false).when(traveller).isGM();
         doReturn(0).when(traveller).getX();
         doReturn(0).when(traveller).getY();

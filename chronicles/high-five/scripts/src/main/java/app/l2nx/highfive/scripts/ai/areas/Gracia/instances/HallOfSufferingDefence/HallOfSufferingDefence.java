@@ -399,7 +399,7 @@ public class HallOfSufferingDefence extends Script {
 
         // now reset currentHp to zero
         boss.setCurrentHp(0);
-        boss.setDead(true);
+        boss.vitals().setDead(true);
         boss.abortCast();
 
         // Set target to null and cancel Attack or Cast
@@ -534,11 +534,11 @@ public class HallOfSufferingDefence extends Script {
                 startQuestTimer("isTwinSeparated", 10000, npc, null);
             } else if (damage >= npc.getCurrentHp()) {
                 if (world.getKlanikus().isDead()) {
-                    world.getKlanikus().setDead(false);
+                    world.getKlanikus().vitals().setDead(false);
                     world.getKlanikus().doDie(attacker);
                     world.getKlodekus().doDie(attacker);
                 } else if (((HSDWorld) tmpworld).getKlodekus().isDead()) {
-                    world.getKlodekus().setDead(false);
+                    world.getKlodekus().vitals().setDead(false);
                     world.getKlodekus().doDie(attacker);
                     world.getKlanikus().doDie(attacker);
                 } else {

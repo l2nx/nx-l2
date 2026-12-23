@@ -253,7 +253,7 @@ public class MinionList {
 
     protected static Monster initializeNpc(Monster master, Monster minion) {
         minion.stopAllEffects();
-        minion.setDead(false);
+        minion.vitals().setDead(false);
         minion.setDecayed(false);
 
         minion.setCurrentHpMp(minion.getMaxHp(), minion.getMaxMp());

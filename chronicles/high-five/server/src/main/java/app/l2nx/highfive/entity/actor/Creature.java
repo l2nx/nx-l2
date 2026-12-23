@@ -32,6 +32,7 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.combat.Attacks;
 import app.l2nx.highfive.combat.FakeDeaths;
+import app.l2nx.highfive.combat.Vitals;
 import app.l2nx.highfive.combat.view.Revived;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -168,7 +169,7 @@ import org.apache.commons.lang3.StringUtils;
 public abstract class Creature extends WorldObject {
     private final ObjectOpenHashSet<Creature> attackByList = new ObjectOpenHashSet<>(1);
 
-    private boolean dead = false;
+    private final Vitals vitals = new Vitals();
 
     private boolean immobilized = false;
 
@@ -304,14 +305,14 @@ public abstract class Creature extends WorldObject {
         return Casts.isCastingBeside(this);
     }
 
-    public boolean isDead() {
+    public Vitals vitals() {
         WorldPartition.assertOwner();
-        return dead;
+        return vitals;
     }
 
-    public void setDead(boolean dead) {
+    public boolean isDead() {
         WorldPartition.assertOwner();
-        this.dead = dead;
+        return vitals.isDead();
     }
 
     public boolean isImmobilized() {
@@ -723,7 +724,7 @@ public abstract class Creature extends WorldObject {
 
     public boolean needHpUpdate() {
         WorldPartition.assertOwner();
-        final double currentHp = status.getCurrentHp();
+        final double currentHp = vitals.hp();
         final double maxHp = stat.getMaxHp();
         if ((currentHp <= 1.0) || (maxHp < MAX_HP_BAR_PX)) {
             return true;
@@ -949,14 +950,14 @@ public abstract class Creature extends WorldObject {
             return false;
         }
 
-        if (status.getCurrentMp() < (stat.getMpConsume(skill) + stat.getMpInitialConsume(skill))) {
+        if (vitals.mp() < (stat.getMpConsume(skill) + stat.getMpInitialConsume(skill))) {
             tell(MessageKey.NOT_ENOUGH_MP);
 
             tell(ActionCancelled.INSTANCE);
             return false;
         }
 
-        if (status.getCurrentHp() <= skill.getHpConsume()) {
+        if (vitals.hp() <= skill.getHpConsume()) {
             tell(MessageKey.NOT_ENOUGH_HP);
 
             tell(ActionCancelled.INSTANCE);
@@ -1064,7 +1065,7 @@ public abstract class Creature extends WorldObject {
 
     protected final void becomeDead(Creature killer) {
         setCurrentHp(0);
-        setDead(true);
+        vitals.setDead(true);
         DomainEvents.publish(new CreatureDied(this, killer));
     }
 
@@ -1075,7 +1076,7 @@ public abstract class Creature extends WorldObject {
             CaptchaManager.getInstance().updateCounter(killer, this);
         }
 
-        if (dead) {
+        if (vitals.isDead()) {
             return false;
         }
 
@@ -1250,26 +1251,26 @@ public abstract class Creature extends WorldObject {
 
     public void doRevive() {
         WorldPartition.assertOwner();
-        if (!dead) {
+        if (!vitals.isDead()) {
             return;
         }
 
         if (!teleporting) {
             setIsPendingRevive(false);
-            setDead(false);
+            vitals.setDead(false);
 
             if ((PlayerConfig.RESPAWN_RESTORE_CP > 0)
-                    && (status.getCurrentCp() < (stat.getMaxCp() * PlayerConfig.RESPAWN_RESTORE_CP))) {
+                    && (vitals.cp() < (stat.getMaxCp() * PlayerConfig.RESPAWN_RESTORE_CP))) {
                 status.setCurrentCp(stat.getMaxCp() * PlayerConfig.RESPAWN_RESTORE_CP);
             }
 
             if ((PlayerConfig.RESPAWN_RESTORE_HP > 0)
-                    && (status.getCurrentHp() < (stat.getMaxHp() * PlayerConfig.RESPAWN_RESTORE_HP))) {
+                    && (vitals.hp() < (stat.getMaxHp() * PlayerConfig.RESPAWN_RESTORE_HP))) {
                 status.setCurrentHp(stat.getMaxHp() * PlayerConfig.RESPAWN_RESTORE_HP);
             }
 
             if ((PlayerConfig.RESPAWN_RESTORE_MP > 0)
-                    && (status.getCurrentMp() < (stat.getMaxMp() * PlayerConfig.RESPAWN_RESTORE_MP))) {
+                    && (vitals.mp() < (stat.getMaxMp() * PlayerConfig.RESPAWN_RESTORE_MP))) {
                 status.setCurrentMp(stat.getMaxMp() * PlayerConfig.RESPAWN_RESTORE_MP);
             }
 
@@ -1361,7 +1362,7 @@ public abstract class Creature extends WorldObject {
 
     public boolean isAlikeDead() {
         WorldPartition.assertOwner();
-        return dead;
+        return vitals.isLying();
     }
 
     public boolean isMuted() {
@@ -1404,7 +1405,7 @@ public abstract class Creature extends WorldObject {
 
     public boolean isPendingRevive() {
         WorldPartition.assertOwner();
-        return dead && pendingRevive;
+        return vitals.isDead() && pendingRevive;
     }
 
     public void setIsPendingRevive(boolean value) {
@@ -2796,7 +2797,7 @@ public abstract class Creature extends WorldObject {
 
     public double getCurrentCp() {
         WorldPartition.assertOwner();
-        return status.getCurrentCp();
+        return vitals.cp();
     }
 
     public void setCurrentCp(double newCp) {
@@ -2806,12 +2807,12 @@ public abstract class Creature extends WorldObject {
 
     public double getCurrentHp() {
         WorldPartition.assertOwner();
-        return status.getCurrentHp();
+        return vitals.hp();
     }
 
     public int getCurrentHpPercent() {
         WorldPartition.assertOwner();
-        return (int) ((status.getCurrentHp() * 100) / stat.getMaxHp());
+        return (int) ((vitals.hp() * 100) / stat.getMaxHp());
     }
 
     public void setCurrentHp(double newHp) {
@@ -2826,7 +2827,7 @@ public abstract class Creature extends WorldObject {
 
     public double getCurrentMp() {
         WorldPartition.assertOwner();
-        return status.getCurrentMp();
+        return vitals.mp();
     }
 
     public void setCurrentMp(double newMp) {
@@ -3294,7 +3295,7 @@ public abstract class Creature extends WorldObject {
 
     public void updateSeenCreatures() {
         WorldPartition.assertOwner();
-        if ((seenCreatures == null) || dead || !isSpawned()) {
+        if ((seenCreatures == null) || vitals.isDead() || !isSpawned()) {
             return;
         }
 

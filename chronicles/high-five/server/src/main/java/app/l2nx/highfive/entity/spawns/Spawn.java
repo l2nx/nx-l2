@@ -192,7 +192,7 @@ public class Spawn extends Location {
     }
 
     private Npc initializeNpc(Npc npc) {
-        npc.setDead(false);
+        npc.vitals().setDead(false);
         npc.setDecayed(false);
 
         int newlocx = 0;

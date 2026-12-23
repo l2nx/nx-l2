@@ -2094,12 +2094,6 @@ public class Player extends Playable {
                 protect ? ClockBridge.gameMillis() + (PlayerConfig.PLAYER_TELEPORT_PROTECTION * 1000) : 0;
     }
 
-    @Override
-    public boolean isAlikeDead() {
-        WorldPartition.assertOwner();
-        return super.isAlikeDead() || getStatus().isPlayingDead();
-    }
-
     public void setClient(GameClient client) {
         WorldPartition.assertOwner();
         this.client = client;
@@ -3368,7 +3362,7 @@ public class Player extends Playable {
 
         player.setOriginalCpHpMp(currentCp, currentHp, currentMp);
         if (currentHp < 0.5) {
-            player.setDead(true);
+            player.vitals().setDead(true);
         }
 
         player.setPet(World.getPet(player.getObjectId()));
