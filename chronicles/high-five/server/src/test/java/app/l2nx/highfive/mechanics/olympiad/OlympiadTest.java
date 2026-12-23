@@ -10,6 +10,8 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.EntityIds;
@@ -19,6 +21,8 @@ import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.managers.PlayerPersistenceManager;
+import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.CharacterVariableRepository;
 import app.l2nx.highfive.repository.olympiad.OlympiadFightRepository;
@@ -36,8 +40,10 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -74,6 +80,7 @@ class OlympiadTest {
     private final IdManager ids = mock(IdManager.class);
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
     private final OlympiadFightRepository fights = mock(OlympiadFightRepository.class);
+    private final CharacterVariableRepository variables = mock(CharacterVariableRepository.class);
     private final TaskScheduler scheduler = mock(TaskScheduler.class);
     // Retries of a failed write, as the scheduler would run them after their pause.
     private final List<Runnable> retries = new ArrayList<>();
@@ -82,7 +89,7 @@ class OlympiadTest {
             nobles,
             snapshots,
             fights,
-            mock(CharacterVariableRepository.class),
+            variables,
             new BackgroundQueries(Runnable::run, scheduler),
             mock(JdbcAggregateOperations.class));
 
@@ -210,16 +217,58 @@ class OlympiadTest {
     }
 
     @Nested
-    class FindHeroCandidate {
+    class FindHeroCandidates {
         @Test
-        void findHeroCandidate_shouldTakeTheBestNobleOfTheClassWithAWin() {
-            final Optional<Integer> actual = WorldLoopExtension.callInPass(() -> {
+        void findHeroCandidates_shouldTakeTheBestNobleOfEachClassWithAWin() {
+            final Map<Integer, Integer> actual = WorldLoopExtension.callInPass(() -> {
                 addRankedNobles();
                 addNoble(6, DUELIST, 70, 10, 0);
-                return olympiad.findHeroCandidate(DUELIST);
+                return olympiad.findHeroCandidates();
             });
 
-            assertThat(actual).contains(3);
+            assertThat(actual).containsOnly(Map.entry(DUELIST, 3), Map.entry(OTHER_CLASS, 5));
+        }
+    }
+
+    @Nested
+    class GrantPasses {
+        private final int bestRank = OlympiadConfig.OLYMPIAD_RANK1_POINTS;
+
+        @AfterEach
+        void restoreRank() {
+            OlympiadConfig.OLYMPIAD_RANK1_POINTS = bestRank;
+        }
+
+        /** Thousands of nobles are a crowd: the points become passes at once, only the writes take turns. */
+        @Test
+        void grantPasses_shouldStoreWhatWasSettledAtOnce_whenItsTurnComesLater() {
+            OlympiadConfig.OLYMPIAD_RANK1_POINTS = 100;
+            final PlayerPersistenceManager persistence = mock(PlayerPersistenceManager.class);
+            doAnswer(call -> {
+                        call.<Consumer<UUID>>getArgument(2).accept(new UUID(0, call.<Integer>getArgument(0)));
+                        return null;
+                    })
+                    .when(persistence)
+                    .applyToCharacter(anyInt(), any(), any());
+            bind(PlayerPersistenceManager.class, PlayerPersistenceManager::getInstance, persistence);
+            bind(Hero.class, Hero::getInstance, mock(Hero.class));
+
+            try (BusyMassWork crowd = new BusyMassWork()) {
+                final int left = WorldLoopExtension.callInPass(() -> {
+                    addNoble(1, DUELIST, 50, 10, 5);
+                    olympiad.period = 1;
+                    olympiad.updateMonthlyData();
+                    olympiad.rankNobles();
+                    olympiad.grantPasses();
+                    return olympiad.getNobleStats(1).getInt(Olympiad.POINTS);
+                });
+                assertThat(left).isZero();
+                verifyNoInteractions(variables);
+
+                crowd.end();
+
+                verify(variables).upsert(new UUID(0, 1), Olympiad.UNCLAIMED_OLYMPIAD_PASSES_VAR, "110");
+            }
         }
     }
 
