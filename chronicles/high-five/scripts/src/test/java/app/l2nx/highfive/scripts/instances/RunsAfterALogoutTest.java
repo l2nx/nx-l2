@@ -6,6 +6,7 @@ package app.l2nx.highfive.scripts.instances;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -30,6 +31,7 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.reflection.ReflectionEntry;
 import app.l2nx.highfive.scripts.instances.CastleDungeon.CastleDungeon;
 import app.l2nx.highfive.scripts.instances.CavernOfThePirateCaptain.CavernOfThePirateCaptain;
+import app.l2nx.highfive.scripts.instances.NornilsGarden.NornilsGarden;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
@@ -116,6 +118,16 @@ class RunsAfterALogoutTest {
         });
 
         assertThat(ofTheNpcAlone).containsExactly("SHOW_ZAKEN");
+    }
+
+    @Test
+    void nornilsGarden_shouldGiveTheKey_toWhoHasNotTalkedToTheGuard() {
+        final NornilsGarden garden = script(NornilsGarden.class);
+        when(npc.getId()).thenReturn(GATEKEEPER_WITH_KEY);
+
+        WorldLoopExtension.runInPass(() -> garden.onKill(npc, player, false));
+
+        verify(npc).dropItem(eq(player), anyInt(), eq(1L));
     }
 
     @Test

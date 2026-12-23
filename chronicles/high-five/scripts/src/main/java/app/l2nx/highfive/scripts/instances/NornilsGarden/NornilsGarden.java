@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -565,11 +569,6 @@ public class NornilsGarden extends InstanceScript {
 
     @Override
     public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState st = getQuestState(player, false);
-        if (st == null) {
-            return;
-        }
-
         for (int[] gk : GATEKEEPERS) {
             if (npc.getId() == gk[0]) {
                 // Drop key
