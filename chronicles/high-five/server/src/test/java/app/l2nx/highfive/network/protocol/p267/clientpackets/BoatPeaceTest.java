@@ -21,6 +21,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.geo.GeoEngine;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -29,6 +30,7 @@ import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.instance.AirShip;
 import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.BoatManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.network.GameClient;
@@ -99,7 +101,11 @@ class BoatPeaceTest {
         final MockedStatic<BoatManager> manager = mockStatic(BoatManager.class);
         statics.add(manager);
         manager.when(BoatManager::getInstance).thenReturn(boats);
-        WorldLoopExtension.runInPass(() -> player.setInsideZone(ZoneId.PVP, true));
+        WorldLoopExtension.runInPass(() -> {
+            // It covers nothing.
+            Geo.bind(mock(GeoEngine.class), null);
+            player.setInsideZone(ZoneId.PVP, true);
+        });
     }
 
     private void set(Class<?> owner, String name, Object value) throws ReflectiveOperationException {
@@ -111,6 +117,7 @@ class BoatPeaceTest {
     @AfterEach
     void closeStatics() {
         statics.forEach(MockedStatic::close);
+        WorldLoopExtension.runInPass(() -> Geo.bind(null, null));
     }
 
     private static void near(Vehicle vehicle, boolean near) {

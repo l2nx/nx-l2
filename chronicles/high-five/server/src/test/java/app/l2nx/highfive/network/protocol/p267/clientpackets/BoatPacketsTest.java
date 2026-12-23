@@ -18,11 +18,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.geo.GeoEngine;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.BoatManager;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -34,6 +36,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
@@ -43,6 +46,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
@@ -175,6 +179,7 @@ class BoatPacketsTest {
     @Nested
     class GetOff {
         private final PlayerAI ai = mock(PlayerAI.class);
+        private final GeoEngine geo = mock(GeoEngine.class);
 
         @BeforeEach
         void onBoard() {
@@ -183,6 +188,25 @@ class BoatPacketsTest {
             when(player.getAI()).thenReturn(ai);
             when(player.isInsideRadius3D(anyInt(), anyInt(), anyInt(), anyInt()))
                     .thenReturn(true);
+            WorldLoopExtension.runInPass(() -> Geo.bind(geo, null));
+        }
+
+        @AfterEach
+        void forgetTheGround() {
+            WorldLoopExtension.runInPass(() -> Geo.bind(null, null));
+        }
+
+        /** The pier ends at y = -10, the bottom of the sea lies 900 below it. */
+        @ParameterizedTest(name = "a pier {0}: y {1}")
+        @CsvSource({"true, -15", "false, 1"})
+        void getOff_shouldPutThePlayerOnThePier_whenItStepsOnTheRim(boolean pier, int y) {
+            when(geo.covers(anyInt(), anyInt())).thenReturn(true);
+            when(geo.height(anyInt(), anyInt(), anyInt()))
+                    .thenAnswer(call -> pier && (call.<Integer>getArgument(1) <= -10) ? 2 : -900);
+
+            run(new RequestGetOffVehicle(), 3);
+
+            verify(player).setXYZ(0, y, 2);
         }
 
         @Test
