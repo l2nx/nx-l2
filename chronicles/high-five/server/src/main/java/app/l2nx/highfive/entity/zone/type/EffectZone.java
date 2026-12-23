@@ -26,6 +26,7 @@ import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.IntSnapshot;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
+import app.l2nx.highfive.entity.WorldRegion;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
@@ -40,7 +41,7 @@ import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Another type of damage zone with skills.
+ * Another type of damage zone with skills: for players, or for NPCs when {@code targetClass} says so.
  * @author Kerberos
  */
 @Slf4j
@@ -151,6 +152,9 @@ public class EffectZone extends ZoneType {
                     begin(creature);
                 } else {
                     end(creature);
+                    if (isForNpcs()) {
+                        stopEffects(creature);
+                    }
                 }
             }
         }
@@ -227,6 +231,24 @@ public class EffectZone extends ZoneType {
         }
     }
 
+    private boolean isForNpcs() {
+        return getTargetType() == InstanceType.Npc;
+    }
+
+    /** Nobody notices what an NPC gets where no player is near. */
+    private boolean actsOn(Creature creature) {
+        if (creature.isDead()) {
+            return false;
+        }
+
+        if (!isForNpcs()) {
+            return creature.isPlayer();
+        }
+
+        final WorldRegion region = creature.getWorldRegion();
+        return (region != null) && region.isActive();
+    }
+
     public void addSkill(int skillId, int skillLevel) {
         WorldPartition.assertOwner();
         if (skillLevel < 1) {
@@ -287,9 +309,7 @@ public class EffectZone extends ZoneType {
                     IntSnapshot skillIds = ScratchBuffers.intSnapshot(skills.keySet())) {
                 collectCharactersInside(inside);
                 for (Creature character : inside) {
-                    if (character.isPlayer()
-                            && !character.isDead()
-                            && (ClockBridge.random().nextInt(100) < chance)) {
+                    if (actsOn(character) && (ClockBridge.random().nextInt(100) < chance)) {
                         for (int i = 0; i < skillIds.size(); i++) {
                             final int skillId = skillIds.getInt(i);
                             if (!skills.containsKey(skillId)) {
