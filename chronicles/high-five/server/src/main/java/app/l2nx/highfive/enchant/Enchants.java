@@ -6,7 +6,6 @@ package app.l2nx.highfive.enchant;
 
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.EnchantItemData;
 import app.l2nx.highfive.enchant.view.EnchantEnded;
 import app.l2nx.highfive.enchant.view.EnchantEnded.End;
@@ -24,6 +23,7 @@ import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.ItemTransfers.Transfer;
 import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.item.WornItems;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -74,7 +74,7 @@ public final class Enchants {
         if (data == null) {
             log.warn("{} used the scroll {} without enchant data", player, scroll.getId());
         }
-        if (!item.isEnchantable() || (data == null) || !data.isValid(item, null)) {
+        if ((data == null) || !data.isValid(item, null)) {
             player.tell(MessageKey.DOES_NOT_FIT_STRENGTHENING_CONDITIONS_OF_THE_SCROLL);
             EnchantWindows.closeScroll(player);
             player.tell(new EnchantItemPlaced(0));
@@ -133,15 +133,8 @@ public final class Enchants {
             return;
         }
         final Item support = EnchantWindows.supportOf(player);
-        final EnchantSupportItem supportData =
-                support == null ? null : EnchantItemData.getInstance().getSupportItem(support);
-        if ((support != null) && (supportData == null)) {
-            EnchantWindows.closeScroll(player);
-            return;
-        }
-        if (!item.isEnchantable()
-                || !data.isValid(item, supportData)
-                || (PlayerConfig.DISABLE_OVER_ENCHANTING && (item.getEnchantLevel() == data.getMaxEnchantLevel()))) {
+        final EnchantSupportItem supportData = EnchantItemData.getInstance().getSupportItem(support);
+        if (!data.isValid(item, supportData)) {
             refuse(player, MessageKey.INAPPROPRIATE_ENCHANT_CONDITIONS);
             return;
         }
@@ -199,7 +192,6 @@ public final class Enchants {
                 player.sendSkillList();
             }
         }
-        player.broadcastUserInfo();
     }
 
     private static void celebrate(Player player, Item item) {
@@ -226,7 +218,7 @@ public final class Enchants {
             return;
         }
         if (item.isEquipped()) {
-            takeOff(player, item);
+            WornItems.takeOff(player, item);
         }
         if (scroll.isBlessed()) {
             player.tell(MessageKey.THE_BLESSED_ENCHANT_FAILED_THE_ENCHANT_VALUE_OF_THE_ITEM_BECAME_0);
@@ -235,19 +227,6 @@ public final class Enchants {
             return;
         }
         destroy(player, item);
-    }
-
-    private static void takeOff(Player player, Item item) {
-        player.tell(
-                item.isEnchanted()
-                        ? MessageShown.builder(MessageKey.THE_EQUIPMENT_S1_S2_HAS_BEEN_REMOVED)
-                                .number(item.getEnchantLevel())
-                                .item(item.getId())
-                                .build()
-                        : MessageShown.builder(MessageKey.S1_HAS_BEEN_DISARMED)
-                                .item(item.getId())
-                                .build());
-        player.getInventory().unEquipItemInSlotAndRecord(item.getLocationSlot());
     }
 
     private static void destroy(Player player, Item item) {

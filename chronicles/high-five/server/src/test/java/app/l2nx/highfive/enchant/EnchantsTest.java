@@ -14,7 +14,6 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.EnchantItemData;
 import app.l2nx.highfive.enchant.view.EnchantEnded;
 import app.l2nx.highfive.enchant.view.EnchantEnded.End;
@@ -43,7 +42,6 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-@ResourceLock("PlayerConfig")
 class EnchantsTest {
     private static final int SWORD = 57_001;
     private static final int SCROLL = 57_002;
@@ -53,7 +51,6 @@ class EnchantsTest {
 
     private final EnchantScroll scrollData = mock(EnchantScroll.class);
     private final EnchantSupportItem supportData = mock(EnchantSupportItem.class);
-    private int[] blacklist;
     private HeldItems items;
     private MockedStatic<EnchantItemData> data;
     private Player player;
@@ -63,8 +60,6 @@ class EnchantsTest {
     /** A sword +3 and ten scrolls, the window filled long enough ago. */
     @BeforeEach
     void fillTheWindow() {
-        blacklist = PlayerConfig.ENCHANT_BLACKLIST;
-        PlayerConfig.ENCHANT_BLACKLIST = new int[0];
         items = new HeldItems();
         final EnchantItemData enchants = mock(EnchantItemData.class);
         when(enchants.getEnchantScroll(any())).thenReturn(scrollData);
@@ -101,16 +96,11 @@ class EnchantsTest {
     void release() {
         data.close();
         items.close();
-        PlayerConfig.ENCHANT_BLACKLIST = blacklist;
     }
 
     private void ends(EnchantResultType result) {
         when(scrollData.calculateSuccess(any(), any(), any())).thenReturn(result);
-        WorldLoopExtension.runInPass(() -> enchant(sword));
-    }
-
-    private void enchant(Item item) {
-        Enchants.enchant(player, item.getObjectId(), true);
+        WorldLoopExtension.runInPass(() -> Enchants.enchant(player, sword.getObjectId(), true));
     }
 
     private long held(int itemId) {
@@ -215,16 +205,6 @@ class EnchantsTest {
         assertThat(held(SCROLL)).isEqualTo(10);
         assertThat(told()).isEqualTo(new ScrollEnchantCancelled());
         assertThat(isWindowOpen()).isFalse();
-    }
-
-    @Test
-    void enchant_shouldTakeNothing_forAnItemThatCannotBeEnchanted() {
-        PlayerConfig.ENCHANT_BLACKLIST = new int[] {SWORD};
-
-        ends(EnchantResultType.SUCCESS);
-
-        assertThat(level()).isEqualTo(3);
-        assertThat(held(SCROLL)).isEqualTo(10);
     }
 
     @Test

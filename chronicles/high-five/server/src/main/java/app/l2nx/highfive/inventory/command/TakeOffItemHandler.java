@@ -11,7 +11,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.inventory.WornItems;
+import app.l2nx.highfive.item.WornItems;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.session.GameContexts;
 import org.springframework.stereotype.Component;
