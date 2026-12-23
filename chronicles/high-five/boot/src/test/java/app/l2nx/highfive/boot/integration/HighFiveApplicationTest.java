@@ -30,6 +30,7 @@ import app.l2nx.highfive.Shutdown;
 import app.l2nx.highfive.WorldLoader;
 import app.l2nx.highfive.WorldShutdown;
 import app.l2nx.highfive.boot.architecture.time.FileReadRules;
+import app.l2nx.highfive.boot.integration.recording.DamageCases;
 import app.l2nx.highfive.boot.integration.recording.FightScenes;
 import app.l2nx.highfive.boot.integration.recording.FightSpeeds;
 import app.l2nx.highfive.boot.integration.recording.KarmaDeath;
@@ -781,6 +782,25 @@ class HighFiveApplicationTest extends BootSmokeTest {
             final String file = scene.replace(' ', '-') + ".txt";
             write(ofTheRun("fights"), file, actual);
             assertThat(byClient(actual)).isEqualTo(byClient(recorded("/fights/" + file)));
+        }
+
+        /** Random cases with one seed: what is left of everybody is what it was before the damage had one method. */
+        @Test
+        void damage_shouldLeaveWhatIsRecorded_inRandomCases() throws IOException {
+            final List<String> actual = new ArrayList<>();
+            StatCalculation.onLoop(() -> RecordedFight.stage(
+                    context, StatScenario::player, 1, fight -> DamageCases.play(fight, 1, 3_000, actual)));
+
+            final Path written = Path.of(System.getProperty("java.io.tmpdir"), "fights", "damage-cases.txt");
+            Files.createDirectories(written.getParent());
+            Files.write(written, actual);
+            try (InputStream recorded = getClass().getResourceAsStream("/damage-cases.txt")) {
+                assertThat(recorded).as("a record of the cases").isNotNull();
+                assertThat(actual)
+                        .containsExactlyElementsOf(new String(recorded.readAllBytes(), StandardCharsets.UTF_8)
+                                .lines()
+                                .toList());
+            }
         }
 
         // No client can tell whether another one got its packet before or after.

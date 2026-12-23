@@ -543,6 +543,15 @@ public final class RecordedFight {
         return lines.stream().map(this::withNames).toList();
     }
 
+    int recorded() {
+        return lines.size();
+    }
+
+    /** @param from what {@link #recorded} answered then */
+    List<String> since(int from) {
+        return lines.subList(from, lines.size()).stream().map(this::withNames).toList();
+    }
+
     private static void remove(Creature creature) {
         AttackStanceTaskManager.getInstance().removeAttackStanceTask(creature);
         DecayTaskManager.getInstance().cancel(creature);
