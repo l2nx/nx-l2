@@ -243,6 +243,75 @@ class AugmentationsTest {
     }
 
     @Nested
+    class Refuse {
+        @ParameterizedTest(name = "{0}")
+        @CsvSource({
+            "store, YOU_CANNOT_AUGMENT_ITEMS_WHILE_A_PRIVATE_STORE_OR_PRIVATE_WORKSHOP_IS_IN_OPERATION",
+            "exchange, YOU_CANNOT_AUGMENT_ITEMS_WHILE_ENGAGED_IN_TRADE_ACTIVITIES",
+            "dead, YOU_CANNOT_AUGMENT_ITEMS_WHILE_DEAD",
+            "paralyzed, YOU_CANNOT_AUGMENT_ITEMS_WHILE_PARALYZED",
+            "fishing, YOU_CANNOT_AUGMENT_ITEMS_WHILE_FISHING",
+            "sitting, YOU_CANNOT_AUGMENT_ITEMS_WHILE_SITTING_DOWN"
+        })
+        void everyRequest_shouldSayWhatThePlayerHasToEndFirst(String state, MessageKey message) {
+            final Item sword = weapon("S");
+            final Item augmented = weapon("S");
+            augmented(augmented);
+            final Item stone = stack(STONE, 3);
+            final Item gems = stack(GEMSTONE_C, 30);
+            when(player.isDead()).thenReturn(state.equals("dead"));
+            when(player.isParalyzed()).thenReturn(state.equals("paralyzed"));
+            when(player.isSitting()).thenReturn(state.equals("sitting"));
+            try (MockedStatic<PrivateStores> stores = mockStatic(PrivateStores.class);
+                    MockedStatic<Exchanges> exchanges = mockStatic(Exchanges.class);
+                    MockedStatic<Angling> angling = mockStatic(Angling.class)) {
+                stores.when(() -> PrivateStores.isOpen(player)).thenReturn(state.equals("store"));
+                exchanges.when(() -> Exchanges.isOpen(player)).thenReturn(state.equals("exchange"));
+                angling.when(() -> Angling.isFishing(player)).thenReturn(state.equals("fishing"));
+
+                placeItem(sword);
+                placeStone(sword, stone);
+                placeGems(sword, stone, gems, 25);
+                augment(sword, stone, gems, 25);
+                placeForRemoval(augmented);
+                remove(augmented);
+            }
+
+            final String why = message.toString();
+            assertThat(told).containsExactly(why, why, why, result(0, 0, 0), why, why, why, removed(0));
+            assertThat(isAugmented(sword)).isFalse();
+            assertThat(isAugmented(augmented)).isTrue();
+            assertThat(held(STONE)).isEqualTo(3);
+        }
+
+        @Test
+        void everyRequest_shouldBeAnswered_whenItNamesWhatIsNotHeld() {
+            final Item sword = weapon("S");
+            final int nothing = 1;
+
+            ask(() -> Augmentations.placeItem(player, nothing));
+            ask(() -> Augmentations.placeStone(player, sword.getObjectId(), nothing));
+            ask(() -> Augmentations.placeGemstones(player, sword.getObjectId(), nothing, new ItemAmount(nothing, 25)));
+            ask(() -> Augmentations.roll(player, sword.getObjectId(), nothing, new ItemAmount(nothing, 25)));
+            ask(() -> Augmentations.placeForRemoval(player, nothing));
+            ask(() -> Augmentations.remove(player, nothing));
+
+            final String unsuitable = MessageKey.THIS_IS_NOT_A_SUITABLE_ITEM.toString();
+            final String plain = MessageKey.AUGMENTATION_REMOVAL_CAN_ONLY_BE_DONE_ON_AN_AUGMENTED_ITEM.toString();
+            assertThat(told)
+                    .containsExactly(
+                            unsuitable,
+                            unsuitable,
+                            unsuitable,
+                            result(0, 0, 0),
+                            MessageKey.AUGMENTATION_FAILED_DUE_TO_INAPPROPRIATE_CONDITIONS.toString(),
+                            plain,
+                            plain,
+                            removed(0));
+        }
+    }
+
+    @Nested
     class PlaceItem {
         @ParameterizedTest(name = "a sword of grade {0}")
         @ValueSource(strings = {"C", "B", "A", "S", "S80", "S84"})
@@ -288,33 +357,6 @@ class AugmentationsTest {
 
             assertThat(told)
                     .containsExactly(MessageKey.ONCE_AN_ITEM_IS_AUGMENTED_IT_CANNOT_BE_AUGMENTED_AGAIN.toString());
-        }
-
-        @ParameterizedTest(name = "{0}")
-        @CsvSource({
-            "store, YOU_CANNOT_AUGMENT_ITEMS_WHILE_A_PRIVATE_STORE_OR_PRIVATE_WORKSHOP_IS_IN_OPERATION",
-            "exchange, YOU_CANNOT_AUGMENT_ITEMS_WHILE_ENGAGED_IN_TRADE_ACTIVITIES",
-            "dead, YOU_CANNOT_AUGMENT_ITEMS_WHILE_DEAD",
-            "paralyzed, YOU_CANNOT_AUGMENT_ITEMS_WHILE_PARALYZED",
-            "fishing, YOU_CANNOT_AUGMENT_ITEMS_WHILE_FISHING",
-            "sitting, YOU_CANNOT_AUGMENT_ITEMS_WHILE_SITTING_DOWN"
-        })
-        void placeItem_shouldSayWhatThePlayerHasToEndFirst(String state, MessageKey message) {
-            final Item sword = weapon("S");
-            when(player.isDead()).thenReturn(state.equals("dead"));
-            when(player.isParalyzed()).thenReturn(state.equals("paralyzed"));
-            when(player.isSitting()).thenReturn(state.equals("sitting"));
-            try (MockedStatic<PrivateStores> stores = mockStatic(PrivateStores.class);
-                    MockedStatic<Exchanges> exchanges = mockStatic(Exchanges.class);
-                    MockedStatic<Angling> angling = mockStatic(Angling.class)) {
-                stores.when(() -> PrivateStores.isOpen(player)).thenReturn(state.equals("store"));
-                exchanges.when(() -> Exchanges.isOpen(player)).thenReturn(state.equals("exchange"));
-                angling.when(() -> Angling.isFishing(player)).thenReturn(state.equals("fishing"));
-
-                placeItem(sword);
-            }
-
-            assertThat(told).startsWith(message.toString());
         }
     }
 
@@ -406,7 +448,11 @@ class AugmentationsTest {
             assertThat(held(gem)).isEqualTo(gems);
             assertThat(told)
                     .containsExactly(
-                            result(0, 0, 0), MessageKey.AUGMENTATION_FAILED_DUE_TO_INAPPROPRIATE_CONDITIONS.toString());
+                            result(0, 0, 0),
+                            (what.equals("augmented")
+                                            ? MessageKey.ONCE_AN_ITEM_IS_AUGMENTED_IT_CANNOT_BE_AUGMENTED_AGAIN
+                                            : MessageKey.AUGMENTATION_FAILED_DUE_TO_INAPPROPRIATE_CONDITIONS)
+                                    .toString());
         }
 
         @Test
