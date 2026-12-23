@@ -31,46 +31,16 @@ import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.loop.StartupPass;
-import app.l2nx.engine.core.persistence.ScheduledRetry;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
-import app.l2nx.engine.core.persistence.aggregate.CommitMode;
-import app.l2nx.engine.core.persistence.aggregate.InFlightAggregates;
-import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
-import app.l2nx.engine.core.persistence.query.BackgroundQueries;
-import app.l2nx.highfive.clan.Alliances;
-import app.l2nx.highfive.clan.ClanWindows;
-import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.clan.ClanDissolution;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAggregate;
-import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.clan.StoredClan;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.residences.ClanHall;
-import app.l2nx.highfive.entity.residences.ClanHallAuction;
-import app.l2nx.highfive.managers.AirShipManager;
-import app.l2nx.highfive.managers.CHSiegeManager;
-import app.l2nx.highfive.managers.CastleManager;
-import app.l2nx.highfive.managers.ClanHallAuctionManager;
-import app.l2nx.highfive.managers.FortManager;
-import app.l2nx.highfive.managers.FortSiegeManager;
-import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
-import app.l2nx.highfive.managers.SiegeManager;
-import app.l2nx.highfive.mechanics.siege.Castle;
-import app.l2nx.highfive.mechanics.siege.Fort;
-import app.l2nx.highfive.mechanics.siege.FortSiege;
-import app.l2nx.highfive.mechanics.siege.Siege;
-import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
-import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.partition.MassWork;
-import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.clan.ClanNoticeRepository;
@@ -86,16 +56,13 @@ import app.l2nx.highfive.repository.clan.model.ClanWar;
 import app.l2nx.highfive.repository.clan.model.RankPrivilege;
 import app.l2nx.highfive.repository.clan.model.SubPledgeRow;
 import app.l2nx.highfive.repository.residence.CastleStateRepository;
-import app.l2nx.highfive.util.Names;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
@@ -104,10 +71,8 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.stereotype.Component;
-import org.springframework.util.backoff.BackOffExecution;
 
 @Slf4j
 @Component
@@ -116,10 +81,6 @@ public class ClanTable {
     private static ClanTable instance;
 
     private final Int2ObjectMap<Clan> clans = new Int2ObjectLinkedOpenHashMap<>();
-    // Names and creators of clans whose row is being inserted: a second creation waits for none of them.
-    private final Set<String> creatingNames = new HashSet<>();
-    private final Set<Integer> creators = new HashSet<>();
-    private final Set<Integer> dissolving = new HashSet<>();
 
     private final ClanRepository clanRepository;
     private final ClanNoticeRepository noticeRepository;
@@ -131,7 +92,6 @@ public class ClanTable {
     private final CharacterRepository characterRepository;
     private final JdbcAggregateOperations template;
     private final IdentityRegistry registry;
-    private final BackgroundQueries queries;
     private final PlayerPersistenceManager persistence;
 
     public ClanTable(
@@ -145,7 +105,6 @@ public class ClanTable {
             CharacterRepository characterRepository,
             JdbcAggregateOperations template,
             IdentityRegistry registry,
-            BackgroundQueries queries,
             PlayerPersistenceManager persistence) {
         this.clanRepository = clanRepository;
         this.noticeRepository = noticeRepository;
@@ -157,7 +116,6 @@ public class ClanTable {
         this.characterRepository = characterRepository;
         this.template = template;
         this.registry = registry;
-        this.queries = queries;
         this.persistence = persistence;
         instance = this;
     }
@@ -193,12 +151,11 @@ public class ClanTable {
                             .orElse(0))
                     .build();
             final Clan clan = new Clan(handle, stored);
-            clans.put(handle, clan);
-            WorldPartition.writeBehind().register(aggregate(clan, stored));
+            add(clan, stored);
         }
         for (Clan clan : clans.values()) {
             if (clan.getDissolvingExpiryTime() != 0) {
-                scheduleRemoveClan(clan.getId());
+                ClanDissolution.getInstance().schedule(clan);
             }
         }
 
@@ -212,6 +169,19 @@ public class ClanTable {
 
     private static <R> Map<UUID, List<R>> byClan(List<R> rows, Function<R, UUID> clanId) {
         return rows.stream().collect(Collectors.groupingBy(clanId));
+    }
+
+    /** @param stored what the database has of it: the next save writes the difference */
+    public void add(Clan clan, StoredClan stored) {
+        WorldPartition.assertOwner();
+        clans.put(clan.getId(), clan);
+        WorldPartition.writeBehind().register(aggregate(clan, stored));
+    }
+
+    /** It is saved until its row goes. */
+    public void remove(Clan clan) {
+        WorldPartition.assertOwner();
+        clans.remove(clan.getId());
     }
 
     /** Parts in parent-to-child order: every other table references the clan row. */
@@ -308,308 +278,6 @@ public class ClanTable {
         }
 
         return null;
-    }
-
-    /**
-     * Inserts the clan row before memory knows the clan: every row that names a clan (its members' characters, its
-     * castle, sieges) can then be saved without waiting for it. Creation is answered once the row is stored.
-     *
-     * @param created on the world loop: whether the clan exists now
-     */
-    public void createClan(Player player, String clanName, Consumer<Boolean> created) {
-        WorldPartition.assertOwner();
-        if (player == null) {
-            created.accept(false);
-            return;
-        }
-
-        if (10 > player.getLevel()) {
-            player.tell(MessageKey.YOU_DO_NOT_MEET_THE_CRITERIA_IN_ORDER_TO_CREATE_A_CLAN);
-            created.accept(false);
-            return;
-        }
-
-        if ((0 != player.getClanId()) || creators.contains(player.getObjectId())) {
-            player.tell(MessageKey.YOU_HAVE_FAILED_TO_CREATE_A_CLAN);
-            created.accept(false);
-            return;
-        }
-
-        if (ClockBridge.wallMillis() < player.getClanCreateExpiryTime()) {
-            player.tell(MessageKey.YOU_MUST_WAIT_10_DAYS_BEFORE_CREATING_A_NEW_CLAN);
-            created.accept(false);
-            return;
-        }
-
-        if (!Names.isPlain(clanName) || (2 > clanName.length())) {
-            player.tell(MessageKey.CLAN_NAME_IS_INVALID);
-            created.accept(false);
-            return;
-        }
-
-        if (16 < clanName.length()) {
-            player.tell(MessageKey.CLAN_NAME_S_LENGTH_IS_INCORRECT);
-            created.accept(false);
-            return;
-        }
-
-        if ((null != getClanByName(clanName)) || creatingNames.contains(clanName.toLowerCase())) {
-            alreadyExists(player, clanName);
-            created.accept(false);
-            return;
-        }
-
-        final int creatorId = player.getObjectId();
-        final int clanId = IdManager.getInstance().getNextId();
-        final ClanRow row = ClanRow.builder()
-                .id(registry.assignId(clanId))
-                .name(clanName)
-                .leaderCharacterId(player.getCharacterId())
-                .build();
-        creatingNames.add(clanName.toLowerCase());
-        creators.add(creatorId);
-        queries.run(
-                () -> template.insert(row),
-                WorldPartition::offer,
-                stored -> {
-                    creatingNames.remove(clanName.toLowerCase());
-                    creators.remove(creatorId);
-                    final Player creator = World.getPlayer(creatorId);
-                    if ((creator == null) || (creator.getClanId() != 0)) {
-                        dropCreated(clanId, stored.id());
-                        created.accept(false);
-                        return;
-                    }
-                    created(creator, clanId, stored);
-                    created.accept(true);
-                },
-                failure -> {
-                    creatingNames.remove(clanName.toLowerCase());
-                    creators.remove(creatorId);
-                    IdManager.getInstance().releaseId(clanId);
-                    final Player creator = World.getPlayer(creatorId);
-                    if (failure instanceof DuplicateKeyException) {
-                        if (creator != null) {
-                            alreadyExists(creator, clanName);
-                        }
-                    } else {
-                        log.error("Clan {} of {} not created", clanName, creatorId, failure);
-                        if (creator != null) {
-                            creator.tell(MessageKey.YOU_HAVE_FAILED_TO_CREATE_A_CLAN);
-                        }
-                    }
-                    created.accept(false);
-                });
-    }
-
-    private static void alreadyExists(Player player, String clanName) {
-        final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_ALREADY_EXISTS);
-        sm.text(clanName);
-        player.tell(sm.build());
-    }
-
-    // The creator left the world or joined another clan while the row was stored: the row goes again.
-    private void dropCreated(int clanId, UUID id) {
-        queries.run(
-                () -> {
-                    clanRepository.deleteById(id);
-                    return id;
-                },
-                WorldPartition::offer,
-                deleted -> IdManager.getInstance().releaseId(clanId),
-                failure -> log.error("Clan {} whose creator left was not deleted", id, failure));
-    }
-
-    private void created(Player player, int clanId, ClanRow row) {
-        final Clan clan = new Clan(clanId, row.id(), row.name());
-        final ClanMember leader = new ClanMember(clan, player);
-        clan.setLeader(leader);
-        player.setClan(clan);
-        leader.setPlayer(player);
-
-        clans.put(clan.getId(), clan);
-        WorldPartition.writeBehind()
-                .register(aggregate(
-                        clan,
-                        StoredClan.builder()
-                                .row(row)
-                                .privileges(List.of())
-                                .subPledges(List.of())
-                                .skills(List.of())
-                                .wars(List.of())
-                                .members(List.of())
-                                .build()));
-
-        ClanWindows.show(player);
-        player.tell(MessageKey.YOUR_CLAN_HAS_BEEN_CREATED);
-    }
-
-    /**
-     * The clan has no members any more in one moment, so nobody can begin anything in its name. What each of them loses with
-     * it is a piece of the mass work of the world. After the last one the clan gives back what it owns, and its row goes. A
-     * second call meanwhile does nothing.
-     */
-    public void destroyClan(int clanId) {
-        WorldPartition.assertOwner();
-        final Clan clan = getClan(clanId);
-        if ((clan == null) || !dissolving.add(clanId)) {
-            return;
-        }
-
-        // Stored before the first member leaves: a server that dies in between goes on after its start.
-        final long now = ClockBridge.wallMillis();
-        if ((clan.getDissolvingExpiryTime() == 0) || (clan.getDissolvingExpiryTime() > now)) {
-            clan.setDissolvingExpiryTime(now);
-        }
-        whenSaved(clan, ScheduledRetry.pauses(), () -> dissolve(clan));
-    }
-
-    private static void whenSaved(Clan clan, BackOffExecution pauses, Runnable next) {
-        WorldPartition.writeBehind().save(clan.getPersistentId(), CommitMode.SYNCHRONOUS, outcome -> {
-            if (outcome instanceof SaveOutcome.Committed) {
-                next.run();
-                return;
-            }
-            WorldPartition.loop()
-                    .schedule(() -> whenSaved(clan, pauses, next), pauses.nextBackOff(), TimeUnit.MILLISECONDS);
-        });
-    }
-
-    private void dissolve(Clan clan) {
-        clan.broadcastToOnlineMembers(MessageShown.of(MessageKey.CLAN_HAS_DISPERSED));
-        final ClanHallAuction auction = ClanHallAuctionManager.getInstance().getAuction(clan.getAuctionBiddedAt());
-        if (auction != null) {
-            auction.cancelBid(clan.getId());
-        }
-
-        final List<ClanMember> members = List.copyOf(clan.getMembers());
-        members.forEach(clan::forgetMember);
-        members.forEach(member -> MassWork.run(Kind.CROWD, () -> clan.takeFrom(member, 0)));
-        MassWork.run(Kind.CROWD, () -> dissolved(clan));
-    }
-
-    private void dissolved(Clan clan) {
-        final int clanId = clan.getId();
-        dissolving.remove(clanId);
-        // Only a game master dissolves a clan that leads an alliance.
-        if (clan.getAllyId() == clanId) {
-            Alliances.end(clan);
-        }
-        // One commit, and the row goes after it: nothing is left without its clan, and no hall sale refers to the row.
-        WorldPartition.writeBehind().move(() -> {
-            clan.getWarehouse().destroyAllItems(ItemProcessType.DESTROY, null, null);
-            releaseResidences(clan);
-            WorldPartition.writeBehind().join(clan.getPersistentId());
-            // With the penalty for founding: no clan is left after this that would set it again.
-            final Player leader = clan.getLeaderPlayer();
-            if (leader != null) {
-                WorldPartition.writeBehind().join(leader.getCharacterId());
-            }
-        });
-        // After the release: releasing a castle mid-siege runs midVictory, which ends the siege on a lone attacker with
-        // no defender, so the owner's entry must still be present.
-        for (Siege siege : SiegeManager.getInstance().getSieges()) {
-            siege.removeDissolvedClan(clanId);
-        }
-
-        for (FortSiege siege : FortSiegeManager.getInstance().getSieges()) {
-            siege.removeAttacker(clan);
-        }
-
-        for (SiegableHall hall :
-                CHSiegeManager.getInstance().getConquerableHalls().values()) {
-            hall.removeAttacker(clan);
-        }
-
-        clans.remove(clanId);
-        AirShipManager.getInstance().releaseClan(clanId);
-        // The war rows of the clan go with its row; the clans it fought forget the wars too.
-        for (Clan other : clans.values()) {
-            other.deleteAttackerClan(clanId);
-            if (other.isAtWarWith(clanId)) {
-                other.deleteEnemyClan(clanId);
-                // Its window marks a clan at war.
-                ClanWindows.tellChanged(other);
-            }
-        }
-
-        whenSaved(clan, ScheduledRetry.pauses(), () -> deleteRow(clanId, clan.getPersistentId()));
-    }
-
-    /**
-     * The clan leaves the write-behind once no save of it is in flight, and its row is deleted with its notice,
-     * privileges, skills, sub-units and wars as a write of the clan: a save begun meanwhile would race the delete.
-     */
-    private void deleteRow(int clanId, UUID id) {
-        final InFlightAggregates inFlight = WorldPartition.inFlightAggregates();
-        inFlight.whenIdle(id, () -> {
-            WorldPartition.writeBehind().unregister(id);
-            inFlight.tryBegin(id);
-            queries.runUntilCommitted(
-                    "Row of dissolved clan " + id,
-                    () -> {
-                        clanRepository.deleteById(id);
-                        return id;
-                    },
-                    WorldPartition::offer,
-                    deleted -> {
-                        inFlight.end(id);
-                        IdManager.getInstance().releaseId(clanId);
-                    },
-                    refusal -> inFlight.end(id));
-        });
-    }
-
-    /**
-     * Frees every residence the clan owns, which has no members any more: from each of them the residence would take its
-     * skills. Must run while the clan is still in the table, where the release looks up the owner.
-     */
-    private void releaseResidences(Clan clan) {
-        final Castle castle = CastleManager.getInstance().getCastleByOwner(clan);
-        if (castle != null) {
-            castle.removeOwner(clan);
-            castle.setTaxPercent(0);
-        }
-
-        final Fort fort = FortManager.getInstance().getFortByOwner(clan);
-        if (fort != null) {
-            fort.removeOwner();
-        }
-
-        final ClanHall hall = ClanHallTable.getInstance().getAbstractHallByOwner(clan);
-        if (hall == null) {
-            return;
-        }
-
-        if (hall.isSiegableHall()) {
-            hall.free();
-            return;
-        }
-
-        WorldPartition.writeBehind().move(() -> {
-            ClanHallTable.getInstance().setFree(hall.getId());
-            ClanHallAuctionManager.getInstance().initNPC(hall.getId());
-        });
-    }
-
-    /** A clan whose time ran out while the server was down goes with the first pass after the start. */
-    public void scheduleRemoveClan(int clanId) {
-        WorldPartition.assertOwner();
-        final long wait = getClan(clanId).getDissolvingExpiryTime() - ClockBridge.wallMillis();
-        WorldPartition.loop().schedule(() -> removeIfDue(clanId), Math.max(wait, 0), TimeUnit.MILLISECONDS);
-    }
-
-    private void removeIfDue(int clanId) {
-        final Clan clan = getClan(clanId);
-        if ((clan == null) || (clan.getDissolvingExpiryTime() == 0)) {
-            return;
-        }
-        // Taken back and asked for again meanwhile.
-        if (clan.getDissolvingExpiryTime() > ClockBridge.wallMillis()) {
-            scheduleRemoveClan(clanId);
-            return;
-        }
-        destroyClan(clanId);
     }
 
     public boolean isAllyExists(String allyName) {

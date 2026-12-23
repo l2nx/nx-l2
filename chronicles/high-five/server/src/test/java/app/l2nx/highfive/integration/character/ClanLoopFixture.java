@@ -8,6 +8,7 @@ import static org.mockito.Mockito.mock;
 
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.highfive.clan.ClanDepartures;
+import app.l2nx.highfive.clan.ClanDissolution;
 import app.l2nx.highfive.clan.ClanMemberPairs;
 import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -48,6 +49,7 @@ abstract class ClanLoopFixture extends CharacterLoopFixture {
     ClanTable table;
     ClanDepartures departures;
     ClanMemberPairs pairs;
+    ClanDissolution dissolution;
     UUID clanId;
     UUID officerId;
     UUID memberId;
@@ -77,10 +79,10 @@ abstract class ClanLoopFixture extends CharacterLoopFixture {
                 characters,
                 DATA.template(),
                 registry,
-                queries,
                 WorldLoopExtension.callInPass(PlayerPersistenceManager::getInstance));
         departures = new ClanDepartures(characters, queries);
         pairs = new ClanMemberPairs(characters, queries);
+        dissolution = new ClanDissolution(DATA.repository(ClanRepository.class), queries);
 
         clanId = insertClan();
         officerId = storedCharacter();

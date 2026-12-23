@@ -94,7 +94,6 @@ class ClanAggregateWriteTest extends RepositoryTest {
             new CharacterRepository(JDBC, registry, DATA.template()),
             DATA.template(),
             registry,
-            mock(BackgroundQueries.class),
             mock(PlayerPersistenceManager.class));
     private final List<SaveOutcome> outcomes = new ArrayList<>();
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
