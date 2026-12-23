@@ -42,7 +42,15 @@ public final class CrowdSkill {
             epic.disableCoreAI(true);
             players.forEach(player -> player.setMortal(false));
         });
-        play(fight, connections, 30);
+        final int[] seenBy = new int[1];
+        int seconds = 0;
+        // Until then every showing builds the groups of its viewers anew.
+        while (seenBy[0] < crowd - 1 && seconds < 900) {
+            play(fight, connections, 5);
+            seconds += 5;
+            fight.act(() -> seenBy[0] = players.stream().mapToInt(Creature::viewerCount).min().orElseThrow());
+        }
+        System.out.printf("CROWD everybody is seen by at least %d after %d s of the game%n", seenBy[0], seconds);
         fight.act(() -> System.out.printf(
                 "CROWD the first is seen by %d%n", players.getFirst().viewerCount()));
         System.out.printf("CROWD %d players stand after %d ms%n", crowd, (System.nanoTime() - begin) / 1_000_000);
