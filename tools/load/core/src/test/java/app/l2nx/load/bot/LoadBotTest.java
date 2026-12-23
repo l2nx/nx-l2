@@ -101,6 +101,43 @@ class LoadBotTest {
         }
 
         @Test
+        void chooseServer_shouldWaitForTheEndOfTheRamp_whenTheCrowdEntersTogether() {
+            // Shorter than the wait: standing on the server list is no silence of the server.
+            final Harness harness = new Harness().ramp(RAMP).lifecycleTimeout(RAMP.dividedBy(2));
+            final LoadBot bot = harness.start(new FakeScenario(INTERVAL, Duration.ZERO)
+                    .measuredPhase(MeasuredPhase.RAMP)
+                    .entersWithin(Duration.ofSeconds(1)));
+
+            harness.runFor(RAMP.minusMillis(50));
+            assertThat(bot.state()).isEqualTo(LoadBotState.SERVER_LIST);
+            assertThat(harness.session().sent()).hasSize(1);
+
+            harness.runFor(Duration.ofMillis(150));
+            assertThat(bot.state()).isEqualTo(LoadBotState.IN_GAME);
+            assertThat(harness.latencies
+                            .stepStats()
+                            .get(LoadBotState.SERVER_LIST)
+                            .maxMillis())
+                    .as("the step counts from the choice, not from the wait")
+                    .isLessThan(100);
+        }
+
+        @Test
+        void chooseServer_shouldSendNothing_whenTheSessionEndedDuringTheWait() {
+            final Harness harness = new Harness().ramp(RAMP);
+            final LoadBot bot = harness.start(new FakeScenario(INTERVAL, Duration.ZERO)
+                    .measuredPhase(MeasuredPhase.RAMP)
+                    .entersWithin(Duration.ofSeconds(1)));
+            harness.runFor(RAMP.dividedBy(2));
+
+            harness.channel.eventLoop().execute(() -> harness.listener.stateChanged(LoadBotState.STOPPED));
+            harness.runToEnd();
+
+            assertThat(bot.stoppedOnError()).isTrue();
+            assertThat(harness.session().sent()).hasSize(1);
+        }
+
+        @Test
         void stateChanged_shouldKeepTheConfiguredRate_whenInGameIsReportedAgain() {
             final Harness harness = new Harness();
             harness.start(new FakeScenario(INTERVAL, Duration.ZERO));
