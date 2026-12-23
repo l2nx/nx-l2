@@ -42,6 +42,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.AfterEach;
@@ -190,6 +191,18 @@ class FlagDisplayTest {
         let(CAST);
 
         verify(fort, never()).endOfSiege(any());
+    }
+
+    @Test
+    void flagDisplay_shouldBeAimedAtThePoleOfTheFort_andNothingElse() {
+        assertThat(targets(pole)).containsExactly(pole);
+        assertThat(targets(WorldLoopExtension.callInPass(FlagDisplayTest::pole)))
+                .isEmpty();
+    }
+
+    private List<WorldObject> targets(StaticObject selected) {
+        when(leader.getTarget()).thenReturn(selected);
+        return WorldLoopExtension.callInPass(() -> skill.getTargetList(leader));
     }
 
     @Test
