@@ -1582,8 +1582,8 @@ public class Player extends Playable {
             }
         }
 
-        weaponPenalty = Math.clamp(weaponPenalty - expertiseLevel - expertisePenaltyBonus, 0, 4);
-        armorPenalty = Math.clamp(armorPenalty - expertiseLevel - expertisePenaltyBonus, 0, 4);
+        weaponPenalty = Math.clamp((long) weaponPenalty - expertiseLevel - expertisePenaltyBonus, 0, 4);
+        armorPenalty = Math.clamp((long) armorPenalty - expertiseLevel - expertisePenaltyBonus, 0, 4);
         final List<Skill> penalties = new ArrayList<>(2);
         if (weaponPenalty > 0) {
             penalties.add(SkillData.getInstance().getSkill(CommonSkill.WEAPON_GRADE_PENALTY.getId(), weaponPenalty));
