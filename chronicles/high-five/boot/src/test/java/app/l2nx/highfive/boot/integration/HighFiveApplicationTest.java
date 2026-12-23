@@ -65,6 +65,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.instance.EffectPoint;
+import app.l2nx.highfive.entity.actor.instance.GrandBoss;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.instance.Servitor;
 import app.l2nx.highfive.entity.actor.instance.Trap;
@@ -165,6 +166,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.DoubleSummaryStatistics;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -173,6 +175,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BiConsumer;
@@ -474,10 +477,58 @@ class HighFiveApplicationTest extends BootSmokeTest {
         private static final int BAIUM = 29_020;
         private static final int STONE_OF_BAIUM = 29_025;
         private static final int ARCHANGEL = 29_021;
+        private static final int ORFEN = 29_014;
         private static final int DEAD = 3;
 
         @Autowired
         JdbcClient jdbc;
+
+        /** Its target is drawn from all it sees, but it goes on fighting whom it hates. */
+        @Test
+        void confusedMonster_shouldNotHurtABoss_unlessItHatesTheBossItself() {
+            final int madness = 1_105;
+            final Set<String> targets = new HashSet<>();
+            final List<Boolean> hurt = new ArrayList<>();
+            StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 7, fight -> {
+                fight.act(() -> {
+                    fight.player("player", PlayerClass.WARRIOR, 1).setInvul(true);
+                    fight.monster("monster", 20);
+                    final GrandBoss boss = fight.place(
+                            "boss", new GrandBoss(NpcData.getInstance().getTemplate(ORFEN)), 40);
+                    Health.fillHpMp(boss);
+                    boss.disableCoreAI(true);
+                });
+                hurt.add(isHurtWithin(fight, Duration.ofMinutes(2), monster -> {
+                    SkillData.getInstance().getSkill(madness, 18).applyEffects(fight.creature("player"), monster);
+                    // In the first pass it has seen nobody yet.
+                    if (monster.getTarget() != null) {
+                        targets.add(monster.getTarget().getName());
+                    }
+                }));
+                hurt.add(isHurtWithin(fight, Duration.ofMinutes(2), monster -> {
+                    monster.clearAggroList();
+                    monster.addDamageHate(fight.creature("boss"), 1, 100);
+                }));
+            }));
+
+            assertThat(targets).contains("Orfen");
+            assertThat(hurt).as("confused, then hating the boss").containsExactly(false, true);
+        }
+
+        private static boolean isHurtWithin(RecordedFight fight, Duration time, Consumer<Monster> every) {
+            final AtomicBoolean hurt = new AtomicBoolean();
+            for (int second = 0; second < time.toSeconds(); second++) {
+                fight.act(() -> every.accept(fight.creature("monster")));
+                fight.play(Duration.ofSeconds(1));
+                fight.act(() -> {
+                    final Creature boss = fight.creature("boss");
+                    if (boss.getCurrentHp() < boss.getMaxHp()) {
+                        hurt.set(true);
+                    }
+                });
+            }
+            return hurt.get();
+        }
 
         /** The script hears of the death itself: a kill by an NPC is no kill of a player. */
         @Test
