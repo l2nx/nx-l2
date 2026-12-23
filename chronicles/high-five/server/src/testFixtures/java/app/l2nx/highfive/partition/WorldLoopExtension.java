@@ -44,6 +44,9 @@ import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.jupiter.api.extension.ExtensionContext.Namespace;
 import org.junit.jupiter.api.extension.ParameterContext;
 import org.junit.jupiter.api.extension.ParameterResolver;
+import org.junit.jupiter.api.parallel.Isolated;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.platform.commons.support.AnnotationSupport;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.util.unit.DataSize;
@@ -198,7 +201,20 @@ public final class WorldLoopExtension
         }
     }
 
+    // Without it the class runs beside others and takes the loop away from one of them, which then fails now and again.
+    private static void requireLock(Class<?> test) {
+        for (Class<?> type = test; type != null; type = type.getEnclosingClass()) {
+            if (AnnotationSupport.isAnnotated(type, Isolated.class)
+                    || AnnotationSupport.findRepeatableAnnotations(type, ResourceLock.class).stream()
+                            .anyMatch(lock -> LOCK.equals(lock.value()))) {
+                return;
+            }
+        }
+        throw new IllegalStateException(test.getName() + " needs @ResourceLock(WorldLoopExtension.LOCK)");
+    }
+
     private void bind(ExtensionContext context) {
+        requireLock(context.getRequiredTestClass());
         if (boundByEnclosingClass(context)) {
             return;
         }
