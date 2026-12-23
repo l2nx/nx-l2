@@ -132,7 +132,54 @@ public class EffectZone extends ZoneType {
     }
 
     @Override
+    protected boolean knowsWhoIsInsideWhileOff() {
+        return true;
+    }
+
+    @Override
+    public void setEnabled(boolean enabled) {
+        WorldPartition.assertOwner();
+        if (enabled == isEnabled()) {
+            return;
+        }
+
+        super.setEnabled(enabled);
+        try (Snapshot<Creature> inside = ScratchBuffers.empty()) {
+            collectCharactersInside(inside);
+            for (Creature creature : inside) {
+                if (enabled) {
+                    begin(creature);
+                } else {
+                    end(creature);
+                }
+            }
+        }
+    }
+
+    @Override
     protected void onEnter(Creature creature) {
+        if (isEnabled()) {
+            begin(creature);
+        }
+    }
+
+    @Override
+    protected void onExit(Creature creature) {
+        if (isEnabled()) {
+            end(creature);
+        }
+
+        if (removeEffectsOnExit && creature.isPlayer()) {
+            stopEffects(creature);
+        }
+
+        if (!hasCharactersInside() && (task != null)) {
+            task.cancel(true);
+            task = null;
+        }
+    }
+
+    private void begin(Creature creature) {
         if ((skills != null) && (task == null)) {
             task = WorldPartition.loop()
                     .scheduleAtFixedRate(new ApplySkill(), initialDelay, reuse, TimeUnit.MILLISECONDS);
@@ -147,8 +194,7 @@ public class EffectZone extends ZoneType {
         }
     }
 
-    @Override
-    protected void onExit(Creature creature) {
+    private void end(Creature creature) {
         if (creature instanceof Player player) {
             creature.setInsideZone(ZoneId.ALTERED, false);
             if (showDangerIcon) {
@@ -157,28 +203,27 @@ public class EffectZone extends ZoneType {
                     player.getPort().emit(StatusIconsShown.of(player));
                 }
             }
+        }
+    }
 
-            if (removeEffectsOnExit && (skills != null)) {
-                // Stopping an effect calls out, so the walk runs over a copy of the skill ids.
-                try (IntSnapshot skillIds = ScratchBuffers.intSnapshot(skills.keySet())) {
-                    for (int i = 0; i < skillIds.size(); i++) {
-                        final int skillId = skillIds.getInt(i);
-                        if (!skills.containsKey(skillId)) {
-                            continue;
-                        }
-
-                        final Skill skill = SkillData.getInstance().getSkill(skillId, skills.get(skillId));
-                        if ((skill != null) && creature.isAffectedBySkill(skill.getId())) {
-                            creature.stopSkillEffects(SkillFinishType.REMOVED, skill.getId());
-                        }
-                    }
-                }
-            }
+    private void stopEffects(Creature creature) {
+        if (skills == null) {
+            return;
         }
 
-        if (!hasCharactersInside() && (task != null)) {
-            task.cancel(true);
-            task = null;
+        // Stopping an effect calls out, so the walk runs over a copy of the skill ids.
+        try (IntSnapshot skillIds = ScratchBuffers.intSnapshot(skills.keySet())) {
+            for (int i = 0; i < skillIds.size(); i++) {
+                final int skillId = skillIds.getInt(i);
+                if (!skills.containsKey(skillId)) {
+                    continue;
+                }
+
+                final Skill skill = SkillData.getInstance().getSkill(skillId, skills.get(skillId));
+                if ((skill != null) && creature.isAffectedBySkill(skill.getId())) {
+                    creature.stopSkillEffects(SkillFinishType.REMOVED, skill.getId());
+                }
+            }
         }
     }
 
