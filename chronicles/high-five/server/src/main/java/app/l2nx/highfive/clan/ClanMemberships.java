@@ -34,6 +34,12 @@ public final class ClanMemberships {
         return member == null ? 0 : member.getPowerGrade();
     }
 
+    /** @return their rank without what leading the clan makes of it, as it is stored; 0 without a clan */
+    public static int ownRankOf(Player player) {
+        final ClanMember member = memberOf(player);
+        return member == null ? 0 : member.getOwnPowerGrade();
+    }
+
     /** The rights the player's rank has; the leader has all, a player without a clan none. */
     public static ClanPrivileges privilegesOf(Player player) {
         final ClanMember member = memberOf(player);
