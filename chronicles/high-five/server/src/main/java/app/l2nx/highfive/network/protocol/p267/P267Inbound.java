@@ -147,6 +147,7 @@ import app.l2nx.highfive.shortcut.command.PlaceShortcut;
 import app.l2nx.highfive.shortcut.command.RemoveShortcut;
 import app.l2nx.highfive.shortcut.command.SaveMacro;
 import app.l2nx.highfive.skill.command.AskSkillToLearn;
+import app.l2nx.highfive.skill.command.DispelAbnormal;
 import app.l2nx.highfive.skill.command.LearnSkill;
 import app.l2nx.highfive.skill.command.ShowCooldowns;
 import app.l2nx.highfive.skill.command.UseSkill;
@@ -228,6 +229,7 @@ public final class P267Inbound {
     private static final int REQUEST_SKILL_COOL_TIME = 0xA6;
     private static final int REQUEST_MAGIC_SKILL_USE = 0x39;
     private static final int REQUEST_EX_MAGIC_SKILL_USE_GROUND = 0x44;
+    private static final int REQUEST_DISPEL = 0x4B;
     private static final int REQUEST_QUEST_ABORT = 0x63;
     private static final int REQUEST_SHORTCUT_DEL = 0x3F;
     private static final int REQUEST_MAKE_MACRO = 0xCD;
@@ -421,6 +423,7 @@ public final class P267Inbound {
         table.exCommand(SET_PRIVATE_STORE_WHOLE_MSG, WriteSign.class, StoreDecoders::signOfPackage);
         table.command(REQUEST_MAGIC_SKILL_USE, UseSkill.class, SkillDecoders::use);
         table.exCommand(REQUEST_EX_MAGIC_SKILL_USE_GROUND, UseSkill.class, SkillDecoders::useOnTheGround);
+        table.exCommand(REQUEST_DISPEL, DispelAbnormal.class, SkillDecoders::dispel);
         table.command(REQUEST_ACQUIRE_SKILL_INFO, AskSkillToLearn.class, SkillDecoders::askToLearn);
         table.command(REQUEST_ACQUIRE_SKILL, LearnSkill.class, SkillDecoders::learn);
         table.command(REQUEST_PLEDGE_INFO, AskClanName.class, ClanDecoders::name);

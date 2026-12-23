@@ -8,6 +8,7 @@ import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.skill.CastPoint;
 import app.l2nx.highfive.skill.SkillTreeKind;
 import app.l2nx.highfive.skill.command.AskSkillToLearn;
+import app.l2nx.highfive.skill.command.DispelAbnormal;
 import app.l2nx.highfive.skill.command.LearnSkill;
 import app.l2nx.highfive.skill.command.UseSkill;
 import app.l2nx.protocol.codec.Bodies;
@@ -44,6 +45,15 @@ public final class SkillDecoders {
         return Bodies.parse("RequestExMagicSkillUseGround", frame, in -> {
             final CastPoint point = new CastPoint(in.readIntLE(), in.readIntLE(), in.readIntLE());
             return new UseSkill(in.readIntLE(), point, in.readIntLE() != 0, in.readByte() != 0);
+        });
+    }
+
+    /** The level the client names is not asked for: the effect that is there has its own. */
+    public static Object dispel(ByteBuf frame, GameConnection connection) {
+        return Bodies.parse("RequestDispel", frame, in -> {
+            final DispelAbnormal command = new DispelAbnormal(in.readIntLE(), in.readIntLE());
+            in.skipBytes(Integer.BYTES);
+            return command;
         });
     }
 

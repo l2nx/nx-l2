@@ -40,6 +40,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.skill.view.EffectIcon;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
 import java.util.List;
@@ -266,6 +267,12 @@ public class BuffInfo {
         if (!continueForever && skill.isToggle()) {
             effected.getEffectList().stopSkillEffects(SkillFinishType.REMOVED, skill);
         }
+    }
+
+    public EffectIcon icon() {
+        WorldPartition.assertOwner();
+        return new EffectIcon(
+                skill.getDisplayId(), skill.getDisplayLevel(), timing.abnormalTime() > 0 ? getTime() : null);
     }
 
     void expire() {

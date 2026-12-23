@@ -22,33 +22,24 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.mechanics.skill.BuffInfo;
-import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.skill.view.AbnormalsShown;
+import app.l2nx.highfive.skill.view.EffectIcon;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.ArrayList;
-import java.util.List;
+import lombok.RequiredArgsConstructor;
 
+@RequiredArgsConstructor
 public class AbnormalStatusUpdate extends ServerPacket {
-    private final List<BuffInfo> effects = new ArrayList<>();
-
-    public void addSkill(BuffInfo info) {
-        if (!info.getSkill().isHealingPotionSkill()) {
-            effects.add(info);
-        }
-    }
+    private final AbnormalsShown event;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.ABNORMAL_STATUS_UPDATE.writeId(this, buffer);
-        buffer.writeShort(effects.size());
-        for (BuffInfo info : effects) {
-            if ((info != null) && info.isInUse()) {
-                final Skill skill = info.getSkill();
-                buffer.writeInt(skill.getDisplayId());
-                buffer.writeShort(skill.getDisplayLevel());
-                buffer.writeInt(info.getTime());
-            }
+        buffer.writeShort(event.icons().size());
+        for (EffectIcon icon : event.icons()) {
+            buffer.writeInt(icon.skillId());
+            buffer.writeShort(icon.level());
+            buffer.writeInt(icon.secondsLeft() == null ? -1 : icon.secondsLeft());
         }
     }
 }

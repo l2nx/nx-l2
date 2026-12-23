@@ -19,39 +19,25 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.skill.view.EffectIcon;
+import app.l2nx.highfive.skill.view.ParticipantAbnormalsShown;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.ArrayList;
-import java.util.List;
+import lombok.RequiredArgsConstructor;
 
-/**
- * @author godson
- */
+@RequiredArgsConstructor
 public class ExOlympiadSpelledInfo extends ServerPacket {
-    private final int playerId;
-    private final List<BuffInfo> effects = new ArrayList<>();
-
-    public ExOlympiadSpelledInfo(Player player) {
-        playerId = player.getObjectId();
-    }
-
-    public void addSkill(BuffInfo info) {
-        effects.add(info);
-    }
+    private final ParticipantAbnormalsShown event;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_OLYMPIAD_SPELLED_INFO.writeId(this, buffer);
-        buffer.writeInt(playerId);
-        buffer.writeInt(effects.size());
-        for (BuffInfo info : effects) {
-            if ((info != null) && info.isInUse()) {
-                buffer.writeInt(info.getSkill().getDisplayId());
-                buffer.writeShort(info.getSkill().getDisplayLevel());
-                buffer.writeInt(info.getTime());
-            }
+        buffer.writeInt(event.handle());
+        buffer.writeInt(event.icons().size());
+        for (EffectIcon icon : event.icons()) {
+            buffer.writeInt(icon.skillId());
+            buffer.writeShort(icon.level());
+            buffer.writeInt(icon.secondsLeft() == null ? -1 : icon.secondsLeft());
         }
     }
 }
