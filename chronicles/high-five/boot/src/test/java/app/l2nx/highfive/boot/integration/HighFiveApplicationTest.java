@@ -58,7 +58,6 @@ import app.l2nx.highfive.login.LoginPort;
 import app.l2nx.highfive.login.command.AuthenticationResult;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDamageReceived;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
 import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
 import app.l2nx.highfive.mechanics.krateisCube.KrateiArena;
@@ -1119,12 +1118,14 @@ class HighFiveApplicationTest extends BootSmokeTest {
             atACrowdOfPlayers((fight, boss, crowd) -> {
                 fight.act(() -> {
                     final Creature first = crowd.getFirst();
+                    first.setMortal(true);
                     first.addListener(new ConsumerEventListener(
                             first,
-                            EventType.ON_CREATURE_DAMAGE_RECEIVED,
-                            (OnCreatureDamageReceived _) -> crowd.get(1).setXYZ(5_000, 1, 0),
+                            EventType.ON_CREATURE_DEATH,
+                            (OnCreatureDeath _) -> crowd.get(1).setXYZ(5_000, 1, 0),
                             this));
                     hit(boss, ANTHARAS_STUN, crowd);
+                    assertThat(first.isDead()).isTrue();
                 });
                 fight.play(Duration.ofSeconds(3));
 
