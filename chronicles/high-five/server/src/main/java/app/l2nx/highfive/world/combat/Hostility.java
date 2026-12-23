@@ -37,6 +37,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
+import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.minigame.BlockChecker;
@@ -93,13 +94,10 @@ public final class Hostility {
         if ((other == null) || (other == player) || !isInSiegeZone(player, other)) {
             return false;
         }
-        final TerritoryWarManager wars = TerritoryWarManager.getInstance();
-        if (wars.isTWInProgress()) {
-            final int territory = wars.getRegisteredTerritoryId(player);
-            return (territory > 0) && (territory == wars.getRegisteredTerritoryId(other));
-        }
-        return (SiegeSides.around(player, other) instanceof Siege castle)
-                && SiegeSides.areAllies(castle, player, other);
+        final Siegable siege = SiegeSides.around(player, other);
+        return siege == null
+                ? SiegeSides.fightForOneTerritory(player, other)
+                : (siege instanceof Siege) && SiegeSides.areAllies(siege, player, other);
     }
 
     /**
@@ -114,10 +112,10 @@ public final class Hostility {
         if (!isInSiegeZone(player, other)) {
             return false;
         }
-        if (TerritoryWarManager.getInstance().isTWInProgress()) {
-            return areSiegeAllies(player, other);
-        }
-        return SiegeSides.areAllies(SiegeSides.around(player, other), player, other);
+        final Siegable siege = SiegeSides.around(player, other);
+        return siege == null
+                ? SiegeSides.fightForOneTerritory(player, other)
+                : SiegeSides.areAllies(siege, player, other);
     }
 
     /** Damage takes HP from the target; it holds for hits, reflected damage, areas and damage over time alike. */

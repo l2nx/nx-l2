@@ -5,7 +5,14 @@
 package app.l2nx.highfive.siege;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Player;
@@ -17,6 +24,7 @@ import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.replication.ChangedState;
 import app.l2nx.highfive.world.view.StandingView.SiegeSide;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -47,6 +55,7 @@ class SiegeSidesTest {
     private static Player member(Clan clan) {
         final Player member = mock(Player.class);
         when(member.getClan()).thenReturn(clan);
+        when(member.changedState(any())).thenReturn(new ChangedState());
         return member;
     }
 
@@ -95,9 +104,24 @@ class SiegeSidesTest {
             SiegeSides.begun(FORT, fortSiege);
             SiegeSides.entered(player, FORT);
             assertThat(SiegeSides.shown(player)).isEqualTo(SiegeSide.DEFENDER);
+            verify(player).updateUserInfo();
             SiegeSides.left(player, FORT);
             assertThat(SiegeSides.shown(player)).isEqualTo(SiegeSide.ATTACKER);
+            verify(player, times(2)).updateUserInfo();
         });
+    }
+
+    @Test
+    void entered_shouldTellNothing_whenTheSideStaysTheSame() {
+        when(castleSiege.checkIsAttacker(clan)).thenReturn(true);
+
+        WorldLoopExtension.runInPass(() -> {
+            SiegeSides.begun(CASTLE, castleSiege);
+            SiegeSides.entered(player, CASTLE);
+            SiegeSides.left(player, CASTLE);
+        });
+
+        verify(player, never()).updateUserInfo();
     }
 
     @Test
@@ -113,6 +137,31 @@ class SiegeSidesTest {
             assertThat(SiegeSides.takesPartHere(newcomer)).isTrue();
             when(newcomer.getClan()).thenReturn(null);
             assertThat(SiegeSides.takesPartHere(newcomer)).isFalse();
+        });
+    }
+
+    @Test
+    void clanChanged_shouldBeginAndEndTheFame_ofWhoStandsInTheZone() {
+        when(castleSiege.checkIsAttacker(clan)).thenReturn(true);
+        when(castleSiege.giveFame()).thenReturn(true);
+        when(castleSiege.getFameFrequency()).thenReturn(300);
+        when(castleSiege.getFameAmount()).thenReturn(125);
+        final Player newcomer = member(null);
+
+        WorldLoopExtension.runInPass(() -> {
+            SiegeSides.begun(CASTLE, castleSiege);
+            SiegeSides.entered(newcomer, CASTLE);
+            verify(newcomer, never()).startFameTask(anyLong(), anyInt());
+
+            when(newcomer.getClan()).thenReturn(clan);
+            SiegeSides.clanChanged(newcomer);
+            verify(newcomer).startFameTask(300_000, 125);
+
+            clearInvocations(newcomer);
+            when(newcomer.getClan()).thenReturn(null);
+            SiegeSides.clanChanged(newcomer);
+            verify(newcomer).stopFameTask();
+            verify(newcomer, never()).startFameTask(anyLong(), anyInt());
         });
     }
 
@@ -145,6 +194,31 @@ class SiegeSidesTest {
             assertThat(SiegeSides.of(other, CASTLE)).isNull();
             SiegeSides.territoryWarEnded();
             assertThat(SiegeSides.of(other, CASTLE)).isEqualTo(SiegeSide.DEFENDER);
+        });
+    }
+
+    @Test
+    void hall_shouldKeepItsOwnSiege_duringATerritoryWar() {
+        attack(hallSiege);
+        when(territories.getRegisteredTerritoryId(other)).thenReturn(81);
+
+        WorldLoopExtension.runInPass(() -> {
+            SiegeSides.begun(HALL, hallSiege);
+            SiegeSides.territoryWarBegun(territories);
+            assertThat(SiegeSides.of(player, HALL)).isEqualTo(SiegeSide.ATTACKER);
+            assertThat(SiegeSides.of(player, CASTLE)).isNull();
+            assertThat(SiegeSides.shown(player)).isEqualTo(SiegeSide.ATTACKER);
+
+            // In both: the war stands for the castles, which come first.
+            assertThat(SiegeSides.of(other, HALL)).isEqualTo(SiegeSide.ATTACKER);
+            assertThat(SiegeSides.shown(other)).isEqualTo(SiegeSide.TERRITORY_ATTACKER);
+
+            SiegeSides.entered(player, HALL);
+            SiegeSides.entered(other, HALL);
+            assertThat(SiegeSides.takesPartHere(player)).isTrue();
+            assertThat(SiegeSides.shown(other)).isEqualTo(SiegeSide.ATTACKER);
+            assertThat(SiegeSides.areAllies(SiegeSides.around(player, other), player, other))
+                    .isTrue();
         });
     }
 

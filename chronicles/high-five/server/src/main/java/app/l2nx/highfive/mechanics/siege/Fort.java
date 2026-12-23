@@ -72,6 +72,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.model.FortDoorUpgrade;
 import app.l2nx.highfive.repository.residence.model.FortFunctionRow;
 import app.l2nx.highfive.repository.residence.model.FortState;
+import app.l2nx.highfive.siege.SiegeSides;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
@@ -336,11 +337,8 @@ public class Fort extends AbstractResidence {
                 log.warn("Exception in setOwner: {}", e.getMessage(), e);
             }
 
-            if (getSiege().isInProgress()) {
-                getSiege().updatePlayerSiegeStateFlags(true);
-            }
-
             removeOwner();
+            SiegeSides.tell(oldowner.getOnlineMembers(0));
         }
 
         setFortState(0, 0);

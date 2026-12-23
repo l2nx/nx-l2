@@ -70,6 +70,7 @@ import app.l2nx.highfive.repository.character.model.CharacterClanMember;
 import app.l2nx.highfive.repository.clan.model.ClanNotice;
 import app.l2nx.highfive.repository.clan.model.ClanRow;
 import app.l2nx.highfive.repository.clan.model.ClanWar;
+import app.l2nx.highfive.siege.SiegeSides;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntCollection;
 import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
@@ -577,6 +578,7 @@ public class Clan {
         // Of the items the clan, its residences and the social class allowed.
         player.checkItemRestriction();
         player.broadcastUserInfo();
+        SiegeSides.clanChanged(player);
     }
 
     /** A read-only snapshot in member order; {@link #getClanMember(int)} and the counts copy nothing. */

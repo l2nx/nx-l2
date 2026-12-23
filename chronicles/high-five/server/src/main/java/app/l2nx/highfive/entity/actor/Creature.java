@@ -3235,16 +3235,6 @@ public abstract class Creature extends WorldObject {
         super.setXYZ(newX, newY, newZ);
     }
 
-    public byte getSiegeState() {
-        WorldPartition.assertOwner();
-        return 0;
-    }
-
-    public int getSiegeSide() {
-        WorldPartition.assertOwner();
-        return 0;
-    }
-
     protected void initSeenCreatures() {
         if (seenCreatures == null) {
             if (isNpc()) {

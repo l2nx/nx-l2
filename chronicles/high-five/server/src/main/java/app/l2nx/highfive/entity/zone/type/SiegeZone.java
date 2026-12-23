@@ -120,12 +120,6 @@ public class SiegeZone extends ZoneType {
             return;
         }
         SiegeSides.entered(player, siegeableId);
-        if (SiegeSides.takesPartHere(player)) {
-            player.setInSiege(true);
-            if (siege.giveFame() && (siege.getFameFrequency() > 0)) {
-                player.startFameTask(siege.getFameFrequency() * 1000, siege.getFameAmount());
-            }
-        }
 
         creature.tell(MessageKey.YOU_HAVE_ENTERED_A_COMBAT_ZONE);
 
@@ -185,7 +179,6 @@ public class SiegeZone extends ZoneType {
         }
         SiegeSides.left(player, siegeableId);
         player.stopFameTask();
-        player.setInSiege(false);
 
         if (!(siege instanceof FortSiege) || (player.getInventory().getItemByItemId(9819) == null)) {
             return;
