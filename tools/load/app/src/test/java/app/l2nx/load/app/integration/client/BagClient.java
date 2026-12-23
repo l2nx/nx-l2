@@ -43,7 +43,11 @@ public final class BagClient extends P557Client {
     private static final int DELETE_OBJECT = 0x08;
     private static final int DROP_ITEM = 0x16;
     private static final int DRAW_HENNA = 0x6F;
+    private static final int CRAFT = 0xB8;
+    private static final int ORDER_CRAFT = 0xBF;
+    private static final int NO_OFFERING = 16;
     private static final int MY_TARGET_SELECTED = 0xB9;
+    private static final int WORKSHOP_SIGN = 0xE1;
     private static final int HENNAS = 0xE5;
     private static final int HENNA_OFFERS = 0xEE;
     private static final int EXTENDED = 0xFE;
@@ -56,6 +60,7 @@ public final class BagClient extends P557Client {
 
     private volatile boolean scrollWindow;
     private volatile int itemToEnchant;
+    private volatile int workshop;
     private volatile int scrollInTheWindow;
     private volatile Set<Integer> itemsForTheStone = Set.of();
     /** Object ids of the NPCs seen, by template. */
@@ -172,6 +177,29 @@ public final class BagClient extends P557Client {
         write(new CExChooseInventoryAttributeItem(itemObjectId, stones)::encode);
     }
 
+    /** The client sends a packet for each piece, all at once. */
+    public void craft(int recipeId, int pieces) {
+        for (int i = 0; i < pieces; i++) {
+            write(out -> out.writeByte(CRAFT).writeIntLE(recipeId).writeZero(NO_OFFERING));
+        }
+    }
+
+    /** @return object id of the player whose workshop has opened last in sight */
+    public int workshop() {
+        return workshop;
+    }
+
+    /** From the workshop of another player, in the same way. */
+    public void order(int masterObjectId, int recipeId, long price, int pieces) {
+        for (int i = 0; i < pieces; i++) {
+            write(out -> out.writeByte(ORDER_CRAFT)
+                    .writeIntLE(masterObjectId)
+                    .writeIntLE(recipeId)
+                    .writeLongLE(price)
+                    .writeZero(NO_OFFERING));
+        }
+    }
+
     /** Wears it, takes it off, consumes it or opens the window of a scroll or a stone. */
     public void use(int itemObjectId) {
         write(new CUseItem(itemObjectId, false)::encode);
@@ -232,6 +260,8 @@ public final class BagClient extends P557Client {
             target = SMyTargetSelected.read(body).objectId();
         } else if (opcode == HENNA_OFFERS) {
             hennaOffers = true;
+        } else if (opcode == WORKSHOP_SIGN) {
+            workshop = body.readIntLE();
         } else if (opcode == HENNAS) {
             wear(body);
         } else if (opcode == EXTENDED) {
