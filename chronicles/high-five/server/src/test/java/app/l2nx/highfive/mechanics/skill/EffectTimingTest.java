@@ -34,6 +34,16 @@ class EffectTimingTest {
         }
     }
 
+    @Test
+    void restart_shouldBeginTheTimeAnew_andKeepTheRhythmOfTheTicks() {
+        final EffectTiming timing = new EffectTiming(11, START);
+
+        timing.restart(START + 9_000);
+
+        assertThat(timing.endsAt()).isEqualTo(START + 20_000);
+        assertThat(timing.firstTickDelay(START + 9_000, 2_000)).isEqualTo(1_000);
+    }
+
     @Nested
     class Persistence {
         @Test
