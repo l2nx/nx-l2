@@ -38,10 +38,12 @@ import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.entity.itemcontainer.PlayerFreight;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerWarehouse;
 import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.item.KeptPetItems;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
@@ -212,7 +214,7 @@ class PetTest {
             final Item held = decay();
 
             WorldLoopExtension.runInPass(() -> {
-                assertThat(World.findObject(held.getObjectId())).isNull();
+                assertThat(LiveItems.find(held.getObjectId())).isNull();
                 assertThat(World.getPet(MASTER_HANDLE)).isNull();
                 assertThat(held.getItemLocation()).isEqualTo(ItemLocation.PET);
             });
@@ -248,14 +250,14 @@ class PetTest {
             when(masterInventory.getItems()).thenReturn(List.of());
             when(master.getWarehouse()).thenReturn(mock(PlayerWarehouse.class));
             when(master.getFreight()).thenReturn(mock(PlayerFreight.class));
-            when(master.takePetItems()).thenReturn(List.of(held));
+            WorldLoopExtension.runInPass(() -> KeptPetItems.keep(master, List.of(held)));
 
             WorldLoopExtension.runInPass(() -> {
                 final int renewed = registry.renewHandle(control.getPersistentId());
                 when(masterInventory.getItemByObjectId(renewed)).thenReturn(control);
                 when(masterInventory.getItemByObjectId(control.getObjectId())).thenReturn(control);
                 inWorld.getValue().accept(master);
-                World.removeObject(held);
+                LiveItems.remove(held);
             });
 
             verify(masterInventory).destroyItem(ItemProcessType.DESTROY, control, 1, master, null);

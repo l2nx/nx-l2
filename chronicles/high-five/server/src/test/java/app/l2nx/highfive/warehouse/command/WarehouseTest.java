@@ -28,7 +28,6 @@ import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.enchant.view.ScrollEnchantCancelled;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -36,6 +35,7 @@ import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.entity.itemcontainer.ClanWarehouse;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
@@ -177,7 +177,7 @@ class WarehouseTest {
 
     @AfterEach
     void tearDown() {
-        WorldLoopExtension.runInPass(() -> items.forEach(World::removeObject));
+        WorldLoopExtension.runInPass(() -> items.forEach(LiveItems::remove));
         statics.forEach(MockedStatic::close);
         PlayerConfig.WAREHOUSE_SLOTS_CLAN = slotsOfClan;
         PlayerConfig.ALT_FREIGHT_SLOTS = slotsOfFreight;
@@ -189,7 +189,7 @@ class WarehouseTest {
     private Item held(ItemContainer container, EtcItem template, long count) {
         final Item item = new Item(registry.allocateTransient(), template);
         item.setCount(count);
-        World.addObject(item);
+        LiveItems.add(item);
         items.add(item);
         container.addItem(ItemProcessType.NONE, item, null, null);
         return item;
@@ -271,7 +271,7 @@ class WarehouseTest {
                 final Item expired = spy(new Item(registry.allocateTransient(), sword));
                 doReturn(true).when(expired).isTimeLimitedItem();
                 doReturn(-1L).when(expired).getRemainingTime();
-                World.addObject(expired);
+                LiveItems.add(expired);
                 items.add(expired);
                 own.addItem(ItemProcessType.NONE, expired, null, null);
                 held(own, arrows, 10);

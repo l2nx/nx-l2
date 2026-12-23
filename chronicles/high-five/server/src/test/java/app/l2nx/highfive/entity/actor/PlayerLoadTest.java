@@ -67,12 +67,15 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
+import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PetInventory;
 import app.l2nx.highfive.friend.FriendLists;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
+import app.l2nx.highfive.item.KeptPetItems;
 import app.l2nx.highfive.managers.AccountVariablesManager;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.IdManager;
@@ -217,7 +220,7 @@ class PlayerLoadTest {
     // The world is static, and each test gives the same handles again.
     @AfterEach
     void forgetTheWorld() {
-        WorldLoopExtension.runInPass(() -> World.getVisibleObjects().forEach(World::removeObject));
+        WorldLoopExtension.runInPass(() -> LiveItems.all(_ -> true).forEach(LiveItems::remove));
     }
 
     @Nested
@@ -315,7 +318,7 @@ class PlayerLoadTest {
 
             final boolean actual = inWorld(() -> {
                 assertThatThrownBy(() -> Player.load(broken)).isInstanceOf(NullPointerException.class);
-                return World.findObject(registry.findHandle(adenaId).orElseThrow()) == null;
+                return LiveItems.find(registry.findHandle(adenaId).orElseThrow()) == null;
             });
 
             assertThat(actual).as("the adena left the world").isTrue();
@@ -346,7 +349,7 @@ class PlayerLoadTest {
             withSlices(List.of(failing), () -> {
                 assertThatThrownBy(() -> Player.load(stored(null))).isSameAs(failure);
 
-                assertThat(World.findObject(registry.findHandle(adenaId).orElseThrow()))
+                assertThat(LiveItems.find(registry.findHandle(adenaId).orElseThrow()))
                         .isNull();
                 assertThat(WorldPartition.loadedGameAccounts().isLoaded(accountId))
                         .isFalse();
@@ -663,7 +666,7 @@ class PlayerLoadTest {
         }
 
         private static List<Integer> waiting(Player player) {
-            return player.takePetItems().stream().map(Item::getId).toList();
+            return KeptPetItems.takeFrom(player).stream().map(Item::getId).toList();
         }
 
         @Test
@@ -699,6 +702,29 @@ class PlayerLoadTest {
                 assertThat(player.getInventory().getAdena()).isEqualTo(HELD_ADENA);
                 assertThat(player.havePetInvItems()).isTrue();
                 assertThat(waiting(player)).containsExactlyInAnyOrder(SWORD_ID, Inventory.ADENA_ID);
+                return null;
+            });
+        }
+
+        /** An event that ends takes its items by the registry, also those no pet carries at the time. */
+        @Test
+        void destroy_shouldDestroyAnItemFoundInMemory_onlyOnce() {
+            inWorld(() -> {
+                knowPetTemplates();
+                final Player player = Player.load(withControlItem(stored));
+                final Item sword =
+                        LiveItems.all(item -> item.getId() == SWORD_ID).getFirst();
+                final UUID swordId = sword.getPersistentId();
+
+                assertThat(KeptPetItems.destroy(player, ItemProcessType.DESTROY, sword))
+                        .isTrue();
+                assertThat(KeptPetItems.destroy(player, ItemProcessType.DESTROY, sword))
+                        .isFalse();
+
+                assertThat(LiveItems.find(sword.getObjectId())).isNull();
+                assertThat(player.getItemHolding().destroyed()).containsExactly(swordId);
+                assertThat(player.havePetInvItems()).isTrue();
+                assertThat(waiting(player)).containsExactly(Inventory.ADENA_ID);
                 return null;
             });
         }
@@ -791,7 +817,7 @@ class PlayerLoadTest {
 
                 assertThat(swordsOf(after)).hasSize(1).containsExactlyElementsOf(bag.getItems());
                 assertThat(swordsOf(after).getFirst().getHolder()).isSameAs(after.getItemHolding());
-                assertThat(after.takePetItems()).isEmpty();
+                assertThat(KeptPetItems.takeFrom(after)).isEmpty();
             });
         }
 
@@ -822,7 +848,7 @@ class PlayerLoadTest {
                     assertThat(sword.getPersistentId()).isEqualTo(swordId);
                     assertThat(sword.getHolder()).isSameAs(after.getItemHolding());
                 });
-                assertThat(after.takePetItems()).hasSize(1);
+                assertThat(KeptPetItems.takeFrom(after)).hasSize(1);
             });
         }
 
@@ -837,7 +863,7 @@ class PlayerLoadTest {
                 assertThat(swordsOf(after))
                         .hasSize(1)
                         .allSatisfy(sword -> assertThat(sword.getItemLocation()).isEqualTo(ItemLocation.INVENTORY));
-                assertThat(after.takePetItems()).isEmpty();
+                assertThat(KeptPetItems.takeFrom(after)).isEmpty();
             });
         }
     }
@@ -863,7 +889,7 @@ class PlayerLoadTest {
             final List<Object> actual = inWorld(() -> {
                 final Player player = Player.load(stored(null));
                 final Item notHeld = new Item(registry.allocateTransient(), Inventory.ADENA_ID);
-                World.addObject(notHeld);
+                LiveItems.add(notHeld);
                 try {
                     StoreTestObjects.putOnSale(player, player.getInventory().getAdenaInstance(), 1, 0);
                     StoreTestObjects.putOnSale(player, notHeld, 1, 0);
@@ -872,7 +898,7 @@ class PlayerLoadTest {
                     player.setOfflineStartTime(STARTED_AT);
                     return List.of(OfflineStores.rowOf(player), OfflineStores.itemRowsOf(player));
                 } finally {
-                    World.removeObject(notHeld);
+                    LiveItems.remove(notHeld);
                 }
             });
 

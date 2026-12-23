@@ -47,7 +47,7 @@ class WorldLifecycle implements SmartLifecycle {
     private final PartitionRuntime runtime;
     private final WorldLoader loader;
     private final WorldShutdown shutdown;
-    private final OnlinePlayersGauge onlinePlayers;
+    private final WorldGauges gauges;
     private final ItemsOnGroundManager groundItems;
     private final List<WorldSystem> systems;
     private volatile boolean running;
@@ -109,7 +109,7 @@ class WorldLifecycle implements SmartLifecycle {
     }
 
     private void load(Loop loop) {
-        onlinePlayers.install(loop);
+        gauges.install(loop);
         systems.forEach(system -> system.install(loop));
         loader.load();
         loop.addShutdownHook(_ -> shutDownInHook());

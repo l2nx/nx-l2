@@ -37,7 +37,6 @@ import app.l2nx.highfive.character.CharacterAggregate;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.World;
-import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Pet;
@@ -47,18 +46,19 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
+import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.entity.itemcontainer.PetInventory;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.item.KeptPetItems;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.References;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.util.GMAudit;
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -117,7 +117,7 @@ public class ItemManager {
     public static Item createItem(ItemProcessType process, int itemId, long count, Creature actor, Object reference) {
         WorldPartition.assertOwner();
         final Item item = new Item(IdManager.getInstance().getNextId(), itemId);
-        World.addObject(item);
+        LiveItems.add(item);
 
         if (item.isStackable() && (count > 1)) {
             item.setCount(count);
@@ -149,22 +149,11 @@ public class ItemManager {
         }
 
         if ((actor != null) && actor.isGM() && GeneralConfig.GMAUDIT) {
-            String referenceName = "no-reference";
-            if (reference instanceof WorldObject) {
-                referenceName =
-                        (((WorldObject) reference).getName() != null ? ((WorldObject) reference).getName() : "no-name");
-            } else if (reference instanceof String) {
-                referenceName = (String) reference;
-            }
-
-            final String targetName =
-                    (actor.getTarget() != null ? actor.getTarget().getName() : "no-target");
-            GMAudit.logAction(
-                    String.valueOf(actor),
-                    process + "(id: " + itemId + " count: " + count + " name: " + item.getItemName() + " objId: "
+            GMAudit.logItemAction(
+                    actor,
+                    process + "(id: " + itemId + " count: " + count + " name: " + item.getName() + " objId: "
                             + item.getObjectId() + ")",
-                    targetName,
-                    "Object referencing this action is: " + referenceName);
+                    reference);
         }
 
         return item;
@@ -182,10 +171,13 @@ public class ItemManager {
         item.setOwnerId(0);
         item.setItemLocation(ItemLocation.VOID);
 
-        World.removeObject(item);
+        LiveItems.remove(item);
         item.saveUnheld();
         IdManager.getInstance().releaseId(item.getObjectId());
+        logDestroyed(process, item, old, actor, reference);
+    }
 
+    private static void logDestroyed(ItemProcessType process, Item item, long old, Player actor, Object reference) {
         if ((process != null) && (process != ItemProcessType.NONE)) {
             if ((GeneralConfig.LOG_ITEMS
                             && ((!GeneralConfig.LOG_ITEMS_SMALL_LOG) && (!GeneralConfig.LOG_ITEMS_IDS_ONLY)))
@@ -194,22 +186,20 @@ public class ItemManager {
                     || (GeneralConfig.LOG_ITEMS_IDS_ONLY && GeneralConfig.LOG_ITEMS_IDS_LIST.contains(item.getId()))) {
                 if (item.isEnchanted()) {
                     ITEM_LOG.info(
-                            "DELETE:{}, item {}:+{} {}({}), PrevCount({}), {}, {}",
+                            "DELETE:{}, item {}:+{} {}(0), PrevCount({}), {}, {}",
                             process,
                             item.getObjectId(),
                             item.getEnchantLevel(),
                             item.getTemplate().getName(),
-                            item.getCount(),
                             old,
                             actor,
                             reference);
                 } else {
                     ITEM_LOG.info(
-                            "DELETE:{}, item {}:{}({}), PrevCount({}), {}, {}",
+                            "DELETE:{}, item {}:{}(0), PrevCount({}), {}, {}",
                             process,
                             item.getObjectId(),
                             item.getTemplate().getName(),
-                            item.getCount(),
                             old,
                             actor,
                             reference);
@@ -217,23 +207,10 @@ public class ItemManager {
             }
 
             if ((actor != null) && actor.isGM() && GeneralConfig.GMAUDIT) {
-                String referenceName = "no-reference";
-                if (reference instanceof WorldObject) {
-                    referenceName = (((WorldObject) reference).getName() != null
-                            ? ((WorldObject) reference).getName()
-                            : "no-name");
-                } else if (reference instanceof String) {
-                    referenceName = (String) reference;
-                }
-
-                final String targetName =
-                        (actor.getTarget() != null ? actor.getTarget().getName() : "no-target");
-                GMAudit.logAction(
-                        String.valueOf(actor),
-                        process + "(id: " + item.getId() + " count: " + item.getCount() + " itemObjId: "
-                                + item.getObjectId() + ")",
-                        targetName,
-                        "Object referencing this action is: " + referenceName);
+                GMAudit.logItemAction(
+                        actor,
+                        process + "(id: " + item.getId() + " count: 0 itemObjId: " + item.getObjectId() + ")",
+                        reference);
             }
         }
     }
@@ -266,9 +243,10 @@ public class ItemManager {
      */
     public Optional<UnheldRow> unheldRow(Item item) {
         WorldPartition.assertOwner();
-        // A destroyed item's handle has no id left: the destroy linked its delete before it released the handle.
-        final Optional<UUID> itemId =
-                item.keepsNoRow() ? registry.findId(item.getObjectId()) : Optional.of(item.getPersistentId());
+        // A destroyed item's handle has no id left, and its delete may still wait for a write of its last holder.
+        final Optional<UUID> itemId = item.keepsNoRow() && !item.hasPersistentId()
+                ? registry.findId(item.getObjectId())
+                : Optional.of(item.getPersistentId());
         return itemId.map(id -> new UnheldItem(id, item));
     }
 
@@ -388,15 +366,7 @@ public class ItemManager {
     }
 
     private static List<Item> loadedItems(int itemId, Predicate<Item> filter) {
-        final List<Item> loaded = new ArrayList<>();
-        for (WorldObject object : World.getVisibleObjects()) {
-            final Item item = GroundItem.itemOf(object);
-            if ((item != null) && (item.getId() == itemId) && filter.test(item)) {
-                loaded.add(item);
-            }
-        }
-
-        return loaded;
+        return LiveItems.all(item -> (item.getId() == itemId) && filter.test(item));
     }
 
     private static List<Integer> objectIds(List<Item> items) {
@@ -422,13 +392,17 @@ public class ItemManager {
             }
             case PET, PET_EQUIP -> {
                 final Pet pet = World.getPet(ownerId);
-                yield (pet != null) && pet.useUp(ItemProcessType.DESTROY, item, count);
+                if (pet != null) {
+                    yield pet.useUp(ItemProcessType.DESTROY, item, count);
+                }
+                final Player master = World.getPlayer(ownerId);
+                yield (master != null) && KeptPetItems.destroy(master, ItemProcessType.DESTROY, item);
             }
             case VOID -> {
                 if (!(World.findObject(item.getObjectId()) instanceof GroundItem ground) || !ground.decayMe()) {
                     yield false;
                 }
-                destroyItem(ItemProcessType.DESTROY, item, null, null);
+                logDestroyed(ItemProcessType.DESTROY, item, count, null, null);
                 yield true;
             }
             default -> {

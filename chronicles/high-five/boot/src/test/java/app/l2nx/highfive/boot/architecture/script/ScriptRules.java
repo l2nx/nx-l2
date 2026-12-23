@@ -15,6 +15,7 @@ import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
+import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.script.Script;
 import com.tngtech.archunit.base.DescribedPredicate;
@@ -43,9 +44,8 @@ final class ScriptRules {
     private static final Pattern READS = Pattern.compile(
             "(get|is|has|can|calculateDistance|calculateDirection)([A-Z0-9].*)?|equals|hashCode|toString");
 
-    /** An item is a world object too. */
     private static final List<Class<?>> GAME_STATE =
-            List.of(WorldObject.class, Party.class, Clan.class, Instance.class);
+            List.of(WorldObject.class, Item.class, Party.class, Clan.class, Instance.class);
 
     /** To hold one of these is to be able to change it. */
     private static final List<Class<?>> CHANGEABLE =

@@ -33,7 +33,6 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.Weapon;
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.WeaponType;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.interfaces.ILocational;
@@ -453,10 +452,6 @@ public class CreatureAI extends AbstractAI {
 
             // Stop the actor auto-attack client side by sending Server->Client packet AutoAttackStop (broadcast).
             clientStopAutoAttack();
-
-            if (object instanceof Item) {
-                return;
-            }
 
             // Set the Intention of this AbstractAI to PICK_UP.
             intention = Intention.PICK_UP;
