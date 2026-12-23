@@ -60,6 +60,7 @@ public final class SliceLayoutRules {
             "party",
             "question",
             "recipe",
+            "pet",
             "request",
             "teleport",
             "trade",

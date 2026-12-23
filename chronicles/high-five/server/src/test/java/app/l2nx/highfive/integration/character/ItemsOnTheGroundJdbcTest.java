@@ -5,7 +5,6 @@
 package app.l2nx.highfive.integration.character;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -27,7 +26,6 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.entity.itemcontainer.PetInventory;
 import app.l2nx.highfive.item.HeldItems;
-import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.loot.GroundItems;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.InstanceManager;
@@ -421,9 +419,6 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
                 when(pet.getInventoryLimit()).thenReturn(12);
                 when(pet.getMaxLoad()).thenReturn(1_000_000);
                 when(pet.getAI()).thenReturn(mock(CreatureAI.class));
-                doAnswer(call -> ItemTransfers.put(ItemProcessType.PICKUP, bag, call.getArgument(0), player, null))
-                        .when(pet)
-                        .putIntoItsBag(any());
                 // As the real one: what it carries goes with its master, who comes back with it.
                 doAnswer(_ -> {
                             bag.deleteMe();

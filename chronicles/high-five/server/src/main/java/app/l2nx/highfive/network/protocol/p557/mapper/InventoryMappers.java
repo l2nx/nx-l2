@@ -18,6 +18,8 @@ import app.l2nx.highfive.item.view.InventoryShown;
 import app.l2nx.highfive.item.view.InventoryTotals;
 import app.l2nx.highfive.item.view.ItemView;
 import app.l2nx.highfive.network.protocol.ViewMapping;
+import app.l2nx.highfive.pet.view.PetBagChanged;
+import app.l2nx.highfive.pet.view.PetBagShown;
 import app.l2nx.protocol.game.p557.serverpackets.Item;
 import app.l2nx.protocol.game.p557.serverpackets.SExUserInfoInvenweight;
 import app.l2nx.protocol.game.p557.serverpackets.SInventoryUpdate;
@@ -29,6 +31,8 @@ import app.l2nx.protocol.game.p557.wire.SExAutoSoulshot;
 import app.l2nx.protocol.game.p557.wire.SExQuestItemList;
 import app.l2nx.protocol.game.p557.wire.SExStorageMaxCount;
 import app.l2nx.protocol.game.p557.wire.SExUseSharedGroupItem;
+import app.l2nx.protocol.game.p557.wire.SPetInventoryUpdate;
+import app.l2nx.protocol.game.p557.wire.SPetItemList;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.AccessLevel;
@@ -46,6 +50,14 @@ final class InventoryMappers implements P557Table {
         return List.of(
                 shared(InventoryChanged.class, this::changed),
                 shared(InventoryShown.class, this::shown),
+                shared(
+                        PetBagShown.class,
+                        event -> new SPetItemList(
+                                event.items().stream().map(items::item).toList())),
+                shared(
+                        PetBagChanged.class,
+                        event -> new SPetInventoryUpdate(
+                                event.changes().stream().map(this::change).toList())),
                 shared(StorageLimitsShown.class, InventoryMappers::limits),
                 shared(AutoShotsSwitched.class, this::autoShots),
                 shared(

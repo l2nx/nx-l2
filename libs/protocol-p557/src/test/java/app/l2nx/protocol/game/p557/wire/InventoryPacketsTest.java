@@ -7,6 +7,8 @@ package app.l2nx.protocol.game.p557.wire;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.protocol.game.p557.serverpackets.Item;
+import app.l2nx.protocol.game.p557.serverpackets.SInventoryUpdate;
+import app.l2nx.protocol.game.p557.serverpackets.SInventoryUpdate.ChangeType;
 import app.l2nx.protocol.game.p557.serverpackets.SItemlist;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
@@ -60,6 +62,33 @@ class InventoryPacketsTest {
         final CExAutoSoulshot shots = new CExAutoSoulshot(1463, true, 1);
         assertThat(hex(shots)).isEqualTo("d00d00" + "b7050000" + "01000000" + "01000000");
         assertThat(CExAutoSoulshot.decode(written(shots).skipBytes(3))).isEqualTo(shots);
+    }
+
+    @Test
+    void petBag_shouldCountItsItemsInTwoBytes() {
+        final Item item = Item.builder().objectId(7).itemId(8).slot(2).count(1).build();
+        final String bytes = hex(new SExQuestItemList.Page(new SItemlist.Page(1, List.of(item))))
+                .substring(2 * (3 + 1 + 4 + 4));
+
+        assertThat(hex(new SPetItemList(List.of(item)))).isEqualTo("b3" + "0100" + bytes);
+        assertThat(hex(new SPetInventoryUpdate(List.of(new SInventoryUpdate.Change(ChangeType.REMOVED, item)))))
+                .isEqualTo("b4" + "0100" + "0300" + bytes);
+    }
+
+    @Test
+    void petPackets_shouldReadWhatTheClientSends() {
+        final CGiveItemToPet give = new CGiveItemToPet(7, 2);
+        assertThat(hex(give)).isEqualTo("95" + "07000000" + "0200000000000000");
+        assertThat(CGiveItemToPet.decode(written(give).skipBytes(1))).isEqualTo(give);
+        final CGetItemFromPet take = new CGetItemFromPet(7, 2);
+        assertThat(hex(take)).isEqualTo("2c" + "07000000" + "0200000000000000" + "00000000");
+        assertThat(CGetItemFromPet.decode(written(take).skipBytes(1))).isEqualTo(take);
+        final CPetUseItem use = new CPetUseItem(7);
+        assertThat(hex(use)).isEqualTo("94" + "07000000");
+        assertThat(CPetUseItem.decode(written(use).skipBytes(1))).isEqualTo(use);
+        final CPetGetItem pickUp = new CPetGetItem(7);
+        assertThat(hex(pickUp)).isEqualTo("98" + "07000000");
+        assertThat(CPetGetItem.decode(written(pickUp).skipBytes(1))).isEqualTo(pickUp);
     }
 
     @Test

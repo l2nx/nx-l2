@@ -38,8 +38,8 @@ import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
-import app.l2nx.highfive.item.InventoryChanges;
 import app.l2nx.highfive.item.ItemViews;
+import app.l2nx.highfive.item.WatchedBag;
 import app.l2nx.highfive.item.view.InventoryChanged;
 import app.l2nx.highfive.item.view.InventoryShown;
 import app.l2nx.highfive.item.view.InventoryTotals;
@@ -62,9 +62,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
-import lombok.extern.slf4j.Slf4j;
 
-@Slf4j
 @SingleWriter
 public class PlayerInventory extends Inventory {
 
@@ -76,13 +74,10 @@ public class PlayerInventory extends Inventory {
 
     private int questItemSize;
 
-    private final InventoryChanges changes = new InventoryChanges();
+    // From the entry into the world on.
+    private final WatchedBag watch;
 
-    // Since the entry into the world.
-    private boolean watched;
-
-    // The next time the client is told, it gets everything, and with "opens" its window opens.
-    private boolean shows;
+    // The next time the client gets all items, its window opens.
     private boolean opens;
 
     private int[] blockItems = null;
@@ -92,6 +87,7 @@ public class PlayerInventory extends Inventory {
 
     public PlayerInventory(Player owner) {
         this.owner = owner;
+        watch = new WatchedBag(owner, () -> Replication.markChanged(owner, StateChange.INVENTORY));
     }
 
     @Override
@@ -310,39 +306,35 @@ public class PlayerInventory extends Inventory {
     /** What is stored of the item changes: the client is told in the replication phase. */
     public void willDiffer(Item item) {
         WorldPartition.assertOwner();
-        if (watched && holds(item)) {
-            changes.willDiffer(item);
-            mark();
+        if (holds(item)) {
+            watch.willDiffer(item);
         }
     }
 
     /** Puts the item where the client shows it already. */
     public void arrange(Item item, int slot) {
         WorldPartition.assertOwner();
-        final boolean noted = changes.isNoted(item);
+        final boolean noted = watch.isNoted(item);
         item.setItemLocation(ItemLocation.INVENTORY, slot, false);
         if (!noted) {
-            changes.forget(item);
+            watch.forget(item);
         }
     }
 
     /** The entry into the world: the client gets all items at once, and from here on every change. */
     public void showFirst() {
         WorldPartition.assertOwner();
-        watched = true;
-        show(false);
+        watch.watch();
         tellNow();
     }
 
     /** The client gets all items in the replication phase; before the entry into the world, which shows them, nothing. */
     public void show(boolean opensWindow) {
         WorldPartition.assertOwner();
-        if (!watched) {
-            return;
+        if (watch.isWatched()) {
+            opens |= opensWindow;
+            watch.showAll();
         }
-        shows = true;
-        opens |= opensWindow;
-        mark();
     }
 
     /** All items again once the client is done with a window whose end loses changes. */
@@ -354,43 +346,20 @@ public class PlayerInventory extends Inventory {
     /** Ahead of a window that counts by what the client shows; else the replication phase tells it. */
     public void tellNow() {
         WorldPartition.assertOwner();
-        if (watched) {
+        if (watch.isWatched()) {
             Replication.sendInventory(owner);
         }
-    }
-
-    private void mark() {
-        Replication.markChanged(owner, StateChange.INVENTORY);
     }
 
     /** Tells the client what it does not show yet. */
     public void tellClient() {
         WorldPartition.assertOwner();
-        final List<InventoryChanged.Change> taken = takeChanges();
-        final boolean all = shows;
-        // Until the events are out, a failure leaves the client behind: the next time it gets everything.
-        shows = true;
-        // Ahead of the full list as well, which carries no load in High Five.
-        if (!taken.isEmpty()) {
-            owner.getPort().emit(new InventoryChanged(owner.getObjectId(), taken, totals()));
-        }
-        if (all) {
-            owner.getPort().emit(everything());
-        }
-        shows = false;
+        // The changes ahead of the full list as well, which carries no load in High Five.
+        watch.tell(
+                this::getItemIncludingPending,
+                changes -> owner.getPort().emit(new InventoryChanged(owner.getObjectId(), changes, totals())),
+                () -> owner.getPort().emit(everything()));
         opens = false;
-    }
-
-    // One bad note must not cost the player every update until the next login.
-    private List<InventoryChanged.Change> takeChanges() {
-        try {
-            return changes.take(this::getItemIncludingPending);
-        } catch (RuntimeException e) {
-            log.error("The changes of the inventory of {} are lost, the client gets all items instead", owner, e);
-            changes.forgetAll();
-            shows = true;
-            return List.of();
-        }
     }
 
     private InventoryShown everything() {
@@ -418,9 +387,8 @@ public class PlayerInventory extends Inventory {
 
     @Override
     protected void addItem(Item item) {
-        if (watched && !holds(item)) {
-            changes.comes(item);
-            mark();
+        if (!holds(item)) {
+            watch.comes(item);
         }
 
         // A re-added item replaces its own entry, so it must not count twice.
@@ -436,9 +404,8 @@ public class PlayerInventory extends Inventory {
 
     @Override
     protected boolean removeItem(Item item) {
-        if (watched && holds(item)) {
-            changes.leaves(item);
-            mark();
+        if (holds(item)) {
+            watch.leaves(item);
         }
 
         Shortcuts.forget(owner, ShortcutType.ITEM, item.getObjectId());
@@ -463,7 +430,7 @@ public class PlayerInventory extends Inventory {
     @Override
     protected void clearItems() {
         super.clearItems();
-        changes.forgetAll();
+        watch.forgetAll();
         adenaInstance = null;
         questItemSize = 0;
     }

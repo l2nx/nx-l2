@@ -320,7 +320,7 @@ public final class GroundItems {
         }
         ground.pickUp(pet);
         master.getPort().emit(pickedUpByPet(item));
-        pet.putIntoItsBag(item);
+        ItemTransfers.put(ItemProcessType.PICKUP, pet.getInventory(), item, master, pet);
     }
 
     private static void give(ItemProcessType process, List<Share> shares, Item item, Playable picker) {

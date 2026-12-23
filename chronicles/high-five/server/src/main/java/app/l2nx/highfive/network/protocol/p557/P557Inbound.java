@@ -103,6 +103,7 @@ import app.l2nx.highfive.network.protocol.p557.decoder.LoginDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.MailDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.MovementDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.PartyDecoders;
+import app.l2nx.highfive.network.protocol.p557.decoder.PetDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.QuestDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.QuestionDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.ResidenceDecoders;
@@ -120,6 +121,10 @@ import app.l2nx.highfive.party.command.DismissPartyMember;
 import app.l2nx.highfive.party.command.InviteToParty;
 import app.l2nx.highfive.party.command.LeaveParty;
 import app.l2nx.highfive.party.command.ProposePartyDistribution;
+import app.l2nx.highfive.pet.command.GiveToPet;
+import app.l2nx.highfive.pet.command.SendPetToPickUp;
+import app.l2nx.highfive.pet.command.TakeFromPet;
+import app.l2nx.highfive.pet.command.UsePetItem;
 import app.l2nx.highfive.quest.command.AbandonQuest;
 import app.l2nx.highfive.quest.command.ShowQuestLog;
 import app.l2nx.highfive.question.command.AnswerQuestion;
@@ -194,6 +199,8 @@ import app.l2nx.protocol.game.p557.wire.CExViewPledgeWarlist;
 import app.l2nx.protocol.game.p557.wire.CFriendAddReply;
 import app.l2nx.protocol.game.p557.wire.CFriendAddRequest;
 import app.l2nx.protocol.game.p557.wire.CFriendRemove;
+import app.l2nx.protocol.game.p557.wire.CGetItemFromPet;
+import app.l2nx.protocol.game.p557.wire.CGiveItemToPet;
 import app.l2nx.protocol.game.p557.wire.CGiveNickname;
 import app.l2nx.protocol.game.p557.wire.CItemList;
 import app.l2nx.protocol.game.p557.wire.CJoinAlliance;
@@ -209,6 +216,8 @@ import app.l2nx.protocol.game.p557.wire.CNewCharacter;
 import app.l2nx.protocol.game.p557.wire.COustAllianceMemberPledge;
 import app.l2nx.protocol.game.p557.wire.COustPartyMember;
 import app.l2nx.protocol.game.p557.wire.COustPledgeMember;
+import app.l2nx.protocol.game.p557.wire.CPetGetItem;
+import app.l2nx.protocol.game.p557.wire.CPetUseItem;
 import app.l2nx.protocol.game.p557.wire.CPledgeCrest;
 import app.l2nx.protocol.game.p557.wire.CPledgeInfo;
 import app.l2nx.protocol.game.p557.wire.CPrivateStoreBuyBuyListSend;
@@ -332,6 +341,7 @@ final class P557Inbound {
         skills(table);
         deals(table);
         inventory(table);
+        pet(table);
         store(table);
         // As for the High Five client; a key mapping is up to 8 KiB either way.
         table.extraCost(CSay2.OPCODE, 3);
@@ -476,6 +486,13 @@ final class P557Inbound {
         table.command(GameClientOpcode.USE_ITEM.opcode(), UseItem.class, InventoryDecoders::use);
         table.command(CDestroyItem.OPCODE, DestroyItem.class, InventoryDecoders::destroy);
         table.exCommand(CExAutoSoulshot.EX_OPCODE, SwitchAutoShots.class, InventoryDecoders::autoSoulshot);
+    }
+
+    private static void pet(OpcodeTable.Builder table) {
+        table.command(CGiveItemToPet.OPCODE, GiveToPet.class, PetDecoders::give);
+        table.command(CGetItemFromPet.OPCODE, TakeFromPet.class, PetDecoders::take);
+        table.command(CPetUseItem.OPCODE, UsePetItem.class, PetDecoders::use);
+        table.command(CPetGetItem.OPCODE, SendPetToPickUp.class, PetDecoders::pickUp);
     }
 
     // How the owner asks for the windows that fill the lists comes with the actions of a character.

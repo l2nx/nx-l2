@@ -22,8 +22,12 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExStorageMaxCount;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExUseSharedGroupItem;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryContent;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.PetInventoryUpdate;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.PetItemList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
+import app.l2nx.highfive.pet.view.PetBagChanged;
+import app.l2nx.highfive.pet.view.PetBagShown;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.AccessLevel;
@@ -42,6 +46,15 @@ final class InventoryMappers implements P267Table {
         return List.of(
                 shared(InventoryChanged.class, this::changed),
                 shared(InventoryShown.class, this::shown),
+                shared(
+                        PetBagShown.class,
+                        event -> new PetItemList(event.items().stream()
+                                .map(item -> info(item, IN_A_LIST))
+                                .toList())),
+                shared(
+                        PetBagChanged.class,
+                        event -> new PetInventoryUpdate(
+                                event.changes().stream().map(this::info).toList())),
                 shared(StorageLimitsShown.class, ExStorageMaxCount::new),
                 shared(
                         AutoShotsSwitched.class,

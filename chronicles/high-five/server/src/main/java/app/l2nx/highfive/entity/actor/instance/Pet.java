@@ -69,7 +69,6 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExChangeNpcState;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PetInventoryUpdate;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.pet.model.PetEntity;
 import app.l2nx.highfive.repository.pet.model.PetSkillSave;
@@ -128,21 +127,17 @@ public class Pet extends Summon {
         getPetLevelData();
     }
 
+    /** A dead pet waits in the world for its master, who comes back as another object. */
+    @Override
+    public void setOwner(Player owner) {
+        WorldPartition.assertOwner();
+        super.setOwner(owner);
+        inventory.hide();
+    }
+
     public int getCurrentFed() {
         WorldPartition.assertOwner();
         return currentFed;
-    }
-
-    public void putIntoItsBag(Item item) {
-        WorldPartition.assertOwner();
-        final Item held = ItemTransfers.put(ItemProcessType.PICKUP, inventory, item, getOwner(), this);
-        final PetInventoryUpdate update = new PetInventoryUpdate();
-        if (held == item) {
-            update.addNewItem(held);
-        } else {
-            update.addModifiedItem(held);
-        }
-        sendPacket(update);
     }
 
     @Override
@@ -354,18 +349,10 @@ public class Pet extends Summon {
         return null;
     }
 
-    /** Its own bag, which does not tell the window, so this does. */
     @Override
     public boolean useUp(ItemProcessType process, Item item, long count) {
         WorldPartition.assertOwner();
-        if (!ItemTransfers.take(process, inventory, item, count, getOwner(), null)) {
-            return false;
-        }
-
-        final PetInventoryUpdate update = new PetInventoryUpdate();
-        update.addItem(item);
-        sendPacket(update);
-        return true;
+        return ItemTransfers.take(process, inventory, item, count, getOwner(), null);
     }
 
     @Override
