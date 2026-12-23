@@ -838,6 +838,19 @@ slice, E10).
   stopping server does all of it at once, before the last saves. Portions of 5 ms and not more: the timers of a pass share 25 ms, and replication comes on top. Rejected: a queue inside
   every teleport, since callers rely on where the player stands afterwards. `l2nx.mass.work.waiting{kind}` is a gauge of the pieces that wait; one that has waited for over a second is a
   warning in the log: the crowd brings more than its share can do.
+- **A big map has its size from the start.** A map that is full copies all its entries in the thread that adds one, so in the pass of the world loop. Measured
+  on a CI machine with 4 cores; the numbers of entries for 10,000 players are estimates, not measurements:
+
+  | Map | Entries | Growing costs | |
+  |---|---|---|---|
+  | `IdentityRegistry` (concurrent) | every item stored or loaded since the start, millions | 77-134 ms at 0.8 million, 158-211 at 1.6, 308-613 at 3.1 | sized: the stored items and a million |
+  | `LiveItems` | items in memory, 2-3 million | 22-40 ms at 1.6 million | sized for 3 million |
+  | `CharInfoTable` | all characters of the server | 6-10 ms at 200,000, 15-44 at 400,000, 34-59 at 800,000 | sized: twice the stored characters |
+  | `World`, all objects | 100,000 | 1-2 ms | grows |
+  | Players, pets, `WriteBehind`, `LoadedCharacters`, `LoadedGameAccounts` | 10,000-20,000 | under 1 ms | grow |
+  | Deaths of `AntiFeedManager`, counters of `CaptchaManager` | players since the start | 10-28 ms at 200,000 | grow |
+  | Quarantine of `WireHandleAllocator` | up to a million | 1-3 ms | grows |
+
 - **Replication takes what is left of a pass** (`Loop.passNanosLeft`), up to its own budgets, and at least one portion of each queue: after a pass full of input it
   sends little and goes on in the next one.
 - **A running pass:** `l2nx.engine.pass.running{loop}`, a gauge of the seconds since the running pass started, 0
