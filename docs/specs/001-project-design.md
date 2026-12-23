@@ -416,8 +416,9 @@ furthest reachable point, path. Game code asks the SPI and never a cell or a mes
     to the last place would lead through the corner he has walked round, and send him back for it. More than 20 run as
     two commands. Twenty parts of a walk cost 1.4 µs, the same way in one 0.9 µs. A step and a click never run as one.
   - **A boarding that comes to nothing** leaves him on the pier for the server, while the side of the boat has often
-    dropped his client into the water, which says so only once it has been told that it is ashore. The first place it
-    names then is taken over: by the boat, no farther than the deck was, with nothing between.
+    dropped his client into the water. It says where it is by the next click, or once it has been told that it is ashore.
+    The first place it names then is taken over and ends the boarding: by the boat, no farther than it can have walked
+    since it set out, with nothing between.
   - Searches a player causes, his summon's included, are limited in number. Over the limit he walks straight as far as he
     can.
 - **The default implementation is classic L2J geodata:** `Geodata` holds the cells of the `.l2j` files;

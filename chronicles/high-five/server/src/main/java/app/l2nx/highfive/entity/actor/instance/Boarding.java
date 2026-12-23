@@ -12,8 +12,9 @@ import app.l2nx.highfive.entity.ComponentKey;
  * @param x where the server leaves the player meanwhile
  * @param y as {@code x}
  * @param units the way it has to the deck
- * @param missed whether the time is over: its client has been told that it is ashore, and will say where that is
+ * @param sinceGameMillis when it set out
+ * @param told whether its client has been told that it is ashore, as the time is over
  */
-record Boarding(int boatHandle, int x, int y, double units, long untilGameMillis, boolean missed) {
+record Boarding(int boatHandle, int x, int y, double units, long sinceGameMillis, long untilGameMillis, boolean told) {
     static final ComponentKey<Boarding> KEY = ComponentKey.of(Boarding.class);
 }
