@@ -36,12 +36,14 @@ import org.mockito.MockedStatic;
 class LanguageWindowTest {
     private final boolean command = MultilingualSupportConfig.MULTILANG_VOICED_ALLOW;
     private final Map<String, List<String>> allowed = MultilingualSupportConfig.MULTILANG_ALLOWED;
+    private final Map<String, String> names = MultilingualSupportConfig.MULTILANG_NAMES;
     private final Player player = mock(Player.class);
 
     @BeforeEach
     void setUp() {
         MultilingualSupportConfig.MULTILANG_VOICED_ALLOW = true;
         MultilingualSupportConfig.MULTILANG_ALLOWED = Map.of("p267", List.of("en"), "p557", List.of("ru", "en"));
+        MultilingualSupportConfig.MULTILANG_NAMES = Map.of("ru", "русский", "en", "English");
         playOn("p557");
     }
 
@@ -49,6 +51,7 @@ class LanguageWindowTest {
     void tearDown() {
         MultilingualSupportConfig.MULTILANG_VOICED_ALLOW = command;
         MultilingualSupportConfig.MULTILANG_ALLOWED = allowed;
+        MultilingualSupportConfig.MULTILANG_NAMES = names;
     }
 
     @Nested
@@ -98,6 +101,23 @@ class LanguageWindowTest {
             assertThat(LanguageWindow.offer(player)).isFalse();
             verify(player, never()).setLang(anyString());
             verify(player, never()).showHtml(any());
+        }
+    }
+
+    @Nested
+    class Names {
+        @Test
+        void load_shouldKnowWhatEachAllowedLanguageCallsItself() {
+            final String defaultLanguage = MultilingualSupportConfig.MULTILANG_DEFAULT;
+            try {
+                MultilingualSupportConfig.load();
+
+                assertThat(MultilingualSupportConfig.MULTILANG_NAMES)
+                        .containsExactlyInAnyOrderEntriesOf(
+                                Map.of("ru", "русский", "en", "English", "uk", "українська", "es", "español"));
+            } finally {
+                MultilingualSupportConfig.MULTILANG_DEFAULT = defaultLanguage;
+            }
         }
     }
 

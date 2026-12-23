@@ -27,6 +27,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -42,6 +44,8 @@ public class MultilingualSupportConfig {
     public static String MULTILANG_DEFAULT = "en";
     /** By the id of a client protocol, in the order a player sees them. */
     public static Map<String, List<String>> MULTILANG_ALLOWED = Map.of();
+    /** What each allowed language calls itself. Kept, for the JDK reads whole tables of names for the first one asked. */
+    public static Map<String, String> MULTILANG_NAMES = Map.of();
 
     public static boolean MULTILANG_VOICED_ALLOW;
 
@@ -57,7 +61,16 @@ public class MultilingualSupportConfig {
                         "Multilingual support: {} does not allow the default language {}", protocol, MULTILANG_DEFAULT);
             }
         });
+        MULTILANG_NAMES = MULTILANG_ALLOWED.values().stream()
+                .flatMap(List::stream)
+                .distinct()
+                .collect(Collectors.toUnmodifiableMap(Function.identity(), MultilingualSupportConfig::ownName));
         MULTILANG_VOICED_ALLOW = config.getBoolean("MultiLangVoiceCommand", true);
+    }
+
+    private static String ownName(String language) {
+        final Locale locale = Locale.of(language);
+        return locale.getDisplayLanguage(locale);
     }
 
     private static List<String> languages(String list) {

@@ -42,7 +42,6 @@ public final class LanguageWindow {
 
     /** With the code before the name, for a client without the letters of the name. */
     private static String name(String language) {
-        final Locale locale = Locale.of(language);
-        return language.toUpperCase(Locale.ROOT) + " " + locale.getDisplayLanguage(locale);
+        return language.toUpperCase(Locale.ROOT) + " " + MultilingualSupportConfig.MULTILANG_NAMES.get(language);
     }
 }
