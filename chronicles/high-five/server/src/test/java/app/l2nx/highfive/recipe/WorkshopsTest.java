@@ -61,7 +61,7 @@ class WorkshopsTest {
     private List<CharacterRecipeShopItem> rowsAfter(boolean offersKept, Runnable rest) {
         PlayerConfig.STORE_RECIPE_SHOPLIST = offersKept;
         when(player.getCharacterId()).thenReturn(CHARACTER_ID);
-        when(stored.findAllByCharacterId(CHARACTER_ID)).thenReturn(List.of(row(10, 100, 1), row(11, 200, 2)));
+        when(stored.findAllByCharacterIds(List.of(CHARACTER_ID))).thenReturn(List.of(row(10, 100, 1), row(11, 200, 2)));
         return WorldLoopExtension.callInPass(() -> {
             new Workshops(table).loaded(player, SavedRows.read(List.of(table), CHARACTER_ID));
             rest.run();

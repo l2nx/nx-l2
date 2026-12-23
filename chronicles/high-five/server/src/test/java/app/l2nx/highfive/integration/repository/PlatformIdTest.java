@@ -74,7 +74,7 @@ class PlatformIdTest extends RepositoryTest {
     }
 
     private ItemEntity stored(UUID item) {
-        return items.findHeld(EntityIds.next(), Set.of(item)).get(item);
+        return items.findHeld(Set.of(EntityIds.next()), Set.of(item)).getFirst();
     }
 
     private static long platformId(String table, UUID id) {

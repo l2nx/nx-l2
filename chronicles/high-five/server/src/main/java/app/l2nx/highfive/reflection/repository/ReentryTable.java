@@ -8,6 +8,7 @@ import app.l2nx.highfive.entity.PlayerTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.reflection.model.ReentryLocks;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -24,8 +25,13 @@ public class ReentryTable implements PlayerTable<CharacterInstanceTime.Key, Char
     }
 
     @Override
-    public List<CharacterInstanceTime> read(UUID characterId) {
-        return times.findAllByCharacterId(characterId);
+    public List<CharacterInstanceTime> read(Collection<UUID> characterIds) {
+        return times.findAllByCharacterIds(characterIds);
+    }
+
+    @Override
+    public UUID characterOf(CharacterInstanceTime row) {
+        return row.id().characterId();
     }
 
     @Override

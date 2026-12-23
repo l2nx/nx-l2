@@ -9,6 +9,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.quest.model.QuestStates;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -58,8 +59,13 @@ public class QuestTable implements PlayerTable<CharacterQuestVariable.Key, Chara
     }
 
     @Override
-    public List<CharacterQuestVariable> read(UUID characterId) {
-        return quests.findAllByCharacterId(characterId);
+    public List<CharacterQuestVariable> read(Collection<UUID> characterIds) {
+        return quests.findAllByCharacterIds(characterIds);
+    }
+
+    @Override
+    public UUID characterOf(CharacterQuestVariable row) {
+        return row.id().characterId();
     }
 
     @Override
