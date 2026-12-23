@@ -27,6 +27,10 @@ public final class BattleLoadScenario implements LoadScenario {
     public static final BattleLoadScenario HEAVY =
             new BattleLoadScenario("load-battle-heavy", BattleRates.HEAVY, Enemy.OTHER_TEAM);
 
+    /** Around the monster of {@code docker/compose.boss.yaml}. */
+    public static final BattleLoadScenario BOSS =
+            new BattleLoadScenario("load-boss", BattleRates.NORMAL, Enemy.MONSTERS);
+
     private static final Set<IntentKind> REQUIRES = Collections.unmodifiableSet(EnumSet.of(
             IntentKind.ATTACK,
             IntentKind.USE_SKILL,

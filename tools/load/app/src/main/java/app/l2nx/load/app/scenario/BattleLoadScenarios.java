@@ -18,4 +18,9 @@ class BattleLoadScenarios {
     BattleLoadScenario heavyBattle() {
         return BattleLoadScenario.HEAVY;
     }
+
+    @Bean
+    BattleLoadScenario boss() {
+        return BattleLoadScenario.BOSS;
+    }
 }
