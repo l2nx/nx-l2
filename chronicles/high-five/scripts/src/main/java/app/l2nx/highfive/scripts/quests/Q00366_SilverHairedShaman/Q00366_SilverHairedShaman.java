@@ -58,12 +58,6 @@ public class Q00366_SilverHairedShaman extends Quest {
     }
 
     @Override
-    public boolean checkPartyMember(Player member, Npc npc) {
-        final QuestState qs = getQuestState(member, false);
-        return ((qs != null) && qs.isStarted());
-    }
-
-    @Override
     public String onEvent(String event, Npc npc, Player player) {
         final QuestState qs = getQuestState(player, false);
         if (qs == null) {
