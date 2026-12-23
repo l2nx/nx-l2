@@ -39,6 +39,7 @@ import app.l2nx.highfive.handler.ITargetTypeHandler;
 import app.l2nx.highfive.handler.TargetHandler;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
+import app.l2nx.highfive.mechanics.effects.DamageEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.enums.FlyType;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
@@ -758,7 +759,8 @@ public class Skill {
                 if (effect != null) {
                     if (effect.isInstant()) {
                         if (applyInstantEffects
-                                && effect.calcSuccess(info.getEffector(), info.getEffected(), info.getSkill())) {
+                                && effect.calcSuccess(info.getEffector(), info.getEffected(), info.getSkill())
+                                && (!(effect instanceof DamageEffect) || info.mayDamage())) {
                             effect.onStart(info.getEffector(), info.getEffected(), info.getSkill());
                         }
                     } else if (addContinuousEffects
