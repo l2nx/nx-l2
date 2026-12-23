@@ -22,7 +22,7 @@ when the wallet exceeds a limit. Sub-features: wallet limit · banking (adena �
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/itemcontainer/Inventory.java` (`MAX_ADENA`), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/BankingConfig.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/voiced/Banking.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/custom/BankingAutoConvert.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/Banking.ini`, `nx-l2:chronicles/high-five/datapack/config/Player.ini`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/item/Inventory.java` (`MAX_ADENA`), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/BankingConfig.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/voiced/Banking.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/custom/BankingAutoConvert.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/Banking.ini`, `nx-l2:chronicles/high-five/datapack/config/Player.ini`
 - `mobius-il:java/org/l2jmobius/gameserver/entity/itemcontainer/Inventory.java`, `mobius-il:dist/game/data/scripts/handlers/chat/commands/voiced/Banking.java`, `mobius-il:dist/game/data/scripts/custom/BankingAutoConvert.java`, `mobius-il:dist/game/config/Custom/Banking.ini`
 - the same files under `J:` / `DS:` / `DC:`
 
@@ -56,7 +56,7 @@ wallet (`getAncientAdena`) · Seven Signs payout · stone contribution.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/instance/SignsPriest.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/itemcontainer/Inventory.java` (`ANCIENT_ADENA_ID`), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/item/EtcItem.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/instance/SignsPriest.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/item/Inventory.java` (`ANCIENT_ADENA_ID`), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/item/EtcItem.java`
 - `mobius-il:java/org/l2jmobius/gameserver/entity/actor/instance/SignsPriest.java`, `mobius-il:java/org/l2jmobius/gameserver/entity/itemcontainer/PlayerInventory.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/entity/itemcontainer/PlayerInventory.java`
 

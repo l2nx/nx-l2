@@ -138,7 +138,7 @@ app.l2nx.highfive
   couple      the engagement and the marriage of two players, the stored couples
   duel        the part of a player in a duel; the duels are still in `managers` and `entity/actor/holders`
   recipe      the recipe books and the private workshops of players, their rows; crafting is still in `managers`
-  warehouse   the window of a warehouse: own, of the clan, freight; who may use it, deposit and withdrawal; the containers are in `entity/itemcontainer`
+  warehouse   the window of a warehouse: own, of the clan, freight; who may use it, deposit and withdrawal; the containers are in `item`
   shop        the shops of NPCs, of the board and of game masters: who may buy, the window shown last, prices with tax, deals, refund; the exchange by a list
               (multisell) and the points it takes and gives. The lists are still in `data/xml` and `mechanics`
   residence   what the map shows of castles, fortresses, clan halls and the entrances of the seeds; their rules are still in `managers`, `mechanics/siege`
@@ -162,8 +162,10 @@ app.l2nx.highfive
   reflection  the reflection scope of a script and the entry into an instance, for old scripts too; the instances are still in
               `entity/instancezone` and `managers/InstanceManager`
   event       the event scope of a script; period, spawns and drops are still in `mechanics/script/LongTimeEvent`
-  item  party  raidboss
-              what scripts call: `Items`, `Parties`, `GrandBosses`; the rest of these modules is still in `entity` and `managers`
+  item        what scripts call: `Items`; the containers of items and what worn items give. It knows none of the slices behind the inventory of a player:
+              they come in through `PlayerInventoryHook` and `ItemSkills`. `Item` is still in `entity`, the inventory of a pet in `pet`
+  party  raidboss
+              what scripts call: `Parties`, `GrandBosses`; the rest of these modules is still in `entity` and `managers`
   sevensigns  the sky of the Seven Signs and its view event; opens the map of the world, which shows the period; the rest is still in `mechanics/sevensigns`
   partition   the world partition: world load and shutdown hook, `WorldSystem` (how a slice installs its periodic
               systems into the world loop), the static bridges of legacy code to the world loop and to background tasks
