@@ -124,7 +124,10 @@ and logged as an overflow and runs first in the next pass; a chain that ends exa
 - **Coalescing is opt-in.** Only command types explicitly marked as intent, where only the latest matters (movement
   requests, position reports), may be collapsed; `nx-physics` already keeps the last intent. Every other command executes, and a
   legacy packet is never collapsed. A run is collapsed when its turn in a pass is ordered; one left over for want of time
-  is collapsed again in the next pass and keeps its place there.
+  is collapsed again in the next pass and keeps its place there. The engine only decides to merge or to run both: it asks
+  the later command (`CoalescableCommand.mergedWith`), which by default stands alone for the run, may keep what it needs
+  of the earlier one, or answers `null` when each has to run. A command that keeps something bounds it by itself; a run
+  cut there goes on as the next command, and the queue limit of the session holds a client that sends too many.
 
 ## 4. Timers
 
