@@ -24,6 +24,7 @@
 package app.l2nx.engine.geo.classic.geodata;
 
 import java.io.IOException;
+import java.nio.BufferUnderflowException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.file.Files;
@@ -147,12 +148,26 @@ public final class Geodata {
         return tiles[index(tileX, tileY)] != null;
     }
 
-    /**
-     * Reads a tile again, dropping its edits.
-     * @return false when there is no readable file; the loaded cells stay then
-     */
-    public boolean reloadTile(int tileX, int tileY) {
-        return isInGrid(tileX) && isInGrid(tileY) && edit(() -> loadTile(tileX, tileY));
+    /** Any thread may read a tile; it is in use after {@link #putTile}. */
+    public Tile readTile(int tileX, int tileY) throws IOException {
+        if (!isInGrid(tileX) || !isInGrid(tileY)) {
+            throw new IllegalArgumentException("There is no tile " + tileX + "_" + tileY);
+        }
+        final byte[] file = Files.readAllBytes(file(tileX, tileY));
+        try {
+            return edit(() -> new Tile(ByteBuffer.wrap(file).order(ByteOrder.LITTLE_ENDIAN)));
+        } catch (BufferUnderflowException | IllegalArgumentException e) {
+            throw new IOException(fileName(tileX, tileY) + " holds no geodata of a tile", e);
+        }
+    }
+
+    /** Drops the edits of the tile that was there. */
+    public void putTile(int tileX, int tileY, Tile tile) {
+        final int index = index(tileX, tileY);
+        if (tiles[index] == null) {
+            loadedTiles++;
+        }
+        tiles[index] = tile;
     }
 
     /** Writes a loaded tile, edits included. */
@@ -236,22 +251,16 @@ public final class Geodata {
         return tiles[index(geoX / Tile.SIDE_CELLS, geoY / Tile.SIDE_CELLS)];
     }
 
-    private boolean loadTile(int tileX, int tileY) {
+    private void loadTile(int tileX, int tileY) {
         final Path file = file(tileX, tileY);
         final Tile tile;
         try {
             tile = new Tile(ByteBuffer.wrap(Files.readAllBytes(file)).order(ByteOrder.LITTLE_ENDIAN));
         } catch (IOException | RuntimeException e) {
             log.warn("Failed to load {}", file, e);
-            return false;
+            return;
         }
-
-        final int index = index(tileX, tileY);
-        if (tiles[index] == null) {
-            loadedTiles++;
-        }
-        tiles[index] = tile;
-        return true;
+        putTile(tileX, tileY, tile);
     }
 
     private Path file(int tileX, int tileY) {

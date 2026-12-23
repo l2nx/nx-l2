@@ -25,6 +25,7 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.engine.geo.classic.geodata.Direction;
 import app.l2nx.engine.geo.classic.geodata.Geodata;
+import app.l2nx.engine.geo.classic.geodata.Tile;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.config.GeoEngineConfig;
 import app.l2nx.highfive.entity.World;
@@ -34,6 +35,8 @@ import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.reload.Reload;
+import app.l2nx.highfive.reload.Reloads;
 import app.l2nx.highfive.util.GeoUtils;
 import app.l2nx.highfive.util.HtmlUtil;
 import java.io.IOException;
@@ -174,11 +177,13 @@ public class AdminGeodata implements IAdminCommandHandler {
                     y = ((activeChar.getY() - World.WORLD_Y_MIN) >> 15) + World.TILE_Y_MIN;
                 }
 
-                if (Geo.geodata().reloadTile(x, y)) {
-                    activeChar.sendSysMessage("GeoMap: " + x + "_" + y + " reloaded successfully.");
-                } else {
-                    activeChar.sendSysMessage("Failed to reload GeoMap: " + x + "_" + y);
-                }
+                final String map = "GeoMap " + x + "_" + y;
+                Reloads.getInstance()
+                        .request(
+                                map,
+                                new TileReload(Geo.geodata(), x, y),
+                                () -> activeChar.sendSysMessage(map + " reloaded successfully."),
+                                reason -> activeChar.sendSysMessage(map + " not reloaded. " + reason));
                 break;
             }
             case "admin_geocell": {
@@ -591,5 +596,17 @@ public class AdminGeodata implements IAdminCommandHandler {
     @Override
     public String[] getCommandList() {
         return ADMIN_COMMANDS;
+    }
+
+    private record TileReload(Geodata geodata, int x, int y) implements Reload<Tile> {
+        @Override
+        public Tile read() throws IOException {
+            return geodata.readTile(x, y);
+        }
+
+        @Override
+        public void swap(Tile tile) {
+            geodata.putTile(x, y, tile);
+        }
     }
 }
