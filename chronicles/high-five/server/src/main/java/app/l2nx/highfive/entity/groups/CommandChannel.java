@@ -21,7 +21,6 @@ package app.l2nx.highfive.entity.groups;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.message.MessageKey;
@@ -150,24 +149,18 @@ public class CommandChannel extends AbstractPlayerGroup {
         party.setCommandChannel(null);
         party.broadcastPacket(new ExCloseMPCC());
         if (parties.size() < 2) {
-            tell(MessageShown.of(MessageKey.THE_COMMAND_CHANNEL_HAS_BEEN_DISBANDED));
             disbandChannel();
         } else {
             broadcastPacket(new ExMPCCPartyInfoUpdate(party, 0));
         }
     }
 
+    /** Every window closes at once: parties taken out one by one would be told of each other. */
     public void disbandChannel() {
         WorldPartition.assertOwner();
-        try (ScratchBuffers.Snapshot<Party> walk = ScratchBuffers.snapshot(parties)) {
-            for (Party party : walk) {
-                // Removing the second last party disbands the channel from inside removeParty, which removes the rest.
-                if ((party != null) && parties.contains(party)) {
-                    removeParty(party);
-                }
-            }
-        }
-
+        tell(MessageShown.of(MessageKey.THE_COMMAND_CHANNEL_HAS_BEEN_DISBANDED));
+        broadcastPacket(new ExCloseMPCC());
+        parties.forEach(party -> party.setCommandChannel(null));
         parties.clear();
     }
 
