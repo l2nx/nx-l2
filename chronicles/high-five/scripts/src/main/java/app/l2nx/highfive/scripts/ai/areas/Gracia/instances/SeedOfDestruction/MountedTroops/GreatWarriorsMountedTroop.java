@@ -308,9 +308,6 @@ public final class GreatWarriorsMountedTroop extends InstanceScript {
                 }
             }
 
-            // Finish Instance.
-            cancelQuestTimers("FAILED_IN_TIME");
-
             final Instance instance = InstanceManager.getInstance().getInstance(npc.getInstanceId());
             if (instance != null) {
                 instance.setDuration(GeneralConfig.INSTANCE_FINISH_TIME);
