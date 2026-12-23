@@ -55,7 +55,7 @@ public enum CharacterAction {
         this.gesture = gesture;
     }
 
-    /** @return {@code null} for one that is not here: an order to a pet, a workshop, a mount, an airship */
+    /** @return {@code null} for one that is not here: an order to a summon, a workshop, an airship */
     public static CharacterAction byNumber(int number) {
         return BY_NUMBER.get(number);
     }

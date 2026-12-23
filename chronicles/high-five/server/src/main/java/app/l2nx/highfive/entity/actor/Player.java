@@ -3034,6 +3034,9 @@ public class Player extends Playable {
             } else {
                 dismount();
             }
+        } else {
+            tell(ActionCancelled.INSTANCE);
+            return false;
         }
 
         return true;

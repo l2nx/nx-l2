@@ -11,6 +11,8 @@ import app.l2nx.highfive.character.command.AnswerCoupleGesture;
 import app.l2nx.highfive.character.command.UseAction;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.protocol.CoupleAnswers;
+import app.l2nx.highfive.pet.SummonOrder;
+import app.l2nx.highfive.pet.command.OrderSummon;
 import app.l2nx.protocol.codec.Bodies;
 import app.l2nx.protocol.game.p267.clientpackets.CAction;
 import io.netty.buffer.ByteBuf;
@@ -32,9 +34,17 @@ public final class ActionDecoders {
 
     public static Object use(ByteBuf frame, GameConnection connection) {
         return Bodies.parse("RequestActionUse", frame, in -> {
-            final UseAction action = new UseAction(in.readIntLE());
-            in.skipBytes(Integer.BYTES + Byte.BYTES); // ctrl and shift, for a pet
-            return action;
+            final int number = in.readIntLE();
+            final boolean ctrl = in.readIntLE() == 1;
+            final boolean shift = in.readByte() == 1;
+            final SummonOrder order = SummonOrder.byNumber(number);
+            return order == null
+                    ? new UseAction(number)
+                    : OrderSummon.builder()
+                            .order(order)
+                            .force(ctrl)
+                            .standStill(shift)
+                            .build();
         });
     }
 

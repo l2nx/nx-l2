@@ -12,6 +12,8 @@ import app.l2nx.highfive.action.command.ClickObject;
 import app.l2nx.highfive.character.CoupleAnswer;
 import app.l2nx.highfive.character.command.AnswerCoupleGesture;
 import app.l2nx.highfive.character.command.UseAction;
+import app.l2nx.highfive.pet.SummonOrder;
+import app.l2nx.highfive.pet.command.OrderSummon;
 import app.l2nx.protocol.codec.PacketDecodeException;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
@@ -45,6 +47,17 @@ class ActionDecodersTest {
     void use_shouldBeTheNumberOfTheAction() {
         assertThat(ActionDecoders.use(body("1a000000" + "00000000" + "00"), null))
                 .isEqualTo(new UseAction(26));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"00000000, 00, false, false", "01000000, 00, true, false", "00000000, 01, false, true"})
+    void use_shouldBeAnOrder_whenTheActionIsOneToASummon(String ctrl, String shift, boolean force, boolean standStill) {
+        final OrderSummon expected = new OrderSummon(SummonOrder.byNumber(22), force, standStill);
+
+        assertThat(ActionDecoders.use(body("16000000" + ctrl + shift), null)).isEqualTo(expected);
+        assertThat(app.l2nx.highfive.network.protocol.p557.decoder.ActionDecoders.use(
+                        body("16000000" + ctrl + shift), null))
+                .isEqualTo(expected);
     }
 
     @ParameterizedTest

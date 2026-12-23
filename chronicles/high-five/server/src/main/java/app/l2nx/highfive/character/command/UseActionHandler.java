@@ -10,12 +10,11 @@ import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.character.CharacterAction;
 import app.l2nx.highfive.character.CoupleGestures;
 import app.l2nx.highfive.character.Gestures;
+import app.l2nx.highfive.character.ReportedBots;
 import app.l2nx.highfive.combat.FakeDeaths;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.BotReportTable;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.skill.AbnormalType;
-import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.movement.Seats;
@@ -43,7 +42,7 @@ class UseActionHandler implements ContextCommandHandler<Player, UseAction> {
             player.tell(ActionCancelled.INSTANCE);
             return;
         }
-        if (isForbidden(player, action)) {
+        if (ReportedBots.mayNot(player, action.getNumber())) {
             player.tell(MessageKey.REPORTED_AS_ILLEGAL_PROGRAM);
             player.tell(ActionCancelled.INSTANCE);
             return;
@@ -71,13 +70,6 @@ class UseActionHandler implements ContextCommandHandler<Player, UseAction> {
                 && !player.isOutOfControl()
                 && (!FakeDeaths.isLying(player) || (action == CharacterAction.SIT_OR_STAND))
                 && (!player.isTransformed() || WHILE_TRANSFORMED.contains(action));
-    }
-
-    /** By the penalty of a player who was reported as a bot. */
-    private static boolean isForbidden(Player player, CharacterAction action) {
-        final BuffInfo penalty = player.getEffectList().getBuffInfoByAbnormalType(AbnormalType.BOT_PENALTY);
-        return (penalty != null)
-                && penalty.getEffects().stream().anyMatch(effect -> !effect.checkCondition(action.getNumber()));
     }
 
     private static void walkOrRun(Player player) {

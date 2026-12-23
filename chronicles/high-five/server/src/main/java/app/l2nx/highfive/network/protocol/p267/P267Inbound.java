@@ -18,7 +18,6 @@ import app.l2nx.engine.mail.command.SendMail;
 import app.l2nx.highfive.action.command.ClearTarget;
 import app.l2nx.highfive.action.command.ClickObject;
 import app.l2nx.highfive.block.command.UseBlockList;
-import app.l2nx.highfive.character.CharacterAction;
 import app.l2nx.highfive.character.command.AnswerCoupleGesture;
 import app.l2nx.highfive.character.command.CreateCharacter;
 import app.l2nx.highfive.character.command.DeleteCharacter;
@@ -164,6 +163,7 @@ import app.l2nx.protocol.codec.Bodies;
 import app.l2nx.protocol.game.p267.clientpackets.GameClientExOpcode;
 import app.l2nx.protocol.game.p267.clientpackets.GameClientOpcode;
 import io.netty.buffer.ByteBuf;
+import java.util.Set;
 import java.util.function.Supplier;
 import lombok.extern.slf4j.Slf4j;
 
@@ -282,6 +282,7 @@ public final class P267Inbound {
     private static final int BOOKMARK = 0x51;
     private static final int ANSWER_COUPLE_ACTION = 0x7A;
     private static final int BOOKMARK_PACKETS = 6;
+    private static final Set<Integer> OLD_ACTIONS = Set.of(37, 51, 67, 68, 69, 70);
     private static final InboundDecoder ACTION = P267Inbound::action;
     private static final InboundDecoder PING_ANSWER = (frame, connection) -> OpcodeTable.CONSUMED;
     // A chat line reaches every player around, a bypass runs a script, a trade or store packet moves items: four
@@ -514,13 +515,11 @@ public final class P267Inbound {
                 GameClientExOpcode.EX_CANCEL_SEND_POST.opcode(), CancelMail.class, MailDecoders::cancelPostAttachment);
     }
 
-    /** The orders to a pet, the workshops, the mount and the airship are still behind the old packet. */
+    /** The workshops and the airship are still behind the old packet. */
     private static Object action(ByteBuf frame, GameConnection connection) {
-        final boolean ported = (frame.readableBytes() >= Integer.BYTES)
-                && (CharacterAction.byNumber(frame.getIntLE(frame.readerIndex())) != null);
-        return ported
-                ? ActionDecoders.use(frame, connection)
-                : legacy(RequestActionUse::new).decode(frame, connection);
+        final boolean old =
+                frame.readableBytes() >= Integer.BYTES && OLD_ACTIONS.contains(frame.getIntLE(frame.readerIndex()));
+        return old ? legacy(RequestActionUse::new).decode(frame, connection) : ActionDecoders.use(frame, connection);
     }
 
     private static InboundDecoder legacy(Supplier<? extends ClientPacket> supplier) {
