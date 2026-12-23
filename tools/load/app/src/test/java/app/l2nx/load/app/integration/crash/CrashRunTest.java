@@ -153,6 +153,8 @@ class CrashRunTest {
 
     private static final Duration INVITATION = Duration.ofSeconds(3);
 
+    private static final int FEWEST_DEATHS = 5;
+
     /** Who logs out with a store in each round; one comes back before the kill. */
     private static final int TRADERS = 3;
 
@@ -240,6 +242,9 @@ class CrashRunTest {
     private SeededItems items;
     private final ShopGoods shopGoods = new ShopGoods();
     private ShopScenes shops;
+    /** Turns of {@link DeathScenes} that came to their end, each with a death. */
+    private int wholeDeaths;
+
     private SkillPrices classPrices;
     private ClassTrees classTrees;
     private SkillPrices clanPrices;
@@ -285,6 +290,15 @@ class CrashRunTest {
         // All bots stand in one spot.
         servers.configureGame(
                 "Custom/PrivateStoreRange.ini", Map.of("ShopMinRangeFromPlayer", "0", "ShopMinRangeFromNpc", "0"));
+        // Who dies with karma always loses one thing.
+        servers.configureGame(
+                "Rates.ini",
+                Map.of(
+                        "KarmaDropLimit", "1",
+                        "KarmaRateDrop", "100",
+                        "KarmaRateDropItem", "100",
+                        "KarmaRateDropEquip", "100",
+                        "KarmaRateDropEquipWeapon", "100"));
         servers.configureGame("Custom/OfflineTrade.ini", Map.of("RestoreOffliners", "True"));
         servers.configureGame(
                 "Player.ini",
@@ -395,6 +409,7 @@ class CrashRunTest {
     private void playAndLook(Connection connection, EventLoop loop, List<Round> rounds) throws Exception {
         LateCommits.install(connection);
         shops.install();
+        DeathScenes.install(connection);
         for (Round round : rounds) {
             if (round.tradersRestored() && traders.isEmpty()) {
                 leaveTraders(connection, loop);
@@ -472,6 +487,7 @@ class CrashRunTest {
         final List<String> others =
                 new ArrayList<>(List.of(GameMaster.NAME, QuestClient.NAME, LearnClient.NAME, SubclassClient.NAME));
         others.addAll(ShopClient.NAMES);
+        others.addAll(DeathScenes.NAMES);
         for (String name : others) {
             final GameClient client = new GameClient(
                     loop,
@@ -697,6 +713,8 @@ class CrashRunTest {
         execute(
                 connection,
                 "UPDATE game.characters SET %s WHERE name = '%s'".formatted(SubclassClient.PLACE, SubclassClient.NAME));
+        DeathScenes.store(connection);
+        CommitStream.mark(connection, StreamMark.MORTALS_STORED);
         launchGame(round, round.name());
         assertThat(restoredTraders(round.name()))
                 .as("traders the server put back in %s", round.name())
@@ -826,6 +844,7 @@ class CrashRunTest {
             shops.enter(protocol(servers.loginPort(), servers.serverId()));
             shops.play();
         }
+        final DeathScenes deaths = round.lateCommits() ? null : enterDeaths(connection, loop);
         if (round.petsDie()) {
             // Before the duties begin: what happens here must happen once more in play.
             leaveDeadPets(connection, loop, bots);
@@ -929,14 +948,14 @@ class CrashRunTest {
                 final long ofClan = lessons.stream().filter(Lesson::ofClan).count();
                 return ofClan >= FEWEST_CLAN_LESSONS && lessons.size() - ofClan >= FEWEST_CLASS_LESSONS;
             });
-        } catch (AssertionError e) {
-            // What the server does wrong may be why it does not happen, and the laws name it.
-            try {
-                assertItemLaws(connection);
-            } catch (Exception | AssertionError broken) {
-                broken.addSuppressed(e);
-                throw broken;
+            if (deaths != null) {
+                await("deaths", () -> {
+                    deaths.assertNotBroken();
+                    return deaths.turns() >= FEWEST_DEATHS;
+                });
             }
+        } catch (AssertionError e) {
+            assertItemLawsBefore(connection, e);
             throw e;
         }
         assertThat(playing(loop, bots))
@@ -965,10 +984,16 @@ class CrashRunTest {
         bots.forEach(CrashBot::assertNotBroken);
         if (!round.lateCommits()) {
             shops.assertNotBroken();
+            deaths.assertNotBroken();
+            deaths.stop();
         }
         final Instant killedAt = Instant.now();
         final long killedAtNanos = System.nanoTime();
         killGame(connection);
+        if (deaths != null) {
+            deaths.awaitEnd();
+            wholeDeaths += deaths.turns();
+        }
         final Map<Integer, Holder> stored = holders(connection);
         // On the event loop, which may still hand the bots what the server sent before its end.
         final List<String> contradictions = loop.submit(() -> {
@@ -998,6 +1023,9 @@ class CrashRunTest {
         writeJournal(loop);
         assertItemLaws(connection);
         assertLessonsStored(connection, lessons(loop, learners), killedAtNanos);
+        if (deaths != null) {
+            deaths.assertNoHangingWait(LOSS_ALLOWANCE);
+        }
         shops.assertLastPiecesStored();
         if (!round.lateCommits()) {
             shops.assertDealsStored(killedAtNanos, LOSS_ALLOWANCE);
@@ -1017,6 +1045,33 @@ class CrashRunTest {
         } else {
             assertNoErrors(round.name());
         }
+    }
+
+    /** What the server does wrong may be why something does not happen, and the laws name it. */
+    private void assertItemLawsBefore(Connection connection, AssertionError missing) throws Exception {
+        try {
+            assertItemLaws(connection);
+        } catch (Exception | AssertionError broken) {
+            broken.addSuppressed(missing);
+            throw broken;
+        }
+    }
+
+    private DeathScenes enterDeaths(Connection connection, EventLoop loop) throws Exception {
+        final DeathScenes deaths = new DeathScenes(
+                loop,
+                database.createConnection(""),
+                random.split(),
+                () -> protocol(servers.loginPort(), servers.serverId()));
+        try {
+            deaths.enter();
+            deaths.dieDuringASave();
+        } catch (AssertionError e) {
+            assertItemLawsBefore(connection, e);
+            throw e;
+        }
+        deaths.play();
+        return deaths;
     }
 
     private SubclassClient enterChanging(Connection connection, EventLoop loop) throws Exception {
@@ -2541,7 +2596,9 @@ class CrashRunTest {
         final LearningLaws learning = new LearningLaws(LearnClient.NAME, classPrices, clanPrices);
         final ShopLaws shopping = new ShopLaws(Set.copyOf(ShopClient.NAMES), shopGoods);
         final SubclassLaws classes = new SubclassLaws(SubclassClient.NAME, classTrees);
+        final DeathLaws dying = new DeathLaws(DeathScenes.VICTIM, DeathScenes.THING);
         commits.forEach(commit -> {
+            dying.accept(commit);
             laws.accept(shopping.accept(commit));
             learning.accept(commit);
             classes.accept(commit);
@@ -2560,6 +2617,9 @@ class CrashRunTest {
                 .as("the laws of the classes know the beginning")
                 .isTrue();
         assertThat(classes.violation()).as("the laws of the classes").isEmpty();
+        assertThat(dying.violation()).as("the laws of a death").isEmpty();
+        assertThat(dying.deaths()).as("deaths the laws have seen").isGreaterThanOrEqualTo(wholeDeaths);
+        log.info("{} deaths and {} resurrections stored", dying.deaths(), dying.resurrections());
         return laws;
     }
 
