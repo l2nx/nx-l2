@@ -33,7 +33,6 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
-import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.stat.DoorStat;
 import app.l2nx.highfive.entity.actor.status.DoorStatus;
 import app.l2nx.highfive.entity.actor.templates.DoorTemplate;
@@ -46,15 +45,13 @@ import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
-import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.replication.view.DoorShown;
 import app.l2nx.highfive.replication.view.EmitterSwitched;
+import app.l2nx.highfive.siege.Gates;
 import java.util.Set;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -286,32 +283,6 @@ public class Door extends Creature {
         return FortManager.getInstance().getForts().get(fortIndex);
     }
 
-    public boolean isEnemy() {
-        WorldPartition.assertOwner();
-        if ((getCastle() != null)
-                && (getCastle().getResidenceId() > 0)
-                && getCastle().getZone().isActive()
-                && isShowHp()) {
-            return true;
-        }
-
-        if ((getFort() != null)
-                && (getFort().getResidenceId() > 0)
-                && getFort().getZone().isActive()
-                && isShowHp()) {
-            return true;
-        }
-
-        if ((clanHall != null)
-                && clanHall.isSiegableHall()
-                && ((SiegableHall) clanHall).getSiegeZone().isActive()
-                && isShowHp()) {
-            return true;
-        }
-
-        return false;
-    }
-
     @Override
     public void updateAbnormalEffect() {
         WorldPartition.assertOwner();
@@ -459,17 +430,9 @@ public class Door extends Creature {
     @Override
     public void reduceCurrentHp(double damage, Creature attacker, boolean awake, boolean isDOT, Skill skill) {
         WorldPartition.assertOwner();
-        if (isWall() && !isInInstance()) {
-            if (!attacker.isServitor()) {
-                return;
-            }
-
-            if (attacker.getTemplate().getRace() != Race.SIEGE_WEAPON) {
-                return;
-            }
+        if (Gates.canHurt(attacker, this)) {
+            super.reduceCurrentHp(damage, attacker, awake, isDOT, skill);
         }
-
-        super.reduceCurrentHp(damage, attacker, awake, isDOT, skill);
     }
 
     @Override
@@ -485,18 +448,7 @@ public class Door extends Creature {
             return false;
         }
 
-        final boolean isFort = ((getFort() != null)
-                && (getFort().getResidenceId() > 0)
-                && getFort().getSiege().isInProgress());
-        final boolean isCastle = ((getCastle() != null)
-                && (getCastle().getResidenceId() > 0)
-                && getCastle().getSiege().isInProgress());
-        final boolean isHall =
-                ((clanHall != null) && clanHall.isSiegableHall() && ((SiegableHall) clanHall).isInSiege());
-        if (isFort || isCastle || isHall) {
-            Replication.emit(this, MessageShown.of(MessageKey.THE_CASTLE_GATE_HAS_BEEN_DESTROYED));
-        }
-
+        Gates.destroyed(this);
         return true;
     }
 
@@ -524,7 +476,7 @@ public class Door extends Creature {
     public void sendInfo(Player player) {
         WorldPartition.assertOwner();
         if (isVisibleFor(player)) {
-            player.getPort().emit(DoorShown.of(this, isTargetable() || player.isGM()));
+            player.getPort().emit(DoorShown.of(this, isTargetable() || player.isGM(), Gates.isEnemy(this)));
             if (getEmitter() > 0) {
                 player.getPort().emit(emitterSwitched());
             }
@@ -539,7 +491,7 @@ public class Door extends Creature {
     public void showToViewers() {
         WorldPartition.assertOwner();
         if (isTargetable()) {
-            Replication.emit(this, DoorShown.of(this, true));
+            Replication.emit(this, DoorShown.of(this, true, Gates.isEnemy(this)));
         } else {
             showTo(false);
             showTo(true);
@@ -551,7 +503,7 @@ public class Door extends Creature {
 
     private void showTo(boolean gameMasters) {
         Audience.emit(
-                DoorShown.of(this, gameMasters),
+                DoorShown.of(this, gameMasters, Gates.isEnemy(this)),
                 send -> forEachViewer(viewer -> {
                     if (viewer.isGM() == gameMasters) {
                         send.accept(viewer.getPort());
