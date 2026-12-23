@@ -11,10 +11,14 @@ import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.siege.FortSiege;
 import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.mechanics.siege.Siege;
+import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.world.view.StandingView.SiegeSide;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import java.util.Collection;
+import java.util.List;
 
 /**
  * On which side a player stands, from the registration of the siege. A player keeps only the siege zone it is in: a clan may
@@ -24,7 +28,7 @@ public final class SiegeSides {
     private static final ComponentKey<SiegePlace> PLACE = ComponentKey.of(SiegePlace.class);
     // By residence. Empty for most of the week, and asked for every pair of players in sight.
     private static final Int2ObjectMap<Siegable> RUNNING = new Int2ObjectLinkedOpenHashMap<>();
-    // Null between two wars. It takes the place of every other siege.
+    // Null between two wars. All castles and forts are its battlefield, a clan hall keeps a siege of its own.
     private static TerritoryWarManager territoryWar;
 
     private SiegeSides() {}
@@ -54,26 +58,71 @@ public final class SiegeSides {
 
     /** Into the active siege zone of the residence. */
     public static void entered(Player player, int residenceId) {
+        final Siegable before = shownSiege(player);
         PLACE.attach(player, new SiegePlace(residenceId));
+        giveFame(player);
+        tellWhenItShowsAnother(player, before);
+    }
+
+    /** It has joined a clan or left one, perhaps in the middle of a siege. */
+    public static void clanChanged(Player player) {
+        if (RUNNING.isEmpty() && (territoryWar == null)) {
+            return;
+        }
+        player.stopFameTask();
+        giveFame(player);
+        // Who sees it learns the new relation with its looks.
+        RelationUpdates.changedFor(List.of(player));
+    }
+
+    /** Their sides have changed: each learns its own, and everybody in sight what they are to it now. */
+    public static void tell(Collection<Player> members) {
+        members.forEach(Player::updateUserInfo);
+        RelationUpdates.changed(members);
+    }
+
+    /** From its zone on, to who takes part. The zone ends it. */
+    private static void giveFame(Player player) {
+        if (!takesPartHere(player)) {
+            return;
+        }
+        final Siegable own = siegeAt(player);
+        final Siegable siege = own == null ? territoryWar : own;
+        if (siege.giveFame() && (siege.getFameFrequency() > 0)) {
+            player.startFameTask(siege.getFameFrequency() * 1000, siege.getFameAmount());
+        }
     }
 
     public static void left(Player player, int residenceId) {
         final SiegePlace place = PLACE.get(player);
         if ((place != null) && (place.residenceId() == residenceId)) {
+            final Siegable before = shownSiege(player);
             PLACE.detach(player);
+            tellWhenItShowsAnother(player, before);
+        }
+    }
+
+    /** Only who takes part in several sieges changes its side with the place. */
+    private static void tellWhenItShowsAnother(Player player, Siegable before) {
+        if (shownSiege(player) != before) {
+            player.updateUserInfo();
+            RelationUpdates.tellViewersIfChanged(player);
+            RelationUpdates.changedFor(List.of(player));
         }
     }
 
     /** @return {@code null} for who takes no part in it; in a territory war all castles and forts are one battlefield */
     public static SiegeSide of(Player player, int residenceId) {
         WorldPartition.assertOwner();
-        return territoryWar == null ? sideIn(RUNNING.get(residenceId), player) : sideInTheTerritoryWar(player);
+        final Siegable siege = siegeOf(residenceId);
+        return siege == null ? sideInTheTerritoryWar(player) : sideIn(siege, player);
     }
 
     /** What others see wherever the player is. @return {@code null} for who takes part in nothing */
     public static SiegeSide shown(Player player) {
         WorldPartition.assertOwner();
-        return territoryWar == null ? sideIn(shownSiege(player), player) : sideInTheTerritoryWar(player);
+        final Siegable siege = shownSiege(player);
+        return siege == null ? sideInTheTerritoryWar(player) : sideIn(siege, player);
     }
 
     /** The player stands in the zone of a siege it takes part in. */
@@ -87,7 +136,11 @@ public final class SiegeSides {
         return place == null ? null : of(player, place.residenceId());
     }
 
-    /** The siege one of the two stands in, the first before the second. */
+    /**
+     * The siege one of the two stands in, the first before the second.
+     *
+     * @return {@code null} at a castle or a fort in a territory war
+     */
     public static Siegable around(Player player, Player other) {
         final Siegable siege = siegeAt(player);
         return siege != null ? siege : siegeAt(other);
@@ -96,20 +149,25 @@ public final class SiegeSides {
     /**
      * The one the player stands in and takes part in, else a castle before a fort before a clan hall: the client has room for one.
      *
-     * @return {@code null} for who takes part in none, and in a territory war
+     * @return {@code null} for who takes part in none, and for who shows its side in a territory war, which stands for the castles
      */
     public static Siegable shownSiege(Player player) {
         WorldPartition.assertOwner();
-        if (RUNNING.isEmpty() || (territoryWar != null) || (player.getClan() == null)) {
+        if (RUNNING.isEmpty() || (player.getClan() == null)) {
             return null;
         }
         final Siegable here = siegeAt(player);
         if (sideIn(here, player) != null) {
             return here;
         }
+        if (sideInTheTerritoryWar(player) != null) {
+            return null;
+        }
         Siegable shown = null;
         for (Siegable siege : RUNNING.values()) {
-            if ((sideIn(siege, player) != null) && ((shown == null) || (rank(siege) < rank(shown)))) {
+            if (!isOfTheTerritoryWar(siege)
+                    && (sideIn(siege, player) != null)
+                    && ((shown == null) || (rank(siege) < rank(shown)))) {
                 shown = siege;
             }
         }
@@ -128,9 +186,28 @@ public final class SiegeSides {
                 || (castle.getCastle().getOwner() == null);
     }
 
+    /** In a territory war, wherever the two are. */
+    public static boolean fightForOneTerritory(Player player, Player other) {
+        if (territoryWar == null) {
+            return false;
+        }
+        final int territory = territoryWar.getRegisteredTerritoryId(player);
+        return (territory > 0) && (territory == territoryWar.getRegisteredTerritoryId(other));
+    }
+
     private static Siegable siegeAt(Player player) {
         final SiegePlace place = PLACE.get(player);
-        return place == null ? null : RUNNING.get(place.residenceId());
+        return place == null ? null : siegeOf(place.residenceId());
+    }
+
+    /** @return {@code null} without a siege, and at a castle or a fort in a territory war */
+    private static Siegable siegeOf(int residenceId) {
+        final Siegable siege = RUNNING.get(residenceId);
+        return isOfTheTerritoryWar(siege) ? null : siege;
+    }
+
+    private static boolean isOfTheTerritoryWar(Siegable siege) {
+        return (territoryWar != null) && !(siege instanceof ClanHallSiegeEngine);
     }
 
     private static SiegeSide sideIn(Siegable siege, Player player) {
@@ -145,7 +222,9 @@ public final class SiegeSides {
     }
 
     private static SiegeSide sideInTheTerritoryWar(Player player) {
-        return territoryWar.getRegisteredTerritoryId(player) == 0 ? null : SiegeSide.TERRITORY_ATTACKER;
+        return (territoryWar == null) || (territoryWar.getRegisteredTerritoryId(player) == 0)
+                ? null
+                : SiegeSide.TERRITORY_ATTACKER;
     }
 
     private static int rank(Siegable siege) {

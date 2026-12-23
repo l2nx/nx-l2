@@ -3184,16 +3184,6 @@ public abstract non-sealed class Creature extends Damageable {
         }
     }
 
-    public byte getSiegeState() {
-        WorldPartition.assertOwner();
-        return 0;
-    }
-
-    public int getSiegeSide() {
-        WorldPartition.assertOwner();
-        return 0;
-    }
-
     protected void initSeenCreatures() {
         if (seenCreatures == null) {
             if (isNpc()) {
