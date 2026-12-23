@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.item.PlayerInventoryHooksExtension;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
@@ -52,7 +53,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
 /** Every end of an enchant, with real items: what is left of the item, the scroll and the support item. */
-@ExtendWith(WorldLoopExtension.class)
+@ExtendWith({WorldLoopExtension.class, PlayerInventoryHooksExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class EnchantsTest {
