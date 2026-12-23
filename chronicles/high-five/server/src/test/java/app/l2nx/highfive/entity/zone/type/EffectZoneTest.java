@@ -487,6 +487,27 @@ class EffectZoneTest {
             assertThat(given).containsExactlyElementsOf(players);
         }
 
+        /** A portion asks for the next one: called instead of queued, five hundred of them would lie on the stack. */
+        @Test
+        void portions_shouldNotLieInOneAnother_whenThereIsTimeForAll() {
+            costOfAPortion = 0;
+            final Set<Long> depths = new HashSet<>();
+            doAnswer(call -> {
+                        depths.add(StackWalker.getInstance().walk(Stream::count));
+                        return given.add(call.getArgument(0));
+                    })
+                    .when(skill)
+                    .applyEffects(any(), any());
+            fill(5_000, TICK);
+
+            WorldLoopExtension.passAfter(TICK);
+
+            assertThat(given).containsExactlyElementsOf(players);
+            assertThat(depths)
+                    .as("depths of the stack, the first portion and the others")
+                    .hasSizeLessThanOrEqualTo(2);
+        }
+
         @Test
         void aFewHundred_shouldGetTheEffectInTheTick_whateverElseWaits() {
             costOfAPortion = Duration.ofSeconds(1).toNanos();
