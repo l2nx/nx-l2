@@ -152,16 +152,14 @@ public class TerritoryWarSuperClass extends Quest {
             final int territoryId = getTerritoryIdForThisNPCId(npc.getId());
             if ((territoryId >= 81) && (territoryId <= 89)) {
                 for (Player pl : World.getPlayers()) {
-                    if (pl.getSiegeSide() == territoryId) {
-                        QuestState qs = pl.getQuestState(getName());
-                        if (qs == null) {
-                            qs = newQuestState(pl);
-                        }
-
-                        if (!qs.isStarted()) {
-                            qs.setState(State.STARTED, false);
-                            qs.setCond(1);
-                        }
+                    if (pl.getSiegeSide() == territoryId && !isStartedFor(pl)) {
+                        MassWork.run(Kind.CROWD, pl, () -> {
+                            final QuestState qs = stateOf(pl, this);
+                            if (!qs.isStarted()) {
+                                qs.setState(State.STARTED, false);
+                                qs.setCond(1);
+                            }
+                        });
                     }
                 }
             }
@@ -244,6 +242,11 @@ public class TerritoryWarSuperClass extends Quest {
         for (Quest killthe : TerritoryWarSuperClassLoader.getKillTheScripts().values()) {
             QuestLog.forgetDeathOf(player, killthe.getName());
         }
+    }
+
+    private boolean isStartedFor(Player player) {
+        final QuestState state = player.getQuestState(getName());
+        return state != null && state.isStarted();
     }
 
     private static QuestState stateOf(Player player, Quest quest) {

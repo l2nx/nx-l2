@@ -13,6 +13,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.mechanics.script.QuestState;
@@ -117,6 +118,36 @@ class TerritoryWarSuperClassTest {
             WorldLoopExtension.runInPass(() -> war.setOnEnterWorld(false));
 
             questLog.verify(() -> QuestLog.forgetDeathOf(fighter, "kill"));
+        }
+    }
+
+    @Nested
+    class OnAttack {
+        private static final int CATAPULT = 36499;
+
+        private final Npc catapult = mock(Npc.class);
+        private final QuestState protect = mock(QuestState.class);
+
+        @BeforeEach
+        void guardTheCatapult() {
+            war.NPC_IDS = new int[] {CATAPULT};
+            when(war.getTerritoryIdForThisNPCId(CATAPULT)).thenReturn(TERRITORY);
+            when(war.getName()).thenReturn("protect");
+            when(catapult.getId()).thenReturn(CATAPULT);
+            when(fighter.getQuestState("protect")).thenReturn(protect);
+        }
+
+        @Test
+        void onAttack_shouldCallEachDefenderInItsTurn() {
+            try (BusyMassWork others = new BusyMassWork()) {
+                WorldLoopExtension.runInPass(() -> war.onAttack(catapult, mock(Player.class), 1, false));
+                verify(protect, never()).setState(anyByte(), anyBoolean());
+
+                others.end();
+            }
+
+            verify(protect).setState(State.STARTED, false);
+            verify(protect).setCond(1);
         }
     }
 }
