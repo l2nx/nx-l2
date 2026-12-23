@@ -29,14 +29,14 @@ public record DoorShown(
         int maxHp,
         int damage)
         implements ViewEvent, CrowdEvent {
-    public static DoorShown of(Door door, boolean targetable) {
+    public static DoorShown of(Door door, boolean targetable, boolean enemy) {
         return builder()
                 .handle(door.getObjectId())
                 .doorId(door.getId())
                 .meshIndex(door.getMeshIndex())
                 .targetable(targetable)
                 .open(door.isOpen())
-                .enemy(door.isEnemy())
+                .enemy(enemy)
                 .showHp(door.isShowHp())
                 .hp((int) door.getCurrentHp())
                 .maxHp(door.getMaxHp())
