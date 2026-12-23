@@ -12,18 +12,21 @@ dependencies {
     testImplementation(libs.spring.modulith.starter.test)
 }
 
+// What is measured runs with them too: another collector has other pauses.
+val memoryFlags = listOf(
+    "-XX:+UseZGC",
+    // All of it at the start: a heap that grows, or memory touched for the first time, would hold the world up in play.
+    "-Xms3g",
+    "-Xmx3g",
+    "-XX:+AlwaysPreTouch",
+    // Twice: the JDK counts the geodata tiles against it, Netty its buffers with a counter of its own.
+    "-XX:MaxDirectMemorySize=1g",
+)
+
 application {
     applicationName = "game-server"
     mainClass = "app.l2nx.highfive.boot.HighFiveApplication"
-    applicationDefaultJvmArgs = applicationDefaultJvmArgs + listOf(
-        "-XX:+UseZGC",
-        // All of it at the start: a heap that grows, or memory touched for the first time, would hold the world up in play.
-        "-Xms3g",
-        "-Xmx3g",
-        "-XX:+AlwaysPreTouch",
-        // Twice: the JDK counts the geodata tiles against it, Netty its buffers with a counter of its own.
-        "-XX:MaxDirectMemorySize=1g",
-    )
+    applicationDefaultJvmArgs = applicationDefaultJvmArgs + memoryFlags
 }
 
 distributions {
@@ -75,6 +78,10 @@ tasks.register<Test>("measureFights") {
     useJUnitPlatform { includeTags(fightSpeedTag) }
     // The assertions of tests check the owner of the loop on every call, which costs more than what is measured.
     enableAssertions = false
+    // Not those of the other tests, whose heap grows while they run.
+    minHeapSize = null
+    maxHeapSize = null
+    jvmArgs(memoryFlags)
     // The same for the search for leaked buffers, which notes a stack trace for every byte written.
     systemProperty("io.netty.leakDetection.level", "disabled")
     testLogging.showStandardStreams = true
