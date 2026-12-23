@@ -96,9 +96,11 @@ import app.l2nx.highfive.inventory.command.TakeOffItem;
 import app.l2nx.highfive.inventory.command.UseItem;
 import app.l2nx.highfive.login.command.Authenticate;
 import app.l2nx.highfive.movement.command.CompleteTeleport;
+import app.l2nx.highfive.movement.command.EndTurn;
 import app.l2nx.highfive.movement.command.MoveBlocked;
 import app.l2nx.highfive.movement.command.MoveTo;
 import app.l2nx.highfive.movement.command.ReportPosition;
+import app.l2nx.highfive.movement.command.StartTurn;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.protocol.InboundDecoder;
 import app.l2nx.highfive.network.protocol.OpcodeTable;
@@ -246,6 +248,8 @@ public final class P267Inbound {
     private static final int REQUEST_BLOCK = 0xA9;
     private static final int SEND_BYPASS_BUILD_CMD = 0x74;
     private static final int BYPASS_USER_CMD = 0xB3;
+    private static final int START_ROTATING = 0x5B;
+    private static final int FINISH_ROTATING = 0x5C;
     private static final int REQUEST_FRIEND_INVITE = 0x77;
     private static final int REQUEST_ANSWER_FRIEND_INVITE = 0x78;
     private static final int REQUEST_FRIEND_LIST = 0x79;
@@ -433,6 +437,8 @@ public final class P267Inbound {
         table.command(
                 GameClientOpcode.CAN_NOT_MOVE_ANYMORE.opcode(), MoveBlocked.class, MovementDecoders::cannotMoveAnymore);
         table.command(GameClientOpcode.APPEARING.opcode(), CompleteTeleport.class, MovementDecoders::appearing);
+        table.command(START_ROTATING, StartTurn.class, MovementDecoders::startTurn);
+        table.command(FINISH_ROTATING, EndTurn.class, MovementDecoders::endTurn);
         table.command(GameClientOpcode.SAY2.opcode(), SendChat.class, ChatDecoders::say2);
         table.command(CSnoopQuit.OPCODE, StopSnooping.class, ChatDecoders::snoopQuit);
         table.command(BYPASS_USER_CMD, RunUserCommand.class, ChatDecoders::userCommand);
