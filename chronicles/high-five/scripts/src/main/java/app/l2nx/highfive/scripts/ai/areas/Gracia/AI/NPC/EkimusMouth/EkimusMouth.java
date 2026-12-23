@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -22,20 +26,64 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.EkimusMouth;
 
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.SeedOfInfinityManager;
+import app.l2nx.highfive.mechanics.events.EventType;
+import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
+import app.l2nx.highfive.mechanics.events.annotations.RegisterEvent;
+import app.l2nx.highfive.mechanics.events.annotations.RegisterType;
+import app.l2nx.highfive.mechanics.events.holders.OnSeedOfInfinityStage;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
+import java.util.ArrayList;
+import java.util.List;
 
 public class EkimusMouth extends Script {
     // NPC
     private static final int EKIMUS_MOUTH = 32537;
+    private static final int CLOSED_MOUTH = 32538;
+
+    private static final Location[] MOUTHS = {
+        new Location(-182996, 206510, -12896, 40959),
+        new Location(-183002, 205944, -12896, 24576),
+        new Location(-183589, 206510, -12896, 57343),
+        new Location(-183586, 205947, -12896, 8192)
+    };
+
+    private final Mouths mouths = new Mouths();
+
+    /** The four that stand at the seed. */
+    static final class Mouths {
+        private final List<Npc> all = new ArrayList<>();
+
+        /** The halls are fought for in the first stage and defended in the fourth. */
+        void show(int stage) {
+            all.forEach(Npc::deleteMe);
+            all.clear();
+            final int npcId = (stage == 1) || (stage == 4) ? EKIMUS_MOUTH : CLOSED_MOUTH;
+            for (Location place : MOUTHS) {
+                all.add(addSpawn(npcId, place));
+            }
+        }
+    }
 
     public EkimusMouth() {
         addStartNpc(EKIMUS_MOUTH);
         addFirstTalkId(EKIMUS_MOUTH);
         addTalkId(EKIMUS_MOUTH);
+    }
+
+    @Override
+    public void onActivate() {
+        mouths.show(SeedOfInfinityManager.getCurrentStage());
+    }
+
+    @RegisterEvent(EventType.ON_SEED_OF_INFINITY_STAGE)
+    @RegisterType(ListenerRegisterType.GLOBAL)
+    public void onStage(OnSeedOfInfinityStage event) {
+        mouths.show(event.stage());
     }
 
     @Override

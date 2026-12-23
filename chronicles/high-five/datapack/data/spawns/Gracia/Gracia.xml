@@ -434,8 +434,6 @@
 		<npc id="32606" x="-183661" y="239438" z="1280" heading="35999" respawnDelay="60" />
 		<npc id="22750" x="-183621" y="176854" z="-10256" heading="55102" respawnDelay="60" />
 		<npc id="22751" x="-183598" y="176026" z="-10248" heading="36773" respawnDelay="60" />
-		<npc id="32537" x="-183589" y="206510" z="-12896" heading="57343" respawnDelay="60" />
-		<npc id="32537" x="-183586" y="205947" z="-12896" heading="8192" respawnDelay="60" />
 		<npc id="32624" x="-183543" y="240912" z="1528" heading="3200" respawnDelay="60" />
 		<npc id="22606" x="-183519" y="209702" z="4811" heading="23799" respawnDelay="60" />
 		<npc id="32772" x="-183506" y="176492" z="-10272" heading="0" respawnDelay="1800" />
@@ -447,8 +445,6 @@
 		<npc id="32603" x="-183282" y="205703" z="-12896" heading="16384" respawnDelay="60" />
 		<npc id="22753" x="-183072" y="182953" z="-10568" heading="37138" respawnDelay="60" />
 		<npc id="32772" x="-183067" y="183297" z="-10560" heading="0" respawnDelay="1800" />
-		<npc id="32537" x="-183002" y="205944" z="-12896" heading="24576" respawnDelay="60" />
-		<npc id="32537" x="-182996" y="206510" z="-12896" heading="40959" respawnDelay="60" />
 		<npc id="32551" x="-182991" y="241681" z="1448" heading="19200" respawnDelay="60" />
 		<npc id="32552" x="-182914" y="241429" z="1448" heading="52199" respawnDelay="60" />
 		<npc id="18688" x="-182771" y="233082" z="4076" heading="0" respawnDelay="60" />

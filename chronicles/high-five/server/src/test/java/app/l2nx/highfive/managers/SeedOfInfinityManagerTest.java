@@ -7,12 +7,15 @@ package app.l2nx.highfive.managers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.entity.actor.templates.DoorTemplate;
+import app.l2nx.highfive.mechanics.events.EventDispatcher;
+import app.l2nx.highfive.mechanics.events.holders.OnSeedOfInfinityStage;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.world.GlobalVariableRepository;
 import app.l2nx.logging.RecordedLogs;
@@ -72,6 +75,24 @@ class SeedOfInfinityManagerTest {
                     .extracting(ILoggingEvent::getFormattedMessage)
                     .contains("Seed of Infinity Manager: Opening the seed until " + expectedTime)
                     .noneMatch(message -> message.contains("1970"));
+        }
+    }
+
+    @Nested
+    class SetCurrentStage {
+        @Test
+        void setCurrentStage_shouldTellTheScripts_once() {
+            final EventDispatcher events = mock(EventDispatcher.class);
+            try (MockedStatic<EventDispatcher> dispatcher = mockStatic(EventDispatcher.class)) {
+                dispatcher.when(EventDispatcher::getInstance).thenReturn(events);
+
+                WorldLoopExtension.runInPass(() -> {
+                    SeedOfInfinityManager.setCurrentStage(2);
+                    SeedOfInfinityManager.setCurrentStage(2);
+                });
+            }
+
+            verify(events).notifyEvent(new OnSeedOfInfinityStage(2));
         }
     }
 }

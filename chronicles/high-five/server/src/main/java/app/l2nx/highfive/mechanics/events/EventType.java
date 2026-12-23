@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -25,6 +29,7 @@ package app.l2nx.highfive.mechanics.events;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
 import app.l2nx.highfive.mechanics.events.holders.OnDailyReset;
 import app.l2nx.highfive.mechanics.events.holders.OnDayNightChange;
+import app.l2nx.highfive.mechanics.events.holders.OnSeedOfInfinityStage;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureAttackAvoid;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureAttacked;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDamageDealt;
@@ -155,6 +160,7 @@ public enum EventType {
 
     // Server events
     ON_DAY_NIGHT_CHANGE(OnDayNightChange.class, void.class),
+    ON_SEED_OF_INFINITY_STAGE(OnSeedOfInfinityStage.class, void.class),
     ON_DAILY_RESET(OnDailyReset.class, void.class);
 
     @Getter
