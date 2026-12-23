@@ -28,7 +28,9 @@ import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
+import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
+import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSpawn;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableAttack;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableKill;
 import app.l2nx.highfive.mechanics.script.QuestState;
@@ -148,6 +150,11 @@ public final class ScriptPlay implements AutoCloseable {
         play(() -> scripts.click(script.name(), event, player, npc));
     }
 
+    /** The NPC appears; who it is comes from {@link #npc}. */
+    public void spawn(Npc npc) {
+        fire(npc, new OnNpcSpawn(npc));
+    }
+
     public void attack(Player attacker, Attackable npc, boolean bySummon) {
         fire(npc, new OnAttackableAttack(attacker, npc, 1, null, bySummon));
     }
@@ -158,6 +165,11 @@ public final class ScriptPlay implements AutoCloseable {
 
     public void kill(Player killer, Attackable npc) {
         fire(npc, OnAttackableKill.builder().attacker(killer).target(npc).build());
+    }
+
+    /** Nobody gets the credit. */
+    public void die(Attackable npc) {
+        fire(npc, OnCreatureDeath.builder().target(npc).build());
     }
 
     private void fire(Npc npc, IBaseEvent event) {

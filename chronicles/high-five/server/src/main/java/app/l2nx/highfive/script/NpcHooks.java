@@ -7,9 +7,11 @@ package app.l2nx.highfive.script;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
+import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcMoveFinished;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSkillFinished;
+import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSpawn;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableAggroRangeEnter;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableAttack;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableKill;
@@ -64,6 +66,12 @@ public final class NpcHooks {
         return this;
     }
 
+    /** Each time the NPC appears, also again after its death. */
+    public NpcHooks spawn(Consumer<Npc> handler) {
+        return listen(
+                "spawn", EventType.ON_NPC_SPAWN, OnNpcSpawn::npc, (OnNpcSpawn spawn) -> handler.accept(spawn.npc()));
+    }
+
     public NpcHooks attack(Consumer<Attack> handler) {
         return listen(
                 "attack",
@@ -88,6 +96,15 @@ public final class NpcHooks {
                         .player(kill.attacker())
                         .npc(kill.target())
                         .build()));
+    }
+
+    /** With the death itself, whoever killed the NPC: also another NPC or nobody, of which {@link #kill} does not hear. */
+    public NpcHooks died(Consumer<Npc> handler) {
+        return listen(
+                "death",
+                EventType.ON_CREATURE_DEATH,
+                death -> (Npc) death.target(),
+                (OnCreatureDeath death) -> handler.accept((Npc) death.target()));
     }
 
     public NpcHooks castFinished(Consumer<Cast> handler) {
