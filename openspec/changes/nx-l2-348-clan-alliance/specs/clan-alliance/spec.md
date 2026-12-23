@@ -31,6 +31,11 @@ The server SHALL let the leader of a clan take it out, the leader of the leading
 
 The server SHALL store a clan that joins with the leading one, a dissolved alliance, and an expelled clan with the penalty of the leading one, each in one commit.
 
+#### Scenario: The leading clan is dissolved
+
+- **WHEN** a game master dissolves the clan that leads an alliance
+- **THEN** the alliance is over for all of its clans, in one commit
+
 #### Scenario: Killed in between
 
 - **WHEN** the server dies at any moment while an alliance is dissolved

@@ -209,7 +209,6 @@ public final class Alliances {
         return clan.getAllyId() == leading.getId() ? null : MessageKey.DIFFERENT_ALLIANCE;
     }
 
-    /** All its clans are without it in one commit: a crash leaves none in an alliance that is gone. */
     public static void dissolve(Player player) {
         WorldPartition.assertOwner();
         final Clan leading = player.getClan();
@@ -227,6 +226,17 @@ public final class Alliances {
                             .YOU_CANNOT_DISSOLVE_AN_ALLIANCE_WHILE_AN_AFFILIATED_CLAN_IS_PARTICIPATING_IN_A_SIEGE_BATTLE);
             return;
         }
+        end(leading);
+        leading.setAllyPenaltyExpiryTime(
+                inDays(PlayerConfig.ALT_CREATE_ALLY_DAYS_WHEN_DISSOLVED), Clan.PENALTY_TYPE_DISSOLVE_ALLY);
+    }
+
+    /**
+     * Also when the leading clan itself is dissolved. All clans are without the alliance in one commit: a crash leaves none in
+     * one that is gone.
+     */
+    public static void end(Clan leading) {
+        WorldPartition.assertOwner();
         final List<Clan> clans = ClanTable.getInstance().getClanAllies(leading.getId());
         leading.broadcastToOnlineAllyMembers(MessageShown.of(MessageKey.THE_ALLIANCE_HAS_BEEN_DISSOLVED));
         // Before the alliance goes: the crest is cleared on every clan of it, so none keeps the id of a deleted crest.
@@ -237,8 +247,6 @@ public final class Alliances {
             clan.setAllyPenaltyExpiryTime(0, 0);
             ClanWindows.tellChanged(clan);
         }
-        leading.setAllyPenaltyExpiryTime(
-                inDays(PlayerConfig.ALT_CREATE_ALLY_DAYS_WHEN_DISSOLVED), Clan.PENALTY_TYPE_DISSOLVE_ALLY);
         storeTogether(clans);
     }
 
