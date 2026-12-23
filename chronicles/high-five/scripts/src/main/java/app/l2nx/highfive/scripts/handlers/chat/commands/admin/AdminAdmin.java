@@ -153,13 +153,14 @@ public class AdminAdmin implements IAdminCommandHandler {
             html.setHtml(sb.toString());
             activeChar.showHtml(html);
         } else if (command.startsWith("admin_endolympiad")) {
+            boolean ended = false;
             try {
-                Olympiad.getInstance().manualSelectHeroes();
+                ended = Olympiad.getInstance().manualSelectHeroes();
             } catch (Exception e) {
                 log.warn("An error occurred while ending olympiad", e);
             }
 
-            activeChar.sendSysMessage("Heroes formed.");
+            activeChar.sendSysMessage(ended ? "Heroes formed." : "No cycle was ended.");
         } else if (command.startsWith("admin_sethero")) {
             if (activeChar.getTarget() == null) {
                 activeChar.tell(MessageKey.INVALID_TARGET);
