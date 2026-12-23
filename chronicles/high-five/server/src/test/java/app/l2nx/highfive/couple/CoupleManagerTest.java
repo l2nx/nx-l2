@@ -16,14 +16,17 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
+import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.couple.repository.CoupleRepository;
 import app.l2nx.highfive.couple.repository.CoupleRow;
+import app.l2nx.highfive.couple.repository.CouplesAggregate;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.partition.WorldPartition;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -39,6 +42,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedStatic;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
+import org.springframework.data.jdbc.core.convert.DataAccessStrategy;
 import org.springframework.scheduling.TaskScheduler;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
@@ -64,6 +68,10 @@ class CoupleManagerTest {
                         .secondCharacterId(EntityIds.next())
                         .engagedAt(Instant.EPOCH)
                         .build()));
+        // The linked save of a test writes through it and leaves nothing linked for the next one.
+        final DataAccessStrategy updates = mock(DataAccessStrategy.class);
+        when(template.getDataAccessStrategy()).thenReturn(updates);
+        when(updates.update(any(), any())).thenReturn(true);
         when(template.insert(any(CoupleRow.class)))
                 .thenAnswer(
                         call -> call.<CoupleRow>getArgument(0).toBuilder().id(2).build());
@@ -129,7 +137,32 @@ class CoupleManagerTest {
     }
 
     @Nested
+    class Marry {
+        @Test
+        void marry_shouldCommitWithTheMoveThatTakesThePrice() {
+            assertThat(linkedWithAPlayer(() -> manager.marry(manager.getCouple(1))))
+                    .isTrue();
+        }
+    }
+
+    /** Whether the couples are saved together with the player whose move changes them. */
+    private static boolean linkedWithAPlayer(Runnable change) {
+        return WorldLoopExtension.callInPass(() -> {
+            WorldPartition.writeBehind().move(() -> {
+                WorldPartition.writeBehind().join(EntityIds.next());
+                change.run();
+            });
+            return WorldPartition.writeBehind().isLinked(AggregateIds.named(CouplesAggregate.TYPE));
+        });
+    }
+
+    @Nested
     class DeleteCouple {
+        @Test
+        void deleteCouple_shouldCommitWithTheMoveThatTakesTheShare() {
+            assertThat(linkedWithAPlayer(() -> manager.deleteCouple(1))).isTrue();
+        }
+
         @Test
         void deleteCouple_shouldEndTheConsentToMarry_soThatTheNextEngagementStartsAnew() {
             final Player first = single();
