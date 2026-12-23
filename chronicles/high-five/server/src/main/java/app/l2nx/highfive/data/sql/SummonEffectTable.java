@@ -25,9 +25,7 @@ import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
-import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.actor.instance.Servitor;
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.StoredEffect;
@@ -43,7 +41,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.function.Predicate;
 
 /**
  * @author Nyaran
@@ -53,8 +50,6 @@ public class SummonEffectTable {
     // charObjectId -> classIndex -> servitorSkillId -> effects, in the order they are applied in
     private final Int2ObjectMap<Int2ObjectMap<Int2ObjectMap<List<SummonEffect>>>> servitorEffects =
             new Int2ObjectOpenHashMap<>();
-
-    private final Int2ObjectMap<List<SummonEffect>> petEffects = new Int2ObjectOpenHashMap<>();
 
     private Int2ObjectMap<List<SummonEffect>> getServitorEffects(Player owner) {
         return servitorEffects
@@ -195,53 +190,9 @@ public class SummonEffectTable {
         applyEffects(servitor, getServitorEffects(owner, referenceSkill));
     }
 
-    public void addPetEffect(int controlObjectId, Skill skill, StoredEffect stored) {
-        WorldPartition.assertOwner();
-        petEffects.computeIfAbsent(controlObjectId, _ -> new ArrayList<>()).add(new SummonEffect(skill, stored));
-    }
-
-    public boolean containsPetId(int controlObjectId) {
-        WorldPartition.assertOwner();
-        return petEffects.containsKey(controlObjectId);
-    }
-
-    public void applyPetEffects(Pet pet, int controlObjectId) {
-        WorldPartition.assertOwner();
-        applyEffects(pet, petEffects.get(controlObjectId));
-    }
-
-    public void clearPetEffects(int controlObjectId) {
-        WorldPartition.assertOwner();
-        final List<SummonEffect> effects = petEffects.get(controlObjectId);
-        if (effects != null) {
-            effects.clear();
-        }
-    }
-
-    public void removePetEffects(int controlObjectId, int skillId) {
-        WorldPartition.assertOwner();
-        removeEffects(petEffects.get(controlObjectId), skillId);
-    }
-
-    /**
-     * Pet effects are keyed by control item, so they are found through the owner's inventory, warehouse and freight.
-     * The saved rows restore the dropped effects on the next load.
-     */
     public void release(Player owner) {
         WorldPartition.assertOwner();
         servitorEffects.remove(owner.getObjectId());
-        if (petEffects.isEmpty()) {
-            return;
-        }
-
-        final List<Item> controlItems = new ArrayList<>();
-        final Predicate<Item> withEffects = item -> petEffects.containsKey(item.getObjectId());
-        owner.getInventory().collectItemsIncludingPending(controlItems, withEffects);
-        owner.getWarehouse().collectItemsIncludingPending(controlItems, withEffects);
-        owner.getFreight().collectItemsIncludingPending(controlItems, withEffects);
-        for (Item item : controlItems) {
-            petEffects.remove(item.getObjectId());
-        }
     }
 
     private record SummonEffect(Skill skill, StoredEffect stored) {}
