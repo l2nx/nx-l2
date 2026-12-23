@@ -15,6 +15,14 @@ spotless {
     }
 }
 
+// Which lines the tests reach, for SonarQube. Only where CI asks for it: the agent rewrites every class it meets.
+if (providers.gradleProperty("coverage").isPresent) {
+    apply(plugin = "jacoco")
+    configure<JacocoPluginExtension> {
+        toolVersion = libs.findVersion("jacoco").get().requiredVersion
+    }
+}
+
 java {
     toolchain {
         languageVersion = JavaLanguageVersion.of(25)
