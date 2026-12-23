@@ -240,6 +240,7 @@ ALTER COLLATION game.case_insensitive REFRESH VERSION;
 | `l2nx.engine.trigger-depth`        | `8`                 | поколений порождённой работы, обрабатываемых за один pass                                                     |
 | `l2nx.engine.packets-per-pass`     | `16`                | сколько элементов за pass отдаёт один готовый источник ввода                                                  |
 | `l2nx.engine.deadline-budget`      | `25ms`              | сколько времени вместе занимают таймеры одного pass; остальные ждут следующего pass                           |
+| `l2nx.engine.input-budget`         | `10ms`              | сколько времени вместе занимает ввод клиентов в одном pass; остальное идёт первым в следующем pass            |
 | `l2nx.engine.blocked-pass-warning` | `2s`                | более долгий pass пишет в лог stack потока цикла, раз на каждое кратное значение                              |
 | `l2nx.engine.blocked-pass-exit`    | не задан (выключен) | pass дольше этого завершает сервер, чтобы supervisor его перезапустил; значение больше `blocked-pass-warning` |
 

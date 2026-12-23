@@ -36,6 +36,7 @@ final class LoopMetrics implements PeriodicMetrics, AutoCloseable {
     private final Counter ownershipViolations;
     private final DistributionSummary messages;
     private final DistributionSummary input;
+    private final DistributionSummary waitingSources;
     private final DistributionSummary timers;
     private final LongSupplier runningPassStart;
     // Written by the owner at the end of a pass; the gauge is read by the scrape thread.
@@ -67,6 +68,10 @@ final class LoopMetrics implements PeriodicMetrics, AutoCloseable {
         ownershipViolations = add(counter("l2nx.engine.ownership.violations"));
         messages = add(items("message"));
         input = add(items("input"));
+        waitingSources = add(DistributionSummary.builder("l2nx.engine.pass.input.waiting")
+                .description("Clients whose input a pass has left to the next one for want of time")
+                .tag(LOOP, loop)
+                .register(registry));
         timers = add(items("timer"));
         add(Gauge.builder("l2nx.engine.inbox.depth", inbox, Inbox::size)
                 .tag(LOOP, loop)
@@ -90,10 +95,11 @@ final class LoopMetrics implements PeriodicMetrics, AutoCloseable {
         phases[phase.ordinal()].record(nanos, TimeUnit.NANOSECONDS);
     }
 
-    void pass(long nanos, int messageCount, int inputCount, int timersFired, long liveTimerCount) {
+    void pass(long nanos, int messageCount, int inputCount, int sourcesLeft, int timersFired, long liveTimerCount) {
         pass.record(nanos, TimeUnit.NANOSECONDS);
         messages.record(messageCount);
         input.record(inputCount);
+        waitingSources.record(sourcesLeft);
         timers.record(timersFired);
         liveTimers = liveTimerCount;
     }

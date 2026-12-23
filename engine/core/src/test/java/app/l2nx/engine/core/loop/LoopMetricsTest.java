@@ -27,7 +27,7 @@ class LoopMetricsTest {
         @Test
         void pass_shouldRecordDurationItemsAndLiveTimers() {
             metrics.phase(PassPhase.DEADLINES, 2_000_000);
-            metrics.pass(5_000_000, 3, 16, 7, 120);
+            metrics.pass(5_000_000, 3, 16, 2, 7, 120);
 
             assertThat(registry.get("l2nx.engine.pass")
                             .tag("loop", "world")
@@ -49,6 +49,11 @@ class LoopMetricsTest {
                             .summary()
                             .totalAmount())
                     .isEqualTo(7.0);
+            assertThat(registry.get("l2nx.engine.pass.input.waiting")
+                            .tag("loop", "world")
+                            .summary()
+                            .totalAmount())
+                    .isEqualTo(2.0);
             assertThat(registry.get("l2nx.engine.timers")
                             .tag("loop", "world")
                             .gauge()
@@ -58,7 +63,7 @@ class LoopMetricsTest {
 
         @Test
         void pass_shouldPublishP95AndP99() {
-            metrics.pass(1_000_000, 0, 0, 0, 0);
+            metrics.pass(1_000_000, 0, 0, 0, 0, 0);
 
             final ValueAtPercentile[] actual =
                     registry.get("l2nx.engine.pass").timer().takeSnapshot().percentileValues();
