@@ -53,6 +53,7 @@ public final class SliceLayoutRules {
             "inventory",
             "minigame",
             "couple",
+            "death",
             "duel",
             "fishing",
             "friend",
