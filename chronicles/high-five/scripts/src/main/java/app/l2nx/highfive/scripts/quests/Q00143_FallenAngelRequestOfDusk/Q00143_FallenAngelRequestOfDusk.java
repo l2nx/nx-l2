@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -24,6 +28,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.script.CalledNpc;
 
 /**
  * Fallen Angel - Request of Dusk (143)
@@ -46,7 +51,7 @@ public class Q00143_FallenAngelRequestOfDusk extends Quest {
 
     // Misc
     private static final int MAX_REWARD_LEVEL = 43;
-    private boolean angelSpawned = false;
+    private final CalledNpc angel = new CalledNpc();
 
     public Q00143_FallenAngelRequestOfDusk() {
         super(143);
@@ -127,13 +132,11 @@ public class Q00143_FallenAngelRequestOfDusk extends Quest {
                 break;
             }
             case "32368-04.html": {
-                if (angelSpawned) {
+                if (angel.isThere()) {
                     return "32368-03.html";
                 }
 
-                addSpawn(ANGEL, npc.getX() + 100, npc.getY() + 100, npc.getZ(), 0, false, 120000);
-                startQuestTimer("despawn", 120000, null, player);
-                angelSpawned = true;
+                angel.set(addSpawn(ANGEL, npc.getX() + 100, npc.getY() + 100, npc.getZ(), 0, false, 120000), player);
                 break;
             }
             case "32369-03.html": {
@@ -155,15 +158,6 @@ public class Q00143_FallenAngelRequestOfDusk extends Quest {
                 giveItems(player, ANGELS_MESSAGE, 1);
                 qs.setCond(5, true);
                 npc.deleteMe();
-                angelSpawned = false;
-                break;
-            }
-            case "despawn": {
-                if (angelSpawned) {
-                    angelSpawned = false;
-                }
-
-                htmltext = null;
                 break;
             }
             default: {

@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -29,6 +33,7 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.script.CalledNpc;
 import app.l2nx.highfive.scripts.quests.Q00196_SevenSignsSealOfTheEmperor.Q00196_SevenSignsSealOfTheEmperor;
 
 /**
@@ -50,7 +55,7 @@ public class Q00197_SevenSignsTheSacredBookOfSeal extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 79;
-    private boolean busy = false;
+    private final CalledNpc evilThoughts = new CalledNpc();
 
     public Q00197_SevenSignsTheSacredBookOfSeal() {
         super(197);
@@ -64,7 +69,6 @@ public class Q00197_SevenSignsTheSacredBookOfSeal extends Quest {
     public String onEvent(String event, Npc npc, Player player) {
         if ((npc.getId() == SHILENS_EVIL_THOUGHTS) && "despawn".equals(event)) {
             if (!npc.isDead()) {
-                busy = false;
                 npc.say(ChatType.NPC_GENERAL, NpcStringId.NEXT_TIME_YOU_WILL_NOT_ESCAPE);
                 npc.deleteMe();
             }
@@ -142,8 +146,9 @@ public class Q00197_SevenSignsTheSacredBookOfSeal extends Quest {
                 break;
             }
             case "32595-04.html": {
-                if (qs.isCond(3)) {
-                    busy = true;
+                if (evilThoughts.isThere()) {
+                    htmltext = "32595-05.html";
+                } else if (qs.isCond(3)) {
                     npc.say(
                             ChatType.NPC_GENERAL,
                             NpcStringId.S1_THAT_STRANGER_MUST_BE_DEFEATED_HERE_IS_THE_ULTIMATE_HELP,
@@ -154,6 +159,7 @@ public class Q00197_SevenSignsTheSacredBookOfSeal extends Quest {
                     monster.setRunning();
                     monster.addDamageHate(player, 0, 999);
                     monster.getAI().setIntentionAttack(player);
+                    evilThoughts.set(monster, player);
                     startQuestTimer("despawn", 300000, monster, null);
                 }
                 break;
@@ -207,8 +213,6 @@ public class Q00197_SevenSignsTheSacredBookOfSeal extends Quest {
             qs.setCond(4);
         }
 
-        busy = false;
-        cancelQuestTimers("despawn");
         npc.say(
                 ChatType.NPC_GENERAL,
                 NpcStringId.S1_YOU_MAY_HAVE_WON_THIS_TIME_BUT_NEXT_TIME_I_WILL_SURELY_CAPTURE_YOU,
@@ -262,7 +266,7 @@ public class Q00197_SevenSignsTheSacredBookOfSeal extends Quest {
                     }
                     case LAWRENCE: {
                         if (qs.isCond(3)) {
-                            htmltext = busy ? "32595-05.html" : "32595-01.html";
+                            htmltext = evilThoughts.isThere() ? "32595-05.html" : "32595-01.html";
                         } else if (qs.isCond(4)) {
                             if (hasQuestItems(player, SCULPTURE_OF_DOUBT)) {
                                 htmltext = "32595-06.html";
