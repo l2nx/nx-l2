@@ -42,6 +42,7 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.scheduling.TaskScheduler;
@@ -66,8 +67,12 @@ class AdminCharacterWritesTest extends RepositoryTest {
     private final Deque<Runnable> executor = new ArrayDeque<>();
     private final BackgroundQueries queries = new BackgroundQueries(executor::add, mock(TaskScheduler.class));
     private final CharacterRepository characterRows = new CharacterRepository(jdbc, registry, data.template());
-    private final ItemRepository itemRows =
-            new ItemRepository(jdbc, registry, data.template(), new PetRepository(jdbc, registry));
+    private final ItemRepository itemRows = new ItemRepository(
+            jdbc,
+            new NamedParameterJdbcTemplate(dataSource),
+            registry,
+            data.template(),
+            new PetRepository(jdbc, registry));
     private final CharInfoTable characterInfo = new CharInfoTable(characterRows);
     private AdminCharacterManager admin;
     private CharacterAccessTable access;
