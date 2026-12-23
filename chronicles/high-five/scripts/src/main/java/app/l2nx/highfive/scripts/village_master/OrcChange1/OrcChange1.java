@@ -120,7 +120,6 @@ public class OrcChange1 extends Script {
             } else if (hasQuestItems(player, MARK_OF_RAIDER)) {
                 takeItems(player, MARK_OF_RAIDER, -1);
                 player.setPlayerClass(45);
-                player.setBaseClass(45);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
@@ -139,7 +138,6 @@ public class OrcChange1 extends Script {
             } else if (hasQuestItems(player, KHAVATARI_TOTEM)) {
                 takeItems(player, KHAVATARI_TOTEM, -1);
                 player.setPlayerClass(47);
-                player.setBaseClass(47);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
@@ -158,7 +156,6 @@ public class OrcChange1 extends Script {
             } else if (hasQuestItems(player, MASK_OF_MEDIUM)) {
                 takeItems(player, MASK_OF_MEDIUM, -1);
                 player.setPlayerClass(50);
-                player.setBaseClass(50);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();

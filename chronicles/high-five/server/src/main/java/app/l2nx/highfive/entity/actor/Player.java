@@ -1389,7 +1389,7 @@ public class Player extends Playable {
 
         player.setCreateDate(ClockBridge.calendar());
 
-        player.setBaseClass(player.getPlayerClass());
+        Subclasses.setBase(player, player.getPlayerClass().getId());
 
         player.setNewbie(1);
 
@@ -1469,16 +1469,6 @@ public class Player extends Playable {
         }
 
         return super.getLevelMod();
-    }
-
-    public void setBaseClass(int baseClass) {
-        WorldPartition.assertOwner();
-        Subclasses.setBase(this, baseClass);
-    }
-
-    public void setBaseClass(PlayerClass playerClass) {
-        WorldPartition.assertOwner();
-        Subclasses.setBase(this, playerClass.getId());
     }
 
     // TODO: delete with the last script that reads a QuestState (#384).

@@ -384,12 +384,6 @@ public class ClassMaster extends Script implements IXmlReader {
                     }
 
                     player.setPlayerClass(classId);
-                    if (player.isSubClassActive()) {
-                        player.getSubClass(player.getClassIndex()).setPlayerClass(player.getActiveClass());
-                    } else {
-                        player.setBaseClass(player.getActiveClass());
-                    }
-
                     if (PlayerConfig.AUTO_LEARN_SKILLS) {
                         player.giveAvailableSkills(
                                 PlayerConfig.AUTO_LEARN_FS_SKILLS, true, PlayerConfig.AUTO_LEARN_SKILLS_WITHOUT_ITEMS);
@@ -687,12 +681,6 @@ public class ClassMaster extends Script implements IXmlReader {
             }
 
             player.setPlayerClass(newClass.getId());
-            if (player.isSubClassActive()) {
-                player.getSubClass(player.getClassIndex()).setPlayerClass(player.getActiveClass());
-            } else {
-                player.setBaseClass(player.getActiveClass());
-            }
-
             if (PlayerConfig.AUTO_LEARN_SKILLS) {
                 player.giveAvailableSkills(
                         PlayerConfig.AUTO_LEARN_FS_SKILLS, true, PlayerConfig.AUTO_LEARN_SKILLS_WITHOUT_ITEMS);

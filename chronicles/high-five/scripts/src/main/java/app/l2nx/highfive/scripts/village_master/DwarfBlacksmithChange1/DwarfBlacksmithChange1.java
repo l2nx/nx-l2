@@ -101,7 +101,6 @@ public class DwarfBlacksmithChange1 extends Script {
             } else if (hasQuestItems(player, FINAL_PASS_CERTIFICATE)) {
                 takeItems(player, FINAL_PASS_CERTIFICATE, -1);
                 player.setPlayerClass(ARTISAN);
-                player.setBaseClass(ARTISAN);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();

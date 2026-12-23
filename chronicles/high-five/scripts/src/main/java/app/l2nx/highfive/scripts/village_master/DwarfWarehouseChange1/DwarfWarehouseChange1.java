@@ -101,7 +101,6 @@ public class DwarfWarehouseChange1 extends Script {
             } else if (hasQuestItems(player, RING_OF_RAVEN)) {
                 takeItems(player, RING_OF_RAVEN, -1);
                 player.setPlayerClass(SCAVENGER);
-                player.setBaseClass(SCAVENGER);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
