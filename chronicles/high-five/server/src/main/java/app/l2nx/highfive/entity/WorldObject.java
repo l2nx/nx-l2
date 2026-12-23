@@ -166,9 +166,14 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
         }
     }
 
-    /** @return those who part from it, {@code null} for nobody; the caller takes the object out of their views */
+    /** @return those who are leaving, {@code null} for nobody; the caller takes the object out of their views */
     Viewers takeOutViewers(Parting parting) {
-        return viewers == null ? null : viewers.takeOut(parting, controller());
+        return viewers == null ? null : viewers.takeOut(parting);
+    }
+
+    /** Tells neither the instances nor any viewer, unlike {@link #setInstanceId}. */
+    void moveToInstance(int instanceId) {
+        location.setInstanceId(instanceId);
     }
 
     /** Leaves the object without viewers; {@code null} when it had none. The caller takes it out of their views. */

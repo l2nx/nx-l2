@@ -22,8 +22,8 @@ import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.SiegeScheduleData;
-import app.l2nx.highfive.entity.ClientView;
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
@@ -112,8 +112,7 @@ class SiegeCourseTest {
         when(owner.getClan()).thenReturn(ownerClan);
         for (Player player : List.of(owner, observer, stranger)) {
             when(player.isOnline()).thenReturn(true);
-            final ClientView view = new ClientView(player);
-            when(player.clientView()).thenReturn(view);
+            WorldTestObjects.place(player);
         }
         inside.addAll(List.of(owner, observer, stranger));
         when(zone.isCharacterInZone(any())).thenAnswer(call -> inside.contains(call.<Player>getArgument(0)));
@@ -305,8 +304,7 @@ class SiegeCourseTest {
         bridges.add(mockStatic(RelationUpdates.class));
         final int otherAttacker = ATTACKER + 1;
         final Player attacker = mock(Player.class);
-        final ClientView view = new ClientView(attacker);
-        when(attacker.clientView()).thenReturn(view);
+        WorldTestObjects.place(attacker);
         when(attacker.isOnline()).thenReturn(true);
         final Clan clan = mock(Clan.class);
         when(clan.getId()).thenReturn(otherAttacker);
