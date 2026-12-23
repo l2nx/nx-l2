@@ -17,7 +17,6 @@ import app.l2nx.engine.core.loop.timer.TimerQueue;
 import app.l2nx.engine.core.session.outbound.NetworkHandoff;
 import app.l2nx.logging.RateLimitedLog;
 import io.micrometer.core.instrument.MeterRegistry;
-import java.lang.invoke.VarHandle;
 import java.lang.management.ManagementFactory;
 import java.lang.management.ThreadMXBean;
 import java.time.Duration;
@@ -28,7 +27,6 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.StringJoiner;
 import java.util.concurrent.RejectedExecutionException;
@@ -39,7 +37,6 @@ import java.util.function.Predicate;
 import java.util.random.RandomGenerator;
 import java.util.random.RandomGeneratorFactory;
 import lombok.Getter;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -60,8 +57,6 @@ public class Loop {
     private static final long DEADLINE_PASS_SPACING_MILLIS = 1;
 
     private static final Duration VIOLATION_LOG_INTERVAL = Duration.ofMinutes(1);
-    private static final Duration LONG_INPUT_WAIT = Duration.ofSeconds(1);
-    private static final Duration INPUT_LOG_INTERVAL = Duration.ofSeconds(10);
     // By name: a bridge of game code keeps the name of the check it passes on, and is not the site of a violation.
     private static final Set<String> OWNER_CHECKS = Set.of("checkOwner", "assertOwner");
     private static final StackWalker CALLERS = StackWalker.getInstance();
@@ -91,18 +86,15 @@ public class Loop {
     private final long[] phaseNanos = new long[PassPhase.values().length];
     private final LoopMetrics metrics;
     private final RateLimitedLog violationLog;
-    private final RateLimitedLog inputLog;
+    private final InputTurns turns;
     private final TimerQueue gameTimers;
     private final TimerQueue wallTimers;
     private final PeriodicSchedule systems = new PeriodicSchedule();
-    private final ArrayDeque<ReadySource> ready = new ArrayDeque<>();
-    private final PriorityQueue<ReadySource> turns = new PriorityQueue<>();
     private final Predicate<TimerEntry> deadlineBudgetSpent = this::isDeadlineBudgetSpent;
     private ArrayDeque<Runnable> deferred = new ArrayDeque<>();
     private ArrayDeque<Runnable> spare = new ArrayDeque<>();
     private final List<ShutdownHook> shutdownHooks = new ArrayList<>();
     private final NetworkHandoff networkHandoff = new NetworkHandoff();
-    private boolean inputStopped;
     private boolean liveClock;
     private boolean startupPass;
     private boolean stopped;
@@ -154,7 +146,11 @@ public class Loop {
         this.inputBudgetNanos = settings.inputBudget().toNanos();
         this.metrics = new LoopMetrics(registry, name, inbox, this::runningPassStartNanos);
         this.violationLog = new RateLimitedLog(VIOLATION_LOG_INTERVAL, metrics::monotonicTime);
-        this.inputLog = new RateLimitedLog(INPUT_LOG_INTERVAL, metrics::monotonicTime);
+        this.turns = new InputTurns(
+                name,
+                settings.packetsPerPass(),
+                metrics::monotonicTime,
+                (source, failure) -> onFailure(PassPhase.INBOX, source, failure));
         final long gameStart = clock.gameMillis();
         final long wallStart = clock.wallMillis();
         this.passTime = gameStart;
@@ -180,7 +176,7 @@ public class Loop {
 
     /** Any thread: the source has input. {@code false} once the loop has stopped. */
     public boolean signal(InputSource source) {
-        return inbox.offer(new ReadySource(Objects.requireNonNull(source, "source")));
+        return inbox.offer(new InputTurns.Turn(Objects.requireNonNull(source, "source")));
     }
 
     /** Startup work runs for minutes: it reads the clock live and is not held to the pass budget. */
@@ -396,10 +392,7 @@ public class Loop {
     /** An {@link Error} in a stage skips none of the later ones: the hooks save players. */
     final void shutdown() {
         assertOwner();
-        inputStopped = true;
-        // An Error in a pass leaves the sources it did not reach.
-        ready.addAll(turns);
-        turns.clear();
+        turns.stop();
         Throwable failure = runStage(null, () -> drain("before the shutdown hooks"));
         for (ShutdownHook hook : shutdownHooks) {
             failure = runStage(failure, () -> runShutdownHook(hook));
@@ -407,10 +400,7 @@ public class Loop {
         failure = runStage(failure, () -> drain("after the shutdown hooks"));
         inbox.terminate();
         failure = runStage(failure, () -> drain("of offers accepted while the inbox terminated"));
-        ReadySource turn;
-        while ((turn = ready.poll()) != null) {
-            clearSignal(turn.source);
-        }
+        turns.forget();
         failure = runStage(failure, this::cancelPendingTasks);
         switch (failure) {
             case null -> {}
@@ -483,7 +473,7 @@ public class Loop {
     }
 
     private boolean hasQueuedWork() {
-        return !inbox.isEmpty() || !ready.isEmpty() || !deferred.isEmpty();
+        return !inbox.isEmpty() || !turns.isEmpty() || !deferred.isEmpty();
     }
 
     // Who waits for the loop to catch up needs passes, though nothing may be due.
@@ -692,8 +682,8 @@ public class Loop {
             if (message == null) {
                 break;
             }
-            if (message instanceof ReadySource source) {
-                ready.add(source);
+            if (message instanceof InputTurns.Turn ready) {
+                turns.add(ready);
                 continue;
             }
             passMessages++;
@@ -704,115 +694,34 @@ public class Loop {
             }
             ended(message);
         }
-        for (int i = ready.size(); i > 0; i--) {
-            final ReadySource turn = ready.poll();
-            turn.ran = 0;
-            turn.order = i;
-            try {
-                nextTurn(turn);
-            } catch (RuntimeException | StackOverflowError | LinkageError e) {
-                drop(turn, e);
-            }
-        }
+        turns.begin();
         final long inputStart = metrics.monotonicTime();
-        ReadySource turn;
+        InputTurns.Turn turn;
         while ((turn = turns.poll()) != null) {
             try {
                 runInput(turn, now, start, simulate);
-                nextTurn(turn);
+                turns.again(turn);
             } catch (RuntimeException | StackOverflowError | LinkageError e) {
-                drop(turn, e);
+                turns.drop(turn, e);
             }
             // The timers ahead of an item, the first of the pass, have a budget of their own.
             if (itemStart - inputStart - timerNanos >= inputBudgetNanos) {
-                leaveInput();
+                waitingSources = turns.leave(itemStart, pass);
             }
         }
     }
 
-    /**
-     * For the next pass. Whoever has had a turn in this one goes behind all who wait by now, else a flooding client whose
-     * input is older than theirs would take pass after pass.
-     */
-    private void leaveInput() {
-        ready.addAll(turns);
-        for (ReadySource source : ready) {
-            if (source.ran > 0) {
-                source.served = true;
-                source.servedAt = itemStart;
-            } else {
-                source.leftOver = true;
-            }
-        }
-        if (turns.isEmpty()) {
-            return;
-        }
-        waitingSources = turns.size();
-        final long waited = itemStart - turns.element().place;
-        if ((waited > LONG_INPUT_WAIT.toNanos()) && inputLog.tryAcquire(name)) {
-            log.warn(
-                    "Loop {} pass {}: input has waited for {} ms, {} clients wait",
-                    name,
-                    pass,
-                    LoopMetrics.millis(waited),
-                    waitingSources);
-        }
-        turns.clear();
-    }
-
-    /**
-     * Input of all sources runs in arrival order, at most packets-per-pass of one source per pass, so a flooding client
-     * cannot starve the others, and all of it within input-budget, so a crowd cannot hold up the world.
-     */
-    private void nextTurn(ReadySource turn) {
-        final InputSource source = turn.source;
-        if (inputStopped) {
-            source.clearSignal();
-            return;
-        }
-        if (source.hasInput()) {
-            if (turn.ran >= settings.packetsPerPass()) {
-                ready.add(turn);
-            } else {
-                turn.arrive(source.nextArrival());
-                turns.add(turn);
-            }
-            return;
-        }
-        source.clearSignal();
-        // Pairs with the producer's fence before trySignal: either this check sees the item or trySignal sees the
-        // cleared flag.
-        VarHandle.fullFence();
-        if (source.hasInput() && source.trySignal()) {
-            ready.add(turn);
-        }
-    }
-
-    private void drop(ReadySource turn, Throwable failure) {
-        onFailure(PassPhase.INBOX, turn.source, failure);
-        clearSignal(turn.source);
-    }
-
-    private void clearSignal(InputSource source) {
-        try {
-            source.clearSignal();
-        } catch (RuntimeException | StackOverflowError | LinkageError e) {
-            onFailure(PassPhase.INBOX, source, e);
-        }
-    }
-
-    private void runInput(ReadySource turn, long now, long start, boolean simulate) {
-        final InputItem item = turn.source.poll();
-        turn.ran++;
+    private void runInput(InputTurns.Turn turn, long now, long start, boolean simulate) {
+        final InputItem item = turn.take();
         if (item == null) {
             // A closing session, whose end may take its time.
-            ended(turn.source);
+            ended(turn.source());
             return;
         }
         passInput++;
         // Game timers due before this input arrived fire ahead of it, unless the deadline budget is spent.
         if (simulate && timerNanos < deadlineBudgetNanos) {
-            final long arrival = now + Math.floorDiv(turn.arrival - start, NANOS_PER_MILLI);
+            final long arrival = now + Math.floorDiv(turn.arrival() - start, NANOS_PER_MILLI);
             fireTimers(gameTimers, Math.min(arrival, now), now);
         }
         try {
@@ -989,45 +898,6 @@ public class Loop {
                 loop.liveClock = false;
                 loop.startupPass = true;
             }
-        }
-    }
-
-    @RequiredArgsConstructor
-    private static final class ReadySource implements Message, Comparable<ReadySource> {
-        private final InputSource source;
-        private int ran;
-        private int order;
-        private long arrival;
-        private long place;
-        private boolean leftOver;
-        private boolean served;
-        private long servedAt;
-
-        private void arrive(long at) {
-            arrival = at;
-            if (leftOver) {
-                // A newer click has taken the place of the one that waits, or its session is closing by now.
-                leftOver = false;
-            } else {
-                place = served && (at - servedAt < 0) ? servedAt : at;
-            }
-        }
-
-        @Override
-        public void execute(Loop loop) {
-            throw new IllegalStateException("A ready source is consumed by the inbox phase, never executed");
-        }
-
-        // By difference: monotonic time has an arbitrary origin and may wrap.
-        @Override
-        public int compareTo(ReadySource other) {
-            final int byPlace = Long.signum(place - other.place);
-            if (byPlace != 0) {
-                return byPlace;
-            }
-            // Those served in one pass share a place.
-            final int byArrival = Long.signum(arrival - other.arrival);
-            return byArrival != 0 ? byArrival : Integer.compare(other.order, order);
         }
     }
 }
