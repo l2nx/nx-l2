@@ -5,7 +5,9 @@
 package app.l2nx.engine.geo.classic;
 
 import app.l2nx.engine.geo.GeoEngine;
+import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.engine.geo.Obstacles;
+import app.l2nx.engine.geo.PathSearch;
 import app.l2nx.engine.geo.classic.geodata.Geodata;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -47,6 +49,7 @@ public class GeoQueryBenchmark {
 
     private final int[][] queries = new int[QUERIES][];
     private GeoEngine engine;
+    private PathSearch search;
 
     @Setup
     public void setUp() {
@@ -69,6 +72,7 @@ public class GeoQueryBenchmark {
                         .advancedDiagonalStrategy(true)
                         .maxPostfilterPasses(3)
                         .build());
+        search = engine.pathSearch();
 
         final List<int[]> tiles = new ArrayList<>();
         for (int x = 0; x < 32; x++) {
@@ -120,7 +124,8 @@ public class GeoQueryBenchmark {
     public void findPath(Blackhole blackhole) {
         for (int i = 0; i < QUERIES; i += 32) {
             final int[] q = queries[i];
-            blackhole.consume(engine.findPath(q[0], q[1], q[2], q[3], q[4], q[5], 0, false));
+            blackhole.consume(engine.straighten(
+                    search.findPath(q[0], q[1], q[2], q[3], q[4], q[5]), new GeoPoint(q[0], q[1], q[2]), 0, false));
         }
     }
 

@@ -31,20 +31,24 @@ public interface GeoEngine {
      */
     GeoPoint reachable(int x, int y, int z, int targetX, int targetY, int targetZ, int instanceId);
 
+    /** A new one, for a thread that will search. */
+    PathSearch pathSearch();
+
     /**
-     * One search. The target's cell is the last turn even when it is the start's. Where the target cannot be reached,
-     * the walk leads to the place nearest to it, by distance in all three axes and then by the shorter walk.
+     * Leaves out the turns a walk does not need. One before a closed door or a fence stays, so a way past it does not turn
+     * into one through it.
      *
+     * @param path as a {@link PathSearch} has found it from the start
      * @param playable a player's path is straightened up to the settings' pass limit, any other gets one pass at most
      */
-    GeoPath findPath(int x, int y, int z, int targetX, int targetY, int targetZ, int instanceId, boolean playable);
+    GeoPath straighten(GeoPath path, GeoPoint start, int instanceId, boolean playable);
 
-    /** Whether a closed door or a fence crosses the straight line; {@link #findPath} does not look for them. */
+    /** Whether a closed door or a fence crosses the straight line; a {@link PathSearch} does not look for them. */
     boolean obstructed(int x, int y, int z, int targetX, int targetY, int targetZ, int instanceId);
 
-    /** The largest distance on either axis {@link #findPath} searches over; beyond it the answer is {@link GeoPath#NONE}. */
+    /** The largest distance on either axis a {@link PathSearch} searches over; beyond it the answer is {@link GeoPath#NONE}. */
     int longestPath();
 
-    /** {@link #findPath} does not check this, its callers do. */
+    /** A {@link PathSearch} does not check this, its callers do. */
     boolean pathfinding();
 }
