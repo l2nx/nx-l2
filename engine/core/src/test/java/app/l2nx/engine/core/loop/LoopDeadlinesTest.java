@@ -165,6 +165,28 @@ class LoopDeadlinesTest {
                             assertThat(message).endsWith("slowest task 50.00 ms: " + HeavyTask.class.getName()));
         }
 
+        /** The time of the systems is no task's: without their names a pass they hold up would blame a short task. */
+        @Test
+        void overBudgetPass_shouldNameItsSlowestSystem() {
+            final Duration budget = EngineProperties.defaults().passBudget();
+            final Duration cadence = Duration.ofMillis(50);
+            budgeted.addSystem("quick", cadence, (l, now) -> monotonic.add(budget.dividedBy(10)));
+            budgeted.addSystem("slow", cadence, (l, now) -> monotonic.add(budget));
+
+            budgeted.runPass(T0 + cadence.toMillis());
+            budgeted.execute(new HeavyTask(monotonic, budget.multipliedBy(2), "a task alone"));
+            budgeted.runPass(T0 + cadence.toMillis() + 1);
+
+            assertThat(logs.events())
+                    .extracting(ILoggingEvent::getFormattedMessage)
+                    // Loops of other tests log at the same time.
+                    .filteredOn(message -> message.startsWith("Loop budgeted pass"))
+                    .satisfiesExactly(
+                            systems -> assertThat(systems)
+                                    .contains("slowest system 50.00 ms: slow; slowest task 0.00 ms: none"),
+                            task -> assertThat(task).contains("slowest system 0.00 ms: none; slowest task 100.00 ms"));
+        }
+
         // The clock of the pass stands still but for the task, the one of the CPU goes on.
         @Test
         void overBudgetPass_shouldSayHowMuchOfItRanOnTheCpu() {
