@@ -15,7 +15,7 @@ import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.character.view.CharacterSummary;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
-import app.l2nx.highfive.entity.itemcontainer.Inventory;
+import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.punishment.PunishmentAffect;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;

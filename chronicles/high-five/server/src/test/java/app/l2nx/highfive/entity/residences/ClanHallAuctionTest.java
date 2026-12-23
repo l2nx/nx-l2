@@ -4,7 +4,7 @@
  */
 package app.l2nx.highfive.entity.residences;
 
-import static app.l2nx.highfive.entity.itemcontainer.Inventory.ADENA_ID;
+import static app.l2nx.highfive.item.Inventory.ADENA_ID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
@@ -42,9 +42,9 @@ import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.entity.residences.ClanHallAuction.Bidder;
 import app.l2nx.highfive.item.HeldItems;
+import app.l2nx.highfive.item.ItemContainer;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.ClanHallAuctionAggregate;
 import app.l2nx.highfive.managers.ClanHallAuctionManager;
