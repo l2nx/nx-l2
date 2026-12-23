@@ -8,5 +8,9 @@ package app.l2nx.load.report.model;
 public enum InvalidReason {
     GENERATOR_LAG,
     /** The server let none of the load bots do something the scenario consists of. */
-    INTENT_NEVER_ACKNOWLEDGED
+    INTENT_NEVER_ACKNOWLEDGED,
+    /** The server let fewer walks begin than {@link app.l2nx.load.scenario.LoadScenario#minWalkShare} asks for. */
+    WALKS_REFUSED,
+    /** A load bot carries so much that the server slows it down. */
+    OVERWEIGHT
 }

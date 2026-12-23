@@ -31,6 +31,7 @@ import app.l2nx.load.bot.observation.Observation;
 import app.l2nx.load.bot.observation.Revived;
 import app.l2nx.load.bot.observation.RunSpeedChanged;
 import app.l2nx.load.bot.observation.StatusChanged;
+import app.l2nx.load.bot.observation.WeightPenaltyShown;
 import app.l2nx.load.protocol.c621.GameFrames;
 import app.l2nx.load.protocol.c621.GameTicket;
 import app.l2nx.load.protocol.c621.RecordingListener;
@@ -513,6 +514,20 @@ class GameExchangeTest {
             frame.accept(GameExchangeTest.this);
 
             assertThat(listener.events()).last().isEqualTo("observed " + expected);
+        }
+
+        @Test
+        void etcStatusUpdate_shouldReportTheWeightPenalty() {
+            inWorld();
+
+            deliverRaw(out -> {
+                out.writeByte(0xF9);
+                out.writeIntLE(7);
+                out.writeIntLE(4);
+                out.writeZero(7 * Integer.BYTES);
+            });
+
+            assertThat(listener.events()).last().isEqualTo("observed " + new WeightPenaltyShown(4));
         }
 
         @Test

@@ -105,9 +105,9 @@ public final class SeedLoadScenario implements LoadScenario {
                 createItem(kit.itemId(), kit.itemCount()),
                 createItem(CharacterKit.FEATHER_OF_BLESSING, CharacterKit.FEATHERS),
                 createItem(CharacterKit.LEATHER_BOOTS, 1),
-                createItem(CharacterKit.HASTE_POTION, 1_000),
-                createItem(CharacterKit.MANA_POTION, 10_000),
-                createItem(CharacterKit.SPIRIT_ORE, 10_000));
+                createItem(CharacterKit.HASTE_POTION, CharacterKit.HASTE_POTIONS),
+                createItem(CharacterKit.MANA_POTION, CharacterKit.MANA_POTIONS),
+                createItem(CharacterKit.SPIRIT_ORE, CharacterKit.ORES));
     }
 
     private static AdminCommand createItem(int itemTemplateId, long count) {

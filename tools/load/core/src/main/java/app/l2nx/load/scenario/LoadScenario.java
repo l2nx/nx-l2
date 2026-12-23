@@ -24,6 +24,14 @@ public interface LoadScenario {
         return Set.of();
     }
 
+    /**
+     * Of the walks it is sent the server has to let this share begin, or the run is invalid: the crowd stood more than the
+     * report says. A scenario in which it refuses walks for a good reason names its own share.
+     */
+    default double minWalkShare() {
+        return 0.8;
+    }
+
     default MeasuredPhase measuredPhase() {
         return MeasuredPhase.STEADY;
     }

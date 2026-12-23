@@ -28,6 +28,7 @@ import app.l2nx.load.bot.observation.Observation;
 import app.l2nx.load.bot.observation.Revived;
 import app.l2nx.load.bot.observation.RunSpeedChanged;
 import app.l2nx.load.bot.observation.StatusChanged;
+import app.l2nx.load.bot.observation.WeightPenaltyShown;
 import app.l2nx.load.injection.RunTimeline;
 import app.l2nx.load.latency.LatencyRecorder;
 import app.l2nx.load.protocol.ClientProtocol;
@@ -105,6 +106,7 @@ public final class LoadBot implements LoadBotView {
     private long expiryDeadline;
     private long enteredAt;
     private boolean leaving;
+    private boolean overweight;
     private boolean loggedOut;
     private long castEnd;
     private boolean logoutConfirmed;
@@ -201,6 +203,11 @@ public final class LoadBot implements LoadBotView {
     }
 
     /** Whether the load bot stopped on a protocol error or dropped connection; read once its event loop is done. */
+    /** Whether the server has shown it a weight penalty: such a character walks slowly or not at all. */
+    public boolean overweight() {
+        return overweight;
+    }
+
     public boolean stoppedOnError() {
         return stoppedOnError;
     }
@@ -772,6 +779,7 @@ public final class LoadBot implements LoadBotView {
                 runSpeed = entered.runSpeed();
             }
             case RunSpeedChanged changed -> runSpeed = changed.runSpeed();
+            case WeightPenaltyShown shown -> overweight |= shown.level() > 0;
             case ObjectSeen seen -> {
                 final ObjectSeen known = visible.get(seen.objectId());
                 final boolean stillDead = known != null && known.dead();

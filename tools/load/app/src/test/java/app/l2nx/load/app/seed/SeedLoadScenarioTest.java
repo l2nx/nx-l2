@@ -87,11 +87,11 @@ class SeedLoadScenarioTest {
                             new AdminCommand("set_level 75"),
                             new AdminCommand("setclass 12"),
                             new AdminCommand("give_all_skills"),
-                            new AdminCommand("create_item 2509 1000"),
+                            new AdminCommand("create_item 2509 100"),
                             new AdminCommand("create_item 10649 1000"),
                             new AdminCommand("create_item 40 1"),
-                            new AdminCommand("create_item 734 1000"),
-                            new AdminCommand("create_item 728 10000"),
+                            new AdminCommand("create_item 734 30"),
+                            new AdminCommand("create_item 728 100"),
                             new AdminCommand("create_item 3031 10000"),
                             new AdminTeleport(destination));
         }
