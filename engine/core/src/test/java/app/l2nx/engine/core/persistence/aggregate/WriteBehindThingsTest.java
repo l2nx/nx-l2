@@ -5,6 +5,7 @@
 package app.l2nx.engine.core.persistence.aggregate;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.Mockito.mock;
 
 import app.l2nx.engine.core.clock.ManualGameClock;
@@ -37,6 +38,8 @@ import net.jqwik.api.ForAll;
 import net.jqwik.api.Property;
 import net.jqwik.api.Provide;
 import net.jqwik.api.Tuple;
+import net.jqwik.api.constraints.IntRange;
+import net.jqwik.api.constraints.Size;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -50,12 +53,38 @@ import org.springframework.transaction.support.SimpleTransactionStatus;
  * the end the database has what memory has, and no save fails any more.
  */
 class WriteBehindThingsTest {
+    /** A multiple of every number of possible steps up to ten: none is chosen more often than another. */
+    private static final int CHOICES = 2_520;
+
     @Property(tries = 5_000)
     void save_shouldLeaveTheThingsOfMemoryInTheDatabase(@ForAll("steps") List<Step> steps) {
         final Market market = new Market();
         steps.forEach(step -> step.work().accept(market));
 
         market.assertSettles();
+    }
+
+    /**
+     * Each step is one of those possible at that moment, all of them about one thing: steps chosen freely rarely make a long
+     * story of one thing. While a save is being written nothing but its answer and the next pass comes.
+     */
+    @Property(tries = 20_000)
+    void save_shouldLeaveTheThingsOfMemoryInTheDatabase_whateverHappensToOneThing(
+            @ForAll @Size(max = 40) List<@IntRange(max = CHOICES - 1) Integer> choices) {
+        final Market market = new Market();
+        final List<String> done = new ArrayList<>();
+
+        assertThatCode(() -> {
+                    choices.forEach(choice -> {
+                        final List<Step> possible = market.possible();
+                        final Step step = possible.get(choice % possible.size());
+                        done.add(step.name());
+                        step.work().accept(market);
+                    });
+                    market.assertSettles();
+                })
+                .as("steps %s", done)
+                .doesNotThrowAnyException();
     }
 
     @Example
@@ -112,6 +141,21 @@ class WriteBehindThingsTest {
         market.leave(0, false);
         market.write(1, Answer.COMMITTED);
         market.write(0, Answer.COMMITTED);
+
+        market.assertSettles();
+    }
+
+    @Example
+    void save_shouldMatchMemory_whenAThingComesBackAndLeavesAgainWhileASaveRuns() {
+        final Market market = new Market();
+        market.create(0);
+        market.leave(0, true);
+        market.buyBack(0);
+        market.store(0);
+        market.create(0);
+        market.pass(0);
+        market.take(0, 0);
+        market.leave(0, true);
 
         market.assertSettles();
     }
@@ -209,6 +253,36 @@ class WriteBehindThingsTest {
             }
         }
 
+        /** What can happen now to the thing made last. */
+        private List<Step> possible() {
+            final int thing = created - 1;
+            final Holder holder = holderOf(thing);
+            final List<Step> possible = new ArrayList<>();
+            if (holder != null) {
+                final int other = (holders.indexOf(holder) + 1) % HOLDERS;
+                possible.add(new Step("sell", market -> market.leave(thing, true)));
+                possible.add(new Step("use", market -> market.leave(thing, false)));
+                possible.add(new Step("store", market -> market.store(thing)));
+                possible.add(new Step("give to " + other, market -> market.give(thing, other)));
+            } else if (sold.containsKey("thing " + thing)) {
+                possible.add(new Step("buy back", market -> market.buyBack(thing)));
+            } else if (store.contains("thing " + thing)) {
+                possible.add(new Step("take by 0", market -> market.take(thing, 0)));
+                possible.add(new Step("take by 1", market -> market.take(thing, 1)));
+            } else {
+                possible.add(new Step("create for 0", market -> market.create(0)));
+            }
+            possible.add(new Step("pass", market -> market.pass(0)));
+            if (executor.isEmpty()) {
+                possible.add(new Step("pass a window", market -> market.pass(30_000)));
+            } else {
+                for (Answer next : Answer.values()) {
+                    possible.add(new Step("write: " + next, market -> market.write(0, next)));
+                }
+            }
+            return possible;
+        }
+
         private void create(int holder) {
             final String thing = "thing " + created++;
             versions.put(thing, 0L);
@@ -262,6 +336,8 @@ class WriteBehindThingsTest {
             final Holder seller = sold.remove("thing " + thing);
             if (seller != null) {
                 seller.bag.add("thing " + thing);
+                // What every holder owes the write-behind: a thing that is held is not gone.
+                seller.destroyed.remove("thing " + thing);
             }
         }
 
