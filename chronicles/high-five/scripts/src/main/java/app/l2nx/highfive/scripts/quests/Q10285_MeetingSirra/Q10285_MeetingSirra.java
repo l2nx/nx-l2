@@ -245,10 +245,10 @@ public class Q10285_MeetingSirra extends Quest {
                                     break;
                                 }
                                 case 3: {
-                                    if (InstanceManager.getInstance()
-                                                    .getWorld(npc)
-                                                    .getNpc(SIRRA)
-                                            == null) {
+                                    // Null for the Jinia whom Q10283 brings to the open world.
+                                    final InstanceWorld run =
+                                            InstanceManager.getInstance().getWorld(npc);
+                                    if ((run != null) && (run.getNpc(SIRRA) == null)) {
                                         // A new run: the player has left the one she came to.
                                         bringSirra(npc);
                                     }
