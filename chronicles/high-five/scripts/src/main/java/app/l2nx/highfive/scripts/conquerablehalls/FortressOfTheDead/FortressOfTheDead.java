@@ -139,6 +139,11 @@ public class FortressOfTheDead extends ClanHallSiegeEngine {
     }
 
     @Override
+    protected void onSiegeStarts() {
+        damageToLidia.clear();
+    }
+
+    @Override
     public void startSiege() {
         WorldPartition.assertOwner();
         // Siege must start at night

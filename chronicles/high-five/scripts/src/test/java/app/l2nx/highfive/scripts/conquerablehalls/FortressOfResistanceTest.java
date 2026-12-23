@@ -18,6 +18,7 @@ import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.scripts.conquerablehalls.FortressOfResistance.FortressOfResistance;
+import java.util.HashMap;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -41,6 +42,7 @@ class FortressOfResistanceTest {
     @BeforeEach
     void setUp() {
         ReflectionTestUtils.setField(siege, "nurkas", spawns);
+        ReflectionTestUtils.setField(siege, "damageToNurka", new HashMap<>());
     }
 
     @ParameterizedTest(name = "a roll of {0}: place {1}")

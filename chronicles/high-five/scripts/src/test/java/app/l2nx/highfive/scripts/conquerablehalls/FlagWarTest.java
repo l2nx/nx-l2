@@ -326,6 +326,21 @@ class FlagWarTest {
     }
 
     @Test
+    void onEvent_shouldTurnAwayAClanWithAnotherHall_beforeItPays() {
+        final FlagWar siege = warOf(War.BANDITS, FIRST);
+        exists(SECOND);
+        when(known.get(SECOND).getHideoutId()).thenReturn(22);
+        when(hall.isRegistering()).thenReturn(true);
+        final Player leader = mock(Player.class);
+        when(leader.getClan()).thenReturn(known.get(SECOND));
+        when(leader.isClanLeader()).thenReturn(true);
+
+        final String actual = WorldLoopExtension.callInPass(() -> siege.onEvent("Register wFee", null, leader));
+
+        assertThat(actual).isEqualTo("35437-25.htm");
+    }
+
+    @Test
     void onEvent_shouldRegisterAClan_andNameItsFlag() {
         final FlagWar siege = warOf(War.BANDITS, FIRST);
         exists(SECOND);

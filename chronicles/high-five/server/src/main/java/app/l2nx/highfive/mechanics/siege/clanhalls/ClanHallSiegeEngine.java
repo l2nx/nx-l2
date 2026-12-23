@@ -368,7 +368,7 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
 
         final Clan winner = getWinner();
         MessageShownBuilder finalMsg = null;
-        if (missionAccomplished && (winner != null)) {
+        if (missionAccomplished && (winner != null) && !ownsAnotherHall(winner)) {
             hall.setOwner(winner);
             winner.setHideoutId(hall.getId());
             finalMsg = MessageShown.builder(MessageKey.CLAN_S1_IS_VICTORIOUS_OVER_S2_S_CASTLE_SIEGE);
@@ -425,6 +425,11 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
                 hall.getSiegeDate().getTime());
         hall.updateSiegeStatus(SiegeStatus.REGISTERING);
         unSpawnSiegeGuards();
+    }
+
+    /** A clan may have bought one at the auction since it registered; some sieges have no registration at all. */
+    protected boolean ownsAnotherHall(Clan clan) {
+        return (clan.getHideoutId() > 0) && (clan.getHideoutId() != hall.getId());
     }
 
     @Override
