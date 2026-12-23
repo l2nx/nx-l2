@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -477,10 +481,10 @@ public class SSQMonasteryOfSilence extends InstanceScript {
                 }
                 case ETIS_VAN_ETINA: {
                     playMovie(player, Movie.SSQ2_BOSS_CLOSING);
-                    world.getParameters()
-                            .getObject("elcadia", Npc.class)
-                            .teleToLocation(ELCADIA_LOC, world.getInstanceId(), 0);
-                    startQuestTimer("TELEPORT_TO_PLAYER", 63000, npc, player);
+                    final Npc elcadia = world.getParameters().getObject("elcadia", Npc.class);
+                    elcadia.teleToLocation(ELCADIA_LOC, world.getInstanceId(), 0);
+                    // Not with Etis, whose corpse is gone long before.
+                    startQuestTimer("TELEPORT_TO_PLAYER", 63000, elcadia, player);
                     final QuestState qs =
                             player.getQuestState(Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal.class.getSimpleName());
                     if ((qs != null) && qs.isMemoState(2)) {
