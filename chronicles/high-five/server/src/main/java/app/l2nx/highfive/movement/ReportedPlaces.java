@@ -133,14 +133,16 @@ public class ReportedPlaces {
     }
 
     /**
-     * Moves a player to where its client has walked it by itself, in a straight way of so many units at most.
+     * Moves a player to where its client has walked it by itself, in a straight way of so many units at most, or as far as
+     * it may walk anyway. Both are spent by it, so nobody gains a step by asking again and again.
      *
      * @return whether it was moved: the place is not farther, and nothing lies between
      */
     public boolean followStraight(Player player, double units, int x, int y, int z) {
         final GeoPoint here = placeOf(player);
         final GeoPoint reported = new GeoPoint(x, y, z);
-        if (isHeld(player) || (flatDistance(here, reported) > (units + TOLERANCE))) {
+        final WalkAllowance allowance = grown(player, here);
+        if (isHeld(player) || (flatDistance(here, reported) > Math.max(units * GROWTH, allowance.units()))) {
             return false;
         }
         final GeoPoint reached = reached(player, here, reported, !floats(player) && Geo.covers(x, y));
@@ -148,7 +150,6 @@ public class ReportedPlaces {
             return false;
         }
 
-        final WalkAllowance allowance = grown(player, here);
         take(player, allowance, reached, allowance.units());
         player.setSyncedXYZ(reached.x(), reached.y(), reached.z());
         player.revalidateZone(false);

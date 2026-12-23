@@ -169,8 +169,6 @@ class BoatPacketsTest {
     @Test
     void unitsToMissedDeck_shouldLetTheClientSayOnce_whereItCameTo() {
         run(new RequestMoveToLocationInVehicle(), 6);
-        assertThat(unitsToMissedDeck()).as("still on its way").isZero();
-
         toldAshoreAfter(Duration.ofMillis(2_200));
 
         assertThat(unitsToMissedDeck()).isPositive();

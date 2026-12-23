@@ -108,6 +108,7 @@ public class Boat extends Vehicle {
                         player.getX(),
                         player.getY(),
                         units,
+                        WorldPartition.loop().gameNow(),
                         WorldPartition.loop().gameNow() + wait,
                         false));
         WorldPartition.loop().schedule(() -> leaveAshore(player), wait, TimeUnit.MILLISECONDS);
@@ -116,13 +117,19 @@ public class Boat extends Vehicle {
     private void leaveAshore(Player player) {
         final Boarding boarding = Boarding.KEY.get(player);
         final long now = WorldPartition.loop().gameNow();
-        if ((boarding == null) || (now < boarding.untilGameMillis())) {
+        if ((boarding == null) || boarding.told() || (now < boarding.untilGameMillis())) {
             return;
         }
         Boarding.KEY.attach(
                 player,
                 new Boarding(
-                        getObjectId(), boarding.x(), boarding.y(), boarding.units(), now + LATE_BOARDING_MILLIS, true));
+                        getObjectId(),
+                        boarding.x(),
+                        boarding.y(),
+                        boarding.units(),
+                        boarding.sinceGameMillis(),
+                        now + LATE_BOARDING_MILLIS,
+                        true));
         if (player.isOnline()) {
             Replication.emit(
                     player,
@@ -132,22 +139,28 @@ public class Boat extends Vehicle {
 
     /**
      * The client of a player that has not got on board says for the first time where the side of the boat has stopped it,
-     * often in the water below. The server has left the player on the pier meanwhile.
+     * often in the water below: by its next click, or once it has been told that it is ashore. The server has left the player
+     * on the pier meanwhile. Either ends the boarding.
      *
-     * @return how far from the pier that can be; 0 when the player was not on its way to a boat, has walked elsewhere since,
-     *     or the place is not by the boat
+     * @return how far from the pier that can be, never more than it can have walked since; 0 when the player was not on its
+     *     way to a boat, has walked elsewhere since, or the place is not by the boat
      */
     public static double unitsToMissedDeck(Player player, int x, int y, int z) {
         WorldPartition.assertOwner();
         final Boarding boarding = Boarding.KEY.get(player);
-        if ((boarding == null) || !boarding.missed()) {
+        if (boarding == null) {
             return 0;
         }
         Boarding.KEY.detach(player);
-        final boolean late = WorldPartition.loop().gameNow() > boarding.untilGameMillis();
+        final long now = WorldPartition.loop().gameNow();
+        final boolean late = now > boarding.untilGameMillis();
         final boolean stayed = (player.getX() == boarding.x()) && (player.getY() == boarding.y());
         final Boat boat = BoatManager.getInstance().getBoat(boarding.boatHandle());
-        return !late && stayed && (boat != null) && boat.isNear(x, y, z) ? boarding.units() : 0;
+        return !late && stayed && (boat != null) && boat.isNear(x, y, z)
+                ? Math.min(
+                        boarding.units(),
+                        ((now - boarding.sinceGameMillis()) * player.getStat().getMoveSpeed()) / 1_000)
+                : 0;
     }
 
     public void takeOnBoard(Player player, Location deck) {
