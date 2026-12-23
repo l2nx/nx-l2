@@ -433,14 +433,15 @@ million items of theirs in the database took 95 MB. The table is for 300 items p
 | -------------- | ------------------------- | ------------ | ----------- | ------------------------------------------------------ |
 | 500            | 1.2 GB                    | 3g (default) | 6 GB        | measured                                               |
 | 1,000          | 1.4 GB                    | 3g (default) | 6 GB        | measured; a siege of all 1,000 in one place ran at 5g  |
-| 2,500          | 2.0 GB                    | 6g           | 9 GB        | calculated, all of them in one place                   |
-| 5,000          | 3.1 GB                    | 7g           | 10 GB       | calculated, 2,500 of them in one place                 |
-| 10,000         | 5.1 GB                    | 9g           | 12 GB       | calculated, 2,500 of them in one place                 |
+| 2,500          | 1.9 GB                    | 6g           | 9 GB        | calculated, all of them in one place                   |
+| 5,000          | 2.7 GB                    | 7g           | 10 GB       | calculated, 2,500 of them in one place                 |
+| 10,000         | 4.4 GB                    | 8g           | 11 GB       | calculated, 2,500 of them in one place                 |
 
-With **1,000 items** per player each 1,000 players online need 0.6 GB more: 2.0 GB in use for 1,000 players (measured), so
-`-Xmx4g`, and 11.1 GB for 10,000 (calculated), so `-Xmx18g`.
+With **1,000 items** per player each 1,000 players online need 0.4 GB more: 1.7 GB in use for 1,000 players (measured), so
+`-Xmx4g`, and 8.7 GB for 10,000 (calculated), so `-Xmx14g`.
 
-- **How the use is calculated:** the empty server holds 1.0 GB, a player 0.15 MB, a loaded item 0.9 KB.
+- **How the use is calculated:** the empty server holds 1.0 GB, a player 0.15 MB, a loaded item
+  0.65 KB (measured: 619 bytes with 100 items per player, up to 677 with 1,000).
 - **How much room it needs above that:** ZGC collects while the game goes on, so the heap has to take what is allocated
   meanwhile, and a crowd in one place allocates the most. 1,000 players in one place allocated up to 0.9 GB a second and
   ran without a stall with 1.4 GB of room, 1.6 seconds of it. The same time for 2,500 in one place is 3.5 GB, if the rate
