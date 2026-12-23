@@ -37,7 +37,8 @@ public class WaterTask implements Runnable {
 
     @Override
     public void run() {
-        if (player == null) {
+        // Between two places it is in no water; whether it is again is asked when it arrives.
+        if ((player == null) || player.isTeleporting()) {
             return;
         }
 
