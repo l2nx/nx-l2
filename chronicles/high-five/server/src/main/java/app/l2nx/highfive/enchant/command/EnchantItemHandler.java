@@ -20,6 +20,6 @@ class EnchantItemHandler implements ContextCommandHandler<Player, EnchantItem> {
 
     @Override
     public void handle(Player player, EnchantItem command) {
-        Enchants.enchant(player, command.itemHandle(), command.afterABar());
+        Enchants.enchant(player, command.itemHandle(), command.afterABar(), command.windowStays());
     }
 }

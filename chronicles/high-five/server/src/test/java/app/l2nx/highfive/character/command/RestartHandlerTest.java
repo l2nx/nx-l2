@@ -18,8 +18,10 @@ import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.character.CharacterService;
 import app.l2nx.highfive.character.view.RestartAnswered;
+import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
+import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.Disconnection;
@@ -116,6 +118,25 @@ class RestartHandlerTest {
             order.verify(clientPort).emit(RestartAnswered.ACCEPTED);
             order.verify(characters).showCharacterList(client);
             verify(playerPort, never()).emit(any());
+        }
+
+        @Test
+        void handle_shouldAnswer_whenAWindowOfAnEnchantIsOpen() {
+            when(player.canLogout()).thenReturn(true);
+
+            try (MockedStatic<AttackStanceTaskManager> stance = mockStatic(AttackStanceTaskManager.class);
+                    MockedStatic<Disconnection> disconnections = mockStatic(Disconnection.class)) {
+                stance.when(AttackStanceTaskManager::getInstance).thenReturn(stances);
+                disconnections.when(() -> Disconnection.of(client, player)).thenReturn(mock(Disconnection.class));
+
+                WorldLoopExtension.runInPass(() -> {
+                    EnchantWindows.openWithScroll(player, mock(Item.class));
+                    EnchantWindows.openWithStone(player, mock(Item.class));
+                    handler.handle(player, Restart.INSTANCE);
+                });
+            }
+
+            verify(clientPort).emit(RestartAnswered.ACCEPTED);
         }
 
         @Test

@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 class EnchantDecodersTest {
     @Test
     void enchant_shouldReadTheItem_andKnowWhetherItsClientShowsABar() {
-        assertThat(EnchantDecoders.enchant(body("07000000"), null)).isEqualTo(new EnchantItem(7, true));
+        assertThat(EnchantDecoders.enchant(body("07000000"), null)).isEqualTo(new EnchantItem(7, true, false));
     }
 
     @Test

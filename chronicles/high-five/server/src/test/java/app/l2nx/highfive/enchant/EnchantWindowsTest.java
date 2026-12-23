@@ -96,7 +96,6 @@ class EnchantWindowsTest {
 
                 assertThat(held()).containsExactly(false, false, true);
                 assertThat(EnchantWindows.isEnchanting(player)).isFalse();
-                assertThat(EnchantWindows.isAnyOpen(player)).isTrue();
             });
         }
 
@@ -108,7 +107,7 @@ class EnchantWindowsTest {
                 EnchantWindows.closeStone(player);
                 EnchantWindows.closeScroll(player);
 
-                assertThat(EnchantWindows.isAnyOpen(player)).isFalse();
+                assertThat(held()).containsExactly(false, false, false);
             });
         }
     }
@@ -127,7 +126,7 @@ class EnchantWindowsTest {
                 EnchantWindows.takeOut(player, SCROLL);
                 assertThat(held()).containsExactly(false, false, true);
                 EnchantWindows.takeOut(player, STONE);
-                assertThat(EnchantWindows.isAnyOpen(player)).isFalse();
+                assertThat(held()).containsExactly(false, false, false);
             });
         }
     }

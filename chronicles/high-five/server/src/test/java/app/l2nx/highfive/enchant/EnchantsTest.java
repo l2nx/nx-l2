@@ -17,14 +17,25 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.xml.EnchantItemData;
 import app.l2nx.highfive.enchant.view.EnchantEnded;
 import app.l2nx.highfive.enchant.view.EnchantEnded.End;
+import app.l2nx.highfive.enchant.view.EnchantItemPlaced;
+import app.l2nx.highfive.enchant.view.EnchantScrollPlaced;
+import app.l2nx.highfive.enchant.view.EnchantSupportTakenOut;
 import app.l2nx.highfive.enchant.view.ScrollEnchantCancelled;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enchant.EnchantResultType;
 import app.l2nx.highfive.entity.item.enchant.EnchantScroll;
 import app.l2nx.highfive.entity.item.enchant.EnchantSupportItem;
+import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.item.HeldItems;
+import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
+import java.time.Duration;
+import java.util.function.Predicate;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -33,7 +44,9 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
@@ -56,6 +69,7 @@ class EnchantsTest {
     private Player player;
     private Item sword;
     private Item scrolls;
+    private boolean windowStays;
 
     /** A sword +3 and ten scrolls, the window filled long enough ago. */
     @BeforeEach
@@ -100,7 +114,7 @@ class EnchantsTest {
 
     private void ends(EnchantResultType result) {
         when(scrollData.calculateSuccess(any(), any(), any())).thenReturn(result);
-        WorldLoopExtension.runInPass(() -> Enchants.enchant(player, sword.getObjectId(), true));
+        WorldLoopExtension.runInPass(() -> Enchants.enchant(player, sword.getObjectId(), true, windowStays));
     }
 
     private long held(int itemId) {
@@ -247,6 +261,219 @@ class EnchantsTest {
 
         assertThat(placed).isSameAs(fits ? support : null);
         assertThat(isWindowOpen()).isTrue();
+    }
+
+    @Test
+    void enchant_shouldLeaveOnlyTheScrollsInAWindowThatStays() {
+        WorldLoopExtension.runInPass(() -> EnchantWindows.placeSupport(
+                player, items.hold(player.getInventory(), items.template(SUPPORT, "is_stackable", true), 5)));
+
+        endsInAWindowThatStays();
+
+        WorldLoopExtension.runInPass(() -> {
+            assertThat(EnchantWindows.scrollOf(player)).isSameAs(scrolls);
+            assertThat(EnchantWindows.supportOf(player)).isNull();
+            assertThat(EnchantWindows.isEnchanting(player)).isFalse();
+        });
+    }
+
+    @Test
+    void enchant_shouldGoOnInAWindowThatStays() {
+        endsInAWindowThatStays();
+        rest(500);
+
+        endsInAWindowThatStays();
+
+        assertThat(level()).isEqualTo(5);
+        assertThat(held(SCROLL)).isEqualTo(8);
+    }
+
+    @Test
+    void enchant_shouldTakeNothing_whenItComesTooSoonAfterTheLastOne() {
+        endsInAWindowThatStays();
+        rest(499);
+
+        endsInAWindowThatStays();
+
+        verifyRefusedAfterTheFirst();
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("hindrances")
+    void enchant_shouldTakeNothing_whenThePlayerCouldNotUseAScrollByNow(String name, Predicate<Player> hindrance) {
+        endsInAWindowThatStays();
+        rest(500);
+        when(hindrance.test(player)).thenReturn(true);
+
+        endsInAWindowThatStays();
+
+        verifyRefusedAfterTheFirst();
+    }
+
+    static Stream<Arguments> hindrances() {
+        return Stream.of(
+                hindrance("dead", Player::isAlikeDead),
+                hindrance("stunned", Player::isStunned),
+                hindrance("paralyzed", Player::isParalyzed),
+                hindrance("asleep", Player::isSleeping),
+                hindrance("without control", Player::isControlBlocked),
+                hindrance("riding", Player::isMounted),
+                hindrance("casting", Player::isCastingNow),
+                hindrance("in jail", player -> player.isInsideZone(ZoneId.JAIL)));
+    }
+
+    private static Arguments hindrance(String name, Predicate<Player> hindrance) {
+        return Arguments.of(name, hindrance);
+    }
+
+    /** The window that was open, or a closed one: a scroll put in makes the next enchant no faster. */
+    @ParameterizedTest(name = "closed before: {0}")
+    @ValueSource(booleans = {true, false})
+    void enchant_shouldTakeNothing_whenAScrollIsPutInToSkipTheRest(boolean closedBefore) {
+        endsInAWindowThatStays();
+        WorldLoopExtension.runInPass(() -> {
+            if (closedBefore) {
+                Enchants.cancel(player);
+            }
+            Enchants.putScroll(player, scrolls.getObjectId());
+        });
+
+        endsInAWindowThatStays();
+
+        verifyRefusedAfterTheFirst();
+    }
+
+    @Test
+    void enchant_shouldTakeNothing_whenTheScrollItselfMayNotBeUsedNow() {
+        endsInAWindowThatStays();
+        rest(500);
+        scrolls.getTemplate().attach(mock(Condition.class));
+
+        endsInAWindowThatStays();
+
+        verifyRefusedAfterTheFirst();
+    }
+
+    @Test
+    void enchant_shouldTakeNothing_whenTheNextItemDoesNotFitTheScroll() {
+        endsInAWindowThatStays();
+        rest(500);
+        when(scrollData.isValid(any(), any())).thenReturn(false);
+
+        endsInAWindowThatStays();
+
+        verifyRefusedAfterTheFirst();
+    }
+
+    @Test
+    void enchant_shouldTakeNothing_whenTheScrollsHaveLeftTheBag() {
+        endsInAWindowThatStays();
+        rest(500);
+        WorldLoopExtension.runInPass(
+                () -> ItemTransfers.take(ItemProcessType.DESTROY, player, scrolls, scrolls.getCount(), null));
+
+        endsInAWindowThatStays();
+
+        assertThat(level()).isEqualTo(4);
+        assertThat(told()).isEqualTo(new ScrollEnchantCancelled());
+    }
+
+    @Test
+    void enchant_shouldCloseEvenAWindowThatStays_whenTheItemBreaks() {
+        windowStays = true;
+
+        ends(EnchantResultType.FAILURE);
+
+        assertThat(isWindowOpen()).isFalse();
+    }
+
+    @Test
+    void putItem_shouldBeRefused_whenTheWindowHasClosed() {
+        WorldLoopExtension.runInPass(() -> {
+            EnchantWindows.closeScroll(player);
+            Enchants.putItem(player, sword.getObjectId());
+        });
+
+        verify(player).tell(new EnchantItemPlaced(0));
+    }
+
+    /** A client that does not say it has closed its window must not keep the player in the game. */
+    @Test
+    void windows_shouldNotHoldAPlayerWhoLeaves() {
+        when(player.canLogout()).thenCallRealMethod();
+
+        try (MockedStatic<AttackStanceTaskManager> stances = mockStatic(AttackStanceTaskManager.class)) {
+            stances.when(AttackStanceTaskManager::getInstance).thenReturn(mock(AttackStanceTaskManager.class));
+            final boolean mayLeave = WorldLoopExtension.callInPass(() -> {
+                EnchantWindows.openWithStone(player, scrolls);
+                return player.canLogout();
+            });
+
+            assertThat(mayLeave).isTrue();
+        }
+        assertThat(held(SCROLL)).isEqualTo(10);
+    }
+
+    private void endsInAWindowThatStays() {
+        windowStays = true;
+        when(scrollData.calculateSuccess(any(), any(), any())).thenReturn(EnchantResultType.SUCCESS);
+        WorldLoopExtension.runInPass(() -> Enchants.enchant(player, sword.getObjectId(), false, true));
+    }
+
+    private static void rest(int millis) {
+        WorldLoopExtension.passAfter(Duration.ofMillis(millis));
+    }
+
+    private void verifyRefusedAfterTheFirst() {
+        assertThat(level()).isEqualTo(4);
+        assertThat(held(SCROLL)).isEqualTo(9);
+        assertThat(told()).isEqualTo(new ScrollEnchantCancelled());
+        assertThat(isWindowOpen()).isFalse();
+    }
+
+    @Test
+    void enchant_shouldCloseEvenAWindowThatStays_whenTheLastScrollIsUsedUp() {
+        windowStays = true;
+        WorldLoopExtension.runInPass(() -> scrolls.setCount(1));
+
+        ends(EnchantResultType.SUCCESS);
+
+        assertThat(level()).isEqualTo(4);
+        assertThat(isWindowOpen()).isFalse();
+    }
+
+    @Test
+    void putScroll_shouldOpenTheWindowWithIt() {
+        WorldLoopExtension.runInPass(() -> {
+            EnchantWindows.closeScroll(player);
+            Enchants.putScroll(player, scrolls.getObjectId());
+
+            assertThat(EnchantWindows.scrollOf(player)).isSameAs(scrolls);
+        });
+        verify(player).tell(new EnchantScrollPlaced(scrolls.getObjectId()));
+    }
+
+    @Test
+    void putScroll_shouldCloseTheWindow_whenTheItemIsNoScroll() {
+        when(EnchantItemData.getInstance().getEnchantScroll(any())).thenReturn(null);
+
+        WorldLoopExtension.runInPass(() -> Enchants.putScroll(player, sword.getObjectId()));
+
+        verify(player).tell(new EnchantScrollPlaced(0));
+        assertThat(isWindowOpen()).isFalse();
+    }
+
+    @Test
+    void takeSupportOut_shouldLeaveTheScrollInTheWindow() {
+        WorldLoopExtension.runInPass(() -> {
+            EnchantWindows.placeSupport(
+                    player, items.hold(player.getInventory(), items.template(SUPPORT, "is_stackable", true), 5));
+            Enchants.takeSupportOut(player);
+
+            assertThat(EnchantWindows.supportOf(player)).isNull();
+            assertThat(EnchantWindows.scrollOf(player)).isSameAs(scrolls);
+        });
+        verify(player).tell(new EnchantSupportTakenOut());
     }
 
     @Test

@@ -165,10 +165,15 @@ class P557BagTest {
                         .anyMatch(item -> (item.templateId() == POTION) && (item.objectId() != dropped)));
     }
 
+    /** The server refuses an enchant within half a second of the last one, or of the scroll put in. */
+    private static void rest() {
+        await("the rest between two enchants").pollDelay(Duration.ofMillis(700)).until(() -> true);
+    }
+
     /** The first three levels of a weapon never fail, and {@link #start} lets no stone fail. */
     private static void enchant(BagClient player) {
         player.command("create_item " + S_GRADE_WEAPON + " 1");
-        player.command("create_item " + S_GRADE_SCROLL + " 1");
+        player.command("create_item " + S_GRADE_SCROLL + " 2");
         player.command("create_item " + FIRE_STONE + " 5");
         until(player, "a weapon, a scroll and stones", () -> count(player.bag().values(), FIRE_STONE) == 5);
         final int weapon = held(player, S_GRADE_WEAPON).objectId();
@@ -179,7 +184,25 @@ class P557BagTest {
         until(player, "the weapon in it", () -> player.itemToEnchant() == weapon);
         player.enchant(weapon);
         until(player, "enchanted", () -> held(player, S_GRADE_WEAPON).enchantLevel() == 1);
-        until(player, "the scroll gone", () -> count(player.bag().values(), S_GRADE_SCROLL) == 0);
+
+        rest();
+        player.putIntoTheScrollWindow(weapon);
+        player.enchant(weapon);
+        until(
+                player,
+                "enchanted again in the same window",
+                () -> held(player, S_GRADE_WEAPON).enchantLevel() == 2);
+        until(player, "the scrolls gone", () -> count(player.bag().values(), S_GRADE_SCROLL) == 0);
+
+        player.command("create_item " + S_GRADE_SCROLL + " 1");
+        until(player, "a new scroll", () -> count(player.bag().values(), S_GRADE_SCROLL) == 1);
+        final int scroll = held(player, S_GRADE_SCROLL).objectId();
+        player.putScroll(scroll);
+        until(player, "the new scroll in the window", () -> player.scrollInTheWindow() == scroll);
+        rest();
+        player.putIntoTheScrollWindow(weapon);
+        player.enchant(weapon);
+        until(player, "enchanted with it", () -> held(player, S_GRADE_WEAPON).enchantLevel() == 3);
 
         player.use(held(player, FIRE_STONE).objectId());
         until(player, "the window of the stone", () -> player.itemsForTheStone().contains(weapon));

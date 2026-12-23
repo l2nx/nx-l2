@@ -11,7 +11,9 @@ import app.l2nx.highfive.enchant.view.AttributeRemoved;
 import app.l2nx.highfive.enchant.view.AttributeWindowShown;
 import app.l2nx.highfive.enchant.view.EnchantEnded;
 import app.l2nx.highfive.enchant.view.EnchantItemPlaced;
+import app.l2nx.highfive.enchant.view.EnchantScrollPlaced;
 import app.l2nx.highfive.enchant.view.EnchantSupportPlaced;
+import app.l2nx.highfive.enchant.view.EnchantSupportTakenOut;
 import app.l2nx.highfive.enchant.view.RemovableAttributesShown;
 import app.l2nx.highfive.enchant.view.ScrollEnchantCancelled;
 import app.l2nx.highfive.enchant.view.ScrollWindowShown;
@@ -23,6 +25,8 @@ import app.l2nx.protocol.game.p557.serverpackets.SExChooseInventoryAttributeItem
 import app.l2nx.protocol.game.p557.serverpackets.SExPutEnchantSupportItemResult;
 import app.l2nx.protocol.game.p557.serverpackets.SExPutEnchantTargetItemResult;
 import app.l2nx.protocol.game.p557.wire.SExBaseAttributeCancelResult;
+import app.l2nx.protocol.game.p557.wire.SExPutEnchantScrollItemResult;
+import app.l2nx.protocol.game.p557.wire.SExRemoveEnchantSupportItemResult;
 import app.l2nx.protocol.game.p557.wire.SExShowBaseAttributeCancelWindow;
 import java.util.List;
 import org.springframework.stereotype.Component;
@@ -39,6 +43,8 @@ final class EnchantMappers implements P557Table {
     public List<ViewMapping<?>> rows() {
         return List.of(
                 shared(ScrollWindowShown.class, event -> new SChooseInventoryItem(event.scrollTemplateId())),
+                shared(EnchantScrollPlaced.class, event -> new SExPutEnchantScrollItemResult(event.scrollHandle())),
+                shared(EnchantSupportTakenOut.class, _ -> SExRemoveEnchantSupportItemResult.INSTANCE),
                 shared(EnchantItemPlaced.class, event -> new SExPutEnchantTargetItemResult(event.itemHandle())),
                 shared(EnchantSupportPlaced.class, event -> new SExPutEnchantSupportItemResult(event.itemHandle())),
                 shared(

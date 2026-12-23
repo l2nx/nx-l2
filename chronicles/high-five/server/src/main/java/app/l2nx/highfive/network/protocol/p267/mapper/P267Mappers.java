@@ -12,6 +12,8 @@ import app.l2nx.highfive.block.view.BlockedShown;
 import app.l2nx.highfive.character.view.CharacterNameChecked;
 import app.l2nx.highfive.character.view.StartingClassesShown;
 import app.l2nx.highfive.character.view.WorldEntered;
+import app.l2nx.highfive.enchant.view.EnchantScrollPlaced;
+import app.l2nx.highfive.enchant.view.EnchantSupportTakenOut;
 import app.l2nx.highfive.login.view.Authenticated;
 import app.l2nx.highfive.manor.view.ManorCastlesListed;
 import app.l2nx.highfive.network.GameClient;
@@ -45,6 +47,8 @@ public final class P267Mappers {
             BlockedShown.class,
             CharacterNameChecked.class,
             ClassesShown.class,
+            EnchantScrollPlaced.class,
+            EnchantSupportTakenOut.class,
             StartingClassesShown.class,
             KeyMappingLoaded.class,
             ManorCastlesListed.class,
