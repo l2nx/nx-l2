@@ -1068,7 +1068,7 @@ class PlayerLoadTest {
                     .build();
             final int objectId = registry.handleOf(characterId);
             final ClanMember member = mock(ClanMember.class);
-            when(member.getPowerGrade()).thenReturn(3);
+            when(member.getOwnPowerGrade()).thenReturn(3);
             when(member.getPledgeType()).thenReturn(Clan.SUBUNIT_ROYAL1);
             final Clan clan = mock(Clan.class);
             when(clan.getId()).thenReturn(clanId);

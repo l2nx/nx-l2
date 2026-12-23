@@ -91,7 +91,6 @@ public class ClanMember {
     /** The founder of the clan. */
     public ClanMember(Clan clan, Player founder) {
         this(clan, founder, 0);
-        powerGrade = LEADER_RANK;
     }
 
     public Clan getClan() {
@@ -121,11 +120,6 @@ public class ClanMember {
             ClanSkillGrants.give(player);
             if ((clan.getLevel() > 3) && player.isClanLeader()) {
                 SiegeManager.getInstance().addSiegeSkills(player);
-            }
-
-            if (player.isClanLeader()) {
-                powerGrade = LEADER_RANK;
-                clan.setLeader(this);
             }
         }
 
@@ -173,9 +167,20 @@ public class ClanMember {
         this.pledgeType = pledgeType;
     }
 
+    /** The first one for the leader, as long as they lead the clan. */
     public int getPowerGrade() {
         WorldPartition.assertOwner();
+        return isLeader() ? LEADER_RANK : powerGrade;
+    }
+
+    /** What is stored: a leader has it again once somebody else leads the clan. */
+    public int getOwnPowerGrade() {
+        WorldPartition.assertOwner();
         return powerGrade;
+    }
+
+    private boolean isLeader() {
+        return clan.getLeaderId() == getObjectId();
     }
 
     public void setPowerGrade(int powerGrade) {
@@ -186,9 +191,7 @@ public class ClanMember {
 
     public ClanPrivileges getPrivileges() {
         WorldPartition.assertOwner();
-        return clan.getLeaderId() == getObjectId()
-                ? ClanPrivileges.ALL
-                : clan.getRanks().getRights(powerGrade);
+        return isLeader() ? ClanPrivileges.ALL : clan.getRanks().getRights(powerGrade);
     }
 
     public int getRaceOrdinal() {

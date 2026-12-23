@@ -3628,7 +3628,7 @@ public class Player extends Playable {
                 .effectsSavedAtGameMs(storesRunningEffects(savedAt) ? savedAt : null)
                 .clanId(storedIdOrNull(clanId))
                 .pledgeType(ClanMemberships.subunitOf(this))
-                .powerGrade(positiveOrNull(ClanMemberships.rankOf(this)))
+                .powerGrade(positiveOrNull(ClanMemberships.ownRankOf(this)))
                 .academyJoinLevel(positiveOrNull(lvlJoinedAcademy))
                 .apprenticeId(storedIdOrNull(ClanMemberships.apprenticeIdOf(this)))
                 .sponsorId(storedIdOrNull(ClanMemberships.sponsorIdOf(this)))
