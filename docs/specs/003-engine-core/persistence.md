@@ -364,6 +364,10 @@ flowchart TB
   moment the loop took while the game goes on. `SnapshotRules` holds each of them to final fields of values all the way
   down, and a test of each changes the character before the rows are built. Items, skills, shortcuts and macros are taken
   this way; the small parts still build their rows on the loop.
+- **The snapshot of the items goes with the commit** ([#579](https://github.com/l2nx/nx-l2/issues/579)). The answer hands the versions back to the items
+  and nobody needs it any more; after a failed save it stays until the next one. Kept for as long as the character plays, it took a sixth of the memory
+  of an item. A loaded item takes 619 bytes, measured with 100 items per player. That is the number to compare with: with 1,000 it is 677, as the tables
+  of the maps are filled less at that size.
 - **The same reference is the same part** ([#340](https://github.com/l2nx/nx-l2/issues/340)). A part may name its state: an immutable value that every
   change replaces whole. While it is the instance of the last commit, no row is built. It is no dirty flag: the reference is the
   state, there is nothing to forget to mark. A part without a state compares its rows as described above.
