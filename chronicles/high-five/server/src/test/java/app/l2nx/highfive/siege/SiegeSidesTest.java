@@ -5,7 +5,13 @@
 package app.l2nx.highfive.siege;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Player;
@@ -17,6 +23,7 @@ import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.replication.ChangedState;
 import app.l2nx.highfive.world.view.StandingView.SiegeSide;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -113,6 +120,32 @@ class SiegeSidesTest {
             assertThat(SiegeSides.takesPartHere(newcomer)).isTrue();
             when(newcomer.getClan()).thenReturn(null);
             assertThat(SiegeSides.takesPartHere(newcomer)).isFalse();
+        });
+    }
+
+    @Test
+    void clanChanged_shouldBeginAndEndTheFame_ofWhoStandsInTheZone() {
+        when(castleSiege.checkIsAttacker(clan)).thenReturn(true);
+        when(castleSiege.giveFame()).thenReturn(true);
+        when(castleSiege.getFameFrequency()).thenReturn(300);
+        when(castleSiege.getFameAmount()).thenReturn(125);
+        final Player newcomer = member(null);
+        when(newcomer.changedState(any())).thenReturn(new ChangedState());
+
+        WorldLoopExtension.runInPass(() -> {
+            SiegeSides.begun(CASTLE, castleSiege);
+            SiegeSides.entered(newcomer, CASTLE);
+            verify(newcomer, never()).startFameTask(anyLong(), anyInt());
+
+            when(newcomer.getClan()).thenReturn(clan);
+            SiegeSides.clanChanged(newcomer);
+            verify(newcomer).startFameTask(300_000, 125);
+
+            clearInvocations(newcomer);
+            when(newcomer.getClan()).thenReturn(null);
+            SiegeSides.clanChanged(newcomer);
+            verify(newcomer).stopFameTask();
+            verify(newcomer, never()).startFameTask(anyLong(), anyInt());
         });
     }
 

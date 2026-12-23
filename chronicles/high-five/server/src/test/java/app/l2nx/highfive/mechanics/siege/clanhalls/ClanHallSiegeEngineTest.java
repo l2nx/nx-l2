@@ -7,6 +7,7 @@ package app.l2nx.highfive.mechanics.siege.clanhalls;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -27,7 +28,10 @@ import app.l2nx.highfive.mechanics.siege.SiegeClanType;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.ChangedState;
 import app.l2nx.highfive.replication.Receivers;
+import app.l2nx.highfive.siege.SiegeSides;
+import app.l2nx.highfive.world.view.StandingView.SiegeSide;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 import java.util.function.Consumer;
@@ -130,6 +134,8 @@ class ClanHallSiegeEngineTest {
         @BeforeEach
         void register() {
             when(player.changedState(Receivers.RELATIONS)).thenReturn(new ChangedState());
+            when(player.getClan()).thenReturn(clan);
+            when(clan.getId()).thenReturn(ATTACKER);
             final ClanTable clans = mock(ClanTable.class);
             when(clans.getClan(ATTACKER)).thenReturn(clan);
             when(clan.getOnlineMembers(0)).thenReturn(List.of(player));
@@ -150,15 +156,19 @@ class ClanHallSiegeEngineTest {
 
         @AfterEach
         void releaseClans() {
+            WorldLoopExtension.runInPass(() -> SiegeSides.ended(HALL_ID));
             clanTable.close();
         }
 
         @Test
         void startSiege_shouldTellTheZone_afterTheAttackersHaveTheirSide() {
+            final List<SiegeSide> sides = new ArrayList<>();
+            doAnswer(_ -> sides.add(SiegeSides.of(player, HALL_ID))).when(zone).updateZoneStatusForCharactersInside();
+
             WorldLoopExtension.runInPass(engine::startSiege);
 
-            final InOrder order = inOrder(player, zone);
-            order.verify(player).setSiegeSide(HALL_ID);
+            assertThat(sides).containsExactly(SiegeSide.ATTACKER);
+            final InOrder order = inOrder(zone);
             order.verify(zone).setActive(true);
             order.verify(zone).updateZoneStatusForCharactersInside();
         }
@@ -173,8 +183,8 @@ class ClanHallSiegeEngineTest {
             final InOrder order = inOrder(zone);
             order.verify(zone).setActive(false);
             order.verify(zone).updateZoneStatusForCharactersInside();
-            verify(player).setSiegeSide(0);
-            verify(player).setInSiege(false);
+            assertThat(WorldLoopExtension.callInPass(() -> SiegeSides.shown(player)))
+                    .isNull();
         }
     }
 

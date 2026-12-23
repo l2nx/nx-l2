@@ -12,9 +12,12 @@ import app.l2nx.highfive.mechanics.siege.FortSiege;
 import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.world.view.StandingView.SiegeSide;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import java.util.Collection;
+import java.util.List;
 
 /**
  * On which side a player stands, from the registration of the siege. A player keeps only the siege zone it is in: a clan may
@@ -55,6 +58,31 @@ public final class SiegeSides {
     /** Into the active siege zone of the residence. */
     public static void entered(Player player, int residenceId) {
         PLACE.attach(player, new SiegePlace(residenceId));
+        giveFame(player);
+    }
+
+    /** It has joined a clan or left one, perhaps in the middle of a siege. */
+    public static void clanChanged(Player player) {
+        player.stopFameTask();
+        giveFame(player);
+        RelationUpdates.changed(List.of(player));
+    }
+
+    /** Their sides have changed: each learns its own, and everybody in sight what they are to it now. */
+    public static void tell(Collection<Player> members) {
+        members.forEach(Player::updateUserInfo);
+        RelationUpdates.changed(members);
+    }
+
+    /** From its zone on, to who takes part. The zone ends it. */
+    private static void giveFame(Player player) {
+        if (!takesPartHere(player)) {
+            return;
+        }
+        final Siegable siege = territoryWar == null ? siegeAt(player) : territoryWar;
+        if (siege.giveFame() && (siege.getFameFrequency() > 0)) {
+            player.startFameTask(siege.getFameFrequency() * 1000, siege.getFameAmount());
+        }
     }
 
     public static void left(Player player, int residenceId) {
