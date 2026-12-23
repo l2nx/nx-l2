@@ -33,8 +33,6 @@ class NpcServiceArchitectureTest {
 
     private static final Map<String, Set<NpcService>> SERVICES = Map.ofEntries(
             Map.entry("ShopPreviewList", Set.of(NpcService.EQUIPMENT_PREVIEW)),
-            Map.entry("HennaEquipList", Set.of(NpcService.HENNA_DRAW)),
-            Map.entry("HennaRemoveList", Set.of(NpcService.HENNA_ERASE)),
             Map.entry("ExShowVariationMakeWindow", Set.of(NpcService.AUGMENT)),
             Map.entry("ExShowVariationCancelWindow", Set.of(NpcService.AUGMENT_CANCEL)),
             Map.entry("PackageToList", Set.of(NpcService.FREIGHT_SEND)),

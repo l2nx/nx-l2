@@ -22,34 +22,29 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.Henna;
-import app.l2nx.highfive.henna.Hennas;
+import app.l2nx.highfive.henna.view.DrawnHennasShown;
+import app.l2nx.highfive.henna.view.HennaPrice;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.List;
 
 public class HennaRemoveList extends ServerPacket {
-    private final Player player;
+    private final DrawnHennasShown hennas;
 
-    public HennaRemoveList(Player player) {
-        this.player = player;
+    public HennaRemoveList(DrawnHennasShown hennas) {
+        this.hennas = hennas;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.HENNA_UNEQUIP_LIST.writeId(this, buffer);
-        buffer.writeLong(player.getAdena());
+        buffer.writeLong(hennas.adena());
         buffer.writeInt(0);
-        final List<Henna> hennas = Hennas.getInstance().drawnOn(player);
-        buffer.writeInt(hennas.size());
-        for (Henna henna : hennas) {
-            buffer.writeInt(henna.getDyeId());
-            buffer.writeInt(henna.getDyeItemId());
-            buffer.writeInt(henna.getCancelCount());
-            buffer.writeInt(0);
-            buffer.writeInt(henna.getCancelFee());
-            buffer.writeInt(0);
+        buffer.writeInt(hennas.drawn().size());
+        for (HennaPrice price : hennas.drawn()) {
+            buffer.writeInt(price.hennaId());
+            buffer.writeInt(price.dyeTemplateId());
+            buffer.writeLong(price.dyes());
+            buffer.writeLong(price.fee());
             buffer.writeInt(1);
         }
     }
