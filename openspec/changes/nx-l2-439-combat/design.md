@@ -78,6 +78,8 @@ Commands: `AttackTarget`, `ReturnToRestartPoint`, `AnswerQuestion`, `UseSkill` (
 
 - **A skill at more than 20 is `CrowdHit`,** a piece of `MassWork` for each target. Those of the dragons have no limit; the songs of Pa'agrio, with 50 and more, come there too. The shots are those of the hit. All its targets are noted before the first turn, and whoever another is killing just then is left to that one.
   **The stats are those of the caster at the turn of each target,** so after a caster that died and lost its buffs the last targets take less than the first. That is meant, not a bug. Rejected: a copy of all its stats, for a fraction of a second.
+  **No limit on how much of it waits:** all 2,500 of a siege in the hall of the throne put some 700 in reach of Aura Flash (radius 200, every 4 s); by the measured price of a hit the queue would grow only from 390 mages who cast it
+  without a pause, or 157 while timers are late. All over a castle it reaches 3 to 10 and needs no turns. A gauge and a warning watch it.
 
 ## Proof
 
