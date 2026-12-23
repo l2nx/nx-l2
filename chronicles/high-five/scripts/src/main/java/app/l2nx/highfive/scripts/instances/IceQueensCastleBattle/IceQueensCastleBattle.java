@@ -24,6 +24,7 @@ import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
@@ -721,7 +722,7 @@ public class IceQueensCastleBattle extends InstanceScript {
                     case "MANA_BURN": {
                         for (Player temp : params.getList("playersInside", Player.class)) {
                             if ((temp != null) && (temp.getInstanceId() == world.getInstanceId())) {
-                                temp.setCurrentMp(0);
+                                Health.setMp(temp, 0);
                                 temp.broadcastStatusUpdate();
                             }
                         }

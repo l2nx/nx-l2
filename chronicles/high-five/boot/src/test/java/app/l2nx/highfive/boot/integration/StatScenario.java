@@ -7,6 +7,7 @@ package app.l2nx.highfive.boot.integration;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.data.xml.HennaData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.PetDataTable;
@@ -150,8 +151,8 @@ final class StatScenario implements AutoCloseable {
             case "olympiad" -> owner.setInOlympiadMode(!owner.isInOlympiadMode());
             case "transform" -> TransformData.getInstance().transformPlayer(number(part[1]), owner);
             case "untransform" -> owner.untransform();
-            case "hp" -> owner.setCurrentHp(Math.max(1, owner.getMaxHp() * Double.parseDouble(part[1])));
-            case "creatureHp" -> creature.setCurrentHp(Math.max(1, creature.getMaxHp() * Double.parseDouble(part[1])));
+            case "hp" -> Health.setHp(owner, Math.max(1, owner.getMaxHp() * Double.parseDouble(part[1])));
+            case "creatureHp" -> Health.setHp(creature, Math.max(1, creature.getMaxHp() * Double.parseDouble(part[1])));
             case "turn" -> target.setHeading(number(part[1]));
             case "share" -> {
                 final Map<Stat, Double> share = new EnumMap<>(Stat.class);

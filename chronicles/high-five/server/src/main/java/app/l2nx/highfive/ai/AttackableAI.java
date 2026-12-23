@@ -29,6 +29,7 @@ package app.l2nx.highfive.ai;
 import app.l2nx.highfive.ai.system.AttackableThinkSystem;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
@@ -633,8 +634,7 @@ public class AttackableAI extends CreatureAI {
 
     private static void giveUp(Attackable npc, Spawn spawn) {
         if (NpcConfig.AGGRO_DISTANCE_CHECK_RESTORE_LIFE) {
-            npc.setCurrentHp(npc.getMaxHp());
-            npc.setCurrentMp(npc.getMaxMp());
+            Health.fillHpMp(npc);
         }
 
         npc.abortAttack();

@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -90,7 +91,7 @@ public class Summon extends AbstractEffect {
             summon.getStat().setExp(ExperienceData.getInstance().getExpForLevel(summon.getLevel() % maxPetLevel));
         }
 
-        summon.fullRestore();
+        Health.fill(summon);
         summon.setHeading(player.getHeading());
         player.setPet(summon);
         summon.spawnMe();

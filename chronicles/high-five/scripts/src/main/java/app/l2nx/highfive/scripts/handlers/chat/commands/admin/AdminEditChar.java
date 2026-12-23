@@ -28,6 +28,7 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.highfive.character.CharacterService;
 import app.l2nx.highfive.character.PlayTimes;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.AutoPlayConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
@@ -678,7 +679,7 @@ public class AdminEditChar implements IAdminCommandHandler {
                     return false;
                 }
 
-                target.asCreature().setCurrentHp(Double.parseDouble(data[1]));
+                Health.setHp(target.asCreature(), Double.parseDouble(data[1]));
 
                 if (target.isPlayer()) {
                     target.asPlayer().updateUserInfo();
@@ -695,7 +696,7 @@ public class AdminEditChar implements IAdminCommandHandler {
                     return false;
                 }
 
-                target.asCreature().setCurrentMp(Double.parseDouble(data[1]));
+                Health.setMp(target.asCreature(), Double.parseDouble(data[1]));
 
                 if (target.isPlayer()) {
                     target.asPlayer().updateUserInfo();
@@ -712,7 +713,7 @@ public class AdminEditChar implements IAdminCommandHandler {
                     return false;
                 }
 
-                target.asCreature().setCurrentCp(Double.parseDouble(data[1]));
+                Health.setCp(target.asCreature(), Double.parseDouble(data[1]));
 
                 if (target.isPlayer()) {
                     target.asPlayer().updateUserInfo();

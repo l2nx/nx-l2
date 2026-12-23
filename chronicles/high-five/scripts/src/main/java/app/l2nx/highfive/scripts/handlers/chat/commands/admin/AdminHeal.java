@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -71,9 +72,9 @@ public class AdminHeal implements IAdminCommandHandler {
                 try {
                     final int radius = Integer.parseInt(player);
                     World.forEachVisibleObject(activeChar, Creature.class, character -> {
-                        character.setCurrentHpMp(character.getMaxHp(), character.getMaxMp());
+                        Health.fillHpMp(character);
                         if (character.isPlayer()) {
-                            character.setCurrentCp(character.getMaxCp());
+                            Health.setCp(character, character.getMaxCp());
                             character.asPlayer().updateUserInfo();
                         }
                     });
@@ -91,9 +92,9 @@ public class AdminHeal implements IAdminCommandHandler {
 
         if (obj.isCreature()) {
             final Creature target = obj.asCreature();
-            target.setCurrentHpMp(target.getMaxHp(), target.getMaxMp());
+            Health.fillHpMp(target);
             if (target.isPlayer()) {
-                target.setCurrentCp(target.getMaxCp());
+                Health.setCp(target, target.getMaxCp());
                 target.asPlayer().updateUserInfo();
             }
         } else {

@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.subclass;
 
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.LostExp;
 import app.l2nx.highfive.combat.view.StatusIconsShown;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -291,15 +292,15 @@ public final class Subclasses {
 
         PlayerLifecycles.current().classChanged(player);
         if (player.getCurrentHp() > player.getMaxHp()) {
-            player.setCurrentHp(player.getMaxHp());
+            Health.setHp(player, player.getMaxHp());
         }
 
         if (player.getCurrentMp() > player.getMaxMp()) {
-            player.setCurrentMp(player.getMaxMp());
+            Health.setMp(player, player.getMaxMp());
         }
 
         if (player.getCurrentCp() > player.getMaxCp()) {
-            player.setCurrentCp(player.getMaxCp());
+            Health.setCp(player, player.getMaxCp());
         }
 
         player.refreshOverloaded();

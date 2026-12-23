@@ -34,6 +34,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.highfive.clan.ClanWindows;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.data.holders.FortSpawn;
@@ -436,7 +437,7 @@ public class Fort extends AbstractResidence {
                 }
 
                 if (door.getCurrentHp() < door.getMaxHp()) {
-                    door.setCurrentHp(door.getMaxHp());
+                    Health.setHp(door, door.getMaxHp());
                 }
             }
         }
@@ -450,7 +451,7 @@ public class Fort extends AbstractResidence {
         WorldPartition.assertOwner();
         final Door door = getDoor(doorId);
         if (door != null) {
-            door.setCurrentHp(door.getMaxHp() + hp);
+            Health.setHp(door, door.getMaxHp() + hp);
             doorUpgrades.put(
                     doorId,
                     FortDoorUpgrade.builder()

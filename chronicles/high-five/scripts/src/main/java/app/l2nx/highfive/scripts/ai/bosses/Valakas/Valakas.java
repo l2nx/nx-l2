@@ -25,6 +25,7 @@ package app.l2nx.highfive.scripts.ai.bosses.Valakas;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.GrandBossConfig;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.Location;
@@ -231,7 +232,8 @@ public class Valakas extends Script {
 
             valakas = (GrandBoss) addSpawn(VALAKAS, locX, locY, locZ, heading, false, 0);
             bossManager.addBoss(valakas);
-            valakas.setCurrentHpMp(currentHp, currentMp);
+            Health.setHp(valakas, currentHp);
+            Health.setMp(valakas, currentMp);
             valakas.setRunning();
 
             if (status == STATUS_FIGHTING) {
@@ -508,7 +510,7 @@ public class Valakas extends Script {
             npc.getAI().setIntentionIdle();
             npc.teleToLocation(LOC_VALAKAS_REGEN);
             bossManager.setStatus(VALAKAS, STATUS_DORMANT);
-            npc.setCurrentHpMp(npc.getMaxHp(), npc.getMaxMp());
+            Health.fillHpMp(npc);
 
             if (lairZone() != null) {
                 lairZone().oustAllPlayers();

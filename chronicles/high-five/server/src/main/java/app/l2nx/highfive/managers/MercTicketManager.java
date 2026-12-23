@@ -28,6 +28,7 @@ import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
@@ -411,7 +412,7 @@ public class MercTicketManager {
         }
 
         final Defender npc = new Defender(template);
-        npc.setCurrentHpMp(npc.getMaxHp(), npc.getMaxMp());
+        Health.fillHpMp(npc);
         npc.setDecayed(false);
         npc.spawnMe(x, y, z + 20);
         if (despawnDelay > 0) {

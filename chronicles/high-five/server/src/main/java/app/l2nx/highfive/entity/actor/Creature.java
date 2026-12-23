@@ -32,6 +32,7 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.combat.Attacks;
 import app.l2nx.highfive.combat.FakeDeaths;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.Vitals;
 import app.l2nx.highfive.combat.view.Revived;
 import app.l2nx.highfive.config.NpcConfig;
@@ -1064,7 +1065,7 @@ public abstract class Creature extends WorldObject {
     }
 
     protected final void becomeDead(Creature killer) {
-        setCurrentHp(0);
+        Health.setHp(this, 0);
         vitals.setDead(true);
         DomainEvents.publish(new CreatureDied(this, killer));
     }
@@ -1261,17 +1262,17 @@ public abstract class Creature extends WorldObject {
 
             if ((PlayerConfig.RESPAWN_RESTORE_CP > 0)
                     && (vitals.cp() < (stat.getMaxCp() * PlayerConfig.RESPAWN_RESTORE_CP))) {
-                status.setCurrentCp(stat.getMaxCp() * PlayerConfig.RESPAWN_RESTORE_CP);
+                Health.setCp(this, stat.getMaxCp() * PlayerConfig.RESPAWN_RESTORE_CP);
             }
 
             if ((PlayerConfig.RESPAWN_RESTORE_HP > 0)
                     && (vitals.hp() < (stat.getMaxHp() * PlayerConfig.RESPAWN_RESTORE_HP))) {
-                status.setCurrentHp(stat.getMaxHp() * PlayerConfig.RESPAWN_RESTORE_HP);
+                Health.setHp(this, stat.getMaxHp() * PlayerConfig.RESPAWN_RESTORE_HP);
             }
 
             if ((PlayerConfig.RESPAWN_RESTORE_MP > 0)
                     && (vitals.mp() < (stat.getMaxMp() * PlayerConfig.RESPAWN_RESTORE_MP))) {
-                status.setCurrentMp(stat.getMaxMp() * PlayerConfig.RESPAWN_RESTORE_MP);
+                Health.setMp(this, stat.getMaxMp() * PlayerConfig.RESPAWN_RESTORE_MP);
             }
 
             Replication.sendStatus(this);
@@ -2800,11 +2801,6 @@ public abstract class Creature extends WorldObject {
         return vitals.cp();
     }
 
-    public void setCurrentCp(double newCp) {
-        WorldPartition.assertOwner();
-        status.setCurrentCp(newCp);
-    }
-
     public double getCurrentHp() {
         WorldPartition.assertOwner();
         return vitals.hp();
@@ -2815,30 +2811,9 @@ public abstract class Creature extends WorldObject {
         return (int) ((vitals.hp() * 100) / stat.getMaxHp());
     }
 
-    public void setCurrentHp(double newHp) {
-        WorldPartition.assertOwner();
-        status.setCurrentHp(newHp);
-    }
-
-    public void setCurrentHpMp(double newHp, double newMp) {
-        WorldPartition.assertOwner();
-        status.setCurrentHpMp(newHp, newMp);
-    }
-
     public double getCurrentMp() {
         WorldPartition.assertOwner();
         return vitals.mp();
-    }
-
-    public void setCurrentMp(double newMp) {
-        WorldPartition.assertOwner();
-        status.setCurrentMp(newMp);
-    }
-
-    public void fullRestore() {
-        WorldPartition.assertOwner();
-        status.setCurrentHp(getMaxHp());
-        status.setCurrentMp(getMaxMp(), isPlayable());
     }
 
     public int getMaxLoad() {

@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
@@ -56,7 +57,7 @@ public class HeadquarterCreate extends AbstractEffect {
 
         final SiegeFlag flag = new SiegeFlag(player, NpcData.getInstance().getTemplate(HQ_NPC_ID), advanced, false);
         flag.setTitle(player.getClan().getName());
-        flag.setCurrentHpMp(flag.getMaxHp(), flag.getMaxMp());
+        Health.fillHpMp(flag);
         flag.setHeading(player.getHeading());
         flag.spawnMe(player.getX(), player.getY(), player.getZ() + 50);
         // already call addFlag method in SiegeFlag constructor

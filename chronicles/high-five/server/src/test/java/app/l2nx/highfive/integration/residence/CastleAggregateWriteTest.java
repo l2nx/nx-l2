@@ -18,6 +18,7 @@ import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.combat.StandIns;
 import app.l2nx.highfive.data.holders.CastleTemplate;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.CastleData;
@@ -163,7 +164,7 @@ class CastleAggregateWriteTest extends RepositoryTest {
     }
 
     private static Door door() {
-        final Door door = mock(Door.class);
+        final Door door = StandIns.withVitals(mock(Door.class));
         when(door.getStat()).thenReturn(mock(DoorStat.class));
         return door;
     }

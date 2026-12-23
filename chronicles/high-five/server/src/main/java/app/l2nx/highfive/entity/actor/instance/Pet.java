@@ -30,6 +30,7 @@ import static app.l2nx.highfive.repository.LegacyValues.textOrNull;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.Resurrections;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -484,9 +485,9 @@ public class Pet extends Summon {
         pet.getStat().setExp(exp);
         pet.getStat().setSp(row.sp());
 
-        pet.getStatus().setCurrentHp(row.currentHp());
-        pet.getStatus().setCurrentMp(row.currentMp());
-        pet.getStatus().setCurrentCp(pet.getMaxCp());
+        Health.setHp(pet, row.currentHp());
+        Health.setMp(pet, row.currentMp());
+        Health.setCp(pet, pet.getMaxCp());
         if (row.currentHp() < 1) {
             pet.vitals().setDead(true);
         }

@@ -35,6 +35,7 @@ import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.clan.ClanSkills;
 import app.l2nx.highfive.clan.ClanSubunits;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.AutoPlayConfig;
 import app.l2nx.highfive.config.custom.OfflinePlayConfig;
@@ -2034,7 +2035,7 @@ class PlayerLoadTest {
                         loaded.restoreEffects();
                         StatChanges.put(loaded, this, List.of(Modifier.always(Stat.MAX_HP, Op.ADD, 1_000)));
                         loaded.setSpawned(true);
-                        loaded.setCurrentHp(1);
+                        Health.setHp(loaded, 1);
                         loaded.leaveWorld();
                         return loaded;
                     });

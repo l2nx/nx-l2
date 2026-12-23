@@ -24,6 +24,7 @@ package app.l2nx.highfive.scripts.ai.bosses.DrChaos;
 
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -134,7 +135,8 @@ public class DrChaos extends Script {
                         addSpawn(CHAOS_GOLEM_NPC_ID, new Location(locX, locY, locZ, heading), false, 0, false);
                 bossManager.addBoss(golem);
 
-                golem.setCurrentHpMp(currentHp, currentMp);
+                Health.setHp(golem, currentHp);
+                Health.setMp(golem, currentMp);
                 golem.setRunning();
 
                 lastGolemAttackTime = ClockBridge.gameMillis();

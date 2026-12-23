@@ -12,11 +12,13 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.combat.StandIns;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.DuelResult;
@@ -226,6 +228,8 @@ class DuelTest {
             final Skill first = skill(1002);
             final Skill second = skill(1001);
 
+            StandIns.withVitals(playerA);
+
             WorldLoopExtension.runInPass(() -> {
                 final Duel.PlayerCondition condition = new Duel.PlayerCondition(playerA, false);
                 condition.registerDebuff(first);
@@ -237,7 +241,7 @@ class DuelTest {
             final InOrder order = inOrder(playerA);
             order.verify(playerA).stopSkillEffects(SkillFinishType.REMOVED, 1002);
             order.verify(playerA).stopSkillEffects(SkillFinishType.REMOVED, 1001);
-            order.verifyNoMoreInteractions();
+            verify(playerA, times(2)).stopSkillEffects(any(), anyInt());
         }
     }
 

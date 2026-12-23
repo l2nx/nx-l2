@@ -21,6 +21,7 @@ package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.action.view.ActionCancelled;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
@@ -110,8 +111,7 @@ public class FortLogistics extends Merchant {
                     if (level > 0) {
                         final NpcTemplate boxTemplate = NpcData.getInstance().getTemplate(SUPPLY_BOX_IDS[level - 1]);
                         final Monster box = new Monster(boxTemplate);
-                        box.setCurrentHp(box.getMaxHp());
-                        box.setCurrentMp(box.getMaxMp());
+                        Health.fillHpMp(box);
                         box.setHeading(0);
                         box.spawnMe(getX() - 23, getY() + 41, getZ());
                         getFort().setSupplyLeveL(0);

@@ -13,6 +13,8 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.combat.Health;
+import app.l2nx.highfive.combat.StandIns;
 import app.l2nx.highfive.combat.Vitals;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -73,7 +75,7 @@ class CreatureStatusTest {
                     Named.of("getActiveChar (AttackableStatus override)", CreatureStatus::getActiveChar),
                     Named.of("getCurrentHp (accessor)", CreatureStatus::getCurrentHp),
                     Named.of("getCurrentMp (accessor)", CreatureStatus::getCurrentMp),
-                    Named.of("setCurrentHp", status -> status.setCurrentHp(1)),
+                    Named.of("regenerate", status -> status.regenerate(CreatureStatus.REGEN_HP, true)),
                     Named.of("reduceHp (AttackableStatus override)", status -> status.reduceHp(1, null)),
                     Named.of("addStatusListener", status -> status.addStatusListener(null)),
                     Named.of("removeStatusListener", status -> status.removeStatusListener(null)),
@@ -192,7 +194,7 @@ class CreatureStatusTest {
         void setCurrentHp_shouldCapAtTheMaxHp() {
             final double[] actual = WorldLoopExtension.callInPass(() -> {
                 final Creature creature = creature();
-                creature.getStatus().setCurrentHp(Double.MAX_VALUE);
+                Health.setHp(creature, Double.MAX_VALUE);
                 return new double[] {creature.getStatus().getCurrentHp(), creature.getMaxHp()};
             });
 
@@ -207,7 +209,7 @@ class CreatureStatusTest {
             final double actual = WorldLoopExtension.callInPass(() -> {
                 final Creature creature = creature();
                 final CreatureStatus status = creature.getStatus();
-                status.setCurrentHp(creature.getMaxHp());
+                Health.fillHpMp(creature);
                 status.reduceHp(100, creature());
                 status.stopHpMpRegeneration();
                 return creature.getMaxHp() - status.getCurrentHp();
@@ -222,7 +224,7 @@ class CreatureStatusTest {
                 final Creature creature = creature();
                 final Creature attacker = creature();
                 final CreatureStatus status = creature.getStatus();
-                status.setCurrentHp(creature.getMaxHp());
+                Health.fillHpMp(creature);
                 status.reduceHp(100, attacker);
                 status.stopHpMpRegeneration();
                 return creature.getAttackByList().contains(attacker);
@@ -237,7 +239,7 @@ class CreatureStatusTest {
             final double actual = WorldLoopExtension.callInPass(() -> {
                 final Creature peaceful = new OlympiadManager(template());
                 final CreatureStatus status = peaceful.getStatus();
-                status.setCurrentHp(peaceful.getMaxHp());
+                Health.fillHpMp(peaceful);
                 overload.accept(status);
                 status.stopHpMpRegeneration();
                 return peaceful.getMaxHp() - status.getCurrentHp();
@@ -267,13 +269,15 @@ class CreatureStatusTest {
             when(player.getCurrentHp()).thenReturn(1_000.0);
             final Creature attacker = mock(Creature.class);
             when(attacker.isPlayable()).thenReturn(true);
-            final Vitals vitals = new Vitals();
-            when(player.vitals()).thenReturn(vitals);
+            when(player.isPlayer()).thenReturn(true);
+            when(player.getMaxCp()).thenReturn(2_000);
+            final Vitals vitals = StandIns.withVitals(player).vitals();
             final PlayerStatus status = WorldLoopExtension.callInPass(() -> {
                 vitals.setHp(1_000, 1_000);
                 vitals.setCp(1_000, 2_000);
                 return new PlayerStatus(player);
             });
+            when(player.getStatus()).thenReturn(status);
 
             final double actual = WorldLoopExtension.callInPass(() -> {
                 status.reduceHp(300, attacker);

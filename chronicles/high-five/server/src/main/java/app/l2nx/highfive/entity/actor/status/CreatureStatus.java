@@ -24,6 +24,7 @@ package app.l2nx.highfive.entity.actor.status;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.Vitals;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -49,11 +50,11 @@ public class CreatureStatus {
 
     private ScheduledFuture<?> regTask;
 
-    protected byte flagsRegenActive = 0;
+    private byte flagsRegenActive = 0;
 
-    protected static final byte REGEN_FLAG_CP = 4;
-    private static final byte REGEN_FLAG_HP = 1;
-    private static final byte REGEN_FLAG_MP = 2;
+    public static final byte REGEN_HP = 1;
+    public static final byte REGEN_MP = 2;
+    public static final byte REGEN_CP = 4;
 
     public CreatureStatus(Creature creature) {
         activeChar = creature;
@@ -157,7 +158,7 @@ public class CreatureStatus {
         }
 
         if (value > 0) {
-            setCurrentHp(Math.max(vitals.hp() - value, 0), true);
+            Health.giveHp(activeChar, -value);
         }
 
         if ((vitals.hp() < 0.5) && activeChar.isMortal()) {
@@ -170,7 +171,7 @@ public class CreatureStatus {
 
     public void reduceMp(double value) {
         WorldPartition.assertOwner();
-        setCurrentMp(Math.max(vitals.mp() - value, 0), true);
+        Health.giveMp(activeChar, -value);
     }
 
     public void startHpMpRegeneration() {
@@ -210,95 +211,18 @@ public class CreatureStatus {
         return vitals.cp();
     }
 
-    public void setCurrentCp(double newCp) {
+    /** What lacks something grows back, as long as anything does. */
+    public void regenerate(byte what, boolean lacks) {
         WorldPartition.assertOwner();
-    }
-
-    public final void setCurrentHp(double newHp) {
-        WorldPartition.assertOwner();
-        setCurrentHp(newHp, true);
-    }
-
-    public boolean setCurrentHp(double newHp, boolean broadcastPacket) {
-        WorldPartition.assertOwner();
-        final int before = (int) vitals.hp();
-        final double maxHp = activeChar.getMaxHp();
-
-        if (vitals.isDead()) {
-            return false;
-        }
-
-        if (newHp >= maxHp) {
-            vitals.setHp(maxHp, maxHp);
-            flagsRegenActive &= ~REGEN_FLAG_HP;
-
-            if (flagsRegenActive == 0) {
-                stopHpMpRegeneration();
-            }
-        } else {
-            vitals.setHp(newHp, maxHp);
-            flagsRegenActive |= REGEN_FLAG_HP;
-
+        if (lacks) {
+            flagsRegenActive |= what;
             startHpMpRegeneration();
+            return;
         }
-
-        final boolean hpWasChanged = before != vitals.hp();
-
-        if (hpWasChanged && broadcastPacket) {
-            activeChar.broadcastStatusUpdate();
+        flagsRegenActive &= ~what;
+        if (flagsRegenActive == 0) {
+            stopHpMpRegeneration();
         }
-
-        if (hpWasChanged) {
-            StatChanges.hpChanged(activeChar);
-        }
-
-        return hpWasChanged;
-    }
-
-    public void setCurrentHpMp(double newHp, double newMp) {
-        WorldPartition.assertOwner();
-        final boolean hpChanged = setCurrentHp(newHp, false);
-        final boolean mpChanged = setCurrentMp(newMp, false);
-        if (hpChanged || mpChanged) {
-            activeChar.broadcastStatusUpdate();
-        }
-    }
-
-    public final void setCurrentMp(double newMp) {
-        WorldPartition.assertOwner();
-        setCurrentMp(newMp, true);
-    }
-
-    public final boolean setCurrentMp(double newMp, boolean broadcastPacket) {
-        WorldPartition.assertOwner();
-        final int before = (int) vitals.mp();
-        final int maxMp = activeChar.getMaxMp();
-
-        if (vitals.isDead()) {
-            return false;
-        }
-
-        if (newMp >= maxMp) {
-            vitals.setMp(maxMp, maxMp);
-            flagsRegenActive &= ~REGEN_FLAG_MP;
-
-            if (flagsRegenActive == 0) {
-                stopHpMpRegeneration();
-            }
-        } else {
-            vitals.setMp(newMp, maxMp);
-            flagsRegenActive |= REGEN_FLAG_MP;
-
-            startHpMpRegeneration();
-        }
-
-        final boolean mpWasChanged = before != vitals.mp();
-
-        if (mpWasChanged && broadcastPacket) {
-            activeChar.broadcastStatusUpdate();
-        }
-
-        return mpWasChanged;
     }
 
     /** Call after a maximum changes. The dead are clamped too, since dying can cost a level. */
@@ -311,10 +235,12 @@ public class CreatureStatus {
         }
 
         if (vitals.hp() != activeChar.getMaxHp()) {
-            setCurrentHp(vitals.hp());
+            Health.setHp(activeChar, vitals.hp());
+            // The same health is another share of the new maximum, and some stats depend on the share.
+            StatChanges.hpChanged(activeChar);
         }
         if (vitals.mp() != activeChar.getMaxMp()) {
-            setCurrentMp(vitals.mp());
+            Health.setMp(activeChar, vitals.mp());
         }
     }
 
@@ -324,7 +250,8 @@ public class CreatureStatus {
                         || (vitals.mp() < activeChar.getMaxRecoverableMp()))) {
             final double newHp = vitals.hp() + Formulas.calcHpRegen(activeChar);
             final double newMp = vitals.mp() + Formulas.calcMpRegen(activeChar);
-            setCurrentHpMp(newHp, newMp);
+            Health.setHp(activeChar, newHp);
+            Health.setMp(activeChar, newMp);
         } else {
             stopHpMpRegeneration();
         }

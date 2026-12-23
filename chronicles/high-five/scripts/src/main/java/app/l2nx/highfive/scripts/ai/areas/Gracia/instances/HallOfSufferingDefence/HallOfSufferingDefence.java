@@ -24,6 +24,7 @@ package app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfSufferingDefen
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.WorldObject;
@@ -360,7 +361,7 @@ public class HallOfSufferingDefence extends Script {
                 world.getInstanceId());
         mob.disableCoreAI(true);
         mob.setImmobilized(true);
-        mob.setCurrentHp(mob.getMaxHp() * 0.5);
+        Health.setHp(mob, mob.getMaxHp() * 0.5);
         world.putNpcList(mob, false);
         world.incStatus();
     }
@@ -398,7 +399,7 @@ public class HallOfSufferingDefence extends Script {
         }
 
         // now reset currentHp to zero
-        boss.setCurrentHp(0);
+        Health.setHp(boss, 0);
         boss.vitals().setDead(true);
         boss.abortCast();
 
@@ -489,7 +490,7 @@ public class HallOfSufferingDefence extends Script {
                 final Npc aliveTwin = (world.getKlanikus() == npc ? world.getKlodekus() : world.getKlanikus());
                 npc.doRevive();
                 npc.doCast(skill);
-                npc.setCurrentHp(aliveTwin.getCurrentHp());
+                Health.setHp(npc, aliveTwin.getCurrentHp());
 
                 // get most hated of other boss
                 final Creature hated = aliveTwin.asMonster().getMostHated();

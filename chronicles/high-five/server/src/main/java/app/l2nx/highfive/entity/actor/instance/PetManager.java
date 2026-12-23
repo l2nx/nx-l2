@@ -27,6 +27,7 @@
 package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.data.holders.PetData;
@@ -249,8 +250,7 @@ public class PetManager extends Merchant {
         }
 
         petSummon.getStat().addExp(petexp);
-        petSummon.setCurrentHp(petSummon.getMaxHp());
-        petSummon.setCurrentMp(petSummon.getMaxMp());
+        Health.fillHpMp(petSummon);
         petSummon.setCurrentFed(petSummon.getMaxFed());
         petSummon.setTitle(player.getName());
         petSummon.setName(oldname);
@@ -318,8 +318,7 @@ public class PetManager extends Merchant {
 
         final long maxexp = petSummon.getStat().getExpForLevel(oldpetlvl);
         petSummon.getStat().addExp(maxexp);
-        petSummon.setCurrentHp(petSummon.getMaxHp());
-        petSummon.setCurrentMp(petSummon.getMaxMp());
+        Health.fillHpMp(petSummon);
         petSummon.setCurrentFed(petSummon.getMaxFed());
         petSummon.setTitle(player.getName());
         petSummon.setRunning();

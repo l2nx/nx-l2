@@ -23,6 +23,7 @@ import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.timer.TimeBase;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.combat.StandIns;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.CastleTemplate;
@@ -573,7 +574,7 @@ class CastleTest {
     class DoorUpgrades {
         @Test
         void setDoorUpgrade_shouldGiveTheDoorARow() {
-            final Door door = mock(Door.class);
+            final Door door = StandIns.withVitals(mock(Door.class));
             when(door.getStat()).thenReturn(mock(DoorStat.class));
             final DoorData doorData = mock(DoorData.class);
             when(doorData.getDoor(7)).thenReturn(door);
@@ -600,7 +601,7 @@ class CastleTest {
 
         @BeforeEach
         void bindUpgradables() {
-            final Door door = mock(Door.class);
+            final Door door = StandIns.withVitals(mock(Door.class));
             when(door.getStat()).thenReturn(mock(DoorStat.class));
             final DoorData doorData = mock(DoorData.class);
             when(doorData.getDoor(7)).thenReturn(door);

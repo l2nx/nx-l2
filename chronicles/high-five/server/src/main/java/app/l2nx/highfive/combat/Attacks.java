@@ -362,7 +362,7 @@ public final class Attacks {
         if (player.isCursedWeaponEquipped()
                 ? !target.isInvul()
                 : player.isHero() && (target instanceof Player enemy) && enemy.isCursedWeaponEquipped()) {
-            target.setCurrentCp(0);
+            Health.setCp(target, 0);
         }
     }
 }

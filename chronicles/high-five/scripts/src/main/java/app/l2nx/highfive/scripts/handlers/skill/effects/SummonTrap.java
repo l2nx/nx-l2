@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
@@ -79,7 +80,7 @@ public class SummonTrap extends AbstractEffect {
         }
 
         final Trap trap = new Trap(npcTemplate, player, despawnTime);
-        trap.fullRestore();
+        Health.fill(trap);
         trap.setInvul(true);
         trap.setHeading(player.getHeading());
         trap.spawnMe(player.getX(), player.getY(), player.getZ());

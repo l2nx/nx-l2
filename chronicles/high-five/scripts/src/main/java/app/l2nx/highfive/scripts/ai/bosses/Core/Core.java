@@ -29,6 +29,7 @@ package app.l2nx.highfive.scripts.ai.bosses.Core;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.GrandBossConfig;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Attackable;
@@ -195,7 +196,8 @@ public class Core extends Script {
             final double mp = info.getDouble("currentMP");
 
             final GrandBoss core = (GrandBoss) addSpawn(CORE_NPC_ID, locX, locY, locZ, heading, false, 0);
-            core.setCurrentHpMp(hp, mp);
+            Health.setHp(core, hp);
+            Health.setMp(core, mp);
             spawnBoss(core);
         }
     }

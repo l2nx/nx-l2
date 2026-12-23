@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
@@ -84,11 +85,11 @@ public class ServitorShare extends AbstractEffect {
         final Summon summon = player.getSummon();
         if (summon != null) {
             if (summon.getCurrentHp() > summon.getMaxHp()) {
-                summon.setCurrentHp(summon.getMaxHp());
+                Health.setHp(summon, summon.getMaxHp());
             }
 
             if (summon.getCurrentMp() > summon.getMaxMp()) {
-                summon.setCurrentMp(summon.getMaxMp());
+                Health.setMp(summon, summon.getMaxMp());
             }
 
             summon.broadcastInfo();

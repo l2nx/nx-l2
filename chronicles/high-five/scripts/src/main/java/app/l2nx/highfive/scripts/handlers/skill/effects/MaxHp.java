@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.mechanics.conditions.Condition;
@@ -74,7 +75,7 @@ public class MaxHp extends AbstractEffect {
             case DIFF: {
                 StatChanges.put(effected, this, modifiers(effector, effected, skill));
                 if (heal) {
-                    effected.setCurrentHp((currentHp + power));
+                    Health.setHp(effected, (currentHp + power));
                 }
                 break;
             }
@@ -83,7 +84,7 @@ public class MaxHp extends AbstractEffect {
                 StatChanges.put(effected, this, modifiers(effector, effected, skill));
                 if (heal) {
                     amount = (power - 1) * maxHp;
-                    effected.setCurrentHp(currentHp + amount);
+                    Health.setHp(effected, currentHp + amount);
                 }
                 break;
             }

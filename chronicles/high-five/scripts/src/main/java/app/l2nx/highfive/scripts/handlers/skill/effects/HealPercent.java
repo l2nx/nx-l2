@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
@@ -66,7 +67,7 @@ public class HealPercent extends AbstractEffect {
         // Prevents overheal and negative amount
         amount = Math.max(Math.min(amount, effected.getMaxRecoverableHp() - effected.getCurrentHp()), 0);
         if (amount != 0) {
-            effected.setCurrentHp(amount + effected.getCurrentHp());
+            Health.giveHp(effected, amount);
         }
 
         MessageShownBuilder sm;

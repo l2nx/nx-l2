@@ -25,6 +25,7 @@ package app.l2nx.highfive.data.sql;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.loop.StartupPass;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.PetData;
 import app.l2nx.highfive.data.xml.NpcData;
@@ -143,8 +144,7 @@ public class CharSummonTable {
         pet.setTitle(player.getName());
 
         if (!pet.isRespawned()) {
-            pet.setCurrentHp(pet.getMaxHp());
-            pet.setCurrentMp(pet.getMaxMp());
+            Health.fillHpMp(pet);
             pet.getStat().setExp(pet.getExpForThisLevel());
             pet.setCurrentFed(pet.getMaxFed());
         }
@@ -181,8 +181,8 @@ public class CharSummonTable {
 
         if (player.hasServitor()) {
             final Servitor summon = player.getSummon().asServitor();
-            summon.setCurrentHp(stored.currentHp());
-            summon.setCurrentMp(stored.currentMp());
+            Health.setHp(summon, stored.currentHp());
+            Health.setMp(summon, stored.currentMp());
             summon.setLifeTimeRemaining((int) stored.lifeRemainingMs());
         }
     }

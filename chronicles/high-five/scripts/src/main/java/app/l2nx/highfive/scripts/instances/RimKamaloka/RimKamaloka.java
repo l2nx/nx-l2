@@ -24,6 +24,7 @@ package app.l2nx.highfive.scripts.instances.RimKamaloka;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.Location;
@@ -965,7 +966,7 @@ public class RimKamaloka extends Script {
 
         world.putLastAttack(monster.getObjectId(), ClockBridge.gameMillis());
 
-        monster.setCurrentHpMp(monster.getMaxHp(), monster.getMaxMp());
+        Health.fillHpMp(monster);
         monster.setHeading(oldNpc.getHeading());
         monster.setInstanceId(oldNpc.getInstanceId());
         monster.spawnMe(oldNpc.getX(), oldNpc.getY(), oldNpc.getZ() + 20);

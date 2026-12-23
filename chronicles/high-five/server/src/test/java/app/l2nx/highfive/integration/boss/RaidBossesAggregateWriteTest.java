@@ -18,6 +18,7 @@ import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.combat.StandIns;
 import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.data.holders.RaidBossSpawn;
 import app.l2nx.highfive.data.xml.RaidBossSpawnData;
@@ -102,7 +103,7 @@ class RaidBossesAggregateWriteTest extends RepositoryTest {
     /** A boss that keeps the status the manager gives it, as a real one does. */
     private RaidBoss spawnAlive(int bossId) {
         final Spawn spawn = mock(Spawn.class);
-        final RaidBoss boss = mock(RaidBoss.class);
+        final RaidBoss boss = StandIns.withVitals(mock(RaidBoss.class));
         final RaidBossStatus[] status = {RaidBossStatus.UNDEFINED};
         doAnswer(call -> status[0] = call.getArgument(0)).when(boss).setRaidStatus(any());
         when(boss.getRaidStatus()).thenAnswer(call -> status[0]);
