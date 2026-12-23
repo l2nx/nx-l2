@@ -315,6 +315,11 @@ public final class Door extends Damageable implements DamageRule {
         return getTemplate().getNodeY()[i];
     }
 
+    public int getDepthSide() {
+        WorldPartition.assertOwner();
+        return getTemplate().getDepthSide();
+    }
+
     public int getZMin() {
         WorldPartition.assertOwner();
         return getTemplate().getNodeZ();
