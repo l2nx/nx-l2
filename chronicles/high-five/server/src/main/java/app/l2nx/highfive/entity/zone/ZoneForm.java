@@ -20,17 +20,13 @@
 package app.l2nx.highfive.entity.zone;
 
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.item.instance.GroundItem;
-import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.managers.ZoneManager;
+import java.awt.Polygon;
 
 /**
  * Abstract base class for any zone form
  * @author durgus
  */
 public abstract class ZoneForm {
-    protected static final int STEP = 10;
-
     public abstract boolean isInsideZone(int x, int y, int z);
 
     public abstract boolean intersectsRectangle(int x1, int x2, int y1, int y2);
@@ -47,13 +43,8 @@ public abstract class ZoneForm {
         return java.awt.geom.Line2D.linesIntersect(ax1, ay1, ax2, ay2, bx1, by1, bx2, by2);
     }
 
-    public abstract void visualizeZone(int z);
-
-    protected void dropDebugItem(int itemId, int num, int x, int y, int z) {
-        final Item item = new Item(itemId);
-        item.setCount(num);
-        ZoneManager.getInstance().addDebugItem(GroundItem.lay(item, null, x, y, z + 5));
-    }
+    /** The border as seen from above, closed from the last corner to the first; of a circle a polygon close to it. */
+    public abstract Polygon outline();
 
     public abstract Location getRandomPoint();
 }

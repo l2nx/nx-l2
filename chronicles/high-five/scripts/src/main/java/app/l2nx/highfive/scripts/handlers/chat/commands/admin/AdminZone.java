@@ -22,6 +22,8 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.admin.view.ZoneBordersShown;
+import app.l2nx.highfive.admin.view.ZoneBordersShown.Edge;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.data.xml.MapRegionData;
 import app.l2nx.highfive.entity.Location;
@@ -33,6 +35,9 @@ import app.l2nx.highfive.entity.zone.type.NpcSpawnTerritory;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.ZoneManager;
+import java.awt.Polygon;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.StringTokenizer;
 
 /**
@@ -82,25 +87,42 @@ public class AdminZone implements IAdminCommandHandler {
         } else if (actualCommand.equalsIgnoreCase("admin_zone_visual")) {
             final String next = st.nextToken();
             if (next.equalsIgnoreCase("all")) {
+                final List<Polygon> outlines = new ArrayList<>();
                 for (ZoneType zone : ZoneManager.getInstance().getZones(activeChar)) {
-                    zone.visualizeZone(activeChar.getZ());
+                    outlines.add(zone.getZone().outline());
                 }
-
                 for (NpcSpawnTerritory territory : ZoneManager.getInstance().getSpawnTerritories(activeChar)) {
-                    territory.visualizeZone(activeChar.getZ());
+                    outlines.add(territory.outline());
                 }
-
+                draw(activeChar, outlines);
                 showHtml(activeChar);
             } else {
                 final int zoneId = Integer.parseInt(next);
-                ZoneManager.getInstance().getZoneById(zoneId).visualizeZone(activeChar.getZ());
+                draw(
+                        activeChar,
+                        List.of(ZoneManager.getInstance()
+                                .getZoneById(zoneId)
+                                .getZone()
+                                .outline()));
             }
         } else if (actualCommand.equalsIgnoreCase("admin_zone_visual_clear")) {
-            ZoneManager.getInstance().clearDebugItems();
+            draw(activeChar, List.of());
             showHtml(activeChar);
         }
 
         return true;
+    }
+
+    private static void draw(Player gameMaster, List<Polygon> outlines) {
+        final List<Edge> edges = new ArrayList<>();
+        for (Polygon outline : outlines) {
+            for (int from = 0; from < outline.npoints; from++) {
+                final int to = (from + 1) % outline.npoints;
+                edges.add(new Edge(
+                        outline.xpoints[from], outline.ypoints[from], outline.xpoints[to], outline.ypoints[to]));
+            }
+        }
+        gameMaster.tell(new ZoneBordersShown(gameMaster.getX(), gameMaster.getY(), gameMaster.getZ(), edges));
     }
 
     private void showHtml(Player activeChar) {
