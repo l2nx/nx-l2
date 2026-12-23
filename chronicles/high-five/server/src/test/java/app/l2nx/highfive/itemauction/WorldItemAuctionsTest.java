@@ -20,9 +20,9 @@ import app.l2nx.engine.core.persistence.value.ValueTransactionSubmitter;
 import app.l2nx.engine.core.persistence.value.ValueTransactionType;
 import app.l2nx.engine.core.persistence.value.ValueTransactions;
 import app.l2nx.engine.core.persistence.value.item.CommittedItemRow;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.item.ItemReservations;
 import app.l2nx.highfive.item.ItemRows;
 import app.l2nx.highfive.managers.IdManager;
@@ -120,7 +120,7 @@ class WorldItemAuctionsTest {
     private Item newItem() {
         final Item item = new Item(
                 registry.allocateTransient(), new EtcItem(new StatSet(Map.of("item_id", 20_000_090, "name", "Prize"))));
-        World.addObject(item);
+        LiveItems.add(item);
         created.add(item);
         return item;
     }

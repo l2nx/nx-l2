@@ -324,7 +324,7 @@ public class SortedWareHouseWithdrawalList extends ServerPacket {
     }
 
     private static boolean isAmulet(Item item) {
-        return item.getItemName().toUpperCase().startsWith("AMULET");
+        return item.getName().toUpperCase().startsWith("AMULET");
     }
 
     private static Set<Integer> bookIds() {

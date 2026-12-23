@@ -17,11 +17,11 @@ import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.data.xml.ItemData;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
@@ -113,7 +113,7 @@ class EnchantWindowItemPathsTest {
                     EnchantWindows.closeStone(player);
                     assertThat(answers(stack)).containsExactly(true, true, true);
                 } finally {
-                    World.removeObject(stack);
+                    LiveItems.remove(stack);
                 }
             });
         }
@@ -162,7 +162,7 @@ class EnchantWindowItemPathsTest {
     private Item held(long count) {
         final Item stack = new Item(registry.allocateTransient(), arrows);
         stack.setCount(count);
-        World.addObject(stack);
+        LiveItems.add(stack);
         inventory.addItem(ItemProcessType.NONE, stack, null, null);
         return stack;
     }

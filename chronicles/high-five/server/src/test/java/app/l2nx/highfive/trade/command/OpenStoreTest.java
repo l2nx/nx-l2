@@ -95,7 +95,7 @@ class OpenStoreTest {
 
     @AfterEach
     void tearDown() {
-        WorldLoopExtension.runInPass(items::forgetTheItems);
+        WorldLoopExtension.runInPass(HeldItems::forgetTheItems);
         stances.close();
         items.close();
         PlayerConfig.MAX_ADENA = maxAdena;

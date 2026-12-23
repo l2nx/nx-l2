@@ -33,8 +33,6 @@ import app.l2nx.highfive.chat.Whispers;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.config.custom.WalkerBotProtectionConfig;
-import app.l2nx.highfive.entity.World;
-import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IVoicedCommandHandler;
@@ -266,11 +264,8 @@ class SendChatHandler implements ContextCommandHandler<Player, SendChat> {
                 return false;
             }
             final int id = (int) parsed;
-            final WorldObject item = World.findObject(id);
-            if (!(item instanceof Item linked)) {
-                return false;
-            }
-            if (owner.getInventory().getItemByObjectId(id) == null) {
+            final Item linked = owner.getInventory().getItemByObjectId(id);
+            if (linked == null) {
                 log.info("{} trying publish item which does not own! ID:{}", owner.getClient(), id);
                 return false;
             }

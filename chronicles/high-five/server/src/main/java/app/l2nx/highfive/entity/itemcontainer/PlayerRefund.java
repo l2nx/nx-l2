@@ -22,12 +22,12 @@ package app.l2nx.highfive.entity.itemcontainer;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
+import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.partition.WorldPartition;
 import lombok.extern.slf4j.Slf4j;
@@ -86,7 +86,7 @@ public class PlayerRefund extends ItemContainer {
         } catch (RuntimeException e) {
             log.error("Could not destroy evicted refund item {}", removedItem.getObjectId(), e);
             // A failed destroy may stop before the registry removal; the item must not outlive the refund.
-            World.removeObject(removedItem);
+            LiveItems.remove(removedItem);
         }
     }
 
@@ -106,7 +106,7 @@ public class PlayerRefund extends ItemContainer {
                 } catch (RuntimeException e) {
                     log.error("Could not destroy refund item {}", item.getObjectId(), e);
                     // A failed destroy may stop before the registry removal; the item must not outlive the refund.
-                    World.removeObject(item);
+                    LiveItems.remove(item);
                 }
             }
         }

@@ -10,10 +10,9 @@ import app.l2nx.engine.core.persistence.aggregate.MovableRows;
 import app.l2nx.engine.core.persistence.aggregate.PartReader;
 import app.l2nx.engine.core.persistence.aggregate.PartWriter;
 import app.l2nx.engine.core.persistence.aggregate.Snapshot;
-import app.l2nx.highfive.entity.World;
-import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
+import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.repository.item.model.ItemRow;
 import java.util.ArrayList;
@@ -100,7 +99,7 @@ public final class ItemsPart implements MovableRows<UUID, ItemEntity> {
         // A deleted row may belong to an item still alive, one sold to a merchant that is bought back.
         for (UUID itemId : deleted) {
             registry.findHandle(itemId).ifPresent(handle -> {
-                final Item alive = GroundItem.itemOf(World.findObject(handle));
+                final Item alive = LiveItems.find(handle);
                 if (alive != null) {
                     alive.setVersion(0);
                 }

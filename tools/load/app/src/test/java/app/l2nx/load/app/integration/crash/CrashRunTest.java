@@ -384,6 +384,14 @@ class CrashRunTest {
         assertNoBrokenAssertion();
     }
 
+    /** With everybody gone the server has in memory what lies on the ground and what the clans keep, no item more. */
+    private void awaitNoItemLeftBehind(Connection connection) throws Exception {
+        await(
+                "only the items of the ground and the clans in memory",
+                () -> count(connection, "SELECT count(*) FROM game.items WHERE location IN ('VOID', 'CLANWH')")
+                        == servers.gameGauge("l2nx_items_live"));
+    }
+
     private void playAndLook(Connection connection, EventLoop loop, List<Round> rounds) throws Exception {
         LateCommits.install(connection);
         shops.install();
@@ -430,6 +438,7 @@ class CrashRunTest {
             leave(bot);
         }
         awaitOutOfTheGame(connection, names);
+        awaitNoItemLeftBehind(connection);
         assertFreightShown(connection, loop, rounds);
         final ItemLaws laws = assertItemLaws(connection);
         assertThat(laws.feesWithoutALine())
@@ -460,8 +469,8 @@ class CrashRunTest {
                 leave(client);
             }
         }
-        final List<String> others = new ArrayList<>(
-                List.of(GameMaster.NAME, QuestClient.NAME, LearnClient.NAME, SubclassClient.NAME));
+        final List<String> others =
+                new ArrayList<>(List.of(GameMaster.NAME, QuestClient.NAME, LearnClient.NAME, SubclassClient.NAME));
         others.addAll(ShopClient.NAMES);
         for (String name : others) {
             final GameClient client = new GameClient(

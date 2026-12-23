@@ -132,7 +132,7 @@ class ItemTransfersTest {
                 check(random, one, name);
             } finally {
                 WorldPartition.pendingItems().release(handles);
-                items.forgetTheItems();
+                HeldItems.forgetTheItems();
             }
         }
 

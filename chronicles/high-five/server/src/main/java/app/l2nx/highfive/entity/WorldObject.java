@@ -86,7 +86,7 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
 
     private boolean invisible;
 
-    // Null until the first viewer: most items never lie on the ground.
+    // Null until the first viewer.
     private Viewers viewers;
     // By receivers; null until the first change.
     private ChangedState[] changedState;

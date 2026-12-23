@@ -34,6 +34,7 @@ import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
 import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.exchange.view.ExchangeClosed;
@@ -183,7 +184,7 @@ class ExchangesTest {
             Exchanges.cancel(seller.player);
             // The world keeps a player who teleports.
             when(seller.player.isTeleporting()).thenReturn(false);
-            items.forEach(World::removeObject);
+            items.forEach(LiveItems::remove);
             World.removeObject(seller.player);
             World.removeObject(buyer.player);
         });
@@ -199,7 +200,7 @@ class ExchangesTest {
 
     private Item held(Trader trader, EtcItem template, long count) {
         final Item item = new Item(registry.allocateTransient(), template);
-        World.addObject(item);
+        LiveItems.add(item);
         items.add(item);
         item.setCount(count);
         trader.inventory.addItem(ItemProcessType.NONE, item, null, null);

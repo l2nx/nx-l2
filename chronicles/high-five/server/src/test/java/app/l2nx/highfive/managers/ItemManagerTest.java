@@ -26,13 +26,13 @@ import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.sql.CharSummonTable;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.World;
-import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.entity.itemcontainer.ItemContainer;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -112,7 +112,7 @@ class ItemManagerTest {
     void forgetItems() {
         // The loop outlives the test: a character left loading or in flight would keep its rows in the next one.
         WorldLoopExtension.runInPass(() -> {
-            spawned.forEach(World::removeObject);
+            spawned.forEach(LiveItems::remove);
             if (WorldPartition.loadedCharacters().isBusy(ownerId)) {
                 WorldPartition.loadedCharacters().loadEnded(ownerId);
             }
@@ -143,7 +143,7 @@ class ItemManagerTest {
             assertThat(WorldLoopExtension.callInPass(warehouse::getItems)).doesNotContain(token);
             assertThat(WorldLoopExtension.callInPass(token::getCount)).isZero();
             assertThat(WorldLoopExtension.callInPass(token::getItemLocation)).isEqualTo(ItemLocation.VOID);
-            assertThat(findObject(objectIdOf(token))).isNull();
+            assertThat(findItem(objectIdOf(token))).isNull();
         }
 
         @Test
@@ -173,7 +173,7 @@ class ItemManagerTest {
             runOffLoop();
 
             final int inTransitId = objectIdOf(inTransit);
-            assertThat(findObject(inTransitId)).isSameAs(inTransit);
+            assertThat(findItem(inTransitId)).isSameAs(inTransit);
             verify(items).deleteByItemIdExcept(EVENT_ITEM, List.of(inTransitId), Set.of());
         }
 
@@ -189,7 +189,7 @@ class ItemManagerTest {
             });
 
             assertThat(spawnedAfter).isFalse();
-            assertThat(findObject(objectIdOf(dropped))).isNull();
+            assertThat(findItem(objectIdOf(dropped))).isNull();
         }
 
         @Test
@@ -300,7 +300,7 @@ class ItemManagerTest {
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("touched from thread");
 
-            assertThat(findObject(objectIdOf(token))).isSameAs(token);
+            assertThat(findItem(objectIdOf(token))).isSameAs(token);
             verifyNoInteractions(items, worldMail);
         }
     }
@@ -333,18 +333,18 @@ class ItemManagerTest {
         });
     }
 
-    private static WorldObject findObject(int objectId) {
-        return WorldLoopExtension.callInPass(() -> World.findObject(objectId));
+    private static Item findItem(int objectId) {
+        return WorldLoopExtension.callInPass(() -> LiveItems.find(objectId));
     }
 
-    private static int objectIdOf(WorldObject object) {
+    private static int objectIdOf(Item object) {
         return WorldLoopExtension.callInPass(object::getObjectId);
     }
 
     private Item item() {
         final Item item = WorldLoopExtension.callInPass(() -> {
             final Item created = new Item(registry.allocateTransient(), eventTemplate);
-            World.addObject(created);
+            LiveItems.add(created);
             return created;
         });
         spawned.add(item);

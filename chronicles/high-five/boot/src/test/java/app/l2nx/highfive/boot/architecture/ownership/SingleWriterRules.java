@@ -100,7 +100,7 @@ final class SingleWriterRules {
             Shutdown.class.getName(),
             BackgroundTasks.class.getName(),
             ClockBridge.class.getName(),
-            PARTITION_PACKAGE + "OnlinePlayersGauge",
+            PARTITION_PACKAGE + "WorldGauges",
             PARTITION_PACKAGE + "WriteBehindSystem",
             GameConnection.class.getName(),
             GameClient.class.getName(),

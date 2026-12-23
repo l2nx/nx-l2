@@ -185,6 +185,7 @@ import app.l2nx.highfive.inventory.view.GroupReuseShown;
 import app.l2nx.highfive.inventory.view.StorageLimitsShown;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.item.KeptPetItems;
 import app.l2nx.highfive.loot.DeathDrops;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.CastleManager;
@@ -480,8 +481,6 @@ public class Player extends Playable {
 
     private final ItemHolding itemHolding =
             new ItemHolding(() -> characterId, item -> getInventory().willDiffer(item));
-    // Stored under the master: the pet inventory takes them at a summon and gives them back when the pet leaves.
-    private final List<Item> keptPetItems = new ArrayList<>();
 
     private PlayerRefund refund;
 
@@ -1014,25 +1013,12 @@ public class Player extends Playable {
         inventory.collectItemsIncludingPending(items, _ -> true);
         warehouse.collectItemsIncludingPending(items, _ -> true);
         freight.collectItemsIncludingPending(items, _ -> true);
-        items.addAll(keptPetItems);
+        items.addAll(KeptPetItems.of(this));
         if ((summon != null) && summon.isPet()) {
             summon.getInventory().collectItemsIncludingPending(items, _ -> true);
             summon.asPet().keepOnControlItem(saveTime());
         }
         return items;
-    }
-
-    /** The pet items, for the pet inventory of a summon; the master holds none of them until they come back. */
-    public List<Item> takePetItems() {
-        WorldPartition.assertOwner();
-        final List<Item> taken = List.copyOf(keptPetItems);
-        keptPetItems.clear();
-        return taken;
-    }
-
-    public void keepPetItems(Collection<Item> items) {
-        WorldPartition.assertOwner();
-        keptPetItems.addAll(items);
     }
 
     public ItemHolding getItemHolding() {
@@ -3575,6 +3561,7 @@ public class Player extends Playable {
             player.getInventory().discard();
             player.getWarehouse().discard();
             player.getFreight().discard();
+            KeptPetItems.forget(player);
             try {
                 WorldPartition.loadedGameAccounts().detach(player, character.accountId());
             } catch (RuntimeException detachFailure) {
@@ -5947,6 +5934,7 @@ public class Player extends Playable {
         PlayerLifecycles.guarded("inventory", this, inventory::deleteMe);
         PlayerLifecycles.guarded("warehouse", this, getWarehouse()::deleteMe);
         PlayerLifecycles.guarded("freight", this, freight::deleteMe);
+        PlayerLifecycles.guarded("pet items", this, () -> KeptPetItems.forget(this));
 
         PlayerLifecycles.guarded("item holding", this, itemHolding::release);
         PlayerLifecycles.guarded("refund", this, this::clearRefund);
