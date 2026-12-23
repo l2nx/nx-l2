@@ -5,6 +5,9 @@
 	<emptyDestroyTime val="900" />
 	<showTimer val="true" />
 	<exitPoint x="-183245" y="206006" z="-12901" />
+	<reenter additionStyle="NONE">
+		<reset hour="6" minute="30" />
+	</reenter>
 	<doorlist>
 		<door id="14240102" />
 	</doorlist>

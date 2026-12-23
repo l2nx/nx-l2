@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -22,6 +26,7 @@ package app.l2nx.highfive.entity.instancezone;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.Audience;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.data.holders.InstanceReenterTimeHolder;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.IntSnapshot;
@@ -79,6 +84,12 @@ public class InstanceWorld {
         return instance.getTemplateId();
     }
 
+    /** When its characters may enter the next one: known after the instance is gone too. */
+    public List<InstanceReenterTimeHolder> getReenterData() {
+        WorldPartition.assertOwner();
+        return instance.getReenterData();
+    }
+
     /**
      * @return the allowed players who are online, in allow order
      */
@@ -93,6 +104,12 @@ public class InstanceWorld {
         }
 
         return result;
+    }
+
+    /** @return a copy, in allow order; those who have left the game are among them */
+    public int[] allowedHandles() {
+        WorldPartition.assertOwner();
+        return allowed.toIntArray();
     }
 
     public void removeAllowed(Player player) {

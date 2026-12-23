@@ -31,10 +31,12 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.holders.InstanceReenterTimeHolder;
 import app.l2nx.highfive.entity.PlayerLifecycle;
 import app.l2nx.highfive.entity.SavedRows;
+import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.managers.InstanceManager;
+import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -53,18 +55,25 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalLong;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /** When a character may enter an instance again. Times are wall-clock milliseconds. */
 @Component
-@RequiredArgsConstructor
 public class Reentries implements PlayerLifecycle {
     /** The character may enter at any time. */
     public static final long NOT_LOCKED = -1;
 
+    // World loop only.
+    private static Reentries instance;
+
     private final ReentryTable table;
     private final CharacterInstanceTimeRepository times;
+
+    public Reentries(ReentryTable table, CharacterInstanceTimeRepository times) {
+        this.table = table;
+        this.times = times;
+        instance = this;
+    }
 
     /** @return the end of the lock, possibly in the past, or {@link #NOT_LOCKED} */
     public static long lockedUntil(Player player, int templateId) {
@@ -90,14 +99,27 @@ public class Reentries implements PlayerLifecycle {
         ReentryLocks.KEY.require(player).getUntilByTemplate().put(templateId, until);
     }
 
+    /** Reaches the character who has left the game too: the lock waits in their rows for the next login. */
+    public static void lock(int characterHandle, int templateId, long until) {
+        WorldPartition.assertOwner();
+        final CharacterInstanceTimeRepository rows = instance.times;
+        PlayerPersistenceManager.getInstance()
+                .applyToCharacter(
+                        characterHandle,
+                        player -> lock(player, templateId, until),
+                        characterId -> rows.upsert(characterId, templateId, Instant.ofEpochMilli(until)));
+    }
+
     public static void unlock(Player player, int templateId) {
         ReentryLocks.KEY.require(player).getUntilByTemplate().remove(templateId);
     }
 
-    /** Locks the template of the instance for everybody who belongs to it, until its first reset, and tells them. */
+    /**
+     * Locks the template of the instance until its first reset for everybody who belongs to it, in the game or not, and
+     * tells those who are.
+     */
     public static void lockAll(InstanceWorld world) {
-        final Instance instance = InstanceManager.getInstance().getInstance(world.getInstanceId());
-        final OptionalLong until = firstReset(instance.getReenterData());
+        final OptionalLong until = firstReset(world.getReenterData());
         if (until.isEmpty()) {
             return;
         }
@@ -105,13 +127,21 @@ public class Reentries implements PlayerLifecycle {
         final MessageShown locked = MessageShown.of(
                 MessageKey.INSTANCE_ZONE_RESTRICTED,
                 new MessageParam.Text(InstanceManager.getInstance().getInstanceIdName(world.getTemplateId())));
-        for (Player player : world.getAllowed()) {
-            if (player != null) {
-                lock(player, world.getTemplateId(), until.getAsLong());
-                if (player.isOnline()) {
-                    player.getPort().emit(locked);
-                }
+        for (int characterHandle : world.allowedHandles()) {
+            final Player player = World.getPlayer(characterHandle);
+            final boolean isNews = (player != null) && (lockedUntil(player, world.getTemplateId()) < until.getAsLong());
+            lock(characterHandle, world.getTemplateId(), until.getAsLong());
+            if (isNews) {
+                player.tell(locked);
             }
+        }
+    }
+
+    /** For the death of a boss that counts as the run of the day: the lock is stored with its reward or before it. */
+    public static void lockRunOf(Npc boss) {
+        final InstanceWorld run = InstanceManager.getInstance().getWorld(boss);
+        if (run != null) {
+            lockAll(run);
         }
     }
 

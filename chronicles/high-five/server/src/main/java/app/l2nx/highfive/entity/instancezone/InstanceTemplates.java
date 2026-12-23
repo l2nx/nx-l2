@@ -118,9 +118,10 @@ public final class InstanceTemplates implements IXmlReader {
 
     private InstanceReenterTimeHolder reenterTimeOf(NamedNodeMap attributes) {
         final Long millis = parseLong(attributes, "time", null);
+        final String day = parseString(attributes, "day", null);
         return millis == null
                 ? new InstanceReenterTimeHolder(
-                        DayOfWeek.valueOf(parseString(attributes, "day").toUpperCase(Locale.ROOT)),
+                        day == null ? null : DayOfWeek.valueOf(day.toUpperCase(Locale.ROOT)),
                         parseInteger(attributes, "hour", -1),
                         parseInteger(attributes, "minute", -1))
                 : new InstanceReenterTimeHolder(millis);

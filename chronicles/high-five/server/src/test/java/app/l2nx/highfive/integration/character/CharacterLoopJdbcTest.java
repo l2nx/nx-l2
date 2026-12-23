@@ -75,6 +75,7 @@ import org.mockito.ArgumentCaptor;
 /** A character played from login to logout: no path runs a statement on the world loop. */
 class CharacterLoopJdbcTest extends CharacterLoopFixture {
     private static final String QUEST = "Q00999_Progress";
+    private static final Instant UNLOCKED = WorldLoopExtension.WALL_START.plusSeconds(3_600);
 
     private final MailItems mailItems = WorldMailItemsAccess.create(registry);
 
@@ -134,10 +135,9 @@ class CharacterLoopJdbcTest extends CharacterLoopFixture {
     @Test
     void logout_shouldStoreTheQuestsAndTheReentryLocks_forTheNextLogin() {
         final UUID characterId = storedCharacter();
-        final Instant unlocked = WorldLoopExtension.WALL_START.plusSeconds(3_600);
         final Player before = login(characterId);
         progressQuest(before);
-        WorldLoopExtension.runInPass(() -> Reentries.lock(before, 80, unlocked.toEpochMilli()));
+        WorldLoopExtension.runInPass(() -> Reentries.lock(before, 80, UNLOCKED.toEpochMilli()));
         logout(before);
 
         final Player after = login(characterId);
@@ -149,8 +149,76 @@ class CharacterLoopJdbcTest extends CharacterLoopFixture {
                     .containsEntry("cond", "2")
                     .containsEntry("kills", "3")
                     .containsEntry("note", null);
-            assertThat(Reentries.lockedUntil(after, 80)).isEqualTo(unlocked.toEpochMilli());
+            assertThat(Reentries.lockedUntil(after, 80)).isEqualTo(UNLOCKED.toEpochMilli());
         });
+    }
+
+    @Test
+    void lock_shouldWaitForTheNextLogin_whenTheCharacterHasLeft() {
+        final UUID characterId = storedCharacter();
+        final Player before = login(characterId);
+        logout(before);
+
+        WorldLoopExtension.runInPass(() -> Reentries.lock(before.getObjectId(), 80, UNLOCKED.toEpochMilli()));
+        WorldLoopExtension.settle(executor);
+
+        assertLocked(login(characterId));
+        assertThat(probe.statementsOnLoop()).as("statements on the loop").isEmpty();
+    }
+
+    @Test
+    void lock_shouldHold_whenTheCharacterEntersBeforeItIsWritten() {
+        final UUID characterId = storedCharacter();
+        final int handle = registry.handleOf(characterId);
+        final GameClient client = client(characterId);
+        final List<Player> entered = new ArrayList<>();
+
+        WorldLoopExtension.runInPass(() -> {
+            Reentries.lock(handle, 80, UNLOCKED.toEpochMilli());
+            startLogin(characterId, client, entered);
+        });
+        settleNewestFirst();
+
+        assertThat(entered).hasSize(1);
+        assertLocked(entered.getFirst());
+    }
+
+    @Test
+    void lock_shouldHold_whenItComesWhileTheCharacterIsRead() {
+        final UUID characterId = storedCharacter();
+        final int handle = registry.handleOf(characterId);
+        final GameClient client = client(characterId);
+        final List<Player> entered = new ArrayList<>();
+
+        WorldLoopExtension.runInPass(() -> {
+            startLogin(characterId, client, entered);
+            Reentries.lock(handle, 80, UNLOCKED.toEpochMilli());
+        });
+        settleNewestFirst();
+
+        assertThat(entered).hasSize(1);
+        // The client has loaded the world: a change that came meanwhile waits for this.
+        WorldLoopExtension.runInPass(() -> WorldPartition.loadedCharacters().entered(characterId, entered.getFirst()));
+        assertLocked(entered.getFirst());
+    }
+
+    @Test
+    void lock_shouldHold_whenItComesBeforeTheLastSaveIsWritten() {
+        final UUID characterId = storedCharacter();
+        final Player before = login(characterId);
+
+        WorldLoopExtension.runInPass(() -> {
+            Disconnection.of(before).storeAndDelete();
+            Reentries.lock(before.getObjectId(), 80, UNLOCKED.toEpochMilli());
+        });
+        settleNewestFirst();
+
+        assertLocked(login(characterId));
+    }
+
+    private static void assertLocked(Player player) {
+        assertThat(WorldLoopExtension.callInPass(() -> Reentries.lockedUntil(player, 80)))
+                .isEqualTo(UNLOCKED.toEpochMilli());
     }
 
     @Test

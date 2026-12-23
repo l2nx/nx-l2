@@ -53,13 +53,12 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.DailyReentry;
+import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.scripts.quests.Q00696_ConquerTheHallOfErosion.Q00696_ConquerTheHallOfErosion;
 import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.LocationUtil;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -160,7 +159,6 @@ public class HallOfErosionAttack extends Script {
     }
 
     private static final int INSTANCEID = 119;
-    private static final int INSTANCEPENALTY = 24;
     private static final int MOUTHOFEKIMUS = 32537;
     private static final int TUMOR_ALIVE = 18708;
     private static final int TUMOR_DEAD = 32535;
@@ -527,18 +525,7 @@ public class HallOfErosionAttack extends Script {
             final HEAWorld world = (HEAWorld) tmpworld;
             if (!world.isBossAttacked()) {
                 world.setBossAttacked(true);
-                final Calendar reenter = ClockBridge.calendar();
-                reenter.add(Calendar.HOUR, INSTANCEPENALTY);
-
-                final MessageShownBuilder sm = MessageShown.builder(MessageKey.INSTANCE_ZONE_RESTRICTED);
-                sm.instance(INSTANCEID);
-
-                for (Player player : tmpworld.getAllowed()) {
-                    if ((player != null) && player.isOnline()) {
-                        InstanceManager.getInstance().setInstanceTime(player, INSTANCEID, reenter.getTimeInMillis());
-                        player.tell(sm.build());
-                    }
-                }
+                Reentries.lockAll(world);
             }
         }
     }
@@ -653,7 +640,7 @@ public class HallOfErosionAttack extends Script {
 
     private void finishInstance(InstanceWorld world) {
         if (world instanceof HEAWorld) {
-            DailyReentry.restrict(world, INSTANCEID);
+            Reentries.lockAll(world);
 
             final Instance inst = InstanceManager.getInstance().getInstance(world.getInstanceId());
             inst.setDuration(5 * 60000);

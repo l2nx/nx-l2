@@ -74,6 +74,7 @@ import app.l2nx.highfive.entity.actor.instance.Trap;
 import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.enums.ShotType;
@@ -90,6 +91,7 @@ import app.l2nx.highfive.login.LoginPort;
 import app.l2nx.highfive.login.command.AuthenticationResult;
 import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
@@ -513,6 +515,60 @@ class HighFiveApplicationTest extends BootSmokeTest {
                                     .query(Integer.class)
                                     .list())
                             .containsAll(bosses));
+        }
+
+        /** Of the instance, its boss; an NPC gives the last hit, and the character has left the game before. */
+        @ParameterizedTest(name = "{2}")
+        @CsvSource({
+            "136, 29047, Frintezza",
+            "110, 29163, Tiat",
+            "139, 29179, Freya",
+            "144, 29180, Freya for the strong",
+            "133, 29176, Zaken by day",
+            "114, 29022, Zaken by night",
+            "135, 29181, Zaken for the strong",
+            "57, 18554, Kamaloka",
+            "73, 25616, the small boss of a labyrinth",
+            "73, 29129, the boss of a labyrinth",
+            "131, 25694, Chamber of Delusion"
+        })
+        void bossOfARun_shouldLockItForWhoHasLeft_withItsDeath(int template, int bossId, String name) {
+            final UUID characterId = EntityIds.next();
+            jdbc.sql("""
+                    INSERT INTO characters (
+                        id, account_id, name, race, sex, face, hair_style, hair_color, class_id, base_class_id,
+                        character_level, max_hp, current_hp, max_cp, current_cp, max_mp, current_mp,
+                        x, y, z, created_at, last_access_at)
+                    VALUES (?, ?, ?, 'HUMAN', 'MALE', 0, 0, 0, 0, 0, 1, 100, 100, 50, 50, 30, 30, 0, 0, 0, now(), now())
+                    """)
+                    .params(
+                            characterId,
+                            EntityIds.next(),
+                            "r" + characterId.toString().replace("-", "").substring(17))
+                    .update();
+            final Player whoLeft = mock(Player.class);
+
+            StatCalculation.onLoop(() -> {
+                when(whoLeft.getObjectId()).thenReturn(IdManager.getInstance().handleOf(characterId));
+                final InstanceWorld run = new InstanceWorld();
+                run.setInstance(InstanceManager.getInstance().createDynamicInstance(template));
+                InstanceManager.getInstance().addWorld(run);
+                run.addAllowed(whoLeft);
+                final Location place = new Location(116_033, 17_447, 10_107);
+                final Npc boss = Quest.addSpawn(
+                        bossId, place.getX(), place.getY(), place.getZ(), 0, false, 0, false, run.getInstanceId());
+                return boss.doDie(Quest.addSpawn(ARCHANGEL, place));
+            });
+
+            await().atMost(Duration.ofSeconds(30))
+                    .untilAsserted(() -> assertThat(jdbc.sql("""
+                                    SELECT instance_template_id FROM character_instance_times
+                                    WHERE character_id = ? AND reenter_at > now()
+                                    """)
+                                    .param(characterId)
+                                    .query(Integer.class)
+                                    .list())
+                            .containsExactly(template));
         }
 
         /** Its target is drawn from all it sees, but it goes on fighting whom it hates. */

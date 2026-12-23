@@ -45,6 +45,7 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfErosionAttack.HallOfErosionAttack;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfSufferingAttack.HallOfSufferingAttack;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfSufferingDefence.HallOfSufferingDefence;
@@ -95,6 +96,7 @@ class RunsSideBySideTest {
     private final Map<Integer, Player> players = new HashMap<>();
     private final List<Spawned> spawned = new ArrayList<>();
     private final List<MockedStatic<?>> statics = new ArrayList<>();
+    private MockedStatic<Reentries> reentries;
     private MockedStatic<Items> payment;
 
     @BeforeEach
@@ -122,6 +124,8 @@ class RunsSideBySideTest {
         final MockedStatic<InstanceManager> instances = mockStatic(InstanceManager.class);
         instances.when(InstanceManager::getInstance).thenReturn(manager);
         statics.add(instances);
+        reentries = mockStatic(Reentries.class);
+        statics.add(reentries);
 
         final MockedStatic<World> world = mockStatic(World.class);
         world.when(() -> World.getPlayer(anyInt())).thenAnswer(call -> players.get(call.<Integer>getArgument(0)));
@@ -345,9 +349,9 @@ class RunsSideBySideTest {
     void heartOfInfinityDefence_shouldForbidAnotherRunFromItsBeginning() {
         final Quest heart = script(HeartInfinityDefence.class);
 
-        final Player defender = enter(heart, 32539);
+        enter(heart, 32539);
 
-        verify(manager).setInstanceTime(eq(defender), eq(122), anyLong());
+        reentries.verify(() -> Reentries.lockAll(runs.get(1)));
     }
 
     @ParameterizedTest

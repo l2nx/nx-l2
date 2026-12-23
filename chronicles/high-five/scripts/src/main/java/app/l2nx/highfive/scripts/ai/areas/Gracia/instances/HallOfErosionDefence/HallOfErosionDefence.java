@@ -53,7 +53,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.DailyReentry;
+import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.scripts.quests.Q00697_DefendTheHallOfErosion.Q00697_DefendTheHallOfErosion;
 import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.LocationUtil;
@@ -393,7 +393,7 @@ public class HallOfErosionDefence extends Script {
             }
 
             // From the beginning: who leaves before the end has had their run too.
-            DailyReentry.restrict(world, INSTANCEID);
+            Reentries.lockAll(world);
             ((HEDWorld) world)
                     .setFinishTask(WorldPartition.loop()
                             .schedule(new FinishTask((HEDWorld) world), 20 * 60000, TimeUnit.MILLISECONDS));

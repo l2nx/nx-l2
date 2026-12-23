@@ -39,6 +39,7 @@ import app.l2nx.highfive.mechanics.script.InstanceScript;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.replication.Replication;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -157,6 +158,7 @@ public class CavernOfThePirateCaptain extends InstanceScript {
         addStartNpc(PATHFINDER);
         addTalkId(PATHFINDER);
         addKillId(ZAKEN_60, ZAKEN_60_NIGHT, ZAKEN_83);
+        addDeathId(Reentries::lockRunOf, ZAKEN_60, ZAKEN_60_NIGHT, ZAKEN_83);
         addFirstTalkId(CANDLE);
     }
 
