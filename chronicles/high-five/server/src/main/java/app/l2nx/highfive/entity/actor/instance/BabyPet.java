@@ -38,6 +38,7 @@ import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
@@ -81,6 +82,7 @@ public class BabyPet extends Pet {
         WorldPartition.assertOwner();
         super.onSpawn();
 
+        buffs = null;
         double healPower = 0;
         for (PetSkillLearn psl : PetDataTable.getInstance().getPetData(getId()).getAvailableSkills()) {
             final int id = psl.getSkillId();
@@ -118,7 +120,7 @@ public class BabyPet extends Pet {
                 continue;
             }
 
-            if (skill.isContinuous() && !skill.isDebuff()) {
+            if (isCastByItself(skill)) {
                 if (buffs == null) {
                     buffs = new ArrayList<>();
                 }
@@ -128,6 +130,15 @@ public class BabyPet extends Pet {
         }
 
         startCastTask();
+    }
+
+    // Only the owner is looked at for what is missing: a buff of the pet itself would be cast without end. That and one
+    // that costs an item wait for an order.
+    static boolean isCastByItself(Skill skill) {
+        return skill.isContinuous()
+                && !skill.isDebuff()
+                && skill.getTargetType() != TargetType.SELF
+                && skill.getItemConsumeId() == 0;
     }
 
     @Override
@@ -167,8 +178,10 @@ public class BabyPet extends Pet {
         }
     }
 
-    private void startCastTask() {
-        if ((majorHeal != null) || (buffs != null) || ((recharge != null) && (castTask == null) && !isDead())) {
+    void startCastTask() {
+        // A teleport spawns the pet again.
+        stopCastTask();
+        if (!isDead() && ((majorHeal != null) || (buffs != null) || (recharge != null))) {
             castTask = WorldPartition.loop().scheduleAtFixedRate(new CastTask(this), 3000, 2000, TimeUnit.MILLISECONDS);
         }
     }
