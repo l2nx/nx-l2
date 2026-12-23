@@ -121,6 +121,7 @@ import app.l2nx.highfive.movement.command.MoveTo;
 import app.l2nx.highfive.movement.command.ReportPosition;
 import app.l2nx.highfive.movement.command.StartTurn;
 import app.l2nx.highfive.network.GameConnection;
+import app.l2nx.highfive.network.protocol.CommandCosts;
 import app.l2nx.highfive.network.protocol.InboundDecoder;
 import app.l2nx.highfive.network.protocol.OpcodeTable;
 import app.l2nx.highfive.network.protocol.OpcodeTable.RouteKind;
@@ -490,6 +491,23 @@ public final class P267Inbound {
         }
         table.exExtraCost(SET_PRIVATE_STORE_WHOLE_MSG, COSTLY);
         table.exExtraCost(REQUEST_SAVE_INVENTORY_ORDER, COSTLY);
+        // Whole lists.
+        for (ClientPackets list : new ClientPackets[] {
+            ClientPackets.REQUEST_GM_LIST,
+            ClientPackets.REQUEST_SIEGE_ATTACKER_LIST,
+            ClientPackets.REQUEST_SIEGE_DEFENDER_LIST,
+            ClientPackets.REQUEST_SSQ_STATUS
+        }) {
+            table.extraCost(list.getPacketId(), COSTLY);
+        }
+        for (ExClientPackets list : new ExClientPackets[] {
+            ExClientPackets.REQUEST_KEY_MAPPING,
+            ExClientPackets.REQUEST_EX_OLYMPIAD_MATCH_LIST_REFRESH,
+            ExClientPackets.REQUEST_BR_PRODUCT_LIST
+        }) {
+            table.exExtraCost(list.getPacketId(), COSTLY);
+        }
+        table.extraCosts(CommandCosts.EXTRA);
     }
 
     /** What the map of the client asks for. */
@@ -707,15 +725,6 @@ public final class P267Inbound {
         table.exCommand(GameClientExOpcode.EX_REQUEST_SENT_POST.opcode(), OpenSentMail.class, MailDecoders::sentPost);
         table.exCommand(
                 GameClientExOpcode.EX_CANCEL_SEND_POST.opcode(), CancelMail.class, MailDecoders::cancelPostAttachment);
-        // Each reads the database.
-        for (int read : new int[] {
-            GameClientExOpcode.EX_REQUEST_RECEIVED_POST_LIST.opcode(),
-            GameClientExOpcode.EX_REQUEST_RECEIVED_POST.opcode(),
-            GameClientExOpcode.EX_REQUEST_SENT_POST_LIST.opcode(),
-            GameClientExOpcode.EX_REQUEST_SENT_POST.opcode()
-        }) {
-            table.exExtraCost(read, COSTLY);
-        }
     }
 
     /** The airship is still behind the old packet. */

@@ -13,6 +13,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
+import app.l2nx.highfive.character.CharacterAction;
 import app.l2nx.highfive.character.CoupleGestures;
 import app.l2nx.highfive.character.Gestures;
 import app.l2nx.highfive.combat.FakeDeaths;
@@ -22,6 +23,7 @@ import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.movement.Seats;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.trade.StoreWindows;
@@ -33,6 +35,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
@@ -56,6 +59,7 @@ class UseActionHandlerTest {
         when(player.getClient()).thenReturn(client);
         when(client.getFloodProtectors()).thenReturn(limits);
         when(limits.admits(PacketLimit.GESTURE)).thenReturn(true);
+        when(limits.admits(PacketLimit.INVENTORY)).thenReturn(true);
         when(player.getEffectList()).thenReturn(effects);
     }
 
@@ -66,6 +70,19 @@ class UseActionHandlerTest {
 
     private void use(int number) {
         new UseActionHandler().handle(player, new UseAction(number));
+    }
+
+    /** Each of these windows comes with the whole bag or a recipe book. */
+    @ParameterizedTest
+    @EnumSource(names = {"SELL", "SELL_AS_A_WHOLE", "BUY", "DWARVEN_WORKSHOP", "COMMON_WORKSHOP"})
+    void handle_shouldOpenNoWindow_whenThePlayerAsksTooFast(CharacterAction action) {
+        when(limits.admits(PacketLimit.INVENTORY)).thenReturn(false);
+
+        use(action.getNumber());
+
+        stores.verifyNoInteractions();
+        verify(player).tell(ServerText.DOING_THAT_TOO_FAST);
+        verify(player).tell(ActionCancelled.INSTANCE);
     }
 
     @Test

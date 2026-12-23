@@ -16,6 +16,7 @@ import app.l2nx.highfive.trade.StoreLists;
 import app.l2nx.highfive.trade.StoreOpener;
 import app.l2nx.highfive.trade.StoreRow;
 import app.l2nx.highfive.trade.StoreWindows;
+import app.l2nx.highfive.util.PacketLimit;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import java.util.ArrayList;
@@ -43,7 +44,10 @@ class OpenBuyStoreHandler implements ContextCommandHandler<Player, OpenBuyStore>
         }
         final List<StoreRow> rows = opener.mayOpen(owner) ? rowsOf(owner, command) : null;
         if (rows == null) {
-            StoreWindows.showBuyEditor(owner);
+            // The window comes with the whole bag.
+            if (owner.getClient().getFloodProtectors().admits(PacketLimit.INVENTORY)) {
+                StoreWindows.showBuyEditor(owner);
+            }
             owner.tell(ActionCancelled.INSTANCE);
             return;
         }

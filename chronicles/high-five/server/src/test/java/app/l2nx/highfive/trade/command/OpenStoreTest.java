@@ -9,6 +9,8 @@ import static org.mockito.ArgumentMatchers.isA;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -36,6 +38,7 @@ import app.l2nx.highfive.trade.StoreTestObjects;
 import app.l2nx.highfive.trade.view.BuyListEditorShown;
 import app.l2nx.highfive.trade.view.SellListEditorShown;
 import app.l2nx.highfive.util.FloodProtectors;
+import app.l2nx.highfive.util.PacketLimit;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -68,6 +71,7 @@ class OpenStoreTest {
     private final EtcItem threads = items.template(THREAD_ID, "is_stackable", true);
     private final EtcItem adena = items.template(Inventory.ADENA_ID, "is_stackable", true);
     private final Player owner = items.player(80, 20, 1_000);
+    private final FloodProtectors limits = mock(FloodProtectors.class);
     private boolean fighting;
     private final StoreOpener opener = new StoreOpener(List.of(_ -> fighting));
     private MockedStatic<AttackStanceTaskManager> stances;
@@ -80,8 +84,8 @@ class OpenStoreTest {
         PlayerConfig.MAX_ADENA = 1_000_000;
         stances = mockStatic(AttackStanceTaskManager.class);
         stances.when(AttackStanceTaskManager::getInstance).thenReturn(mock(AttackStanceTaskManager.class));
-        final FloodProtectors limits = mock(FloodProtectors.class);
         when(limits.canPerformTransaction()).thenReturn(true);
+        when(limits.admits(PacketLimit.INVENTORY)).thenReturn(true);
         final GameClient client = mock(GameClient.class);
         when(client.getFloodProtectors()).thenReturn(limits);
         when(owner.getClient()).thenReturn(client);
@@ -119,6 +123,20 @@ class OpenStoreTest {
 
     private Item held(EtcItem template, long count) {
         return items.hold(owner.getInventory(), template, count);
+    }
+
+    /** The window comes with the whole bag and has its limit. */
+    @Test
+    void store_shouldEndTheActionWithoutTheWindow_whenItIsRefusedTooOften() {
+        fighting = true;
+        when(limits.admits(PacketLimit.INVENTORY)).thenReturn(false);
+
+        sell(new OpenSellStore.Row(1, 1, 1));
+        buy(asked(ARROW_ID, 1, 1));
+
+        verify(owner, never()).tell(isA(SellListEditorShown.class));
+        verify(owner, never()).tell(isA(BuyListEditorShown.class));
+        verify(owner, times(2)).tell(ActionCancelled.INSTANCE);
     }
 
     /** The reason, the window to correct the list in, the end of the action. */

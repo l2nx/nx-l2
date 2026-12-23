@@ -65,6 +65,16 @@ class ClickObjectHandlerTest {
     }
 
     @Test
+    void handle_shouldAnswer_whenTheClicksComeTooFast() {
+        when(limits.canPerformPlayerAction()).thenReturn(false);
+
+        handler.handle(player, CLICK);
+
+        verify(object, never()).onAction(player);
+        verify(port).emit(ActionCancelled.INSTANCE);
+    }
+
+    @Test
     void handle_shouldClickTheObject() {
         handler.handle(player, CLICK);
 
@@ -89,15 +99,6 @@ class ClickObjectHandlerTest {
         handler.handle(player, SHIFT_CLICK);
 
         verify(object).onActionShift(player);
-    }
-
-    @Test
-    void handle_shouldDoNothing_whenThePlayerClicksTooOften() {
-        when(limits.canPerformPlayerAction()).thenReturn(false);
-
-        handler.handle(player, CLICK);
-
-        verifyNoInteractions(object, port);
     }
 
     @Test

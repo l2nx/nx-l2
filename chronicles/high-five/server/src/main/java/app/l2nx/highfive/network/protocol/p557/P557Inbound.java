@@ -127,6 +127,7 @@ import app.l2nx.highfive.movement.command.MoveBlocked;
 import app.l2nx.highfive.movement.command.MoveTo;
 import app.l2nx.highfive.movement.command.ReportPosition;
 import app.l2nx.highfive.movement.command.StartTurn;
+import app.l2nx.highfive.network.protocol.CommandCosts;
 import app.l2nx.highfive.network.protocol.InboundDecoder;
 import app.l2nx.highfive.network.protocol.OpcodeTable;
 import app.l2nx.highfive.network.protocol.OpcodeTable.RouteKind;
@@ -487,6 +488,7 @@ final class P557Inbound {
         // Up to 12 KiB either way.
         table.exExtraCost(CExSaveUiSetting.EX_OPCODE, KEY_MAPPING);
         table.exExtraCost(GameClientExOpcode.EX_LOAD_UI_SETTING.opcode(), KEY_MAPPING);
+        table.extraCosts(CommandCosts.EXTRA);
         for (int opcode = 0; opcode < EX_PREFIX; opcode++) {
             if (!table.has(opcode)) {
                 table.route(opcode, RouteKind.IGNORE, unsupported(name(opcode)));
@@ -525,15 +527,6 @@ final class P557Inbound {
         table.exCommand(CExRequestSentPost.EX_OPCODE, OpenSentMail.class, MailDecoders::requestSentPost);
         table.exCommand(
                 GameClientExOpcode.EX_CANCEL_SEND_POST.opcode(), CancelMail.class, MailDecoders::cancelSendPost);
-        // Each reads the database.
-        for (int read : new int[] {
-            CExRequestReceivedPostList.EX_OPCODE,
-            GameClientExOpcode.EX_REQUEST_RECEIVED_POST.opcode(),
-            GameClientExOpcode.EX_REQUEST_SENT_POST_LIST.opcode(),
-            CExRequestSentPost.EX_OPCODE
-        }) {
-            table.exExtraCost(read, COSTLY);
-        }
     }
 
     private static void clan(OpcodeTable.Builder table) {

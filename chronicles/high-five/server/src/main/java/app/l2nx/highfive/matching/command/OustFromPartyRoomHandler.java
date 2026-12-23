@@ -14,7 +14,9 @@ import app.l2nx.highfive.matching.PartySeekers;
 import app.l2nx.highfive.matching.RoomSearch;
 import app.l2nx.highfive.matching.RoomWindows;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.highfive.util.PacketLimit;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -39,6 +41,10 @@ class OustFromPartyRoomHandler implements ContextCommandHandler<Player, OustFrom
         }
         if (member.isInParty() && (member.getParty() == player.getParty())) {
             player.tell(MessageKey.YOU_CANNOT_DISMISS_A_PARTY_MEMBER_BY_FORCE);
+            return;
+        }
+        if (!player.getClient().getFloodProtectors().admits(PacketLimit.GROUP_CHANGE)) {
+            player.tell(ServerText.DOING_THAT_TOO_FAST);
             return;
         }
         rooms.leave(member);

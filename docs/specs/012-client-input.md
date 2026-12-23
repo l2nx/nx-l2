@@ -170,10 +170,22 @@ The client shows a command only to who may use it, but any member can send its p
 The network lets 100 packets a second of one client through. That is no limit for a packet that every viewer gets, that reads the database or that resends
 a list to a whole clan.
 
-- **Each such packet asks `FloodProtectors` first.** What has a price of its own has a limit of its own (`PacketLimit`): turning, gestures, dropping the target, steps on a deck and so on
-  do not take from each other. The numbers are above what a person does. What the viewers get has one more limit for all of its kinds together, or a client that uses each
-  of them would still reach what the network lets through.
-- `PacketCostArchitectureTest` refuses a packet that shows something to others without a limit. The packets that cannot be repeated at will are listed there.
+Every command of both protocols is decided on, and `CommandCostArchitectureTest` fails for a new one without a decision
+([#647](https://github.com/l2nx/nx-l2/issues/647)):
+
+- **A price** (`CommandCosts`, and the tables of the protocols for the old packets): it asks the database or sends a whole list again. Over
+  the rate it waits its turn, nothing is refused.
+- **A limit** (`PacketLimit`, asked for by `FloodProtectors`): what a price would not hold back alone, such as turning, gestures, steps on a deck, a change of a
+  party or a room. Each kind has its own, so they do not take from each other, at least twice what the fastest honest client needs. What the viewers get
+  has one more limit for all of its kinds together, or a client that uses each of them would still reach what the network lets through. The player is told of
+  a refusal, and leaving a party or a room asks for no limit.
+- **A reason to be cheap,** out of a short list in the test: it changes only its own player, answers only its own client from memory, answers a question that
+  is open once, is bounded by the game, is gathered for the viewers, comes once a session, or belongs to game masters.
+- **Gathered, not refused:** the steps and the target of a player and the movement of its summon
+  ([replication](003-engine-core/replication.md)). A refused target would leave the client with one that the server does not have.
+- **The mail and the community board ask the database one query of a player at a time** (`OwnerQueries`): the next waits for the answer, the other
+  commands of the player do not. Five may wait.
+- `PacketCostArchitectureTest` refuses an old packet that shows something to others without a limit.
 - **A packet reports a broken client through `ClientPacket.warn`,** once in ten seconds for a client and a kind of packet: one client neither fills the log nor hides the others.
 
 ## 4. Known limits

@@ -57,14 +57,27 @@ class UseActionHandler implements ContextCommandHandler<Player, UseAction> {
                 }
             }
             case WALK_OR_RUN -> walkOrRun(player);
+            case SELL, SELL_AS_A_WHOLE, BUY, DWARVEN_WORKSHOP, COMMON_WORKSHOP -> openOwnWindow(player, action);
+            case REPORT_BOT -> reportBot(player);
+            case EXCHANGE_BOWS, HIGH_FIVE, COUPLE_DANCE -> CoupleGestures.ask(player, action.getGesture());
+            default -> Gestures.make(player, action.getGesture());
+        }
+    }
+
+    /** Each sends the whole bag or a recipe book, and looks for another store too close. */
+    private static void openOwnWindow(Player player, CharacterAction action) {
+        if (!player.getClient().getFloodProtectors().admits(PacketLimit.INVENTORY)) {
+            player.tell(ServerText.DOING_THAT_TOO_FAST);
+            player.tell(ActionCancelled.INSTANCE);
+            return;
+        }
+        switch (action) {
             case SELL -> StoreWindows.editSellList(player, false);
             case SELL_AS_A_WHOLE -> StoreWindows.editSellList(player, true);
             case BUY -> StoreWindows.editBuyList(player);
             case DWARVEN_WORKSHOP -> WorkshopWindows.edit(player, true);
             case COMMON_WORKSHOP -> WorkshopWindows.edit(player, false);
-            case REPORT_BOT -> reportBot(player);
-            case EXCHANGE_BOWS, HIGH_FIVE, COUPLE_DANCE -> CoupleGestures.ask(player, action.getGesture());
-            default -> Gestures.make(player, action.getGesture());
+            default -> throw new IllegalArgumentException("No window of its own: " + action);
         }
     }
 

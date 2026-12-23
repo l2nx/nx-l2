@@ -27,6 +27,7 @@ import app.l2nx.highfive.character.ReportedBots;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.AirShipManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.util.PacketLimit;
 
 /**
  * @version $Revision: 1.11.2.7.2.9 $ $Date: 2005/04/06 16:13:48 $
@@ -80,6 +81,11 @@ public class RequestActionUse extends ClientPacket {
         switch (actionId) {
             case 67: // Steer
             {
+                if (!getClient().getFloodProtectors().admits(PacketLimit.DECK)) {
+                    player.tell(ActionCancelled.INSTANCE);
+                    break;
+                }
+
                 if (player.isInAirShip() && player.getAirShip().setCaptain(player)) {
                     player.broadcastUserInfo();
                 }

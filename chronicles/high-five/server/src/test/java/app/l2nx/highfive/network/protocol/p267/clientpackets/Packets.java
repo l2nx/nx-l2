@@ -11,6 +11,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.FloodProtectors;
+import app.l2nx.highfive.util.PacketLimit;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.nio.charset.StandardCharsets;
@@ -21,9 +22,20 @@ final class Packets {
 
     /** @param fields ints, bytes and strings in the order of the frame */
     static void send(Player player, ClientPacket packet, Object... fields) {
+        send(mock(FloodProtectors.class, _ -> true), player, packet, fields);
+    }
+
+    /** As {@link #send}, by a client that has used the limit up. */
+    static void sendOver(PacketLimit limit, Player player, ClientPacket packet, Object... fields) {
+        final FloodProtectors limits = mock(FloodProtectors.class, _ -> true);
+        when(limits.admits(limit)).thenReturn(false);
+        send(limits, player, packet, fields);
+    }
+
+    private static void send(FloodProtectors limits, Player player, ClientPacket packet, Object... fields) {
         final GameClient client = mock(GameClient.class);
         when(client.getPlayer()).thenReturn(player);
-        when(client.getFloodProtectors()).thenReturn(mock(FloodProtectors.class, _ -> true));
+        when(client.getFloodProtectors()).thenReturn(limits);
         final ByteBuf frame = Unpooled.buffer();
         for (Object field : fields) {
             switch (field) {

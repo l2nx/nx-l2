@@ -15,10 +15,11 @@ public enum PacketLimit {
     /** Two packets for each touch of a turning key. */
     ROTATION(20, 10, 1),
     GESTURE(20, 10, 1),
-    TARGET_CANCEL(20, 10, 1),
     /** A step on the deck of a boat or an airship. */
     DECK(20, 10, 1),
     TITLE(5, 1, 1),
+    /** A leader, a way to share, a party room: everybody in the party or the room is told. Leaving asks for nothing. */
+    GROUP_CHANGE(10, 1, 1),
     /** Opens a window in front of another player: a leader can invite a whole party one after another. */
     QUESTION(8, 1, 3),
     /** A line of the general, shout and trade chat, or to a whole side of a territory war. */
@@ -50,7 +51,7 @@ public enum PacketLimit {
 
     boolean isShown() {
         return switch (this) {
-            case ROTATION, GESTURE, TARGET_CANCEL, DECK, TITLE, CHAT -> true;
+            case ROTATION, GESTURE, DECK, TITLE, CHAT -> true;
             default -> false;
         };
     }

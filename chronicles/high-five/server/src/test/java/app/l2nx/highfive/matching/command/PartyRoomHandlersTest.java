@@ -5,6 +5,8 @@
 package app.l2nx.highfive.matching.command;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.action.view.ActionCancelled;
@@ -29,6 +31,8 @@ import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.request.PlayerRequests;
+import app.l2nx.highfive.request.RequestingPlayers;
+import app.l2nx.highfive.util.PacketLimit;
 import java.util.List;
 import java.util.Set;
 import java.util.function.BiConsumer;
@@ -126,6 +130,32 @@ class PartyRoomHandlersTest {
 
         run(() -> command.accept(this, owner));
         assertThat(state()).as("by the owner").isNotEqualTo(before);
+    }
+
+    @Test
+    void handle_shouldTellAndChangeNothing_whenAPlayerChangesRoomsTooFast_butLetEverybodyLeave() {
+        List.of(owner, member, outsider)
+                .forEach(player -> RequestingPlayers.isOverTheLimit(player, PacketLimit.GROUP_CHANGE));
+        final String before = state();
+
+        run(() -> new ChangePartyRoomHandler(rooms)
+                .handle(
+                        owner,
+                        new ChangePartyRoom(
+                                id, SETTINGS.toBuilder().title("Newcomers").build())));
+        run(() ->
+                new OustFromPartyRoomHandler(rooms, seekers).handle(owner, new OustFromPartyRoom(third.getObjectId())));
+        run(() -> new EnterPartyRoomHandler(rooms).handle(outsider, new EnterPartyRoom(id)));
+        run(() -> new OpenPartyRoomHandler(rooms).handle(outsider, new OpenPartyRoom(SETTINGS)));
+
+        assertThat(members()).containsExactly(owner, member, third);
+        assertThat(WorldLoopExtension.callInPass(() -> rooms.ownedBy(outsider))).isNull();
+        assertThat(state()).startsWith(before.substring(0, before.lastIndexOf(' ')));
+        verify(owner, times(2)).tell(ServerText.DOING_THAT_TOO_FAST);
+        verify(outsider, times(2)).tell(ServerText.DOING_THAT_TOO_FAST);
+
+        run(() -> new LeavePartyRoomHandler(rooms).handle(member, new LeavePartyRoom(id)));
+        assertThat(members()).containsExactly(owner, third);
     }
 
     @Test

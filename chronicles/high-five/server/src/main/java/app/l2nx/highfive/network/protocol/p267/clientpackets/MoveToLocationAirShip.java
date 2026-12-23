@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
@@ -29,6 +30,7 @@ import app.l2nx.highfive.entity.actor.holders.creature.VehiclePathPoint;
 import app.l2nx.highfive.entity.actor.instance.AirShip;
 import app.l2nx.highfive.managers.AirShipManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.util.PacketLimit;
 
 public class MoveToLocationAirShip extends ClientPacket {
     public static final int MIN_Z = -895;
@@ -61,6 +63,11 @@ public class MoveToLocationAirShip extends ClientPacket {
 
         final AirShip ship = player.getAirShip();
         if (!ship.isCaptain(player)) {
+            return;
+        }
+
+        if (!getClient().getFloodProtectors().admits(PacketLimit.DECK)) {
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
 

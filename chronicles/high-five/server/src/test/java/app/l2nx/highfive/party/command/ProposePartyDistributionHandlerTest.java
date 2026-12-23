@@ -13,6 +13,9 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
+import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.request.RequestingPlayers;
+import app.l2nx.highfive.util.PacketLimit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -28,6 +31,7 @@ class ProposePartyDistributionHandlerTest {
     void inAParty() {
         when(player.getParty()).thenReturn(party);
         when(party.getDistributionType()).thenReturn(PartyDistributionType.RANDOM);
+        RequestingPlayers.asksWithoutALimit(player);
     }
 
     @Test
@@ -38,6 +42,17 @@ class ProposePartyDistributionHandlerTest {
         when(party.isLeader(player)).thenReturn(true);
         handler.handle(player, new ProposePartyDistribution(PartyDistributionType.BY_TURN));
         verify(party).requestLootChange(PartyDistributionType.BY_TURN);
+    }
+
+    @Test
+    void handle_shouldTellTheLeader_whenItProposesTooFast() {
+        when(party.isLeader(player)).thenReturn(true);
+        RequestingPlayers.isOverTheLimit(player, PacketLimit.GROUP_CHANGE);
+
+        handler.handle(player, new ProposePartyDistribution(PartyDistributionType.BY_TURN));
+
+        verify(party, never()).requestLootChange(any());
+        verify(player).tell(ServerText.DOING_THAT_TOO_FAST);
     }
 
     @ParameterizedTest

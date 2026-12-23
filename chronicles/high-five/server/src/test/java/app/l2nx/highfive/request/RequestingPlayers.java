@@ -12,6 +12,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.FloodProtectors;
+import app.l2nx.highfive.util.PacketLimit;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -34,6 +35,14 @@ public final class RequestingPlayers implements AutoCloseable {
     public static void asksWithoutALimit(Player player) {
         final GameClient client = mock(GameClient.class);
         when(client.getFloodProtectors()).thenReturn(mock(FloodProtectors.class, _ -> true));
+        when(player.getClient()).thenReturn(client);
+    }
+
+    public static void isOverTheLimit(Player player, PacketLimit limit) {
+        final FloodProtectors limits = mock(FloodProtectors.class, _ -> true);
+        when(limits.admits(limit)).thenReturn(false);
+        final GameClient client = mock(GameClient.class);
+        when(client.getFloodProtectors()).thenReturn(limits);
         when(player.getClient()).thenReturn(client);
     }
 

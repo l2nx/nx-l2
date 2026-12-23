@@ -7,6 +7,7 @@ package app.l2nx.highfive.action.command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.action.Targets;
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
@@ -23,6 +24,7 @@ class ClickObjectHandler implements ContextCommandHandler<Player, ClickObject> {
     @Override
     public void handle(Player player, ClickObject command) {
         if (!player.getClient().getFloodProtectors().canPerformPlayerAction()) {
+            player.getPort().emit(ActionCancelled.INSTANCE);
             return;
         }
 

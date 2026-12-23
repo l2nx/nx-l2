@@ -10,7 +10,9 @@ import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.matching.MatchingRooms;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.highfive.util.PacketLimit;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -31,6 +33,11 @@ class OpenPartyRoomHandler implements ContextCommandHandler<Player, OpenPartyRoo
         if ((rooms.roomOf(player) != null)
                 || ((party != null) && !party.isLeader(player))
                 || !command.settings().isPossible()) {
+            player.tell(ActionCancelled.INSTANCE);
+            return;
+        }
+        if (!player.getClient().getFloodProtectors().admits(PacketLimit.GROUP_CHANGE)) {
+            player.tell(ServerText.DOING_THAT_TOO_FAST);
             player.tell(ActionCancelled.INSTANCE);
             return;
         }

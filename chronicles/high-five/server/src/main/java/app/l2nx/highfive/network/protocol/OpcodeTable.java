@@ -155,6 +155,22 @@ public final class OpcodeTable {
             return withCost(ex, exOpcode, cost, "ex 0x" + Integer.toHexString(exOpcode));
         }
 
+        /** Charges every route of a command its price, on top of the frame's one packet. */
+        public Builder extraCosts(Map<Class<? extends Command>, Integer> costs) {
+            for (Route route : routes) {
+                if ((route.kind() != RouteKind.COMMAND) || !costs.containsKey(route.command())) {
+                    continue;
+                }
+                final int cost = costs.get(route.command());
+                if (route.exOpcode() == Route.NO_EX_OPCODE) {
+                    extraCost(route.opcode(), cost);
+                } else {
+                    exExtraCost(route.exOpcode(), cost);
+                }
+            }
+            return this;
+        }
+
         public boolean has(int opcode) {
             return main.containsKey(opcode);
         }
