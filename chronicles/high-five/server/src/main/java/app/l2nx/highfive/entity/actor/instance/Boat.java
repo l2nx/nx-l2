@@ -96,10 +96,19 @@ public class Boat extends Vehicle {
      */
     public void expect(Player player, double units) {
         WorldPartition.assertOwner();
+        // Another way it was on would gain it that way and this one in the same time.
+        endWalkOnDeck(player);
         final long walk = (long) ((units * 1_000) / player.getStat().getMoveSpeed());
         final long wait = walk + LATE_BOARDING_MILLIS;
         Boarding.KEY.attach(
-                player, new Boarding(this, units, WorldPartition.loop().gameNow() + wait, false));
+                player,
+                new Boarding(
+                        this,
+                        player.getX(),
+                        player.getY(),
+                        units,
+                        WorldPartition.loop().gameNow() + wait,
+                        false));
         WorldPartition.loop().schedule(() -> leaveAshore(player), wait, TimeUnit.MILLISECONDS);
     }
 
@@ -109,7 +118,9 @@ public class Boat extends Vehicle {
         if ((boarding == null) || (now < boarding.untilGameMillis())) {
             return;
         }
-        Boarding.KEY.attach(player, new Boarding(this, boarding.units(), now + LATE_BOARDING_MILLIS, true));
+        Boarding.KEY.attach(
+                player,
+                new Boarding(this, boarding.x(), boarding.y(), boarding.units(), now + LATE_BOARDING_MILLIS, true));
         if (player.isOnline()) {
             Replication.emit(
                     player,
@@ -121,7 +132,8 @@ public class Boat extends Vehicle {
      * The client of a player that has not got on board says for the first time where the side of the boat has stopped it,
      * often in the water below. The server has left the player on the pier meanwhile.
      *
-     * @return how far from the pier that can be; 0 when the player was not on its way to a boat, or the place is not by it
+     * @return how far from the pier that can be; 0 when the player was not on its way to a boat, has walked elsewhere since,
+     *     or the place is not by the boat
      */
     public static double unitsToMissedDeck(Player player, int x, int y, int z) {
         WorldPartition.assertOwner();
@@ -131,7 +143,8 @@ public class Boat extends Vehicle {
         }
         Boarding.KEY.detach(player);
         final boolean late = WorldPartition.loop().gameNow() > boarding.untilGameMillis();
-        return late || !boarding.boat().isNear(x, y, z) ? 0 : boarding.units();
+        final boolean stayed = (player.getX() == boarding.x()) && (player.getY() == boarding.y());
+        return !late && stayed && boarding.boat().isNear(x, y, z) ? boarding.units() : 0;
     }
 
     public void takeOnBoard(Player player, Location deck) {
