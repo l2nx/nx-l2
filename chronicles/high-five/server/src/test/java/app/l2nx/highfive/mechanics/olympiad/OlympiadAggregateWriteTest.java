@@ -24,17 +24,19 @@ import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.character.CharacterVariableRepository;
 import app.l2nx.highfive.repository.olympiad.OlympiadFightRepository;
 import app.l2nx.highfive.repository.olympiad.OlympiadNobleRepository;
 import app.l2nx.highfive.repository.olympiad.OlympiadNobleSnapshotRepository;
+import app.l2nx.highfive.repository.olympiad.OlympiadPassesRepository;
 import app.l2nx.highfive.repository.olympiad.OlympiadStatusRepository;
 import app.l2nx.highfive.util.StatSet;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -71,6 +73,7 @@ class OlympiadAggregateWriteTest extends RepositoryTest {
     private final OlympiadStatusRepository statusRows = DATA.repository(OlympiadStatusRepository.class);
     private final OlympiadNobleRepository nobleRows = DATA.repository(OlympiadNobleRepository.class);
     private final OlympiadNobleSnapshotRepository snapshotRows = DATA.repository(OlympiadNobleSnapshotRepository.class);
+    private final OlympiadPassesRepository passesRows = DATA.repository(OlympiadPassesRepository.class);
     private final Olympiad olympiad = olympiad();
     private final List<SaveOutcome> outcomes = new ArrayList<>();
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
@@ -87,7 +90,7 @@ class OlympiadAggregateWriteTest extends RepositoryTest {
                 nobleRows,
                 snapshotRows,
                 new OlympiadFightRepository(JDBC, registry),
-                DATA.repository(CharacterVariableRepository.class),
+                passesRows,
                 new BackgroundQueries(Runnable::run, mock(TaskScheduler.class)),
                 DATA.template());
     }
@@ -110,6 +113,7 @@ class OlympiadAggregateWriteTest extends RepositoryTest {
                 Runnable::run,
                 new SimpleMeterRegistry()));
 
+        JDBC.sql("DELETE FROM olympiad_passes").update();
         JDBC.sql("DELETE FROM olympiad_nobles_eom").update();
         JDBC.sql("DELETE FROM olympiad_nobles").update();
         JDBC.sql("DELETE FROM olympiad_status").update();
@@ -170,6 +174,85 @@ class OlympiadAggregateWriteTest extends RepositoryTest {
         WorldLoopExtension.runInPass(
                 () -> WorldPartition.writeBehind().save(OLYMPIAD_ID, CommitMode.SYNCHRONOUS, outcomes::add));
         WorldLoopExtension.passAfter(Duration.ZERO);
+    }
+
+    @Nested
+    class EndOfAPeriod {
+        private final int minimum = OlympiadConfig.OLYMPIAD_MIN_MATCHES;
+        private final int bestRank = OlympiadConfig.OLYMPIAD_RANK1_POINTS;
+        private final int perPoint = OlympiadConfig.OLYMPIAD_GP_PER_POINT;
+        private final int maxPoints = OlympiadConfig.OLYMPIAD_MAX_POINTS;
+        private final long validation = OlympiadConfig.OLYMPIAD_VPERIOD;
+        // Each is one transaction; a dying server has done some of them.
+        private final Deque<Runnable> writes = new ArrayDeque<>();
+        private Olympiad beforeTheEnd;
+
+        @BeforeEach
+        void competition() {
+            OlympiadConfig.OLYMPIAD_WPERIOD = Duration.ofDays(7).toMillis();
+            OlympiadConfig.OLYMPIAD_CPERIOD = Duration.ofHours(1).toMillis();
+            OlympiadConfig.OLYMPIAD_START_TIME = 23;
+            OlympiadConfig.OLYMPIAD_MIN_MATCHES = 5;
+            OlympiadConfig.OLYMPIAD_RANK1_POINTS = 100;
+            OlympiadConfig.OLYMPIAD_GP_PER_POINT = 1_000;
+            OlympiadConfig.OLYMPIAD_MAX_POINTS = 10;
+            OlympiadConfig.OLYMPIAD_VPERIOD = Duration.ofDays(1).toMillis();
+            bind(Hero.class, Hero::getInstance, mock(Hero.class));
+            JDBC.sql("""
+                UPDATE olympiad_status
+                SET period = 'COMPETITION', olympiad_ends_at = ?, next_weekly_change_at = ?, validation_ends_at = NULL\
+                """)
+                    .param(VALIDATION_END.atOffset(ZoneOffset.UTC))
+                    .param(VALIDATION_END.atOffset(ZoneOffset.UTC))
+                    .update();
+            JDBC.sql("UPDATE olympiad_nobles SET olympiad_points = 50").update();
+            WorldLoopExtension.installWriteBehind(new AggregateWriter(
+                    JDBC_TEMPLATE,
+                    new DataSourceTransactionManager(DATA_SOURCE),
+                    writes::add,
+                    new SimpleMeterRegistry()));
+            beforeTheEnd = olympiad();
+            WorldLoopExtension.runInPass(beforeTheEnd::load);
+        }
+
+        @AfterEach
+        void restorePoints() {
+            OlympiadConfig.OLYMPIAD_MIN_MATCHES = minimum;
+            OlympiadConfig.OLYMPIAD_RANK1_POINTS = bestRank;
+            OlympiadConfig.OLYMPIAD_GP_PER_POINT = perPoint;
+            OlympiadConfig.OLYMPIAD_MAX_POINTS = maxPoints;
+            OlympiadConfig.OLYMPIAD_VPERIOD = validation;
+        }
+
+        private static List<String> stored() {
+            return JDBC.sql("""
+                SELECT period || ', points ' || (SELECT sum(olympiad_points) FROM olympiad_nobles)
+                    || ', passes ' || (SELECT coalesce(sum(passes), 0) FROM olympiad_passes)
+                FROM olympiad_status\
+                """).query(String.class).list();
+        }
+
+        /** A server that dies at any moment has ended the period for everybody or for nobody. */
+        @Test
+        void run_shouldStoreTheEndWithThePassesOfIt_inOneCommit() {
+            WorldLoopExtension.runInPass(() -> beforeTheEnd.new OlympiadEndTask(beforeTheEnd.heroesToBe).run());
+            assertThat(stored()).as("before a write").containsExactly("COMPETITION, points 50, passes 0");
+
+            writes.remove().run();
+
+            assertThat(stored()).containsExactly("VALIDATION, points 0, passes 110000");
+        }
+
+        @Test
+        void run_shouldPayNobodyAgain_whenTheServerStartsInTheValidation() {
+            WorldLoopExtension.runInPass(() -> beforeTheEnd.new OlympiadEndTask(beforeTheEnd.heroesToBe).run());
+            WorldLoopExtension.settle(writes);
+
+            WorldLoopExtension.runInPass(() -> olympiad().load());
+            WorldLoopExtension.settle(writes);
+
+            assertThat(stored()).containsExactly("VALIDATION, points 0, passes 110000");
+        }
     }
 
     @Nested

@@ -39,9 +39,10 @@ import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.IdManager;
-import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.events.ListenersContainer;
 import app.l2nx.highfive.message.MessageKey;
@@ -49,14 +50,15 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.character.CharacterVariableRepository;
 import app.l2nx.highfive.repository.olympiad.OlympiadFightRepository;
 import app.l2nx.highfive.repository.olympiad.OlympiadNobleRepository;
 import app.l2nx.highfive.repository.olympiad.OlympiadNobleSnapshotRepository;
+import app.l2nx.highfive.repository.olympiad.OlympiadPassesRepository;
 import app.l2nx.highfive.repository.olympiad.OlympiadStatusRepository;
 import app.l2nx.highfive.repository.olympiad.model.OlympiadFight;
 import app.l2nx.highfive.repository.olympiad.model.OlympiadNoble;
 import app.l2nx.highfive.repository.olympiad.model.OlympiadNobleSnapshot;
+import app.l2nx.highfive.repository.olympiad.model.OlympiadPasses;
 import app.l2nx.highfive.repository.olympiad.model.OlympiadPeriod;
 import app.l2nx.highfive.repository.olympiad.model.OlympiadStatus;
 import app.l2nx.highfive.util.StatSet;
@@ -86,6 +88,7 @@ import org.springframework.stereotype.Component;
 @SingleWriter
 public class Olympiad extends ListenersContainer implements CharacterRowHolder {
     private static final UUID AGGREGATE_ID = AggregateIds.named(OlympiadAggregate.TYPE);
+    private static final UUID PASSES_ID = AggregateIds.named(OlympiadPassesAggregate.TYPE);
 
     private static Olympiad instance;
 
@@ -93,12 +96,13 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
 
     private final Map<Integer, StatSet> nobleStats = new LinkedHashMap<>();
     final List<StatSet> heroesToBe = new ArrayList<>();
-    private final Map<Integer, Integer> nobleRanks = new LinkedHashMap<>();
+
+    // Kept until each noble takes them, whatever period it is then.
+    private final Map<Integer, Long> unclaimedPasses = new LinkedHashMap<>();
     // The nobles as the last period ended, keyed like nobleStats.
     private final Map<Integer, StatSet> snapshot = new LinkedHashMap<>();
 
     public static final String OLYMPIAD_HTML_PATH = "data/html/olympiad/";
-    public static final String UNCLAIMED_OLYMPIAD_PASSES_VAR = "UNCLAIMED_OLYMPIAD_POINTS";
 
     private static final long BATTLE_END_POLL_MILLIS = 60000;
 
@@ -151,7 +155,7 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
     private final OlympiadNobleRepository nobleRepository;
     private final OlympiadNobleSnapshotRepository snapshotRepository;
     private final OlympiadFightRepository fightRepository;
-    private final CharacterVariableRepository characterVariableRepository;
+    private final OlympiadPassesRepository passesRepository;
     private final BackgroundQueries queries;
     private final JdbcAggregateOperations template;
 
@@ -160,14 +164,14 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
             OlympiadNobleRepository nobleRepository,
             OlympiadNobleSnapshotRepository snapshotRepository,
             OlympiadFightRepository fightRepository,
-            CharacterVariableRepository characterVariableRepository,
+            OlympiadPassesRepository passesRepository,
             BackgroundQueries queries,
             JdbcAggregateOperations template) {
         this.statusRepository = statusRepository;
         this.nobleRepository = nobleRepository;
         this.snapshotRepository = snapshotRepository;
         this.fightRepository = fightRepository;
-        this.characterVariableRepository = characterVariableRepository;
+        this.passesRepository = passesRepository;
         this.queries = queries;
         this.template = template;
         instance = this;
@@ -192,9 +196,11 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
     private void loadData() {
         nobleStats.clear();
         snapshot.clear();
+        unclaimedPasses.clear();
         final List<OlympiadStatus> storedStatus = statusRepository.findAll();
         final List<OlympiadNoble> storedNobles = nobleRepository.findAll();
         final List<OlympiadNobleSnapshot> storedSnapshot = snapshotRepository.findAll();
+        final List<OlympiadPasses> storedPasses = passesRepository.findAll();
         if (storedStatus.isEmpty()) {
             currentCycle = 1;
             period = 0;
@@ -245,6 +251,10 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
             snapshot.put(IdManager.getInstance().handleOf(noble.characterId()), statData);
         }
 
+        for (OlympiadPasses owed : storedPasses) {
+            unclaimedPasses.put(IdManager.getInstance().handleOf(owed.characterId()), owed.passes());
+        }
+
         WorldPartition.writeBehind()
                 .register(new OlympiadAggregate(
                         AGGREGATE_ID,
@@ -270,6 +280,16 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
                                         OlympiadNobleSnapshot::characterId,
                                         new TemplatePartWriter<>(template),
                                         snapshotRepository::findAll))));
+        WorldPartition.writeBehind()
+                .register(new OlympiadPassesAggregate(
+                        PASSES_ID,
+                        List.of(AggregatePart.keyed(
+                                "olympiad_passes",
+                                storedPasses,
+                                this::passesRows,
+                                OlympiadPasses::characterId,
+                                new TemplatePartWriter<>(template),
+                                passesRepository::findAll))));
 
         final long currentTime = ClockBridge.wallMillis();
         switch (period) {
@@ -283,7 +303,6 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
             }
             case 1: {
                 if (validationEnd > currentTime) {
-                    rankNobles();
                     scheduledValdationTask = WorldPartition.loop()
                             .schedule(new ValidationEndTask(), getMillisToValidationEnd(), TimeUnit.MILLISECONDS);
                 } else {
@@ -342,66 +361,72 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
         log.info("Olympiad System: Loaded {} Nobles", nobleStats.size());
     }
 
-    /** Ranks the nobles of the period that ended: the passes they get for it go by the rank. */
-    void rankNobles() {
-        nobleRanks.clear();
+    /**
+     * Turns the points of the period that ended into passes, once. They are saved in one commit with the end of the
+     * period, so a server that dies meanwhile has either ended it for everybody or for nobody.
+     */
+    void settlePasses() {
         final List<Integer> ranked = snapshot.entrySet().stream()
                 .filter(noble -> noble.getValue().getInt(COMP_DONE) >= OlympiadConfig.OLYMPIAD_MIN_MATCHES)
                 .sorted(Entry.comparingByValue(RANKING))
                 .map(Entry::getKey)
                 .toList();
-        final Map<Integer, Integer> tmpPlace = new LinkedHashMap<>();
-        int place = 1;
-        for (int objectId : ranked) {
-            tmpPlace.put(objectId, place++);
-        }
-
-        int rank1 = (int) Math.round(tmpPlace.size() * 0.01);
-        int rank2 = (int) Math.round(tmpPlace.size() * 0.10);
-        int rank3 = (int) Math.round(tmpPlace.size() * 0.25);
-        int rank4 = (int) Math.round(tmpPlace.size() * 0.50);
-        if (rank1 == 0) {
-            rank1 = 1;
-            rank2++;
-            rank3++;
-            rank4++;
-        }
-
-        for (Entry<Integer, Integer> chr : tmpPlace.entrySet()) {
-            if (chr.getValue() <= rank1) {
-                nobleRanks.put(chr.getKey(), 1);
-            } else if (tmpPlace.get(chr.getKey()) <= rank2) {
-                nobleRanks.put(chr.getKey(), 2);
-            } else if (tmpPlace.get(chr.getKey()) <= rank3) {
-                nobleRanks.put(chr.getKey(), 3);
-            } else if (tmpPlace.get(chr.getKey()) <= rank4) {
-                nobleRanks.put(chr.getKey(), 4);
+        // With fewer than fifty the best one alone has the first rank, and each other border moves by one.
+        final int first = (int) Math.round(ranked.size() * 0.01);
+        final int shift = first == 0 ? 1 : 0;
+        final int second = (int) Math.round(ranked.size() * 0.10) + shift;
+        final int third = (int) Math.round(ranked.size() * 0.25) + shift;
+        final int fourth = (int) Math.round(ranked.size() * 0.50) + shift;
+        for (int i = 0; i < ranked.size(); i++) {
+            final int place = i + 1;
+            final int points;
+            if (place <= (first + shift)) {
+                points = OlympiadConfig.OLYMPIAD_RANK1_POINTS;
+            } else if (place <= second) {
+                points = OlympiadConfig.OLYMPIAD_RANK2_POINTS;
+            } else if (place <= third) {
+                points = OlympiadConfig.OLYMPIAD_RANK3_POINTS;
+            } else if (place <= fourth) {
+                points = OlympiadConfig.OLYMPIAD_RANK4_POINTS;
             } else {
-                nobleRanks.put(chr.getKey(), 5);
+                points = OlympiadConfig.OLYMPIAD_RANK5_POINTS;
             }
+            settlePasses(ranked.get(i), points);
         }
     }
 
-    /**
-     * Once per period end: the passes are a one time conversion of the points, which it zeroes. Who gets how many is
-     * settled at once, only the storing takes turns.
-     */
-    void grantPasses() {
-        for (int noblesId : nobleStats.keySet()) {
-            final int points = getNoblessePasses(noblesId);
-            if (points > 0) {
-                MassWork.run(MassWork.Kind.CROWD, () -> storePasses(noblesId, points));
-            }
+    private void settlePasses(int nobleId, int rankPoints) {
+        final StatSet noble = nobleStats.get(nobleId);
+        if ((noble == null) || (noble.getInt(POINTS) == 0)) {
+            return;
+        }
+
+        final Hero heroes = Hero.getInstance();
+        final int heroPoints =
+                heroes.isHero(nobleId) || heroes.isUnclaimedHero(nobleId) ? OlympiadConfig.OLYMPIAD_HERO_POINTS : 0;
+        final long points = rankPoints + heroPoints + (noble.getInt(COMP_WON) > 0 ? 10 : 5);
+        noble.set(POINTS, 0);
+        if ((points * OlympiadConfig.OLYMPIAD_GP_PER_POINT) > 0) {
+            unclaimedPasses.put(nobleId, points * OlympiadConfig.OLYMPIAD_GP_PER_POINT);
         }
     }
 
-    private void storePasses(int noblesId, int points) {
-        PlayerPersistenceManager.getInstance()
-                .applyToCharacter(
-                        noblesId,
-                        player -> player.getVariables().set(UNCLAIMED_OLYMPIAD_PASSES_VAR, points),
-                        characterId -> characterVariableRepository.upsert(
-                                characterId, UNCLAIMED_OLYMPIAD_PASSES_VAR, String.valueOf(points)));
+    public boolean hasUnclaimedPasses(Player player) {
+        WorldPartition.assertOwner();
+        return unclaimedPasses.containsKey(player.getObjectId());
+    }
+
+    /** What was owed and the item it becomes commit together. */
+    public void claimPasses(Player player) {
+        WorldPartition.assertOwner();
+        WorldPartition.writeBehind().move(() -> {
+            final Long passes = unclaimedPasses.remove(player.getObjectId());
+            if (passes != null) {
+                WorldPartition.writeBehind().join(PASSES_ID);
+                WorldPartition.writeBehind().join(player.getCharacterId());
+                Items.grant(ItemProcessType.REWARD, player, OlympiadConfig.OLYMPIAD_COMP_RITEM, passes, player);
+            }
+        });
     }
 
     protected void init() {
@@ -459,8 +484,15 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
             this.herosToBe = herosToBe;
         }
 
+        /** The end, the heroes and the passes commit together: a repeated end would count a hero twice. */
         @Override
         public void run() {
+            WorldPartition.writeBehind().move(this::end);
+        }
+
+        private void end() {
+            WorldPartition.writeBehind().join(AGGREGATE_ID);
+            WorldPartition.writeBehind().join(PASSES_ID);
             final MessageShownBuilder sm =
                     MessageShown.builder(MessageKey.ROUND_S1_OF_THE_GRAND_OLYMPIAD_GAMES_HAS_NOW_ENDED);
             sm.number(currentCycle);
@@ -481,11 +513,7 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
             final Calendar validationEnd = ClockBridge.calendar();
             Olympiad.this.validationEnd = validationEnd.getTimeInMillis() + OlympiadConfig.OLYMPIAD_VPERIOD;
 
-            // With thousands of nobles as long as all the rest of this pass.
-            MassWork.run(MassWork.Kind.CROWD, () -> {
-                rankNobles();
-                grantPasses();
-            });
+            settlePasses();
             scheduledValdationTask = WorldPartition.loop()
                     .schedule(new ValidationEndTask(), getMillisToValidationEnd(), TimeUnit.MILLISECONDS);
         }
@@ -899,12 +927,24 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
         return rows;
     }
 
+    public List<OlympiadPasses> passesRows() {
+        WorldPartition.assertOwner();
+        final List<OlympiadPasses> rows = new ArrayList<>(unclaimedPasses.size());
+        unclaimedPasses.forEach((noble, passes) -> IdManager.getInstance()
+                .findId(noble)
+                .ifPresent(characterId -> rows.add(OlympiadPasses.builder()
+                        .characterId(characterId)
+                        .passes(passes)
+                        .build())));
+        return rows;
+    }
+
     @Override
     public void forgetCharacter(int handle, UUID characterId) {
         WorldPartition.assertOwner();
         nobleStats.remove(handle);
         snapshot.remove(handle);
-        nobleRanks.remove(handle);
+        unclaimedPasses.remove(handle);
     }
 
     /** Fights are only added: the write runs off the loop and is tried again until it commits, keyed by the fight's id. */
@@ -1066,54 +1106,6 @@ public class Olympiad extends ListenersContainer implements CharacterRowHolder {
                 .limit(10)
                 .map(noble -> CharInfoTable.getInstance().getNameById(noble.getKey()))
                 .toList();
-    }
-
-    private int getNoblessePasses(int objectId) {
-        if ((period != 1) || nobleRanks.isEmpty()) {
-            return 0;
-        }
-
-        if (!nobleRanks.containsKey(objectId)) {
-            return 0;
-        }
-
-        final StatSet noble = nobleStats.get(objectId);
-        if ((noble == null) || (noble.getInt(POINTS) == 0)) {
-            return 0;
-        }
-
-        int points = Hero.getInstance().isHero(objectId) || Hero.getInstance().isUnclaimedHero(objectId)
-                ? OlympiadConfig.OLYMPIAD_HERO_POINTS
-                : 0;
-
-        switch (nobleRanks.get(objectId)) {
-            case 1: {
-                points += OlympiadConfig.OLYMPIAD_RANK1_POINTS;
-                break;
-            }
-            case 2: {
-                points += OlympiadConfig.OLYMPIAD_RANK2_POINTS;
-                break;
-            }
-            case 3: {
-                points += OlympiadConfig.OLYMPIAD_RANK3_POINTS;
-                break;
-            }
-            case 4: {
-                points += OlympiadConfig.OLYMPIAD_RANK4_POINTS;
-                break;
-            }
-            default: {
-                points += OlympiadConfig.OLYMPIAD_RANK5_POINTS;
-            }
-        }
-
-        points += getCompetitionWon(objectId) > 0 ? 10 : 5;
-
-        // This is a one time calculation.
-        noble.set(POINTS, 0);
-
-        return points;
     }
 
     public int getNoblePoints(int objId) {

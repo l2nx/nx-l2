@@ -10,8 +10,6 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.EntityIds;
@@ -21,17 +19,16 @@ import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.IdManager;
-import app.l2nx.highfive.managers.PlayerPersistenceManager;
-import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.repository.character.CharacterVariableRepository;
 import app.l2nx.highfive.repository.olympiad.OlympiadFightRepository;
 import app.l2nx.highfive.repository.olympiad.OlympiadNobleRepository;
 import app.l2nx.highfive.repository.olympiad.OlympiadNobleSnapshotRepository;
+import app.l2nx.highfive.repository.olympiad.OlympiadPassesRepository;
 import app.l2nx.highfive.repository.olympiad.OlympiadStatusRepository;
 import app.l2nx.highfive.repository.olympiad.model.OlympiadFight;
 import app.l2nx.highfive.repository.olympiad.model.OlympiadNoble;
 import app.l2nx.highfive.repository.olympiad.model.OlympiadNobleSnapshot;
+import app.l2nx.highfive.repository.olympiad.model.OlympiadPasses;
 import app.l2nx.highfive.repository.olympiad.model.OlympiadPeriod;
 import app.l2nx.highfive.repository.olympiad.model.OlympiadStatus;
 import app.l2nx.highfive.util.StatSet;
@@ -43,7 +40,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -80,7 +78,6 @@ class OlympiadTest {
     private final IdManager ids = mock(IdManager.class);
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
     private final OlympiadFightRepository fights = mock(OlympiadFightRepository.class);
-    private final CharacterVariableRepository variables = mock(CharacterVariableRepository.class);
     private final TaskScheduler scheduler = mock(TaskScheduler.class);
     // Retries of a failed write, as the scheduler would run them after their pause.
     private final List<Runnable> retries = new ArrayList<>();
@@ -89,7 +86,7 @@ class OlympiadTest {
             nobles,
             snapshots,
             fights,
-            variables,
+            mock(OlympiadPassesRepository.class),
             new BackgroundQueries(Runnable::run, scheduler),
             mock(JdbcAggregateOperations.class));
 
@@ -265,44 +262,91 @@ class OlympiadTest {
     }
 
     @Nested
-    class GrantPasses {
-        private final int bestRank = OlympiadConfig.OLYMPIAD_RANK1_POINTS;
+    class SettlePasses {
+        private final int minimum = OlympiadConfig.OLYMPIAD_MIN_MATCHES;
+        private final int[] ranks = {
+            OlympiadConfig.OLYMPIAD_RANK1_POINTS,
+            OlympiadConfig.OLYMPIAD_RANK2_POINTS,
+            OlympiadConfig.OLYMPIAD_RANK3_POINTS,
+            OlympiadConfig.OLYMPIAD_RANK4_POINTS,
+            OlympiadConfig.OLYMPIAD_RANK5_POINTS
+        };
+        private final int perPoint = OlympiadConfig.OLYMPIAD_GP_PER_POINT;
+        private final int heroPoints = OlympiadConfig.OLYMPIAD_HERO_POINTS;
+        private final Hero heroes = mock(Hero.class);
 
-        @AfterEach
-        void restoreRank() {
-            OlympiadConfig.OLYMPIAD_RANK1_POINTS = bestRank;
+        @BeforeEach
+        void setPoints() {
+            setPoints(100, 75, 55, 40, 30);
+            OlympiadConfig.OLYMPIAD_GP_PER_POINT = 1_000;
+            OlympiadConfig.OLYMPIAD_HERO_POINTS = 200;
+            bind(Hero.class, Hero::getInstance, heroes);
         }
 
-        /** Thousands of nobles are a crowd: the points become passes at once, only the writes take turns. */
+        @AfterEach
+        void restorePoints() {
+            setPoints(ranks);
+            OlympiadConfig.OLYMPIAD_GP_PER_POINT = perPoint;
+            OlympiadConfig.OLYMPIAD_HERO_POINTS = heroPoints;
+            OlympiadConfig.OLYMPIAD_MIN_MATCHES = minimum;
+        }
+
+        private static void setPoints(int... points) {
+            OlympiadConfig.OLYMPIAD_RANK1_POINTS = points[0];
+            OlympiadConfig.OLYMPIAD_RANK2_POINTS = points[1];
+            OlympiadConfig.OLYMPIAD_RANK3_POINTS = points[2];
+            OlympiadConfig.OLYMPIAD_RANK4_POINTS = points[3];
+            OlympiadConfig.OLYMPIAD_RANK5_POINTS = points[4];
+        }
+
+        private List<Long> settled(int nobles) {
+            return WorldLoopExtension.callInPass(() -> {
+                for (int place = 1; place <= nobles; place++) {
+                    addNoble(place, DUELIST, 1_000 - place, 10, 1);
+                }
+                olympiad.updateMonthlyData();
+                olympiad.settlePasses();
+                return olympiad.passesRows().stream()
+                        .map(OlympiadPasses::passes)
+                        .toList();
+            });
+        }
+
+        /** 1, 10, 25 and 50 percent of the ranked end the first four ranks. */
         @Test
-        void grantPasses_shouldStoreWhatWasSettledAtOnce_whenItsTurnComesLater() {
-            OlympiadConfig.OLYMPIAD_RANK1_POINTS = 100;
-            final PlayerPersistenceManager persistence = mock(PlayerPersistenceManager.class);
-            doAnswer(call -> {
-                        call.<Consumer<UUID>>getArgument(2).accept(new UUID(0, call.<Integer>getArgument(0)));
-                        return null;
-                    })
-                    .when(persistence)
-                    .applyToCharacter(anyInt(), any(), any());
-            bind(PlayerPersistenceManager.class, PlayerPersistenceManager::getInstance, persistence);
-            bind(Hero.class, Hero::getInstance, mock(Hero.class));
+        void settlePasses_shouldGoByTheRank() {
+            final List<Long> actual = settled(100);
 
-            try (BusyMassWork crowd = new BusyMassWork()) {
-                final int left = WorldLoopExtension.callInPass(() -> {
-                    addNoble(1, DUELIST, 50, 10, 5);
-                    olympiad.period = 1;
-                    olympiad.updateMonthlyData();
-                    olympiad.rankNobles();
-                    olympiad.grantPasses();
-                    return olympiad.getNobleStats(1).getInt(Olympiad.POINTS);
-                });
-                assertThat(left).isZero();
-                verifyNoInteractions(variables);
+            assertThat(actual.stream().collect(Collectors.groupingBy(Function.identity(), Collectors.counting())))
+                    .containsOnly(
+                            Map.entry(110_000L, 1L),
+                            Map.entry(85_000L, 9L),
+                            Map.entry(65_000L, 15L),
+                            Map.entry(50_000L, 25L),
+                            Map.entry(40_000L, 50L));
+        }
 
-                crowd.end();
+        /** One percent of them is nobody: the best alone has the first rank, the borders behind move by one. */
+        @Test
+        void settlePasses_shouldGiveTheFirstRankToTheBest_whenThereAreFew() {
+            assertThat(settled(4)).containsExactly(110_000L, 65_000L, 50_000L, 40_000L);
+        }
 
-                verify(variables).upsert(new UUID(0, 1), Olympiad.UNCLAIMED_OLYMPIAD_PASSES_VAR, "110");
-            }
+        @Test
+        void settlePasses_shouldAddThePointsOfAHero() {
+            when(heroes.isUnclaimedHero(1)).thenReturn(true);
+
+            assertThat(settled(1)).containsExactly(310_000L);
+        }
+
+        @Test
+        void settlePasses_shouldTurnThePointsIntoPassesOnce() {
+            settled(1);
+
+            final int left = WorldLoopExtension.callInPass(
+                    () -> olympiad.getNobleStats(1).getInt(Olympiad.POINTS));
+
+            assertThat(left).isZero();
         }
     }
 
