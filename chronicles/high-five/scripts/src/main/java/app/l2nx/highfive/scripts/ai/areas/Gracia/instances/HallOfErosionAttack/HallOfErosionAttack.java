@@ -53,6 +53,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.DailyReentry;
 import app.l2nx.highfive.scripts.quests.Q00696_ConquerTheHallOfErosion.Q00696_ConquerTheHallOfErosion;
 import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.LocationUtil;
@@ -667,25 +668,7 @@ public class HallOfErosionAttack extends Script {
 
     private void finishInstance(InstanceWorld world) {
         if (world instanceof HEAWorld) {
-            final Calendar reenter = ClockBridge.calendar();
-            reenter.set(Calendar.MINUTE, 30);
-            if (reenter.get(Calendar.HOUR_OF_DAY) >= 6) {
-                reenter.add(Calendar.DATE, 1);
-            }
-
-            reenter.set(Calendar.HOUR_OF_DAY, 6);
-
-            final MessageShownBuilder sm = MessageShown.builder(MessageKey.INSTANCE_ZONE_RESTRICTED);
-            sm.instance(INSTANCEID);
-
-            for (Player plr : world.getAllowed()) {
-                if (plr != null) {
-                    InstanceManager.getInstance().setInstanceTime(plr, INSTANCEID, reenter.getTimeInMillis());
-                    if (plr.isOnline()) {
-                        plr.tell(sm.build());
-                    }
-                }
-            }
+            DailyReentry.restrict(world, INSTANCEID);
 
             final Instance inst = InstanceManager.getInstance().getInstance(world.getInstanceId());
             inst.setDuration(5 * 60000);

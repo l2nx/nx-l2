@@ -29,6 +29,7 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
@@ -50,6 +51,12 @@ class HallOfErosionDefenceTest {
     private static final int SEED = 32541;
     private static final int LIVING_TUMOR = 18708;
     private static final int TUMORS = 4;
+    private static final int HALL = 120;
+    /** The loop starts on 2026-01-05 at noon. */
+    private static final long NEXT_MORNING =
+            Instant.parse("2026-01-06T06:30:00Z").toEpochMilli();
+
+    private static final Duration LENGTH_OF_A_RUN = Duration.ofMinutes(20);
     private static final Duration UNTIL_THE_TUMORS_REVIVE = Duration.ofSeconds(181);
 
     // A loop per test: a run leaves its timers scheduled.
@@ -129,6 +136,44 @@ class HallOfErosionDefenceTest {
         });
 
         verify(progress, never()).set(anyString(), anyInt());
+    }
+
+    @Test
+    void enterInstance_shouldForbidAnotherRunUntilTheNextMorning_whenTheRunIsAbandoned() {
+        final Player player = enter();
+
+        LOOP.passAfter(Duration.ofMinutes(1));
+
+        verify(manager).setInstanceTime(player, HALL, NEXT_MORNING);
+    }
+
+    @Test
+    void enterInstance_shouldForbidAnotherRunUntilTheNextMorning_whenTheRunIsPlayedToTheEnd() {
+        final Player player = enter();
+
+        LOOP.passAfter(LENGTH_OF_A_RUN);
+
+        verify(player.getQuestState("")).set("defenceDone", 1);
+        verify(manager).setInstanceTime(player, HALL, NEXT_MORNING);
+    }
+
+    /** As a game master, who needs no command channel. */
+    private Player enter() {
+        final int instanceId = 1;
+        final Instance instance = mock(Instance.class);
+        when(instance.getId()).thenReturn(instanceId);
+        when(manager.createDynamicInstance(HALL)).thenReturn(instance);
+        when(manager.getInstance(instanceId)).thenReturn(instance);
+        final QuestState progress = mock(QuestState.class);
+        when(progress.isCond(1)).thenReturn(true);
+        final Player player = mock(Player.class);
+        when(player.isGM()).thenReturn(true);
+        when(player.getObjectId()).thenReturn(1);
+        when(player.getInstanceId()).thenReturn(instanceId);
+        when(player.getQuestState(anyString())).thenReturn(progress);
+        online.put(1, player);
+        WorldLoopExtension.runInPass(() -> script.enterInstance(player, new int[3]));
+        return player;
     }
 
     private HallOfErosionDefence.HEDWorld newRun(int instanceId) {
