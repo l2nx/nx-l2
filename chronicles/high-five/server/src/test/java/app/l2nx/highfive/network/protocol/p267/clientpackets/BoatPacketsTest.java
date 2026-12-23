@@ -23,6 +23,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.engine.geo.GeoEngine;
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Boat;
