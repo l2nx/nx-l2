@@ -6,6 +6,7 @@ package app.l2nx.highfive.character.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -170,7 +171,9 @@ class CharacterPartsTest {
     private static PlayerTable<Integer, String> table() {
         final PlayerTable<Integer, String> table = mock(PlayerTable.class);
         when(table.name()).thenReturn("rows_of_a_slice");
-        when(table.read(CHARACTER_ID)).thenReturn(List.of("gone"));
+        when(table.read(CHARACTER_ID)).thenCallRealMethod();
+        when(table.read(anyCollection())).thenReturn(List.of("gone"));
+        when(table.characterOf(anyString())).thenReturn(CHARACTER_ID);
         when(table.key(anyString())).thenAnswer(call -> call.getArgument(0).hashCode());
         when(table.take(any())).thenCallRealMethod();
         return table;

@@ -54,7 +54,7 @@ class MacrosTest {
 
     /** Loads the rows and does the rest in the same pass. */
     private void with(List<CharacterMacro> rows, Runnable rest) {
-        when(stored.findAllByCharacterId(CHARACTER_ID)).thenReturn(rows);
+        when(stored.findAllByCharacterIds(List.of(CHARACTER_ID))).thenReturn(rows);
         WorldLoopExtension.runInPass(() -> {
             new Macros(table).loaded(player, SavedRows.read(List.of(table), CHARACTER_ID));
             rest.run();
