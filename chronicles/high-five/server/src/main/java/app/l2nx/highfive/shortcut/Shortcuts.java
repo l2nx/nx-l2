@@ -8,6 +8,7 @@ import app.l2nx.engine.core.persistence.aggregate.Snapshot;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.item.PlayerInventoryHook;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.repository.character.model.CharacterShortcut;
@@ -25,14 +26,14 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import org.springframework.stereotype.Component;
 
 /** The bars of a player, one for each class. A shortcut of an item is there only while the item is in the bag. */
-public final class Shortcuts {
+@Component
+public class Shortcuts implements PlayerInventoryHook {
     private static final ComponentKey<Bars> KEY = ComponentKey.of(Bars.class);
     // While a character is loaded its class may change and items may leave its bag.
     private static final Bars NOT_LOADED = new Bars(Map.of());
-
-    private Shortcuts() {}
 
     /**
      * A change replaces the whole value and never touches the one before, so the save knows by the instance that nothing
@@ -122,6 +123,11 @@ public final class Shortcuts {
             change(player, PlayerClasses.of(player).getIndex(), placed -> placed.remove(position));
             showAfter(player, removed);
         }
+    }
+
+    @Override
+    public void leaves(Player player, Item item) {
+        forget(player, ShortcutType.ITEM, item.getObjectId());
     }
 
     /** What it leads to is gone for the character, so the bars of all its classes lose it. */
