@@ -49,16 +49,14 @@ public final class Doors {
     /** From its creation on a door with a clock opens and closes by it. */
     public static void startClock(Door door) {
         if (door.isOpenableByTime()) {
-            moveByTheClock(door);
+            final DoorTemplate template = door.getTemplate();
+            moveLater(door, door.isOpen() ? template.getOpenTime() : template.getCloseTime());
         }
     }
 
-    private static void moveByTheClock(Door door) {
+    private static void moveLater(Door door, int seconds) {
         final DoorTemplate template = door.getTemplate();
-        int seconds = door.isOpen() ? template.getOpenTime() : template.getCloseTime();
-        if (template.getRandomTime() > 0) {
-            seconds += ClockBridge.random().nextInt(template.getRandomTime());
-        }
+        final int extra = template.getRandomTime() > 0 ? ClockBridge.random().nextInt(template.getRandomTime()) : 0;
         WorldPartition.loop()
                 .schedule(
                         () -> {
@@ -67,9 +65,9 @@ public final class Doors {
                             } else {
                                 open(door);
                             }
-                            moveByTheClock(door);
+                            moveLater(door, door.isOpen() ? template.getCloseTime() : template.getOpenTime());
                         },
-                        seconds,
+                        seconds + extra,
                         TimeUnit.SECONDS);
     }
 
@@ -129,15 +127,8 @@ public final class Doors {
         stayAsItIs(door);
         CLOSING.attach(
                 door,
-                new Closing(WorldPartition.loop()
-                        .schedule(
-                                () -> {
-                                    if (door.isOpen()) {
-                                        close(door);
-                                    }
-                                },
-                                template.getCloseTime(),
-                                TimeUnit.SECONDS)));
+                new Closing(
+                        WorldPartition.loop().schedule(() -> close(door), template.getCloseTime(), TimeUnit.SECONDS)));
     }
 
     private static void stayAsItIs(Door door) {

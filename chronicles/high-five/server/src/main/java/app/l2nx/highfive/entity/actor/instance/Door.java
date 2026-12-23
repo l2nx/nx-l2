@@ -49,9 +49,7 @@ import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.replication.view.DoorShown;
 import app.l2nx.highfive.replication.view.EmitterSwitched;
 import app.l2nx.highfive.siege.Gates;
-import lombok.extern.slf4j.Slf4j;
 
-@Slf4j
 @SingleWriter
 public class Door extends Creature {
     public static final byte OPEN_BY_CLICK = 1;
