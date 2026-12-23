@@ -5208,7 +5208,11 @@ public class Player extends Playable {
 
     public void setVehicle(Vehicle v) {
         WorldPartition.assertOwner();
-        if ((v == null) && (vehicle != null)) {
+        if (vehicle == v) {
+            return;
+        }
+
+        if (vehicle != null) {
             vehicle.removePassenger(this);
         }
 

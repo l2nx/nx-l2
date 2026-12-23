@@ -144,6 +144,44 @@ class ReportedPlacesTest {
     }
 
     @Nested
+    class FollowStraight {
+        private boolean fallsShort(int toX) {
+            return WorldLoopExtension.callInPass(() -> places.followStraight(player, 170, toX, 0, -164));
+        }
+
+        @Test
+        void followStraight_shouldLeaveThePlayerInTheWater_whereItsClientHasFallenIn() {
+            reachable(call -> new GeoPoint(call.getArgument(3), call.getArgument(4), -900));
+            when(zones.getZones(anyInt(), anyInt())).thenReturn(List.of(sea));
+            when(sea.getWaterZ()).thenReturn(-150);
+            when(player.isMoving()).thenReturn(false);
+
+            assertThat(fallsShort(START + 165)).isTrue();
+
+            assertThat(x).isEqualTo(START + 165);
+            assertThat(z).as("afloat, not on the bottom").isEqualTo(-164);
+            assertThat(refused(Reason.TOO_FAR)).isZero();
+        }
+
+        @Test
+        void followStraight_shouldMoveNobody_farther_orThroughAWall() {
+            assertThat(fallsShort(START + 210)).as("farther than the deck was").isFalse();
+
+            reachable(_ -> new GeoPoint(START, 0, 0));
+            assertThat(fallsShort(START + 165)).as("a wall between").isFalse();
+
+            assertThat(x).isEqualTo(START);
+        }
+
+        @Test
+        void followStraight_shouldLeaveNothingToWalkOn() {
+            assertThat(fallsShort(START + 165)).isTrue();
+
+            assertThat(reports(START + 165 + 100, 0, 0)).isFalse();
+        }
+    }
+
+    @Nested
     class Follow {
         static Stream<Named<Consumer<ReportedPlacesTest>>> honestWalks() {
             return Stream.of(

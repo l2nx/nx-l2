@@ -6,6 +6,7 @@ package app.l2nx.highfive.movement;
 
 import app.l2nx.engine.geo.GeoPath;
 import app.l2nx.engine.geo.GeoPoint;
+import app.l2nx.engine.geo.classic.geodata.Geodata;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.Location;
@@ -37,7 +38,41 @@ public final class Routes {
     private static final ComponentKey<LastPathSearch> LAST_PATH_SEARCH = ComponentKey.of(LastPathSearch.class);
     private static final int NO_WATER = Integer.MIN_VALUE;
 
+    /** What one steps up or down without a jump. */
+    private static final int STEP_HEIGHT = 64;
+
+    private static final int[][] SIDES = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
+
+    /** The next two cells. */
+    private static final int[] BESIDE = {Geodata.CELL_SIZE, 2 * Geodata.CELL_SIZE};
+
     private Routes() {}
+
+    /**
+     * Where somebody gets off a boat. The client steps on the rim of the pier, which for the geodata is the cell beside it,
+     * high above the bottom of the sea, and no way leads up from there.
+     *
+     * @return the footing next to the place, or the place itself over open water
+     */
+    public static GeoPoint ashore(GeoPoint place) {
+        if (!Geo.covers(place.x(), place.y()) || isFooting(place.x(), place.y(), place.z())) {
+            return place;
+        }
+        for (int step : BESIDE) {
+            for (int[] side : SIDES) {
+                final int x = place.x() + (side[0] * step);
+                final int y = place.y() + (side[1] * step);
+                if (Geo.covers(x, y) && isFooting(x, y, place.z())) {
+                    return new GeoPoint(x, y, Geo.height(x, y, place.z()));
+                }
+            }
+        }
+        return place;
+    }
+
+    private static boolean isFooting(int x, int y, int z) {
+        return Math.abs(Geo.height(x, y, z) - z) <= STEP_HEIGHT;
+    }
 
     /** An attack or a cast is on its way to the target. */
     public static boolean hasPendingTargetAction(Creature creature) {

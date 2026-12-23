@@ -20,6 +20,7 @@ import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.ZoneBuildManager;
@@ -87,6 +88,19 @@ class MoveToHandlerTest {
             handler.handle(player, MOUSE_MOVE);
 
             verify(port).emit(MessageShown.of(MessageKey.CANNOT_MOVE_TOO_ENCUMBERED));
+            verify(port).emit(ActionCancelled.INSTANCE);
+            verify(player, never()).getAI();
+        }
+
+        @Test
+        void handle_shouldRefuseToWalkOffAVehicle_thatMoves() {
+            final Vehicle vehicle = mock(Vehicle.class);
+            when(vehicle.isMoving()).thenReturn(true);
+            when(player.isInVehicle()).thenReturn(true);
+            when(player.getVehicle()).thenReturn(vehicle);
+
+            handler.handle(player, MOUSE_MOVE);
+
             verify(port).emit(ActionCancelled.INSTANCE);
             verify(player, never()).getAI();
         }

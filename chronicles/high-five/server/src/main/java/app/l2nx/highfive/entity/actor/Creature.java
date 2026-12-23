@@ -1787,6 +1787,14 @@ public abstract class Creature extends WorldObject {
             return true;
         }
 
+        if ((this instanceof Player player)
+                && player.isInVehicle()
+                && player.getVehicle().isMoving()) {
+            // The vehicle carries the player from now on: at the next stop its own walk would go on from here.
+            this.move = null;
+            return true;
+        }
+
         if (move.moveTimestamp == 0) {
             move.moveTimestamp = move.moveStartTime;
             move.xAccurate = getX();
@@ -1936,6 +1944,14 @@ public abstract class Creature extends WorldObject {
 
         move.moveTimestamp = now;
 
+        if ((this instanceof Player player)
+                && player.isInVehicle()
+                && player.getVehicle().leaveBehind(player)) {
+            move.onGeodataPathIndex = -1;
+            stopMove(null);
+            return true;
+        }
+
         if (arrived && !isOnGeodataPath()) {
             // Every client has the goal since the player set out, and walks its copy there.
             if (!isPlayer()) {
@@ -2008,7 +2024,9 @@ public abstract class Creature extends WorldObject {
     public boolean moveToLocation(int xValue, int yValue, int zValue, int offsetValue) {
         WorldPartition.assertOwner();
         final double speed = stat.getMoveSpeed();
-        if ((speed <= 0) || isMovementDisabled()) {
+        // An airship is left by its own command only, or a click on the ground would lead off it into the air.
+        final boolean inAirShip = (this instanceof Player player) && player.isInAirShip();
+        if ((speed <= 0) || isMovementDisabled() || inAirShip) {
             tell(ActionCancelled.INSTANCE);
             return true;
         }
@@ -2091,7 +2109,10 @@ public abstract class Creature extends WorldObject {
         move.disregardingGeodata = (region == null) || !region.areNeighborsActive();
         move.onGeodataPathIndex = -1;
         if (!move.disregardingGeodata && !flying && !isInWater && !isVehicle() && !cursorKeyMovement) {
-            final boolean isInVehicle = (this instanceof Player player) && (player.getVehicle() != null);
+            // The deck and the way between it and the shore are not in the geodata. How far that may lead, see below.
+            final boolean isInVehicle = (this instanceof Player player)
+                    && (player.getVehicle() != null)
+                    && player.getVehicle().isNear(curX, curY, curZ);
             if (isInVehicle) {
                 move.disregardingGeodata = true;
             }
