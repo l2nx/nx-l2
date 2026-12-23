@@ -243,6 +243,21 @@ class CommandChannelHandlersTest {
     }
 
     @Test
+    void invite_shouldNeedNoRight_ofWhoHasTakenOverTheChannel() {
+        invites(leader, "Carol");
+        answers(other, true);
+        when(own.isLeader(leader)).thenReturn(false);
+        when(own.isLeader(member)).thenReturn(true);
+        WorldLoopExtension.runInPass(() -> own.getCommandChannel().setLeader(member));
+
+        invites(member, "Erin");
+        answers(third, true);
+
+        assertThat(parties()).containsExactly(own, joining, last);
+        transfers.verifyNoInteractions();
+    }
+
+    @Test
     void answer_shouldTakeNoGuide_whenTheOtherSaysNo() {
         when(leader.isClanLeader()).thenReturn(false);
         when(bag.getItemByItemId(GUIDE)).thenReturn(mock(Item.class));
