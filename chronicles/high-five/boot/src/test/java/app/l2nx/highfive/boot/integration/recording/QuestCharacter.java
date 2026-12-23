@@ -89,7 +89,6 @@ final class QuestCharacter {
         player.setInstanceId(0);
         player.setXYZInvisible(X, Y, Z);
         if (player.getPlayerClass() != playerClass) {
-            player.setBaseClass(playerClass);
             player.setPlayerClass(playerClass.getId());
         }
         if (player.isNoble()) {

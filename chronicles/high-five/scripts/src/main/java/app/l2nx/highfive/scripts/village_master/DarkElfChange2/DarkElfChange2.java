@@ -102,7 +102,6 @@ public class DarkElfChange2 extends Script {
                         takeItems(player, CLASSES[i][8], -1);
                         playSound(player, QuestSound.ITEMSOUND_QUEST_FANFARE_2);
                         player.setPlayerClass(CLASSES[i][0]);
-                        player.setBaseClass(CLASSES[i][0]);
                         giveItems(player, SHADOW_ITEM_EXCHANGE_COUPON_C_GRADE, 15);
                         player.broadcastUserInfo();
                     }

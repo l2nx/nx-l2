@@ -166,7 +166,6 @@ public class ElfHumanWizardChange1 extends Script {
             } else if (hasQuestItems(player, BEAD_OF_SEASON)) {
                 takeItems(player, BEAD_OF_SEASON, -1);
                 player.setPlayerClass(WIZARD);
-                player.setBaseClass(WIZARD);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
@@ -185,7 +184,6 @@ public class ElfHumanWizardChange1 extends Script {
             } else if (hasQuestItems(player, MARK_OF_FAITH)) {
                 takeItems(player, MARK_OF_FAITH, -1);
                 player.setPlayerClass(CLERIC);
-                player.setBaseClass(CLERIC);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
@@ -204,7 +202,6 @@ public class ElfHumanWizardChange1 extends Script {
             } else if (hasQuestItems(player, ETERNITY_DIAMOND)) {
                 takeItems(player, ETERNITY_DIAMOND, -1);
                 player.setPlayerClass(ELVEN_WIZARD);
-                player.setBaseClass(ELVEN_WIZARD);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
@@ -223,7 +220,6 @@ public class ElfHumanWizardChange1 extends Script {
             } else if (hasQuestItems(player, LEAF_OF_ORACLE)) {
                 takeItems(player, LEAF_OF_ORACLE, -1);
                 player.setPlayerClass(ORACLE);
-                player.setBaseClass(ORACLE);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();

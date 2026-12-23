@@ -111,7 +111,6 @@ public class OrcChange2 extends Script {
             } else if (hasQuestItems(player, MARK_OF_CHALLENGER, MARK_OF_GLORY, MARK_OF_CHAMPION)) {
                 takeItems(player, -1, MARK_OF_CHALLENGER, MARK_OF_GLORY, MARK_OF_CHAMPION);
                 player.setPlayerClass(DESTROYER);
-                player.setBaseClass(DESTROYER);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
@@ -130,7 +129,6 @@ public class OrcChange2 extends Script {
             } else if (hasQuestItems(player, MARK_OF_CHALLENGER, MARK_OF_GLORY, MARK_OF_DUELIST)) {
                 takeItems(player, -1, MARK_OF_CHALLENGER, MARK_OF_GLORY, MARK_OF_DUELIST);
                 player.setPlayerClass(TYRANT);
-                player.setBaseClass(TYRANT);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
@@ -149,7 +147,6 @@ public class OrcChange2 extends Script {
             } else if (hasQuestItems(player, MARK_OF_PILGRIM, MARK_OF_GLORY, MARK_OF_LORD)) {
                 takeItems(player, -1, MARK_OF_PILGRIM, MARK_OF_GLORY, MARK_OF_LORD);
                 player.setPlayerClass(OVERLORD);
-                player.setBaseClass(OVERLORD);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
@@ -168,7 +165,6 @@ public class OrcChange2 extends Script {
             } else if (hasQuestItems(player, MARK_OF_PILGRIM, MARK_OF_GLORY, MARK_OF_WARSPIRIT)) {
                 takeItems(player, -1, MARK_OF_PILGRIM, MARK_OF_GLORY, MARK_OF_WARSPIRIT);
                 player.setPlayerClass(WARCRYER);
-                player.setBaseClass(WARCRYER);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();

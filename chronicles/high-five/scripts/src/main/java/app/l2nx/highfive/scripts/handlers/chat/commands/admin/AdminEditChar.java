@@ -296,10 +296,6 @@ public class AdminEditChar implements IAdminCommandHandler {
                     final Race race = player.getRace();
                     final boolean isMage = player.isMageClass();
                     player.setPlayerClass(classidval);
-                    if (!player.isSubClassActive()) {
-                        player.setBaseClass(classidval);
-                    }
-
                     // Sex checks.
                     boolean sexChange = false;
                     final PlayerAppearance appearance = player.getAppearance();

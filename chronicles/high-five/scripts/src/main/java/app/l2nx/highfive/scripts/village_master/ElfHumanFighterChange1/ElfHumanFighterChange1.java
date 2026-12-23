@@ -166,7 +166,6 @@ public class ElfHumanFighterChange1 extends Script {
             } else if (hasQuestItems(player, MEDALLION_OF_WARRIOR)) {
                 takeItems(player, MEDALLION_OF_WARRIOR, -1);
                 player.setPlayerClass(WARRIOR);
-                player.setBaseClass(WARRIOR);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
@@ -185,7 +184,6 @@ public class ElfHumanFighterChange1 extends Script {
             } else if (hasQuestItems(player, SWORD_OF_RITUAL)) {
                 takeItems(player, SWORD_OF_RITUAL, -1);
                 player.setPlayerClass(KNIGHT);
-                player.setBaseClass(KNIGHT);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
@@ -204,7 +202,6 @@ public class ElfHumanFighterChange1 extends Script {
             } else if (hasQuestItems(player, BEZIQUES_RECOMMENDATION)) {
                 takeItems(player, BEZIQUES_RECOMMENDATION, -1);
                 player.setPlayerClass(ROGUE);
-                player.setBaseClass(ROGUE);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
@@ -223,7 +220,6 @@ public class ElfHumanFighterChange1 extends Script {
             } else if (hasQuestItems(player, ELVEN_KNIGHT_BROOCH)) {
                 takeItems(player, ELVEN_KNIGHT_BROOCH, -1);
                 player.setPlayerClass(ELVEN_KNIGHT);
-                player.setBaseClass(ELVEN_KNIGHT);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
@@ -242,7 +238,6 @@ public class ElfHumanFighterChange1 extends Script {
             } else if (hasQuestItems(player, REISAS_RECOMMENDATION)) {
                 takeItems(player, REISAS_RECOMMENDATION, -1);
                 player.setPlayerClass(ELVEN_SCOUT);
-                player.setBaseClass(ELVEN_SCOUT);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
