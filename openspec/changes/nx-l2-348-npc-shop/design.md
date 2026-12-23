@@ -15,7 +15,7 @@
 - **The lines of a list are written for each player.** The adena of the player stands before them, so a frame cannot be shared, and the second window holds the player's own items. The worst case, measured in
   the test JVM on a machine with other builds running, the cost of the mocks taken off: a list of 228 products 87 µs, a bag of 250 items with attributes 138 µs, together 225 µs and 170 KB of garbage. The old
   packets took 144 µs and 58 KB. 100 such openings in one second are 2.3 % of the loop; the agreed limit for sharing the lines is 100 µs for the list. 557 writes both faster than High Five.
-- **557:** the numbers and layouts come from servers of protocols near 557; no recording has them.
+- **557:** the numbers and layouts come from servers of protocols near 557; no real client confirms them.
 
 ## Threat model
 

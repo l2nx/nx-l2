@@ -14,7 +14,7 @@ import io.netty.buffer.Unpooled;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** No recorded session has any of these; the layouts are those of a server the client is known to play on. */
+/** No real client confirms any of these; the layouts are those of a server the client is known to play on. */
 class MailAndHennaPacketsTest {
     private static final Item ITEM =
             Item.builder().objectId(7).itemId(8).count(1).build();

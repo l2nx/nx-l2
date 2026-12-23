@@ -8,7 +8,7 @@ import app.l2nx.protocol.codec.Wire;
 import io.netty.buffer.ByteBuf;
 import java.util.List;
 
-/** The characters a player may send items to. No frame of it was recorded. */
+/** The characters a player may send items to. No real client confirms it. */
 public record SPackageToList(List<Receiver> receivers) implements WirePacket {
     public SPackageToList {
         receivers = List.copyOf(receivers);

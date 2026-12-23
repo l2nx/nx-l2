@@ -58,7 +58,7 @@ final class P557Items {
                 .customType1(item.customType1())
                 .equipped(item.worn() ? 1 : 0)
                 .enchantLevel(item.enchantLevel())
-                // Of unknown meaning; 1 in nearly all recorded items.
+                // Of unknown meaning; a real 557 client confirms 1.
                 .reserved(1)
                 .mana((item.manaLeft() == null) ? NO_MANA : item.manaLeft())
                 .timeSec(secondsLeft(item.expiresAt()))

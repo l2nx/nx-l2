@@ -12,7 +12,7 @@ import io.netty.buffer.Unpooled;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** No recorded session has any of these. */
+/** No real client confirms any of these. */
 class AttributePacketsTest {
     @Test
     void window_shouldNameThePriceOfEachItem() {

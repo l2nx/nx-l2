@@ -9,7 +9,7 @@ import java.util.List;
 import lombok.Builder;
 
 /**
- * What a trainer teaches. The layout is that of the reference server, no frame of it was recorded.
+ * What a trainer teaches. The layout is that of the reference server, no real client confirms it.
  *
  * @param withSubunit the skills of a unit of the clan have a field more
  */

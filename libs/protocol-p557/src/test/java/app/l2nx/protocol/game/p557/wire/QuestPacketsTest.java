@@ -16,7 +16,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/** Not confirmed by a client: no capture has these frames, and the layouts come from servers of protocols near 557. */
+/** No real client confirms these frames: the layouts come from servers of protocols near 557. */
 class QuestPacketsTest {
     @ParameterizedTest(name = "{argumentSetName}")
     @MethodSource("frames")

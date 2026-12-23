@@ -65,7 +65,7 @@ class SPetInfoTest {
         assertThat(out.readableBytes()).as("evolution").isEqualTo(5 * 4);
     }
 
-    /** Behind its opcode the summon of another is an NPC, whose layout is recorded; only how it appears is told apart. */
+    /** Behind its opcode the summon of another is an NPC, whose layout a real 557 client confirms; only how it appears is told apart. */
     @Test
     void write_shouldShowTheSummonOfAnotherLikeAnNpc() {
         final SNpcInfo looks = SNpcInfo.builder()
