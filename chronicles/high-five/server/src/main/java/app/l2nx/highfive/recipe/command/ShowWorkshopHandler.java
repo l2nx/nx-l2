@@ -11,10 +11,9 @@ import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.recipe.WorkshopWindows;
+import app.l2nx.highfive.recipe.Workshops;
 import app.l2nx.highfive.session.GameContexts;
-import app.l2nx.highfive.trade.PrivateStores;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -32,7 +31,7 @@ class ShowWorkshopHandler implements ContextCommandHandler<Player, ShowWorkshop>
         if (player.isAlikeDead()
                 || !(master instanceof Player crafter)
                 || !Targets.mayName(player, crafter)
-                || (PrivateStores.kindOf(crafter) != PrivateStoreType.MANUFACTURE)) {
+                || !Workshops.isOpenFor(player, crafter)) {
             player.tell(ActionCancelled.INSTANCE);
             return;
         }

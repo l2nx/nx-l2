@@ -9,10 +9,9 @@ import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.recipe.WorkshopWindows;
+import app.l2nx.highfive.recipe.Workshops;
 import app.l2nx.highfive.session.GameContexts;
-import app.l2nx.highfive.trade.PrivateStores;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -25,7 +24,7 @@ class ShowWorkshopCraftHandler implements ContextCommandHandler<Player, ShowWork
     @Override
     public void handle(Player player, ShowWorkshopCraft command) {
         final Player master = World.getPlayer(command.masterHandle());
-        if ((master != null) && (PrivateStores.kindOf(master) == PrivateStoreType.MANUFACTURE)) {
+        if ((master != null) && Workshops.isOpenFor(player, master)) {
             WorkshopWindows.showCraft(player, master, command.recipeId());
         } else {
             player.tell(ActionCancelled.INSTANCE);

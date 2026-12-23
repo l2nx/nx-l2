@@ -7,9 +7,12 @@ package app.l2nx.highfive.recipe;
 import app.l2nx.highfive.entity.PlayerLifecycle;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.item.recipe.RecipeList;
 import app.l2nx.highfive.recipe.model.Workshop;
 import app.l2nx.highfive.recipe.repository.WorkshopTable;
+import app.l2nx.highfive.trade.PrivateStores;
+import app.l2nx.highfive.util.LocationUtil;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,7 +29,16 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class Workshops implements PlayerLifecycle {
+    private static final int REACH = 150;
+
     private final WorkshopTable table;
+
+    /** Whether the customer stands at it and may look and order. */
+    public static boolean isOpenFor(Player customer, Player master) {
+        return (PrivateStores.kindOf(master) == PrivateStoreType.MANUFACTURE)
+                && ((master.getInstanceId() == customer.getInstanceId()) || (customer.getInstanceId() == -1))
+                && LocationUtil.checkIfInRange(REACH, customer, master, true);
+    }
 
     public static List<WorkshopOffer> offersOf(Player player) {
         return Workshop.KEY.require(player).offers();
