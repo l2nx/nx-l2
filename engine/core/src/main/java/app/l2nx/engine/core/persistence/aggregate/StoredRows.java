@@ -25,12 +25,6 @@ final class StoredRows {
         private Map<K, R> of(UUID holder, Set<K> held) {
             final Map<K, R> own = new HashMap<>();
             ofHolders.getOrDefault(holder, List.of()).forEach(key -> own.put(key, rows.get(key)));
-            for (K key : held) {
-                final R row = rows.get(key);
-                if (row != null) {
-                    own.put(key, row);
-                }
-            }
             return own;
         }
     }

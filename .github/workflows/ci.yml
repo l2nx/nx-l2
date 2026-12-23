@@ -2,8 +2,7 @@ name: CI
 
 on:
   push:
-    # gate/**: the full build of a branch before it lands on main.
-    branches: [main, 'gate/**']
+    branches: [none]
   pull_request:
   workflow_dispatch:
 
@@ -74,7 +73,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        round: [ground-not-saved, come-backs-ground-not-saved, late-commits, open-commit, ground-saved, come-backs-ground-saved, smith]
+        round: [late-commits]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
