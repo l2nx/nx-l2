@@ -44,8 +44,9 @@ final class OutboundBatch implements Runnable {
     // Bytes handed to the event loop and not yet spread.
     private final AtomicLong backlog;
     private ByteBuf[] frames;
-    // Who gets the frame of the same index.
+    // Who gets the frame of the same index: so many from the start of the array, which may go on behind them.
     private Receiver[][] receivers;
+    private int[] counts;
     private boolean[] last;
     private int size;
     private long bytes;
@@ -54,23 +55,26 @@ final class OutboundBatch implements Runnable {
         this.backlog = backlog;
         frames = new ByteBuf[capacity];
         receivers = new Receiver[capacity][];
+        counts = new int[capacity];
         last = new boolean[capacity];
     }
 
     /**
      * Takes over the reference to the frame.
      *
-     * @param to connections of this event loop; read later, so never changed again
+     * @param to connections of this event loop; read later, so the first {@code count} of them never change again
      */
-    void add(Receiver[] to, ByteBuf frame, boolean lastOfConnection) {
+    void add(Receiver[] to, int count, ByteBuf frame, boolean lastOfConnection) {
         if (size == frames.length) {
             final int capacity = size * 2;
             frames = Arrays.copyOf(frames, capacity);
             receivers = Arrays.copyOf(receivers, capacity);
+            counts = Arrays.copyOf(counts, capacity);
             last = Arrays.copyOf(last, capacity);
         }
         frames[size] = frame;
         receivers[size] = to;
+        counts[size] = count;
         last[size++] = lastOfConnection;
         bytes += frame.readableBytes();
     }
@@ -87,7 +91,8 @@ final class OutboundBatch implements Runnable {
     public void run() {
         final List<Receiver> touched = new ArrayList<>();
         for (int i = 0; i < size; i++) {
-            for (Receiver receiver : receivers[i]) {
+            for (int j = 0; j < counts[i]; j++) {
+                final Receiver receiver = receivers[i][j];
                 try {
                     if (receiver.receive(frames[i], last[i])) {
                         touched.add(receiver);
@@ -126,8 +131,8 @@ final class OutboundBatch implements Runnable {
     void overrun() {
         discard();
         for (int i = 0; i < size; i++) {
-            for (Receiver receiver : receivers[i]) {
-                receiver.frameLost(CloseReason.OUTBOUND_LIMIT);
+            for (int j = 0; j < counts[i]; j++) {
+                receivers[i][j].frameLost(CloseReason.OUTBOUND_LIMIT);
             }
         }
     }

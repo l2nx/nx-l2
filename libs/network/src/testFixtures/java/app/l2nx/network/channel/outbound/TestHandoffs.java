@@ -20,7 +20,7 @@ public final class TestHandoffs {
     private TestHandoffs() {}
 
     public static void defer(OutboundHandoff handoff, EventExecutor executor) {
-        handoff.add(executor, new OutboundBatch.Receiver[] {new Ignoring()}, Unpooled.EMPTY_BUFFER, false);
+        handoff.add(executor, new OutboundBatch.Receiver[] {new Ignoring()}, 1, Unpooled.EMPTY_BUFFER, false);
     }
 
     private static final class Ignoring implements OutboundBatch.Receiver {
