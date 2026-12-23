@@ -89,7 +89,10 @@ and logged as an overflow and runs first in the next pass; a chain that ends exa
   waits for the next pass. A flooding client delays only itself, and its order is kept.
 - **The input of one pass has a time budget** (`input-budget`, default 10 ms, the timers ahead of an item not counted),
   checked after each item; at least one item runs. A count per client did not bound the pass: a crowd of 2,500 with one
-  packet each ran within one pass, however long it took ([#574](https://github.com/l2nx/nx-l2/issues/574)). The rest waits
+  packet each ran within one pass, however long it took ([#574](https://github.com/l2nx/nx-l2/issues/574)). Measured on a
+  warm JVM with such a crowd in one place (CI, 4 cores), one packet each: all at once 17 ms of walks or 26 ms of blows;
+  with 10 ms the longest pass is 10 and 16 ms and the last client waits 19 and 36 ms, with 5 ms it waits 28 and 55 ms.
+  Together with the timers (25 ms) 10 ms leave the other phases 15 ms of the pass budget. The rest waits
   for the next pass and goes first there: whoever has had a turn in the pass goes behind all who wait at its end, so
   under overload the order across clients is the order in which they began to wait, and a client with a hundred packets
   does not take pass after pass. The meter `l2nx.engine.pass.input.waiting` counts the clients left over; a wait of
