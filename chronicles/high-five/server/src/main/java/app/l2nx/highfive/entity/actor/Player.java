@@ -71,7 +71,6 @@ import app.l2nx.highfive.config.custom.FreeMountsConfig;
 import app.l2nx.highfive.config.custom.OfflinePlayConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.config.custom.PrivateStoreRangeConfig;
-import app.l2nx.highfive.config.custom.PvpAnnounceConfig;
 import app.l2nx.highfive.config.custom.PvpTitleColorConfig;
 import app.l2nx.highfive.config.custom.RebirthConfig;
 import app.l2nx.highfive.data.GmListTable;
@@ -89,6 +88,7 @@ import app.l2nx.highfive.data.xml.PetDataTable;
 import app.l2nx.highfive.data.xml.PlayerTemplateData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
+import app.l2nx.highfive.death.Death;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.ClientView;
@@ -186,7 +186,6 @@ import app.l2nx.highfive.inventory.view.StorageLimitsShown;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.item.KeptPetItems;
-import app.l2nx.highfive.loot.DeathDrops;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
@@ -321,7 +320,6 @@ import app.l2nx.highfive.trade.BuffSales;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.trade.StoreWindows;
 import app.l2nx.highfive.util.LocationUtil;
-import app.l2nx.highfive.vitality.Nevit;
 import app.l2nx.highfive.vitality.Vitality;
 import app.l2nx.highfive.world.combat.Hostility;
 import app.l2nx.highfive.world.zone.Compass;
@@ -2538,168 +2536,7 @@ public class Player extends Playable {
         if (!super.die(killer)) {
             return false;
         }
-
-        // Also when nobody killed it: a resurrection gives back what this death has cost, not an earlier one.
-        LostExp.forget(this);
-
-        if (isMounted()) {
-            stopFeed();
-        }
-
-        if (FakeDeaths.isLying(this)) {
-            FakeDeaths.getUp(this);
-        }
-
-        if (killer != null) {
-            final Player pk = killer.controller();
-            final boolean fpcKill = killer.isFakePlayer();
-            if ((pk != null) || fpcKill) {
-                if (pk != null) {
-                    KillRewards.give(pk, this, pvpFlag == 0);
-                }
-
-                if (PvpAnnounceConfig.ANNOUNCE_PK_PVP && (((pk != null) && !pk.isGM()) || fpcKill)) {
-                    String msg = "";
-                    if (pvpFlag == 0) {
-                        msg = PvpAnnounceConfig.ANNOUNCE_PK_MSG
-                                .replace("$killer", pk != null ? pk.getName() : killer.getName())
-                                .replace("$target", getName());
-                        if (PvpAnnounceConfig.ANNOUNCE_PK_PVP_NORMAL_MESSAGE) {
-                            final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1);
-                            sm.text(msg);
-                            World.broadcastToAllOnlinePlayers(sm.build());
-                        } else {
-                            World.broadcastToAllOnlinePlayers(msg, false);
-                        }
-                    } else if (pvpFlag != 0) {
-                        msg = PvpAnnounceConfig.ANNOUNCE_PVP_MSG
-                                .replace("$killer", killer.getName())
-                                .replace("$target", getName());
-                        if (PvpAnnounceConfig.ANNOUNCE_PK_PVP_NORMAL_MESSAGE) {
-                            final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1);
-                            sm.text(msg);
-                            World.broadcastToAllOnlinePlayers(sm.build());
-                        } else {
-                            World.broadcastToAllOnlinePlayers(msg, false);
-                        }
-                    }
-                }
-
-                if (fpcKill && FakePlayersConfig.FAKE_PLAYER_KILL_KARMA && (pvpFlag == 0) && (getKarma() <= 0)) {
-                    killer.setKarma(killer.getKarma() + 150);
-                    killer.broadcastInfo();
-                }
-            }
-
-            broadcastStatusUpdate();
-
-            if (isCursedWeaponEquipped()) {
-                CursedWeaponsManager.getInstance().drop(cursedWeaponEquippedId, killer);
-            } else if (combatFlagEquipped) {
-                if (TerritoryWarManager.getInstance().isTWInProgress()) {
-                    TerritoryWarManager.getInstance().dropCombatFlag(this, true, false);
-                } else {
-                    final Fort fort = FortManager.getInstance().getFort(this);
-                    if (fort != null) {
-                        FortSiegeManager.getInstance().dropCombatFlag(this, fort.getResidenceId());
-                    } else {
-                        Items.charge(ItemProcessType.DESTROY, this, 9819, 1, null);
-                    }
-                }
-            } else {
-                final boolean insidePvpZone = isInsideZone(ZoneId.PVP);
-                final boolean insideSiegeZone = isInsideZone(ZoneId.SIEGE);
-                if ((pk == null) || !pk.isCursedWeaponEquipped()) {
-                    DeathDrops.takeFrom(this, killer);
-                    if (!insidePvpZone && !insideSiegeZone) {
-                        if ((pk != null)
-                                && (pk.getClan() != null)
-                                && (getClan() != null)
-                                && !isAcademyMember()
-                                && !(pk.isAcademyMember())) {
-                            if ((clan.isAtWarWith(pk.getClanId())
-                                            && pk.getClan().isAtWarWith(clan.getId()))
-                                    || (isInSiege() && pk.isInSiege())) {
-                                if (AntiFeedManager.getInstance().check(killer, this)) {
-                                    // When your reputation score is 0 or below, the other clan cannot acquire any
-                                    // reputation points.
-                                    if (clan.getReputationScore() > 0) {
-                                        pk.getClan().addReputationScore(FeatureConfig.REPUTATION_SCORE_PER_KILL);
-                                    }
-
-                                    // when the opposing sides reputation score is 0 or below, your clans reputation
-                                    // score does not decrease
-                                    if (pk.getClan().getReputationScore() > 0) {
-                                        clan.takeReputationScore(FeatureConfig.REPUTATION_SCORE_PER_KILL);
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // Should not penalize player when lucky, in a non siege PvP zone, has advent blessing or is in an
-                    // event.
-                    if (PlayerConfig.PLAYER_DELEVEL
-                            && !isLucky()
-                            && (insideSiegeZone || !insidePvpZone)
-                            && !Nevit.isBlessed(this)
-                            && !isOnEvent()) {
-                        LostExp.take(this, killer, isAtWarWith(pk));
-                    }
-                }
-            }
-        }
-
-        if (!cubics.isEmpty()) {
-            try (Snapshot<Cubic> snapshot = ScratchBuffers.snapshot(cubics.values())) {
-                for (Cubic cubic : snapshot) {
-                    cubic.stopAction();
-                    cubic.cancelDisappear();
-                }
-            }
-
-            cubics.clear();
-            cubicOrder.clear();
-        }
-
-        if (isChannelized()) {
-            getSkillChannelized().abortChannelization();
-        }
-
-        if (isInParty() && party.isInDimensionalRift()) {
-            party.getDimensionalRift().memberDead(this);
-        }
-
-        if (agathionId != 0) {
-            setAgathionId(0);
-        }
-
-        if (killer != null) {
-            DeathPenalty.risk(this, killer);
-        }
-
-        if (hasSummon()) {
-            if (summon.isBetrayed()) {
-                tell(MessageKey.YOUR_PET_SERVITOR_IS_UNRESPONSIVE_AND_WILL_NOT_OBEY_ANY_ORDERS);
-            }
-
-            summon.cancelAction();
-        }
-
-        stopRentPet();
-        stopWaterTask();
-
-        AntiFeedManager.getInstance().setLastDeathTime(getObjectId());
-
-        // TODO: replace this temporary karma reduction when the retail formula is implemented
-        if (getKarma() > 0) {
-            setKarma(getKarma() < 200 ? 0 : (int) (getKarma() - (getKarma() / 4)));
-        }
-
-        if (PlayerConfig.DISCONNECT_AFTER_DEATH) {
-            DecayTaskManager.getInstance().add(this);
-        }
-
+        Death.of(this, killer);
         return true;
     }
 

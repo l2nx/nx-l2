@@ -1,0 +1,200 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.death;
+
+import app.l2nx.highfive.combat.DeathPenalty;
+import app.l2nx.highfive.combat.FakeDeaths;
+import app.l2nx.highfive.combat.LostExp;
+import app.l2nx.highfive.config.FeatureConfig;
+import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.custom.FakePlayersConfig;
+import app.l2nx.highfive.config.custom.PvpAnnounceConfig;
+import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.loot.DeathDrops;
+import app.l2nx.highfive.managers.AntiFeedManager;
+import app.l2nx.highfive.managers.CursedWeaponsManager;
+import app.l2nx.highfive.managers.FortManager;
+import app.l2nx.highfive.managers.FortSiegeManager;
+import app.l2nx.highfive.managers.TerritoryWarManager;
+import app.l2nx.highfive.mechanics.siege.Fort;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.taskmanagers.DecayTaskManager;
+import app.l2nx.highfive.vitality.Nevit;
+
+/**
+ * The death of a player, once it lies there: what it costs and what ends with it. The steps keep their order, and all of them are one step
+ * of the world: what falls out of the bag and the penalty are reckoned from the karma the player had, so the karma goes last.
+ */
+public final class Death {
+    private static final int COMBAT_FLAG = 9_819;
+    private static final int KARMA_OF_A_FAKE_MURDERER = 150;
+    /** Less than this goes with one death. */
+    private static final int LITTLE_KARMA = 200;
+
+    private Death() {}
+
+    /** @param killer {@code null} when nobody killed it */
+    public static void of(Player dead, Creature killer) {
+        // Also when nobody killed it: a resurrection gives back what this death has cost, not an earlier one.
+        LostExp.forget(dead);
+        if (dead.isMounted()) {
+            dead.stopFeed();
+        }
+        if (FakeDeaths.isLying(dead)) {
+            FakeDeaths.getUp(dead);
+        }
+
+        if (killer != null) {
+            honour(killer, dead);
+            dead.broadcastStatusUpdate();
+            takeThePrice(dead, killer);
+        }
+        endWhatServedIt(dead);
+        if (killer != null) {
+            DeathPenalty.risk(dead, killer);
+        }
+        leaveTheSummonWithoutOrders(dead);
+        dead.stopRentPet();
+        dead.stopWaterTask();
+
+        AntiFeedManager.getInstance().setLastDeathTime(dead.getObjectId());
+        takeKarma(dead);
+        if (PlayerConfig.DISCONNECT_AFTER_DEATH) {
+            DecayTaskManager.getInstance().add(dead);
+        }
+    }
+
+    private static void honour(Creature killer, Player dead) {
+        final Player player = killer.controller();
+        final boolean murder = dead.getPvpFlag() == 0;
+        if (player != null) {
+            KillRewards.give(player, dead, murder);
+        }
+        if (PvpAnnounceConfig.ANNOUNCE_PK_PVP && (killer.isFakePlayer() || ((player != null) && !player.isGM()))) {
+            announce(
+                    murder
+                            ? PvpAnnounceConfig.ANNOUNCE_PK_MSG
+                                    .replace("$killer", player == null ? killer.getName() : player.getName())
+                                    .replace("$target", dead.getName())
+                            : PvpAnnounceConfig.ANNOUNCE_PVP_MSG
+                                    .replace("$killer", killer.getName())
+                                    .replace("$target", dead.getName()));
+        }
+        if (killer.isFakePlayer() && FakePlayersConfig.FAKE_PLAYER_KILL_KARMA && murder && (dead.getKarma() <= 0)) {
+            killer.setKarma(killer.getKarma() + KARMA_OF_A_FAKE_MURDERER);
+            killer.broadcastInfo();
+        }
+    }
+
+    private static void announce(String text) {
+        if (PvpAnnounceConfig.ANNOUNCE_PK_PVP_NORMAL_MESSAGE) {
+            World.broadcastToAllOnlinePlayers(
+                    MessageShown.builder(MessageKey.S1).text(text).build());
+        } else {
+            World.broadcastToAllOnlinePlayers(text, false);
+        }
+    }
+
+    /** Who holds a cursed weapon or a flag loses that one and nothing else. */
+    private static void takeThePrice(Player dead, Creature killer) {
+        if (dead.isCursedWeaponEquipped()) {
+            CursedWeaponsManager.getInstance().drop(dead.getCursedWeaponEquippedId(), killer);
+            return;
+        }
+        if (dead.isCombatFlagEquipped()) {
+            dropTheFlag(dead);
+            return;
+        }
+        final Player player = killer.controller();
+        if ((player != null) && player.isCursedWeaponEquipped()) {
+            return;
+        }
+
+        final boolean inArena = dead.isInsideZone(ZoneId.PVP);
+        final boolean inSiege = dead.isInsideZone(ZoneId.SIEGE);
+        DeathDrops.takeFrom(dead, killer);
+        if (!inArena && !inSiege && (player != null)) {
+            moveReputation(dead, killer, player);
+        }
+        if (PlayerConfig.PLAYER_DELEVEL
+                && !dead.isLucky()
+                && (inSiege || !inArena)
+                && !Nevit.isBlessed(dead)
+                && !dead.isOnEvent()) {
+            LostExp.take(dead, killer, dead.isAtWarWith(player));
+        }
+    }
+
+    private static void dropTheFlag(Player dead) {
+        if (TerritoryWarManager.getInstance().isTWInProgress()) {
+            TerritoryWarManager.getInstance().dropCombatFlag(dead, true, false);
+            return;
+        }
+        final Fort fort = FortManager.getInstance().getFort(dead);
+        if (fort != null) {
+            FortSiegeManager.getInstance().dropCombatFlag(dead, fort.getResidenceId());
+        } else {
+            Items.charge(ItemProcessType.DESTROY, dead, COMBAT_FLAG, 1, null);
+        }
+    }
+
+    /** Between clans at war with each other. A clan with none left has none to lose and brings none to the other. */
+    private static void moveReputation(Player dead, Creature killer, Player player) {
+        final Clan loser = dead.getClan();
+        final Clan winner = player.getClan();
+        if ((loser == null) || (winner == null) || dead.isAcademyMember() || player.isAcademyMember()) {
+            return;
+        }
+        final boolean atWar = loser.isAtWarWith(winner.getId()) && winner.isAtWarWith(loser.getId());
+        if ((!atWar && !(dead.isInSiege() && player.isInSiege()))
+                || !AntiFeedManager.getInstance().check(killer, dead)) {
+            return;
+        }
+        if (loser.getReputationScore() > 0) {
+            winner.addReputationScore(FeatureConfig.REPUTATION_SCORE_PER_KILL);
+        }
+        if (winner.getReputationScore() > 0) {
+            loser.takeReputationScore(FeatureConfig.REPUTATION_SCORE_PER_KILL);
+        }
+    }
+
+    private static void endWhatServedIt(Player dead) {
+        dead.stopCubics();
+        if (dead.isChannelized()) {
+            dead.getSkillChannelized().abortChannelization();
+        }
+        if (dead.isInParty() && dead.getParty().isInDimensionalRift()) {
+            dead.getParty().getDimensionalRift().memberDead(dead);
+        }
+        if (dead.getAgathionId() != 0) {
+            dead.setAgathionId(0);
+        }
+    }
+
+    private static void leaveTheSummonWithoutOrders(Player dead) {
+        if (!dead.hasSummon()) {
+            return;
+        }
+        if (dead.getSummon().isBetrayed()) {
+            dead.tell(MessageKey.YOUR_PET_SERVITOR_IS_UNRESPONSIVE_AND_WILL_NOT_OBEY_ANY_ORDERS);
+        }
+        dead.getSummon().cancelAction();
+    }
+
+    // TODO: replace this temporary karma reduction when the retail formula is implemented
+    private static void takeKarma(Player dead) {
+        final int karma = dead.getKarma();
+        if (karma > 0) {
+            dead.setKarma(karma < LITTLE_KARMA ? 0 : karma - (karma / 4));
+        }
+    }
+}
