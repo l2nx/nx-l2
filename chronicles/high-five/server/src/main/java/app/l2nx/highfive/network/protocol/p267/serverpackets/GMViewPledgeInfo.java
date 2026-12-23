@@ -22,58 +22,49 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.ScratchBuffers;
-import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.entity.clan.ClanMember;
+import app.l2nx.highfive.clan.view.ClanDetails;
+import app.l2nx.highfive.clan.view.ClanInspected;
+import app.l2nx.highfive.clan.view.ClanMemberView;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
+import lombok.RequiredArgsConstructor;
 
+@RequiredArgsConstructor
 public class GMViewPledgeInfo extends ServerPacket {
-    private final Clan clan;
-    private final Player player;
-
-    public GMViewPledgeInfo(Clan clan, Player player) {
-        this.clan = clan;
-        this.player = player;
-    }
+    private final ClanInspected inspected;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
+        final ClanDetails clan = inspected.window().clan();
         ServerPackets.GM_VIEW_PLEDGE_INFO.writeId(this, buffer);
-        buffer.writeString(player.getName());
-        buffer.writeInt(clan.getId());
+        buffer.writeString(inspected.playerName());
+        buffer.writeInt(clan.handle());
         buffer.writeInt(0);
-        buffer.writeString(clan.getName());
-        buffer.writeString(clan.getLeaderName());
-        buffer.writeInt(clan.getCrestId()); // -> no, it's no longer used (nuocnam) fix by game
-        buffer.writeInt(clan.getLevel());
-        buffer.writeInt(clan.getCastleId());
-        buffer.writeInt(clan.getHideoutId());
-        buffer.writeInt(clan.getFortId());
-        buffer.writeInt(clan.getRank());
-        buffer.writeInt(clan.getReputationScore());
+        buffer.writeString(clan.name());
+        buffer.writeString(clan.leaderName());
+        buffer.writeInt(clan.crestId());
+        buffer.writeInt(clan.level());
+        buffer.writeInt(clan.castleId());
+        buffer.writeInt(clan.clanHallId());
+        buffer.writeInt(clan.fortId());
+        buffer.writeInt(clan.rank());
+        buffer.writeInt(clan.reputation());
         buffer.writeInt(0);
         buffer.writeInt(0);
-        buffer.writeInt(clan.getAllyId()); // c2
-        buffer.writeString(clan.getAllyName()); // c2
-        buffer.writeInt(clan.getAllyCrestId()); // c2
-        buffer.writeInt(clan.isAtWar()); // c3
-        buffer.writeInt(0); // T3 Unknown
-
-        try (Snapshot<ClanMember> members = ScratchBuffers.empty()) {
-            clan.collectMembers(members);
-            buffer.writeInt(members.size());
-            for (ClanMember member : members) {
-                buffer.writeString(member.getName());
-                buffer.writeInt(member.getLevel());
-                buffer.writeInt(member.getClassId());
-                buffer.writeInt(member.getSex());
-                buffer.writeInt(member.getRaceOrdinal());
-                buffer.writeInt(member.isOnline() ? member.getObjectId() : 0);
-                buffer.writeInt(member.getSponsor() != 0);
-            }
+        buffer.writeInt(clan.allianceId());
+        buffer.writeString(clan.allianceName());
+        buffer.writeInt(clan.allianceCrestId());
+        buffer.writeInt(clan.atWar());
+        buffer.writeInt(0);
+        buffer.writeInt(inspected.window().members().size());
+        for (ClanMemberView member : inspected.window().members()) {
+            buffer.writeString(member.name());
+            buffer.writeInt(member.level());
+            buffer.writeInt(member.classId());
+            buffer.writeInt(member.female());
+            buffer.writeInt(member.raceOrdinal());
+            buffer.writeInt(member.online() ? member.handle() : 0);
+            buffer.writeInt(member.sponsored());
         }
     }
 }

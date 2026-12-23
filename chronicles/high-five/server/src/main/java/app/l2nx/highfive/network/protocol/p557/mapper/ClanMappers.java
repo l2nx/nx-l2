@@ -11,6 +11,7 @@ import app.l2nx.highfive.clan.view.AllianceShown;
 import app.l2nx.highfive.clan.view.ClanChanged;
 import app.l2nx.highfive.clan.view.ClanClosed;
 import app.l2nx.highfive.clan.view.ClanDetails;
+import app.l2nx.highfive.clan.view.ClanInspected;
 import app.l2nx.highfive.clan.view.ClanInvited;
 import app.l2nx.highfive.clan.view.ClanJoined;
 import app.l2nx.highfive.clan.view.ClanMemberChanged;
@@ -20,6 +21,7 @@ import app.l2nx.highfive.clan.view.ClanMemberShown;
 import app.l2nx.highfive.clan.view.ClanMemberView;
 import app.l2nx.highfive.clan.view.ClanNamed;
 import app.l2nx.highfive.clan.view.ClanShown;
+import app.l2nx.highfive.clan.view.ClanStatusShown;
 import app.l2nx.highfive.clan.view.CrestShown;
 import app.l2nx.highfive.clan.view.MemberRankShown;
 import app.l2nx.highfive.clan.view.RankPrivilegesShown;
@@ -38,6 +40,7 @@ import app.l2nx.protocol.game.p557.wire.SExSubpledgeUpdated;
 import app.l2nx.protocol.game.p557.wire.SExViewPledgeMemberInfo;
 import app.l2nx.protocol.game.p557.wire.SExViewPledgePower;
 import app.l2nx.protocol.game.p557.wire.SExViewPledgeWarlist;
+import app.l2nx.protocol.game.p557.wire.SGmViewPledgeInfo;
 import app.l2nx.protocol.game.p557.wire.SJoinPledge;
 import app.l2nx.protocol.game.p557.wire.SManagePledgePower;
 import app.l2nx.protocol.game.p557.wire.SPledgeCrest;
@@ -48,6 +51,7 @@ import app.l2nx.protocol.game.p557.wire.SPledgeShowMemberListAll;
 import app.l2nx.protocol.game.p557.wire.SPledgeShowMemberListDelete;
 import app.l2nx.protocol.game.p557.wire.SPledgeShowMemberListDeleteAll;
 import app.l2nx.protocol.game.p557.wire.SPledgeShowMemberListUpdate;
+import app.l2nx.protocol.game.p557.wire.SPledgeStatusChanged;
 import app.l2nx.protocol.game.p557.wire.WirePacket;
 import java.util.ArrayList;
 import java.util.List;
@@ -68,6 +72,8 @@ final class ClanMappers implements P557Table {
                 shared(ClanMemberLeft.class, event -> new SPledgeShowMemberListDelete(event.memberName())),
                 shared(ClanClosed.class, _ -> new SPledgeShowMemberListDeleteAll()),
                 shared(ClanInvited.class, ClanMappers::invited),
+                shared(ClanStatusShown.class, ClanMappers::status),
+                shared(ClanInspected.class, ClanMappers::inspected),
                 shared(
                         AllianceInvited.class,
                         event ->
@@ -223,6 +229,29 @@ final class ClanMappers implements P557Table {
                                 .online(clan.online())
                                 .build())
                         .toList())
+                .build();
+    }
+
+    private static SPledgeStatusChanged status(ClanStatusShown event) {
+        final ClanDetails clan = event.clan();
+        return new SPledgeStatusChanged(
+                ServerConfig.SERVER_ID,
+                event.leaderHandle(),
+                clan.handle(),
+                clan.crestId(),
+                clan.allianceId(),
+                clan.allianceCrestId());
+    }
+
+    private static SGmViewPledgeInfo inspected(ClanInspected event) {
+        final ClanDetails clan = event.window().clan();
+        return SGmViewPledgeInfo.builder()
+                .playerName(event.playerName())
+                .clanId(clan.handle())
+                .name(clan.name())
+                .leaderName(clan.leaderName())
+                .state(state(clan))
+                .members(event.window().members().stream().map(ClanMappers::row).toList())
                 .build();
     }
 

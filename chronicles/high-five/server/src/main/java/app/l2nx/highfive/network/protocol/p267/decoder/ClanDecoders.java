@@ -9,6 +9,7 @@ import app.l2nx.highfive.clan.command.AnswerClanInvitation;
 import app.l2nx.highfive.clan.command.AskClanName;
 import app.l2nx.highfive.clan.command.AskCrest;
 import app.l2nx.highfive.clan.command.ChangeSponsor;
+import app.l2nx.highfive.clan.command.ChangeTitle;
 import app.l2nx.highfive.clan.command.DeclareWar;
 import app.l2nx.highfive.clan.command.DissolveAlliance;
 import app.l2nx.highfive.clan.command.EndWar;
@@ -161,6 +162,11 @@ public final class ClanDecoders {
 
     public static Object showAlliance(ByteBuf frame, GameConnection connection) {
         return new ShowAlliance();
+    }
+
+    public static Object title(ByteBuf frame, GameConnection connection) {
+        return Bodies.parse(
+                "RequestGiveNickName", frame, in -> new ChangeTitle(Wire.readString(in), Wire.readString(in)));
     }
 
     public static Object declareWar(ByteBuf frame, GameConnection connection) {

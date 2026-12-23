@@ -22,6 +22,8 @@
  */
 package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
+import app.l2nx.highfive.clan.ClanWindows;
+import app.l2nx.highfive.clan.view.ClanInspected;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
@@ -31,7 +33,6 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.GMHennaInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.GMViewCharacterInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.GMViewItemList;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.GMViewPledgeInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.GMViewSkillInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.GMViewWarehouseWithdrawList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.GmViewQuestInfo;
@@ -76,7 +77,8 @@ public class RequestGMCommand extends ClientPacket {
             case 2: // player clan
             {
                 if ((player != null) && (player.getClan() != null)) {
-                    client.sendPacket(new GMViewPledgeInfo(player.getClan(), player));
+                    client.getPlayer()
+                            .tell(new ClanInspected(player.getName(), ClanWindows.windowOf(player.getClan())));
                 }
                 break;
             }
