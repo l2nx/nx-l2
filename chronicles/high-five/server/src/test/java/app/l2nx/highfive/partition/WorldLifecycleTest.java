@@ -7,6 +7,7 @@ package app.l2nx.highfive.partition;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
@@ -16,6 +17,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.boot.ServerExit;
+import app.l2nx.boot.ServerExitCode;
 import app.l2nx.engine.core.clock.SystemGameClock;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.loop.EngineProperties;
@@ -25,6 +27,7 @@ import app.l2nx.engine.core.persistence.aggregate.Aggregate;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.PartWriter;
+import app.l2nx.engine.core.persistence.aggregate.PersistenceProperties;
 import app.l2nx.engine.core.persistence.aggregate.WriteBehind;
 import app.l2nx.highfive.WorldLoader;
 import app.l2nx.highfive.WorldShutdown;
@@ -40,6 +43,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
@@ -71,7 +75,11 @@ class WorldLifecycleTest {
     private static final long WAIT_SECONDS = 5;
     private static final int PLAYER_ID = 0x7ffe_0001;
 
+    private static final PersistenceProperties LIMITS =
+            new PersistenceProperties(Duration.ofSeconds(30), Duration.ofSeconds(3), Duration.ofSeconds(10));
+
     private final SimpleMeterRegistry registry = new SimpleMeterRegistry();
+    private final ServerExit serverExit = mock(ServerExit.class);
     private final PartitionRuntime runtime = runtime(STOP_TIMEOUT);
     private final WorldLoader loader = mock(WorldLoader.class);
     private final WorldShutdown shutdown = mock(WorldShutdown.class);
@@ -86,8 +94,8 @@ class WorldLifecycleTest {
             loop,
             WorldLoopExtension.NO_WINDOW,
             registry));
-    private final WorldLifecycle lifecycle =
-            new WorldLifecycle(runtime, loader, shutdown, gauges, groundItems, List.of(system, writeBehind));
+    private final WorldLifecycle lifecycle = new WorldLifecycle(
+            runtime, loader, shutdown, gauges, groundItems, List.of(system, writeBehind), LIMITS, serverExit);
 
     private Loop previous;
     private MassWork previousWork;
@@ -231,7 +239,14 @@ class WorldLifecycleTest {
             final CountDownLatch hung = new CountDownLatch(1);
             try {
                 final WorldLifecycle world = new WorldLifecycle(
-                        impatient, loader, shutdown, gauges, groundItems, List.of(system, writeBehind));
+                        impatient,
+                        loader,
+                        shutdown,
+                        gauges,
+                        groundItems,
+                        List.of(system, writeBehind),
+                        LIMITS,
+                        serverExit);
                 world.start();
                 WorldPartition.offer(() -> {
                     hung.countDown();
@@ -267,7 +282,14 @@ class WorldLifecycleTest {
                     .run();
             try {
                 final WorldLifecycle world = new WorldLifecycle(
-                        impatient, loader, shutdown, gauges, groundItems, List.of(system, writeBehind));
+                        impatient,
+                        loader,
+                        shutdown,
+                        gauges,
+                        groundItems,
+                        List.of(system, writeBehind),
+                        LIMITS,
+                        serverExit);
                 world.start();
 
                 world.stop();
@@ -324,6 +346,47 @@ class WorldLifecycleTest {
 
             assertThat(writer.attempts).isEqualTo(2);
             assertThat(writtenAtShutdown).containsExactly(2);
+            verify(serverExit, never()).endWith(any());
+        }
+
+        @Test
+        void stop_shouldEndWithACodeOfItsOwn_whenOneSaveNeverSucceeds() throws Exception {
+            lifecycle.start();
+            final RowWriter hopeless = new RowWriter(Integer.MAX_VALUE);
+            final RowWriter other = new RowWriter(0);
+            registerChanged(hopeless);
+            registerChanged(other);
+
+            assertTimeoutPreemptively(Duration.ofSeconds(8), (Executable) lifecycle::stop);
+
+            assertThat(other.written).containsExactly(2);
+            final InOrder order = inOrder(serverExit, shutdown);
+            order.verify(serverExit).endWith(ServerExitCode.UNSAVED);
+            order.verify(shutdown).run();
+        }
+
+        @Test
+        void stop_shouldEnd_whenATransactionInFlightNeverDoes() throws Exception {
+            lifecycle.start();
+            onTheWorldLoop(() -> WorldPartition.inFlightAggregates().tryBegin(EntityIds.next()));
+
+            assertTimeoutPreemptively(Duration.ofSeconds(8), (Executable) lifecycle::stop);
+
+            verify(serverExit).endWith(ServerExitCode.UNSAVED);
+            verify(shutdown).run();
+        }
+
+        @Test
+        void stop_shouldEnd_whenAWriteTheShutdownHasStartedNeverDoes() {
+            lifecycle.start();
+            doAnswer(_ -> WorldPartition.inFlightAggregates().tryBegin(EntityIds.next()))
+                    .when(shutdown)
+                    .run();
+
+            assertTimeoutPreemptively(Duration.ofSeconds(8), (Executable) lifecycle::stop);
+
+            verify(serverExit).endWith(ServerExitCode.UNSAVED);
+            verify(shutdown).run();
         }
 
         @Test
@@ -446,7 +509,9 @@ class WorldLifecycleTest {
                     shutdown,
                     gauges,
                     groundItems,
-                    List.of(new PlayerLifecycles(List.of(slice)), writeBehind));
+                    List.of(new PlayerLifecycles(List.of(slice)), writeBehind),
+                    LIMITS,
+                    serverExit);
             final Player player = mock(Player.class);
             when(player.getObjectId()).thenReturn(PLAYER_ID);
             when(player.isPlayer()).thenReturn(true);
@@ -480,7 +545,15 @@ class WorldLifecycleTest {
                 }
                 withSlice.stop();
 
-                assertThat(steps).containsExactly("ground after 0 rows", "left after 0 rows", "shut down after 1 rows");
+                assertThat(steps)
+                        .containsExactly(Stream.of(
+                                        // A stop that may never come to the last saves writes the ground first of all.
+                                        loopStopsFirst ? null : "ground after 0 rows",
+                                        "ground after 0 rows",
+                                        "left after 0 rows",
+                                        "shut down after 1 rows")
+                                .filter(Objects::nonNull)
+                                .toArray(String[]::new));
             } finally {
                 new PlayerLifecycles(List.of()).install(null);
             }
