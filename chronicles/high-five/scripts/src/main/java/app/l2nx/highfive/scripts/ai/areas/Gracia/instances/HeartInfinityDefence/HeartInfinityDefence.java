@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -74,6 +78,11 @@ public class HeartInfinityDefence extends Script {
         private ScheduledFuture<?> finishTask = null;
         private ScheduledFuture<?> timerTask = null;
         private ScheduledFuture<?> wagonSpawnTask = null;
+        private boolean ended;
+        private Npc preawakenedEchmus;
+        private int coffinsCreated;
+        private long tumorRespawnTime = 180 * 1000;
+        private long wagonRespawnTime = 60 * 1000;
 
         public void addNpcList(Npc element) {
             WorldPartition.assertOwner();
@@ -170,13 +179,6 @@ public class HeartInfinityDefence extends Script {
     private static final int SOULWAGON = 22523;
     private static final int REGENERATION_COFFIN = 18709;
     private static final int maxCoffins = 20;
-
-    Npc preawakenedEchmus = null;
-    protected int coffinsCreated = 0;
-    protected long tumorRespawnTime = 0;
-    protected long wagonRespawnTime = 0;
-    protected boolean conquestBegun = false;
-    protected boolean conquestEnded = false;
 
     private static final int[] ENTER_TELEPORT = {-179284, 205990, -15520};
 
@@ -317,9 +319,6 @@ public class HeartInfinityDefence extends Script {
 
         addKillId(ALIVETUMOR);
         addKillId(18711);
-
-        tumorRespawnTime = 180 * 1000;
-        wagonRespawnTime = 60 * 1000;
 
         addEnterZoneId(200032);
     }
@@ -497,13 +496,13 @@ public class HeartInfinityDefence extends Script {
                             Doors.open(InstanceManager.getInstance()
                                     .getInstance(world.getInstanceId())
                                     .getDoor(14240102));
-                            preawakenedEchmus = addSpawn(
+                            world.preawakenedEchmus = addSpawn(
                                     29161, -179534, 208510, -15496, 16342, false, 0, false, world.getInstanceId());
 
                             WorldPartition.loop()
                                     .schedule(
                                             () -> {
-                                                if (!conquestEnded && !world.isDeadTumorsEmpty()) {
+                                                if (!world.ended && !world.isDeadTumorsEmpty()) {
                                                     for (Npc npc : world.getDeadTumors()) {
                                                         if (npc != null) {
                                                             spawnCoffin(npc, world);
@@ -517,7 +516,7 @@ public class HeartInfinityDefence extends Script {
                             WorldPartition.loop()
                                     .schedule(
                                             () -> {
-                                                if (!conquestEnded) {
+                                                if (!world.ended) {
                                                     if (!world.isDeadTumorsEmpty()) {
                                                         for (Npc npc3 : world.getDeadTumors()) {
                                                             if (npc3 != null) {
@@ -553,7 +552,7 @@ public class HeartInfinityDefence extends Script {
                                                                     Duration.ofSeconds(8)));
                                                 }
                                             },
-                                            tumorRespawnTime,
+                                            world.tumorRespawnTime,
                                             TimeUnit.MILLISECONDS);
 
                             world.setWagonSpawnTask(WorldPartition.loop()
@@ -569,7 +568,7 @@ public class HeartInfinityDefence extends Script {
                                                     false,
                                                     world.getInstanceId()),
                                             1000,
-                                            wagonRespawnTime,
+                                            world.wagonRespawnTime,
                                             TimeUnit.MILLISECONDS));
                         },
                         20000,
@@ -702,9 +701,10 @@ public class HeartInfinityDefence extends Script {
             if (npc.getId() == ALIVETUMOR) {
                 npc.dropItem(player, 13797, getRandom(2, 5));
                 npc.deleteMe();
-                world.setDeadTumor(addSpawn(DEADTUMOR, loc, world.getInstanceId()));
-                world.addDeadTumors(world.getDeadTumor());
-                wagonRespawnTime += 10000;
+                final Npc deadTumor = addSpawn(DEADTUMOR, loc, world.getInstanceId());
+                world.setDeadTumor(deadTumor);
+                world.addDeadTumors(deadTumor);
+                world.wagonRespawnTime += 10000;
                 tell(
                         world,
                         ScreenLineShown.of(
@@ -715,11 +715,15 @@ public class HeartInfinityDefence extends Script {
                 WorldPartition.loop()
                         .schedule(
                                 () -> {
-                                    world.getDeadTumor().deleteMe();
+                                    if (world.ended) {
+                                        return;
+                                    }
+
+                                    deadTumor.deleteMe();
                                     final Npc alivetumor = addSpawn(ALIVETUMOR, loc, world.getInstanceId());
                                     Health.setHp(alivetumor, alivetumor.getMaxHp() * .25);
                                     world.addNpcList(alivetumor);
-                                    wagonRespawnTime -= 10000;
+                                    world.wagonRespawnTime -= 10000;
                                     tell(
                                             world,
                                             ScreenLineShown.of(
@@ -727,27 +731,27 @@ public class HeartInfinityDefence extends Script {
                                                             .THE_TUMOR_INSIDE_S1_HAS_COMPLETELY_REVIVED_NEKIMUS_STARTED_TO_REGAIN_HIS_ENERGY_AND_IS_DESPERATELY_LOOKING_FOR_HIS_PREY,
                                                     Duration.ofSeconds(8)));
                                 },
-                                tumorRespawnTime,
+                                world.tumorRespawnTime,
                                 TimeUnit.MILLISECONDS);
             }
 
             if (npc.getId() == 18711) {
-                tumorRespawnTime += 5 * 1000;
+                world.tumorRespawnTime += 5 * 1000;
             }
         }
     }
 
     protected void notifyWagonArrived(Npc npc, HIDWorld world) {
-        coffinsCreated++;
-        if (coffinsCreated == 20) {
+        world.coffinsCreated++;
+        if (world.coffinsCreated == maxCoffins) {
             conquestConclusion(world);
         } else {
-            preawakenedEchmus.say(ChatType.SHOUT, NpcStringId.BRING_MORE_MORE_SOULS);
+            world.preawakenedEchmus.say(ChatType.SHOUT, NpcStringId.BRING_MORE_MORE_SOULS);
             final ScreenLineShown message = ScreenLineShown.of(
                     NpcStringId
                             .THE_SOUL_COFFIN_HAS_AWAKENED_EKIMUS_IF_S1_MORE_SOUL_COFFIN_S_ARE_CREATED_THE_DEFENSE_OF_THE_HEART_OF_IMMORTALITY_WILL_FAIL,
                     Duration.ofSeconds(8),
-                    Integer.toString(maxCoffins - coffinsCreated));
+                    Integer.toString(maxCoffins - world.coffinsCreated));
             tell(world, message);
         }
     }
@@ -794,8 +798,8 @@ public class HeartInfinityDefence extends Script {
 
         @Override
         public void run() {
-            if (world != null) {
-                conquestEnded = true;
+            if (!world.ended) {
+                world.ended = true;
                 final Instance inst = InstanceManager.getInstance().getInstance(world.getInstanceId());
                 if (inst != null) {
                     for (Player player : world.getAllowed()) {
@@ -841,7 +845,7 @@ public class HeartInfinityDefence extends Script {
                 ScreenLineShown.of(
                         NpcStringId.YOU_HAVE_FAILED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE, Duration.ofSeconds(8)));
 
-        conquestEnded = true;
+        world.ended = true;
         final Instance inst = InstanceManager.getInstance().getInstance(world.getInstanceId());
         if (inst != null) {
             inst.removeNpcs();
