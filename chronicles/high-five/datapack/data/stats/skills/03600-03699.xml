@@ -105,7 +105,6 @@
 		<operateType>P</operateType>
 		<targetType>SELF</targetType>
 		<magicLevel>78</magicLevel>
-		<minPledgeClass>2</minPledgeClass>
 		<effects>
 			<effect name="Buff">
 				<mul stat="pAtk">#pAtk</mul>
@@ -648,7 +647,6 @@
 		<operateType>P</operateType>
 		<targetType>SELF</targetType>
 		<magicLevel>78</magicLevel>
-		<minPledgeClass>2</minPledgeClass>
 		<effects>
 			<effect name="Buff">
 				<mul stat="pAtk">#pAtk</mul>

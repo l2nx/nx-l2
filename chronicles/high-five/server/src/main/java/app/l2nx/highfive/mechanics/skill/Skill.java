@@ -213,9 +213,6 @@ public class Skill {
     private final boolean overhit;
 
     @Getter
-    private final int minPledgeClass;
-
-    @Getter
     private final int chargeConsumeCount;
 
     @Getter
@@ -373,7 +370,6 @@ public class Skill {
         basicProperty = set.getEnum("basicProperty", BaseStat.class, BaseStat.NONE);
         overhit = set.getBoolean("overHit", false);
         suicideAttack = set.getBoolean("isSuicideAttack", false);
-        minPledgeClass = set.getInt("minPledgeClass", 0);
         chargeConsumeCount = set.getInt("chargeConsume", 0);
         maxSoulConsumeCount = set.getInt("soulMaxConsumeCount", 0);
         blowChance = set.getInt("blowChance", 0);

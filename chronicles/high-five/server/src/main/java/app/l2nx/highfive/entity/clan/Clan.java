@@ -462,11 +462,13 @@ public class Clan {
     }
 
     private void lostLeadership(Player exLeader) {
+        ClanSkillGrants.refresh(exLeader);
         exLeader.broadcastUserInfo();
         exLeader.checkItemRestriction();
     }
 
     private void tookLeadership(Player newLeader) {
+        ClanSkillGrants.refresh(newLeader);
         if (getLevel() >= SiegeManager.getInstance().getSiegeClanMinLevel()) {
             SiegeManager.getInstance().addSiegeSkills(newLeader);
         }
@@ -544,10 +546,7 @@ public class Clan {
         final long createPenaltyEndsAt = exMember == leader ? foundingPenaltyFromNow() : 0;
         ClanTable.getInstance()
                 .removeMember(
-                        objectId,
-                        penaltyEndsAt,
-                        createPenaltyEndsAt,
-                        player -> leftWhileOnline(player, exMember.getPledgeType(), penaltyEndsAt));
+                        objectId, penaltyEndsAt, createPenaltyEndsAt, player -> leftWhileOnline(player, penaltyEndsAt));
     }
 
     /** In the memory of the clan only: the caller stores the character. */
@@ -595,13 +594,13 @@ public class Clan {
         return ClockBridge.wallMillis() + TimeUnit.DAYS.toMillis(PlayerConfig.ALT_CLAN_CREATE_DAYS);
     }
 
-    private void leftWhileOnline(Player player, int pledgeType, long joinPenaltyEndsAt) {
+    private void leftWhileOnline(Player player, long joinPenaltyEndsAt) {
         if (player.getObjectId() == getLeaderId()) {
             SiegeManager.getInstance().removeSiegeSkills(player, getCastleId() > 0);
             player.setClanCreateExpiryTime(foundingPenaltyFromNow());
         }
 
-        ClanSkillGrants.take(player, this, pledgeType);
+        ClanSkillGrants.take(player, this);
 
         if (getCastleId() > 0) {
             final Castle castle = CastleManager.getInstance().getCastleByOwner(this);
@@ -1272,6 +1271,7 @@ public class Clan {
             }
         }
 
+        ClanSkillGrants.refresh(this);
         broadcastToOnlineMembers(MessageShown.of(MessageKey.YOUR_CLAN_S_LEVEL_HAS_INCREASED));
         ClanWindows.tellChanged(this);
     }

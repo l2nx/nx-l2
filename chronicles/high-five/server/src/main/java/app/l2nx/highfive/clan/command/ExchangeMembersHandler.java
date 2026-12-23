@@ -7,6 +7,7 @@ package app.l2nx.highfive.clan.command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.clan.ClanMemberPairs;
+import app.l2nx.highfive.clan.ClanSkillGrants;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
@@ -47,6 +48,8 @@ class ExchangeMembersHandler implements ContextCommandHandler<Player, ExchangeMe
             }
             other.setPledgeType(member.getPledgeType());
             member.setPledgeType(command.subunit());
+            ClanSkillGrants.refresh(member);
+            ClanSkillGrants.refresh(other);
             clan.broadcastClanStatus();
             return true;
         });

@@ -72,6 +72,7 @@ public final class ClanSubunitManagement {
             clan.takeReputationScore(cost);
         }
         clan.getSubunits().add(new ClanSubunit(type, name, captain == null ? 0 : captain.getObjectId()));
+        ClanSkillGrants.refresh(captain);
         clan.broadcastClanStatus();
         player.tell(MessageShown.builder(founded(kind)).text(clan.getName()).build());
     }
@@ -113,7 +114,10 @@ public final class ClanSubunitManagement {
             player.tell(refusalOfCaptain(subunit.getType()));
             return;
         }
+        final ClanMember replaced = clan.getClanMember(subunit.getLeaderId());
         subunit.setLeaderId(captain.getObjectId());
+        ClanSkillGrants.refresh(replaced);
+        ClanSkillGrants.refresh(captain);
         clan.broadcastClanStatus();
         clan.broadcastToOnlineMembers(MessageShown.builder(MessageKey.C1_HAS_BEEN_SELECTED_AS_THE_CAPTAIN_OF_S2)
                 .text(captain.getName())
