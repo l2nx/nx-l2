@@ -209,10 +209,4 @@ public class ClientHardwareInfoHolder {
         sb.append(vgaDriverVersion);
         player.getAccountVariables().set(AccountVariables.HWID, sb.toString());
     }
-
-    @Override
-    public boolean equals(Object obj) {
-        return (obj instanceof ClientHardwareInfoHolder)
-                && macAddress.equals(((ClientHardwareInfoHolder) obj).getMacAddress());
-    }
 }
