@@ -24,6 +24,7 @@ class DrawHennaHandler implements ContextCommandHandler<Player, DrawHenna> {
     @Override
     public void handle(Player player, DrawHenna command) {
         if (!player.getClient().getFloodProtectors().canPerformTransaction()) {
+            player.tell(ActionCancelled.INSTANCE);
             return;
         }
         if (!NpcServices.admits(player, NpcService.HENNA_DRAW)) {
