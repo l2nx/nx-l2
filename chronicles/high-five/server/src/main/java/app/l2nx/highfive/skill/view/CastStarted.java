@@ -6,6 +6,7 @@ package app.l2nx.highfive.skill.view;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.ObjectPlace;
+import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.replication.CrowdEvent;
@@ -35,7 +36,7 @@ public record CastStarted(
         implements ViewEvent, CrowdEvent {
     /** @param point {@code null} for a skill that is not cast on the ground */
     public static CastStarted of(
-            Creature caster, Creature target, Skill skill, int millis, int cooldownMillis, CastPoint point) {
+            Creature caster, WorldObject target, Skill skill, int millis, int cooldownMillis, CastPoint point) {
         return builder()
                 .handle(caster.getObjectId())
                 .place(new ObjectPlace(caster))

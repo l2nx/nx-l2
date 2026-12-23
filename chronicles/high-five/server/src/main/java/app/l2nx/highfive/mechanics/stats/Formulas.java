@@ -39,7 +39,6 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Cubic;
 import app.l2nx.highfive.entity.actor.instance.SiegeFlag;
-import app.l2nx.highfive.entity.actor.instance.StaticObject;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.Armor;
 import app.l2nx.highfive.entity.item.ItemTemplate;
@@ -1026,7 +1025,7 @@ public class Formulas {
     }
 
     public static boolean calcEffectSuccess(Creature attacker, Creature target, Skill skill) {
-        if (target.isDoor() || (target instanceof SiegeFlag) || (target instanceof StaticObject)) {
+        if (target.isDoor() || (target instanceof SiegeFlag)) {
             return false;
         }
 

@@ -21,7 +21,6 @@ import app.l2nx.highfive.entity.actor.instance.GrandBoss;
 import app.l2nx.highfive.entity.actor.instance.Guard;
 import app.l2nx.highfive.entity.actor.instance.RaidBoss;
 import app.l2nx.highfive.entity.actor.instance.RiftInvader;
-import app.l2nx.highfive.entity.actor.instance.StaticObject;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.geo.Geo;
@@ -219,10 +218,7 @@ final class TargetChoice {
     }
 
     private boolean attacksOnSight(Creature target) {
-        if ((target instanceof StaticObject)
-                || ((npc instanceof FestivalMonster)
-                        && (target instanceof Player player)
-                        && !player.isFestivalParticipant())
+        if (((npc instanceof FestivalMonster) && (target instanceof Player player) && !player.isFestivalParticipant())
                 || !isAggressiveTowards(target)) {
             return false;
         }

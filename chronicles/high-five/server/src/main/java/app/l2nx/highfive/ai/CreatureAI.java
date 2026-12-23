@@ -329,7 +329,7 @@ public class CreatureAI extends AbstractAI {
 
     protected void changeIntentionToCast(Skill skill, WorldObject target) {
         // Set the AI cast target.
-        setCastTarget(target == null ? null : target.asCreature());
+        setCastTarget(target);
 
         // Set the AI skill used by INTENTION_CAST.
         this.skill = skill;

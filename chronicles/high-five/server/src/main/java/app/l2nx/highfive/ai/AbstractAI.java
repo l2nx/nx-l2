@@ -65,7 +65,7 @@ public abstract class AbstractAI {
 
     @Getter
     @Setter(AccessLevel.PROTECTED)
-    private Creature castTarget;
+    private WorldObject castTarget;
 
     @Getter
     @Setter(AccessLevel.PROTECTED)
