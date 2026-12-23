@@ -26,12 +26,14 @@ import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.variables.NpcVariables;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.reflection.ReflectionEntry;
 import app.l2nx.highfive.scripts.instances.CastleDungeon.CastleDungeon;
 import app.l2nx.highfive.scripts.instances.CavernOfThePirateCaptain.CavernOfThePirateCaptain;
+import app.l2nx.highfive.scripts.instances.JiniaGuildHideout1.JiniaGuildHideout1;
 import app.l2nx.highfive.scripts.instances.NornilsGarden.NornilsGarden;
 import java.util.ArrayList;
 import java.util.List;
@@ -129,6 +131,20 @@ class RunsAfterALogoutTest {
         WorldLoopExtension.runInPass(() -> garden.onKill(npc, player, false));
 
         verify(npc).dropItem(eq(player), anyInt(), eq(1L));
+    }
+
+    @Test
+    void hideout_shouldLetThePlayerIn_untilTheTalkWithJiniaIsOver() {
+        final JiniaGuildHideout1 hideout = script(JiniaGuildHideout1.class);
+        final QuestState quest = mock(QuestState.class);
+        when(quest.isMemoState(1)).thenReturn(true);
+        when(quest.isCond(2)).thenReturn(true);
+        when(player.getQuestState("Q10284_AcquisitionOfDivineSword")).thenReturn(quest);
+
+        WorldLoopExtension.runInPass(() -> hideout.onTalk(npc, player));
+
+        entries.verify(() -> ReflectionEntry.enter(eq(player), eq(140), any(), any()));
+        verify(quest, never()).setCond(anyInt(), eq(true));
     }
 
     @Test

@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -49,9 +53,12 @@ public class JiniaGuildHideout1 extends InstanceScript {
     @Override
     public String onTalk(Npc npc, Player talker) {
         final QuestState qs = talker.getQuestState(Q10284_AcquisitionOfDivineSword.class.getSimpleName());
-        if ((qs != null) && qs.isCond(1)) {
+        // Until the end of the talk with Jinia, however often the player leaves before.
+        if ((qs != null) && qs.isMemoState(1)) {
             enterInstance(talker, TEMPLATE_ID);
-            qs.setCond(2, true);
+            if (qs.isCond(1)) {
+                qs.setCond(2, true);
+            }
         }
 
         return super.onTalk(npc, talker);

@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -84,9 +88,7 @@ public class Q10286_ReunionWithSirra extends Quest {
             }
             case "32760-05.html": {
                 if (qs.isMemoState(1)) {
-                    final Npc sirra =
-                            addSpawn(SIRRA, -23905, -8790, -5384, 56238, false, 0, false, npc.getInstanceId());
-                    sirra.say(ChatType.NPC_GENERAL, NpcStringId.YOU_ADVANCED_BRAVELY_BUT_GOT_SUCH_A_TINY_RESULT_HOHOHO);
+                    bringSirra(npc);
                     qs.set("ex", 1);
                     qs.setCond(3, true);
                     htmltext = event;
@@ -142,6 +144,11 @@ public class Q10286_ReunionWithSirra extends Quest {
         return htmltext;
     }
 
+    private static void bringSirra(Npc jinia) {
+        final Npc sirra = addSpawn(SIRRA, -23905, -8790, -5384, 56238, false, 0, false, jinia.getInstanceId());
+        sirra.say(ChatType.NPC_GENERAL, NpcStringId.YOU_ADVANCED_BRAVELY_BUT_GOT_SUCH_A_TINY_RESULT_HOHOHO);
+    }
+
     @Override
     public String onTalk(Npc npc, Player player) {
         QuestState qs = getQuestState(player, true);
@@ -180,6 +187,13 @@ public class Q10286_ReunionWithSirra extends Quest {
                                     break;
                                 }
                                 case 1: {
+                                    if (InstanceManager.getInstance()
+                                                    .getWorld(npc)
+                                                    .getNpc(SIRRA)
+                                            == null) {
+                                        // A new run: the player has left the one she came to.
+                                        bringSirra(npc);
+                                    }
                                     htmltext = "32760-05.html";
                                     break;
                                 }

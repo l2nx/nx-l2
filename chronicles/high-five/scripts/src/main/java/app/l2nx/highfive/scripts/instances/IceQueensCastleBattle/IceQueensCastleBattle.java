@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -220,7 +224,7 @@ public class IceQueensCastleBattle extends InstanceScript {
                                             && !players.isDead()
                                             && (players.getInstanceId() == world.getInstanceId())) {
                                         final QuestState qs =
-                                                player.getQuestState(Q10286_ReunionWithSirra.class.getSimpleName());
+                                                players.getQuestState(Q10286_ReunionWithSirra.class.getSimpleName());
                                         if ((qs != null) && (qs.getState() == State.STARTED) && qs.isCond(5)) {
                                             qs.setCond(6, true);
                                         }

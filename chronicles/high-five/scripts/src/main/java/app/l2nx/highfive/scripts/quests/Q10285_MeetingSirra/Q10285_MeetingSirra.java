@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -92,11 +96,7 @@ public class Q10285_MeetingSirra extends Quest {
             }
             case "32760-06.html": {
                 if (qs.isMemoState(1) && (qs.getInt("ex") == 2)) {
-                    final Npc sirra =
-                            addSpawn(SIRRA, -23905, -8790, -5384, 56238, false, 0, false, npc.getInstanceId());
-                    sirra.say(
-                            ChatType.NPC_GENERAL,
-                            NpcStringId.THERE_S_NOTHING_YOU_CAN_T_SAY_I_CAN_T_LISTEN_TO_YOU_ANYMORE);
+                    bringSirra(npc);
                     qs.set("ex", 3);
                     qs.setCond(5, true);
                     htmltext = event;
@@ -182,6 +182,11 @@ public class Q10285_MeetingSirra extends Quest {
         return htmltext;
     }
 
+    private static void bringSirra(Npc jinia) {
+        final Npc sirra = addSpawn(SIRRA, -23905, -8790, -5384, 56238, false, 0, false, jinia.getInstanceId());
+        sirra.say(ChatType.NPC_GENERAL, NpcStringId.THERE_S_NOTHING_YOU_CAN_T_SAY_I_CAN_T_LISTEN_TO_YOU_ANYMORE);
+    }
+
     @Override
     public String onTalk(Npc npc, Player player) {
         QuestState qs = getQuestState(player, true);
@@ -240,6 +245,13 @@ public class Q10285_MeetingSirra extends Quest {
                                     break;
                                 }
                                 case 3: {
+                                    if (InstanceManager.getInstance()
+                                                    .getWorld(npc)
+                                                    .getNpc(SIRRA)
+                                            == null) {
+                                        // A new run: the player has left the one she came to.
+                                        bringSirra(npc);
+                                    }
                                     htmltext = "32760-07.html";
                                     break;
                                 }
