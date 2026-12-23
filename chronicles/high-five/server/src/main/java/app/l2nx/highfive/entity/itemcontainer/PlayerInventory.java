@@ -37,6 +37,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.entity.item.type.EtcItemType;
 import app.l2nx.highfive.entity.item.type.WeaponType;
+import app.l2nx.highfive.item.GivenSkills;
 import app.l2nx.highfive.item.ItemViews;
 import app.l2nx.highfive.item.PlayerInventoryHooks;
 import app.l2nx.highfive.item.WatchedBag;
@@ -53,17 +54,12 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
-import app.l2nx.highfive.skill.Cooldowns;
-import app.l2nx.highfive.skill.SkillSource;
-import app.l2nx.highfive.skill.Skills;
-import app.l2nx.highfive.skill.view.CooldownsShown;
 import app.l2nx.highfive.util.ArrayUtil;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 @SingleWriter
@@ -79,6 +75,9 @@ public class PlayerInventory extends Inventory {
 
     // From the entry into the world on.
     private final WatchedBag watch;
+
+    // What the change that is being settled has put on.
+    private List<Item> justPutOn = List.of();
 
     // The next time the client gets all items, its window opens.
     private boolean opens;
@@ -438,9 +437,15 @@ public class PlayerInventory extends Inventory {
                 EquipmentBonus.skillsOf(item).stream().filter(Skill::isPassive).forEach(skills::add);
             }
         }
-        if (Skills.grant(owner, SkillSource.RUNE, skills)) {
-            owner.sendSkillList();
-        }
+        PlayerInventoryHooks.current()
+                .skills()
+                .give(
+                        owner,
+                        GivenSkills.builder()
+                                .giver(GivenSkills.Giver.RUNES)
+                                .skills(skills)
+                                .putOn(List.of())
+                                .build());
     }
 
     /** All that the bag gives, once the skills of the class are in. */
@@ -611,29 +616,46 @@ public class PlayerInventory extends Inventory {
 
     @Override
     void give(EquipmentBonus bonus) {
+        give(bonus, justPutOn, false);
+    }
+
+    private void give(EquipmentBonus bonus, List<Item> putOn, boolean anew) {
         super.give(bonus);
         owner.setTriggerSkills(bonus.triggers());
-        if (Skills.grant(owner, SkillSource.ITEM, bonus.skills())) {
-            owner.sendSkillList();
-        }
+        PlayerInventoryHooks.current()
+                .skills()
+                .give(
+                        owner,
+                        GivenSkills.builder()
+                                .giver(GivenSkills.Giver.WORN)
+                                .skills(bonus.skills())
+                                .putOn(putOn)
+                                .anew(anew)
+                                .build());
     }
 
     @Override
     void changed(List<Item> items) {
-        // Ahead of what taking off casts: the end of a transformation reckons the worn items anew.
-        final Map<Integer, Skill> before = Skills.from(owner, SkillSource.ITEM);
-        for (Item item : items) {
-            final Skill ofTakingOff =
-                    item.isEquipped() ? null : item.getTemplate().getUnequipSkill();
-            if (ofTakingOff != null) {
-                ofTakingOff.activateSkill(owner, List.of(owner));
-            }
-        }
-
-        super.changed(items);
         // Before the entry into the world they are the stored items, and nothing is new.
-        if (watch.isWatched()) {
-            delayNewSkills(items, before);
+        final boolean entered = watch.isWatched();
+        if (entered) {
+            justPutOn = items.stream().filter(Item::isEquipped).toList();
+        }
+        try {
+            for (Item item : items) {
+                final Skill ofTakingOff =
+                        item.isEquipped() ? null : item.getTemplate().getUnequipSkill();
+                if (ofTakingOff != null) {
+                    // It may end a transformation, which reckons the worn items ahead of the change below.
+                    ofTakingOff.activateSkill(owner, List.of(owner));
+                }
+            }
+
+            super.changed(items);
+        } finally {
+            justPutOn = List.of();
+        }
+        if (entered) {
             owner.refreshExpertisePenalty();
             // Only a complete set allows it.
             if (!isPaperdollSlotEmpty(PAPERDOLL_CLOAK)) {
@@ -646,29 +668,7 @@ public class PlayerInventory extends Inventory {
     /** After a change of the class, which ended all cooldowns: as if all that is worn had just been put on. */
     public void wearAnew() {
         WorldPartition.assertOwner();
-        settle();
-        delayNewSkills(getPaperdollItems(), Map.of());
-    }
-
-    /** A skill the player had not may wait after the item is put on, unless it waits already. */
-    private void delayNewSkills(List<Item> items, Map<Integer, Skill> before) {
-        final Map<Integer, Skill> fresh = Skills.from(owner, SkillSource.ITEM);
-        fresh.values().removeIf(skill -> !skill.isActive() || before.containsKey(skill.getId()));
-        if (fresh.isEmpty()) {
-            return;
-        }
-
-        for (Item item : items) {
-            if (item.getEquipReuseDelay() == 0) {
-                continue;
-            }
-            for (Skill skill : EquipmentBonus.skillsOf(item)) {
-                if (fresh.containsKey(skill.getId()) && (Cooldowns.leftMillis(owner, skill) == 0)) {
-                    Cooldowns.start(owner, skill, item.getEquipReuseDelay());
-                }
-            }
-        }
-        owner.tell(CooldownsShown.of(owner));
+        give(EquipmentBonus.of(this), getPaperdollItems(), true);
     }
 
     @Override
