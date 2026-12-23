@@ -5,6 +5,7 @@
 package app.l2nx.highfive.mechanics.stats;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.enums.creature.Position;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
@@ -14,7 +15,6 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.DoubleUnaryOperator;
 import java.util.stream.Stream;
 
 /**
@@ -228,12 +228,24 @@ public final class Stats {
         return (byStat != null) && (byStat[stat.ordinal()] != null);
     }
 
-    /** @param side {@code null} when there is no target: modifiers that ask for a side are left out */
-    public double get(Stat stat, double base, Position side, DoubleUnaryOperator formula) {
+    /**
+     * What a stat makes of its base and what is added to it. It is given the creature, since a function that holds one is made anew for
+     * each of the dozens of stats a blow reads.
+     */
+    @FunctionalInterface
+    public interface Formula {
+        double of(Creature creature, Stat stat, double sum);
+    }
+
+    /**
+     * @param side {@code null} when there is no target: modifiers that ask for a side are left out
+     * @param creature for the formula only
+     */
+    public double get(Stat stat, double base, Position side, Formula formula, Creature creature) {
         WorldPartition.assertOwner();
         final Modified modified = byStat == null ? null : byStat[stat.ordinal()];
         if (modified == null) {
-            return formula.applyAsDouble(base);
+            return formula.of(creature, stat, base);
         }
 
         if (!modified.folded) {
@@ -259,7 +271,7 @@ public final class Stats {
             }
         }
 
-        return (formula.applyAsDouble((Double.isNaN(set) ? base : set) + sum) * mul) + add;
+        return (formula.of(creature, stat, (Double.isNaN(set) ? base : set) + sum) * mul) + add;
     }
 
     private static void fold(Modified modified) {

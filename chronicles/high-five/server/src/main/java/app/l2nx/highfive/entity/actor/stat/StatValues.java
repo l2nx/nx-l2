@@ -13,10 +13,10 @@ import app.l2nx.highfive.mechanics.stats.BaseStat;
 import app.l2nx.highfive.mechanics.stats.DerivedStats;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.mechanics.stats.Stats;
+import app.l2nx.highfive.mechanics.stats.Stats.Formula;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.Set;
-import java.util.function.DoubleUnaryOperator;
 
 public final class StatValues {
     private static final Set<Stat> NEVER_NEGATIVE = Collections.unmodifiableSet(EnumSet.of(
@@ -36,6 +36,9 @@ public final class StatValues {
             Stat.STAT_MEN,
             Stat.STAT_STR,
             Stat.STAT_WIT));
+
+    private static final Formula DERIVED = StatValues::derive;
+    private static final Formula AS_IT_IS = (_, _, sum) -> sum;
 
     private StatValues() {}
 
@@ -57,8 +60,7 @@ public final class StatValues {
         }
 
         final Position side = (target != null) && stats.asksSide(stat) ? Position.getPosition(creature, target) : null;
-        final double value = stats.get(
-                stat, given, side, derived ? sum -> derive(creature, stat, sum) : DoubleUnaryOperator.identity());
+        final double value = stats.get(stat, given, side, derived ? DERIVED : AS_IT_IS, creature);
         return (value <= 0) && NEVER_NEGATIVE.contains(stat) ? 1 : value;
     }
 

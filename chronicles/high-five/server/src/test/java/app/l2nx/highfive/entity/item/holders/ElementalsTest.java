@@ -96,7 +96,8 @@ class ElementalsTest {
     @Nested
     class Bonus {
         private double read(Stat stat) {
-            return WorldLoopExtension.callInPass(() -> player.getStats().get(stat, 0, null, base -> base));
+            return WorldLoopExtension.callInPass(
+                    () -> player.getStats().get(stat, 0, null, (_, _, sum) -> sum, player));
         }
 
         @ParameterizedTest(name = "element {0}, armor {1} -> {2}")

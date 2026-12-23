@@ -14,7 +14,6 @@ import java.lang.ref.WeakReference;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.function.DoubleUnaryOperator;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -29,7 +28,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 @ResourceLock(WorldLoopExtension.LOCK)
 class StatsTest {
     private static final Stat STAT = Stat.POWER_ATTACK;
-    private static final DoubleUnaryOperator DOUBLED = base -> base * 2;
+    private static final Stats.Formula DOUBLED = (_, _, sum) -> sum * 2;
 
     private final Stats stats = new Stats();
     private final Object weapon = new Object();
@@ -48,7 +47,7 @@ class StatsTest {
     }
 
     private double get(double base, Position side) {
-        return WorldLoopExtension.callInPass(() -> stats.get(STAT, base, side, DOUBLED));
+        return WorldLoopExtension.callInPass(() -> stats.get(STAT, base, side, DOUBLED, null));
     }
 
     @Nested
