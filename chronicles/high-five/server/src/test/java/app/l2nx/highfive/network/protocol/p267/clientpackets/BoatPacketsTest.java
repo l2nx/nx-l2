@@ -8,7 +8,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
@@ -19,11 +18,11 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.engine.geo.GeoEngine;
-import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Boat;
@@ -278,19 +277,19 @@ class BoatPacketsTest {
             verify(player, never()).setXYZ(anyInt(), anyInt(), anyInt());
         }
 
-        /** The way begun on deck asks no geodata, so it would go on through the walls of the harbour. */
+        /** Told the way again, or a stop, the real client steps back on board and off again without an end. */
         @Test
-        void getOff_shouldBeginTheWayAnew_whenThePlayerWalksAshore() {
+        void getOff_shouldEndTheWalkInSilence() {
             when(player.isMoving()).thenReturn(true);
-            when(player.getXdestination()).thenReturn(700);
-            when(ai.getIntention()).thenReturn(Intention.MOVE_TO);
 
             run(new RequestGetOffVehicle(), 3);
 
             final InOrder order = inOrder(player, ai);
-            order.verify(player).stopMove(null);
+            order.verify(player).endMove();
+            order.verify(ai).setIntentionIdle();
             order.verify(player).setXYZ(0, 1, 2);
-            order.verify(ai).setIntentionMoveTo(argThat(goal -> goal.getX() == 700));
+            verify(player, never()).stopMove(any());
+            verifyNoMoreInteractions(ai);
         }
     }
 

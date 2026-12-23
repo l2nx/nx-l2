@@ -21,8 +21,6 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.ai.Intention;
-import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.GetOffVehicle;
@@ -67,11 +65,11 @@ public class RequestGetOffVehicle extends ClientPacket {
             return;
         }
 
-        final boolean walking = player.isMoving();
-        final Location goal =
-                new Location(player.getXdestination(), player.getYdestination(), player.getZdestination());
-        if (walking) {
-            player.stopMove(null);
+        // The client stands where it steps ashore. A way told now, or a stop at the place the server has walked it to,
+        // makes it step back on board and off again until the connection is closed for it.
+        if (player.isMoving()) {
+            player.endMove();
+            player.getAI().setIntentionIdle();
         }
 
         player.broadcastPacket(new StopMoveInVehicle(player, boatId));
@@ -82,12 +80,5 @@ public class RequestGetOffVehicle extends ClientPacket {
         final GeoPoint ashore = Routes.ashore(new GeoPoint(x, y, z));
         player.setXYZ(ashore.x(), ashore.y(), ashore.z());
         player.revalidateZone(true);
-
-        // On board it walked without the geodata, ashore the ground has the say.
-        if (walking && (player.getAI().getIntention() == Intention.MOVE_TO)) {
-            player.getAI().setIntentionMoveTo(goal);
-        } else if (walking) {
-            player.getAI().notifyActionThink();
-        }
     }
 }
