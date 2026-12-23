@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.entity.itemcontainer.PetInventory;
+import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.loot.GroundItems;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
