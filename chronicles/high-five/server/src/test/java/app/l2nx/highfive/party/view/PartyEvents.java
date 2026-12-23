@@ -8,8 +8,8 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.skill.view.EffectIcon;
-import app.l2nx.highfive.skill.view.PartyMemberAbnormalsShown.Kind;
 import app.l2nx.highfive.skill.view.PartyMemberAbnormalsShown;
+import app.l2nx.highfive.skill.view.PartyMemberAbnormalsShown.Kind;
 import app.l2nx.highfive.world.view.TestVitals;
 import java.util.List;
 
