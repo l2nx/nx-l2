@@ -17,7 +17,6 @@
 				<run ground="120" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -203,7 +202,7 @@
 			</speed>
 			<hitTime>520</hitTime>
 		</stats>
-		<status attackable="false" targetable="false" />
+		<status targetable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -241,7 +240,7 @@
 			</speed>
 			<hitTime>520</hitTime>
 		</stats>
-		<status attackable="false" targetable="false" />
+		<status targetable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -281,7 +280,6 @@
 				<run ground="160" />
 			</speed>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -321,7 +319,6 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
 			<skill id="4409" level="1" /> <!-- MP Increase (1x) -->
@@ -439,7 +436,7 @@
 				<run ground="20" />
 			</speed>
 		</stats>
-		<status attackable="false" hasSummoner="true" />
+		<status hasSummoner="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -481,7 +478,7 @@
 				<run ground="20" />
 			</speed>
 		</stats>
-		<status attackable="false" hasSummoner="true" />
+		<status hasSummoner="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -523,7 +520,7 @@
 				<run ground="20" />
 			</speed>
 		</stats>
-		<status attackable="false" hasSummoner="true" />
+		<status hasSummoner="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -565,7 +562,7 @@
 				<run ground="20" />
 			</speed>
 		</stats>
-		<status attackable="false" hasSummoner="true" />
+		<status hasSummoner="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -607,7 +604,7 @@
 				<run ground="20" />
 			</speed>
 		</stats>
-		<status attackable="false" hasSummoner="true" />
+		<status hasSummoner="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -649,7 +646,7 @@
 				<run ground="20" />
 			</speed>
 		</stats>
-		<status attackable="false" hasSummoner="true" />
+		<status hasSummoner="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -691,7 +688,7 @@
 				<run ground="20" />
 			</speed>
 		</stats>
-		<status attackable="false" hasSummoner="true" />
+		<status hasSummoner="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -733,7 +730,7 @@
 				<run ground="20" />
 			</speed>
 		</stats>
-		<status attackable="false" hasSummoner="true" />
+		<status hasSummoner="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -775,7 +772,7 @@
 				<run ground="20" />
 			</speed>
 		</stats>
-		<status attackable="false" hasSummoner="true" />
+		<status hasSummoner="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -817,7 +814,7 @@
 				<run ground="20" />
 			</speed>
 		</stats>
-		<status attackable="false" hasSummoner="true" />
+		<status hasSummoner="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -859,7 +856,7 @@
 				<run ground="20" />
 			</speed>
 		</stats>
-		<status attackable="false" hasSummoner="true" />
+		<status hasSummoner="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -901,7 +898,7 @@
 				<run ground="20" />
 			</speed>
 		</stats>
-		<status attackable="false" hasSummoner="true" />
+		<status hasSummoner="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -943,7 +940,7 @@
 				<run ground="20" />
 			</speed>
 		</stats>
-		<status attackable="false" hasSummoner="true" />
+		<status hasSummoner="true" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -1208,7 +1205,6 @@
 			</speed>
 			<hitTime>560</hitTime>
 		</stats>
-		<status attackable="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
@@ -3632,7 +3628,7 @@
 				<run ground="1" />
 			</speed>
 		</stats>
-		<status attackable="false" canMove="false" />
+		<status canMove="false" />
 		<skillList>
 			<skill id="4045" level="1" /> <!-- Resist Full Magic Attack -->
 			<skill id="4390" level="1" /> <!-- NPC Abnormal Immunity -->
