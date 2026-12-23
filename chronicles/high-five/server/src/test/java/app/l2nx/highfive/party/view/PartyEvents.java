@@ -7,8 +7,9 @@ package app.l2nx.highfive.party.view;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
-import app.l2nx.highfive.party.view.PartyMemberEffectsShown.Kind;
 import app.l2nx.highfive.skill.view.EffectIcon;
+import app.l2nx.highfive.skill.view.PartyMemberAbnormalsShown.Kind;
+import app.l2nx.highfive.skill.view.PartyMemberAbnormalsShown;
 import app.l2nx.highfive.world.view.TestVitals;
 import java.util.List;
 
@@ -52,7 +53,7 @@ public final class PartyEvents {
             0x11, PartyDistributionType.BY_TURN, SHOWN.others().get(1));
     public static final PartyPositionsShown POSITIONS =
             new PartyPositionsShown(List.of(new PartyPositionsShown.Place(0x11, new Location(1, 2, -3))));
-    public static final PartyMemberEffectsShown EFFECTS = new PartyMemberEffectsShown(
+    public static final PartyMemberAbnormalsShown EFFECTS = new PartyMemberAbnormalsShown(
             0x11, Kind.SERVITOR, List.of(new EffectIcon(1_204, 102, 1_200), new EffectIcon(5, 1, null)));
 
     private PartyEvents() {}
