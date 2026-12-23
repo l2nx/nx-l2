@@ -7,15 +7,20 @@ package app.l2nx.highfive.partition;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.logging.RateLimitedLog;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import java.time.Duration;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Queue;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 import java.util.function.Predicate;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -61,6 +66,7 @@ public final class MassWork {
     private final List<Queue<Piece>> queues = Arrays.stream(Kind.values())
             .<Queue<Piece>>map(_ -> new ArrayDeque<>())
             .toList();
+    private final int[] waiting = new int[Kind.values().length];
     private int turn;
     private long intervalUntil = Long.MIN_VALUE;
     private long spentNanos;
@@ -68,11 +74,20 @@ public final class MassWork {
     private boolean wakeUpDue;
     private boolean stopping;
 
-    /**
-     * @param of who gets something by it, {@code null} for nobody
-     * @param since the game time it was asked for
-     */
-    private record Piece(Kind kind, Player of, Runnable work, long since) {}
+    // Of each player its pieces in all queues, or every death in a crowd would search them for its own.
+    private final Map<Player, List<Piece>> ofPlayers = new Reference2ObjectOpenHashMap<>();
+
+    /** Done before its turn when its player had to have it first; the queue passes over it then. */
+    @RequiredArgsConstructor
+    private static final class Piece {
+        private final Kind kind;
+        // Who gets something by it, null for nobody.
+        private final Player of;
+        private final Runnable work;
+        // The game time it was asked for.
+        private final long since;
+        private boolean done;
+    }
 
     /** @param nanoClock measures the share */
     public MassWork(LongSupplier nanoClock) {
@@ -111,12 +126,13 @@ public final class MassWork {
         if (of == null) {
             return;
         }
-        for (Queue<Piece> queue : installed.queues) {
-            final List<Piece> own =
-                    queue.stream().filter(piece -> piece.of() == of).toList();
-            queue.removeIf(piece -> piece.of() == of);
-            own.forEach(MassWork::runOne);
+        final List<Piece> own = installed.ofPlayers.remove(of);
+        if (own == null) {
+            return;
         }
+        own.forEach(installed::leave);
+        own.sort(Comparator.comparing(piece -> piece.kind));
+        own.forEach(MassWork::runOne);
     }
 
     /** All of it, and whatever comes from now on at once: a server that stops has no timers left. */
@@ -148,12 +164,12 @@ public final class MassWork {
     /** So many players wait to arrive that each should leave to others what they can do in turns. */
     public static boolean isLong() {
         WorldPartition.assertOwner();
-        return installed.queues.get(Kind.PLAYER.ordinal()).size() >= LONG_QUEUE;
+        return installed.waiting(Kind.PLAYER) >= LONG_QUEUE;
     }
 
     /** Read for the metrics by another thread: a moment late is no matter. */
     int waiting(Kind kind) {
-        return queues.get(kind.ordinal()).size();
+        return waiting[kind.ordinal()];
     }
 
     private void add(Kind kind, Player of, Runnable work) {
@@ -163,9 +179,8 @@ public final class MassWork {
             return;
         }
         // Those that wait do not run here: the caller may be in the middle of anything.
-        final Queue<Piece> queue = queues.get(kind.ordinal());
-        if (running || !queue.isEmpty() || !hasTime()) {
-            queue.add(piece);
+        if (running || (waiting(kind) > 0) || !hasTime()) {
+            enqueue(piece);
             wakeUp();
             return;
         }
@@ -173,13 +188,47 @@ public final class MassWork {
         try {
             runTimed(piece);
             // What it has asked for itself: without a crowd all of it is done when the caller goes on.
-            while (!queue.isEmpty() && hasTime()) {
-                runTimed(queue.poll());
+            while ((waiting(kind) > 0) && hasTime()) {
+                runTimed(take(kind));
             }
         } finally {
             running = false;
             wakeUp();
         }
+    }
+
+    private void enqueue(Piece piece) {
+        queues.get(piece.kind.ordinal()).add(piece);
+        waiting[piece.kind.ordinal()]++;
+        if (piece.of != null) {
+            ofPlayers.computeIfAbsent(piece.of, _ -> new ArrayList<>(2)).add(piece);
+        }
+    }
+
+    /** @return {@code null} when none of the kind waits */
+    private Piece take(Kind kind) {
+        final Queue<Piece> queue = queues.get(kind.ordinal());
+        Piece piece = queue.poll();
+        while ((piece != null) && piece.done) {
+            piece = queue.poll();
+        }
+        if (piece == null) {
+            return null;
+        }
+        leave(piece);
+        final List<Piece> own = ofPlayers.get(piece.of);
+        if (own != null) {
+            own.remove(piece);
+            if (own.isEmpty()) {
+                ofPlayers.remove(piece.of);
+            }
+        }
+        return piece;
+    }
+
+    private void leave(Piece piece) {
+        piece.done = true;
+        waiting[piece.kind.ordinal()]--;
     }
 
     private void runTimed(Piece piece) {
@@ -217,15 +266,15 @@ public final class MassWork {
     }
 
     private void warnOfLongWait(Piece piece) {
-        final long waited = WorldPartition.loop().gameNow() - piece.since();
-        if ((waited > LONG_WAIT.toMillis()) && RATE.tryAcquire(piece.kind().name())) {
-            log.warn("Mass work {} has waited for {} ms, {} more wait", piece.kind(), waited, waiting(piece.kind()));
+        final long waited = WorldPartition.loop().gameNow() - piece.since;
+        if ((waited > LONG_WAIT.toMillis()) && RATE.tryAcquire(piece.kind.name())) {
+            log.warn("Mass work {} has waited for {} ms, {} more wait", piece.kind, waited, waiting(piece.kind));
         }
     }
 
     private boolean anyWaits() {
-        for (Queue<Piece> queue : queues) {
-            if (!queue.isEmpty()) {
+        for (int count : waiting) {
+            if (count > 0) {
                 return true;
             }
         }
@@ -236,7 +285,7 @@ public final class MassWork {
     private Piece next() {
         for (int i = 0; i < queues.size(); i++) {
             turn = (turn + 1) % queues.size();
-            final Piece piece = queues.get(turn).poll();
+            final Piece piece = take(Kind.values()[turn]);
             if (piece != null) {
                 return piece;
             }
@@ -246,7 +295,7 @@ public final class MassWork {
 
     private static void runOne(Piece piece) {
         try {
-            piece.work().run();
+            piece.work.run();
         } catch (RuntimeException | StackOverflowError | LinkageError e) {
             log.error("A piece of mass work failed", e);
         }
