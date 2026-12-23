@@ -148,6 +148,7 @@ class FreightsTest {
             send(RECEIVER + 1, milk, 4);
 
             assertSent(0);
+            verify(player).tell(MessageKey.THAT_CHARACTER_DOES_NOT_EXIST);
         }
 
         @Test
