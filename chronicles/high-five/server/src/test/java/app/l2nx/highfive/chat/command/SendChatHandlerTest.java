@@ -25,6 +25,7 @@ import app.l2nx.highfive.chat.Whispers;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
+import app.l2nx.highfive.entity.itemcontainer.PlayerInventory;
 import app.l2nx.highfive.handler.IVoicedCommandHandler;
 import app.l2nx.highfive.handler.VoicedCommandHandler;
 import app.l2nx.highfive.managers.PetitionManager;
@@ -216,7 +217,9 @@ class SendChatHandlerTest {
         @ParameterizedTest(name = "link \"{0}\"")
         @ValueSource(strings = {"ID=", "ID=123", "ID=99999999999", "ID=x"})
         void handle_shouldRefuseTheLine_whenAnItemLinkHasNoValidObjectId(String text) {
-            // The object lookup belongs to the world loop's owner.
+            when(player.getInventory()).thenReturn(mock(PlayerInventory.class));
+
+            // The bag belongs to the world loop.
             assertThatCode(() -> WorldLoopExtension.runInPass(() -> handler.handle(
                             player,
                             SendChat.builder().text(text).type(ChatType.GENERAL).build())))

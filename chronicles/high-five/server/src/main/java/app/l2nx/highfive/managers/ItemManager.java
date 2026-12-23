@@ -37,7 +37,6 @@ import app.l2nx.highfive.character.CharacterAggregate;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.World;
-import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Pet;
@@ -149,22 +148,11 @@ public class ItemManager {
         }
 
         if ((actor != null) && actor.isGM() && GeneralConfig.GMAUDIT) {
-            String referenceName = "no-reference";
-            if (reference instanceof WorldObject) {
-                referenceName =
-                        (((WorldObject) reference).getName() != null ? ((WorldObject) reference).getName() : "no-name");
-            } else if (reference instanceof String) {
-                referenceName = (String) reference;
-            }
-
-            final String targetName =
-                    (actor.getTarget() != null ? actor.getTarget().getName() : "no-target");
-            GMAudit.logAction(
-                    String.valueOf(actor),
+            GMAudit.logItemAction(
+                    actor,
                     process + "(id: " + itemId + " count: " + count + " name: " + item.getItemName() + " objId: "
                             + item.getObjectId() + ")",
-                    targetName,
-                    "Object referencing this action is: " + referenceName);
+                    reference);
         }
 
         return item;
@@ -217,23 +205,11 @@ public class ItemManager {
             }
 
             if ((actor != null) && actor.isGM() && GeneralConfig.GMAUDIT) {
-                String referenceName = "no-reference";
-                if (reference instanceof WorldObject) {
-                    referenceName = (((WorldObject) reference).getName() != null
-                            ? ((WorldObject) reference).getName()
-                            : "no-name");
-                } else if (reference instanceof String) {
-                    referenceName = (String) reference;
-                }
-
-                final String targetName =
-                        (actor.getTarget() != null ? actor.getTarget().getName() : "no-target");
-                GMAudit.logAction(
-                        String.valueOf(actor),
+                GMAudit.logItemAction(
+                        actor,
                         process + "(id: " + item.getId() + " count: " + item.getCount() + " itemObjId: "
                                 + item.getObjectId() + ")",
-                        targetName,
-                        "Object referencing this action is: " + referenceName);
+                        reference);
             }
         }
     }

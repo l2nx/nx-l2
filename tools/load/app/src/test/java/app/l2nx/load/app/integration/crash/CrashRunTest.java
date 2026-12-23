@@ -328,6 +328,18 @@ class CrashRunTest {
         assertNoBrokenAssertion();
     }
 
+    /** With everybody gone the server has in memory what lies on the ground and what the clans keep, no item more. */
+    private void awaitNoItemLeftBehind(Connection connection) throws Exception {
+        await("only the items of the ground and the clans in memory", () -> {
+            try (Statement statement = connection.createStatement();
+                    ResultSet row = statement.executeQuery(
+                            "SELECT count(*) FROM game.items WHERE location IN ('VOID', 'CLANWH')")) {
+                row.next();
+                return row.getInt(1) == servers.gameGauge("l2nx_items_live");
+            }
+        });
+    }
+
     private void killEachRound(Connection connection, EventLoop loop) throws Exception {
         LateCommits.install(connection);
         final List<Round> rounds = ROUNDS.stream()
@@ -365,6 +377,7 @@ class CrashRunTest {
             leave(bot);
         }
         awaitOutOfTheGame(connection, names);
+        awaitNoItemLeftBehind(connection);
         assertFreightShown(connection, loop);
         final ItemLaws laws = assertItemLaws(connection);
         assertThat(laws.feesWithoutALine())

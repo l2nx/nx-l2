@@ -43,7 +43,6 @@ import app.l2nx.highfive.data.xml.OptionData;
 import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
-import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.entity.item.Armor;
@@ -349,21 +348,7 @@ public class Item {
         }
 
         if ((creator != null) && creator.isGM() && GeneralConfig.GMAUDIT) {
-            final String targetName =
-                    (creator.getTarget() != null ? creator.getTarget().getName() : "no-target");
-            String referenceName = "no-reference";
-            if (reference instanceof WorldObject) {
-                referenceName =
-                        ((WorldObject) reference).getName() != null ? ((WorldObject) reference).getName() : "no-name";
-            } else if (reference instanceof String) {
-                referenceName = (String) reference;
-            }
-
-            GMAudit.logAction(
-                    creator.toString(),
-                    process + "(id: " + id + " name: " + getName() + ")",
-                    targetName,
-                    "Object referencing this action is: " + referenceName);
+            GMAudit.logItemAction(creator, process + "(id: " + id + " name: " + getName() + ")", reference);
         }
     }
 
@@ -468,23 +453,11 @@ public class Item {
             }
 
             if ((creator != null) && creator.isGM() && GeneralConfig.GMAUDIT) {
-                final String targetName =
-                        (creator.getTarget() != null ? creator.getTarget().getName() : "no-target");
-                String referenceName = "no-reference";
-                if (reference instanceof WorldObject) {
-                    referenceName = ((WorldObject) reference).getName() != null
-                            ? ((WorldObject) reference).getName()
-                            : "no-name";
-                } else if (reference instanceof String) {
-                    referenceName = (String) reference;
-                }
-
-                GMAudit.logAction(
-                        creator.toString(),
+                GMAudit.logItemAction(
+                        creator,
                         process + "(id: " + id + " objId: " + getObjectId() + " name: " + getName() + " count: " + count
                                 + ")",
-                        targetName,
-                        "Object referencing this action is: " + referenceName);
+                        reference);
             }
         }
     }

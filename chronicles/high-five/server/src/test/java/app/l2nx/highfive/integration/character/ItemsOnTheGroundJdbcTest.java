@@ -491,6 +491,12 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
             there.forEach((template, count) -> assertThat(now.getOrDefault(template, 0L))
                     .as("the count of %d after %s", template, moves)
                     .isBetween(count - destroyed.getOrDefault(template, 0L), count));
+            WorldLoopExtension.runInPass(() -> assertThat(LiveItems.size())
+                    .as("the items in memory after %s", moves)
+                    .isEqualTo(lying().size()
+                            + players.stream()
+                                    .mapToInt(player -> player.containerItems().size())
+                                    .sum()));
         }
 
         private Map<Integer, Long> stored() {
