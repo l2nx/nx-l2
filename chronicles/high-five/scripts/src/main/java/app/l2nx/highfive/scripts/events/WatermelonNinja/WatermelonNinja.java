@@ -24,6 +24,7 @@ package app.l2nx.highfive.scripts.events.WatermelonNinja;
 
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -363,7 +364,7 @@ public class WatermelonNinja extends LongTimeEvent {
             // Rolls 10-30 per hit, but never less than 1 HP.
             final double currentHp = npc.getCurrentHp();
             final double newHp = Math.max(currentHp - 30, 1);
-            npc.getStatus().setCurrentHp(newHp);
+            Health.setHp(npc, newHp);
         } else if ((attacker.getActiveWeaponItem() != null) && ArrayUtil.contains(WATERMELONS_LIST, npc.getId())) {
             watermelonText(npc);
             npc.setInvul(false);
@@ -371,10 +372,10 @@ public class WatermelonNinja extends LongTimeEvent {
             // Rolls 10-30 per hit, but never less than 1 HP.
             final double currentHp = npc.getCurrentHp();
             final double newHp = Math.max(currentHp - 30, 1);
-            npc.getStatus().setCurrentHp(newHp);
+            Health.setHp(npc, newHp);
         } else {
             noChronoText(npc);
-            npc.getStatus().setCurrentHp(Math.max(npc.getCurrentHp() - 30, 0));
+            Health.setHp(npc, Math.max(npc.getCurrentHp() - 30, 0));
         }
     }
 

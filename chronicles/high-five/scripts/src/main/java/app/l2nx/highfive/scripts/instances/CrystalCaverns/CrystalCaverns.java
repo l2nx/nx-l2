@@ -28,6 +28,7 @@ import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.door.Doors;
@@ -1375,7 +1376,7 @@ public class CrystalCaverns extends InstanceScript {
                     copy.setRunning();
                     copy.asAttackable().addDamageHate(target, 0, 99999);
                     copy.getAI().setIntentionAttack(target);
-                    copy.setCurrentHp(nowHp);
+                    Health.setHp(copy, nowHp);
                     world.addCopys(copy);
                 }
             } else if ((nowHp < (maxHp * 0.15))

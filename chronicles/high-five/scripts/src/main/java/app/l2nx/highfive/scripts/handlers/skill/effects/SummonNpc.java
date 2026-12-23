@@ -20,6 +20,7 @@
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -95,7 +96,7 @@ public class SummonNpc extends AbstractEffect {
         switch (npcTemplate.getType()) {
             case "Decoy": {
                 final Decoy decoy = new Decoy(npcTemplate, player, despawnDelay);
-                decoy.fullRestore();
+                Health.fill(decoy);
                 decoy.setHeading(player.getHeading());
                 decoy.setInstanceId(player.getInstanceId());
                 decoy.setSummoner(player);
@@ -106,7 +107,7 @@ public class SummonNpc extends AbstractEffect {
             case "EffectPoint": // TODO: Implement proper signet skills.
             {
                 final EffectPoint effectPoint = new EffectPoint(npcTemplate, player);
-                effectPoint.fullRestore();
+                Health.fill(effectPoint);
                 int x = player.getX();
                 int y = player.getY();
                 int z = player.getZ();

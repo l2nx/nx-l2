@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
@@ -56,7 +57,7 @@ public class ManaHealOverTime extends AbstractEffect {
 
         mp += power * getTicksMultiplier();
         mp = Math.min(mp, maxmp);
-        effected.setCurrentMp(mp);
+        Health.setMp(effected, mp);
         return skill.isToggle();
     }
 }

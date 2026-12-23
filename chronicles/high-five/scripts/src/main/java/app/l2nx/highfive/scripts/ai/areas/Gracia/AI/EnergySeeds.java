@@ -23,6 +23,7 @@
 package app.l2nx.highfive.scripts.ai.areas.Gracia.AI;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.door.Doors;
@@ -519,7 +520,7 @@ public class EnergySeeds extends Script {
     private Monster spawnSupriseMob(Npc energy, int npcId) {
         final NpcTemplate surpriseMobTemplate = NpcData.getInstance().getTemplate(npcId);
         final Monster monster = new Monster(surpriseMobTemplate);
-        monster.setCurrentHpMp(monster.getMaxHp(), monster.getMaxMp());
+        Health.fillHpMp(monster);
         monster.setHeading(energy.getHeading());
         monster.setInstanceId(energy.getInstanceId());
         monster.setShowSummonAnimation(true);

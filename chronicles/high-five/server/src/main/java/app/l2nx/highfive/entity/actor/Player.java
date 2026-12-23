@@ -54,6 +54,7 @@ import app.l2nx.highfive.clan.ClanWindows;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.DeathPenalty;
 import app.l2nx.highfive.combat.FakeDeaths;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.LostExp;
 import app.l2nx.highfive.combat.RestartPoints;
 import app.l2nx.highfive.combat.Resurrections;
@@ -3355,9 +3356,9 @@ public class Player extends Playable {
         // Before the current values: a component may raise their maximums.
         PlayerLifecycles.current().loaded(player, stored.ofSlices());
 
-        player.setCurrentCp(currentCp);
-        player.setCurrentHp(currentHp);
-        player.setCurrentMp(currentMp);
+        Health.setCp(player, currentCp);
+        Health.setHp(player, currentHp);
+        Health.setMp(player, currentMp);
 
         player.setOriginalCpHpMp(currentCp, currentHp, currentMp);
         if (currentHp < 0.5) {
@@ -5024,21 +5025,13 @@ public class Player extends Playable {
             WorldPartition.loop()
                     .schedule(
                             () -> {
-                                setCurrentHp(originalHp);
-                                setCurrentMp(originalMp);
-                                setCurrentCp(originalCp);
+                                Health.setHp(this, originalHp);
+                                Health.setMp(this, originalMp);
+                                Health.setCp(this, originalCp);
                             },
                             300,
                             TimeUnit.MILLISECONDS);
         }
-    }
-
-    @Override
-    public void fullRestore() {
-        WorldPartition.assertOwner();
-        setCurrentHp(getMaxHp());
-        setCurrentMp(getMaxMp());
-        setCurrentCp(getMaxCp());
     }
 
     @Override

@@ -20,6 +20,7 @@
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
@@ -70,14 +71,14 @@ public class Lethal extends AbstractEffect {
             // for Players CP and HP is set to 1.
             if (effected.isPlayer()) {
                 effected.notifyDamageReceived(effected.getCurrentHp() - 1, effector, skill, true, false);
-                effected.setCurrentCp(1);
-                effected.setCurrentHp(1);
+                Health.setCp(effected, 1);
+                Health.setHp(effected, 1);
                 effected.tell(MessageKey.LETHAL_STRIKE);
             }
             // For Monsters HP is set to 1.
             else if (effected.isMonster() || effected.isSummon()) {
                 effected.notifyDamageReceived(effected.getCurrentHp() - 1, effector, skill, true, false);
-                effected.setCurrentHp(1);
+                Health.setHp(effected, 1);
             }
 
             effector.tell(MessageKey.YOUR_LETHAL_STRIKE_WAS_SUCCESSFUL);
@@ -86,14 +87,14 @@ public class Lethal extends AbstractEffect {
         else if (ClockBridge.random().nextInt(100) < (halfLethal * chanceMultiplier)) {
             // for Players CP is set to 1.
             if (effected.isPlayer()) {
-                effected.setCurrentCp(1);
+                Health.setCp(effected, 1);
                 effected.tell(MessageKey.HALF_KILL);
                 effected.tell(MessageKey.YOUR_CP_WAS_DRAINED_BECAUSE_YOU_WERE_HIT_WITH_A_HALF_KILL_SKILL);
             }
             // For Monsters HP is set to 50%.
             else if (effected.isMonster() || effected.isSummon()) {
                 effected.notifyDamageReceived(effected.getCurrentHp() * 0.5, effector, skill, true, false);
-                effected.setCurrentHp(effected.getCurrentHp() * 0.5);
+                Health.setHp(effected, effected.getCurrentHp() * 0.5);
             }
 
             effector.tell(MessageKey.HALF_KILL);

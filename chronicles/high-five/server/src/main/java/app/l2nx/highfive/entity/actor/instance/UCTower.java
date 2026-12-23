@@ -23,6 +23,7 @@
 package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
@@ -49,7 +50,7 @@ public class UCTower extends Folk {
         }
 
         if (damage < getStatus().getCurrentHp()) {
-            getStatus().setCurrentHp(getStatus().getCurrentHp() - damage);
+            Health.setHp(this, getStatus().getCurrentHp() - damage);
         } else {
             doDie(attacker);
         }

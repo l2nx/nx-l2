@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
@@ -94,7 +95,7 @@ public class RebalanceHP extends AbstractEffect {
                         }
                     }
 
-                    member.setCurrentHp(newHP);
+                    Health.setHp(member, newHP);
                 }
 
                 final Summon summon = member.getSummon();
@@ -112,7 +113,7 @@ public class RebalanceHP extends AbstractEffect {
                         }
                     }
 
-                    summon.setCurrentHp(newHP);
+                    Health.setHp(summon, newHP);
                 }
             }
         }

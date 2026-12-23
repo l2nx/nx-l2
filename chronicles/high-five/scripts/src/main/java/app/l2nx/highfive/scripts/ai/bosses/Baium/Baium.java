@@ -26,6 +26,7 @@ import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.GrandBossConfig;
 import app.l2nx.highfive.data.enums.CategoryType;
 import app.l2nx.highfive.entity.Location;
@@ -193,7 +194,8 @@ public class Baium extends Script {
                 final GrandBoss restoredBaium =
                         (GrandBoss) addSpawn(BAIUM_NPC_ID, storedX, storedY, storedZ, storedHeading, false, 0);
                 baiumInstance = restoredBaium;
-                baiumInstance.setCurrentHpMp(storedHp, storedMp);
+                Health.setHp(baiumInstance, storedHp);
+                Health.setMp(baiumInstance, storedMp);
                 lastAttackTime = ClockBridge.gameMillis();
                 addBoss(baiumInstance);
 

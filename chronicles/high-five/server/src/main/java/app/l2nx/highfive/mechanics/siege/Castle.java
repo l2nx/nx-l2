@@ -33,6 +33,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.highfive.clan.ClanWindows;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -516,7 +517,7 @@ public class Castle extends AbstractResidence {
             for (Door door : walk) {
                 if (door.isDead()) {
                     door.doRevive();
-                    door.setCurrentHp((isDoorWeak) ? (door.getMaxHp() / 2) : (door.getMaxHp()));
+                    Health.setHp(door, (isDoorWeak) ? (door.getMaxHp() / 2) : (door.getMaxHp()));
                 }
 
                 if (door.isOpen()) {
@@ -609,7 +610,7 @@ public class Castle extends AbstractResidence {
         try (Snapshot<Door> walk = ScratchBuffers.snapshot(doors)) {
             for (Door door : walk) {
                 door.getStat().setUpgradeHpRatio(1);
-                door.setCurrentHp(door.getCurrentHp());
+                Health.setHp(door, door.getCurrentHp());
             }
         }
 
@@ -624,7 +625,7 @@ public class Castle extends AbstractResidence {
         }
 
         door.getStat().setUpgradeHpRatio(ratio);
-        door.setCurrentHp(door.getMaxHp());
+        Health.setHp(door, door.getMaxHp());
         doorUpgrades.put(doorId, ratio);
         WorldPartition.writeBehind().join(persistentId);
     }

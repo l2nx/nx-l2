@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Hellbound;
 
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.config.custom.HellboundStatusConfig;
 import app.l2nx.highfive.data.xml.DoorData;
@@ -145,8 +146,7 @@ public class HellboundEngine extends Script {
                         added++;
                     }
 
-                    npc.setCurrentHp(npc.getMaxHp());
-                    npc.setCurrentMp(npc.getMaxMp());
+                    Health.fillHpMp(npc);
                 }
             }
         }

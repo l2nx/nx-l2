@@ -25,6 +25,7 @@ package app.l2nx.highfive.scripts.ai.bosses.Orfen;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.GrandBossConfig;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
@@ -175,7 +176,8 @@ public class Orfen extends Script {
             final double mp = info.getDouble("currentMP");
 
             final GrandBoss orfen = (GrandBoss) addSpawn(ORFEN_NPC_ID, locX, locY, locZ, heading, false, 0);
-            orfen.setCurrentHpMp(hp, mp);
+            Health.setHp(orfen, hp);
+            Health.setMp(orfen, mp);
             spawnBoss(orfen);
         }
     }

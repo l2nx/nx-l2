@@ -4,14 +4,14 @@
  */
 package app.l2nx.highfive.mechanics.olympiad;
 
-import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.combat.StandIns;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.status.PlayerStatus;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -33,7 +33,8 @@ class AbstractOlympiadGameTest {
     private static Player player(int game) {
         final Player player = mock(Player.class);
         when(player.getOlympiadGameId()).thenReturn(game);
-        when(player.getStatus()).thenReturn(mock(PlayerStatus.class));
+        StandIns.withVitals(player);
+        when(player.getMaxHp()).thenReturn(100);
         return player;
     }
 
@@ -67,8 +68,8 @@ class AbstractOlympiadGameTest {
         void playersStatusBack_shouldNotHealWhoeverDefaulted() {
             endTheMatchOfWhomeverDefaulted();
 
-            verify(defaulted, never()).setCurrentHp(anyDouble());
-            verify(opponent).setCurrentHp(anyDouble());
+            verify(defaulted, never()).broadcastStatusUpdate();
+            verify(opponent, atLeastOnce()).broadcastStatusUpdate();
         }
 
         @Test

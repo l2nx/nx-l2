@@ -24,6 +24,7 @@ package app.l2nx.highfive.scripts.ai.areas.PaganTemple;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
@@ -226,7 +227,7 @@ public class AndreasVanHalter extends Script {
             case "CINEMATIC_2": {
                 if ((ritualVictim != null) && !ritualVictim.isDead()) {
                     Replication.emit(ritualVictim, GestureShown.of(ritualVictim, 1));
-                    ritualVictim.setCurrentHp(0);
+                    Health.setHp(ritualVictim, 0);
                 }
 
                 if (camera != null) {

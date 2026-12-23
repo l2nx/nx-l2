@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00365_DevilsLegacy;
 
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
@@ -148,7 +149,7 @@ public class Q00365_DevilsLegacy extends Quest {
 
                         npc.setTarget(player);
                         npc.doCast(POISON.getSkill());
-                        npc.setCurrentMp(npc.getMaxMp());
+                        Health.setMp(npc, npc.getMaxMp());
                         qs.setMemoState(2);
                         htmltext = "30092-06.html";
                     }

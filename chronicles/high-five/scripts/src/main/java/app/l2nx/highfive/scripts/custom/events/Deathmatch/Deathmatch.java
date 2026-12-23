@@ -24,6 +24,7 @@ package app.l2nx.highfive.scripts.custom.events.Deathmatch;
 
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.custom.DualboxCheckConfig;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.duel.Duels;
@@ -216,7 +217,7 @@ public class Deathmatch extends Event {
                             }
                         }
 
-                        player.fullRestore();
+                        Health.fill(player);
                     }
                 }
                 break;

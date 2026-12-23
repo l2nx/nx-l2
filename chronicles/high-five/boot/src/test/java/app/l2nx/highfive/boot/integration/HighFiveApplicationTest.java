@@ -34,6 +34,7 @@ import app.l2nx.highfive.boot.integration.recording.RecordedFight;
 import app.l2nx.highfive.boot.integration.recording.WornScenes;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.combat.DeathPenalty;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.LostExp;
 import app.l2nx.highfive.config.ConfigLoader;
 import app.l2nx.highfive.config.FeatureConfig;
@@ -490,9 +491,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
             final Player player = scenario.owner;
             try {
                 final double before = onLoop(() -> {
-                    player.setCurrentHp(player.getMaxHp());
-                    player.setCurrentMp(player.getMaxMp());
-                    player.setCurrentCp(player.getMaxCp());
+                    Health.fill(player);
                     player.setTeleporting(true);
                     scenario.apply("skill:121:1");
                     return player.getCurrentHp();
@@ -568,7 +567,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
             final double full = onLoop(() -> {
                 scenario.apply("equip:" + ENCHANTED_ARMOUR);
                 scenario.apply("enchant:" + Inventory.PAPERDOLL_CHEST + ":10");
-                player.setCurrentHp(player.getMaxHp());
+                Health.setHp(player, player.getMaxHp());
                 return player.getCurrentHp();
             });
             onLoop(() -> {
@@ -693,7 +692,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
             final StatScenario scenario = onLoop(() -> new StatScenario("player", WARRIOR, 60, 0));
             final Player player = scenario.owner;
             onLoop(() -> {
-                player.setCurrentMp(player.getMaxMp());
+                Health.setMp(player, player.getMaxMp());
                 player.vitals().setDead(true);
                 player.getStat().addLevel((byte) -1);
                 return null;
@@ -714,7 +713,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     final Player player = scenario.owner;
                     final Object buff = new Object();
                     StatChanges.put(player, buff, List.of(Modifier.always(Stat.MAX_HP, Op.ADD, 500)));
-                    player.setCurrentHp(player.getMaxHp());
+                    Health.setHp(player, player.getMaxHp());
                     final double full = player.getCurrentHp();
                     StatChanges.remove(player, buff);
                     player.getMaxHp();
@@ -1257,14 +1256,14 @@ class HighFiveApplicationTest extends BootSmokeTest {
             final Monster target = StatCalculation.onLoop(() -> {
                 final Monster monster = new Monster(NpcData.getInstance().getTemplate(MONSTER));
                 monster.setMortal(false);
-                monster.setCurrentHp(monster.getMaxHp());
+                Health.setHp(monster, monster.getMaxHp());
                 monster.spawnMe(1, 1, 0);
                 return monster;
             });
             final double before = StatCalculation.onLoop(target::getCurrentHp);
             final Trap trap = StatCalculation.onLoop(() -> {
                 final Trap armed = new Trap(NpcData.getInstance().getTemplate(SLOW_TRAP), 0, -1);
-                armed.setCurrentHpMp(armed.getMaxHp(), armed.getMaxMp());
+                Health.fillHpMp(armed);
                 armed.spawnMe(1, 1, 0);
                 armed.triggerTrap(target);
                 return armed;
@@ -1576,7 +1575,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 fight.act(() -> {
                     final Creature first = crowd.getFirst();
                     first.setMortal(true);
-                    first.setCurrentHp(1);
+                    Health.setHp(first, 1);
                     first.addListener(new ConsumerEventListener(
                             first,
                             EventType.ON_CREATURE_DEATH,
@@ -1724,7 +1723,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
             StatCalculation.onLoop(() -> {
                 player.spawnMe(1, 1, 0);
                 Skills.grant(player, SkillSource.LEARNED, List.of(skill(DAY_OF_DOOM), skill(ANTI_SUMMONING_FIELD)));
-                player.setCurrentHpMp(player.getMaxHp(), player.getMaxMp());
+                Health.fillHpMp(player);
                 return player.getInventory().addItem(ItemProcessType.REWARD, MAGIC_SYMBOL, 2, player, null);
             });
         }

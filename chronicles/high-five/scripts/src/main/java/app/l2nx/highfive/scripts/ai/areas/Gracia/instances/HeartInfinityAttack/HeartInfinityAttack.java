@@ -32,6 +32,7 @@ import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.GraciaSeedsConfig;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
@@ -546,7 +547,7 @@ public class HeartInfinityAttack extends Script {
             for (int i = 0; i < spawn[6]; i++) {
                 final Npc npc = addSpawn(
                         spawn[0], spawn[1], spawn[2], spawn[3], spawn[4], false, 0, false, world.getInstanceId());
-                npc.setCurrentHp(npc.getMaxHp() * .5);
+                Health.setHp(npc, npc.getMaxHp() * .5);
                 world.addNpcList(npc);
             }
         }
@@ -840,7 +841,7 @@ public class HeartInfinityAttack extends Script {
             }
 
             final Npc alivetumor = addSpawn(ALIVETUMOR, deadTumor.getLocation(), world.getInstanceId());
-            alivetumor.setCurrentHp(alivetumor.getMaxHp() * .25);
+            Health.setHp(alivetumor, alivetumor.getMaxHp() * .25);
             notifyTumorRevival(world);
             world.addNpcList(alivetumor);
             world.removeDeadTumors(deadTumor);

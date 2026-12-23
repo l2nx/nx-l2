@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.boot.integration.recording;
 
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
@@ -210,7 +211,7 @@ public final class FightSpeeds {
     // Nobody dies, and no monster grows a list of whom it hates.
     private static void restore(RecordedFight fight) {
         fight.creatures().forEach(creature -> {
-            creature.setCurrentHpMp(creature.getMaxHp(), creature.getMaxMp());
+            Health.fillHpMp(creature);
             if (creature instanceof Monster monster) {
                 monster.clearAggroList();
                 monster.getAI().setIntentionIdle();

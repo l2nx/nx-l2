@@ -23,6 +23,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clan.ClanSkillGrants;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -248,10 +249,7 @@ public abstract class AbstractOlympiadGame {
             player.setInvisible(false);
 
             // Heal Player fully
-            player.setCurrentCp(player.getMaxCp());
-            player.setCurrentHp(player.getMaxHp());
-            player.setCurrentMp(player.getMaxMp());
-
+            Health.fill(player);
             // Remove Summon's Buffs
             if (player.hasSummon()) {
                 final Summon summon = player.getSummon();
@@ -336,9 +334,7 @@ public abstract class AbstractOlympiadGame {
                 summon.stopAllEffectsExceptThoseThatLastThroughDeath();
             }
 
-            player.setCurrentCp(player.getMaxCp());
-            player.setCurrentHp(player.getMaxHp());
-            player.setCurrentMp(player.getMaxMp());
+            Health.fill(player);
             player.getStatus().startHpMpRegeneration();
         } catch (Exception e) {
             log.warn(e.getMessage(), e);
@@ -396,9 +392,7 @@ public abstract class AbstractOlympiadGame {
             }
 
             // heal again after adding clan skills
-            player.setCurrentCp(player.getMaxCp());
-            player.setCurrentHp(player.getMaxHp());
-            player.setCurrentMp(player.getMaxMp());
+            Health.fill(player);
             player.getStatus().startHpMpRegeneration();
         } catch (Exception e) {
             log.warn("portPlayersToArena()", e);

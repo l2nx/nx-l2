@@ -28,6 +28,7 @@ package app.l2nx.highfive.scripts.handlers.bypass.communityboard;
 
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.communityboard.BoardAccess;
 import app.l2nx.highfive.communityboard.BoardFavorites;
 import app.l2nx.highfive.config.custom.CommunityBoardConfig;
@@ -235,13 +236,9 @@ public class HomeBoard implements IParseBoardHandler {
         } else if (command.startsWith("_bbsheal")) {
             final String page = command.replace("_bbsheal;", "");
             if (pay(player, CommunityBoardConfig.COMMUNITYBOARD_HEAL_PRICE)) {
-                player.setCurrentHp(player.getMaxHp());
-                player.setCurrentMp(player.getMaxMp());
-                player.setCurrentCp(player.getMaxCp());
+                Health.fill(player);
                 if (player.hasSummon()) {
-                    player.getSummon().setCurrentHp(player.getSummon().getMaxHp());
-                    player.getSummon().setCurrentMp(player.getSummon().getMaxMp());
-                    player.getSummon().setCurrentCp(player.getSummon().getMaxCp());
+                    Health.fill(player.getSummon());
                 }
 
                 player.updateUserInfo();
@@ -256,8 +253,7 @@ public class HomeBoard implements IParseBoardHandler {
                 final int newLevel = player.getLevel() - 1;
                 player.setExp(ExperienceData.getInstance().getExpForLevel(newLevel));
                 player.getStat().setLevel((byte) newLevel);
-                player.setCurrentHpMp(player.getMaxHp(), player.getMaxMp());
-                player.setCurrentCp(player.getMaxCp());
+                Health.fill(player);
                 player.broadcastUserInfo();
                 player.checkPlayerSkills(); // Adjust skills according to new level.
                 returnHtml =

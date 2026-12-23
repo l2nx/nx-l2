@@ -14,6 +14,7 @@ import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.LegacyPacket;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.character.view.OwnStateShown;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.World;
@@ -280,7 +281,7 @@ public final class RecordedFight {
         final Player player = characters.load(name, playerClass, level);
         // Without it the first experience gained would take the level.
         player.getStat().setExp(ExperienceData.getInstance().getExpForLevel(level));
-        player.setCurrentHpMp(player.getMaxHp(), player.getMaxMp());
+        Health.fillHpMp(player);
         connect(name, player);
         return place(name, player, x);
     }
@@ -330,7 +331,7 @@ public final class RecordedFight {
 
     public Monster monster(String name, int template, int x) {
         final Monster monster = new Monster(NpcData.getInstance().getTemplate(template));
-        monster.setCurrentHpMp(monster.getMaxHp(), monster.getMaxMp());
+        Health.fillHpMp(monster);
         return place(name, monster, x);
     }
 

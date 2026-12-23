@@ -17,7 +17,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.geo.GeoEngine;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.combat.Vitals;
+import app.l2nx.highfive.combat.StandIns;
 import app.l2nx.highfive.config.custom.RandomSpawnsConfig;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.Location;
@@ -256,8 +256,7 @@ class SpawnTest {
         @Test
         void respawnNpc_shouldNotOffset_whenTheSpawnHasATerritory() {
             final GeoEngine geo = geo();
-            final Npc npc = mock(Npc.class);
-            when(npc.vitals()).thenReturn(new Vitals());
+            final Npc npc = StandIns.withVitals(mock(Npc.class));
             when(npc.isMonster()).thenReturn(true);
             final NpcSpawnTerritory territory = mock(NpcSpawnTerritory.class);
             when(territory.getRandomPoint()).thenReturn(new Location(BASE_X, BASE_Y, BASE_Z));
@@ -274,8 +273,7 @@ class SpawnTest {
         @ValueSource(ints = {-1, 500})
         void respawnNpc_shouldRollTheOffsetOnEveryRespawn_whateverTheHeading(int heading) {
             final GeoEngine geo = geo();
-            final Npc npc = mock(Npc.class);
-            when(npc.vitals()).thenReturn(new Vitals());
+            final Npc npc = StandIns.withVitals(mock(Npc.class));
             when(npc.isMonster()).thenReturn(true);
             final Spawn spawn = spawn();
 
@@ -312,8 +310,7 @@ class SpawnTest {
         @Test
         void getSpawnLocation_shouldReturnACopy_whenTheCallerAdjustsIt() {
             final Spawn spawn = spawn();
-            final Npc npc = mock(Npc.class);
-            when(npc.vitals()).thenReturn(new Vitals());
+            final Npc npc = StandIns.withVitals(mock(Npc.class));
 
             final Location actual;
             try (MockedStatic<ZoneManager> zoneManager = mockStatic(ZoneManager.class);

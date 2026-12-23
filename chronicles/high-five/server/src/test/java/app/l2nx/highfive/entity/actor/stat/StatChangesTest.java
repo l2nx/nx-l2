@@ -13,6 +13,7 @@ import static org.mockito.Mockito.verify;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
@@ -59,7 +60,7 @@ class StatChangesTest {
             final Creature creature = new Attackable(template);
             creature.setSpawned(true);
             StatChanges.put(creature, buff, MORE_HP);
-            creature.setCurrentHp(creature.getMaxHp());
+            Health.setHp(creature, creature.getMaxHp());
             return creature;
         });
     }
@@ -168,7 +169,7 @@ class StatChangesTest {
             });
 
             final boolean marked = WorldLoopExtension.callInPass(() -> {
-                creature.setCurrentHp(creature.getMaxHp() * 0.5);
+                Health.setHp(creature, creature.getMaxHp() * 0.5);
                 return !creature.getStats().mark(List.of());
             });
 

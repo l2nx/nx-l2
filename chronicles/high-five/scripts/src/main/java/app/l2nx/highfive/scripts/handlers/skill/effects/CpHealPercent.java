@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
@@ -60,7 +61,7 @@ public class CpHealPercent extends AbstractEffect {
         // Prevents overheal and negative amount.
         amount = Math.max(Math.min(amount, effected.getMaxRecoverableCp() - effected.getCurrentCp()), 0);
         if (amount != 0) {
-            effected.setCurrentCp(amount + effected.getCurrentCp());
+            Health.giveCp(effected, amount);
         }
 
         if ((effector != null) && (effector != effected)) {

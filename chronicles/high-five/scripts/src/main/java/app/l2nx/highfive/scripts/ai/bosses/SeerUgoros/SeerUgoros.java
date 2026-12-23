@@ -25,6 +25,7 @@ package app.l2nx.highfive.scripts.ai.bosses.SeerUgoros;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcLine;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
@@ -143,7 +144,7 @@ public class SeerUgoros extends Script {
                         killedOneWeed = true;
                         weed = null;
                         weedAttack = false;
-                        ugoros.getStatus().setCurrentHp(ugoros.getStatus().getCurrentHp() + (ugoros.getMaxHp() * 0.2));
+                        Health.giveHp(ugoros, ugoros.getMaxHp() * 0.2);
                         ugoros.say(
                                 ChatType.NPC_GENERAL,
                                 NpcStringId

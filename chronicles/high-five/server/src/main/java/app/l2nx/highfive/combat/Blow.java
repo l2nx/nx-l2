@@ -141,14 +141,14 @@ record Blow(Creature attacker, Creature target, int damage, boolean critical, bo
             hp = Math.min(hp, (int) (attacker.getStat().getMaxRecoverableHp() - attacker.getCurrentHp()));
         }
         if (hp > 0) {
-            attacker.setCurrentHp(attacker.getCurrentHp() + hp);
+            Health.giveHp(attacker, hp);
         }
         int mp = shareOf(taken, Stat.ABSORB_MANA_DAMAGE_PERCENT);
         if (mp > 0) {
             mp = Math.min(mp, (int) (attacker.getStat().getMaxRecoverableMp() - attacker.getCurrentMp()));
         }
         if (mp > 0) {
-            attacker.setCurrentMp(attacker.getCurrentMp() + mp);
+            Health.giveMp(attacker, mp);
         }
     }
 

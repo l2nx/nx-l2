@@ -21,6 +21,7 @@ package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI;
 
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Monster;
@@ -94,7 +95,7 @@ public class Amaskari extends Script {
             for (Monster minion : npc.asMonster().getMinionList().getSpawnedMinions()) {
                 if ((minion != null) && !minion.isDead() && (getRandom(10) == 0)) {
                     minion.say(ChatType.NPC_GENERAL, MINIONS_NPCSTRING_ID[0]);
-                    minion.setCurrentHp(minion.getCurrentHp() - (minion.getCurrentHp() / 5));
+                    Health.setHp(minion, minion.getCurrentHp() - (minion.getCurrentHp() / 5));
                 }
             }
         }
@@ -108,7 +109,7 @@ public class Amaskari extends Script {
                 master.say(ChatType.NPC_GENERAL, AMASKARI_NPCSTRING_ID[1]);
                 final BuffInfo info = master.getEffectList().getBuffInfoBySkillId(BUFF_ID);
                 if ((info != null) && (info.getSkill().getAbnormalLevel() == 3) && master.isInvul()) {
-                    master.setCurrentHp(master.getCurrentHp() + (master.getCurrentHp() / 5));
+                    Health.giveHp(master, master.getCurrentHp() / 5);
                 } else {
                     master.clearAggroList();
                     master.getAI().setIntentionActive();

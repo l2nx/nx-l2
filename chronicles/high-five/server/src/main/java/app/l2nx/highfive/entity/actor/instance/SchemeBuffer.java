@@ -23,6 +23,7 @@
 package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.SchemeBufferConfig;
 import app.l2nx.highfive.data.SchemeBufferTable;
@@ -103,12 +104,11 @@ public class SchemeBuffer extends Npc {
             showMainMenu(player);
             return;
         } else if (currentCommand.startsWith("heal")) {
-            player.setCurrentHpMp(player.getMaxHp(), player.getMaxMp());
-            player.setCurrentCp(player.getMaxCp());
+            Health.fill(player);
 
             final Summon summon = player.getSummon();
             if (summon != null) {
-                summon.setCurrentHpMp(summon.getMaxHp(), summon.getMaxMp());
+                Health.fillHpMp(summon);
             }
 
             showMainMenu(player);

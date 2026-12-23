@@ -23,6 +23,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.clock.SystemGameClock;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.clock.FixedClockBinding;
+import app.l2nx.highfive.combat.StandIns;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -414,7 +415,7 @@ class HeartInfinityAttackTest {
     }
 
     private Npc npc(int id, InstanceWorld target) {
-        final Npc npc = mock(Npc.class);
+        final Npc npc = StandIns.withVitals(mock(Npc.class));
         when(npc.getId()).thenReturn(id);
         spawnedIn.put(npc, target);
         return npc;

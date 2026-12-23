@@ -25,6 +25,7 @@ package app.l2nx.highfive.entity.actor.status;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.duel.Duels;
@@ -56,7 +57,7 @@ public class PlayerStatus extends PlayableStatus {
     @Override
     public void reduceCp(int value) {
         WorldPartition.assertOwner();
-        setCurrentCp(vitals.cp() > value ? vitals.cp() - value : 0);
+        Health.giveCp(getActiveChar(), -value);
     }
 
     @Override
@@ -146,7 +147,7 @@ public class PlayerStatus extends PlayableStatus {
                     player.tell(MessageKey.MP_BECAME_0_AND_THE_ARCANE_SHIELD_IS_DISAPPEARING);
                     player.stopSkillEffects(SkillFinishType.REMOVED, 1556);
                     amount = mpDam - player.getCurrentMp();
-                    player.setCurrentMp(0);
+                    Health.setMp(player, 0);
                 } else {
                     player.reduceCurrentMp(mpDam);
                     final MessageShownBuilder smsg =
@@ -197,11 +198,11 @@ public class PlayerStatus extends PlayableStatus {
 
             if (!ignoreCP && (attacker.isPlayable() || attacker.isFakePlayer())) {
                 if (vitals.cp() >= amount) {
-                    setCurrentCp(vitals.cp() - amount);
+                    Health.giveCp(player, -amount);
                     amount = 0;
                 } else {
                     amount -= vitals.cp();
-                    setCurrentCp(0, false);
+                    Health.setCp(player, 0);
                 }
             }
 
@@ -243,7 +244,7 @@ public class PlayerStatus extends PlayableStatus {
                 }
             }
 
-            setCurrentHp(amount, true);
+            Health.setHp(player, amount);
         }
 
         if ((player.getCurrentHp() < 0.5) && !isHPConsumption) {
@@ -270,20 +271,16 @@ public class PlayerStatus extends PlayableStatus {
         }
     }
 
-    @Override
-    public boolean setCurrentHp(double newHp, boolean broadcastPacket) {
+    /** The tutorial shows a beginner who is low on health how to heal. */
+    public void teachToHeal() {
         WorldPartition.assertOwner();
-        final boolean result = super.setCurrentHp(newHp, broadcastPacket);
         final Player player = getActiveChar();
-        if (!PlayerConfig.DISABLE_TUTORIAL
-                && (getCurrentHp() <= (player.getStat().getMaxHp() * .3))) {
+        if (!PlayerConfig.DISABLE_TUTORIAL && (vitals.hp() <= (player.getStat().getMaxHp() * .3))) {
             final QuestState qs = player.getQuestState("Q00255_Tutorial");
             if (qs != null) {
                 qs.getQuest().notifyEvent("CE45", null, player);
             }
         }
-
-        return result;
     }
 
     @Override
@@ -294,43 +291,7 @@ public class PlayerStatus extends PlayableStatus {
         if (getActiveChar().isDead()) {
             vitals.setCp(vitals.cp(), maxCp);
         } else if (vitals.cp() != maxCp) {
-            setCurrentCp(vitals.cp());
-        }
-    }
-
-    @Override
-    public void setCurrentCp(double newCp) {
-        WorldPartition.assertOwner();
-        setCurrentCp(newCp, true);
-    }
-
-    public void setCurrentCp(double value, boolean broadcastPacket) {
-        WorldPartition.assertOwner();
-        final int before = (int) vitals.cp();
-        final Player player = getActiveChar();
-        final int maxCp = player.getStat().getMaxCp();
-
-        if (player.isDead()) {
-            return;
-        }
-
-        final double newCp = Math.max(0, value);
-        if (newCp >= maxCp) {
-            vitals.setCp(maxCp, maxCp);
-            flagsRegenActive &= ~REGEN_FLAG_CP;
-
-            if (flagsRegenActive == 0) {
-                stopHpMpRegeneration();
-            }
-        } else {
-            vitals.setCp(newCp, maxCp);
-            flagsRegenActive |= REGEN_FLAG_CP;
-
-            startHpMpRegeneration();
-        }
-
-        if ((before != vitals.cp()) && broadcastPacket) {
-            player.broadcastStatusUpdate();
+            Health.setCp(getActiveChar(), vitals.cp());
         }
     }
 
@@ -340,15 +301,15 @@ public class PlayerStatus extends PlayableStatus {
         final PlayerStat stat = player.getStat();
 
         if (vitals.cp() < stat.getMaxRecoverableCp()) {
-            setCurrentCp(vitals.cp() + Formulas.calcCpRegen(player), false);
+            Health.giveCp(player, Formulas.calcCpRegen(player));
         }
 
         if (getCurrentHp() < stat.getMaxRecoverableHp()) {
-            setCurrentHp(getCurrentHp() + Formulas.calcHpRegen(player), false);
+            Health.giveHp(player, Formulas.calcHpRegen(player));
         }
 
         if (getCurrentMp() < stat.getMaxRecoverableMp()) {
-            setCurrentMp(getCurrentMp() + Formulas.calcMpRegen(player), false);
+            Health.giveMp(player, Formulas.calcMpRegen(player));
         }
 
         player.broadcastStatusUpdate();
