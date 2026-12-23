@@ -10,7 +10,10 @@ import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.LoopBinding;
 import app.l2nx.engine.core.partition.PartitionRuntime;
 import app.l2nx.highfive.data.holders.AccessLevel;
+import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Summon;
+import app.l2nx.highfive.entity.actor.instance.Servitor;
 import app.l2nx.highfive.movement.view.MovementStopped;
 import app.l2nx.highfive.network.CrowdConnections;
 import app.l2nx.highfive.network.protocol.p267.mapper.P267Benchmarks;
@@ -60,8 +63,12 @@ public class PartingBenchmark {
     private int crowd;
 
     /** Who stays among them, for each hundred. */
-    @Param({"0", "20"})
+    @Param({"0", "20", "50"})
     private int stay;
+
+    /** Each has one, which goes with it. */
+    @Param({"false", "true"})
+    private boolean summons;
 
     @Param
     private Way way;
@@ -71,6 +78,20 @@ public class PartingBenchmark {
     private final List<Player> sent = new ArrayList<>();
     private Loop previous;
     private MassWork previousWork;
+    private long started;
+    private long longest;
+
+    /** Asked before and after each piece. Nothing waits for its turn, since no time passes: all of it goes in one pass. */
+    private long pieces() {
+        final long now = System.nanoTime();
+        if (started == 0) {
+            started = now;
+        } else {
+            longest = Math.max(longest, now - started);
+            started = 0;
+        }
+        return 0;
+    }
 
     @Setup
     public void setUp() {
@@ -82,13 +103,15 @@ public class PartingBenchmark {
                 new SimpleMeterRegistry());
         LoopBinding.bindToCurrentThread(loop);
         previous = BenchmarkLoop.swap(loop);
-        // Nothing waits: all of it in one pass.
-        previousWork = MassWork.swap(new MassWork(() -> 0));
+        previousWork = MassWork.swap(new MassWork(this::pieces));
         connections = new CrowdConnections(P267Benchmarks.replication(), 267, 8);
         final SplittableRandom random = new SplittableRandom(42L);
         for (int i = 1; i <= crowd; i++) {
             final Player player = player(i, random);
             Bare.set(Player.class, player, "online", true);
+            if (summons) {
+                Bare.set(Player.class, player, "summon", summon(player));
+            }
             all.add(player);
             if (i % 100 >= stay) {
                 sent.add(player);
@@ -98,14 +121,16 @@ public class PartingBenchmark {
 
     @Setup(Level.Invocation)
     public void meet() {
-        for (Player player : sent) {
-            Bare.set(WorldObject.class, player, "spawned", true);
-        }
-        all.forEach(player -> player.getWorldRegion().addVisibleObject(player));
+        all.forEach(player -> objectsOf(player).forEach(object -> {
+            Bare.set(WorldObject.class, object, "spawned", true);
+            object.getWorldRegion().addVisibleObject(object);
+        }));
         for (Player viewer : all) {
             for (Player other : all) {
-                if (other != viewer && !viewer.clientView().contains(other)) {
-                    viewer.clientView().take(other);
+                for (Playable object : objectsOf(other)) {
+                    if (object != viewer && !viewer.clientView().contains(object)) {
+                        viewer.clientView().take(object);
+                    }
                 }
             }
         }
@@ -120,28 +145,37 @@ public class PartingBenchmark {
         BenchmarkLoop.runInPass(
                 () -> all.forEach(player -> Replication.emitToViewers(player, MovementStopped.of(player))));
         connections.drain();
+        started = 0;
+        longest = 0;
+    }
+
+    private List<Playable> objectsOf(Player player) {
+        return player.hasSummon() ? List.of(player, player.getSummon()) : List.of(player);
     }
 
     @Benchmark
     public void sendAway() {
         BenchmarkLoop.runInPass(() -> {
             if (way == Way.TOGETHER) {
-                Parting.sendAway(sent, _ -> true, PartingBenchmark::leave);
+                Parting.sendAway(sent, _ -> true, this::leave);
             } else {
-                MassWork.forEach(sent, _ -> true, PartingBenchmark::leave);
+                MassWork.forEach(sent, _ -> true, this::leave);
             }
         });
     }
 
-    private static void leave(Player player) {
-        // As a teleport does.
-        player.setSpawned(false);
-        World.removeVisibleObject(player, player.getWorldRegion());
+    private void leave(Player player) {
+        for (Playable object : objectsOf(player)) {
+            // As a teleport does.
+            object.setSpawned(false);
+            World.removeVisibleObject(object, object.getWorldRegion());
+        }
     }
 
     @TearDown(Level.Invocation)
     public void check() {
         connections.drain();
+        System.out.printf("%nLONGEST %d %d %s %s %d us%n", crowd, stay, summons, way, longest / 1_000);
         for (Player player : sent) {
             if (player.viewerCount() != 0 || !player.clientView().objects().isEmpty()) {
                 throw new IllegalStateException(player.getObjectId() + " is still seen or sees somebody");
@@ -172,5 +206,14 @@ public class PartingBenchmark {
         Bare.set(Player.class, player, "clientView", new ClientView(player));
         Bare.set(Player.class, player, "accessLevel", Bare.of(AccessLevel.class));
         return player;
+    }
+
+    private static Servitor summon(Player owner) {
+        final Servitor summon = Bare.of(Servitor.class);
+        Bare.set(WorldObject.class, summon, "objectId", 100_000 + owner.getObjectId());
+        Bare.set(WorldObject.class, summon, "location", new Location(owner.getX(), owner.getY(), 0));
+        Bare.set(WorldObject.class, summon, "worldRegion", owner.getWorldRegion());
+        Bare.set(Summon.class, summon, "owner", owner);
+        return summon;
     }
 }
