@@ -18,6 +18,7 @@ import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
+import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.persistence.value.item.Holder;
 import app.l2nx.engine.core.persistence.value.item.HolderType;
@@ -49,6 +50,8 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.repository.character.model.CharacterItemReuse;
+import app.l2nx.highfive.repository.character.model.CharacterShortcut;
 import app.l2nx.highfive.repository.item.ItemAugmentationRepository;
 import app.l2nx.highfive.repository.item.ItemElementalRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
@@ -64,6 +67,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -263,9 +267,17 @@ class SendMailWriteBehindTest extends RepositoryTest {
                     .register(CharacterAggregate.builder()
                             .id(characterId)
                             .player(player)
-                            .parts(List.of(items))
+                            .parts(List.of(
+                                    items,
+                                    empty(CharacterAggregate.SHORTCUTS, CharacterShortcut::id),
+                                    empty(CharacterAggregate.ITEM_REUSES, CharacterItemReuse::id)))
                             .build());
         });
+    }
+
+    /** What points to an item is told when its row leaves. */
+    private static <K, R> AggregatePart<K, R> empty(String table, Function<R, K> key) {
+        return AggregatePart.keyed(table, List.of(), List::of, key, new TemplatePartWriter<>(null), List::of);
     }
 
     private void save() {
