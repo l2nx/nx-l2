@@ -28,11 +28,6 @@ package app.l2nx.highfive.entity.itemcontainer;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.custom.TransmogConfig;
-import app.l2nx.highfive.data.holders.ArmorSet;
-import app.l2nx.highfive.data.xml.ArmorSetData;
-import app.l2nx.highfive.entity.ScratchBuffers;
-import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
-import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.entity.item.ItemTemplate;
@@ -44,39 +39,25 @@ import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.entity.item.type.EtcItemType;
 import app.l2nx.highfive.entity.item.type.WeaponType;
 import app.l2nx.highfive.managers.ItemManager;
-import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
-import app.l2nx.highfive.skill.Cooldowns;
-import app.l2nx.highfive.skill.SkillSource;
-import app.l2nx.highfive.skill.Skills;
-import app.l2nx.highfive.skill.view.CooldownsShown;
 import app.l2nx.highfive.trade.PrivateStores;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Predicate;
-import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * This class manages inventory. A paperdoll listener may equip or unequip other slots, so the listeners are walked
- * over a copy.
+ * This class manages inventory.
  * @version $Revision: 1.13.2.9.2.12 $ $Date: 2005/03/29 23:15:15 $ rewritten 23.2.2006 by Advi
  */
 @Slf4j
 @SingleWriter
 public abstract class Inventory extends ItemContainer {
-
-    public interface PaperdollListener {
-        void notifyEquiped(int slot, Item inst, Inventory inventory);
-
-        void notifyUnequiped(int slot, Item inst, Inventory inventory);
-    }
 
     public static final int ADENA_ID = 57;
     public static final int ANCIENT_ADENA_ID = 5575;
@@ -111,476 +92,18 @@ public abstract class Inventory extends ItemContainer {
     public static final double MAX_ARMOR_WEIGHT = 12000;
 
     private final Item[] paperdoll;
-    private final ObjectArrayList<PaperdollListener> paperdollListeners;
+    // What the change that runs has put on and taken off so far, null outside of one.
+    private List<Item> changing;
 
     protected int totalWeight;
 
     private int wearedMask;
 
-    private static class ChangeRecorder implements PaperdollListener {
-        private final ObjectArrayList<Item> changedItems = new ObjectArrayList<>(1);
-
-        ChangeRecorder(Inventory inventory) {
-            inventory.addPaperdollListener(this);
-        }
-
-        @Override
-        public void notifyEquiped(int slot, Item item, Inventory inventory) {
-            changedItems.add(item);
-        }
-
-        @Override
-        public void notifyUnequiped(int slot, Item item, Inventory inventory) {
-            changedItems.add(item);
-        }
-
-        List<Item> changedItems() {
-            return ObjectLists.unmodifiable(changedItems);
-        }
-    }
-
-    private static class BowCrossRodListener implements PaperdollListener {
-        @Getter
-        private static BowCrossRodListener instance = new BowCrossRodListener();
-
-        @Override
-        public void notifyUnequiped(int slot, Item item, Inventory inventory) {
-            if (slot != PAPERDOLL_RHAND) {
-                return;
-            }
-
-            if (item.getItemType() == WeaponType.BOW) {
-                final Item arrow = inventory.getPaperdollItem(PAPERDOLL_LHAND);
-                if (arrow != null) {
-                    inventory.setPaperdollItem(PAPERDOLL_LHAND, null);
-                }
-            } else if (item.getItemType() == WeaponType.CROSSBOW) {
-                final Item bolts = inventory.getPaperdollItem(PAPERDOLL_LHAND);
-                if (bolts != null) {
-                    inventory.setPaperdollItem(PAPERDOLL_LHAND, null);
-                }
-            } else if (item.getItemType() == WeaponType.FISHINGROD) {
-                final Item lure = inventory.getPaperdollItem(PAPERDOLL_LHAND);
-                if (lure != null) {
-                    inventory.setPaperdollItem(PAPERDOLL_LHAND, null);
-                }
-            }
-        }
-
-        @Override
-        public void notifyEquiped(int slot, Item item, Inventory inventory) {
-            if (slot != PAPERDOLL_RHAND) {
-                return;
-            }
-
-            if (item.getItemType() == WeaponType.BOW) {
-                final Item arrow = inventory.findArrowForBow(item.getTemplate());
-                if (arrow != null) {
-                    inventory.setPaperdollItem(PAPERDOLL_LHAND, arrow);
-                }
-            } else if (item.getItemType() == WeaponType.CROSSBOW) {
-                final Item bolts = inventory.findBoltForCrossBow(item.getTemplate());
-                if (bolts != null) {
-                    inventory.setPaperdollItem(PAPERDOLL_LHAND, bolts);
-                }
-            }
-        }
-    }
-
-    private static class StatsListener implements PaperdollListener {
-        @Getter
-        private static StatsListener instance = new StatsListener();
-
-        @Override
-        public void notifyUnequiped(int slot, Item item, Inventory inventory) {
-            inventory.refreshStats();
-        }
-
-        @Override
-        public void notifyEquiped(int slot, Item item, Inventory inventory) {
-            inventory.refreshStats();
-        }
-    }
-
-    @Slf4j
-    private static class ItemSkillsListener implements PaperdollListener {
-        @Getter
-        private static ItemSkillsListener instance = new ItemSkillsListener();
-
-        @Override
-        public void notifyUnequiped(int slot, Item item, Inventory inventory) {
-            if (!(inventory.getOwner() instanceof Player player)) {
-                return;
-            }
-            Skill enchant4Skill;
-            Skill itemSkill;
-            final ItemTemplate it = item.getTemplate();
-            boolean update = false;
-            boolean cooldownsChanged = false;
-
-            if (item.isAugmented()) {
-                item.getAugmentation().removeBonus(player);
-            }
-
-            item.removeElementAttrBonus(player);
-
-            if (item.getEnchantLevel() >= 4) {
-                enchant4Skill = it.getEnchant4Skill();
-                if (enchant4Skill != null) {
-                    Skills.remove(player, SkillSource.ITEM, enchant4Skill.getId());
-                    update = true;
-                }
-            }
-
-            item.clearEnchantStats();
-
-            final SkillHolder[] skills = it.getSkills();
-            if (skills != null) {
-                for (SkillHolder skillInfo : skills) {
-                    if (skillInfo == null) {
-                        continue;
-                    }
-
-                    itemSkill = skillInfo.getSkill();
-                    if (itemSkill != null) {
-                        Skills.remove(player, SkillSource.ITEM, itemSkill.getId());
-                        update = true;
-                    } else {
-                        log.warn("Inventory.ItemSkillsListener.Weapon: Incorrect skill: {}.", skillInfo);
-                    }
-                }
-            }
-
-            if (item.isArmor()) {
-                try (Snapshot<Item> items = ScratchBuffers.snapshot(inventory.liveItems())) {
-                    for (Item itm : items) {
-                        if (!itm.isEquipped() || (itm.getTemplate().getSkills() == null) || itm.equals(item)) {
-                            continue;
-                        }
-
-                        for (SkillHolder sk : itm.getTemplate().getSkills()) {
-                            if (player.getSkillLevel(sk.getSkillId()) != 0) {
-                                continue;
-                            }
-
-                            itemSkill = sk.getSkill();
-                            if (itemSkill != null) {
-                                Skills.add(player, SkillSource.ITEM, itemSkill);
-                                if (itemSkill.isActive()) {
-                                    if (Cooldowns.leftMillis(player, itemSkill) == 0) {
-                                        final int equipDelay = item.getEquipReuseDelay();
-                                        if (equipDelay > 0) {
-                                            Cooldowns.start(player, itemSkill, equipDelay);
-                                        }
-                                    }
-
-                                    cooldownsChanged = true;
-                                }
-
-                                update = true;
-                            }
-                        }
-                    }
-                }
-            }
-
-            final Skill unequipSkill = it.getUnequipSkill();
-            if (unequipSkill != null) {
-                unequipSkill.activateSkill(player, Collections.singletonList(player));
-            }
-
-            if (update) {
-                player.sendSkillList();
-
-                if (cooldownsChanged) {
-                    player.tell(CooldownsShown.of(player));
-                }
-            }
-        }
-
-        @Override
-        public void notifyEquiped(int slot, Item item, Inventory inventory) {
-            if (!(inventory.getOwner() instanceof Player player)) {
-                return;
-            }
-            Skill enchant4Skill;
-            Skill itemSkill;
-            final ItemTemplate it = item.getTemplate();
-            boolean update = false;
-            boolean cooldownsChanged = false;
-
-            if (item.isAugmented()) {
-                item.getAugmentation().applyBonus(player);
-            }
-
-            item.updateElementAttrBonus(player);
-
-            if (item.getEnchantLevel() >= 4) {
-                enchant4Skill = it.getEnchant4Skill();
-                if (enchant4Skill != null) {
-                    Skills.add(player, SkillSource.ITEM, enchant4Skill);
-                    update = true;
-                }
-            }
-
-            item.applyEnchantStats();
-
-            final SkillHolder[] skills = it.getSkills();
-            if (skills != null) {
-                for (SkillHolder skillInfo : skills) {
-                    if (skillInfo == null) {
-                        continue;
-                    }
-
-                    itemSkill = skillInfo.getSkill();
-                    if (itemSkill != null) {
-                        Skills.add(player, SkillSource.ITEM, itemSkill);
-                        if (itemSkill.isActive()) {
-                            if (Cooldowns.leftMillis(player, itemSkill) == 0) {
-                                final int equipDelay = item.getEquipReuseDelay();
-                                if (equipDelay > 0) {
-                                    Cooldowns.start(player, itemSkill, equipDelay);
-                                }
-                            }
-
-                            cooldownsChanged = true;
-                        }
-
-                        update = true;
-                    } else {
-                        log.warn("Inventory.ItemSkillsListener.Weapon: Incorrect skill: {}.", skillInfo);
-                    }
-                }
-            }
-
-            if (update) {
-                player.sendSkillList();
-
-                if (cooldownsChanged) {
-                    player.tell(CooldownsShown.of(player));
-                }
-            }
-        }
-    }
-
-    @Slf4j
-    private static class ArmorSetListener implements PaperdollListener {
-        @Getter
-        private static ArmorSetListener instance = new ArmorSetListener();
-
-        @Override
-        public void notifyEquiped(int slot, Item item, Inventory inventory) {
-            if (!(inventory.getOwner() instanceof Player player)) {
-                return;
-            }
-
-            final Item chestItem = inventory.getPaperdollItem(PAPERDOLL_CHEST);
-            if (chestItem == null) {
-                return;
-            }
-
-            if (!ArmorSetData.getInstance().isArmorSet(chestItem.getId())) {
-                return;
-            }
-
-            final ArmorSet armorSet = ArmorSetData.getInstance().getSet(chestItem.getId());
-            boolean update = false;
-            boolean cooldownsChanged = false;
-
-            if (armorSet.containItem(slot, item.getId())) {
-                if (armorSet.containAll(player)) {
-                    Skill itemSkill;
-                    final List<SkillHolder> skills = armorSet.getSkills();
-                    if (skills != null) {
-                        for (SkillHolder holder : skills) {
-                            itemSkill = holder.getSkill();
-                            if (itemSkill != null) {
-                                Skills.add(player, SkillSource.ITEM, itemSkill);
-                                if (itemSkill.isActive()) {
-                                    if (Cooldowns.leftMillis(player, itemSkill) == 0) {
-                                        final int equipDelay = item.getEquipReuseDelay();
-                                        if (equipDelay > 0) {
-                                            Cooldowns.start(player, itemSkill, equipDelay);
-                                        }
-                                    }
-
-                                    cooldownsChanged = true;
-                                }
-
-                                update = true;
-                            } else {
-                                log.warn("Inventory.ArmorSetListener: Incorrect skill: {}.", holder);
-                            }
-                        }
-                    }
-
-                    if (armorSet.containShield(player)) {
-                        for (SkillHolder holder : armorSet.getShieldSkillId()) {
-                            if (holder.getSkill() != null) {
-                                Skills.add(player, SkillSource.ITEM, holder.getSkill());
-                                update = true;
-                            } else {
-                                log.warn("Inventory.ArmorSetListener: Incorrect skill: {}.", holder);
-                            }
-                        }
-                    }
-
-                    if (armorSet.isEnchanted6(player)) {
-                        for (SkillHolder holder : armorSet.getEnchant6skillId()) {
-                            if (holder.getSkill() != null) {
-                                Skills.add(player, SkillSource.ITEM, holder.getSkill());
-                                update = true;
-                            } else {
-                                log.warn("Inventory.ArmorSetListener: Incorrect skill: {}.", holder);
-                            }
-                        }
-                    }
-                }
-            } else if (armorSet.containShield(item.getId())) {
-                for (SkillHolder holder : armorSet.getShieldSkillId()) {
-                    if (holder.getSkill() != null) {
-                        Skills.add(player, SkillSource.ITEM, holder.getSkill());
-                        update = true;
-                    } else {
-                        log.warn("Inventory.ArmorSetListener: Incorrect skill: {}.", holder);
-                    }
-                }
-            }
-
-            if (update) {
-                player.sendSkillList();
-
-                if (cooldownsChanged) {
-                    player.tell(CooldownsShown.of(player));
-                }
-            }
-        }
-
-        @Override
-        public void notifyUnequiped(int slot, Item item, Inventory inventory) {
-            if (!(inventory.getOwner() instanceof Player player)) {
-                return;
-            }
-            boolean remove = false;
-            Skill itemSkill;
-            List<SkillHolder> skills = null;
-            List<SkillHolder> shieldSkill = null;
-            List<SkillHolder> skillId6 = null;
-            if (slot == PAPERDOLL_CHEST) {
-                if (!ArmorSetData.getInstance().isArmorSet(item.getId())) {
-                    return;
-                }
-
-                final ArmorSet armorSet = ArmorSetData.getInstance().getSet(item.getId());
-                remove = true;
-                skills = armorSet.getSkills();
-                shieldSkill = armorSet.getShieldSkillId();
-                skillId6 = armorSet.getEnchant6skillId();
-            } else {
-                final Item chestItem = inventory.getPaperdollItem(PAPERDOLL_CHEST);
-                if (chestItem == null) {
-                    return;
-                }
-
-                final ArmorSet armorSet = ArmorSetData.getInstance().getSet(chestItem.getId());
-                if (armorSet == null) {
-                    return;
-                }
-
-                if (armorSet.containItem(slot, item.getId())) {
-                    remove = true;
-                    skills = armorSet.getSkills();
-                    shieldSkill = armorSet.getShieldSkillId();
-                    skillId6 = armorSet.getEnchant6skillId();
-                } else if (armorSet.containShield(item.getId())) {
-                    remove = true;
-                    shieldSkill = armorSet.getShieldSkillId();
-                }
-            }
-
-            if (remove) {
-                if (skills != null) {
-                    for (SkillHolder holder : skills) {
-                        itemSkill = holder.getSkill();
-                        if (itemSkill != null) {
-                            Skills.remove(player, SkillSource.ITEM, itemSkill.getId());
-                        } else {
-                            log.warn("Inventory.ArmorSetListener: Incorrect skill: {}.", holder);
-                        }
-                    }
-                }
-
-                if (shieldSkill != null) {
-                    for (SkillHolder holder : shieldSkill) {
-                        itemSkill = holder.getSkill();
-                        if (itemSkill != null) {
-                            Skills.remove(player, SkillSource.ITEM, itemSkill.getId());
-                        } else {
-                            log.warn("Inventory.ArmorSetListener: Incorrect skill: {}.", holder);
-                        }
-                    }
-                }
-
-                if (skillId6 != null) {
-                    for (SkillHolder holder : skillId6) {
-                        itemSkill = holder.getSkill();
-                        if (itemSkill != null) {
-                            Skills.remove(player, SkillSource.ITEM, itemSkill.getId());
-                        } else {
-                            log.warn("Inventory.ArmorSetListener: Incorrect skill: {}.", holder);
-                        }
-                    }
-                }
-
-                player.checkItemRestriction();
-                player.sendSkillList();
-            }
-        }
-    }
-
-    private static class BraceletListener implements PaperdollListener {
-        @Getter
-        private static BraceletListener instance = new BraceletListener();
-
-        @Override
-        public void notifyUnequiped(int slot, Item item, Inventory inventory) {
-            final Player player = item.getOwner();
-            if ((player != null) && PlayerClasses.of(player).isChanging()) {
-                return;
-            }
-
-            if (item.getTemplate().getBodyPart() == BodyPart.R_BRACELET) {
-                inventory.unEquipItemInSlot(PAPERDOLL_DECO1);
-                inventory.unEquipItemInSlot(PAPERDOLL_DECO2);
-                inventory.unEquipItemInSlot(PAPERDOLL_DECO3);
-                inventory.unEquipItemInSlot(PAPERDOLL_DECO4);
-                inventory.unEquipItemInSlot(PAPERDOLL_DECO5);
-                inventory.unEquipItemInSlot(PAPERDOLL_DECO6);
-            }
-        }
-
-        @Override
-        public void notifyEquiped(int slot, Item item, Inventory inventory) {}
-    }
-
     protected Inventory() {
         paperdoll = new Item[PAPERDOLL_TOTALSLOTS];
-        paperdollListeners = new ObjectArrayList<>();
-        if (this instanceof PlayerInventory) {
-            paperdollListeners.add(ArmorSetListener.getInstance());
-            paperdollListeners.add(BowCrossRodListener.getInstance());
-            paperdollListeners.add(ItemSkillsListener.getInstance());
-            paperdollListeners.add(BraceletListener.getInstance());
-        }
-
-        paperdollListeners.add(StatsListener.getInstance());
     }
 
     protected abstract ItemLocation getEquipLocation();
-
-    private ChangeRecorder newRecorder() {
-        return new ChangeRecorder(this);
-    }
 
     public Item dropItem(ItemProcessType process, int objectId, long count, Player actor, Object reference) {
         WorldPartition.assertOwner();
@@ -613,13 +136,6 @@ public abstract class Inventory extends ItemContainer {
         if (item.isEquipped()) {
             equipItem(item);
         }
-
-        if (item.getTemplate().getSkills() != null) {
-            final Player owner = getOwner().controller();
-            if (owner != null) {
-                owner.sendSkillList();
-            }
-        }
     }
 
     @Override
@@ -627,13 +143,6 @@ public abstract class Inventory extends ItemContainer {
         for (int i = 0; i < paperdoll.length; i++) {
             if (paperdoll[i] == item) {
                 unEquipItemInSlot(i);
-            }
-        }
-
-        if (item.getTemplate().getSkills() != null) {
-            final Player owner = getOwner().controller();
-            if (owner != null) {
-                owner.sendSkillList();
             }
         }
 
@@ -719,24 +228,49 @@ public abstract class Inventory extends ItemContainer {
         return (item != null) ? item.getObjectId() : 0;
     }
 
-    /** After any change of what the worn items give: their set, an enchant, the transformation, the olympiad mode. */
-    public void refreshStats() {
+    /** After any change of what the worn items give: an enchant, an attribute, the transformation, the olympiad mode. */
+    public void settle() {
         WorldPartition.assertOwner();
+        give(EquipmentBonus.of(this));
+    }
+
+    void give(EquipmentBonus bonus) {
         getOwner().getStats().equipmentChanged();
-        StatChanges.put(getOwner(), this, WornStats.of(this));
+        StatChanges.put(getOwner(), this, bonus.modifiers());
     }
 
-    public void addPaperdollListener(PaperdollListener listener) {
-        WorldPartition.assertOwner();
-        if (!paperdollListeners.contains(listener)) {
-            paperdollListeners.add(listener);
+    /**
+     * Items go on and off together and what they give is reckoned once, at the end of the outermost change.
+     *
+     * @return the items put on and taken off on the way, read-only
+     */
+    private List<Item> change(Runnable work) {
+        if (changing != null) {
+            work.run();
+            return Collections.unmodifiableList(changing);
         }
+
+        final List<Item> all = new ArrayList<>(2);
+        changing = all;
+        try {
+            work.run();
+        } finally {
+            changing = null;
+            if (!all.isEmpty()) {
+                changed(all);
+            }
+        }
+        return Collections.unmodifiableList(all);
     }
 
-    public void removePaperdollListener(PaperdollListener listener) {
-        WorldPartition.assertOwner();
-        paperdollListeners.remove(listener);
+    /** @param items put on or taken off, in the order it happened */
+    void changed(List<Item> items) {
+        settle();
+        items.forEach(Item::saveUnheld);
     }
+
+    /** What goes with an item: another one it takes off, or one it cannot be used without. */
+    void moveWhatGoesWith(int slot, Item takenOff, Item putOn) {}
 
     /**
      * The item must already be in the inventory.
@@ -746,50 +280,31 @@ public abstract class Inventory extends ItemContainer {
         WorldPartition.assertOwner();
         final Item old = paperdoll[slot];
         if (old != item) {
-            if (old != null) {
-                paperdoll[slot] = null;
+            change(() -> place(slot, item));
+        }
+        return old;
+    }
 
-                old.setItemLocation(getBaseLocation());
-
-                int mask = 0;
-                for (int i = 0; i < PAPERDOLL_TOTALSLOTS; i++) {
-                    final Item pi = paperdoll[i];
-                    if (pi != null) {
-                        mask |= pi.getTemplate().getItemMask();
-                    }
+    private void place(int slot, Item item) {
+        final Item old = paperdoll[slot];
+        if (old != null) {
+            paperdoll[slot] = null;
+            old.setItemLocation(getBaseLocation());
+            changing.add(old);
+            wearedMask = 0;
+            for (Item worn : paperdoll) {
+                if (worn != null) {
+                    wearedMask |= worn.getTemplate().getItemMask();
                 }
-
-                wearedMask = mask;
-
-                try (Snapshot<PaperdollListener> listeners = ScratchBuffers.snapshot(paperdollListeners)) {
-                    for (PaperdollListener listener : listeners) {
-                        listener.notifyUnequiped(slot, old, this);
-                    }
-                }
-
-                old.saveUnheld();
-            }
-
-            if (item != null) {
-                paperdoll[slot] = item;
-                item.setItemLocation(getEquipLocation(), slot);
-                wearedMask |= item.getTemplate().getItemMask();
-                try (Snapshot<PaperdollListener> listeners = ScratchBuffers.snapshot(paperdollListeners)) {
-                    for (PaperdollListener listener : listeners) {
-                        listener.notifyEquiped(slot, item, this);
-                    }
-                }
-
-                item.saveUnheld();
-            }
-
-            final Creature wearer = getOwner();
-            if (wearer instanceof Player player) {
-                player.broadcastUserInfo();
             }
         }
-
-        return old;
+        if (item != null) {
+            paperdoll[slot] = item;
+            item.setItemLocation(getEquipLocation(), slot);
+            changing.add(item);
+            wearedMask |= item.getTemplate().getItemMask();
+        }
+        moveWhatGoesWith(slot, old, item);
     }
 
     /**
@@ -797,14 +312,7 @@ public abstract class Inventory extends ItemContainer {
      */
     public List<Item> unEquipItemInBodySlotAndRecord(BodyPart bodyPart) {
         WorldPartition.assertOwner();
-        final ChangeRecorder recorder = newRecorder();
-        try {
-            unEquipItemInBodySlot(bodyPart);
-        } finally {
-            removePaperdollListener(recorder);
-        }
-
-        return recorder.changedItems();
+        return change(() -> unEquipItemInBodySlot(bodyPart));
     }
 
     public Item unEquipItemInSlot(int pdollSlot) {
@@ -817,17 +325,7 @@ public abstract class Inventory extends ItemContainer {
      */
     public List<Item> unEquipItemInSlotAndRecord(int slot) {
         WorldPartition.assertOwner();
-        final ChangeRecorder recorder = newRecorder();
-        try {
-            unEquipItemInSlot(slot);
-            if (getOwner() instanceof Player player) {
-                player.refreshExpertisePenalty();
-            }
-        } finally {
-            removePaperdollListener(recorder);
-        }
-
-        return recorder.changedItems();
+        return change(() -> unEquipItemInSlot(slot));
     }
 
     public Item unEquipItemInBodySlot(BodyPart bodyPart) {
@@ -838,12 +336,7 @@ public abstract class Inventory extends ItemContainer {
 
         final int pdollSlot = BodyPart.getPaperdollIndex(bodyPart);
         if (pdollSlot >= 0) {
-            final Item old = setPaperdollItem(pdollSlot, null);
-            if ((old != null) && (getOwner() instanceof Player player)) {
-                player.refreshExpertisePenalty();
-            }
-
-            return old;
+            return setPaperdollItem(pdollSlot, null);
         }
 
         return null;
@@ -883,6 +376,10 @@ public abstract class Inventory extends ItemContainer {
             }
         }
 
+        change(() -> equip(item, bodyPart));
+    }
+
+    private void equip(Item item, BodyPart bodyPart) {
         switch (bodyPart) {
             case LR_HAND: {
                 setPaperdollItem(PAPERDOLL_LHAND, null);
@@ -905,7 +402,7 @@ public abstract class Inventory extends ItemContainer {
                 break;
             }
             case R_HAND: {
-                // Arrows are not handled here: the paperdoll listener unequips them.
+                // The arrows of a bow in the other hand go with it.
                 setPaperdollItem(PAPERDOLL_RHAND, item);
                 break;
             }
@@ -1070,18 +567,14 @@ public abstract class Inventory extends ItemContainer {
     @Override
     public void restore(List<ItemEntity> stored) {
         WorldPartition.assertOwner();
-        for (ItemEntity row : stored) {
-            restoreItem(Item.restoreStored(getOwnerId(), row));
-        }
+        change(() -> stored.forEach(row -> restoreItem(Item.restoreStored(getOwnerId(), row))));
 
         refreshWeight();
     }
 
     /** Takes items that are in memory already, such as the pet items its master keeps. */
     protected void restoreKept(Collection<Item> items) {
-        for (Item item : items) {
-            restoreItem(item);
-        }
+        change(() -> items.forEach(this::restoreItem));
 
         refreshWeight();
     }
@@ -1103,6 +596,10 @@ public abstract class Inventory extends ItemContainer {
             addItem(ItemProcessType.RESTORE, item, getOwner().controller(), null);
         } else {
             addItem(item);
+        }
+        // Its skill opens the slots of the talismans, which come after it.
+        if (item == paperdoll[PAPERDOLL_RBRACELET]) {
+            settle();
         }
     }
 
@@ -1136,26 +633,6 @@ public abstract class Inventory extends ItemContainer {
     public boolean canEquipCloak() {
         WorldPartition.assertOwner();
         return getOwner().controller().getStat().canEquipCloak();
-    }
-
-    public void reloadEquippedItems() {
-        WorldPartition.assertOwner();
-        // Reads each slot live: a listener may empty a later slot (a bow takes its arrows off), which then gets no
-        // notify; the array is fixed-size, so the index walk stays valid.
-        for (int i = 0; i < paperdoll.length; i++) {
-            final Item item = paperdoll[i];
-            if (item == null) {
-                continue;
-            }
-
-            final int slot = item.getLocationSlot();
-            try (Snapshot<PaperdollListener> listeners = ScratchBuffers.snapshot(paperdollListeners)) {
-                for (PaperdollListener listener : listeners) {
-                    listener.notifyUnequiped(slot, item, this);
-                    listener.notifyEquiped(slot, item, this);
-                }
-            }
-        }
     }
 
     @SafeVarargs

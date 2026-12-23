@@ -1,5 +1,5 @@
 put on 10140 | mDef=91.3152>133.632, +ready 3408=31200, +skill 3408=1, +slot 14=10140+0 | c7 62 32 fe:00da 21 5f
 put on 641 | evasion=137.000>129.000, +slot 7=641+0 | 62 32 fe:00da 21
 put on 365 | onTargetPDef=139.200>382.800, pDef=139.200>382.800, +slot 6=365+0 | 62 32 fe:00da 21
-login again | +skill 3550=1 | 32 fe:00da 11 fe:00c6 fe:0033 c7 32 fe:00da 21 85 5f
-login again | +ready 3408=72400 | 32 fe:00da 11 fe:00c6 fe:0033 c7 32 fe:00da 21 85 5f
+login again | nothing | 32 fe:00da 11 fe:00c6 fe:0033 c7 32 fe:00da 21 85 5f
+login again | nothing | 32 fe:00da 11 fe:00c6 fe:0033 c7 32 fe:00da 21 85 5f

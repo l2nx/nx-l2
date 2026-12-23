@@ -106,8 +106,6 @@ import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.SkillOperateType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
-import app.l2nx.highfive.mechanics.stats.BaseStat;
-import app.l2nx.highfive.mechanics.stats.DerivedStats;
 import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.Modifier;
 import app.l2nx.highfive.mechanics.stats.Modifier.Op;
@@ -603,6 +601,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
         private static final int SIGIL = 21_811;
         private static final int ENCHANTED_ARMOUR = 2_381;
         private static final int ENCHANT_OPTIONS_SHIRT = 21_580;
+        private static final int RING = 881;
         private static final int TRANSFORM = 1;
 
         private static <T> T onLoop(Supplier<T> work) {
@@ -707,7 +706,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
 
         @Test
-        void hp_shouldStayFull_whenTheWornItemsAreTakenOffAndPutOnAtOnce() {
+        void hp_shouldStayFull_whenWhatIsWornIsReckonedAnew() {
             final StatScenario scenario = onLoop(() -> new StatScenario("player", WARRIOR, 60, 0));
             final Player player = scenario.owner;
             final double full = onLoop(() -> {
@@ -717,7 +716,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 return player.getCurrentHp();
             });
             onLoop(() -> {
-                player.getInventory().reloadEquippedItems();
+                player.getInventory().settle();
                 return null;
             });
 
@@ -745,18 +744,14 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
 
         @Test
-        void applyEnchantStats_shouldCountOnce_whenAClassSwitchAppliesThemAgain() {
+        void settle_shouldCountTheOptionsOfAnEnchantOnce_howeverOftenItRuns() {
             final double[] actual = onLoop(() -> {
                 try (StatScenario scenario = new StatScenario("player", WARRIOR, 60, 0)) {
-                    final Player player = scenario.owner;
                     scenario.apply("equip:" + ENCHANT_OPTIONS_SHIRT);
-                    scenario.apply("enchant:" + Inventory.PAPERDOLL_UNDER + ":5");
-                    final Item shirt = player.getInventory().getPaperdollItem(Inventory.PAPERDOLL_UNDER);
-                    shirt.clearEnchantStats();
                     final String none = scenario.values();
-                    shirt.applyEnchantStats();
+                    scenario.apply("enchant:" + Inventory.PAPERDOLL_UNDER + ":5");
                     final String once = scenario.values();
-                    shirt.applyEnchantStats();
+                    scenario.owner.getInventory().settle();
                     return new double[] {
                         once.equals(none) ? 1 : 0, scenario.values().equals(once) ? 1 : 0
                     };
@@ -773,33 +768,28 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     final Player player = scenario.owner;
                     final int option = IntStream.range(1, 20_000)
                             .filter(id -> OptionData.getInstance().getOptions(id) != null)
-                            .filter(id -> {
-                                final Augmentation one = new Augmentation(id);
-                                one.applyBonus(player);
-                                final boolean raises = player.calcStat(Stat.MAX_HP, 1_000) > bare(player);
-                                one.removeBonus(player);
-                                return raises && (player.calcStat(Stat.MAX_HP, 1_000) == bare(player));
-                            })
+                            .filter(id -> OptionData.getInstance().getOptions(id).modifiers(player).stream()
+                                    .anyMatch(modifier -> modifier.stat() == Stat.MAX_HP))
                             .findFirst()
                             .orElseThrow();
                     final double none = player.calcStat(Stat.MAX_HP, 1_000);
-                    final Augmentation first = new Augmentation(option);
-                    final Augmentation second = new Augmentation(option);
-                    first.applyBonus(player);
-                    final double one = player.calcStat(Stat.MAX_HP, 1_000) - none;
-                    second.applyBonus(player);
-                    final double two = player.calcStat(Stat.MAX_HP, 1_000) - none;
-                    first.removeBonus(player);
-                    return List.of(one, two, player.calcStat(Stat.MAX_HP, 1_000) - none);
+                    final List<Double> more = new ArrayList<>();
+                    final Item[] rings = new Item[2];
+                    for (int i = 0; i < rings.length; i++) {
+                        rings[i] = player.getInventory().addItem(ItemProcessType.REWARD, RING, 1, player, null);
+                        rings[i].setAugmentation(new Augmentation(option));
+                        player.getInventory().equipItem(rings[i]);
+                        more.add(player.calcStat(Stat.MAX_HP, 1_000) - none);
+                    }
+                    player.getInventory().unEquipItemInSlot(rings[0].getLocationSlot());
+                    more.add(player.calcStat(Stat.MAX_HP, 1_000) - none);
+                    return more;
                 }
             });
 
+            assertThat(actual.get(0)).isPositive();
             assertThat(actual.get(1)).isCloseTo(2 * actual.get(0), within(1e-6));
             assertThat(actual.get(2)).isCloseTo(actual.get(0), within(1e-6));
-        }
-
-        private static double bare(Player player) {
-            return DerivedStats.maxHp(1_000, BaseStat.CON.calcBonus(player));
         }
 
         // #355: the weapon's random damage was rolled twice, once of them against the option.

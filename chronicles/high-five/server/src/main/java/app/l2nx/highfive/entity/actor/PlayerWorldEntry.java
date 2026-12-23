@@ -509,7 +509,7 @@ public final class PlayerWorldEntry {
 
         player.onPlayerEnter();
 
-        player.getInventory().applyItemSkills();
+        player.getInventory().settleWithRunes();
 
         showWhatItCanDo(player);
         try (Snapshot<Item> items = ScratchBuffers.empty()) {

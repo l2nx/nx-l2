@@ -1,6 +1,6 @@
 put on 1 | attackSpeed=1.21000>1.52900, critical=44.0000>88.0000, magicCritical=10.0000>60.0000, pAtk=8.35200>16.7040, pAtkOnTarget=8.35200>16.7040, pAtkSpd=330.000>417.000, +slot 5=1+0 | 62 32 fe:00da 21
 put on 365 | onTargetPDef=139.200>382.800, pDef=139.200>382.800, +slot 6=365+0 | 62 32 fe:00da 21
-put on 6408 | attackSpeed=1.52900>1.21000, critical=88.0000>44.0000, magicCritical=60.0000>10.0000, onTargetPDef=382.800>85.2600, pAtk=16.7040>8.35200, pAtkOnTarget=16.7040>8.35200, pAtkSpd=417.000>330.000, pDef=382.800>85.2600, -slot 5=1+0, slot 6=365+0>6408+0 | 62 32 fe:00da 21 5f
+put on 6408 | attackSpeed=1.52900>1.21000, critical=88.0000>44.0000, magicCritical=60.0000>10.0000, onTargetPDef=382.800>85.2600, pAtk=16.7040>8.35200, pAtkOnTarget=16.7040>8.35200, pAtkSpd=417.000>330.000, pDef=382.800>85.2600, -slot 5=1+0, slot 6=365+0>6408+0 | 62 32 fe:00da 21
 take off 6408 | onTargetPDef=85.2600>139.200, pDef=85.2600>139.200, -slot 6=6408+0 | 62 32 fe:00da 21
 put on again 6408 | onTargetPDef=139.200>85.2600, pDef=139.200>85.2600, +slot 6=6408+0 | 62 32 fe:00da 21
 take off 6408 | onTargetPDef=85.2600>139.200, pDef=85.2600>139.200, -slot 6=6408+0 | 62 32 fe:00da 21

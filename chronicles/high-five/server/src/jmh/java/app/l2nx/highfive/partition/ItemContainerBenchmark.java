@@ -93,7 +93,7 @@ public class ItemContainerBenchmark {
         sorted = new int[SORTED];
         for (int i = 0; i < SORTED; i++) {
             final Item item = new Item(registry.allocateTransient(), template(FIRST_ITEM_ID + i));
-            item.setItemLocation(ItemLocation.INVENTORY, i, false);
+            item.setItemLocation(ItemLocation.INVENTORY, i);
             sortedBag.put(item);
             sorted[i] = item.getObjectId();
         }
@@ -156,7 +156,7 @@ public class ItemContainerBenchmark {
         for (int i = 0; i < SORTED; i++) {
             final Item item = sortedBag.getItemByObjectId(sorted[i]);
             if (item.getItemLocation() == ItemLocation.INVENTORY) {
-                item.setItemLocation(ItemLocation.INVENTORY, i == 0 ? slot : i, false);
+                item.setItemLocation(ItemLocation.INVENTORY, i == 0 ? slot : i);
             }
         }
     }

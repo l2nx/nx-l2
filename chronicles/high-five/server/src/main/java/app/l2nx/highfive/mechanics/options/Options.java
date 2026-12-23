@@ -23,9 +23,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Modifier;
 import app.l2nx.highfive.mechanics.stats.ModifierTemplate;
-import app.l2nx.highfive.skill.SkillSource;
-import app.l2nx.highfive.skill.Skills;
-import app.l2nx.highfive.skill.view.CooldownsShown;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.Getter;
@@ -52,11 +49,8 @@ public class Options {
         this.id = id;
     }
 
-    /** What the options of one item give; the item is the source, since other items may carry the same option. */
-    public static List<Modifier> modifiers(List<Options> options, Player player) {
-        return options.stream()
-                .flatMap(option -> ModifierTemplate.bind(option.modifiers, player, player, player, null).stream())
-                .toList();
+    public List<Modifier> modifiers(Player player) {
+        return ModifierTemplate.bind(modifiers, player, player, player, null);
     }
 
     public void addModifier(ModifierTemplate modifier) {
@@ -89,48 +83,5 @@ public class Options {
 
     public void addActivationSkill(OptionSkillHolder holder) {
         activationSkills.add(holder);
-    }
-
-    public void apply(Player player) {
-        if (hasActiveSkill()) {
-            addSkill(player, activeSkill);
-        }
-
-        if (hasPassiveSkill()) {
-            addSkill(player, passiveSkill);
-        }
-
-        if (!activationSkills.isEmpty()) {
-            for (OptionSkillHolder holder : activationSkills) {
-                player.addTriggerSkill(holder);
-            }
-        }
-
-        player.sendSkillList();
-    }
-
-    public void remove(Player player) {
-        if (hasActiveSkill()) {
-            Skills.remove(player, SkillSource.AUGMENTATION, activeSkill.getId());
-        }
-
-        if (hasPassiveSkill()) {
-            Skills.remove(player, SkillSource.AUGMENTATION, passiveSkill.getId());
-        }
-
-        if (!activationSkills.isEmpty()) {
-            for (OptionSkillHolder holder : activationSkills) {
-                player.removeTriggerSkill(holder);
-            }
-        }
-
-        player.sendSkillList();
-    }
-
-    private void addSkill(Player player, Skill skill) {
-        Skills.add(player, SkillSource.AUGMENTATION, skill);
-        if (skill.isActive()) {
-            player.tell(CooldownsShown.of(player));
-        }
     }
 }

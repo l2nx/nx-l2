@@ -25,13 +25,10 @@ package app.l2nx.highfive.entity.item.holders;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.data.holders.ElementalItemHolder;
 import app.l2nx.highfive.data.xml.ElementalAttributeData;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.mechanics.stats.Modifier;
 import app.l2nx.highfive.mechanics.stats.Modifier.Op;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.partition.WorldPartition;
-import java.util.List;
 
 @SingleWriter
 public class Elementals {
@@ -167,8 +164,6 @@ public class Elementals {
 
     private int value;
 
-    private boolean bonusActive;
-
     public Elementals(byte type, int value) {
         element = type;
         this.value = value;
@@ -199,42 +194,10 @@ public class Elementals {
         return elementName(element) + " +" + value;
     }
 
-    public void applyBonus(Player player, boolean isArmor) {
+    /** What the attribute gives who wears the item. */
+    public Modifier modifier(boolean isArmor) {
         WorldPartition.assertOwner();
-        apply(player, isArmor);
-    }
-
-    public void removeBonus(Player player) {
-        WorldPartition.assertOwner();
-        remove(player);
-    }
-
-    public void updateBonus(Player player, boolean isArmor) {
-        WorldPartition.assertOwner();
-        remove(player);
-        apply(player, isArmor);
-    }
-
-    private void apply(Player player, boolean isArmor) {
-        if (bonusActive) {
-            return;
-        }
-
-        final Stat stat = bonusStat(isArmor);
-        if (stat != null) {
-            StatChanges.put(player, this, List.of(Modifier.always(stat, Op.ADD, value)));
-        }
-
-        bonusActive = true;
-    }
-
-    private void remove(Player player) {
-        if (!bonusActive) {
-            return;
-        }
-
-        StatChanges.remove(player, this);
-        bonusActive = false;
+        return Modifier.always(bonusStat(isArmor), Op.ADD, value);
     }
 
     private Stat bonusStat(boolean isArmor) {
@@ -258,7 +221,7 @@ public class Elementals {
                 return isArmor ? Stat.HOLY_RES : Stat.HOLY_POWER;
             }
             default: {
-                return null;
+                throw new IllegalStateException("No attribute has the number " + element);
             }
         }
     }

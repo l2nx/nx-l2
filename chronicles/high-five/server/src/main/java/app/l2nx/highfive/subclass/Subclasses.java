@@ -14,7 +14,6 @@ import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.PlayerLifecycles;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.inventory.view.StorageLimitsShown;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerProfessionCancel;
@@ -206,13 +205,6 @@ public final class Subclasses {
 
     /** Ends what the class in play began, and keeps what it gets back. */
     private static void leave(Player player) {
-        // Item skills go before saving: the worn items can differ next time this class is chosen.
-        for (Item item : player.getInventory().getAugmentedItems()) {
-            if (item.isEquipped()) {
-                item.getAugmentation().removeBonus(player);
-            }
-        }
-
         player.abortCast();
 
         if (player.isChannelized()) {
@@ -247,7 +239,6 @@ public final class Subclasses {
         LearnedSkills.restore(player);
         player.rewardSkills();
         player.regiveTemporarySkills();
-        player.getInventory().applyItemSkills();
 
         player.restoreEffects();
 
