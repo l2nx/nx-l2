@@ -29,7 +29,6 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.scripts.quests.QuestProgress;
 import java.util.Collection;
 import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,7 +39,6 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
-import org.springframework.test.util.ReflectionTestUtils;
 
 /** The recorder opens no dungeon of a fortress. */
 @ExtendWith(WorldLoopExtension.class)
@@ -49,7 +47,6 @@ import org.springframework.test.util.ReflectionTestUtils;
 @ResourceLock("RatesConfig")
 class Q00726_LightWithinTheDarknessTest {
     private static final int WARDEN = 35666;
-    private static final int DUNGEON = 80;
     private static final int FORTRESS = 101;
     private static final int LAST_GUIDE = 25661;
     private static final int KNIGHTS_EPAULETTE = 9912;
@@ -81,9 +78,6 @@ class Q00726_LightWithinTheDarknessTest {
             world.setInstance(dungeon);
             when(manager.getWorld(guide)).thenReturn(world);
         });
-        // No constructor has run for the mock.
-        ReflectionTestUtils.setField(
-                quest, "fortDungeons", Map.of(WARDEN, new Q00726_LightWithinTheDarkness.FortDungeon(DUNGEON)));
         final Fort fortress = mock(Fort.class);
         when(fortress.getResidenceId()).thenReturn(FORTRESS);
         when(fortress.getFortState()).thenReturn(1);

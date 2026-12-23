@@ -26,7 +26,6 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
-import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -43,33 +42,16 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.scripts.quests.FortressDungeonPause;
 import app.l2nx.highfive.scripts.quests.Q00727_HopeWithinTheDarkness.Q00727_HopeWithinTheDarkness;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
-import lombok.Getter;
-import lombok.Setter;
 
 public class Q00726_LightWithinTheDarkness extends Quest {
     @SingleWriter
     protected class PAWORLD extends InstanceWorld {}
-
-    public static class FortDungeon {
-        private final int INSTANCEID;
-
-        @Getter
-        @Setter
-        private long reEnterTime = 0;
-
-        public FortDungeon(int iId) {
-            INSTANCEID = iId;
-        }
-
-        public int getInstanceId() {
-            return INSTANCEID;
-        }
-    }
 
     private static int KNIGHTS_EPAULETTE = 9912;
 
@@ -84,33 +66,37 @@ public class Q00726_LightWithinTheDarkness extends Quest {
     private static final int KANADIS_FOLLOWER2 = 25663;
     private static final int KANADIS_FOLLOWER3 = 25664;
 
-    private final Map<Integer, FortDungeon> fortDungeons = new HashMap<>(21);
+    /** The template of the dungeon behind each warden. */
+    private static final Map<Integer, Integer> DUNGEONS = new HashMap<>(21);
+
+    static {
+        DUNGEONS.put(35666, 80);
+        DUNGEONS.put(35698, 81);
+        DUNGEONS.put(35735, 82);
+        DUNGEONS.put(35767, 83);
+        DUNGEONS.put(35804, 84);
+        DUNGEONS.put(35835, 85);
+        DUNGEONS.put(35867, 86);
+        DUNGEONS.put(35904, 87);
+        DUNGEONS.put(35936, 88);
+        DUNGEONS.put(35974, 89);
+        DUNGEONS.put(36011, 90);
+        DUNGEONS.put(36043, 91);
+        DUNGEONS.put(36081, 92);
+        DUNGEONS.put(36118, 93);
+        DUNGEONS.put(36149, 94);
+        DUNGEONS.put(36181, 95);
+        DUNGEONS.put(36219, 96);
+        DUNGEONS.put(36257, 97);
+        DUNGEONS.put(36294, 98);
+        DUNGEONS.put(36326, 99);
+        DUNGEONS.put(36364, 100);
+    }
 
     public Q00726_LightWithinTheDarkness() {
         super(726);
-        fortDungeons.put(35666, new FortDungeon(80));
-        fortDungeons.put(35698, new FortDungeon(81));
-        fortDungeons.put(35735, new FortDungeon(82));
-        fortDungeons.put(35767, new FortDungeon(83));
-        fortDungeons.put(35804, new FortDungeon(84));
-        fortDungeons.put(35835, new FortDungeon(85));
-        fortDungeons.put(35867, new FortDungeon(86));
-        fortDungeons.put(35904, new FortDungeon(87));
-        fortDungeons.put(35936, new FortDungeon(88));
-        fortDungeons.put(35974, new FortDungeon(89));
-        fortDungeons.put(36011, new FortDungeon(90));
-        fortDungeons.put(36043, new FortDungeon(91));
-        fortDungeons.put(36081, new FortDungeon(92));
-        fortDungeons.put(36118, new FortDungeon(93));
-        fortDungeons.put(36149, new FortDungeon(94));
-        fortDungeons.put(36181, new FortDungeon(95));
-        fortDungeons.put(36219, new FortDungeon(96));
-        fortDungeons.put(36257, new FortDungeon(97));
-        fortDungeons.put(36294, new FortDungeon(98));
-        fortDungeons.put(36326, new FortDungeon(99));
-        fortDungeons.put(36364, new FortDungeon(100));
 
-        for (int i : fortDungeons.keySet()) {
+        for (int i : DUNGEONS.keySet()) {
             addStartNpc(i);
             addTalkId(i);
         }
@@ -148,7 +134,7 @@ public class Q00726_LightWithinTheDarkness extends Quest {
                     player,
                     "RimPailakaCastle.xml",
                     tele,
-                    fortDungeons.get(npc.getId()),
+                    DUNGEONS.get(npc.getId()),
                     checkFortCondition(player, npc, true));
         }
 
@@ -229,7 +215,7 @@ public class Q00726_LightWithinTheDarkness extends Quest {
         }
     }
 
-    protected String enterInstance(Player player, String template, int[] coords, FortDungeon dungeon, String retValue) {
+    protected String enterInstance(Player player, String template, int[] coords, Integer dungeon, String retValue) {
         InstanceWorld world = InstanceManager.getInstance().getPlayerWorld(player);
         if (world != null) {
             if (!(world instanceof PAWORLD)) {
@@ -252,10 +238,10 @@ public class Q00726_LightWithinTheDarkness extends Quest {
 
         final Party party = player.getParty();
         world = new PAWORLD();
-        final Instance instance = InstanceManager.getInstance().createDynamicInstance(dungeon.getInstanceId());
+        final Instance instance = InstanceManager.getInstance().createDynamicInstance(dungeon);
         world.setInstance(instance);
         instance.setExitLoc(new Location(player));
-        dungeon.setReEnterTime(ClockBridge.wallMillis() + 14400000);
+        FortressDungeonPause.begin(dungeon);
         InstanceManager.getInstance().addWorld(world);
         WorldPartition.loop().schedule(new spawnNpcs((PAWORLD) world), 10000, TimeUnit.MILLISECONDS);
         try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
@@ -313,7 +299,7 @@ public class Q00726_LightWithinTheDarkness extends Quest {
 
     private String checkFortCondition(Player player, Npc npc, boolean isEnter) {
         final Fort fort = npc.getFort();
-        final FortDungeon dungeon = fortDungeons.get(npc.getId());
+        final Integer dungeon = DUNGEONS.get(npc.getId());
         if ((player == null) || (fort == null) || (dungeon == null)) {
             return "FortWarden-01a.htm";
         }
@@ -324,7 +310,7 @@ public class Q00726_LightWithinTheDarkness extends Quest {
             return "FortWarden-07.htm";
         } else if (fort.getFortState() == 2) {
             return "FortWarden-08.htm";
-        } else if (isEnter && (dungeon.getReEnterTime() > ClockBridge.wallMillis())) {
+        } else if (isEnter && FortressDungeonPause.isOn(dungeon)) {
             return "FortWarden-09.htm";
         }
 

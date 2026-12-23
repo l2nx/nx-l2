@@ -20,7 +20,6 @@
 package app.l2nx.highfive.scripts.quests.Q00511_AwlUnderFoot;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -39,13 +38,12 @@ import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.scripts.quests.FortressDungeonPause;
 import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
-import lombok.Getter;
-import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -56,22 +54,6 @@ import lombok.extern.slf4j.Slf4j;
 public class Q00511_AwlUnderFoot extends Quest {
     @SingleWriter
     protected class FAUWorld extends InstanceWorld {}
-
-    public static class FortDungeon {
-        private final int INSTANCEID;
-
-        @Getter
-        @Setter
-        private long reEnterTime = 0;
-
-        public FortDungeon(int iId) {
-            INSTANCEID = iId;
-        }
-
-        public int getInstanceId() {
-            return INSTANCEID;
-        }
-    }
 
     private class spawnRaid implements Runnable {
         private final FAUWorld world;
@@ -103,11 +85,35 @@ public class Q00511_AwlUnderFoot extends Quest {
     }
 
     private static final boolean DEBUG = false;
-    private static final long REENTERTIME = 14400000;
 
     private static final long RAID_SPAWN_DELAY = 120000;
 
-    private final Map<Integer, FortDungeon> fortDungeons = new HashMap<>(21);
+    /** The template of the dungeon behind each warden. */
+    private static final Map<Integer, Integer> DUNGEONS = new HashMap<>(21);
+
+    static {
+        DUNGEONS.put(35666, 22);
+        DUNGEONS.put(35698, 23);
+        DUNGEONS.put(35735, 24);
+        DUNGEONS.put(35767, 25);
+        DUNGEONS.put(35804, 26);
+        DUNGEONS.put(35835, 27);
+        DUNGEONS.put(35867, 28);
+        DUNGEONS.put(35904, 29);
+        DUNGEONS.put(35936, 30);
+        DUNGEONS.put(35974, 31);
+        DUNGEONS.put(36011, 32);
+        DUNGEONS.put(36043, 33);
+        DUNGEONS.put(36081, 34);
+        DUNGEONS.put(36118, 35);
+        DUNGEONS.put(36149, 36);
+        DUNGEONS.put(36181, 37);
+        DUNGEONS.put(36219, 38);
+        DUNGEONS.put(36257, 39);
+        DUNGEONS.put(36294, 40);
+        DUNGEONS.put(36326, 41);
+        DUNGEONS.put(36364, 42);
+    }
 
     // QUEST ITEMS
     private static final int DL_MARK = 9797;
@@ -125,29 +131,8 @@ public class Q00511_AwlUnderFoot extends Quest {
 
     public Q00511_AwlUnderFoot() {
         super(511);
-        fortDungeons.put(35666, new FortDungeon(22));
-        fortDungeons.put(35698, new FortDungeon(23));
-        fortDungeons.put(35735, new FortDungeon(24));
-        fortDungeons.put(35767, new FortDungeon(25));
-        fortDungeons.put(35804, new FortDungeon(26));
-        fortDungeons.put(35835, new FortDungeon(27));
-        fortDungeons.put(35867, new FortDungeon(28));
-        fortDungeons.put(35904, new FortDungeon(29));
-        fortDungeons.put(35936, new FortDungeon(30));
-        fortDungeons.put(35974, new FortDungeon(31));
-        fortDungeons.put(36011, new FortDungeon(32));
-        fortDungeons.put(36043, new FortDungeon(33));
-        fortDungeons.put(36081, new FortDungeon(34));
-        fortDungeons.put(36118, new FortDungeon(35));
-        fortDungeons.put(36149, new FortDungeon(36));
-        fortDungeons.put(36181, new FortDungeon(37));
-        fortDungeons.put(36219, new FortDungeon(38));
-        fortDungeons.put(36257, new FortDungeon(39));
-        fortDungeons.put(36294, new FortDungeon(40));
-        fortDungeons.put(36326, new FortDungeon(41));
-        fortDungeons.put(36364, new FortDungeon(42));
 
-        for (int i : fortDungeons.keySet()) {
+        for (int i : DUNGEONS.keySet()) {
             addStartNpc(i);
             addTalkId(i);
         }
@@ -195,7 +180,7 @@ public class Q00511_AwlUnderFoot extends Quest {
 
     private String checkFortCondition(Player player, Npc npc, boolean isEnter) {
         final Fort fortress = npc.getFort();
-        final FortDungeon dungeon = fortDungeons.get(npc.getId());
+        final Integer dungeon = DUNGEONS.get(npc.getId());
         if ((player == null) || (fortress == null) || (dungeon == null)) {
             return "FortressWarden-01.htm";
         }
@@ -206,7 +191,7 @@ public class Q00511_AwlUnderFoot extends Quest {
             return "FortressWarden-02a.htm";
         } else if (fortress.getFortState() == 2) {
             return "FortressWarden-02b.htm";
-        } else if (isEnter && (dungeon.getReEnterTime() > ClockBridge.wallMillis())) {
+        } else if (isEnter && FortressDungeonPause.isOn(dungeon)) {
             return "FortressWarden-07.htm";
         }
 
@@ -229,7 +214,7 @@ public class Q00511_AwlUnderFoot extends Quest {
         return null;
     }
 
-    protected String enterInstance(Player player, int[] coords, FortDungeon dungeon, String retValue) {
+    protected String enterInstance(Player player, int[] coords, Integer dungeon, String retValue) {
         // check for existing instances for this player
         InstanceWorld world = InstanceManager.getInstance().getPlayerWorld(player);
 
@@ -256,15 +241,15 @@ public class Q00511_AwlUnderFoot extends Quest {
 
         final Party party = player.getParty();
         world = new FAUWorld();
-        final Instance instance = InstanceManager.getInstance().createDynamicInstance(dungeon.getInstanceId());
+        final Instance instance = InstanceManager.getInstance().createDynamicInstance(dungeon);
         world.setInstance(instance);
         instance.setExitLoc(new Location(player));
-        dungeon.setReEnterTime(ClockBridge.wallMillis() + REENTERTIME);
+        FortressDungeonPause.begin(dungeon);
         InstanceManager.getInstance().addWorld(world);
         final int instanceId = world.getInstanceId();
         log.info(
                 "Fortress AwlUnderFoot started {} Instance: {} created by player: {}",
-                dungeon.getInstanceId(),
+                dungeon,
                 instanceId,
                 player.getName());
         WorldPartition.loop().schedule(new spawnRaid((FAUWorld) world), RAID_SPAWN_DELAY, TimeUnit.MILLISECONDS);
@@ -296,7 +281,7 @@ public class Q00511_AwlUnderFoot extends Quest {
             tele[0] = 53322;
             tele[1] = 246380;
             tele[2] = -6580;
-            return enterInstance(player, tele, fortDungeons.get(npc.getId()), checkFortCondition(player, npc, true));
+            return enterInstance(player, tele, DUNGEONS.get(npc.getId()), checkFortCondition(player, npc, true));
         }
 
         final QuestState qs = getQuestState(player, true);
@@ -375,14 +360,14 @@ public class Q00511_AwlUnderFoot extends Quest {
         if (qs != null) {
             final int npcId = npc.getId();
             final int cond = qs.getCond();
-            if (fortDungeons.containsKey(npcId) && (cond == 0)) {
+            if (DUNGEONS.containsKey(npcId) && (cond == 0)) {
                 if (player.getLevel() >= 60) {
                     htmltext = "FortressWarden-09.htm";
                 } else {
                     htmltext = "FortressWarden-00.htm";
                     qs.exitQuest(true);
                 }
-            } else if (fortDungeons.containsKey(npcId) && (cond > 0) && (qs.getState() == State.STARTED)) {
+            } else if (DUNGEONS.containsKey(npcId) && (cond > 0) && (qs.getState() == State.STARTED)) {
                 final long count = getQuestItemsCount(player, DL_MARK);
                 if ((cond == 1) && (count > 0)) {
                     htmltext = "FortressWarden-14.htm";

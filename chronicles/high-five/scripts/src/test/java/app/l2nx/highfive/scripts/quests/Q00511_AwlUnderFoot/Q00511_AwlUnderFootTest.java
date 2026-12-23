@@ -28,11 +28,9 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -119,14 +117,10 @@ class Q00511_AwlUnderFootTest {
 
     /** The rate has counted when the marks came. */
     @Test
-    void warden_shouldGiveAnEpauletteForEachMark() throws ReflectiveOperationException {
+    void warden_shouldGiveAnEpauletteForEachMark() {
         RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = 3;
         formAParty();
         kill();
-        // No constructor has run for the mock.
-        final Field dungeons = Q00511_AwlUnderFoot.class.getDeclaredField("fortDungeons");
-        dungeons.setAccessible(true);
-        dungeons.set(quest, Map.of(WARDEN, new Q00511_AwlUnderFoot.FortDungeon(DUNGEON)));
         final Fort fortress = mock(Fort.class);
         when(fortress.getResidenceId()).thenReturn(FORTRESS);
         when(fortress.getFortState()).thenReturn(1);
