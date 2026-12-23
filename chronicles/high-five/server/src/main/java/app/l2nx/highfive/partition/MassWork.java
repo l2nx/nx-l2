@@ -45,6 +45,8 @@ public final class MassWork {
         HIT,
         /** What a boss leaves. */
         LOOT,
+        /** A monster looks for a way around what stands before it. */
+        WAY,
         /** What the hour changes: the creatures of day and night, and who feels it. */
         HOUR
     }
@@ -112,6 +114,16 @@ public final class MassWork {
     public static void run(Kind kind, Runnable piece) {
         WorldPartition.assertOwner();
         installed.add(kind, null, piece);
+    }
+
+    /**
+     * For work whose caller has to know whether it is done. Within a piece there is always time: it is counted with it.
+     *
+     * @return {@code false} when it has to wait; it is not in the queue then
+     */
+    public static boolean runNow(Kind kind, Runnable work) {
+        WorldPartition.assertOwner();
+        return installed.tryNow(kind, work);
     }
 
     /** As {@link #run(Kind, Runnable)}, but never later than {@link #finish(Player)}. */
@@ -257,6 +269,23 @@ public final class MassWork {
         } finally {
             running = false;
         }
+    }
+
+    private boolean tryNow(Kind kind, Runnable work) {
+        if (stopping || running) {
+            work.run();
+            return true;
+        }
+        if ((waiting(kind) > 0) || !hasTime()) {
+            return false;
+        }
+        final long start = nanoClock.getAsLong();
+        try {
+            work.run();
+        } finally {
+            spentNanos += nanoClock.getAsLong() - start;
+        }
+        return true;
     }
 
     private void runTimed(Piece piece) {

@@ -104,6 +104,9 @@ public class CreatureFollowTaskManager {
                         }
 
                         ai.moveToPawn(followTarget, followRange);
+                        if (Routes.isAwaited(creature)) {
+                            return;
+                        }
                         // GeoEngine can reject a route without raising ARRIVED; revalidate instead of waiting forever.
                         final boolean stuck = creature.isAttackable()
                                 && !creature.isMoving()
@@ -123,6 +126,7 @@ public class CreatureFollowTaskManager {
                     } else if (!creature.isMoving()
                             && ((ai.getIntention() == Intention.ATTACK) || (ai.getIntention() == Intention.CAST))) {
                         // This task can observe arrival before the movement manager does.
+                        Routes.stopAwaiting(creature);
                         ai.notifyActionArrived();
                     }
                 } else {

@@ -44,6 +44,7 @@ import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcMoveFinished;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.skill.Casts;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
@@ -763,6 +764,11 @@ public class CreatureAI extends AbstractAI {
             actor.revalidateZone(true);
 
             if (actor.moveToNextRoutePoint()) {
+                return;
+            }
+
+            // The end of the way before: its last order still waits for its own.
+            if (Routes.isAwaited(actor)) {
                 return;
             }
 

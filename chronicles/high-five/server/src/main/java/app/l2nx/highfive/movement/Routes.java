@@ -8,11 +8,15 @@ import app.l2nx.engine.geo.GeoPath;
 import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.entity.ComponentKey;
+import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Door;
 import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.Builder;
@@ -53,6 +57,9 @@ public final class Routes {
         // A player walks to the point before the target, everybody else to the target itself: the point may be out of
         // reach, on a crate or in a ditch.
         final GeoPoint goal = creature.isPlayer() ? end : target;
+        if (!isKnown(creature, goal) && !searchNow(creature, goal)) {
+            return Route.WAIT;
+        }
         final GeoPath path = search(creature, goal);
         if ((path == null) || !path.complete()) {
             return Route.straight(List.of());
@@ -79,6 +86,9 @@ public final class Routes {
             return Route.AS_FAR_AS_OPEN;
         }
 
+        if (!isKnown(creature, target) && !searchNow(creature, target)) {
+            return Route.WAIT;
+        }
         final GeoPath path = search(creature, target);
         final List<GeoPoint> wanted =
                 path.complete() ? endBefore(creature, path.turns(), target, distance) : path.turns();
@@ -167,12 +177,82 @@ public final class Routes {
         return ((a.x() >> 4) == (b.x() >> 4)) && ((a.y() >> 4) == (b.y() >> 4));
     }
 
+    /**
+     * A player and its summon have a limit of their own and are answered at once. Monsters have none, and a pack behind a
+     * fence would search for as long as a pass may take.
+     *
+     * @return {@code false} when others have taken the time of this pass
+     */
+    private static boolean searchNow(Creature creature, GeoPoint goal) {
+        return creature.isPlayable() || MassWork.runNow(Kind.WAY, () -> search(creature, goal));
+    }
+
+    /**
+     * The order waits for its turn, the newest one in the place of the one before.
+     *
+     * @param pawn whom the creature goes to, {@code null} for a place
+     * @param place where the pawn stands, or the place
+     */
+    public static void await(Creature creature, WorldObject pawn, GeoPoint place, int offset) {
+        final boolean waits = isAwaited(creature);
+        AwaitedWay.KEY.attach(
+                creature,
+                AwaitedWay.builder()
+                        .intention(creature.getAI().getIntention())
+                        .pawnHandle(pawn == null ? 0 : pawn.getObjectId())
+                        .place(place)
+                        .offset(offset)
+                        .build());
+        if (!waits) {
+            MassWork.run(Kind.WAY, () -> giveAgain(creature));
+        }
+    }
+
+    /** Whether the creature stands only because the way of its last order is not known yet. */
+    public static boolean isAwaited(Creature creature) {
+        return AwaitedWay.KEY.get(creature) != null;
+    }
+
+    /** The creature goes, or has another order, or none. */
+    public static void stopAwaiting(Creature creature) {
+        AwaitedWay.KEY.detach(creature);
+    }
+
+    private static void giveAgain(Creature creature) {
+        final AwaitedWay order = AwaitedWay.KEY.get(creature);
+        AwaitedWay.KEY.detach(creature);
+        if ((order == null)
+                || !creature.isSpawned()
+                || creature.isDead()
+                || !creature.hasAI()
+                || (creature.getAI().getIntention() != order.intention())) {
+            return;
+        }
+
+        if (order.pawnHandle() == 0) {
+            final GeoPoint place = order.place();
+            creature.getAI().moveTo(new Location(place.x(), place.y(), place.z()));
+            return;
+        }
+        // It may stand elsewhere by now, or be gone.
+        final WorldObject pawn = World.findObject(order.pawnHandle());
+        if (pawn != null) {
+            creature.getAI().moveToPawn(pawn, order.offset());
+        }
+    }
+
+    private static boolean isKnown(Creature creature, GeoPoint goal) {
+        final LastPathSearch known = LAST_PATH_SEARCH.get(creature);
+        return (known != null)
+                && known.from().equals(placeOf(creature))
+                && known.goal().equals(goal);
+    }
+
     /** {@code null} over the limit of the player whose click or summon it is; a monster always gets an answer. */
     private static GeoPath search(Creature creature, GeoPoint goal) {
         final GeoPoint from = placeOf(creature);
-        final LastPathSearch known = LAST_PATH_SEARCH.get(creature);
-        if ((known != null) && known.from().equals(from) && known.goal().equals(goal)) {
-            return known.path();
+        if (isKnown(creature, goal)) {
+            return LAST_PATH_SEARCH.get(creature).path();
         }
 
         final Player player = creature.isPlayable() ? creature.controller() : null;

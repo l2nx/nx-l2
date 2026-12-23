@@ -23,9 +23,11 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.engine.geo.GeoEngine;
 import app.l2nx.engine.geo.GeoPath;
 import app.l2nx.engine.geo.GeoPoint;
+import app.l2nx.engine.geo.PathSearch;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.WorldRegion;
 import app.l2nx.highfive.entity.actor.instance.Door;
@@ -39,6 +41,7 @@ import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.movement.system.MovementSystems;
 import app.l2nx.highfive.movement.view.MovementStarted;
 import app.l2nx.highfive.movement.view.RunningChanged;
+import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.taskmanagers.CreatureFollowTaskManager;
 import java.time.Clock;
@@ -48,6 +51,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
@@ -69,6 +73,7 @@ class MonsterPathTest {
             Destination.Point.builder().x(TARGET_X).y(TARGET_Y).z(0).build();
 
     private final GeoEngine geo = mock(GeoEngine.class);
+    private final PathSearch search = mock(PathSearch.class);
     private final List<ViewEvent> sent = new ArrayList<>();
     private final Player viewer = mock(Player.class);
 
@@ -96,6 +101,8 @@ class MonsterPathTest {
         when(geo.reachable(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
                 .thenAnswer(call -> new GeoPoint(call.getArgument(0), call.getArgument(1), call.getArgument(2)));
         WorldLoopExtension.runInPass(() -> {
+            when(geo.pathSearch()).thenReturn(search);
+            when(geo.straighten(any(), any(), anyInt(), anyBoolean())).thenAnswer(call -> call.getArgument(0));
             Geo.bind(geo, null);
             Movement.bind(mock(MovementSystems.class));
         });
@@ -110,7 +117,7 @@ class MonsterPathTest {
     }
 
     private void path(GeoPath path) {
-        when(geo.findPath(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyBoolean()))
+        when(search.findPath(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
                 .thenReturn(path);
     }
 
@@ -120,8 +127,7 @@ class MonsterPathTest {
     }
 
     private void verifySearches(int expected) {
-        verify(geo, times(expected))
-                .findPath(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyBoolean());
+        verify(search, times(expected)).findPath(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt());
     }
 
     private TestAttackable monster() {
@@ -289,7 +295,7 @@ class MonsterPathTest {
     @Test
     void moveToLocation_shouldSearchTheWayToTheTarget_notToThePointTheOffsetLeavesBeforeIt() {
         path(GeoPath.NONE);
-        when(geo.findPath(anyInt(), anyInt(), anyInt(), eq(TARGET_X), eq(TARGET_Y), anyInt(), anyInt(), anyBoolean()))
+        when(search.findPath(anyInt(), anyInt(), anyInt(), eq(TARGET_X), eq(TARGET_Y), anyInt()))
                 .thenReturn(new GeoPath(List.of(NEAREST, new GeoPoint(TARGET_X, TARGET_Y, 0)), true));
 
         WorldLoopExtension.runInPass(() -> {
@@ -780,5 +786,152 @@ class MonsterPathTest {
             final TestAttackable monster = pursuer();
             monster.getAI().moveToPawn(pawn, 40);
         });
+    }
+
+    /** A pack behind a fence: each search takes a millisecond and a fifth, as one without a way does. */
+    @Nested
+    class Pack {
+        private static final int MONSTERS = 40;
+        private static final long SEARCH_NANOS = 1_200_000;
+        /** Of {@link MassWork}. */
+        private static final Duration INTERVAL = Duration.ofMillis(10);
+
+        private static final long SHARE_NANOS = 5_000_000;
+
+        private final List<TestAttackable> pack = new ArrayList<>();
+        private TestAttackable enemy;
+        private MassWork previous;
+        private long nanos;
+        private long mostInAPass;
+
+        @BeforeEach
+        void standAroundTheEnemy() {
+            when(search.findPath(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
+                    .thenAnswer(_ -> {
+                        nanos += SEARCH_NANOS;
+                        return new GeoPath(List.of(NEAREST, new GeoPoint(TARGET_X, TARGET_Y, 0)), true);
+                    });
+            previous = MassWork.swap(new MassWork(() -> nanos));
+            WorldLoopExtension.runInPass(() -> {
+                enemy = target();
+                World.addObject(enemy);
+                for (int i = 0; i < MONSTERS; i++) {
+                    final TestAttackable monster = pursuer();
+                    ReflectionTestUtils.setField(monster, "spawned", true);
+                    pack.add(monster);
+                }
+            });
+        }
+
+        @AfterEach
+        void leave() {
+            MassWork.swap(previous);
+            WorldLoopExtension.runInPass(() -> {
+                World.removeObject(enemy);
+                pack.forEach(monster -> {
+                    CreatureFollowTaskManager.getInstance().remove(monster);
+                    monster.stopMove(null);
+                });
+            });
+        }
+
+        private void all(Consumer<TestAttackable> action) {
+            pass(() -> pack.forEach(action));
+        }
+
+        private void pass(Runnable work) {
+            final long before = nanos;
+            WorldLoopExtension.runInPass(work);
+            mostInAPass = Math.max(mostInAPass, nanos - before);
+        }
+
+        private long going() {
+            return WorldLoopExtension.callInPass(
+                    () -> pack.stream().filter(Creature::isOnGeodataPath).count());
+        }
+
+        /** @return the intervals until the last one has its way */
+        private int waitForAll() {
+            for (int interval = 1; interval <= 100; interval++) {
+                final long before = nanos;
+                WorldLoopExtension.passAfter(INTERVAL);
+                mostInAPass = Math.max(mostInAPass, nanos - before);
+                if (going() == MONSTERS) {
+                    return interval;
+                }
+            }
+            throw new AssertionError("only " + going() + " have a way");
+        }
+
+        @Test
+        void moveToPawn_shouldSpreadTheSearchesOfAPack_andGiveEachOneItsWay() {
+            all(monster -> monster.getAI().moveToPawn(enemy, 40));
+
+            final int actual = waitForAll();
+
+            assertThat(mostInAPass)
+                    .as("the share, and the search that began within it")
+                    .isLessThan(SHARE_NANOS + SEARCH_NANOS);
+            assertThat(actual).as("intervals of 10 ms the last one has waited").isEqualTo(7);
+            verifySearches(MONSTERS);
+        }
+
+        @Test
+        void moveToPawn_shouldShowNothing_whileTheMonsterWaits() {
+            all(monster -> monster.getAI().moveToPawn(enemy, 40));
+
+            assertThat(destinations()).hasSize((int) going()).hasSizeLessThan(MONSTERS);
+        }
+
+        @Test
+        void moveToPawn_shouldNotSearch_whenTheMonsterStopsMeanwhile() {
+            all(monster -> {
+                monster.getAI().moveToPawn(enemy, 40);
+                monster.stopMove(null);
+            });
+            WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+
+            verifySearches(5);
+        }
+
+        @Test
+        void moveToPawn_shouldKeepThePlaceInTheQueue_whenTheOrderIsRepeated() {
+            all(monster -> monster.getAI().moveToPawn(enemy, 40));
+            WorldLoopExtension.runInPass(() -> place(enemy, TARGET_X + 50, TARGET_Y, 0));
+            all(monster -> monster.getAI().moveToPawn(enemy, 60));
+
+            assertThat(waitForAll()).isEqualTo(7);
+            verify(search, times(MONSTERS - 5))
+                    .findPath(anyInt(), anyInt(), anyInt(), eq(TARGET_X + 50), anyInt(), anyInt());
+        }
+
+        /** It went on along the way before and gets to its end first. */
+        @Test
+        void notifyActionArrived_shouldNotForgetTheOrderThatWaits() {
+            all(monster -> {
+                ReflectionTestUtils.setField(monster.getAI(), "intention", Intention.MOVE_TO);
+                monster.getAI().moveTo(new Location(TARGET_X, TARGET_Y, 0));
+            });
+            final List<TestAttackable> waiting = WorldLoopExtension.callInPass(
+                    () -> pack.stream().filter(Routes::isAwaited).toList());
+
+            WorldLoopExtension.runInPass(
+                    () -> waiting.forEach(monster -> monster.getAI().notifyActionArrived()));
+
+            assertThat(waiting).hasSize(MONSTERS - 5);
+            assertThat(waitForAll()).isEqualTo(7);
+        }
+
+        /** Who only waits for its way has neither arrived nor got stuck. */
+        @Test
+        void follow_shouldNotCountAsArrival_whileTheMonsterWaits() {
+            all(monster -> {
+                ReflectionTestUtils.setField(monster.getAI(), "followTarget", enemy);
+                CreatureFollowTaskManager.getInstance().addAttackFollow(monster, 40);
+            });
+            WorldLoopExtension.passAfter(Duration.ofMillis(500));
+            assertThat(going()).isLessThan(MONSTERS);
+            assertThat(waitForAll()).isLessThanOrEqualTo(7);
+        }
     }
 }
