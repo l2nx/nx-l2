@@ -28,6 +28,7 @@ import app.l2nx.highfive.WorldShutdown;
 import app.l2nx.highfive.boot.architecture.time.FileReadRules;
 import app.l2nx.highfive.boot.integration.recording.FightScenes;
 import app.l2nx.highfive.boot.integration.recording.FightSpeeds;
+import app.l2nx.highfive.boot.integration.recording.KarmaDeath;
 import app.l2nx.highfive.boot.integration.recording.RecordedFight;
 import app.l2nx.highfive.combat.LostExp;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -56,6 +57,9 @@ import app.l2nx.highfive.login.ListingAttribute;
 import app.l2nx.highfive.login.LoginCommand;
 import app.l2nx.highfive.login.LoginPort;
 import app.l2nx.highfive.login.command.AuthenticationResult;
+import app.l2nx.highfive.mechanics.events.EventType;
+import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
+import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
 import app.l2nx.highfive.mechanics.krateisCube.KrateiArena;
 import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.mechanics.script.Quest;
@@ -740,6 +744,9 @@ class HighFiveApplicationTest extends BootSmokeTest {
     @Nested
     @Order(3)
     class Deaths {
+        private static final int LONG_SWORD = 2;
+        private static final int DEATH_PENALTY = 5_076;
+
         @Test
         void doDie_shouldReelTheLinesIn_whenTwoFishingPlayersKillEachOther() {
             killEachOther(
@@ -870,6 +877,75 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     })));
 
             assertThat(deadWhenPaid).containsExactly(false);
+        }
+
+        /** What falls and the penalty are reckoned from the karma the player had, so the karma goes last. */
+        @Test
+        void doDie_shouldTakeItsStepsInTheirOrder() {
+            final List<String> steps = new ArrayList<>();
+            final Player[] dying = new Player[1];
+            final ApplicationListener<PayloadApplicationEvent<CreatureDied>> marked = new ApplicationListener<>() {
+                @Override
+                public void onApplicationEvent(PayloadApplicationEvent<CreatureDied> event) {
+                    if (event.getPayload().creature() == dying[0]) {
+                        steps.add("marked dead: " + costsOf(dying[0]));
+                    }
+                }
+            };
+            context.addApplicationListener(marked);
+            try {
+                StatCalculation.onLoop(() -> RecordedFight.stage(
+                        context,
+                        StatScenario::player,
+                        1,
+                        fight -> KarmaDeath.sure(() -> fight.act(() -> {
+                            final Player dead = fight.player("dead", PlayerClass.WARRIOR, 1);
+                            final Player killer = fight.player("killer", PlayerClass.WARRIOR, 20);
+                            dying[0] = dead;
+                            KarmaDeath.prepare(dead);
+                            fight.give(dead, LONG_SWORD, 1);
+                            SkillData.getInstance().getSkill(WIND_WALK, 1).applyEffects(dead, dead);
+                            dead.addListener(new ConsumerEventListener(
+                                    dead,
+                                    EventType.ON_CREATURE_DEATH,
+                                    (OnCreatureDeath _) -> steps.add("scripts: " + costsOf(dead)),
+                                    this));
+                            final AtomicLong nanos = new AtomicLong();
+                            final MassWork previous = MassWork.swap(new MassWork(() -> nanos.addAndGet(1_000_000_000)));
+                            try {
+                                MassWork.run(MassWork.Kind.LOOT, () -> {});
+                                MassWork.run(
+                                        MassWork.Kind.LOOT,
+                                        dead,
+                                        () -> steps.add("what was due to it: " + costsOf(dead)));
+
+                                dead.doDie(killer);
+                            } finally {
+                                MassWork.swap(previous);
+                            }
+                            steps.add("over: " + costsOf(dead));
+                        }))));
+            } finally {
+                context.removeApplicationListener(marked);
+            }
+
+            assertThat(steps)
+                    .containsExactly(
+                            "what was due to it: alive, buff on, sword held, experience whole, karma 150, penalty 0",
+                            "scripts: alive, buff on, sword held, experience whole, karma 150, penalty 0",
+                            "marked dead: dead, buff on, sword held, experience whole, karma 150, penalty 0",
+                            "over: dead, buff off, sword lost, experience less, karma 0, penalty 1");
+        }
+
+        private static String costsOf(Player player) {
+            return "%s, buff %s, sword %s, experience %s, karma %d, penalty %d"
+                    .formatted(
+                            player.isDead() ? "dead" : "alive",
+                            player.isAffectedBySkill(WIND_WALK) ? "on" : "off",
+                            player.getInventory().getItemByItemId(LONG_SWORD) == null ? "lost" : "held",
+                            player.getExp() == KarmaDeath.expBefore(player) ? "whole" : "less",
+                            player.getKarma(),
+                            player.getSkillLevel(DEATH_PENALTY));
         }
 
         /** Returns what the client gets from the arrival on. */

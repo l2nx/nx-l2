@@ -74,6 +74,7 @@ public final class FightScenes {
         scenes.put("death and return to town", FightScenes::death);
         scenes.put("death and resurrection", FightScenes::resurrection);
         scenes.put("death that costs an item", FightScenes::deathWithDrop);
+        scenes.put("death with karma", FightScenes::deathWithKarma);
         scenes.put("death with a pet out", FightScenes::deathWithPet);
         scenes.put("target dies before the blow lands", FightScenes::targetDies);
         scenes.put("target leaves before the blow lands", FightScenes::targetLeaves);
@@ -298,6 +299,21 @@ public final class FightScenes {
             RatesConfig.PLAYER_RATE_DROP_ITEM = chanceOfAnItem;
             RatesConfig.PLAYER_DROP_LIMIT = limit;
         }
+    }
+
+    private static void deathWithKarma(RecordedFight fight) {
+        KarmaDeath.sure(() -> {
+            fight.act(() -> {
+                KarmaDeath.prepare(warrior(fight));
+                fight.give(hero(fight), SWORD, 1);
+                stranger(fight);
+            });
+            fight.play(Duration.ofSeconds(1));
+            fight.record();
+            fight.act(() -> hero(fight).doDie(fight.creature("stranger")));
+            fight.play(ATTACK_STANCE);
+            fight.require("the karma is gone", () -> hero(fight).getKarma() == 0);
+        });
     }
 
     private static void deathWithPet(RecordedFight fight) {
