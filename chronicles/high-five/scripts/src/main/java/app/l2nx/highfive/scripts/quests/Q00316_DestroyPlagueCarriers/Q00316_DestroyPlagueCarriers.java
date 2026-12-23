@@ -65,8 +65,8 @@ public class Q00316_DestroyPlagueCarriers extends Quest {
     }
 
     @Override
-    public boolean checkPartyMember(Player player, Npc npc) {
-        return ((npc.getId() != VAROOL_FOULCLAW) || !hasQuestItems(player, VAROOL_FOULCLAW_FANG));
+    public boolean checkPartyMember(QuestState qs, Npc npc) {
+        return ((npc.getId() != VAROOL_FOULCLAW) || !hasQuestItems(qs.getPlayer(), VAROOL_FOULCLAW_FANG));
     }
 
     @Override
