@@ -23,7 +23,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.handler.IUserCommandHandler;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExMultiPartyCommandChannelInfo;
+import app.l2nx.highfive.party.ChannelWindows;
 
 /**
  * Channel Info user command.
@@ -44,7 +44,7 @@ public class ChannelInfo implements IUserCommandHandler {
         }
 
         final CommandChannel channel = party.getCommandChannel();
-        player.sendPacket(new ExMultiPartyCommandChannelInfo(channel));
+        player.tell(ChannelWindows.channel(channel));
         return true;
     }
 

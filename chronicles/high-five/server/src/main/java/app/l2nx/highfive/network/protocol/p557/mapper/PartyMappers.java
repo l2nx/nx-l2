@@ -9,6 +9,13 @@ import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.party.PartyAnswer;
+import app.l2nx.highfive.party.view.ChannelClosed;
+import app.l2nx.highfive.party.view.ChannelInvited;
+import app.l2nx.highfive.party.view.ChannelOpened;
+import app.l2nx.highfive.party.view.ChannelPartyChanged;
+import app.l2nx.highfive.party.view.ChannelPartyShown;
+import app.l2nx.highfive.party.view.ChannelPartyView;
+import app.l2nx.highfive.party.view.ChannelShown;
 import app.l2nx.highfive.party.view.PartyClosed;
 import app.l2nx.highfive.party.view.PartyDistributionAsked;
 import app.l2nx.highfive.party.view.PartyDistributionDecided;
@@ -26,10 +33,17 @@ import app.l2nx.highfive.party.view.PartySummonShown;
 import app.l2nx.highfive.party.view.PartySummonView;
 import app.l2nx.highfive.skill.view.PartyMemberAbnormalsShown;
 import app.l2nx.highfive.world.view.VitalsView;
+import app.l2nx.protocol.game.p557.wire.ChannelParty;
 import app.l2nx.protocol.game.p557.wire.PartyMember;
 import app.l2nx.protocol.game.p557.wire.PartySummon;
 import app.l2nx.protocol.game.p557.wire.SAskJoinParty;
+import app.l2nx.protocol.game.p557.wire.SExAskJoinMpcc;
 import app.l2nx.protocol.game.p557.wire.SExAskModifyPartyLooting;
+import app.l2nx.protocol.game.p557.wire.SExCloseMpcc;
+import app.l2nx.protocol.game.p557.wire.SExMpccPartyInfoUpdate;
+import app.l2nx.protocol.game.p557.wire.SExMpccShowPartyMemberInfo;
+import app.l2nx.protocol.game.p557.wire.SExMultiPartyCommandChannelInfo;
+import app.l2nx.protocol.game.p557.wire.SExOpenMpcc;
 import app.l2nx.protocol.game.p557.wire.SExPartyPetWindow;
 import app.l2nx.protocol.game.p557.wire.SExPartyPetWindowDelete;
 import app.l2nx.protocol.game.p557.wire.SExSetPartyLooting;
@@ -95,7 +109,31 @@ final class PartyMappers implements P557Table {
                 shared(
                         PartyDistributionDecided.class,
                         event -> new SExSetPartyLooting(
-                                event.changed(), event.distribution().getId())));
+                                event.changed(), event.distribution().getId())),
+                shared(ChannelOpened.class, _ -> new SExOpenMpcc()),
+                shared(ChannelClosed.class, _ -> new SExCloseMpcc()),
+                shared(ChannelInvited.class, event -> new SExAskJoinMpcc(event.inviterName())),
+                shared(
+                        ChannelPartyChanged.class,
+                        event -> new SExMpccPartyInfoUpdate(party(event.party()), event.joined())),
+                shared(
+                        ChannelShown.class,
+                        event -> new SExMultiPartyCommandChannelInfo(
+                                event.leaderName(),
+                                event.members(),
+                                event.parties().stream()
+                                        .map(PartyMappers::party)
+                                        .toList())),
+                shared(
+                        ChannelPartyShown.class,
+                        event -> new SExMpccShowPartyMemberInfo(event.members().stream()
+                                .map(member -> new SExMpccShowPartyMemberInfo.Member(
+                                        member.name(), member.handle(), member.classId()))
+                                .toList())));
+    }
+
+    private static ChannelParty party(ChannelPartyView party) {
+        return new ChannelParty(party.leaderName(), party.leaderHandle(), party.members());
     }
 
     private static SPartySmallWindowUpdate changed(PartyMemberChanged event) {
