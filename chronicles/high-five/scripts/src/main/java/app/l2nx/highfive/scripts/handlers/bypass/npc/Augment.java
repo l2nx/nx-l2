@@ -22,12 +22,11 @@
  */
 package app.l2nx.highfive.scripts.handlers.bypass.npc;
 
+import app.l2nx.highfive.augmentation.Augmentations;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IBypassHandler;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowVariationCancelWindow;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowVariationMakeWindow;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import lombok.extern.slf4j.Slf4j;
@@ -46,12 +45,12 @@ public class Augment implements IBypassHandler {
             switch (Integer.parseInt(command.substring(8, 9).trim())) {
                 case 1: {
                     NpcServices.open(player, NpcService.AUGMENT, npc);
-                    player.sendPacket(ExShowVariationMakeWindow.STATIC_PACKET);
+                    Augmentations.showWindow(player, false);
                     return true;
                 }
                 case 2: {
                     NpcServices.open(player, NpcService.AUGMENT_CANCEL, npc);
-                    player.sendPacket(ExShowVariationCancelWindow.STATIC_PACKET);
+                    Augmentations.showWindow(player, true);
                     return true;
                 }
             }

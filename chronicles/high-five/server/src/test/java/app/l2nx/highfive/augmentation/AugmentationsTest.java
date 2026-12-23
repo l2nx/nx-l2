@@ -13,6 +13,14 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.augmentation.view.AugmentationApplied;
+import app.l2nx.highfive.augmentation.view.AugmentationRemoved;
+import app.l2nx.highfive.augmentation.view.AugmentationRolled;
+import app.l2nx.highfive.augmentation.view.AugmentedItemPlaced;
+import app.l2nx.highfive.augmentation.view.GemstonesPlaced;
+import app.l2nx.highfive.augmentation.view.LifeStonePlaced;
+import app.l2nx.highfive.augmentation.view.RemovalPriceShown;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.AugmentationData;
 import app.l2nx.highfive.data.xml.OptionData;
@@ -26,34 +34,23 @@ import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.ClientPacket;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestConfirmCancelItem;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestConfirmGemStone;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestConfirmRefinerItem;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestConfirmTargetItem;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestRefine;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestRefineCancel;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPutCommissionResultForVariationMake;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPutIntensiveResultForVariationMake;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPutItemResultForVariationCancel;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPutItemResultForVariationMake;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExVariationCancelResult;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExVariationResult;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.trade.PrivateStores;
-import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.StatSet;
+import app.l2nx.highfive.warehouse.ItemAmount;
 import app.l2nx.network.codec.PacketWriter;
-import io.netty.buffer.ByteBuf;
-import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Consumer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -83,44 +80,46 @@ class AugmentationsTest {
     private static final int OPTION_1 = 17_508;
     private static final int OPTION_2 = 25_002;
 
-    private final GameClient client = mock(GameClient.class);
     private final List<String> told = new ArrayList<>();
     private final int[] blacklist = PlayerConfig.AUGMENTATION_BLACKLIST;
     private HeldItems items;
+    private MockedStatic<NpcServices> services;
     private MockedStatic<OptionData> options;
     private MockedStatic<AugmentationData> rolls;
-    private MockedStatic<NpcServices> services;
     private Player player;
 
     @BeforeEach
     void setUp() {
         PlayerConfig.AUGMENTATION_BLACKLIST = new int[0];
         items = new HeldItems();
+        services = mockStatic(NpcServices.class);
+        services.when(() -> NpcServices.admits(any(), any())).thenReturn(true);
         options = mockStatic(OptionData.class);
         options.when(OptionData::getInstance).thenReturn(mock(OptionData.class));
         final AugmentationData data = mock(AugmentationData.class);
-        when(data.generateRandomAugmentation(anyInt(), anyInt(), any(), anyInt(), any()))
+        when(data.generateRandomAugmentation(any(), any(), anyInt(), any()))
                 .thenAnswer(_ -> new Augmentation((OPTION_2 << 16) + OPTION_1));
         rolls = mockStatic(AugmentationData.class);
         rolls.when(AugmentationData::getInstance).thenReturn(data);
-        services = mockStatic(NpcServices.class);
-        services.when(() -> NpcServices.admits(any(), any())).thenReturn(true);
-        final FloodProtectors flood = mock(FloodProtectors.class);
-        when(flood.canPerformTransaction()).thenReturn(true);
-        when(client.getFloodProtectors()).thenReturn(flood);
         player = WorldLoopExtension.callInPass(() -> items.player(80, 100, 1_000_000));
-        when(client.getPlayer()).thenReturn(player);
         when(player.getLevel()).thenReturn(85);
         doAnswer(call -> told.add(call.getArgument(0).toString())).when(player).tell(any(MessageKey.class));
-        doAnswer(call -> told.add(hex(call.getArgument(0)))).when(player).sendPacket(any());
+        doAnswer(call -> told.add(
+                        switch (call.<ViewEvent>getArgument(0)) {
+                            case AugmentationApplied applied -> "applied " + applied.applied();
+                            case MessageShown shown -> shown.key().toString();
+                            case ViewEvent event -> hex(event);
+                        }))
+                .when(player)
+                .tell(any(ViewEvent.class));
         hold(items.adena(), 1_000_000);
     }
 
     @AfterEach
     void release() {
-        services.close();
         rolls.close();
         options.close();
+        services.close();
         items.close();
         PlayerConfig.AUGMENTATION_BLACKLIST = blacklist;
     }
@@ -151,47 +150,38 @@ class AugmentationsTest {
     }
 
     private void placeItem(Item item) {
-        run(new RequestConfirmTargetItem(), frame -> frame.writeIntLE(handle(item)));
+        ask(() -> Augmentations.placeItem(player, item.getObjectId()));
     }
 
     private void placeStone(Item item, Item stone) {
-        run(
-                new RequestConfirmRefinerItem(),
-                frame -> frame.writeIntLE(handle(item)).writeIntLE(handle(stone)));
+        ask(() -> Augmentations.placeStone(player, item.getObjectId(), stone.getObjectId()));
     }
 
     private void placeGems(Item item, Item stone, Item gems, long count) {
-        run(
-                new RequestConfirmGemStone(),
-                frame -> frame.writeIntLE(handle(item))
-                        .writeIntLE(handle(stone))
-                        .writeIntLE(handle(gems))
-                        .writeLongLE(count));
+        ask(() -> Augmentations.placeGemstones(
+                player, item.getObjectId(), stone.getObjectId(), new ItemAmount(gems.getObjectId(), count)));
     }
 
     private void augment(Item item, Item stone, Item gems, long count) {
-        run(
-                new RequestRefine(),
-                frame -> frame.writeIntLE(handle(item))
-                        .writeIntLE(handle(stone))
-                        .writeIntLE(handle(gems))
-                        .writeLongLE(count));
+        ask(() -> Augmentations.roll(
+                player, item.getObjectId(), stone.getObjectId(), new ItemAmount(gems.getObjectId(), count)));
+    }
+
+    /** As the client of 557, which names no gemstones. */
+    private void augment(Item item, Item stone) {
+        ask(() -> Augmentations.roll(player, item.getObjectId(), stone.getObjectId(), null));
     }
 
     private void placeForRemoval(Item item) {
-        run(new RequestConfirmCancelItem(), frame -> frame.writeIntLE(handle(item)));
+        ask(() -> Augmentations.placeForRemoval(player, item.getObjectId()));
     }
 
     private void remove(Item item) {
-        run(new RequestRefineCancel(), frame -> frame.writeIntLE(handle(item)));
+        ask(() -> Augmentations.remove(player, item.getObjectId()));
     }
 
-    private void run(ClientPacket packet, Consumer<ByteBuf> body) {
-        final ByteBuf frame = Unpooled.buffer();
-        body.accept(frame);
-        packet.decode(client, frame);
-        frame.release();
-        WorldLoopExtension.runInPass(packet::run);
+    private void ask(Runnable deed) {
+        WorldLoopExtension.runInPass(deed::run);
     }
 
     private static int handle(Item item) {
@@ -206,17 +196,32 @@ class AugmentationsTest {
         return WorldLoopExtension.callInPass(item::isAugmented);
     }
 
-    private static String hex(ServerPacket packet) {
+    /** The bytes for the client of High Five. */
+    private static String hex(ViewEvent event) {
         return written(out -> {
             final PacketWriter buffer = new PacketWriter(out);
-            switch (packet) {
-                case ExPutItemResultForVariationMake placed -> placed.writeImpl(null, buffer);
-                case ExPutIntensiveResultForVariationMake placed -> placed.writeImpl(null, buffer);
-                case ExPutCommissionResultForVariationMake placed -> placed.writeImpl(null, buffer);
-                case ExVariationResult result -> result.writeImpl(null, buffer);
-                case ExPutItemResultForVariationCancel placed -> placed.writeImpl(null, buffer);
-                case ExVariationCancelResult result -> result.writeImpl(null, buffer);
-                default -> throw new IllegalArgumentException(packet.toString());
+            switch (event) {
+                case AugmentedItemPlaced placed ->
+                    new ExPutItemResultForVariationMake(placed.itemHandle(), placed.itemTemplateId())
+                            .writeImpl(null, buffer);
+                case LifeStonePlaced placed ->
+                    new ExPutIntensiveResultForVariationMake(
+                                    placed.stoneHandle(),
+                                    placed.stoneTemplateId(),
+                                    placed.gemstoneTemplateId(),
+                                    placed.gemstones())
+                            .writeImpl(null, buffer);
+                case GemstonesPlaced placed ->
+                    new ExPutCommissionResultForVariationMake(
+                                    placed.gemstoneHandle(), placed.count(), placed.gemstoneTemplateId())
+                            .writeImpl(null, buffer);
+                case AugmentationRolled rolled ->
+                    new ExVariationResult(rolled.option1(), rolled.option2(), rolled.succeeded() ? 1 : 0)
+                            .writeImpl(null, buffer);
+                case RemovalPriceShown shown -> new ExPutItemResultForVariationCancel(shown).writeImpl(null, buffer);
+                case AugmentationRemoved removed ->
+                    new ExVariationCancelResult(removed.succeeded() ? 1 : 0).writeImpl(null, buffer);
+                default -> throw new IllegalArgumentException(event.toString());
             }
         });
     }
@@ -415,6 +420,35 @@ class AugmentationsTest {
             assertThat(held(STONE)).isEqualTo(3);
             assertThat(told).containsExactly(result(0, 0, 0));
         }
+
+        @Test
+        void augment_shouldFindTheGemstonesItself_forAClientThatNamesNone() {
+            final Item sword = weapon("S");
+            final Item stones = stack(STONE, 3);
+
+            augment(sword, stones);
+            assertThat(isAugmented(sword)).as("without gemstones").isFalse();
+            stack(GEMSTONE_C, 30);
+            augment(sword, stones);
+
+            assertThat(isAugmented(sword)).isTrue();
+            assertThat(held(STONE)).isEqualTo(2);
+            assertThat(held(GEMSTONE_C)).isEqualTo(5);
+        }
+
+        @Test
+        void apply_shouldSayWhetherTheOptionsAreOnTheItem() {
+            final Item sword = weapon("S");
+            final Item plain = armor("neck");
+            augmented(sword);
+
+            ask(() -> Augmentations.apply(player, sword.getObjectId(), OPTION_1, OPTION_2));
+            ask(() -> Augmentations.apply(player, sword.getObjectId(), OPTION_1, OPTION_2 + 1));
+            ask(() -> Augmentations.apply(player, plain.getObjectId(), OPTION_1, OPTION_2));
+            ask(() -> Augmentations.apply(player, 1, OPTION_1, OPTION_2));
+
+            assertThat(told).containsExactly("applied true", "applied false", "applied false", "applied false");
+        }
     }
 
     @Nested
@@ -444,7 +478,9 @@ class AugmentationsTest {
             assertThat(held(Inventory.ADENA_ID)).isEqualTo(1_000_000 - price);
             assertThat(told)
                     .containsExactly(
-                            "fe5700" + ints(handle(sword), SWORD, OPTION_1, OPTION_2, price, 0, 1), removed(1));
+                            "fe5700" + ints(handle(sword), SWORD, OPTION_1, OPTION_2, price, 0, 1),
+                            MessageKey.S1_ADENA_DISAPPEARED.toString(),
+                            removed(1));
         }
 
         @Test

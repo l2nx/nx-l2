@@ -8,6 +8,7 @@ import static app.l2nx.highfive.network.protocol.ViewMapping.perViewer;
 import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.augmentation.view.AugmentationApplied;
 import app.l2nx.highfive.block.view.BlockedShown;
 import app.l2nx.highfive.character.view.CharacterNameChecked;
 import app.l2nx.highfive.character.view.StartingClassesShown;
@@ -45,6 +46,7 @@ public final class P267Mappers {
     // of
     // the own classes, key mapping, manor list, starting classes.
     private static final Set<Class<? extends ViewEvent>> DROPPED = Set.of(
+            AugmentationApplied.class,
             Authenticated.class,
             BlockedShown.class,
             ChannelRoomsListed.class,

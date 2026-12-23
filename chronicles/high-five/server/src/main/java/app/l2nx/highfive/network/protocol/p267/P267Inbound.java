@@ -19,6 +19,12 @@ import app.l2nx.engine.mail.command.SendMail;
 import app.l2nx.highfive.action.command.ClearTarget;
 import app.l2nx.highfive.action.command.ClickObject;
 import app.l2nx.highfive.admin.command.UseAdminCommand;
+import app.l2nx.highfive.augmentation.command.PlaceGemstones;
+import app.l2nx.highfive.augmentation.command.PlaceItemForRemoval;
+import app.l2nx.highfive.augmentation.command.PlaceItemToAugment;
+import app.l2nx.highfive.augmentation.command.PlaceLifeStone;
+import app.l2nx.highfive.augmentation.command.RemoveAugmentation;
+import app.l2nx.highfive.augmentation.command.RollAugmentation;
 import app.l2nx.highfive.block.command.UseBlockList;
 import app.l2nx.highfive.character.command.AnswerCoupleGesture;
 import app.l2nx.highfive.character.command.CreateCharacter;
@@ -129,6 +135,7 @@ import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestModifyBookMa
 import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestSaveBookMarkSlot;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestTeleportBookMark;
 import app.l2nx.highfive.network.protocol.p267.decoder.ActionDecoders;
+import app.l2nx.highfive.network.protocol.p267.decoder.AugmentationDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.BlockDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.CharacterDecoders;
 import app.l2nx.highfive.network.protocol.p267.decoder.ChatDecoders;
@@ -377,6 +384,12 @@ public final class P267Inbound {
     private static final int UNTRAIN_SKILL = 0x33;
     private static final int CHANGE_SKILL_ROUTE = 0x34;
     private static final int SKILL_ENCHANT_PRICE = 0x46;
+    private static final int PLACE_ITEM_TO_AUGMENT = 0x26;
+    private static final int PLACE_LIFE_STONE = 0x27;
+    private static final int PLACE_GEMSTONES = 0x28;
+    private static final int ROLL_AUGMENTATION = 0x41;
+    private static final int PLACE_ITEM_FOR_REMOVAL = 0x42;
+    private static final int REMOVE_AUGMENTATION = 0x43;
     private static final int REMOVE_ATTRIBUTE = 0x23;
     private static final int REQUEST_DESTROY_ITEM = 0x60;
     private static final int REQUEST_AUTO_SOULSHOT = 0x0D;
@@ -557,6 +570,12 @@ public final class P267Inbound {
         table.exCommand(UNTRAIN_SKILL, EnchantSkill.class, EnchantDecoders.enchantSkill(SkillEnchantKind.UNTRAIN));
         table.exCommand(
                 CHANGE_SKILL_ROUTE, EnchantSkill.class, EnchantDecoders.enchantSkill(SkillEnchantKind.ROUTE_CHANGE));
+        table.exCommand(PLACE_ITEM_TO_AUGMENT, PlaceItemToAugment.class, AugmentationDecoders::placeItem);
+        table.exCommand(PLACE_LIFE_STONE, PlaceLifeStone.class, AugmentationDecoders::placeStone);
+        table.exCommand(PLACE_GEMSTONES, PlaceGemstones.class, AugmentationDecoders::placeGemstones);
+        table.exCommand(ROLL_AUGMENTATION, RollAugmentation.class, AugmentationDecoders::roll);
+        table.exCommand(PLACE_ITEM_FOR_REMOVAL, PlaceItemForRemoval.class, AugmentationDecoders::placeForRemoval);
+        table.exCommand(REMOVE_AUGMENTATION, RemoveAugmentation.class, AugmentationDecoders::remove);
         table.exCommand(REMOVE_ATTRIBUTE, RemoveAttribute.class, EnchantDecoders::removeAttribute);
         table.command(HENNA_OFFERS, ShowHennaOffers.class, HennaDecoders::offers);
         table.command(PREVIEW_HENNA, PreviewHenna.class, HennaDecoders::preview);
