@@ -137,6 +137,7 @@ public class PetInventory extends Inventory {
             for (ItemEntity row : stored) {
                 final Item item = Item.restoreStored(master.getObjectId(), row);
                 if (item != null) {
+                    LiveItems.add(item);
                     items.add(item);
                 }
             }
@@ -168,7 +169,6 @@ public class PetInventory extends Inventory {
                 left.add(item);
                 continue;
             }
-            LiveItems.add(item);
             master.getInventory().addItem(ItemProcessType.TRANSFER, item, master, null);
         }
         master.keepPetItems(left);
@@ -189,8 +189,9 @@ public class PetInventory extends Inventory {
         WorldPartition.assertOwner();
         final List<Item> items = new ArrayList<>();
         collectItemsIncludingPending(items, _ -> true);
+        items.forEach(Item::stopAllTasks);
         owner.getOwner().keepPetItems(items);
-        discard();
+        clearItems();
     }
 
     /** The pet is gone after this, so its master gets everything, also above the slots, and of its adena what fits. */

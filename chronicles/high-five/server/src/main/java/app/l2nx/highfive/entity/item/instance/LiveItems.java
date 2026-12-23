@@ -16,7 +16,11 @@ import java.util.function.Predicate;
  */
 @SingleWriter
 public final class LiveItems {
-    private static final Int2ObjectOpenHashMap<Item> BY_HANDLE = new Int2ObjectOpenHashMap<>();
+    // 10,000 players with 300 items each: a rehash of that many inside a pass would stop the world for tens of
+    // milliseconds, and the map never shrinks below this size.
+    private static final int EXPECTED = 3_000_000;
+
+    private static final Int2ObjectOpenHashMap<Item> BY_HANDLE = new Int2ObjectOpenHashMap<>(EXPECTED);
 
     private LiveItems() {}
 

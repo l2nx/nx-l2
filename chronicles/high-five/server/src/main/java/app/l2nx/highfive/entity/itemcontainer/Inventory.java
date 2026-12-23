@@ -1074,7 +1074,7 @@ public abstract class Inventory extends ItemContainer {
         refreshWeight();
     }
 
-    /** Puts items memory kept out of the world back into it, such as the pet items its master keeps. */
+    /** Takes items that are in memory already, such as the pet items its master keeps. */
     protected void restoreKept(Collection<Item> items) {
         for (Item item : items) {
             restoreItem(item);

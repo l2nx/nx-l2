@@ -157,7 +157,6 @@ class WorldMailItemsTest {
 
     @AfterEach
     void tearDown() {
-        WorldLoopExtension.runInPass(() -> LiveItems.all(_ -> true).forEach(LiveItems::remove));
         world.close();
         itemData.close();
         enchantOptions.close();

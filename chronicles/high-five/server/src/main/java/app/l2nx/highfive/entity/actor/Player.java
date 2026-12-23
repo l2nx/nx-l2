@@ -164,6 +164,7 @@ import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.entity.item.holders.PremiumItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
+import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.entity.item.type.ActionType;
 import app.l2nx.highfive.entity.item.type.EtcItemType;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
@@ -202,6 +203,7 @@ import app.l2nx.highfive.managers.FortSiegeManager;
 import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
+import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.managers.PetitionManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.managers.RebirthManager;
@@ -1054,6 +1056,22 @@ public class Player extends Playable {
         final List<Item> taken = List.copyOf(keptPetItems);
         keptPetItems.clear();
         return taken;
+    }
+
+    /** @return whether the item was one of the kept pet items */
+    public boolean destroyKeptPetItem(ItemProcessType process, Item item) {
+        WorldPartition.assertOwner();
+        if (!keptPetItems.remove(item)) {
+            return false;
+        }
+
+        petItems = !keptPetItems.isEmpty();
+        ItemManager.destroyItem(process, item, this, null);
+        return true;
+    }
+
+    private void forgetPetItems() {
+        takePetItems().forEach(LiveItems::remove);
     }
 
     public void keepPetItems(Collection<Item> items) {
@@ -3663,6 +3681,7 @@ public class Player extends Playable {
             player.getInventory().discard();
             player.getWarehouse().discard();
             player.getFreight().discard();
+            player.forgetPetItems();
             try {
                 WorldPartition.loadedGameAccounts().detach(player, character.accountId());
             } catch (RuntimeException detachFailure) {
@@ -6501,6 +6520,7 @@ public class Player extends Playable {
         PlayerLifecycles.guarded("inventory", this, inventory::deleteMe);
         PlayerLifecycles.guarded("warehouse", this, getWarehouse()::deleteMe);
         PlayerLifecycles.guarded("freight", this, freight::deleteMe);
+        PlayerLifecycles.guarded("pet items", this, this::forgetPetItems);
 
         PlayerLifecycles.guarded("item holding", this, itemHolding::release);
         PlayerLifecycles.guarded("refund", this, this::clearRefund);

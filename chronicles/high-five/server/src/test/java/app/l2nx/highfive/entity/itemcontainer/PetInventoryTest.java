@@ -21,6 +21,7 @@ import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
+import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
@@ -95,14 +96,16 @@ class PetInventoryTest {
             final Item food = food();
             when(master.takePetItems()).thenReturn(List.of(food));
 
-            final boolean actual = WorldLoopExtension.callInPass(() -> {
+            final List<Boolean> actual = WorldLoopExtension.callInPass(() -> {
                 final PetInventory inventory = new PetInventory(pet);
                 inventory.restore();
                 inventory.deleteMe();
-                return inventory.getItemByObjectId(food.getObjectId()) == null;
+                return List.of(
+                        inventory.getItemByObjectId(food.getObjectId()) == null,
+                        LiveItems.find(food.getObjectId()) == food);
             });
 
-            assertThat(actual).isTrue();
+            assertThat(actual).containsExactly(true, true);
             verify(master).keepPetItems(List.of(food));
             verifyNoInteractions(items);
         }

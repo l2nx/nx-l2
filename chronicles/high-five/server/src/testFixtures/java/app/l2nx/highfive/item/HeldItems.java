@@ -149,14 +149,14 @@ public final class HeldItems implements AutoCloseable {
     }
 
     /** On the world loop. All of them: the next registry gives the same handles again, and the first one keeps it. */
-    public void forgetTheItems() {
+    public static void forgetTheItems() {
         World.getVisibleObjects().stream().filter(GroundItem.class::isInstance).forEach(World::removeObject);
         LiveItems.all(_ -> true).forEach(LiveItems::remove);
     }
 
     @Override
     public void close() {
-        WorldLoopExtension.runInPass(this::forgetTheItems);
+        WorldLoopExtension.runInPass(HeldItems::forgetTheItems);
         itemData.close();
     }
 }

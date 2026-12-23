@@ -67,6 +67,7 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
+import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.entity.itemcontainer.Inventory;
@@ -700,6 +701,29 @@ class PlayerLoadTest {
                 assertThat(player.getInventory().getAdena()).isEqualTo(HELD_ADENA);
                 assertThat(player.havePetInvItems()).isTrue();
                 assertThat(waiting(player)).containsExactlyInAnyOrder(SWORD_ID, Inventory.ADENA_ID);
+                return null;
+            });
+        }
+
+        /** An event that ends takes its items by the registry, also those no pet carries at the time. */
+        @Test
+        void destroyKeptPetItem_shouldDestroyAnItemFoundInMemory_onlyOnce() {
+            inWorld(() -> {
+                knowPetTemplates();
+                final Player player = Player.load(withControlItem(stored));
+                final Item sword =
+                        LiveItems.all(item -> item.getId() == SWORD_ID).getFirst();
+                final UUID swordId = sword.getPersistentId();
+
+                assertThat(player.destroyKeptPetItem(ItemProcessType.DESTROY, sword))
+                        .isTrue();
+                assertThat(player.destroyKeptPetItem(ItemProcessType.DESTROY, sword))
+                        .isFalse();
+
+                assertThat(LiveItems.find(sword.getObjectId())).isNull();
+                assertThat(player.getItemHolding().destroyed()).containsExactly(swordId);
+                assertThat(player.havePetInvItems()).isTrue();
+                assertThat(waiting(player)).containsExactly(Inventory.ADENA_ID);
                 return null;
             });
         }

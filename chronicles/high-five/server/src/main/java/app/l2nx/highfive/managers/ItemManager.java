@@ -150,7 +150,7 @@ public class ItemManager {
         if ((actor != null) && actor.isGM() && GeneralConfig.GMAUDIT) {
             GMAudit.logItemAction(
                     actor,
-                    process + "(id: " + itemId + " count: " + count + " name: " + item.getItemName() + " objId: "
+                    process + "(id: " + itemId + " count: " + count + " name: " + item.getName() + " objId: "
                             + item.getObjectId() + ")",
                     reference);
         }
@@ -185,22 +185,20 @@ public class ItemManager {
                     || (GeneralConfig.LOG_ITEMS_IDS_ONLY && GeneralConfig.LOG_ITEMS_IDS_LIST.contains(item.getId()))) {
                 if (item.isEnchanted()) {
                     ITEM_LOG.info(
-                            "DELETE:{}, item {}:+{} {}({}), PrevCount({}), {}, {}",
+                            "DELETE:{}, item {}:+{} {}(0), PrevCount({}), {}, {}",
                             process,
                             item.getObjectId(),
                             item.getEnchantLevel(),
                             item.getTemplate().getName(),
-                            item.getCount(),
                             old,
                             actor,
                             reference);
                 } else {
                     ITEM_LOG.info(
-                            "DELETE:{}, item {}:{}({}), PrevCount({}), {}, {}",
+                            "DELETE:{}, item {}:{}(0), PrevCount({}), {}, {}",
                             process,
                             item.getObjectId(),
                             item.getTemplate().getName(),
-                            item.getCount(),
                             old,
                             actor,
                             reference);
@@ -210,8 +208,7 @@ public class ItemManager {
             if ((actor != null) && actor.isGM() && GeneralConfig.GMAUDIT) {
                 GMAudit.logItemAction(
                         actor,
-                        process + "(id: " + item.getId() + " count: " + item.getCount() + " itemObjId: "
-                                + item.getObjectId() + ")",
+                        process + "(id: " + item.getId() + " count: 0 itemObjId: " + item.getObjectId() + ")",
                         reference);
             }
         }
@@ -394,7 +391,11 @@ public class ItemManager {
             }
             case PET, PET_EQUIP -> {
                 final Pet pet = World.getPet(ownerId);
-                yield (pet != null) && pet.useUp(ItemProcessType.DESTROY, item, count);
+                if (pet != null) {
+                    yield pet.useUp(ItemProcessType.DESTROY, item, count);
+                }
+                final Player master = World.getPlayer(ownerId);
+                yield (master != null) && master.destroyKeptPetItem(ItemProcessType.DESTROY, item);
             }
             case VOID -> {
                 if (!(World.findObject(item.getObjectId()) instanceof GroundItem ground) || !ground.decayMe()) {

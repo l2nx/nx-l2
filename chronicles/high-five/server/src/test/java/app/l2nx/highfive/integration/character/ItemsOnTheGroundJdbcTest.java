@@ -545,12 +545,7 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
     }
 
     private void forgetTheWorld() {
-        WorldLoopExtension.runInPass(() -> {
-            World.getVisibleObjects().stream()
-                    .filter(GroundItem.class::isInstance)
-                    .forEach(World::removeObject);
-            LiveItems.all(_ -> true).forEach(LiveItems::remove);
-        });
+        WorldLoopExtension.runInPass(HeldItems::forgetTheItems);
     }
 
     private UUID idOf(GroundItem item) {

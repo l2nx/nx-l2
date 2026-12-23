@@ -68,9 +68,8 @@ import lombok.extern.slf4j.Slf4j;
 public abstract class ItemContainer {
     private static final Predicate<Item> NOTHING_PENDING = _ -> false;
 
-    // An item's object id never changes while it sits in a container: only airships and monsters refresh theirs.
     private final Int2ObjectLinkedOpenHashMap<Item> byObjectId = new Int2ObjectLinkedOpenHashMap<>();
-    private final ObjectCollection<Item> liveItems = ObjectCollections.unmodifiable(byObjectId.values());
+    private final ObjectCollection<Item> view = ObjectCollections.unmodifiable(byObjectId.values());
 
     protected ItemContainer() {}
 
@@ -85,13 +84,13 @@ public abstract class ItemContainer {
 
     /** For walks that call nothing able to add or remove an item; any other walk leases a snapshot of it. */
     protected final ObjectCollection<Item> liveItems() {
-        return liveItems;
+        return view;
     }
 
     /** {@link #liveItems()} less the pending items, under the same walk rule. */
     protected final Iterable<Item> freeItems() {
         final Predicate<Item> pending = pending();
-        return pending == NOTHING_PENDING ? liveItems : items(_ -> true, pending);
+        return pending == NOTHING_PENDING ? view : items(_ -> true, pending);
     }
 
     /**
@@ -110,7 +109,7 @@ public abstract class ItemContainer {
     }
 
     private Iterable<Item> items(Predicate<? super Item> filter, Predicate<Item> pending) {
-        return () -> new FilteredItems(liveItems.iterator(), filter, pending);
+        return () -> new FilteredItems(view.iterator(), filter, pending);
     }
 
     public String getName() {

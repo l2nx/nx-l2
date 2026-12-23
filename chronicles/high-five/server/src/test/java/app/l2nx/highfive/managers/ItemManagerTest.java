@@ -143,7 +143,7 @@ class ItemManagerTest {
             assertThat(WorldLoopExtension.callInPass(warehouse::getItems)).doesNotContain(token);
             assertThat(WorldLoopExtension.callInPass(token::getCount)).isZero();
             assertThat(WorldLoopExtension.callInPass(token::getItemLocation)).isEqualTo(ItemLocation.VOID);
-            assertThat(findObject(objectIdOf(token))).isNull();
+            assertThat(findItem(objectIdOf(token))).isNull();
         }
 
         @Test
@@ -173,7 +173,7 @@ class ItemManagerTest {
             runOffLoop();
 
             final int inTransitId = objectIdOf(inTransit);
-            assertThat(findObject(inTransitId)).isSameAs(inTransit);
+            assertThat(findItem(inTransitId)).isSameAs(inTransit);
             verify(items).deleteByItemIdExcept(EVENT_ITEM, List.of(inTransitId), Set.of());
         }
 
@@ -189,7 +189,7 @@ class ItemManagerTest {
             });
 
             assertThat(spawnedAfter).isFalse();
-            assertThat(findObject(objectIdOf(dropped))).isNull();
+            assertThat(findItem(objectIdOf(dropped))).isNull();
         }
 
         @Test
@@ -300,7 +300,7 @@ class ItemManagerTest {
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("touched from thread");
 
-            assertThat(findObject(objectIdOf(token))).isSameAs(token);
+            assertThat(findItem(objectIdOf(token))).isSameAs(token);
             verifyNoInteractions(items, worldMail);
         }
     }
@@ -334,7 +334,7 @@ class ItemManagerTest {
         });
     }
 
-    private static Item findObject(int objectId) {
+    private static Item findItem(int objectId) {
         return WorldLoopExtension.callInPass(() -> LiveItems.find(objectId));
     }
 

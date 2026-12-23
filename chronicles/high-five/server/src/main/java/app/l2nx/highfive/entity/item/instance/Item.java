@@ -546,11 +546,6 @@ public class Item {
         return template.getReferencePrice();
     }
 
-    public String getItemName() {
-        WorldPartition.assertOwner();
-        return template.getName();
-    }
-
     public int getReuseDelay() {
         WorldPartition.assertOwner();
         return template.getReuseDelay();

@@ -144,7 +144,7 @@ public class AdminTerritoryWar implements IAdminCommandHandler {
                     } else if (ward.getPlayer() != null) {
                         sb.append("<table width=270><tr>");
                         sb.append("<td width=135 ALIGN=\"LEFT\">"
-                                + ward.getPlayer().getActiveWeaponInstance().getItemName() + " - "
+                                + ward.getPlayer().getActiveWeaponInstance().getName() + " - "
                                 + ward.getPlayer().getName() + "</td>");
                         sb.append(
                                 "<td width=135 ALIGN=\"RIGHT\"><button value=\"TeleTo\" action=\"bypass -h admin_move_to "
