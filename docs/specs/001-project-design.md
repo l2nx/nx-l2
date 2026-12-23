@@ -406,6 +406,15 @@ furthest reachable point, path. Game code asks the SPI and never a cell or a mes
     same 2% and take longer.
   - A walk of a player that no search has planned (farther than `GeoEngine.longestPath`, with the arrow keys, out of
     water) asks the geodata about every step. A step costs 0.2 µs, 0.4% of the world loop with 1,000 such walkers.
+  - **Where a player stands.** After a click the server walks him and the client follows; a client that has drifted away
+    is told his place. With the arrow keys the client goes ahead, as far as he can have walked since the last place the
+    server took over (`ReportedPlaces`): an allowance that grows with the time and his speed, up to 2 s of walking, so a
+    late line and a late pass of the server both pass as a walk.
+  - **Steps that wait together keep their places.** The commands of a player that wait for a pass run as one
+    ([execution.md §3](003-engine-core/execution.md)); a step by the keys keeps the places of up to 20 before it, and
+    the terrain is asked about each part of the way. The straight line to the last place would lead through the corner he
+    has walked round, and send him back for it. Two seconds of a walk cost 1.4 µs in 20 parts, 0.9 µs in one. A step and
+    a click never run as one.
   - Searches a player causes, his summon's included, are limited in number. Over the limit he walks straight as far as he
     can.
 - **The default implementation is classic L2J geodata:** `Geodata` holds the cells of the `.l2j` files;
