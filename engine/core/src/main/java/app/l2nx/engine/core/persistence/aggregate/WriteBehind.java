@@ -27,6 +27,7 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import lombok.Builder;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.util.backoff.BackOffExecution;
@@ -69,6 +70,11 @@ public final class WriteBehind implements AggregateHolds {
     private Move move;
     private boolean lastSaves;
     private boolean noNewGroups;
+    // Of the last saves: who is not committed yet, with the failure of the last try, null before one.
+    private final Map<UUID, Throwable> uncommitted = new LinkedHashMap<>();
+    private Throwable lastFailure;
+    private long commits;
+    private boolean windowsEnded;
 
     public WriteBehind(
             AggregateWriter writer, InFlightAggregates inFlight, Loop loop, Duration interval, MeterRegistry registry) {
@@ -126,6 +132,9 @@ public final class WriteBehind implements AggregateHolds {
     }
 
     private void windowEnded(Registration registration) {
+        if (windowsEnded) {
+            return;
+        }
         final UUID aggregateId = registration.aggregate.id();
         final long now = loop.gameNow();
         final Linked group = linked.get(aggregateId);
@@ -330,8 +339,8 @@ public final class WriteBehind implements AggregateHolds {
     }
 
     /**
-     * The last saves of a stopping server. A failed one is retried on a loop timer without a limit: lost progress is
-     * worse than a long stop. Moves that timers make meanwhile are waited for too: the caller takes the aggregates apart
+     * The last saves of a stopping server. A failed one is retried on a loop timer until {@link #endLastSaves}: lost
+     * progress is worse than a long stop. Moves that timers make meanwhile are waited for too: the caller takes the aggregates apart
      * next, and a move written after that would lose one of its ends.
      */
     public void saveAll(Runnable whenAllCommitted) {
@@ -342,9 +351,104 @@ public final class WriteBehind implements AggregateHolds {
             whenAllCommitted.run();
             return;
         }
-        final List<Linked> uncommitted = List.copyOf(groups);
+        final List<Linked> waiting = List.copyOf(groups);
+        aggregates.forEach(aggregate -> uncommitted.put(aggregate.id(), null));
         aggregates.forEach(aggregate -> saveUntilCommitted(aggregate, ScheduledRetry.pauses(), committed));
-        uncommitted.forEach(group -> untilCommitted(group, committed));
+        waiting.forEach(group -> untilCommitted(group, committed));
+    }
+
+    /** How many of the last saves have not committed yet. */
+    public int lastSavesLeft() {
+        return uncommitted.size() + groups.size();
+    }
+
+    /** Saves the database has taken: while it grows, waiting for the others is worth it. */
+    public long commits() {
+        return commits;
+    }
+
+    /** A stop has begun and will save everybody: no window starts a save any more, or there would always be one running. */
+    public void endWindows() {
+        windowsEnded = true;
+    }
+
+    /** Of the last saves; {@code null} when none has failed yet. */
+    public Throwable lastFailure() {
+        return lastFailure;
+    }
+
+    /**
+     * The stop waits no longer: no save and no waiting group starts any more, so no move is written by one end only. A save
+     * that is in the database at this moment goes on.
+     */
+    public void endLastSaves() {
+        noNewGroups = true;
+        writer.close();
+    }
+
+    /** Whose rows the database is writing now. */
+    public Set<UUID> inDatabase() {
+        return writer.inDatabase();
+    }
+
+    /**
+     * What memory holds and no commit has confirmed, for the log of a stop that gives up. Once the last saves have begun, only
+     * those of them that have not committed: the rows of whoever is in the game change again with the time.
+     */
+    public List<Unsaved> unsaved() {
+        final List<Unsaved> unsaved = new ArrayList<>();
+        for (Registration registration : registered.values()) {
+            final Aggregate aggregate = registration.aggregate;
+            if (lastSaves && !uncommitted.containsKey(aggregate.id()) && !linked.containsKey(aggregate.id())) {
+                continue;
+            }
+            final String rows = unsavedRows(aggregate);
+            if (!rows.isEmpty()) {
+                unsaved.add(Unsaved.builder()
+                        .type(aggregate.type())
+                        .id(aggregate.id())
+                        .rows(rows)
+                        .failure(uncommitted.get(aggregate.id()))
+                        .build());
+            }
+        }
+        for (Linked group : groups) {
+            for (UnheldRow row : group.unheld) {
+                unsaved.add(Unsaved.builder()
+                        .type("no holder")
+                        .id(row.id())
+                        .rows(row.toString())
+                        .failure(lastFailure)
+                        .build());
+            }
+        }
+        return unsaved;
+    }
+
+    private static String unsavedRows(Aggregate aggregate) {
+        try {
+            return aggregate.parts().stream()
+                    .map(WriteBehind::unsavedRows)
+                    .filter(rows -> !rows.isEmpty())
+                    .collect(Collectors.joining(", "));
+        } catch (RuntimeException | StackOverflowError | LinkageError e) {
+            return "that cannot be read: " + e;
+        }
+    }
+
+    private static <K, R> String unsavedRows(AggregatePart<K, R> part) {
+        final RowChanges<K, R> changes = part.changes();
+        final List<K> keys = new ArrayList<>(changes.inserts().keySet());
+        keys.addAll(changes.updates().keySet());
+        keys.addAll(changes.deletes().keySet());
+        return keys.isEmpty() ? "" : part.table() + " " + keys;
+    }
+
+    private void noteFailure(SaveOutcome outcome) {
+        if ((outcome instanceof SaveOutcome.Failed(Throwable cause))
+                && !(cause instanceof AggregateWriter.WriterClosedException)) {
+            lastFailure = cause;
+        }
     }
 
     /**
@@ -394,9 +498,10 @@ public final class WriteBehind implements AggregateHolds {
     private void untilCommitted(Linked group, Runnable committed) {
         final Linked target = group.resolve();
         target.waiters.add(outcome -> {
+            noteFailure(outcome);
             if (outcome instanceof SaveOutcome.Committed) {
                 committed.run();
-            } else {
+            } else if (!noNewGroups) {
                 untilCommitted(target, committed);
             }
         });
@@ -405,9 +510,14 @@ public final class WriteBehind implements AggregateHolds {
 
     private void saveUntilCommitted(Aggregate aggregate, BackOffExecution pauses, Runnable committed) {
         save(aggregate, CommitMode.SYNCHRONOUS, outcome -> {
+            noteFailure(outcome);
             if (outcome instanceof SaveOutcome.Committed) {
+                uncommitted.remove(aggregate.id());
                 committed.run();
-            } else {
+                return;
+            }
+            uncommitted.put(aggregate.id(), lastFailure);
+            if (!noNewGroups) {
                 loop.schedule(
                         () -> saveUntilCommitted(aggregate, pauses, committed),
                         pauses.nextBackOff(),
@@ -621,6 +731,7 @@ public final class WriteBehind implements AggregateHolds {
             if (outcome instanceof SaveOutcome.Committed) {
                 group.committed = true;
                 groups.remove(group);
+                commits++;
             } else {
                 failedLinked(group);
             }
@@ -724,6 +835,7 @@ public final class WriteBehind implements AggregateHolds {
         writer.reconcile(aggregate, current, mode, loop::execute, (outcome, changes) -> {
             try {
                 if (outcome instanceof SaveOutcome.Committed) {
+                    commits++;
                     for (int i = 0; i < changes.size(); i++) {
                         reconciled(aggregate.parts().get(i), current.get(i), changes.get(i));
                     }
@@ -745,6 +857,7 @@ public final class WriteBehind implements AggregateHolds {
         try {
             final Registration registration = registered.get(aggregate.id());
             if (outcome instanceof SaveOutcome.Committed) {
+                commits++;
                 for (int i = 0; i < changes.size(); i++) {
                     committed(aggregate.parts().get(i), changes.get(i));
                 }
