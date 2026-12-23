@@ -133,6 +133,7 @@ import org.mockito.MockMakers;
 import org.mockito.MockSettings;
 import org.mockito.MockedStatic;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
+import org.springframework.data.jdbc.core.convert.DataAccessStrategy;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 
@@ -565,7 +566,10 @@ final class CharacterFixture implements AutoCloseable {
         final JdbcAggregateOperations template =
                 mock(JdbcAggregateOperations.class, withSettings().stubOnly());
         when(template.insertAll(any())).thenAnswer(call -> call.getArgument(0));
-        when(template.updateAll(any())).thenAnswer(call -> call.getArgument(0));
+        final DataAccessStrategy updates =
+                mock(DataAccessStrategy.class, withSettings().stubOnly());
+        when(template.getDataAccessStrategy()).thenReturn(updates);
+        when(updates.update(any(), any())).thenReturn(true);
         Stream.of(stored.inventory(), stored.warehouse(), stored.freight(), stored.petItems())
                 .flatMap(List::stream)
                 .forEach(this::keep);

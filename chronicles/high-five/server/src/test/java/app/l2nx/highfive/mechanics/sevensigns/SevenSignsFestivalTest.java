@@ -68,6 +68,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
+import org.springframework.data.jdbc.core.convert.DataAccessStrategy;
 import org.springframework.data.util.Streamable;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
@@ -96,6 +97,7 @@ class SevenSignsFestivalTest {
     private final long[] savedConfig = new long[8];
     private final SevenSignsFestivalScoreRepository scores = mock(SevenSignsFestivalScoreRepository.class);
     private final JdbcAggregateOperations template = mock(JdbcAggregateOperations.class);
+    private final DataAccessStrategy updates = mock(DataAccessStrategy.class);
     private final SevenSigns signs = mock(SevenSigns.class);
     private final HeldItems items = new HeldItems();
     private MockedStatic<SevenSigns> sevenSigns;
@@ -123,9 +125,8 @@ class SevenSignsFestivalTest {
         when(template.insertAll(any()))
                 .thenAnswer(
                         call -> Streamable.of(call.<Iterable<?>>getArgument(0)).toList());
-        when(template.updateAll(any()))
-                .thenAnswer(
-                        call -> Streamable.of(call.<Iterable<?>>getArgument(0)).toList());
+        when(template.getDataAccessStrategy()).thenReturn(updates);
+        when(updates.update(any(), any())).thenReturn(true);
         festival = new SevenSignsFestival(scores, template);
     }
 
@@ -428,12 +429,12 @@ class SevenSignsFestivalTest {
         private TransactionRecorder recordTransactions() {
             final TransactionRecorder recorder = TransactionRecorder.install();
             doAnswer(call -> {
-                        final List<SevenSignsFestivalScore> rows = call.getArgument(0);
-                        recorder.record("paid " + rows.getFirst().paidMemberIds());
-                        return rows;
+                        final SevenSignsFestivalScore row = call.getArgument(0);
+                        recorder.record("paid " + row.paidMemberIds());
+                        return true;
                     })
-                    .when(template)
-                    .updateAll(any());
+                    .when(updates)
+                    .update(any(), any());
             restore(40, 0, party(0, Cabal.DUSK, PARTICIPANT_ID, SECOND_ID));
             recorder.register(SEVEN_SIGNS_ID, "pool", () -> (long) festival.getAccumulatedBonus(0));
             recorder.register(PARTICIPANT_ID, "ancient adena", () -> ancientAdena.getOrDefault(PARTICIPANT_ID, 0L));
