@@ -6,12 +6,14 @@ package app.l2nx.highfive.boot.architecture.script.fixture;
 
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.script.Click;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -145,6 +147,36 @@ public final class ScriptFixtures {
 
         void came(int playerId) {
             visitors.merge(playerId, 1, Integer::sum);
+        }
+    }
+
+    public static class HoldsRooms implements Script {
+        private final Map<Integer, Room> rooms = Map.of(1, new Room());
+
+        @Override
+        public void register(ScriptRegistration on) {}
+
+        void enter(int npcId) {
+            rooms.get(npcId).entered++;
+        }
+
+        public static final class Room {
+            private int entered;
+        }
+    }
+
+    public static class KeepsARoomForEachNpc implements Script {
+        private final ScriptState<Room> rooms = ScriptState.of(Room.class, Room::new);
+
+        @Override
+        public void register(ScriptRegistration on) {}
+
+        void enter(WorldObject npc) {
+            rooms.of(npc).entered++;
+        }
+
+        public static final class Room {
+            private int entered;
         }
     }
 

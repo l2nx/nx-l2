@@ -20,7 +20,9 @@ import app.l2nx.highfive.item.ItemContainer;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.DamageEffect;
 import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.reflection.ReflectionScope;
 import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptState;
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaAccess;
 import com.tngtech.archunit.core.domain.JavaClass;
@@ -113,10 +115,17 @@ final class ScriptRules {
      * instances it disturbs the other groups. Also for the scripts of the old API.
      */
     static final ArchRule SCRIPTS_KEEP_NO_CHANGING_STATE = fields().that()
-            .areDeclaredInClassesThat(DescribedPredicate.describe(
-                    "are scripts", type -> isScript(type) || type.isAssignableTo(Quest.class)))
+            .areDeclaredInClassesThat(DescribedPredicate.describe("are scripts", ScriptRules::isOldOrNewScript))
             .should(keepWhatTheConstructorGave())
             .because("a field of a script lives until the server restarts");
+
+    /** The same through an object: a script that keeps a map of its rooms keeps what changes in a room. */
+    static final ArchRule OBJECTS_OF_A_SCRIPT_KEEP_NO_CHANGING_STATE = fields().that()
+            .areDeclaredInClassesThat(DescribedPredicate.describe(
+                    "are objects a script holds in a field", ScriptRules::isHeldByItsScript))
+            .should(keepWhatTheConstructorGave())
+            .because("what a field of a script holds lives until the server restarts")
+            .allowEmptyShould(true);
 
     static final ArchRule STATIC_FIELDS_ARE_CONSTANTS = fields().that()
             .areDeclaredInClassesThat(BELONG_TO_A_SCRIPT)
@@ -234,6 +243,21 @@ final class ScriptRules {
                 || type.getEnclosingClass().map(ScriptRules::belongsToAScript).orElse(false)
                 // The helpers of a script lie beside it.
                 || type.getPackage().getClasses().stream().anyMatch(ScriptRules::isScript);
+    }
+
+    private static boolean isOldOrNewScript(JavaClass type) {
+        return isScript(type) || type.isAssignableTo(Quest.class);
+    }
+
+    /** A {@code ScriptState} and a {@code ReflectionScope} hold one object for each life, not one for the script. */
+    private static boolean isHeldByItsScript(JavaClass type) {
+        return type.getEnclosingClass()
+                .filter(ScriptRules::isOldOrNewScript)
+                .filter(script -> script.getFields().stream()
+                        .filter(field -> !field.getRawType().isEquivalentTo(ScriptState.class)
+                                && !field.getRawType().isEquivalentTo(ReflectionScope.class))
+                        .anyMatch(field -> field.getAllInvolvedRawTypes().contains(type)))
+                .isPresent();
     }
 
     private static boolean isScript(JavaClass type) {

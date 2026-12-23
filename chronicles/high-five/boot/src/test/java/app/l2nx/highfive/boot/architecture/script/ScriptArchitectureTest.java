@@ -23,6 +23,9 @@ class ScriptArchitectureTest {
     static final ArchRule noChangingState = freeze(ScriptRules.SCRIPTS_KEEP_NO_CHANGING_STATE);
 
     @ArchTest
+    static final ArchRule noChangingObjects = freeze(ScriptRules.OBJECTS_OF_A_SCRIPT_KEEP_NO_CHANGING_STATE);
+
+    @ArchTest
     static final ArchRule noPackets = ScriptRules.SCRIPTS_SEND_NO_PACKETS;
 
     @ArchTest

@@ -45,6 +45,20 @@ class ScriptRulesTest {
     }
 
     @Test
+    void changingObjects_shouldFail_whenAScriptHoldsARoomThatRemembers() {
+        assertThat(hasViolation(
+                        ScriptRules.OBJECTS_OF_A_SCRIPT_KEEP_NO_CHANGING_STATE,
+                        ScriptFixtures.HoldsRooms.class,
+                        ScriptFixtures.HoldsRooms.Room.class))
+                .isTrue();
+        assertThat(hasViolation(
+                        ScriptRules.OBJECTS_OF_A_SCRIPT_KEEP_NO_CHANGING_STATE,
+                        ScriptFixtures.KeepsARoomForEachNpc.class,
+                        ScriptFixtures.KeepsARoomForEachNpc.Room.class))
+                .isFalse();
+    }
+
+    @Test
     void services_shouldFail_whenAScriptReachesGlobalStateItself() {
         assertThat(hasViolation(ScriptRules.SCRIPTS_TAKE_SERVICES, ScriptFixtures.ReachesTheWorld.class))
                 .isTrue();
