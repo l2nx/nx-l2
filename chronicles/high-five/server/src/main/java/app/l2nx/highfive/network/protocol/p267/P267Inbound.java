@@ -187,6 +187,7 @@ import app.l2nx.highfive.skill.command.AskSkillToLearn;
 import app.l2nx.highfive.skill.command.DispelAbnormal;
 import app.l2nx.highfive.skill.command.LearnSkill;
 import app.l2nx.highfive.skill.command.ShowCooldowns;
+import app.l2nx.highfive.skill.command.ShowSkills;
 import app.l2nx.highfive.skill.command.UseSkill;
 import app.l2nx.highfive.trade.command.BuyFromStore;
 import app.l2nx.highfive.trade.command.CloseStore;
@@ -285,6 +286,7 @@ public final class P267Inbound {
     private static final int ANSWER_PARTY_LOOT_MODIFICATION = 0x79;
     private static final int REQUEST_QUEST_LIST = 0x62;
     private static final int REQUEST_SKILL_COOL_TIME = 0xA6;
+    private static final int REQUEST_SKILL_LIST = 0x50;
     private static final int REQUEST_MAGIC_SKILL_USE = 0x39;
     private static final int REQUEST_EX_MAGIC_SKILL_USE_GROUND = 0x44;
     private static final int REQUEST_DISPEL = 0x4B;
@@ -488,6 +490,7 @@ public final class P267Inbound {
         table.command(DLG_ANSWER, AnswerQuestion.class, QuestionDecoders::answer);
         table.command(GameClientOpcode.ATTACK_REQUEST.opcode(), AttackTarget.class, CombatDecoders::attack);
         table.command(REQUEST_QUEST_LIST, ShowQuestLog.class, QuestDecoders::questList);
+        table.command(REQUEST_SKILL_LIST, ShowSkills.class, (frame, connection) -> ShowSkills.INSTANCE);
         table.command(REQUEST_SKILL_COOL_TIME, ShowCooldowns.class, (frame, connection) -> ShowCooldowns.INSTANCE);
         table.command(REQUEST_QUEST_ABORT, AbandonQuest.class, QuestDecoders::abort);
         table.command(REQUEST_SHORTCUT_REG, PlaceShortcut.class, ShortcutDecoders::register);
