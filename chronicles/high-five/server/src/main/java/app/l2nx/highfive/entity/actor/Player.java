@@ -561,8 +561,6 @@ public class Player extends Playable {
 
     private StoredCharacter.WorldEntry storedWorldEntry;
 
-    // The saves not yet applied: the classes not active, and the active class until the world entry applies its own.
-
     private final Map<Integer, CharacterSummon> storedServitors = new HashMap<>();
 
     private int rebirthCount;

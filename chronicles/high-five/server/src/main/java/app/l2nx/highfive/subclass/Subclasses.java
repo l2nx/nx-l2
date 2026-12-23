@@ -222,7 +222,7 @@ public final class Subclasses {
     private static void leave(Player player) {
         // Item skills go before saving: the worn items can differ next time this class is chosen.
         for (Item item : player.getInventory().getAugmentedItems()) {
-            if ((item != null) && item.isEquipped()) {
+            if (item.isEquipped()) {
                 item.getAugmentation().removeBonus(player);
             }
         }
