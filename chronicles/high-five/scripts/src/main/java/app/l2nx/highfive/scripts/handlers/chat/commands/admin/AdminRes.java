@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.combat.LostExp;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -128,7 +129,7 @@ public class AdminRes implements IAdminCommandHandler {
 
         // If the target is a player, then restore the XP lost on death.
         if (targetChar.isPlayer()) {
-            targetChar.asPlayer().restoreExp(100.0);
+            LostExp.giveBack(targetChar.asPlayer(), 100.0);
         } else {
             DecayTaskManager.getInstance().cancel(targetChar);
         }

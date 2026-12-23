@@ -19,7 +19,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.combat.FakeDeaths;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.mechanics.conditions.Condition;
@@ -60,9 +60,7 @@ public class PhysicalSoulDamage extends DamageEffect {
             return;
         }
 
-        if (effected.isPlayer() && effected.asPlayer().isFakeDeath() && PlayerConfig.FAKE_DEATH_DAMAGE_STAND) {
-            effected.stopFakeDeath(true);
-        }
+        FakeDeaths.getUpWhenHurt(effected);
 
         int damage = 0;
         final boolean ss = skill.isPhysical() && effector.isChargedShot(ShotType.SOULSHOTS);

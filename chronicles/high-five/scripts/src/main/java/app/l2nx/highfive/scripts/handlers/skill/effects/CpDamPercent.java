@@ -19,7 +19,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.combat.FakeDeaths;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
@@ -51,9 +51,7 @@ public class CpDamPercent extends AbstractEffect {
             return;
         }
 
-        if (effected.isPlayer() && effected.asPlayer().isFakeDeath() && PlayerConfig.FAKE_DEATH_DAMAGE_STAND) {
-            effected.stopFakeDeath(true);
-        }
+        FakeDeaths.getUpWhenHurt(effected);
 
         final int damage = (int) ((effected.getCurrentCp() * power) / 100);
 

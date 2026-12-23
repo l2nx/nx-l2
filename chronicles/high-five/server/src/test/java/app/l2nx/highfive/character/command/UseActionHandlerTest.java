@@ -15,6 +15,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.character.CoupleGestures;
 import app.l2nx.highfive.character.Gestures;
+import app.l2nx.highfive.combat.FakeDeaths;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
@@ -44,6 +45,7 @@ class UseActionHandlerTest {
     private final EffectList effects = mock(EffectList.class);
     private final FloodProtectors limits = mock(FloodProtectors.class);
     private final MockedStatic<Seats> seats = mockStatic(Seats.class);
+    private final MockedStatic<FakeDeaths> deaths = mockStatic(FakeDeaths.class);
     private final MockedStatic<Gestures> gestures = mockStatic(Gestures.class);
     private final MockedStatic<CoupleGestures> couples = mockStatic(CoupleGestures.class);
     private final MockedStatic<StoreWindows> stores = mockStatic(StoreWindows.class);
@@ -59,7 +61,7 @@ class UseActionHandlerTest {
 
     @AfterEach
     void tearDown() {
-        List.of(seats, gestures, couples, stores).forEach(MockedStatic::close);
+        List.of(seats, deaths, gestures, couples, stores).forEach(MockedStatic::close);
     }
 
     private void use(int number) {
@@ -124,14 +126,15 @@ class UseActionHandlerTest {
 
     @Test
     void handle_shouldLetAFeigningPlayerOnlyGetUp() {
-        when(player.isFakeDeath()).thenReturn(true);
+        deaths.when(() -> FakeDeaths.isLying(player)).thenReturn(true);
 
         use(BOW);
         use(SIT);
 
         verify(player).tell(ActionCancelled.INSTANCE);
         gestures.verifyNoInteractions();
-        seats.verify(() -> Seats.sitOrStand(player));
+        seats.verifyNoInteractions();
+        deaths.verify(() -> FakeDeaths.getUp(player));
     }
 
     @Test

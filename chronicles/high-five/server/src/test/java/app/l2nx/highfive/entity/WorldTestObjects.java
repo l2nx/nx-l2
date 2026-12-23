@@ -11,6 +11,7 @@ import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.LegacyPacket;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.status.PlayerStatus;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -24,6 +25,7 @@ public final class WorldTestObjects {
         when(player.isPlayable()).thenReturn(true);
         when(player.isOnline()).thenReturn(true);
         when(player.controller()).thenReturn(player);
+        when(player.getStatus()).thenReturn(mock(PlayerStatus.class));
         final ClientView view = new ClientView(player);
         when(player.clientView()).thenReturn(view);
         final ClientPort port = new PacketPort(player);

@@ -14,7 +14,7 @@ import static org.mockito.Mockito.mockStatic;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.ai.PlayerAI;
-import app.l2nx.highfive.character.view.StatusIconsShown;
+import app.l2nx.highfive.combat.view.StatusIconsShown;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;

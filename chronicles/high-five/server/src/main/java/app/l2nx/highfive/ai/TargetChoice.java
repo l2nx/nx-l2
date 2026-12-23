@@ -5,6 +5,7 @@
 package app.l2nx.highfive.ai;
 
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.FakeDeaths;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
@@ -261,7 +262,7 @@ final class TargetChoice {
 
         final Player player = target.controller();
         if (player != null) {
-            if (!player.getAccessLevel().canTakeAggro() || player.isRecentFakeDeath()) {
+            if (!player.getAccessLevel().canTakeAggro() || FakeDeaths.isSpared(player)) {
                 return false;
             }
             if (Hostility.isOfOtherFaction(npc, player)) {

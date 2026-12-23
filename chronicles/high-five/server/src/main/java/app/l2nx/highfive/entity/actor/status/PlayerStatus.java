@@ -50,6 +50,8 @@ import app.l2nx.highfive.util.LocationUtil;
 @SingleWriter
 public class PlayerStatus extends PlayableStatus {
     private double currentCp = 0;
+    // Here and in no component: every blow and every look of a monster asks whether the player is as good as dead.
+    private boolean playingDead;
 
     public PlayerStatus(Player player) {
         super(player);
@@ -59,6 +61,16 @@ public class PlayerStatus extends PlayableStatus {
     public double getCurrentCp() {
         WorldPartition.assertOwner();
         return currentCp;
+    }
+
+    public boolean isPlayingDead() {
+        WorldPartition.assertOwner();
+        return playingDead;
+    }
+
+    public void setPlayingDead(boolean playingDead) {
+        WorldPartition.assertOwner();
+        this.playingDead = playingDead;
     }
 
     @Override

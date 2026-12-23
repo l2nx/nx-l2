@@ -46,21 +46,22 @@ import app.l2nx.highfive.ai.SummonAI;
 import app.l2nx.highfive.block.BlockLists;
 import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.character.StoredCharacter;
-import app.l2nx.highfive.character.view.StatusIconsShown;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.clan.ClanMemberships;
 import app.l2nx.highfive.clan.ClanSkillGrants;
 import app.l2nx.highfive.clan.ClanWindows;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.clock.GameTime;
+import app.l2nx.highfive.combat.DeathPenalty;
+import app.l2nx.highfive.combat.FakeDeaths;
+import app.l2nx.highfive.combat.LostExp;
 import app.l2nx.highfive.combat.RestartPoints;
 import app.l2nx.highfive.combat.Resurrections;
+import app.l2nx.highfive.combat.view.StatusIconsShown;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.PvpConfig;
-import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.config.custom.AutoPlayConfig;
 import app.l2nx.highfive.config.custom.AutoPotionsConfig;
 import app.l2nx.highfive.config.custom.DualboxCheckConfig;
@@ -82,8 +83,6 @@ import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.sql.SummonEffectTable;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.data.xml.EnchantSkillGroupsData;
-import app.l2nx.highfive.data.xml.ExperienceData;
-import app.l2nx.highfive.data.xml.ExperienceLossData;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.PetDataTable;
@@ -399,8 +398,6 @@ public class Player extends Playable {
 
     private final PlayerAppearance appearance;
 
-    private long expBeforeDeath;
-
     private int pvpKills;
 
     /** Kills of players without a PvP flag. */
@@ -521,8 +518,6 @@ public class Player extends Playable {
 
     private int wantsPeace = 0;
 
-    private int deathPenaltyBuffLevel = 0;
-
     private int charges;
     private ScheduledFuture<?> chargeTask = null;
 
@@ -550,9 +545,6 @@ public class Player extends Playable {
     private long teleportProtectEndTime = 0;
 
     // Protects from aggro mobs while getting up from fake death.
-    private long recentFakeDeathEndTime = 0;
-
-    private boolean fakeDeath;
 
     private Weapon fistsWeaponItem;
 
@@ -757,17 +749,6 @@ public class Player extends Playable {
     public PlayerAppearance getAppearance() {
         WorldPartition.assertOwner();
         return appearance;
-    }
-
-    /** What a resurrection could give back, zero when nothing was lost. */
-    public long expLostByDeath() {
-        WorldPartition.assertOwner();
-        return expBeforeDeath > 0 ? Math.max(0, expBeforeDeath - getExp()) : 0;
-    }
-
-    public void setExpBeforeDeath(long expBeforeDeath) {
-        WorldPartition.assertOwner();
-        this.expBeforeDeath = expBeforeDeath;
     }
 
     public int getPvpKills() {
@@ -1159,16 +1140,6 @@ public class Player extends Playable {
         this.wantsPeace = wantsPeace;
     }
 
-    public int getDeathPenaltyBuffLevel() {
-        WorldPartition.assertOwner();
-        return deathPenaltyBuffLevel;
-    }
-
-    public void setDeathPenaltyBuffLevel(int deathPenaltyBuffLevel) {
-        WorldPartition.assertOwner();
-        this.deathPenaltyBuffLevel = deathPenaltyBuffLevel;
-    }
-
     public int getChargedSouls() {
         WorldPartition.assertOwner();
         return chargedSouls;
@@ -1207,16 +1178,6 @@ public class Player extends Playable {
         if (trap != null) {
             World.updateVisibility(trap);
         }
-    }
-
-    public boolean isFakeDeath() {
-        WorldPartition.assertOwner();
-        return fakeDeath;
-    }
-
-    public void setFakeDeath(boolean fakeDeath) {
-        WorldPartition.assertOwner();
-        this.fakeDeath = fakeDeath;
     }
 
     public Weapon getFistsWeaponItem() {
@@ -1944,7 +1905,7 @@ public class Player extends Playable {
 
         getInventory().reloadEquippedItems();
 
-        restoreDeathPenaltyBuffLevel();
+        DeathPenalty.applySkill(this);
     }
 
     public int giveAvailableSkills(boolean includeByFs, boolean includeAutoGet, boolean includeRequiredItems) {
@@ -2197,22 +2158,10 @@ public class Player extends Playable {
                 protect ? ClockBridge.gameMillis() + (PlayerConfig.PLAYER_TELEPORT_PROTECTION * 1000) : 0;
     }
 
-    public void setRecentFakeDeath(boolean protect) {
-        WorldPartition.assertOwner();
-        recentFakeDeathEndTime = protect
-                ? GameTime.ticks() + (PlayerConfig.PLAYER_FAKEDEATH_UP_PROTECTION * GameTime.TICKS_PER_SECOND)
-                : 0;
-    }
-
-    public boolean isRecentFakeDeath() {
-        WorldPartition.assertOwner();
-        return recentFakeDeathEndTime > GameTime.ticks();
-    }
-
     @Override
     public boolean isAlikeDead() {
         WorldPartition.assertOwner();
-        return super.isAlikeDead() || fakeDeath;
+        return super.isAlikeDead() || getStatus().isPlayingDead();
     }
 
     public void setClient(GameClient client) {
@@ -2405,7 +2354,7 @@ public class Player extends Playable {
     public void doAttack(Creature target) {
         WorldPartition.assertOwner();
         super.doAttack(target);
-        setRecentFakeDeath(false);
+        FakeDeaths.endSparing(this);
         if (target.isFakePlayer() && !FakePlayersConfig.FAKE_PLAYER_AUTO_ATTACKABLE) {
             updatePvPStatus();
         }
@@ -2421,7 +2370,7 @@ public class Player extends Playable {
         }
 
         super.doCast(skill);
-        setRecentFakeDeath(false);
+        FakeDeaths.endSparing(this);
     }
 
     @Override
@@ -2587,14 +2536,14 @@ public class Player extends Playable {
         }
 
         // Also when nobody killed it: a resurrection gives back what this death has cost, not an earlier one.
-        setExpBeforeDeath(0);
+        LostExp.forget(this);
 
         if (isMounted()) {
             stopFeed();
         }
 
-        if (fakeDeath) {
-            stopFakeDeath(true);
+        if (FakeDeaths.isLying(this)) {
+            FakeDeaths.getUp(this);
         }
 
         if (killer != null) {
@@ -2691,7 +2640,7 @@ public class Player extends Playable {
                             && (insideSiegeZone || !insidePvpZone)
                             && !Nevit.isBlessed(this)
                             && !isOnEvent()) {
-                        calculateDeathExpPenalty(killer, isAtWarWith(pk));
+                        LostExp.take(this, killer, isAtWarWith(pk));
                     }
                 }
             }
@@ -2721,7 +2670,9 @@ public class Player extends Playable {
             setAgathionId(0);
         }
 
-        calculateDeathPenaltyBuffLevel(killer);
+        if (killer != null) {
+            DeathPenalty.risk(this, killer);
+        }
 
         if (hasSummon()) {
             if (summon.isBetrayed()) {
@@ -2924,64 +2875,6 @@ public class Player extends Playable {
     public boolean isLucky() {
         WorldPartition.assertOwner();
         return (getLevel() <= 9) && isAffectedBySkill(CommonSkill.LUCKY.getId());
-    }
-
-    public void restoreExp(double restorePercent) {
-        WorldPartition.assertOwner();
-        if (expBeforeDeath > 0) {
-            getStat().addExp(Math.round((expLostByDeath() * restorePercent) / 100));
-            setExpBeforeDeath(0);
-        }
-    }
-
-    public void calculateDeathExpPenalty(Creature killer, boolean atWar) {
-        WorldPartition.assertOwner();
-        final int level = getLevel();
-        double percentLost = ExperienceLossData.getInstance().getPercentLost(getLevel());
-
-        if (killer != null) {
-            if (killer.isRaid()) {
-                percentLost *= calcStat(Stat.REDUCE_EXP_LOST_BY_RAID, 1);
-            } else if (killer.isMonster()) {
-                percentLost *= calcStat(Stat.REDUCE_EXP_LOST_BY_MOB, 1);
-            } else if (killer.isPlayable()) {
-                percentLost *= calcStat(Stat.REDUCE_EXP_LOST_BY_PVP, 1);
-            }
-        }
-
-        if (getKarma() > 0) {
-            percentLost *= RatesConfig.RATE_KARMA_EXP_LOST;
-        }
-
-        long currentLevelExp = 0;
-        if (!isOnEvent()) {
-            final int maxLevel = ExperienceData.getInstance().getMaxLevel();
-            if (level < maxLevel) {
-                currentLevelExp =
-                        getStat().getExpForLevel(level + 1) - getStat().getExpForLevel(level);
-            } else {
-                currentLevelExp = getStat().getExpForLevel(maxLevel) - getStat().getExpForLevel(maxLevel - 1);
-            }
-        }
-
-        long lostExp = 0;
-        if (currentLevelExp > 0) {
-            lostExp = Math.round((currentLevelExp * percentLost) / 100);
-
-            // Loss is capped at 10% of the current level's experience.
-            lostExp = Math.min(lostExp, currentLevelExp / 10);
-
-            if (isFestivalParticipant() || atWar) {
-                lostExp /= 4;
-            }
-
-            if (Nevit.isBlessed(this)) {
-                lostExp = 0;
-            }
-        }
-
-        setExpBeforeDeath(getExp());
-        getStat().removeExp(lostExp);
     }
 
     public void stopAllTimers() {
@@ -3495,7 +3388,7 @@ public class Player extends Playable {
                 .baseClassId(getBaseClass())
                 .level(getStat().getBaseLevel())
                 .exp(getStat().getBaseExp())
-                .expBeforeDeath(expBeforeDeath)
+                .expBeforeDeath(LostExp.before(this))
                 .sp(getStat().getBaseSp())
                 .maxHp(getMaxHp())
                 .currentHp((int) Math.round(getCurrentHp()))
@@ -3520,7 +3413,7 @@ public class Player extends Playable {
                 .faction(faction)
                 .language(textOrNull(lang))
                 .vitalityPoints(Vitality.pointsOf(this))
-                .deathPenaltyLevel(deathPenaltyBuffLevel)
+                .deathPenaltyLevel(DeathPenalty.levelOf(this))
                 .bookmarkSlots(Bookmarks.slotsOf(this))
                 .pcCafePoints(pcCafePoints)
                 .effectsSavedAtGameMs(SkillSaves.storesLiveEffects(this, savedAt) ? savedAt : null)
@@ -3588,7 +3481,7 @@ public class Player extends Playable {
 
         final PlayerStat stat = player.getStat();
         stat.setExp(character.exp());
-        player.setExpBeforeDeath(character.expBeforeDeath());
+        LostExp.load(player, character.expBeforeDeath());
         stat.setLevel((byte) character.level());
         stat.setSp(character.sp());
 
@@ -3640,7 +3533,7 @@ public class Player extends Playable {
         player.setIn7sDungeon(character.inSevenSignsDungeon());
         CursedWeaponsManager.getInstance().checkPlayer(player);
 
-        player.setDeathPenaltyBuffLevel(character.deathPenaltyLevel());
+        DeathPenalty.load(player, character.deathPenaltyLevel());
 
         Vitality.startWith(player, character.vitalityPoints());
 
@@ -4313,7 +4206,7 @@ public class Player extends Playable {
         }
 
         // Must follow the toggle reset above.
-        if (fakeDeath) {
+        if (FakeDeaths.isLying(this)) {
             tell(ActionCancelled.INSTANCE);
             return false;
         }
@@ -5516,7 +5409,7 @@ public class Player extends Playable {
     public void doRevive(double revivePower) {
         WorldPartition.assertOwner();
         doRevive();
-        restoreExp(revivePower);
+        LostExp.giveBack(this, revivePower);
     }
 
     public void onActionRequest() {
@@ -6116,90 +6009,6 @@ public class Player extends Playable {
 
         soulTask.cancel(false);
         soulTask = null;
-    }
-
-    public void calculateDeathPenaltyBuffLevel(Creature killer) {
-        WorldPartition.assertOwner();
-        if (killer == null) {
-            log.warn("{} called calculateDeathPenaltyBuffLevel with killer null!", this);
-            return;
-        }
-
-        if (isResurrectSpecialAffected()
-                || isLucky()
-                || isOnEvent()
-                || isInsideZone(ZoneId.PVP)
-                || isInsideZone(ZoneId.SIEGE)
-                || isGM()) {
-            return;
-        }
-
-        double percent = 1.0;
-        if (killer.isRaid()) {
-            percent *= calcStat(Stat.REDUCE_DEATH_PENALTY_BY_RAID, 1);
-        } else if (killer.isMonster()) {
-            percent *= calcStat(Stat.REDUCE_DEATH_PENALTY_BY_MOB, 1);
-        } else if (killer.isPlayable()) {
-            percent *= calcStat(Stat.REDUCE_DEATH_PENALTY_BY_PVP, 1);
-        }
-
-        if ((ClockBridge.random().nextInt(1, 101) <= ((PlayerConfig.DEATH_PENALTY_CHANCE) * percent))
-                && (!killer.isPlayable() || (getKarma() > 0))) {
-            increaseDeathPenaltyBuffLevel();
-        }
-    }
-
-    public void increaseDeathPenaltyBuffLevel() {
-        WorldPartition.assertOwner();
-        if (deathPenaltyBuffLevel >= 15) {
-            return;
-        }
-
-        if (deathPenaltyBuffLevel != 0) {
-            final Skill skill = SkillData.getInstance().getSkill(5076, getDeathPenaltyBuffLevel());
-            if (skill != null) {
-                removeSkill(skill, true);
-            }
-        }
-
-        deathPenaltyBuffLevel++;
-        addSkill(SkillData.getInstance().getSkill(5076, getDeathPenaltyBuffLevel()), false);
-        getPort().emit(StatusIconsShown.of(this));
-        final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOUR_DEATH_PENALTY_IS_NOW_LEVEL_S1);
-        sm.number(deathPenaltyBuffLevel);
-        tell(sm.build());
-    }
-
-    public void reduceDeathPenaltyBuffLevel() {
-        WorldPartition.assertOwner();
-        if (deathPenaltyBuffLevel <= 0) {
-            return;
-        }
-
-        final Skill skill = SkillData.getInstance().getSkill(5076, getDeathPenaltyBuffLevel());
-        if (skill != null) {
-            removeSkill(skill, true);
-        }
-
-        deathPenaltyBuffLevel--;
-
-        if (deathPenaltyBuffLevel > 0) {
-            addSkill(SkillData.getInstance().getSkill(5076, getDeathPenaltyBuffLevel()), false);
-            getPort().emit(StatusIconsShown.of(this));
-            final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOUR_DEATH_PENALTY_IS_NOW_LEVEL_S1);
-            sm.number(deathPenaltyBuffLevel);
-            tell(sm.build());
-        } else {
-            getPort().emit(StatusIconsShown.of(this));
-            tell(MessageKey.YOUR_DEATH_PENALTY_HAS_BEEN_LIFTED);
-        }
-    }
-
-    public void restoreDeathPenaltyBuffLevel() {
-        WorldPartition.assertOwner();
-        if (deathPenaltyBuffLevel > 0) {
-            addSkill(SkillData.getInstance().getSkill(5076, getDeathPenaltyBuffLevel()), false);
-        }
     }
 
     @Override

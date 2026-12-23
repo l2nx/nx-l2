@@ -2,10 +2,11 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.character.view;
+package app.l2nx.highfive.combat.view;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.block.BlockLists;
+import app.l2nx.highfive.combat.DeathPenalty;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import lombok.Builder;
@@ -41,7 +42,7 @@ public record StatusIconsShown(
                 .weightPenalty(player.getWeightPenalty())
                 .weaponPenalty(player.getExpertiseWeaponPenalty())
                 .armorPenalty(player.getExpertiseArmorPenalty())
-                .deathPenalty(player.getDeathPenaltyBuffLevel())
+                .deathPenalty(DeathPenalty.levelOf(player))
                 .chatBlocked(BlockLists.refusesAll(player) || player.isChatBanned() || player.isSilenceMode())
                 .dangerArea(player.isInsideZone(ZoneId.DANGER_AREA))
                 .charmOfCourage(player.hasCharmOfCourage())
