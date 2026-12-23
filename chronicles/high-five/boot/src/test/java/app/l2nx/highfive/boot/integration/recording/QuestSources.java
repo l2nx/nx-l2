@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.boot.integration.recording;
 
+import app.l2nx.highfive.boot.integration.recording.Circumstances.Residence;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.item.Inventory;
@@ -34,6 +35,9 @@ import lombok.Builder;
  * @param party {@code null} when it never looks at a party
  * @param variables what it keeps in numbers besides the step and the memo state; often another script sets them
  * @param ranks what a player has to be for it
+ * @param clanLevels around each level it asks a clan for
+ * @param residences what the clan of a player has to hold for it
+ * @param seedStages the stages of the Seed of Infinity it asks for
  * @param items what it asks a player for, by a number or a constant; many of them are not among its quest items
  */
 @Builder(toBuilder = true)
@@ -48,6 +52,9 @@ record QuestSources(
         SortedSet<String> events,
         SortedSet<String> variables,
         SortedSet<Rank> ranks,
+        SortedSet<Integer> clanLevels,
+        SortedSet<Residence> residences,
+        SortedSet<Integer> seedStages,
         PartyMoves party) {
     private static final Pattern ASKS_FOR_PARTY = Pattern.compile("\\bgetParty\\(");
     private static final Pattern CHOOSES_MEMBER =
@@ -71,6 +78,11 @@ record QuestSources(
     private static final Pattern VARIABLE = Pattern.compile("\\bgetInt\\(\\s*\"(?!cond\"|memoState)(\\w+)\"");
     private static final Pattern ASKS_FOR_NOBLE = Pattern.compile("\\bisNoble\\(");
     private static final Pattern ASKS_FOR_CLAN_LEADER = Pattern.compile("\\bisClanLeader\\(");
+    private static final Pattern CLAN_LEVEL =
+            Pattern.compile("\\b(?:getClan\\(\\)|clan)\\.getLevel\\(\\)\\s*[=!<>]=?\\s*(\\w+)");
+    private static final Pattern ASKS_FOR_FORT = Pattern.compile("\\bgetFortId\\(");
+    private static final Pattern ASKS_FOR_CASTLE = Pattern.compile("\\bgetCastleId\\(");
+    private static final Pattern SEED_STAGE = Pattern.compile("\\bgetCurrentStage\\(\\)\\s*[=!<>]=?\\s*(\\d+)");
     private static final List<Pattern> LEVELS = List.of(
             Pattern.compile("\\b\\w*(?:LEVEL|LVL|LV)\\w*\\s*=\\s*(\\d+)"),
             Pattern.compile("\\b(?:getLevel\\(\\)|level)\\s*[=!<>]=?\\s*(\\d+)"));
@@ -118,6 +130,9 @@ record QuestSources(
                 .events(new TreeSet<>())
                 .variables(new TreeSet<>())
                 .ranks(new TreeSet<>())
+                .clanLevels(new TreeSet<>())
+                .residences(new TreeSet<>())
+                .seedStages(new TreeSet<>())
                 .build();
         // The first step is set by QuestState.startQuest, which names no number.
         found.steps.add(1);
@@ -156,6 +171,18 @@ record QuestSources(
         if (ASKS_FOR_CLAN_LEADER.matcher(source).find()) {
             ranks.add(Rank.CLAN_LEADER);
         }
+        matches(CLAN_LEVEL, source)
+                .flatMap(limit -> numbersOf(limit, source))
+                .flatMap(limit -> Stream.of(limit - 1, limit, limit + 1))
+                .filter(level -> (level > 0) && (level != QuestCharacter.CLAN_LEVEL))
+                .forEach(clanLevels::add);
+        if (ASKS_FOR_FORT.matcher(source).find()) {
+            residences.add(Residence.FORT);
+        }
+        if (ASKS_FOR_CASTLE.matcher(source).find()) {
+            residences.add(Residence.CASTLE);
+        }
+        matches(SEED_STAGE, source).map(Integer::valueOf).forEach(seedStages::add);
         // Around the limit, so a limit that moved by one shows.
         numbers(LEVELS, source)
                 .flatMap(limit -> Stream.of(limit - 1, limit, limit + 1))

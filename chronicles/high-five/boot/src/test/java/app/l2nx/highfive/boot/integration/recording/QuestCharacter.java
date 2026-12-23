@@ -47,7 +47,8 @@ final class QuestCharacter {
 
     private static final int CLAN_HANDLE = 1;
     private static final UUID CLAN_ID = UUID.nameUUIDFromBytes("Recorders".getBytes(StandardCharsets.UTF_8));
-    private static final int CLAN_LEVEL = 6;
+    /** High enough for the raids a clan is sent to. */
+    static final int CLAN_LEVEL = 6;
 
     private static final int X = 83_400;
     private static final int Y = 147_943;
@@ -63,6 +64,7 @@ final class QuestCharacter {
     private final Collection<String> questNames;
     private Set<String> completed = Set.of();
     private Set<Rank> ranks = Set.of();
+    private Circumstances around = Circumstances.USUAL;
 
     /** @param questNames every script that may keep a quest state */
     QuestCharacter(PlayerClass playerClass, Collection<String> questNames, Instant now) {
@@ -101,10 +103,11 @@ final class QuestCharacter {
             ClassTransfers.transfer(player, playerClass.getId());
         }
         ranks = point.ranks();
+        around = point.around();
         if (player.isNoble() != ranks.contains(Rank.NOBLE)) {
             player.setNoble(ranks.contains(Rank.NOBLE));
         }
-        if (ranks.contains(Rank.CLAN_LEADER)) {
+        if (ranks.contains(Rank.CLAN_LEADER) || around.needClan()) {
             player.setClan(newClan());
         } else if (player.getClan() != null) {
             player.setClan(null);
@@ -132,10 +135,10 @@ final class QuestCharacter {
         client.takePages();
     }
 
-    /** High enough for the raids a clan is sent to, without a point of reputation, and in no table of clans. */
+    /** Led by the player, without a point of reputation, and in no table of clans. */
     private Clan newClan() {
         final Clan clan = new Clan(CLAN_HANDLE, CLAN_ID, "Recorders");
-        clan.setLevel(CLAN_LEVEL);
+        clan.setLevel(around.clanLevel() == null ? CLAN_LEVEL : around.clanLevel());
         clan.setLeader(new ClanMember(clan, player));
         return clan;
     }
@@ -176,6 +179,7 @@ final class QuestCharacter {
                 .playerClass(playerClass)
                 .level(player.getLevel())
                 .ranks(ranks)
+                .around(around)
                 // An old script makes an empty state with the first talk, a new one with the start.
                 .state((state == null) || (state.isCreated() && variables.isEmpty()) ? null : state.getState())
                 .completed(completed)
