@@ -278,6 +278,7 @@ class AllianceCommandsTest {
         verifyOutOfIt(bears, 1);
         verifyOutOfIt(wolves, 1);
         verify(bears).changeAllyCrest(0, false);
+        relations.verify(() -> RelationUpdates.changedFor(List.of(ann, bob)));
         verify(bears).setAllyPenaltyExpiryTime(anyLong(), eq(Clan.PENALTY_TYPE_DISSOLVE_ALLY));
     }
 
