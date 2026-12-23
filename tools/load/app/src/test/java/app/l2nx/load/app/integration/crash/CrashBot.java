@@ -1294,7 +1294,7 @@ final class CrashBot extends StoreClient {
 
     /** What the server refuses has its reason in a message. */
     String stateAndMessages() {
-        return "%s; messages %s, last text %s; at %s".formatted(unfinished(), messages, serverText, position());
+        return "%s; messages %s, last text %s; %s".formatted(unfinished(), messages, serverText, whereabouts());
     }
 
     void forgetMessages() {
