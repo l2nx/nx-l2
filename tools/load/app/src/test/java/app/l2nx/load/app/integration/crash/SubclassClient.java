@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.SplittableRandom;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
@@ -78,6 +79,11 @@ final class SubclassClient extends TownClient {
     /** Called on the event loop. */
     List<Told> told() {
         return List.copyOf(told);
+    }
+
+    /** Called on the event loop: what may be stored already although the server did not say so any more. */
+    Optional<PlayedClasses> asked() {
+        return deed != null && path.isEmpty() ? Optional.of(outcome()) : Optional.empty();
     }
 
     private void turnLater(int pauseMs) {
@@ -163,18 +169,23 @@ final class SubclassClient extends TownClient {
         return !choice.equals("Subclass 5 " + classes.playing());
     }
 
-    private void finish() {
+    /** What the last link leads to. */
+    private PlayedClasses outcome() {
         final String[] numbers = link.substring(link.indexOf(' ') + 1).split(" ");
-        classes = switch (deed) {
+        return switch (deed) {
             case ADD -> classes.with(classes.subclasses().size() + 1, Integer.parseInt(numbers[1]));
             case CHANGE -> classes.playing(Integer.parseInt(numbers[1]));
             case REPLACE -> classes.with(Integer.parseInt(numbers[1]), Integer.parseInt(numbers[2]));
         };
+    }
+
+    private void finish() {
+        classes = outcome();
         told.add(new Told(deed, classes, System.nanoTime()));
         deed = null;
         write(out -> out.writeByte(PLACE_SHORTCUT)
                 .writeIntLE(ACTION)
-                .writeIntLE(0) // the first place of the first page
+                .writeIntLE(classes.classId()) // a place of its own: another class there would hide what was left
                 .writeIntLE(classes.classId())
                 .writeIntLE(-1) // no level
                 .writeIntLE(1)); // of the character, not of its servitor
