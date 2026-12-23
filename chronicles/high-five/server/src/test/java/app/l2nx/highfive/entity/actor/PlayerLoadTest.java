@@ -45,7 +45,6 @@ import app.l2nx.highfive.data.holders.PetData;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.sql.CharSummonTable;
 import app.l2nx.highfive.data.sql.ClanTable;
-import app.l2nx.highfive.data.sql.SummonEffectTable;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.PetDataTable;
@@ -1717,18 +1716,14 @@ class PlayerLoadTest {
                     .buffIndex(1)
                     .build();
 
-            final List<Object> actual = inWorld(() -> {
+            final List<CharacterSummonSkillSave> actual = inWorld(() -> {
                 final Player player = Player.load(
                         stored(null).toBuilder().summonSkillSaves(List.of(save)).build());
-                final int controlItem = player.getInventory().getAdenaInstance().getObjectId();
-                SummonEffectTable.getInstance().addPetEffect(controlItem, buff, new StoredEffect(30_000L, 0));
                 player.deleteMe();
-                return List.of(
-                        Player.load(stored(null)).summonSkillSaveRows(),
-                        SummonEffectTable.getInstance().containsPetId(controlItem));
+                return Player.load(stored(null)).summonSkillSaveRows();
             });
 
-            assertThat(actual).containsExactly(List.of(), false);
+            assertThat(actual).isEmpty();
         }
 
         @Test

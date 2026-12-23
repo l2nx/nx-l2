@@ -39,7 +39,6 @@ import app.l2nx.highfive.data.holders.PetData;
 import app.l2nx.highfive.data.holders.PetLevelData;
 import app.l2nx.highfive.data.sql.CharSummonTable;
 import app.l2nx.highfive.data.sql.StoredEffectRows;
-import app.l2nx.highfive.data.sql.SummonEffectTable;
 import app.l2nx.highfive.data.xml.PetDataTable;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.duel.Duels;
@@ -66,7 +65,6 @@ import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.StoredEffect;
-import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
@@ -504,13 +502,6 @@ public class Pet extends Summon {
     }
 
     @Override
-    public void stopSkillEffects(SkillFinishType type, int skillId) {
-        WorldPartition.assertOwner();
-        super.stopSkillEffects(type, skillId);
-        SummonEffectTable.getInstance().removePetEffects(getControlObjectId(), skillId);
-    }
-
-    @Override
     public void storeMe() {
         WorldPartition.assertOwner();
         if (controlObjectId == 0) {
@@ -591,15 +582,10 @@ public class Pet extends Summon {
             return;
         }
 
-        SummonEffectTable.getInstance().clearPetEffects(getControlObjectId());
-
-        final long now = ClockBridge.gameMillis();
-        final Map<Skill, StoredEffect> effects = storeEffects ? effectsToStore(now) : Map.of();
-        effects.forEach(
-                (skill, stored) -> SummonEffectTable.getInstance().addPetEffect(getControlObjectId(), skill, stored));
-
         final Item control = getControlItem();
         if (control != null) {
+            final long now = ClockBridge.gameMillis();
+            final Map<Skill, StoredEffect> effects = storeEffects ? effectsToStore(now) : Map.of();
             control.setPet(withSkillSaves(control.getPet() == null ? petRow(null) : control.getPet(), effects, now));
         }
     }
@@ -607,29 +593,23 @@ public class Pet extends Summon {
     @Override
     public void restoreEffects() {
         WorldPartition.assertOwner();
-        try {
-            final Item control = getControlItem();
-            final PetEntity kept = control == null ? null : control.getPet();
-            if (kept != null) {
-                if (!SummonEffectTable.getInstance().containsPetId(getControlObjectId())) {
-                    for (PetSkillSave save : kept.skillSaves()) {
-                        final Skill skill = SkillData.getInstance().getSkill(save.skillId(), save.skillLevel());
-                        if ((skill != null) && skill.hasEffects(EffectScope.GENERAL)) {
-                            CharSummonTable.toStoredEffect(save, kept.effectsSavedAtGameMs(), controlObjectId)
-                                    .ifPresent(stored -> SummonEffectTable.getInstance()
-                                            .addPetEffect(getControlObjectId(), skill, stored));
-                        }
-                    }
-                }
+        final Item control = getControlItem();
+        final PetEntity kept = control == null ? null : control.getPet();
+        if (kept == null) {
+            return;
+        }
 
-                // Applied now: the next save drops the rows, so a later summon does not apply them again.
-                control.setPet(kept.toBuilder()
-                        .skillSaves(List.of())
-                        .effectsSavedAtGameMs(null)
-                        .build());
+        // Applied now: the next save drops the rows, so a later summon does not apply them again.
+        control.setPet(kept.toBuilder()
+                .skillSaves(List.of())
+                .effectsSavedAtGameMs(null)
+                .build());
+        for (PetSkillSave save : kept.skillSaves()) {
+            final Skill skill = SkillData.getInstance().getSkill(save.skillId(), save.skillLevel());
+            if ((skill != null) && skill.hasEffects(EffectScope.GENERAL)) {
+                CharSummonTable.toStoredEffect(save, kept.effectsSavedAtGameMs(), controlObjectId)
+                        .ifPresent(stored -> skill.applyStoredEffects(this, stored));
             }
-        } finally {
-            SummonEffectTable.getInstance().applyPetEffects(this, getControlObjectId());
         }
     }
 
