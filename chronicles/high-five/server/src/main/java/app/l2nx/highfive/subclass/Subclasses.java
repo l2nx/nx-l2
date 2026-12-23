@@ -26,8 +26,8 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.playerclass.PlayedClasses;
+import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.playerclass.Subclass;
-import app.l2nx.highfive.playerclass.model.ClassSet;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.repository.character.model.CharacterSubclass;
 import app.l2nx.highfive.shortcut.Shortcuts;
@@ -52,19 +52,8 @@ import lombok.extern.slf4j.Slf4j;
 public final class Subclasses {
     private Subclasses() {}
 
-    static ClassSet classes(Player player) {
-        if (ClassSet.KEY.get(player) == null) {
-            ClassSet.KEY.attach(player, new ClassSet());
-        }
-        return ClassSet.KEY.get(player);
-    }
-
-    public static PlayedClasses of(Player player) {
-        return classes(player);
-    }
-
     public static ClassesShown shown(Player player) {
-        final ClassSet classes = classes(player);
+        final PlayedClasses classes = PlayerClasses.of(player);
         final List<ShownClass> shown = new ArrayList<>();
         shown.add(new ShownClass(
                 PlayedClasses.BASE_INDEX,
@@ -76,18 +65,13 @@ public final class Subclasses {
         return new ClassesShown(player.getPlayerClass(), player.getRace(), shown);
     }
 
-    public static void setBase(Player player, int classId) {
-        classes(player).setBase(classId);
-    }
-
     /**
      * @param activeClassId the class in play as it is stored
      * @param classIndex the index of the subclass that is of this class, 0 when there is none
      */
     public static void load(
             Player player, int baseClassId, int activeClassId, int classIndex, List<CharacterSubclass> stored) {
-        final ClassSet classes = classes(player);
-        classes.setBase(baseClassId);
+        PlayerClasses.setBase(player, baseClassId);
         for (CharacterSubclass row : stored) {
             final Subclass subClass = new Subclass();
             subClass.setPlayerClass(row.classId());
@@ -96,7 +80,7 @@ public final class Subclasses {
             subClass.setSp(row.sp());
             subClass.setClassIndex(row.id().classIndex());
 
-            classes.put(subClass);
+            PlayerClasses.put(player, subClass);
         }
         if ((activeClassId != baseClassId) && (classIndex == PlayedClasses.BASE_INDEX)) {
             // It learns the skills of the class, and the stored ones are read later and win.
@@ -105,12 +89,13 @@ public final class Subclasses {
             log.warn("{} reverted to base class. Possibly has tried a relogin exploit while subclassing.", player);
             return;
         }
-        classes.setIndex(classIndex);
-        classes.setActive(activeClassId);
+        PlayerClasses.setIndex(player, classIndex);
+        PlayerClasses.setActive(player, activeClassId);
     }
 
     public static List<CharacterSubclass> rows(Player player) {
-        final Collection<Subclass> subclasses = classes(player).getAll().values();
+        final Collection<Subclass> subclasses =
+                PlayerClasses.of(player).getAll().values();
         final List<CharacterSubclass> rows = new ArrayList<>(subclasses.size());
         for (Subclass subClass : subclasses) {
             rows.add(CharacterSubclass.builder()
@@ -131,7 +116,7 @@ public final class Subclasses {
      */
     public static boolean add(Player player, int classId) {
         MassWork.finish(player);
-        final ClassSet classes = classes(player);
+        final PlayedClasses classes = PlayerClasses.of(player);
         if (!mayPlay(player, classId) || (classes.getAll().size() >= PlayerConfig.MAX_SUBCLASS)) {
             return false;
         }
@@ -148,7 +133,7 @@ public final class Subclasses {
      */
     public static boolean replace(Player player, int classIndex, int classId) {
         MassWork.finish(player);
-        final Subclass replaced = classes(player).get(classIndex);
+        final Subclass replaced = PlayerClasses.of(player).get(classIndex);
         if ((replaced == null) || !mayPlay(player, classId)) {
             return false;
         }
@@ -166,7 +151,7 @@ public final class Subclasses {
     /** @return {@code false} when nothing changed */
     public static boolean change(Player player, int classIndex) {
         MassWork.finish(player);
-        final ClassSet classes = classes(player);
+        final PlayedClasses classes = PlayerClasses.of(player);
         final Subclass subclass = classes.get(classIndex);
         if ((subclass == null) && (classIndex != PlayedClasses.BASE_INDEX)) {
             return false;
@@ -179,7 +164,7 @@ public final class Subclasses {
         return true;
     }
 
-    private static int firstFreeIndex(ClassSet classes) {
+    private static int firstFreeIndex(PlayedClasses classes) {
         int classIndex = PlayedClasses.BASE_INDEX + 1;
         while (classes.get(classIndex) != null) {
             classIndex++;
@@ -189,7 +174,9 @@ public final class Subclasses {
 
     /** Asked before anything changes: a change that stops halfway would be stored like that. */
     private static boolean mayPlay(Player player, int classId) {
-        return !classes(player).isChanging() && (player.getTransformation() == null) && ClassTransfers.isKnown(classId);
+        return !PlayerClasses.of(player).isChanging()
+                && (player.getTransformation() == null)
+                && ClassTransfers.isKnown(classId);
     }
 
     /** What a subclass can do when it begins, at level 40. */
@@ -210,12 +197,12 @@ public final class Subclasses {
         final Subclass subclass = new Subclass();
         subclass.setPlayerClass(classId);
         subclass.setClassIndex(classIndex);
-        classes(player).put(subclass);
+        PlayerClasses.put(player, subclass);
         LearnedSkills.learn(player, classIndex, skills);
     }
 
     private static void forget(Player player, int classIndex) {
-        classes(player).remove(classIndex);
+        PlayerClasses.remove(player, classIndex);
         LearnedSkills.forgetClass(player, classIndex);
         SkillSaves.forgetClass(player, classIndex);
         SummonEffectTable.getInstance().forgetClass(player, classIndex);
@@ -225,14 +212,13 @@ public final class Subclasses {
 
     /** @param between what happens to the classes while the character is in none of them */
     private static void step(Player player, int classIndex, int classId, Runnable between) {
-        final ClassSet classes = classes(player);
-        classes.setChanging(true);
+        PlayerClasses.setChanging(player, true);
         try {
             leave(player);
             between.run();
             enter(player, classIndex, classId);
         } finally {
-            classes.setChanging(false);
+            PlayerClasses.setChanging(player, false);
         }
         ClassTransfers.announce(player);
     }
@@ -262,7 +248,7 @@ public final class Subclasses {
 
     private static void enter(Player player, int classIndex, int classId) {
         ClassTransfers.become(player, classId);
-        classes(player).setIndex(classIndex);
+        PlayerClasses.setIndex(player, classIndex);
         player.setLearningClass(player.getPlayerClass());
 
         if (player.isInParty()) {
