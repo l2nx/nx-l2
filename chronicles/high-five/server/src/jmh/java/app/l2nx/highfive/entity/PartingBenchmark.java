@@ -22,7 +22,9 @@ import app.l2nx.highfive.network.CrowdConnections;
 import app.l2nx.highfive.network.protocol.p267.mapper.P267Benchmarks;
 import app.l2nx.highfive.partition.BenchmarkLoop;
 import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.world.combat.Relations;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -47,11 +49,11 @@ import org.openjdk.jmh.annotations.Warmup;
 /** A crowd is sent away together, all of it in one go: one after another, or after everybody has stopped seeing the others. */
 @BenchmarkMode(Mode.SingleShotTime)
 @OutputTimeUnit(TimeUnit.MILLISECONDS)
-@Warmup(iterations = 8)
-@Measurement(iterations = 12)
+@Warmup(iterations = 4, time = 5)
+@Measurement(iterations = 6, time = 5)
 @Fork(
         value = 1,
-        jvmArgs = {"-XX:+UseZGC", "-Xms6g", "-Xmx6g", "-XX:+AlwaysPreTouch"})
+        jvmArgs = {"-XX:+UseZGC", "-Xms6g", "-Xmx6g", "-XX:+AlwaysPreTouch", "-Xlog:gc:stdout:uptimemillis"})
 @State(Scope.Thread)
 public class PartingBenchmark {
     private static final int SIDE = 2_000;
@@ -62,18 +64,35 @@ public class PartingBenchmark {
         TOGETHER
     }
 
-    @Param({"10", "50", "500", "2500"})
+    @Param({"2500"})
     private int crowd;
 
     /** Who stays among them, for each hundred. */
-    @Param({"0", "20", "50"})
+    @Param({"50"})
     private int stay;
 
     /** Each has one, which goes with it. */
     @Param({"false", "true"})
     private boolean summons;
 
+    public enum Before {
+        /** A cycle of the collector, then everything is touched. */
+        TOUCHED,
+        /** A cycle that ends right before the crowd leaves. */
+        COLLECTED,
+        /** A cycle, and three seconds in which nobody reads anything. */
+        COLLECTED_EARLIER,
+        /** Touched, then pushed out of the caches of the processor by memory the collector does not know. */
+        OUT_OF_CACHE
+    }
+
     @Param
+    private Before before;
+
+    private final java.nio.ByteBuffer foreign = java.nio.ByteBuffer.allocateDirect(512 << 20);
+    private long read;
+
+    @Param({"TOGETHER"})
     private Way way;
 
     private CrowdConnections connections;
@@ -83,6 +102,9 @@ public class PartingBenchmark {
     private MassWork previousWork;
     private long started;
     private long longest;
+    private int asked;
+    private final long[] top = new long[6];
+    private final int[] topAt = new int[6];
 
     /** Asked before and after each piece. Nothing waits for its turn, since no time passes: all of it goes in one pass. */
     private long pieces() {
@@ -90,7 +112,17 @@ public class PartingBenchmark {
         if (started == 0) {
             started = now;
         } else {
-            longest = Math.max(longest, now - started);
+            final long took = now - started;
+            longest = Math.max(longest, took);
+            asked++;
+            int least = 0;
+            for (int i = 1; i < top.length; i++) {
+                least = top[i] < top[least] ? i : least;
+            }
+            if (took > top[least]) {
+                top[least] = took;
+                topAt[least] = asked;
+            }
             started = 0;
         }
         return 0;
@@ -98,10 +130,13 @@ public class PartingBenchmark {
 
     @Setup
     public void setUp() {
-        final ManualGameClock clock = new ManualGameClock(Instant.parse("2026-12-22T12:00:00Z"), ZoneOffset.UTC);
+        final Loop loop = new Loop(
+                PartitionRuntime.WORLD,
+                clock = new ManualGameClock(Instant.parse("2026-12-22T12:00:00Z"), ZoneOffset.UTC),
+                1L,
+                EngineProperties.defaults(),
+                new SimpleMeterRegistry());
         ClockBridge.bindLoops(clock);
-        final Loop loop =
-                new Loop(PartitionRuntime.WORLD, clock, 1L, EngineProperties.defaults(), new SimpleMeterRegistry());
         LoopBinding.bindToCurrentThread(loop);
         previous = BenchmarkLoop.swap(loop);
         previousWork = MassWork.swap(new MassWork(this::pieces));
@@ -122,6 +157,7 @@ public class PartingBenchmark {
 
     @Setup(Level.Invocation)
     public void meet() {
+        System.gc();
         all.forEach(player -> objectsOf(player).forEach(object -> {
             Bare.set(WorldObject.class, object, "spawned", true);
             object.getWorldRegion().addVisibleObject(object);
@@ -131,6 +167,9 @@ public class PartingBenchmark {
                 for (Playable object : objectsOf(other)) {
                     if (object != viewer && !viewer.clientView().contains(object)) {
                         viewer.clientView().take(object);
+                    }
+                    if (object != viewer && object instanceof Player shown) {
+                        viewer.clientView().learnRelation(shown, new Relations(1), false);
                     }
                 }
             }
@@ -146,6 +185,22 @@ public class PartingBenchmark {
         BenchmarkLoop.runInPass(
                 () -> all.forEach(player -> Replication.emitToViewers(player, MovementStopped.of(player))));
         connections.drain();
+        switch (before) {
+            case TOUCHED -> {}
+            case COLLECTED -> System.gc();
+            case COLLECTED_EARLIER -> {
+                System.gc();
+                java.util.concurrent.locks.LockSupport.parkNanos(3_000_000_000L);
+            }
+            case OUT_OF_CACHE -> {
+                for (int pass = 0; pass < 2; pass++) {
+                    for (int at = 0; at < foreign.capacity(); at += 64) {
+                        foreign.putLong(at, foreign.getLong(at) + pass);
+                        read += foreign.getLong(at);
+                    }
+                }
+            }
+        }
         started = 0;
         longest = 0;
     }
@@ -173,9 +228,77 @@ public class PartingBenchmark {
         }
     }
 
+    private ManualGameClock clock;
+    private boolean finished;
+    private final List<Long> starts = new ArrayList<>();
+
+    /** As the server does it, in passes with the budget of the queue: the time of the longest, which the others wait for. */
+    @Benchmark
+    public void sendAwayInPasses() {
+        final MassWork whole = MassWork.swap(new MassWork(System::nanoTime));
+        final List<Long> passes = new ArrayList<>();
+        starts.clear();
+        try {
+            finished = false;
+            final long began = System.nanoTime();
+            pass(passes, () -> {
+                Parting.sendAway(sent, _ -> true, this::leave);
+                MassWork.run(MassWork.Kind.CROWD, () -> MassWork.run(MassWork.Kind.CROWD, () -> finished = true));
+            });
+            while (!finished) {
+                pass(passes, () -> {});
+            }
+            final long all = System.nanoTime() - began;
+            final StringBuilder line = new StringBuilder();
+            java.util.stream.IntStream.range(0, passes.size())
+                    .boxed()
+                    .sorted((a, b) -> Long.compare(passes.get(b), passes.get(a)))
+                    .limit(20)
+                    .forEach(at -> line.append(' ')
+                            .append(at)
+                            .append('=')
+                            .append(passes.get(at) / 1_000)
+                            .append('@')
+                            .append(starts.get(at)));
+            final long sum = passes.stream().mapToLong(Long::longValue).sum();
+            System.out.printf(
+                    "%nPASS before %s from %d stay %d summons %s: %d passes, %d ms busy of %d ms, over 10 ms %d, longest:%s%n",
+                    before,
+                    starts.getFirst(),
+                    stay,
+                    summons,
+                    passes.size(),
+                    sum / 1_000_000,
+                    all / 1_000_000,
+                    passes.stream().filter(took -> took > 10_000_000).count(),
+                    line);
+        } finally {
+            MassWork.swap(whole);
+        }
+    }
+
+    private void pass(List<Long> passes, Runnable work) {
+        starts.add(java.lang.management.ManagementFactory.getRuntimeMXBean().getUptime());
+        final long start = System.nanoTime();
+        WorldPartition.loop().execute(work);
+        WorldPartition.loop().runPass(clock.gameMillis());
+        final long took = System.nanoTime() - start;
+        passes.add(took);
+        // The clients take what is sent meanwhile.
+        connections.drain();
+        clock.advance(java.time.Duration.ofMillis(Math.max(1, took / 1_000_000)));
+    }
+
     @TearDown(Level.Invocation)
     public void check() {
         connections.drain();
+        final StringBuilder line = new StringBuilder();
+        for (int i = 0; i < top.length; i++) {
+            line.append(' ').append(topAt[i]).append('=').append(top[i] / 1_000);
+        }
+        System.out.printf("%nTOP %d %s leavers %d pieces %d:%s%n", stay, summons, sent.size(), asked, line);
+        java.util.Arrays.fill(top, 0);
+        asked = 0;
         System.out.printf("%nLONGEST %d %d %s %s %d us%n", crowd, stay, summons, way, longest / 1_000);
         for (Player player : sent) {
             if (player.viewerCount() != 0 || !player.clientView().objects().isEmpty()) {
