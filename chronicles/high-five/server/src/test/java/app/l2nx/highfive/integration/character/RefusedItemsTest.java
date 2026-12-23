@@ -47,6 +47,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.support.JdbcTransactionManager;
 import org.springframework.transaction.TransactionSystemException;
 import org.springframework.transaction.support.DefaultTransactionStatus;
@@ -64,8 +65,12 @@ class RefusedItemsTest extends RepositoryTest {
     private static final byte NO_ELEMENT = 9;
     private static final int STEPS = 40;
 
-    private final ItemRepository items =
-            new ItemRepository(JDBC, registry, DATA.template(), new PetRepository(JDBC, registry));
+    private final ItemRepository items = new ItemRepository(
+            JDBC,
+            new NamedParameterJdbcTemplate(JDBC_TEMPLATE),
+            registry,
+            DATA.template(),
+            new PetRepository(JDBC, registry));
     private final CharacterRepository characters = new CharacterRepository(JDBC, registry, DATA.template());
     private final CharacterItemReuseRepository reuses = DATA.repository(CharacterItemReuseRepository.class);
     private final IdManager ids = new IdManager(registry);
