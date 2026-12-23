@@ -137,7 +137,8 @@ final class EnchantClient extends TownClient {
         switch (step) {
             case LOOK -> {
                 if (bench().equals(has)) {
-                    if (random.nextInt(3) == 0) {
+                    // With bad luck every necklace has broken or is at the highest level before the rounds are over.
+                    if ((random.nextInt(3) == 0) || nextNecklace().isEmpty()) {
                         openSymbolMaker();
                     } else {
                         use();
@@ -217,12 +218,15 @@ final class EnchantClient extends TownClient {
                         .build();
     }
 
-    private void use() {
-        necklace = bag().values().stream()
+    private Optional<HeldItem> nextNecklace() {
+        return bag().values().stream()
                 .filter(item -> item.templateId() == EnchantLaws.NECKLACE)
                 .filter(item -> item.enchantLevel() < HIGHEST_LEVEL)
-                .max(Comparator.comparingInt(HeldItem::enchantLevel).thenComparingInt(HeldItem::objectId))
-                .orElseThrow(() -> new IllegalStateException(NAME + " has no necklace left to enchant"));
+                .max(Comparator.comparingInt(HeldItem::enchantLevel).thenComparingInt(HeldItem::objectId));
+    }
+
+    private void use() {
+        necklace = nextNecklace().orElseThrow();
         blessed = necklace.enchantLevel() >= EnchantLaws.SAFE_LEVEL && random.nextBoolean();
         final int scroll = held(blessed ? EnchantLaws.BLESSED_SCROLL : EnchantLaws.SCROLL)
                 .orElseThrow(() -> new IllegalStateException(NAME + " has no scroll left"))
