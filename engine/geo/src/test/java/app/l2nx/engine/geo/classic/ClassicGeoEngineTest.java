@@ -47,7 +47,6 @@ class ClassicGeoEngineTest {
             .mediumWeight(2)
             .highWeight(3)
             .diagonalWeight(0.707f)
-            .advancedDiagonalStrategy(false)
             .maxPostfilterPasses(3)
             .build();
     private static final Layer PLATEAU = new Layer(200, Direction.ALL);
