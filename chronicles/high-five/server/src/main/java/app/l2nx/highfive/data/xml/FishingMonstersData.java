@@ -96,15 +96,6 @@ public class FishingMonstersData implements IXmlReader {
     }
 
     /**
-     * Gets the fishing monster by Id.
-     * @param id the fishing monster Id
-     * @return the fishing monster by Id
-     */
-    public FishingMonster getFishingMonsterById(int id) {
-        return fishingMonstersData.get(id);
-    }
-
-    /**
      * Gets the single instance of FishingMonsterData.
      * @return single instance of FishingMonsterData
      */

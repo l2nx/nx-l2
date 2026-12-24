@@ -135,11 +135,6 @@ public class BuffInfo {
         return flags;
     }
 
-    public void setFinishType(SkillFinishType finishType) {
-        WorldPartition.assertOwner();
-        this.finishType = finishType;
-    }
-
     public boolean isInUse() {
         WorldPartition.assertOwner();
         return inUse;

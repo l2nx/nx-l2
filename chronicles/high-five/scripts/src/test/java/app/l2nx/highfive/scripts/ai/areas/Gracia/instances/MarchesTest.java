@@ -10,7 +10,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -86,11 +86,11 @@ class MarchesTest {
         when(routes.getRouteName(undead)).thenReturn("to the seed");
         when(undead.getMostHated()).thenReturn(mock(Player.class));
         WorldLoopExtension.runInPass(marches::goOn);
-        verify(routes, never()).resumeMoving(undead);
+        verify(routes).startMoving(undead, "to the seed");
 
         when(undead.getMostHated()).thenReturn(null);
         WorldLoopExtension.runInPass(marches::goOn);
-        verify(routes).resumeMoving(undead);
+        verify(routes, times(2)).startMoving(undead, "to the seed");
     }
 
     @Test

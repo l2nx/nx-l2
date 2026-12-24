@@ -22,12 +22,9 @@
  */
 package app.l2nx.highfive.util;
 
-import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.interfaces.ILocational;
-import java.util.random.RandomGenerator;
 
 /**
  * Utility class providing a set of methods for spatial calculations between locations and objects.
@@ -169,22 +166,5 @@ public class LocationUtil {
         }
 
         return calculateDistance(obj1, obj2, includeZ, false) <= (range + combinedRadius);
-    }
-
-    /**
-     * Creates a random location around the specified center location.
-     * @param center the center location
-     * @param minRadius the minimum allowable distance from the center to pick a point
-     * @param maxRadius the maximum allowable distance from the center to pick a point
-     * @return a random location between minRange and maxRange of the center location
-     */
-    public static Location getRandomLocation(ILocational center, int minRadius, int maxRadius) {
-        final RandomGenerator random = ClockBridge.random();
-        final int randomX = minRadius < maxRadius ? random.nextInt(minRadius, maxRadius + 1) : minRadius;
-        final int randomY = minRadius < maxRadius ? random.nextInt(minRadius, maxRadius + 1) : minRadius;
-        final double angle = Math.toRadians(random.nextInt(360));
-        final int newX = (int) (center.getX() + (randomX * Math.cos(angle)));
-        final int newY = (int) (center.getY() + (randomY * Math.sin(angle)));
-        return new Location(newX, newY, center.getZ());
     }
 }

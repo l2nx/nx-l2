@@ -19,7 +19,6 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -163,22 +162,8 @@ public class SystemMessage extends ServerPacket implements CrowdEvent {
         return this;
     }
 
-    public SystemMessage addPcName(Player pc) {
-        return addPlayerName(pc.getAppearance().getVisibleName());
-    }
-
     public SystemMessage addPlayerName(String name) {
         append(new SMParam(TYPE_PLAYER_NAME, name));
-        return this;
-    }
-
-    /**
-     * ID from doorData.xml
-     * @param doorId
-     * @return
-     */
-    public SystemMessage addDoorName(int doorId) {
-        append(new SMParam(TYPE_DOOR_NAME, doorId));
         return this;
     }
 

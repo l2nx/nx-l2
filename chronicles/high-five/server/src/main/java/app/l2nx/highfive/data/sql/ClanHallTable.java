@@ -259,19 +259,6 @@ public class ClanHallTable {
         return null;
     }
 
-    public ClanHall getNearbyAbstractHall(int x, int y, int maxDist) {
-        WorldPartition.assertOwner();
-        ClanHallZone zone = null;
-        for (ClanHall ch : allClanHalls.values()) {
-            zone = ch.getZone();
-            if ((zone != null) && (zone.getDistanceToZone(x, y) < maxDist)) {
-                return ch;
-            }
-        }
-
-        return null;
-    }
-
     public AuctionableHall getClanHallByOwner(Clan clan) {
         WorldPartition.assertOwner();
         for (AuctionableHall ch : clanHalls.values()) {

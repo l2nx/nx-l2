@@ -81,12 +81,6 @@ public class SummonEffectTable {
         }
     }
 
-    public boolean containsSkill(Player owner, int referenceSkill) {
-        WorldPartition.assertOwner();
-        final Int2ObjectMap<List<SummonEffect>> bySkill = getServitorEffects(owner);
-        return (bySkill != null) && bySkill.containsKey(referenceSkill);
-    }
-
     public void clearServitorEffects(Player owner, int referenceSkill) {
         WorldPartition.assertOwner();
         final List<SummonEffect> effects = getServitorEffects(owner, referenceSkill);

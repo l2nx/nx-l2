@@ -1006,16 +1006,6 @@ public class SkillTreeData implements IXmlReader {
     }
 
     /**
-     * Gets the common skill.
-     * @param id the common skill Id.
-     * @param lvl the common skill level
-     * @return the common skill from the Common Skill Tree for a given {@code id} and {@code lvl}
-     */
-    public SkillLearn getCommonSkill(int id, int lvl) {
-        return commonSkillTree.get(SkillData.getSkillHashCode(id, lvl));
-    }
-
-    /**
      * Gets the collect skill.
      * @param id the collect skill Id
      * @param lvl the collect skill level
