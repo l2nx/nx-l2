@@ -808,6 +808,11 @@ class BothClientsTest {
                         "fe d800" + " fcffffff",
                         "fe dc00" + " fcffffff"),
                 row(
+                        "a purchase in the item mall: too fast",
+                        new MallPurchaseEnded(MallPurchaseEnded.Result.TOO_FAST),
+                        "fe d800" + " f7ffffff",
+                        "fe dc00" + " f7ffffff"),
+                row(
                         "Block Checker: the teams",
                         new BlockCheckerShown.Teams(
                                 3,
