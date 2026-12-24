@@ -144,7 +144,7 @@ import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.gracia.GraciaSeeds;
 import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
-import app.l2nx.highfive.html.DialogAction.ScriptEvent;
+import app.l2nx.highfive.html.DialogAction.FollowScriptLink;
 import app.l2nx.highfive.html.DialogLinks;
 import app.l2nx.highfive.html.command.FollowLink;
 import app.l2nx.highfive.interfaces.ILocational;
@@ -600,7 +600,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
         /** Scripts of the new API only: what the old ones answer is known nowhere. */
         @Test
         void everyLinkOfAScript_shouldHaveAHandler() throws Exception {
-            final List<ScriptEvent> links = new ArrayList<>();
+            final List<FollowScriptLink> links = new ArrayList<>();
             try (Stream<Path> pages = Files.walk(Path.of("data"))) {
                 for (Path page : pages.filter(file -> file.toString().matches(".*\\.html?"))
                         .toList()) {
@@ -608,13 +608,13 @@ class HighFiveApplicationTest extends BootSmokeTest {
                             .matcher(Files.readString(page))
                             .results()
                             .map(link -> DialogLinks.parse(link.group(1).trim()))
-                            .filter(ScriptEvent.class::isInstance)
-                            .map(ScriptEvent.class::cast)
+                            .filter(FollowScriptLink.class::isInstance)
+                            .map(FollowScriptLink.class::cast)
                             .forEach(links::add);
                 }
             }
 
-            final CompletableFuture<List<ScriptEvent>> dead = new CompletableFuture<>();
+            final CompletableFuture<List<FollowScriptLink>> dead = new CompletableFuture<>();
             WorldPartition.loop()
                     .execute(() -> dead.complete(links.stream()
                             .filter(link -> scripts.owns(link.script())
