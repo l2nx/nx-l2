@@ -308,15 +308,6 @@ public final class Vehicle extends WorldObject {
         passenger.revalidateZone(false);
     }
 
-    @Override
-    public void refreshId() {
-        WorldPartition.assertOwner();
-        super.refreshId();
-        if (helm != null) {
-            helm.refreshHandle();
-        }
-    }
-
     /** Who comes up to it under way learns where it goes, too. */
     @Override
     public void sendInfo(Player player) {

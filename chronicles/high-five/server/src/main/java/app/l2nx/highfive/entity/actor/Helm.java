@@ -35,7 +35,9 @@ public final class Helm {
         return handle;
     }
 
-    void refreshHandle() {
+    /** Before the next airship of the clan: clients may still know the handle of the last one. */
+    public void refreshHandle() {
+        WorldPartition.assertOwner();
         IdManager.getInstance().releaseId(handle);
         handle = IdManager.getInstance().getNextId();
     }
