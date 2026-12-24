@@ -18,7 +18,7 @@ public final class HiddenGameMasters {
 
     /** A player who is invisible by a skill or as an observer is not. */
     public static boolean isHidden(Player player) {
-        return HIDDEN.get(player) != null;
+        return false;
     }
 
     /**
@@ -49,7 +49,7 @@ public final class HiddenGameMasters {
     public static void refresh(Player player) {
         WorldPartition.assertOwner();
         final boolean hides = player.isGM() && player.isInvisible();
-        if (hides == isHidden(player)) {
+        if (hides == (HIDDEN.get(player) != null)) {
             return;
         }
         if (hides) {
