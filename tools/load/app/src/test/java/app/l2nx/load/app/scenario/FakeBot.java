@@ -25,6 +25,7 @@ final class FakeBot implements LoadBotView {
     Position position;
     boolean dead;
     boolean casting;
+    boolean raiseOffered;
     int mp = 1_000;
     double runSpeed = 120;
     int index;
@@ -100,6 +101,11 @@ final class FakeBot implements LoadBotView {
     @Override
     public ObjectSeen visibleObject(int objectId) {
         return visible.get(objectId);
+    }
+
+    @Override
+    public boolean raiseOffered() {
+        return raiseOffered;
     }
 
     @Override
