@@ -6,14 +6,26 @@ package app.l2nx.highfive.network.protocol;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.engine.core.session.command.Command;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.character.view.MountChanged;
 import app.l2nx.highfive.character.view.TitleChanged;
 import app.l2nx.highfive.entity.actor.enums.player.MountType;
+import app.l2nx.highfive.network.protocol.p267.P267Adapter;
 import app.l2nx.highfive.network.protocol.p267.mapper.P267Frames;
+import app.l2nx.highfive.network.protocol.p267.mapper.P267Mappers;
+import app.l2nx.highfive.network.protocol.p557.P557Adapter;
 import app.l2nx.highfive.network.protocol.p557.mapper.P557Frames;
+import app.l2nx.highfive.network.protocol.p557.mapper.P557Mappers;
+import app.l2nx.highfive.pet.command.NamePet;
+import app.l2nx.highfive.pet.view.ServitorTimeShown;
+import app.l2nx.highfive.pet.view.SummonWindowShown;
 import app.l2nx.highfive.replication.view.NpcStateChanged;
 import app.l2nx.highfive.skill.view.HpRecoveryShown;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
+import java.util.HexFormat;
+import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -24,6 +36,8 @@ import org.junit.jupiter.params.provider.MethodSource;
  * other one the fields are taken to be the same, and no real client has confirmed it.
  */
 class BothClientsTest {
+    private static final GameProtocolAdapter P267 = new P267Adapter(new P267Mappers(List.of()));
+    private static final GameProtocolAdapter P557 = new P557Adapter(new P557Mappers(List.of()));
     private static final int PLAYER = 0x10000001;
 
     private static Arguments row(String name, ViewEvent event, String p267, String p557) {
@@ -64,6 +78,13 @@ class BothClientsTest {
                         new NpcStateChanged(PLAYER, 100),
                         "fe be00 01000010 64000000",
                         "fe c200 01000010 64000000"),
+                row("the window of a servitor", new SummonWindowShown(false), "b1 01000000", "b1 01000000"),
+                row("the window of a pet", new SummonWindowShown(true), "b1 02000000", "b1 02000000"),
+                row(
+                        "the time of a servitor",
+                        new ServitorTimeShown(1_200_000, 600_000),
+                        "d1 804f1200 c0270900",
+                        "d1 804f1200 c0270900"),
                 row(
                         "a potion gives HP back",
                         HpRecoveryShown.builder()
@@ -80,5 +101,21 @@ class BothClientsTest {
     void frames_shouldBeThoseOfEachClient(String name, ViewEvent event, String p267, String p557) {
         assertThat(P267Frames.of(event)).isEqualTo(p267.replace(" ", ""));
         assertThat(P557Frames.of(event)).isEqualTo(p557.replace(" ", ""));
+    }
+
+    static Stream<Arguments> commands() {
+        return Stream.of(Arguments.of(new NamePet("Ai"), "93 4100 6900 0000", "93 4100 6900 0000"));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("commands")
+    void decode_shouldGiveTheCommand_fromThePacketOfEachClient(Command command, String p267, String p557) {
+        assertThat(decoded(P267, p267)).isEqualTo(command);
+        assertThat(decoded(P557, p557)).isEqualTo(command);
+    }
+
+    private static Object decoded(GameProtocolAdapter adapter, String packet) {
+        final ByteBuf frame = Unpooled.wrappedBuffer(HexFormat.of().parseHex(packet.replace(" ", "")));
+        return adapter.lookup(frame).decoder().decode(frame, null);
     }
 }

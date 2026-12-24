@@ -31,7 +31,7 @@ import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerSummonTalk;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PetStatusShow;
+import app.l2nx.highfive.pet.view.SummonWindowShown;
 import app.l2nx.highfive.world.combat.Hostility;
 
 public class PetClick implements IActionClickHandler {
@@ -62,7 +62,7 @@ public class PetClick implements IActionClickHandler {
                 player.onActionRequest();
             } else {
                 if (isOwner) {
-                    player.sendPacket(new PetStatusShow(target.asPet()));
+                    player.tell(new SummonWindowShown(true));
 
                     // Notify to scripts
                     if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_SUMMON_TALK, target)) {
