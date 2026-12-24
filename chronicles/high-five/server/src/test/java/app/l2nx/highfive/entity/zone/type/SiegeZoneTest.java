@@ -93,7 +93,10 @@ class SiegeZoneTest {
         @BeforeEach
         void enter() {
             final Siegable siege = mock(Siegable.class);
-            doAnswer(call -> state += call.<Boolean>getArgument(1) ? 1 : -1)
+            doAnswer(call -> {
+                        state += call.<Boolean>getArgument(1) ? 1 : -1;
+                        return true;
+                    })
                     .when(inside)
                     .setInsideZone(eq(ZoneId.SIEGE), anyBoolean());
             when(inside.isInsideZone(ZoneId.SIEGE)).thenAnswer(_ -> state > 0);

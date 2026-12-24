@@ -106,8 +106,7 @@ public final class SiegeSides {
     private static void tellWhenItShowsAnother(Player player, Siegable before) {
         if (shownSiege(player) != before) {
             player.updateUserInfo();
-            RelationUpdates.tellViewersIfChanged(player);
-            RelationUpdates.changedFor(List.of(player));
+            RelationUpdates.placeChanged(player);
         }
     }
 
