@@ -52,20 +52,16 @@ final class QuestTalks {
         } else if ((start != null) && start.isKnownTo(talk.player())) {
             start.offerTo(talk);
         } else {
-            showNothingHere(talk);
+            talk.openNothingHere();
         }
     }
 
     private void showDefault(Talk talk, QuestProgress progress) {
         if (progress.isStarted() || (start == null)) {
-            showNothingHere(talk);
+            talk.openNothingHere();
         } else if (!start.showDoneToday(talk)) {
             show(talk, Quest.getAlreadyCompletedMsg(talk.player()));
         }
-    }
-
-    static void showNothingHere(Talk talk) {
-        show(talk, Quest.getNoQuestMsg(talk.player()));
     }
 
     private static void show(Talk talk, String html) {

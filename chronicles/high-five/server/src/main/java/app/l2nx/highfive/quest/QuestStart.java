@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import lombok.AccessLevel;
 import lombok.Builder;
@@ -81,6 +82,12 @@ public final class QuestStart {
                 on.requirePage(page);
                 on.npc(npcId).link(page, click -> whenOffered(click, () -> click.open(page)));
             }
+            return this;
+        }
+
+        /** A link between the offer and the answer that is not named after its page. */
+        public Offer link(String event, Function<Player, String> page) {
+            on.npc(npcId).link(event, click -> whenOffered(click, () -> click.open(page.apply(click.player()))));
             return this;
         }
 

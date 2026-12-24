@@ -20,43 +20,52 @@
 package app.l2nx.highfive.scripts.quests.Q00068_SagaOfTheSoulHound;
 
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.scripts.quests.AbstractSagaQuest;
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.saga.Saga;
+import app.l2nx.highfive.scripts.quests.saga.SagaCourse;
+import java.util.List;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Saga of the Soul Hound (68)
  * @author Emperorc
  */
-public class Q00068_SagaOfTheSoulHound extends AbstractSagaQuest {
-    public Q00068_SagaOfTheSoulHound() {
-        super(68);
-        npc = new int[] {32138, 31272, 31269, 31317, 32235, 31646, 31648, 31652, 31654, 31655, 31657, 32241};
-        items = new int[] {7080, 9802, 7081, 9741, 9723, 9726, 9729, 9732, 9735, 9738, 9719, 0};
-        mob = new int[] {27327, 27329, 27328};
-        classId = new int[] {132, 133};
-        prevClass = new int[] {0x80, 0x81};
-        npcSpawnLocations = new Location[] {
-            new Location(161719, -92823, -1893), new Location(46087, -36372, -1685), new Location(46066, -36396, -1685)
-        };
-        text = new String[] {
-            "PLAYERNAME! Pursued to here! However, I jumped out of the Banshouren boundaries! You look at the giant as the sign of power!",
-            "... Oh ... good! So it was ... let's begin!",
-            "I do not have the patience ..! I have been a giant force ...! Cough chatter ah ah ah!",
-            "Paying homage to those who disrupt the orderly will be PLAYERNAME's death!",
-            "Now, my soul freed from the shackles of the millennium, Halixia, to the back side I come ...",
-            "Why do you interfere others' battles?",
-            "This is a waste of time.. Say goodbye...!",
-            "...That is the enemy",
-            "...Goodness! PLAYERNAME you are still looking?",
-            "PLAYERNAME ... Not just to whom the victory. Only personnel involved in the fighting are eligible to share in the victory.",
-            "Your sword is not an ornament. Don't you think, PLAYERNAME?",
-            "Goodness! I no longer sense a battle there now.",
-            "let...",
-            "Only engaged in the battle to bar their choice. Perhaps you should regret.",
-            "The human nation was foolish to try and fight a giant's strength.",
-            "Must...Retreat... Too...Strong.",
-            "PLAYERNAME. Defeat...by...retaining...and...Mo...Hacker",
-            "....! Fight...Defeat...It...Fight...Defeat...It..."
-        };
-        registerNPCs();
+@RequiredArgsConstructor
+public final class Q00068_SagaOfTheSoulHound implements Script {
+    private static final Saga SAGA = Saga.builder()
+            .questId(68)
+            .classes(Map.of(
+                    PlayerClass.MALE_SOULBREAKER,
+                    PlayerClass.MALE_SOUL_HOUND,
+                    PlayerClass.FEMALE_SOULBREAKER,
+                    PlayerClass.FEMALE_SOUL_HOUND))
+            .firstLine(6851)
+            .master(32138)
+            .crystalSmith(31272)
+            .informant(31269)
+            .stoneReader(31317)
+            .hunter(32241)
+            .ally(32235)
+            .tablets(List.of(31646, 31648, 31652, 31654, 31655, 31657))
+            .letter(9719)
+            .crystal(9802)
+            .halishaMark(9741)
+            .amulets(List.of(9723, 9726, 9729, 9732, 9735, 9738))
+            .spectre(27327)
+            .archon(27329)
+            .rival(27328)
+            .spectrePlace(new Location(161719, -92823, -1893))
+            .rivalPlace(new Location(46087, -36372, -1685))
+            .allyPlace(new Location(46066, -36396, -1685))
+            .build();
+
+    private final SagaCourse course;
+
+    @Override
+    public void register(ScriptRegistration on) {
+        course.register(on, SAGA);
     }
 }

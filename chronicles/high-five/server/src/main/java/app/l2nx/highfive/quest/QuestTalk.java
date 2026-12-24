@@ -30,7 +30,7 @@ public final class QuestTalk {
 
     /** The page of an NPC that has nothing for the player. */
     public void openNothingHere() {
-        QuestTalks.showNothingHere(talk);
+        talk.openNothingHere();
     }
 
     public void open(String page) {

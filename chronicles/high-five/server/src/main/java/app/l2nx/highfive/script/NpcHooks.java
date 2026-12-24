@@ -13,6 +13,7 @@ import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcFirstTalk;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcMoveFinished;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcMoveRouteFinished;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSkillFinished;
+import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSkillSee;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSpawn;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableAggroRangeEnter;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableAttack;
@@ -151,6 +152,19 @@ public final class NpcHooks {
                 (OnCreatureSee sight) -> handler.accept(Sight.builder()
                         .npc((Npc) sight.creature())
                         .seen(sight.seen())
+                        .build()));
+    }
+
+    public NpcHooks skillSeen(Consumer<SkillSeen> handler) {
+        return listen(
+                "skill",
+                EventType.ON_NPC_SKILL_SEE,
+                OnNpcSkillSee::getTarget,
+                (OnNpcSkillSee cast) -> handler.accept(SkillSeen.builder()
+                        .npc(cast.getTarget())
+                        .caster(cast.getCaster())
+                        .skill(cast.getSkill())
+                        .targets(cast.getTargets())
                         .build()));
     }
 
