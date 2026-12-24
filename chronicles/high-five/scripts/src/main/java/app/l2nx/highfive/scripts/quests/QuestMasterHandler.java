@@ -36,7 +36,6 @@ import app.l2nx.highfive.scripts.quests.Q00001_LettersOfLove.Q00001_LettersOfLov
 import app.l2nx.highfive.scripts.quests.Q00002_WhatWomenWant.Q00002_WhatWomenWant;
 import app.l2nx.highfive.scripts.quests.Q00004_LongLiveThePaagrioLord.Q00004_LongLiveThePaagrioLord;
 import app.l2nx.highfive.scripts.quests.Q00005_MinersFavor.Q00005_MinersFavor;
-import app.l2nx.highfive.scripts.quests.Q00060_GoodWorksReward.Q00060_GoodWorksReward;
 import app.l2nx.highfive.scripts.quests.Q00063_PathOfTheWarder.Q00063_PathOfTheWarder;
 import app.l2nx.highfive.scripts.quests.Q00064_CertifiedBerserker.Q00064_CertifiedBerserker;
 import app.l2nx.highfive.scripts.quests.Q00065_CertifiedSoulBreaker.Q00065_CertifiedSoulBreaker;
@@ -72,20 +71,6 @@ import app.l2nx.highfive.scripts.quests.Q00171_ActsOfEvil.Q00171_ActsOfEvil;
 import app.l2nx.highfive.scripts.quests.Q00174_SupplyCheck.Q00174_SupplyCheck;
 import app.l2nx.highfive.scripts.quests.Q00175_TheWayOfTheWarrior.Q00175_TheWayOfTheWarrior;
 import app.l2nx.highfive.scripts.quests.Q00176_StepsForHonor.Q00176_StepsForHonor;
-import app.l2nx.highfive.scripts.quests.Q00211_TrialOfTheChallenger.Q00211_TrialOfTheChallenger;
-import app.l2nx.highfive.scripts.quests.Q00212_TrialOfDuty.Q00212_TrialOfDuty;
-import app.l2nx.highfive.scripts.quests.Q00217_TestimonyOfTrust.Q00217_TestimonyOfTrust;
-import app.l2nx.highfive.scripts.quests.Q00219_TestimonyOfFate.Q00219_TestimonyOfFate;
-import app.l2nx.highfive.scripts.quests.Q00220_TestimonyOfGlory.Q00220_TestimonyOfGlory;
-import app.l2nx.highfive.scripts.quests.Q00222_TestOfTheDuelist.Q00222_TestOfTheDuelist;
-import app.l2nx.highfive.scripts.quests.Q00223_TestOfTheChampion.Q00223_TestOfTheChampion;
-import app.l2nx.highfive.scripts.quests.Q00224_TestOfSagittarius.Q00224_TestOfSagittarius;
-import app.l2nx.highfive.scripts.quests.Q00225_TestOfTheSearcher.Q00225_TestOfTheSearcher;
-import app.l2nx.highfive.scripts.quests.Q00226_TestOfTheHealer.Q00226_TestOfTheHealer;
-import app.l2nx.highfive.scripts.quests.Q00227_TestOfTheReformer.Q00227_TestOfTheReformer;
-import app.l2nx.highfive.scripts.quests.Q00229_TestOfWitchcraft.Q00229_TestOfWitchcraft;
-import app.l2nx.highfive.scripts.quests.Q00231_TestOfTheMaestro.Q00231_TestOfTheMaestro;
-import app.l2nx.highfive.scripts.quests.Q00232_TestOfTheLord.Q00232_TestOfTheLord;
 import app.l2nx.highfive.scripts.quests.Q00250_WatchWhatYouEat.Q00250_WatchWhatYouEat;
 import app.l2nx.highfive.scripts.quests.Q00254_LegendaryTales.Q00254_LegendaryTales;
 import app.l2nx.highfive.scripts.quests.Q00255_Tutorial.Q00255_Tutorial;
@@ -194,7 +179,6 @@ public class QuestMasterHandler {
         Q00004_LongLiveThePaagrioLord.class,
         Q00005_MinersFavor.class,
         Q00057_NewbieShots.class,
-        Q00060_GoodWorksReward.class,
         Q00063_PathOfTheWarder.class,
         Q00064_CertifiedBerserker.class,
         Q00065_CertifiedSoulBreaker.class,
@@ -239,20 +223,6 @@ public class QuestMasterHandler {
         Q00207_NewbieWeaponCoupon.class,
         Q00208_NewbieAccessoryCoupon.class,
         Q00209_KamaelTutorial.class,
-        Q00211_TrialOfTheChallenger.class,
-        Q00212_TrialOfDuty.class,
-        Q00217_TestimonyOfTrust.class,
-        Q00219_TestimonyOfFate.class,
-        Q00220_TestimonyOfGlory.class,
-        Q00222_TestOfTheDuelist.class,
-        Q00223_TestOfTheChampion.class,
-        Q00224_TestOfSagittarius.class,
-        Q00225_TestOfTheSearcher.class,
-        Q00226_TestOfTheHealer.class,
-        Q00227_TestOfTheReformer.class,
-        Q00229_TestOfWitchcraft.class,
-        Q00231_TestOfTheMaestro.class,
-        Q00232_TestOfTheLord.class,
         Q00250_WatchWhatYouEat.class,
         Q00254_LegendaryTales.class,
         Q00255_Tutorial.class,

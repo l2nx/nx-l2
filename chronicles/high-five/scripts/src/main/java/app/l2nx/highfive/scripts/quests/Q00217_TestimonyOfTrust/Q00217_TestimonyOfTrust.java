@@ -19,23 +19,34 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00217_TestimonyOfTrust;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.enums.CategoryType;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.message.view.SoundPlayed;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.CalledNpc;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Timers;
 import app.l2nx.highfive.scripts.quests.SecondClassDiamonds;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Testimony Of Trust (217)
  * @author ivantotov
  */
-public class Q00217_TestimonyOfTrust extends Quest {
+@RequiredArgsConstructor
+public final class Q00217_TestimonyOfTrust implements Script {
     // NPCs
     private static final int HIGH_PRIEST_BIOTIN = 30031;
     private static final int HIERARCH_ASTERIOS = 30154;
@@ -76,6 +87,7 @@ public class Q00217_TestimonyOfTrust extends Quest {
     private static final int LETTER_TO_NICHOLA = 2759;
     private static final int ORDER_OF_NICHOLA = 2760;
     private static final int HEART_OF_PORTA = 2761;
+    private static final int[] INGREDIENTS = {STAKATO_ICHOR, HONEY_DEW, BASILISK_PLASMA};
 
     // Reward
     private static final int MARK_OF_TRUST = 2734;
@@ -105,574 +117,536 @@ public class Q00217_TestimonyOfTrust extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 37;
+    private static final int LEVEL_FOR_THE_NORTH = 38;
+    private static final int CHANCE_OF_A_LEADER = 33;
+    private static final Duration STAY_OF_A_LEADER = Duration.ofSeconds(200);
+    private static final int PARTS_OF_AN_INGREDIENT = 5;
+    private static final int PARASITES = 10;
 
-    public Q00217_TestimonyOfTrust() {
-        super(217);
-        addStartNpc(HIGH_PRIEST_HOLLINT);
-        addTalkId(
+    private static final int MEET_ASTERIOS = 1;
+    private static final int KILL_THE_LEADERS = 2;
+    private static final int RETURN_TO_ASTERIOS = 3;
+    private static final int MEET_THIFIELL = 4;
+    private static final int MEET_CLAYTON = 5;
+    private static final int HUNT_FOR_THE_INGREDIENTS = 6;
+    private static final int RETURN_TO_CLAYTON = 7;
+    private static final int BRING_THE_INGREDIENTS = 8;
+    private static final int RETURN_TO_HOLLINT = 9;
+    private static final int MEET_SERESIN = 10;
+    private static final int GAIN_EXPERIENCE = 11;
+    private static final int MEET_KAKAI = 12;
+    private static final int MEET_MANAKIA = 13;
+    private static final int HUNT_FOR_THE_PARASITES = 14;
+    private static final int BRING_THE_PARASITES = 15;
+    private static final int RETURN_TO_KAKAI = 16;
+    private static final int MEET_LOCKIRIN = 17;
+    private static final int MEET_NIKOLA = 18;
+    private static final int HUNT_FOR_THE_HEART = 19;
+    private static final int BRING_THE_HEART = 20;
+    private static final int RETURN_TO_LOCKIRIN = 21;
+    private static final int BRING_THE_LAST_SCROLLS = 22;
+    private static final int MEET_BIOTIN = 23;
+
+    private final Quests quests;
+    private final Items items;
+    private final Spawns spawns;
+    private final Timers timers;
+
+    /** Who has called a leader of the spirits. */
+    private final ScriptState<CalledNpc> calls = ScriptState.of(CalledNpc.class, CalledNpc::new);
+
+    @Override
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 217)
+                .items(
+                        LETTER_TO_ELF,
+                        LETTER_TO_DARKELF,
+                        LETTER_TO_DWARF,
+                        LETTER_TO_ORC,
+                        LETTER_TO_SERESIN,
+                        SCROLL_OF_DARKELF_TRUST,
+                        SCROLL_OF_ELF_TRUST,
+                        SCROLL_OF_DWARF_TRUST,
+                        SCROLL_OF_ORC_TRUST,
+                        RECOMMENDATION_OF_HOLLIN,
+                        ORDER_OF_ASTERIOS,
+                        BREATH_OF_WINDS,
+                        SEED_OF_VERDURE,
+                        LETTER_OF_THIFIELL,
+                        BLOOD_OF_GUARDIAN_BASILISK,
+                        GIANT_APHID,
+                        STAKATOS_FLUIDS,
+                        BASILISK_PLASMA,
+                        HONEY_DEW,
+                        STAKATO_ICHOR,
+                        ORDER_OF_CLAYTON,
+                        PARASITE_OF_LOTA,
+                        LETTER_TO_MANAKIA,
+                        LETTER_OF_MANAKIA,
+                        LETTER_TO_NICHOLA,
+                        ORDER_OF_NICHOLA,
+                        HEART_OF_PORTA);
+
+        registerHollint(quest);
+        registerTheElves(quest);
+        registerTheDarkElves(quest);
+        registerSeresin(quest);
+        registerTheOrcs(quest);
+        registerTheDwarves(quest);
+        quest.talk(HIGH_PRIEST_BIOTIN).atStep(MEET_BIOTIN).run(this::reward);
+    }
+
+    private void registerHollint(QuestRegistration quest) {
+        quest.start(HIGH_PRIEST_HOLLINT)
+                .requires(player -> player.getRace() == Race.HUMAN, "30191-02.html")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30191-01.html")
+                .requires(player -> !player.isInCategory(CategoryType.FIRST_CLASS_GROUP), "30191-01a.html")
+                .requires(player -> player.isInCategory(CategoryType.HUMAN_2ND_GROUP), "30191-01b.html")
+                .offer("30191-03.htm")
+                .accept("ACCEPT", this::begin);
+        quest.talk(HIGH_PRIEST_HOLLINT).atStep(MEET_ASTERIOS).open("30191-08.html");
+        quest.giveAgain(items, HIGH_PRIEST_HOLLINT, LETTER_TO_ELF, MEET_ASTERIOS);
+        quest.giveAgain(
+                items,
                 HIGH_PRIEST_HOLLINT,
-                HIGH_PRIEST_BIOTIN,
+                LETTER_TO_DARKELF,
+                MEET_ASTERIOS,
+                KILL_THE_LEADERS,
+                RETURN_TO_ASTERIOS,
+                MEET_THIFIELL);
+        quest.talk(HIGH_PRIEST_HOLLINT).atStep(RETURN_TO_HOLLINT).run(this::bringTheFirstScrolls);
+        quest.talk(HIGH_PRIEST_HOLLINT).atStep(MEET_SERESIN, GAIN_EXPERIENCE).open("30191-09.html");
+        quest.giveAgain(items, HIGH_PRIEST_HOLLINT, LETTER_TO_SERESIN, MEET_SERESIN, GAIN_EXPERIENCE);
+        quest.talk(HIGH_PRIEST_HOLLINT).atStep(BRING_THE_LAST_SCROLLS).run(this::bringTheLastScrolls);
+        quest.talk(HIGH_PRIEST_HOLLINT).atStep(MEET_BIOTIN).open("30191-07.html");
+        quest.giveAgain(items, HIGH_PRIEST_HOLLINT, RECOMMENDATION_OF_HOLLIN, MEET_BIOTIN);
+    }
+
+    private void registerTheElves(QuestRegistration quest) {
+        quest.talk(HIERARCH_ASTERIOS).atStep(MEET_ASTERIOS).open("30154-01.html");
+        quest.link(HIERARCH_ASTERIOS, "30154-02.html").atStep(MEET_ASTERIOS).open();
+        quest.link(HIERARCH_ASTERIOS, "30154-03.html").atStep(MEET_ASTERIOS).run(this::promiseToHelpTheForest);
+        quest.talk(HIERARCH_ASTERIOS).atStep(KILL_THE_LEADERS).open("30154-04.html");
+        quest.talk(HIERARCH_ASTERIOS).atStep(RETURN_TO_ASTERIOS).run(this::saveTheForest);
+        quest.talk(HIERARCH_ASTERIOS).atStep(MEET_THIFIELL).open("30154-06.html");
+        quest.giveAgain(
+                items,
                 HIERARCH_ASTERIOS,
-                TETRARCH_THIFIELL,
-                MAGISTER_CLAYTON,
-                SEER_MANAKIA,
-                IRON_GATES_LOCKIRIN,
-                FLAME_LORD_KAKAI,
-                MAESTRO_NIKOLA,
-                CARDINAL_SERESIN);
-        addKillId(
-                DRYAD,
-                DRYAD_ELDER,
-                LIREIN,
-                LIREIN_ELDER,
-                ANT_RECRUIT,
-                ANT_PATROL,
-                ANT_GUARD,
-                ANT_SOLDIER,
-                ANT_WARRIOR_CAPTAIN,
+                SCROLL_OF_ELF_TRUST,
+                MEET_THIFIELL,
+                MEET_CLAYTON,
+                HUNT_FOR_THE_INGREDIENTS,
+                RETURN_TO_CLAYTON,
+                BRING_THE_INGREDIENTS,
+                RETURN_TO_HOLLINT);
+
+        quest.kill(DRYAD, DRYAD_ELDER)
+                .atStep(KILL_THE_LEADERS, RETURN_TO_ASTERIOS)
+                .byKiller()
+                .run(kill -> lureOut(kill, ACTEA_OF_VERDANT_WILDS, SEED_OF_VERDURE));
+        quest.kill(LIREIN, LIREIN_ELDER)
+                .atStep(KILL_THE_LEADERS, RETURN_TO_ASTERIOS)
+                .byKiller()
+                .run(kill -> lureOut(kill, LUELL_OF_ZEPHYR_WINDS, BREATH_OF_WINDS));
+        quest.kill(ACTEA_OF_VERDANT_WILDS)
+                .atStep(KILL_THE_LEADERS, RETURN_TO_ASTERIOS)
+                .byEveryMember()
+                .run(kill -> defeatALeader(kill, SEED_OF_VERDURE));
+        quest.kill(LUELL_OF_ZEPHYR_WINDS)
+                .atStep(KILL_THE_LEADERS, RETURN_TO_ASTERIOS)
+                .byEveryMember()
+                .run(kill -> defeatALeader(kill, BREATH_OF_WINDS));
+    }
+
+    private void registerTheDarkElves(QuestRegistration quest) {
+        quest.talk(TETRARCH_THIFIELL).atStep(MEET_THIFIELL).open("30358-01.html");
+        quest.link(TETRARCH_THIFIELL, "30358-02.html").atStep(MEET_THIFIELL).run(this::promiseToFreeTheHierarch);
+        quest.talk(TETRARCH_THIFIELL).atStep(MEET_CLAYTON).open("30358-05.html");
+        quest.giveAgain(items, TETRARCH_THIFIELL, LETTER_OF_THIFIELL, MEET_CLAYTON);
+        quest.talk(TETRARCH_THIFIELL)
+                .atStep(HUNT_FOR_THE_INGREDIENTS, RETURN_TO_CLAYTON, BRING_THE_INGREDIENTS)
+                .run(this::bringTheIngredients);
+        quest.talk(TETRARCH_THIFIELL).atStep(RETURN_TO_HOLLINT).open("30358-04.html");
+        quest.giveAgain(items, TETRARCH_THIFIELL, SCROLL_OF_DARKELF_TRUST, RETURN_TO_HOLLINT);
+
+        quest.talk(MAGISTER_CLAYTON).atStep(MEET_CLAYTON).run(this::askForTheIngredients);
+        quest.talk(MAGISTER_CLAYTON)
+                .atStep(HUNT_FOR_THE_INGREDIENTS, RETURN_TO_CLAYTON, BRING_THE_INGREDIENTS)
+                .run(this::showTheIngredients);
+
+        registerAnIngredient(
+                quest, GIANT_APHID, HONEY_DEW, ANT_RECRUIT, ANT_PATROL, ANT_GUARD, ANT_SOLDIER, ANT_WARRIOR_CAPTAIN);
+        registerAnIngredient(
+                quest,
+                STAKATOS_FLUIDS,
+                STAKATO_ICHOR,
                 MARSH_STAKATO,
-                PORTA,
                 MARSH_STAKATO_WORKER,
                 MARSH_STAKATO_SOLDIER,
-                MARSH_STAKATO_DRONE,
-                GUARDIAN_BASILISK,
-                WINDSUS,
-                LUELL_OF_ZEPHYR_WINDS,
-                ACTEA_OF_VERDANT_WILDS);
-        registerQuestItems(
-                LETTER_TO_ELF,
-                LETTER_TO_DARKELF,
+                MARSH_STAKATO_DRONE);
+        registerAnIngredient(quest, BLOOD_OF_GUARDIAN_BASILISK, BASILISK_PLASMA, GUARDIAN_BASILISK);
+    }
+
+    private void registerAnIngredient(QuestRegistration quest, int part, int ingredient, int... prey) {
+        quest.kill(prey)
+                .atStep(HUNT_FOR_THE_INGREDIENTS, RETURN_TO_CLAYTON, BRING_THE_INGREDIENTS)
+                .byKiller()
+                .run(kill -> collectAPart(kill, part, ingredient));
+    }
+
+    private void registerSeresin(QuestRegistration quest) {
+        quest.talk(CARDINAL_SERESIN).atStep(MEET_SERESIN, GAIN_EXPERIENCE).run(this::askForExperience);
+        quest.link(CARDINAL_SERESIN, "30657-03.html")
+                .atStep(MEET_SERESIN, GAIN_EXPERIENCE)
+                .run(this::setOutForTheNorth);
+        quest.talk(CARDINAL_SERESIN).atStep(MEET_KAKAI).open("30657-04.html");
+        quest.giveAgain(items, CARDINAL_SERESIN, LETTER_TO_ORC, MEET_KAKAI);
+        quest.giveAgain(
+                items,
+                CARDINAL_SERESIN,
                 LETTER_TO_DWARF,
-                LETTER_TO_ORC,
-                LETTER_TO_SERESIN,
-                SCROLL_OF_DARKELF_TRUST,
-                SCROLL_OF_ELF_TRUST,
-                SCROLL_OF_DWARF_TRUST,
+                MEET_KAKAI,
+                MEET_MANAKIA,
+                HUNT_FOR_THE_PARASITES,
+                BRING_THE_PARASITES,
+                RETURN_TO_KAKAI,
+                MEET_LOCKIRIN);
+        quest.talk(CARDINAL_SERESIN).atStep(BRING_THE_LAST_SCROLLS).open("30657-05.html");
+    }
+
+    private void registerTheOrcs(QuestRegistration quest) {
+        quest.talk(FLAME_LORD_KAKAI).atStep(MEET_KAKAI).open("30565-01.html");
+        quest.link(FLAME_LORD_KAKAI, "30565-02.html").atStep(MEET_KAKAI).run(this::showTheLetterToTheOrcs);
+        quest.talk(FLAME_LORD_KAKAI).atStep(MEET_MANAKIA).open("30565-03.html");
+        quest.giveAgain(items, FLAME_LORD_KAKAI, LETTER_TO_MANAKIA, MEET_MANAKIA);
+        quest.talk(FLAME_LORD_KAKAI).atStep(RETURN_TO_KAKAI).run(this::earnTheTrustOfTheOrcs);
+        quest.talk(FLAME_LORD_KAKAI).atStep(MEET_LOCKIRIN).open("30565-05.html");
+        quest.giveAgain(
+                items,
+                FLAME_LORD_KAKAI,
                 SCROLL_OF_ORC_TRUST,
-                RECOMMENDATION_OF_HOLLIN,
-                ORDER_OF_ASTERIOS,
-                BREATH_OF_WINDS,
-                SEED_OF_VERDURE,
-                LETTER_OF_THIFIELL,
-                BLOOD_OF_GUARDIAN_BASILISK,
-                GIANT_APHID,
-                STAKATOS_FLUIDS,
-                BASILISK_PLASMA,
-                HONEY_DEW,
-                STAKATO_ICHOR,
-                ORDER_OF_CLAYTON,
-                PARASITE_OF_LOTA,
-                LETTER_TO_MANAKIA,
-                LETTER_OF_MANAKIA,
-                LETTER_TO_NICHOLA,
-                ORDER_OF_NICHOLA,
-                HEART_OF_PORTA);
+                MEET_LOCKIRIN,
+                MEET_NIKOLA,
+                HUNT_FOR_THE_HEART,
+                BRING_THE_HEART,
+                RETURN_TO_LOCKIRIN,
+                BRING_THE_LAST_SCROLLS);
+
+        quest.talk(SEER_MANAKIA).atStep(MEET_MANAKIA).open("30515-01.html");
+        quest.link(SEER_MANAKIA, "30515-02.html").atStep(MEET_MANAKIA).run(this::promiseToHelpManakia);
+        quest.talk(SEER_MANAKIA)
+                .atStep(HUNT_FOR_THE_PARASITES, BRING_THE_PARASITES)
+                .run(this::bringTheParasites);
+        quest.talk(SEER_MANAKIA).atStep(RETURN_TO_KAKAI).open("30515-05.html");
+
+        quest.kill(WINDSUS)
+                .atStep(HUNT_FOR_THE_PARASITES, BRING_THE_PARASITES)
+                .byKiller()
+                .run(this::collectParasites);
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    private void registerTheDwarves(QuestRegistration quest) {
+        quest.talk(IRON_GATES_LOCKIRIN).atStep(MEET_LOCKIRIN).open("30531-01.html");
+        quest.link(IRON_GATES_LOCKIRIN, "30531-02.html").atStep(MEET_LOCKIRIN).run(this::showTheLetterToTheDwarves);
+        quest.talk(IRON_GATES_LOCKIRIN).atStep(MEET_NIKOLA).open("30531-03.html");
+        quest.giveAgain(items, IRON_GATES_LOCKIRIN, LETTER_TO_NICHOLA, MEET_NIKOLA);
+        quest.talk(IRON_GATES_LOCKIRIN).atStep(RETURN_TO_LOCKIRIN).run(this::earnTheTrustOfTheDwarves);
+        quest.talk(IRON_GATES_LOCKIRIN).atStep(BRING_THE_LAST_SCROLLS).open("30531-05.html");
+        quest.giveAgain(items, IRON_GATES_LOCKIRIN, SCROLL_OF_DWARF_TRUST, BRING_THE_LAST_SCROLLS);
 
-        String htmltext = null;
-        switch (event) {
-            case "ACCEPT": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    qs.setMemoState(1);
-                    giveItems(player, LETTER_TO_ELF, 1);
-                    giveItems(player, LETTER_TO_DARKELF, 1);
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                    if (SecondClassDiamonds.areDueTo(player)) {
-                        giveItems(player, DIMENSIONAL_DIAMOND, 96);
-                        SecondClassDiamonds.given(player);
-                        htmltext = "30191-04a.htm";
-                    } else {
-                        htmltext = "30191-04.htm";
-                    }
-                }
-                break;
-            }
-            case "30154-02.html":
-            case "30657-02.html": {
-                htmltext = event;
-                break;
-            }
-            case "30154-03.html": {
-                if (hasQuestItems(player, LETTER_TO_ELF)) {
-                    takeItems(player, LETTER_TO_ELF, 1);
-                    giveItems(player, ORDER_OF_ASTERIOS, 1);
-                    qs.setMemoState(2);
-                    qs.setCond(2, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30358-02.html": {
-                if (hasQuestItems(player, LETTER_TO_DARKELF)) {
-                    takeItems(player, LETTER_TO_DARKELF, 1);
-                    giveItems(player, LETTER_OF_THIFIELL, 1);
-                    qs.setMemoState(5);
-                    qs.setCond(5, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30515-02.html": {
-                if (hasQuestItems(player, LETTER_TO_MANAKIA)) {
-                    takeItems(player, LETTER_TO_MANAKIA, 1);
-                    qs.setMemoState(11);
-                    qs.setCond(14, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30531-02.html": {
-                if (hasQuestItems(player, LETTER_TO_DWARF)) {
-                    takeItems(player, LETTER_TO_DWARF, 1);
-                    giveItems(player, LETTER_TO_NICHOLA, 1);
-                    qs.setMemoState(15);
-                    qs.setCond(18, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30565-02.html": {
-                if (hasQuestItems(player, LETTER_TO_ORC)) {
-                    takeItems(player, LETTER_TO_ORC, 1);
-                    giveItems(player, LETTER_TO_MANAKIA, 1);
-                    qs.setMemoState(10);
-                    qs.setCond(13, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30621-02.html": {
-                if (hasQuestItems(player, LETTER_TO_NICHOLA)) {
-                    takeItems(player, LETTER_TO_NICHOLA, 1);
-                    giveItems(player, ORDER_OF_NICHOLA, 1);
-                    qs.setMemoState(16);
-                    qs.setCond(19, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30657-03.html": {
-                if (qs.isMemoState(8) && hasQuestItems(player, LETTER_TO_SERESIN)) {
-                    giveItems(player, LETTER_TO_DWARF, 1);
-                    giveItems(player, LETTER_TO_ORC, 1);
-                    takeItems(player, LETTER_TO_SERESIN, 1);
-                    qs.setMemoState(9);
-                    qs.setCond(12, true);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
+        quest.talk(MAESTRO_NIKOLA).atStep(MEET_NIKOLA).open("30621-01.html");
+        quest.link(MAESTRO_NIKOLA, "30621-02.html").atStep(MEET_NIKOLA).run(this::promiseToHelpNikola);
+        quest.talk(MAESTRO_NIKOLA).atStep(HUNT_FOR_THE_HEART, BRING_THE_HEART).run(this::bringTheHeart);
+        quest.talk(MAESTRO_NIKOLA).atStep(RETURN_TO_LOCKIRIN).open("30621-05.html");
 
-        return htmltext;
+        quest.kill(PORTA).atStep(HUNT_FOR_THE_HEART, BRING_THE_HEART).byKiller().run(this::takeTheHeart);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null)
-                && qs.isStarted()
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
-            switch (npc.getId()) {
-                case DRYAD:
-                case DRYAD_ELDER: {
-                    if (qs.isMemoState(2)) {
-                        if (getRandom(100) < 33) {
-                            addSpawn(ACTEA_OF_VERDANT_WILDS, npc, true, 200000);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_BEFORE_BATTLE);
-                        }
-                    }
-                    break;
-                }
-                case LIREIN:
-                case LIREIN_ELDER: {
-                    if (qs.isMemoState(2)) {
-                        if (getRandom(100) < 33) {
-                            addSpawn(LUELL_OF_ZEPHYR_WINDS, npc, true, 200000);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_BEFORE_BATTLE);
-                        }
-                    }
-                    break;
-                }
-                case ANT_RECRUIT:
-                case ANT_GUARD: {
-                    if (qs.isMemoState(6)
-                            && hasQuestItems(killer, ORDER_OF_CLAYTON)
-                            && !hasQuestItems(killer, HONEY_DEW)) {
-                        if (getQuestItemsCount(killer, GIANT_APHID) >= 4) {
-                            giveItems(killer, HONEY_DEW, 1);
-                            takeItems(killer, GIANT_APHID, -1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                            if (hasQuestItems(killer, BASILISK_PLASMA, STAKATO_ICHOR)) {
-                                qs.setCond(7);
-                            }
-                        } else {
-                            collectItems(killer, GIANT_APHID, 1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case ANT_PATROL:
-                case ANT_SOLDIER:
-                case ANT_WARRIOR_CAPTAIN: {
-                    if (qs.isMemoState(6)
-                            && hasQuestItems(killer, ORDER_OF_CLAYTON)
-                            && !hasQuestItems(killer, HONEY_DEW)) {
-                        if (getQuestItemsCount(killer, GIANT_APHID) >= 4) {
-                            giveItems(killer, HONEY_DEW, 1);
-                            takeItems(killer, GIANT_APHID, -1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                            if (hasQuestItems(killer, BASILISK_PLASMA, STAKATO_ICHOR)) {
-                                qs.setCond(7);
-                            }
-                        } else {
-                            collectItems(killer, GIANT_APHID, 1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case MARSH_STAKATO:
-                case MARSH_STAKATO_WORKER: {
-                    if (qs.isMemoState(6)
-                            && hasQuestItems(killer, ORDER_OF_CLAYTON)
-                            && !hasQuestItems(killer, STAKATO_ICHOR)) {
-                        if (getQuestItemsCount(killer, STAKATOS_FLUIDS) >= 4) {
-                            giveItems(killer, STAKATO_ICHOR, 1);
-                            takeItems(killer, STAKATOS_FLUIDS, -1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                            if (hasQuestItems(killer, BASILISK_PLASMA, HONEY_DEW)) {
-                                qs.setCond(7);
-                            }
-                        } else {
-                            collectItems(killer, STAKATOS_FLUIDS, 1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case MARSH_STAKATO_SOLDIER:
-                case MARSH_STAKATO_DRONE: {
-                    if (qs.isMemoState(6)
-                            && hasQuestItems(killer, ORDER_OF_CLAYTON)
-                            && !hasQuestItems(killer, STAKATO_ICHOR)) {
-                        if (getQuestItemsCount(killer, STAKATOS_FLUIDS) >= 4) {
-                            giveItems(killer, STAKATO_ICHOR, 1);
-                            takeItems(killer, STAKATOS_FLUIDS, -1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                            if (hasQuestItems(killer, BASILISK_PLASMA, HONEY_DEW)) {
-                                qs.setCond(7);
-                            }
-                        } else {
-                            collectItems(killer, STAKATOS_FLUIDS, 1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case PORTA: {
-                    if (qs.isMemoState(16) && !hasQuestItems(killer, HEART_OF_PORTA)) {
-                        giveItems(killer, HEART_OF_PORTA, 1);
-                        if (hasQuestItems(killer, HEART_OF_PORTA)) {
-                            qs.setCond(20, true);
-                        }
-                    }
-                    break;
-                }
-                case GUARDIAN_BASILISK: {
-                    if (qs.isMemoState(6)
-                            && (getQuestItemsCount(killer, BLOOD_OF_GUARDIAN_BASILISK) < 10)
-                            && hasQuestItems(killer, ORDER_OF_CLAYTON)
-                            && !hasQuestItems(killer, BASILISK_PLASMA)) {
-                        if (getQuestItemsCount(killer, BLOOD_OF_GUARDIAN_BASILISK) >= 4) {
-                            giveItems(killer, BASILISK_PLASMA, 1);
-                            takeItems(killer, BLOOD_OF_GUARDIAN_BASILISK, -1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                            if (hasQuestItems(killer, STAKATO_ICHOR, HONEY_DEW)) {
-                                qs.setCond(7);
-                            }
-                        } else {
-                            collectItems(killer, BLOOD_OF_GUARDIAN_BASILISK, 1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case WINDSUS: {
-                    if (qs.isMemoState(11) && (getQuestItemsCount(killer, PARASITE_OF_LOTA) < 10)) {
-                        collectItems(killer, PARASITE_OF_LOTA, 2);
-                        if (getQuestItemsCount(killer, PARASITE_OF_LOTA) >= 10) {
-                            qs.setMemoState(12);
-                            qs.setCond(15, true);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case LUELL_OF_ZEPHYR_WINDS: {
-                    if (qs.isMemoState(2) && !hasQuestItems(killer, BREATH_OF_WINDS)) {
-                        if (hasQuestItems(killer, SEED_OF_VERDURE)) {
-                            giveItems(killer, BREATH_OF_WINDS, 1);
-                            qs.setMemoState(3);
-                            qs.setCond(3, true);
-                        } else {
-                            giveItems(killer, BREATH_OF_WINDS, 1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case ACTEA_OF_VERDANT_WILDS: {
-                    if (qs.isMemoState(2) && !hasQuestItems(killer, SEED_OF_VERDURE)) {
-                        if (hasQuestItems(killer, BREATH_OF_WINDS)) {
-                            giveItems(killer, SEED_OF_VERDURE, 1);
-                            qs.setMemoState(3);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            giveItems(killer, SEED_OF_VERDURE, 1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-            }
+    private void begin(QuestClick click) {
+        final Player player = click.player();
+        items.give(player, LETTER_TO_ELF, 1);
+        items.give(player, LETTER_TO_DARKELF, 1);
+        quests.playMilestone(player);
+        if (SecondClassDiamonds.areDueTo(player)) {
+            SecondClassDiamonds.given(player);
+            items.give(player, DIMENSIONAL_DIAMOND, 96);
+            click.open("30191-04a.htm");
+        } else {
+            click.open("30191-04.htm");
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        final int memoState = qs.getMemoState();
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            if (npc.getId() == HIGH_PRIEST_HOLLINT) {
-                if ((player.getRace() == Race.HUMAN)
-                        && (player.getLevel() >= MIN_LEVEL)
-                        && player.isInCategory(CategoryType.HUMAN_2ND_GROUP)) {
-                    htmltext = "30191-03.htm";
-                } else if ((player.getRace() == Race.HUMAN)
-                        && (player.getLevel() >= MIN_LEVEL)
-                        && player.isInCategory(CategoryType.FIRST_CLASS_GROUP)) {
-                    htmltext = "30191-01a.html";
-                } else if ((player.getRace() == Race.HUMAN) && (player.getLevel() >= MIN_LEVEL)) {
-                    htmltext = "30191-01b.html";
-                } else if ((player.getRace() == Race.HUMAN)) {
-                    htmltext = "30191-01.html";
-                } else {
-                    htmltext = "30191-02.html";
-                }
-            }
-        } else if (qs.isStarted()) {
-            switch (npc.getId()) {
-                case HIGH_PRIEST_HOLLINT: {
-                    if (memoState == 7) {
-                        if (hasQuestItems(player, SCROLL_OF_ELF_TRUST, SCROLL_OF_DARKELF_TRUST)) {
-                            giveItems(player, LETTER_TO_SERESIN, 1);
-                            takeItems(player, SCROLL_OF_DARKELF_TRUST, 1);
-                            takeItems(player, SCROLL_OF_ELF_TRUST, 1);
-                            qs.setMemoState(8);
-                            qs.setCond(10, true);
-                            htmltext = "30191-05.html";
-                        }
-                    } else if (memoState == 18) {
-                        if (hasQuestItems(player, SCROLL_OF_DWARF_TRUST, SCROLL_OF_ORC_TRUST)) {
-                            takeItems(player, SCROLL_OF_DWARF_TRUST, 1);
-                            takeItems(player, SCROLL_OF_ORC_TRUST, 1);
-                            giveItems(player, RECOMMENDATION_OF_HOLLIN, 1);
-                            qs.setMemoState(19);
-                            qs.setCond(23, true);
-                            htmltext = "30191-06.html";
-                        }
-                    } else if (memoState == 19) {
-                        htmltext = "30191-07.html";
-                    } else if (memoState == 1) {
-                        htmltext = "30191-08.html";
-                    } else if (memoState == 8) {
-                        htmltext = "30191-09.html";
-                    }
-                    break;
-                }
-                case HIGH_PRIEST_BIOTIN: {
-                    if ((memoState == 19) && hasQuestItems(player, RECOMMENDATION_OF_HOLLIN)) {
-                        giveAdena(player, 252212, true);
-                        giveItems(player, MARK_OF_TRUST, 1);
-                        addExpAndSp(player, 1390298, 92782);
-                        qs.exitQuest(false, true);
-                        player.tell(GestureShown.of(player, 3));
-                        htmltext = "30031-01.html";
-                    }
-                    break;
-                }
-                case HIERARCH_ASTERIOS: {
-                    if (memoState == 1) {
-                        if (hasQuestItems(player, LETTER_TO_ELF)) {
-                            htmltext = "30154-01.html";
-                        }
-                    } else if (memoState == 2) {
-                        if (hasQuestItems(player, ORDER_OF_ASTERIOS)) {
-                            htmltext = "30154-04.html";
-                        }
-                    } else if (memoState == 3) {
-                        if (hasQuestItems(player, BREATH_OF_WINDS, SEED_OF_VERDURE)) {
-                            giveItems(player, SCROLL_OF_ELF_TRUST, 1);
-                            takeItems(player, ORDER_OF_ASTERIOS, 1);
-                            takeItems(player, BREATH_OF_WINDS, 1);
-                            takeItems(player, SEED_OF_VERDURE, 1);
-                            qs.setMemoState(4);
-                            qs.setCond(4, true);
-                            htmltext = "30154-05.html";
-                        }
-                    } else if (memoState == 4) {
-                        htmltext = "30154-06.html";
-                    }
-                    break;
-                }
-                case TETRARCH_THIFIELL: {
-                    if (memoState == 4) {
-                        if (hasQuestItems(player, LETTER_TO_DARKELF)) {
-                            htmltext = "30358-01.html";
-                        }
-                    } else if (memoState == 6) {
-                        if (hasQuestItems(player, ORDER_OF_CLAYTON)
-                                && hasQuestItems(player, STAKATO_ICHOR, HONEY_DEW, BASILISK_PLASMA)) {
-                            giveItems(player, SCROLL_OF_DARKELF_TRUST, 1);
-                            takeItems(player, BASILISK_PLASMA, -1);
-                            takeItems(player, HONEY_DEW, -1);
-                            takeItems(player, STAKATO_ICHOR, -1);
-                            takeItems(player, ORDER_OF_CLAYTON, 1);
-                            qs.setMemoState(7);
-                            qs.setCond(9, true);
-                            htmltext = "30358-03.html";
-                        }
-                    } else if (memoState == 7) {
-                        htmltext = "30358-04.html";
-                    } else if (memoState == 5) {
-                        htmltext = "30358-05.html";
-                    }
-                    break;
-                }
-                case MAGISTER_CLAYTON: {
-                    if (memoState == 5) {
-                        if (hasQuestItems(player, LETTER_OF_THIFIELL)) {
-                            takeItems(player, LETTER_OF_THIFIELL, 1);
-                            giveItems(player, ORDER_OF_CLAYTON, 1);
-                            qs.setMemoState(6);
-                            qs.setCond(6, true);
-                            htmltext = "30464-01.html";
-                        }
-                    } else if (memoState == 6) {
-                        if (hasQuestItems(player, ORDER_OF_CLAYTON)
-                                && !hasQuestItems(player, STAKATO_ICHOR, HONEY_DEW, BASILISK_PLASMA)) {
-                            htmltext = "30464-02.html";
-                        } else {
-                            qs.setCond(8, true);
-                            htmltext = "30464-03.html";
-                        }
-                    }
-                    break;
-                }
-                case SEER_MANAKIA: {
-                    if (hasQuestItems(player, LETTER_TO_MANAKIA)) {
-                        htmltext = "30515-01.html";
-                    } else if (memoState == 11) {
-                        htmltext = "30515-03.html";
-                    } else if (memoState == 12) {
-                        if (getQuestItemsCount(player, PARASITE_OF_LOTA) >= 10) {
-                            takeItems(player, PARASITE_OF_LOTA, -1);
-                            giveItems(player, LETTER_OF_MANAKIA, 1);
-                            qs.setMemoState(13);
-                            qs.setCond(16, true);
-                            htmltext = "30515-04.html";
-                        }
-                    } else if (memoState == 13) {
-                        htmltext = "30515-05.html";
-                    }
-                    break;
-                }
-                case IRON_GATES_LOCKIRIN: {
-                    if (memoState == 14) {
-                        if (hasQuestItems(player, LETTER_TO_DWARF)) {
-                            htmltext = "30531-01.html";
-                        }
-                    } else if (memoState == 15) {
-                        htmltext = "30531-03.html";
-                    } else if (memoState == 17) {
-                        giveItems(player, SCROLL_OF_DWARF_TRUST, 1);
-                        qs.setMemoState(18);
-                        qs.setCond(22, true);
-                        htmltext = "30531-04.html";
-                    } else if (memoState == 18) {
-                        htmltext = "30531-05.html";
-                    }
-                    break;
-                }
-                case FLAME_LORD_KAKAI: {
-                    if (memoState == 9) {
-                        if (hasQuestItems(player, LETTER_TO_ORC)) {
-                            htmltext = "30565-01.html";
-                        }
-                    } else if (memoState == 10) {
-                        htmltext = "30565-03.html";
-                    } else if (memoState == 13) {
-                        giveItems(player, SCROLL_OF_ORC_TRUST, 1);
-                        takeItems(player, LETTER_OF_MANAKIA, 1);
-                        qs.setMemoState(14);
-                        qs.setCond(17, true);
-                        htmltext = "30565-04.html";
-                    } else if (memoState == 14) {
-                        htmltext = "30565-05.html";
-                    }
-                    break;
-                }
-                case MAESTRO_NIKOLA: {
-                    if (memoState == 15) {
-                        if (hasQuestItems(player, LETTER_TO_NICHOLA)) {
-                            htmltext = "30621-01.html";
-                        }
-                    } else if (memoState == 16) {
-                        if (!hasQuestItems(player, HEART_OF_PORTA)) {
-                            htmltext = "30621-03.html";
-                        } else {
-                            takeItems(player, ORDER_OF_NICHOLA, 1);
-                            takeItems(player, HEART_OF_PORTA, 1);
-                            qs.setMemoState(17);
-                            qs.setCond(21, true);
-                            htmltext = "30621-04.html";
-                        }
-                    } else if (memoState == 17) {
-                        htmltext = "30621-05.html";
-                    }
-                    break;
-                }
-                case CARDINAL_SERESIN: {
-                    if (memoState == 8) {
-                        if (hasQuestItems(player, LETTER_TO_SERESIN)) {
-                            htmltext = "30657-01.html";
-                        }
-                    } else if (memoState == 9) {
-                        htmltext = "30657-04.html";
-                    } else if (memoState == 18) {
-                        htmltext = "30657-05.html";
-                    }
-                    break;
-                }
-            }
-        } else if (qs.isCompleted()) {
-            if (npc.getId() == HIGH_PRIEST_HOLLINT) {
-                htmltext = getAlreadyCompletedMsg(player);
-            }
+    private void promiseToHelpTheForest(QuestClick click) {
+        if (!items.take(click.player(), LETTER_TO_ELF, 1)) {
+            click.openNothingHere();
+            return;
         }
 
-        return htmltext;
+        items.give(click.player(), ORDER_OF_ASTERIOS, 1);
+        click.progress().advanceTo(KILL_THE_LEADERS);
+        click.open("30154-03.html");
+    }
+
+    private void lureOut(QuestKill kill, int leaderId, int trophy) {
+        final Player player = kill.player();
+        if (items.has(player, trophy) || (ClockBridge.random().nextInt(100) >= CHANCE_OF_A_LEADER)) {
+            return;
+        }
+
+        final Npc leader = spawns.spawnNear(leaderId, kill.npc().getLocation());
+        calls.of(leader).set(leader, player);
+        timers.with(leader).after(STAY_OF_A_LEADER, () -> {
+            // The kill is told a while after the death.
+            if (!leader.isDead()) {
+                spawns.despawn(leader);
+            }
+        });
+        player.tell(new SoundPlayed("ItemSound.quest_before_battle"));
+    }
+
+    private void defeatALeader(QuestKill kill, int trophy) {
+        final Player player = kill.player();
+        if (!calls.of(kill.npc()).isCalledBy(player) || items.has(player, trophy)) {
+            return;
+        }
+
+        items.give(player, trophy, 1);
+        if (items.hasAll(player, BREATH_OF_WINDS, SEED_OF_VERDURE)) {
+            kill.progress().advanceTo(RETURN_TO_ASTERIOS);
+        } else {
+            quests.playFound(player);
+        }
+    }
+
+    private void saveTheForest(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.hasAll(player, BREATH_OF_WINDS, SEED_OF_VERDURE)) {
+            talk.openNothingHere();
+            return;
+        }
+
+        items.takeAll(player, ORDER_OF_ASTERIOS, BREATH_OF_WINDS, SEED_OF_VERDURE);
+        items.give(player, SCROLL_OF_ELF_TRUST, 1);
+        talk.progress().advanceTo(MEET_THIFIELL);
+        talk.open("30154-05.html");
+    }
+
+    private void promiseToFreeTheHierarch(QuestClick click) {
+        if (!items.take(click.player(), LETTER_TO_DARKELF, 1)) {
+            click.openNothingHere();
+            return;
+        }
+
+        items.give(click.player(), LETTER_OF_THIFIELL, 1);
+        click.progress().advanceTo(MEET_CLAYTON);
+        click.open("30358-02.html");
+    }
+
+    private void askForTheIngredients(QuestTalk talk) {
+        if (!items.take(talk.player(), LETTER_OF_THIFIELL, 1)) {
+            talk.openNothingHere();
+            return;
+        }
+
+        items.give(talk.player(), ORDER_OF_CLAYTON, 1);
+        talk.progress().advanceTo(HUNT_FOR_THE_INGREDIENTS);
+        talk.open("30464-01.html");
+    }
+
+    private void collectAPart(QuestKill kill, int part, int ingredient) {
+        final Player player = kill.player();
+        if (items.has(player, ingredient) || !items.collect(player, kill.npc(), part, 1, PARTS_OF_AN_INGREDIENT)) {
+            return;
+        }
+
+        items.takeAll(player, part);
+        items.give(player, ingredient, 1);
+        // One that was lost later is only replaced.
+        if (kill.progress().isAtStep(HUNT_FOR_THE_INGREDIENTS) && items.hasAll(player, INGREDIENTS)) {
+            kill.progress().advanceQuietlyTo(RETURN_TO_CLAYTON);
+        }
+    }
+
+    private void showTheIngredients(QuestTalk talk) {
+        if (!items.hasAll(talk.player(), INGREDIENTS)) {
+            talk.open("30464-02.html");
+            return;
+        }
+
+        if (!talk.progress().isAtStep(BRING_THE_INGREDIENTS)) {
+            talk.progress().advanceTo(BRING_THE_INGREDIENTS);
+        }
+        talk.open("30464-03.html");
+    }
+
+    private void bringTheIngredients(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.hasAll(player, INGREDIENTS)) {
+            talk.openNothingHere();
+            return;
+        }
+
+        items.takeAll(player, INGREDIENTS);
+        items.takeAll(player, ORDER_OF_CLAYTON);
+        items.give(player, SCROLL_OF_DARKELF_TRUST, 1);
+        talk.progress().advanceTo(RETURN_TO_HOLLINT);
+        talk.open("30358-03.html");
+    }
+
+    private void bringTheFirstScrolls(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.hasAll(player, SCROLL_OF_ELF_TRUST, SCROLL_OF_DARKELF_TRUST)) {
+            talk.openNothingHere();
+            return;
+        }
+
+        items.takeAll(player, SCROLL_OF_ELF_TRUST, SCROLL_OF_DARKELF_TRUST);
+        items.give(player, LETTER_TO_SERESIN, 1);
+        talk.progress().advanceTo(MEET_SERESIN);
+        talk.open("30191-05.html");
+    }
+
+    private void askForExperience(QuestTalk talk) {
+        if (talk.player().getLevel() >= LEVEL_FOR_THE_NORTH) {
+            talk.open("30657-01.html");
+            return;
+        }
+
+        if (talk.progress().isAtStep(MEET_SERESIN)) {
+            talk.progress().advanceTo(GAIN_EXPERIENCE);
+        }
+        talk.open("30657-02.html");
+    }
+
+    private void setOutForTheNorth(QuestClick click) {
+        final Player player = click.player();
+        if ((player.getLevel() < LEVEL_FOR_THE_NORTH) || !items.take(player, LETTER_TO_SERESIN, 1)) {
+            click.openNothingHere();
+            return;
+        }
+
+        items.give(player, LETTER_TO_DWARF, 1);
+        items.give(player, LETTER_TO_ORC, 1);
+        click.progress().advanceTo(MEET_KAKAI);
+        click.open("30657-03.html");
+    }
+
+    private void showTheLetterToTheOrcs(QuestClick click) {
+        if (!items.take(click.player(), LETTER_TO_ORC, 1)) {
+            click.openNothingHere();
+            return;
+        }
+
+        items.give(click.player(), LETTER_TO_MANAKIA, 1);
+        click.progress().advanceTo(MEET_MANAKIA);
+        click.open("30565-02.html");
+    }
+
+    private void promiseToHelpManakia(QuestClick click) {
+        if (!items.take(click.player(), LETTER_TO_MANAKIA, 1)) {
+            click.openNothingHere();
+            return;
+        }
+
+        click.progress().advanceTo(HUNT_FOR_THE_PARASITES);
+        click.open("30515-02.html");
+    }
+
+    private void collectParasites(QuestKill kill) {
+        if (items.collect(kill.player(), kill.npc(), PARASITE_OF_LOTA, 2, PARASITES)) {
+            kill.progress().advanceQuietlyTo(BRING_THE_PARASITES);
+        }
+    }
+
+    private void bringTheParasites(QuestTalk talk) {
+        if (!items.take(talk.player(), PARASITE_OF_LOTA, PARASITES)) {
+            talk.open("30515-03.html");
+            return;
+        }
+
+        items.give(talk.player(), LETTER_OF_MANAKIA, 1);
+        talk.progress().advanceTo(RETURN_TO_KAKAI);
+        talk.open("30515-04.html");
+    }
+
+    private void earnTheTrustOfTheOrcs(QuestTalk talk) {
+        items.takeAll(talk.player(), LETTER_OF_MANAKIA);
+        items.give(talk.player(), SCROLL_OF_ORC_TRUST, 1);
+        talk.progress().advanceTo(MEET_LOCKIRIN);
+        talk.open("30565-04.html");
+    }
+
+    private void showTheLetterToTheDwarves(QuestClick click) {
+        if (!items.take(click.player(), LETTER_TO_DWARF, 1)) {
+            click.openNothingHere();
+            return;
+        }
+
+        items.give(click.player(), LETTER_TO_NICHOLA, 1);
+        click.progress().advanceTo(MEET_NIKOLA);
+        click.open("30531-02.html");
+    }
+
+    private void promiseToHelpNikola(QuestClick click) {
+        if (!items.take(click.player(), LETTER_TO_NICHOLA, 1)) {
+            click.openNothingHere();
+            return;
+        }
+
+        items.give(click.player(), ORDER_OF_NICHOLA, 1);
+        click.progress().advanceTo(HUNT_FOR_THE_HEART);
+        click.open("30621-02.html");
+    }
+
+    private void takeTheHeart(QuestKill kill) {
+        if (!items.has(kill.player(), HEART_OF_PORTA)) {
+            items.give(kill.player(), HEART_OF_PORTA, 1);
+            kill.progress().advanceTo(BRING_THE_HEART);
+        }
+    }
+
+    private void bringTheHeart(QuestTalk talk) {
+        if (!items.take(talk.player(), HEART_OF_PORTA, 1)) {
+            talk.open("30621-03.html");
+            return;
+        }
+
+        items.takeAll(talk.player(), ORDER_OF_NICHOLA);
+        talk.progress().advanceTo(RETURN_TO_LOCKIRIN);
+        talk.open("30621-04.html");
+    }
+
+    private void earnTheTrustOfTheDwarves(QuestTalk talk) {
+        items.give(talk.player(), SCROLL_OF_DWARF_TRUST, 1);
+        talk.progress().advanceTo(BRING_THE_LAST_SCROLLS);
+        talk.open("30531-04.html");
+    }
+
+    private void bringTheLastScrolls(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.hasAll(player, SCROLL_OF_DWARF_TRUST, SCROLL_OF_ORC_TRUST)) {
+            talk.openNothingHere();
+            return;
+        }
+
+        items.takeAll(player, SCROLL_OF_DWARF_TRUST, SCROLL_OF_ORC_TRUST);
+        items.give(player, RECOMMENDATION_OF_HOLLIN, 1);
+        talk.progress().advanceTo(MEET_BIOTIN);
+        talk.open("30191-06.html");
+    }
+
+    private void reward(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.has(player, RECOMMENDATION_OF_HOLLIN)) {
+            talk.openNothingHere();
+            return;
+        }
+
+        items.rewardAdena(player, 252_212);
+        items.give(player, MARK_OF_TRUST, 1);
+        quests.rewardExperience(player, 1_390_298, 92_782);
+        talk.progress().finish();
+        quests.celebrate(player);
+        talk.open("30031-01.html");
     }
 }
