@@ -42,10 +42,6 @@ public abstract class IncomingPacket<C> implements Runnable {
         return frame().readUnsignedByte();
     }
 
-    protected boolean readBoolean() {
-        return frame().readByte() != 0;
-    }
-
     protected byte[] readBytes(int length) {
         final ByteBuf buf = frame();
         if ((length < 0) || (length > buf.readableBytes())) {

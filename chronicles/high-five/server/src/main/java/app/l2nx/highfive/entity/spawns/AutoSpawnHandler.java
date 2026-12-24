@@ -72,8 +72,6 @@ public class AutoSpawnHandler {
     private final Int2ObjectLinkedOpenHashMap<AutoSpawnInstance> registeredSpawns = new Int2ObjectLinkedOpenHashMap<>();
     private final Int2ObjectLinkedOpenHashMap<ScheduledFuture<?>> runningSpawns = new Int2ObjectLinkedOpenHashMap<>();
 
-    private boolean activeState = true;
-
     protected AutoSpawnHandler() {
         restoreSpawnData();
     }
@@ -172,21 +170,6 @@ public class AutoSpawnHandler {
         }
 
         spawnInst.spawnActive = isActive;
-    }
-
-    public void setAllActive(boolean isActive) {
-        WorldPartition.assertOwner();
-        if (activeState == isActive) {
-            return;
-        }
-
-        try (ScratchBuffers.Snapshot<AutoSpawnInstance> walk = ScratchBuffers.snapshot(registeredSpawns.values())) {
-            for (AutoSpawnInstance spawnInst : walk) {
-                setSpawnActive(spawnInst, isActive);
-            }
-        }
-
-        activeState = isActive;
     }
 
     /** @return milliseconds to the next spawn; 0 when no task is scheduled */

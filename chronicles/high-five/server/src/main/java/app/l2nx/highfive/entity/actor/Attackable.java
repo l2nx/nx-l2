@@ -789,7 +789,7 @@ public class Attackable extends Npc {
                 if (isWalker()
                         && !isCoreAIDisabled()
                         && WalkingManager.getInstance().isOnWalk(this)) {
-                    WalkingManager.getInstance().stopMoving(this, false, true);
+                    WalkingManager.getInstance().stopForAnAttack(this);
                 }
 
                 getAI().notifyActionAttacked(attacker);

@@ -142,7 +142,7 @@ public final class Marches {
             walker.getAI().setIntentionActive();
             routes.startMoving(walker, march.route);
         } else if (routes.getRouteName(walker) != null) {
-            routes.resumeMoving(walker);
+            routes.startMoving(walker, routes.getRouteName(walker));
         } else {
             march.hurry();
             walker.getAI().setIntentionMoveTo(march.goal);

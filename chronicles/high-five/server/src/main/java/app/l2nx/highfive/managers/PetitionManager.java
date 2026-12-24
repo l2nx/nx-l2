@@ -64,13 +64,6 @@ public class PetitionManager {
 
     protected PetitionManager() {}
 
-    public void clearCompletedPetitions() {
-        WorldPartition.assertOwner();
-        final int numPetitions = completedPetitions.size();
-        completedPetitions.clear();
-        log.info("Completed petition data cleared. {} petitions removed.", numPetitions);
-    }
-
     public void clearPendingPetitions() {
         WorldPartition.assertOwner();
         final int numPetitions = pendingPetitions.size();

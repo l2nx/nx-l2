@@ -898,15 +898,6 @@ public class Formulas {
         return ClockBridge.random().nextInt(100) < rate;
     }
 
-    public static int calcPAtkSpd(Creature attacker, Creature target, double rate) {
-        // Attack speed 312 equals about 1500 ms delay.
-        if (rate < 2) {
-            return 2700;
-        }
-
-        return (int) (470000 / rate);
-    }
-
     public static int calcAtkSpd(Creature attacker, Skill skill, double skillTime) {
         if (skill.isMagic()) {
             return (int) ((skillTime / attacker.getMAtkSpd()) * 333);

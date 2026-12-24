@@ -52,8 +52,6 @@ import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.view.CooldownsShown;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 /**
  * @author godson, GodKratos, Pere, DS
@@ -61,8 +59,6 @@ import org.slf4j.LoggerFactory;
 @Slf4j
 @SingleWriter
 public abstract class AbstractOlympiadGame {
-
-    private static final Logger OLYMPIAD_LOG = LoggerFactory.getLogger("olympiad");
 
     protected static final String POINTS = "olympiad_points";
     protected static final String COMP_DONE = "competitions_done";

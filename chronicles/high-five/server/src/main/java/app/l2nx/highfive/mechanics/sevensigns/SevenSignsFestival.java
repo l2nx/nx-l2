@@ -856,15 +856,6 @@ public class SevenSignsFestival implements CharacterRowHolder {
     }
 
     /**
-     * Returns true if the monster ID given is a festival chest.
-     * @param npcId
-     * @return boolean isChest
-     */
-    protected static boolean isFestivalChest(int npcId) {
-        return ((npcId < 18109) || (npcId > 18118));
-    }
-
-    /**
      * Primarily used to terminate the Festival Manager, when the Seven Signs period changes.
      * @return ScheduledFuture festManagerScheduler
      */
@@ -1280,15 +1271,6 @@ public class SevenSignsFestival implements CharacterRowHolder {
         }
     }
 
-    public long getFinalScore(int oracle, int festivalId) {
-        WorldPartition.assertOwner();
-        if (oracle == SevenSigns.CABAL_DAWN) {
-            return dawnFestivalScores.get(festivalId);
-        }
-
-        return duskFestivalScores.get(festivalId);
-    }
-
     public int getHighestScore(int oracle, int festivalId) {
         WorldPartition.assertOwner();
         return getHighestScoreData(oracle, festivalId).getInt("score");
@@ -1414,16 +1396,6 @@ public class SevenSignsFestival implements CharacterRowHolder {
     public int getAccumulatedBonus(int festivalId) {
         WorldPartition.assertOwner();
         return accumulatedBonuses.get(festivalId);
-    }
-
-    public int getTotalAccumulatedBonus() {
-        WorldPartition.assertOwner();
-        int totalAccumBonus = 0;
-        for (int accumBonus : accumulatedBonuses) {
-            totalAccumBonus += accumBonus;
-        }
-
-        return totalAccumBonus;
     }
 
     public void addAccumulatedBonus(int festivalId, int stoneType, int stoneAmount) {

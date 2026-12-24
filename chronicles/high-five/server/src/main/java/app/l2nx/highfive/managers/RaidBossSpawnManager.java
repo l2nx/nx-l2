@@ -261,28 +261,6 @@ public class RaidBossSpawnManager {
                 .build();
     }
 
-    public String[] getAllRaidBossStatus() {
-        WorldPartition.assertOwner();
-        final String[] msg = new String[bosses.size()];
-        int index = 0;
-        for (RaidBoss boss : bosses.values()) {
-            msg[index++] = boss.getName() + ": " + boss.getRaidStatus().name();
-        }
-
-        return msg;
-    }
-
-    public String getRaidBossStatus(int bossId) {
-        WorldPartition.assertOwner();
-        String msg = "RaidBoss Status..." + System.lineSeparator();
-        final RaidBoss boss = bosses.get(bossId);
-        if (boss != null) {
-            msg += boss.getName() + ": " + boss.getRaidStatus().name();
-        }
-
-        return msg;
-    }
-
     public RaidBossStatus getRaidBossStatusId(int bossId) {
         WorldPartition.assertOwner();
         final RaidBoss boss = bosses.get(bossId);
@@ -293,20 +271,6 @@ public class RaidBossSpawnManager {
         } else {
             return RaidBossStatus.UNDEFINED;
         }
-    }
-
-    public void notifySpawnNightBoss(RaidBoss raidboss) {
-        WorldPartition.assertOwner();
-        final StatSet info = new StatSet();
-        info.set("currentHP", raidboss.getCurrentHp());
-        info.set("currentMP", raidboss.getCurrentMp());
-        info.set("respawnTime", 0);
-        raidboss.setRaidStatus(RaidBossStatus.ALIVE);
-
-        storedInfo.put(raidboss.getId(), info);
-
-        log.info("Spawning Night Raid Boss {}", raidboss.getName());
-        bosses.put(raidboss.getId(), raidboss);
     }
 
     public boolean isDefined(int bossId) {
