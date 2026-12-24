@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.boot.integration.recording;
 
+import app.l2nx.highfive.autoshot.AutoShots;
 import app.l2nx.highfive.combat.Damage;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.Resurrections;
@@ -129,7 +130,7 @@ public final class FightScenes {
             }
             if (shots != 0) {
                 fight.give(hero, shots, 100);
-                hero.addAutoSoulShot(shots);
+                AutoShots.turnOn(hero, shots);
                 hero.rechargeShots(true, false);
             }
             stranger(fight);

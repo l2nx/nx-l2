@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.within;
 import static org.awaitility.Awaitility.await;
 
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
+import app.l2nx.highfive.autoshot.AutoShots;
 import app.l2nx.highfive.boot.integration.recording.CastRefusals;
 import app.l2nx.highfive.boot.integration.recording.DamageCases;
 import app.l2nx.highfive.boot.integration.recording.DoorCases;
@@ -1401,7 +1402,7 @@ abstract class CombatScenes extends HighFiveServerTest {
             final List<String> lines = onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
                 fight.act(() -> {
                     final Player hero = fight.player("hero", PlayerClass.PHOENIX_KNIGHT, 1);
-                    hero.addAutoSoulShot(SOULSHOT);
+                    AutoShots.turnOn(hero, SOULSHOT);
                 });
                 fight.record();
                 try {

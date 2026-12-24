@@ -5,6 +5,7 @@
 package app.l2nx.highfive.shortcut;
 
 import app.l2nx.engine.core.persistence.aggregate.Snapshot;
+import app.l2nx.highfive.autoshot.AutoShots;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -158,7 +159,7 @@ public class Shortcuts implements PlayerInventoryHook {
                 ? player.getInventory().getItemIncludingPending(removed.id())
                 : null;
         if (item != null) {
-            player.removeAutoSoulShot(item.getId());
+            AutoShots.turnOff(player, item.getId());
         }
         show(player);
     }
@@ -166,7 +167,7 @@ public class Shortcuts implements PlayerInventoryHook {
     /** With each new list the client switches off the shots it uses by itself, so those in use follow the list. */
     public static void show(Player player) {
         player.getPort().emit(ShortcutsShown.of(player));
-        player.showAutoSoulShots();
+        AutoShots.show(player);
     }
 
     public static void changeSkillLevel(Player player, int skillId, int level) {

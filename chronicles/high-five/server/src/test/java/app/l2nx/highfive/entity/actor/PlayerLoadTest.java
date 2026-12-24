@@ -28,6 +28,7 @@ import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.highfive.ai.PlayerAI;
+import app.l2nx.highfive.autoshot.AutoShots;
 import app.l2nx.highfive.block.BlockLists;
 import app.l2nx.highfive.character.OfflineStores;
 import app.l2nx.highfive.character.PlayTimes;
@@ -1803,7 +1804,7 @@ class PlayerLoadTest {
             final List<List<CharacterOfflinePlaySetting>> actual = inWorld(() -> {
                 final Player player = Player.load(stored(null));
                 player.setAutoPlaying(true);
-                player.addAutoSoulShot(1835);
+                AutoShots.turnOn(player, 1835);
                 player.setOfflinePlay(true);
                 final List<CharacterOfflinePlaySetting> offline = player.offlinePlaySettingRows();
                 player.setOfflinePlay(false);

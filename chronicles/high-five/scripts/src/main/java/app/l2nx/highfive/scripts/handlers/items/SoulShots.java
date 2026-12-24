@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.items;
 
+import app.l2nx.highfive.autoshot.AutoShots;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Playable;
@@ -59,7 +60,7 @@ public class SoulShots implements IItemHandler {
         final int itemId = item.getId();
 
         if ((weaponInst == null) || (weaponItem.getSoulShotCount() == 0)) {
-            if (!player.hasAutoSoulShot(itemId)) {
+            if (!AutoShots.isOn(player, itemId)) {
                 player.tell(MessageKey.CANNOT_USE_SOULSHOTS);
             }
 
@@ -71,7 +72,7 @@ public class SoulShots implements IItemHandler {
                 && (weaponInst.getTemplate().getCrystalTypePlus()
                         == item.getTemplate().getCrystalTypePlus());
         if (!gradeCheck) {
-            if (!player.hasAutoSoulShot(itemId)) {
+            if (!AutoShots.isOn(player, itemId)) {
                 player.tell(
                         MessageKey
                                 .THE_SOULSHOT_YOU_ARE_ATTEMPTING_TO_USE_DOES_NOT_MATCH_THE_GRADE_OF_YOUR_EQUIPPED_WEAPON);
@@ -91,7 +92,7 @@ public class SoulShots implements IItemHandler {
         }
 
         if (!ItemTransfers.take(ItemProcessType.NONE, player, item, count, null)) {
-            if (!player.disableAutoShot(itemId)) {
+            if (!AutoShots.giveUp(player, itemId)) {
                 player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_SOULSHOTS_FOR_THAT);
             }
 

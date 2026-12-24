@@ -21,6 +21,7 @@ package app.l2nx.highfive.mechanics.olympiad;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.autoshot.AutoShots;
 import app.l2nx.highfive.clan.ClanSkillGrants;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
@@ -296,7 +297,7 @@ public abstract class AbstractOlympiadGame {
             player.checkItemRestriction();
 
             // Remove shot automation
-            player.disableAutoShotsAll();
+            AutoShots.giveUp(player, _ -> true);
 
             // Discharge any active shots
             final Item item = player.getActiveWeaponInstance();
