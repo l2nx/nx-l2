@@ -40,6 +40,7 @@ import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerExpEarned;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLevelChanged;
+import app.l2nx.highfive.mechanics.skill.ClassSkills;
 import app.l2nx.highfive.mechanics.stats.MoveType;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.MessageKey;
@@ -235,7 +236,7 @@ public class PlayerStat extends PlayableStat {
             player.tell(MessageKey.YOUR_LEVEL_HAS_INCREASED);
         }
 
-        player.rewardSkills();
+        ClassSkills.grant(player);
 
         ClanWindows.tellMemberChanged(player);
 

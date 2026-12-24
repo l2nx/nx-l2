@@ -72,11 +72,9 @@ import app.l2nx.highfive.config.custom.AutoPotionsConfig;
 import app.l2nx.highfive.config.custom.DualboxCheckConfig;
 import app.l2nx.highfive.config.custom.ExperienceCommandConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
-import app.l2nx.highfive.config.custom.FreeMountsConfig;
 import app.l2nx.highfive.config.custom.OfflinePlayConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.config.custom.PrivateStoreRangeConfig;
-import app.l2nx.highfive.config.custom.RebirthConfig;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.sql.CharInfoTable;
@@ -86,7 +84,6 @@ import app.l2nx.highfive.data.sql.SummonEffectTable;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.PlayerTemplateData;
-import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.death.Death;
 import app.l2nx.highfive.enchant.EnchantWindows;
@@ -172,7 +169,6 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.PetitionManager;
 import app.l2nx.highfive.managers.PunishmentManager;
-import app.l2nx.highfive.managers.RebirthManager;
 import app.l2nx.highfive.managers.Rebirths;
 import app.l2nx.highfive.managers.SellBuffsManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
@@ -197,12 +193,12 @@ import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
+import app.l2nx.highfive.mechanics.skill.ClassSkills;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.SkillSaves;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
-import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.mechanics.skill.holders.SkillUseHolder;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.MessageKey;
@@ -307,7 +303,6 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -1137,109 +1132,6 @@ public class Player extends Playable {
     public long getExp() {
         WorldPartition.assertOwner();
         return getStat().getExp();
-    }
-
-    public void rewardSkills() {
-        WorldPartition.assertOwner();
-        if (PlayerConfig.AUTO_LEARN_SKILLS) {
-            giveAvailableSkills(PlayerConfig.AUTO_LEARN_FS_SKILLS, true, PlayerConfig.AUTO_LEARN_SKILLS_WITHOUT_ITEMS);
-        } else {
-            giveAvailableAutoGetSkills();
-        }
-
-        if (PlayerConfig.DECREASE_SKILL_LEVEL && !isGM()) {
-            checkPlayerSkills();
-        }
-
-        final List<Skill> freeMounts = new ArrayList<>(0);
-        if (FreeMountsConfig.ENABLE_FREE_STRIDER) {
-            freeMounts.add(SkillData.getInstance().getSkill(49991, 1));
-        }
-        if (FreeMountsConfig.ENABLE_FREE_WYVERN) {
-            freeMounts.add(SkillData.getInstance().getSkill(49992, 1));
-        }
-        Skills.grant(this, SkillSource.FREE_MOUNTS, freeMounts);
-
-        if (RebirthConfig.REBIRTH_ALLOW_REBIRTH) {
-            RebirthManager.getInstance().grantRebirthSkills(this);
-        }
-
-        checkItemRestriction();
-        SkillList.showSoon(this);
-    }
-
-    /** What depends on the class in play beside the learned skills. */
-    public void regiveTemporarySkills() {
-        WorldPartition.assertOwner();
-        if (hero) {
-            setHero(true);
-        }
-
-        if (clan != null) {
-            // The change of a class ends what is held back below zero reputation too.
-            ClanSkillGrants.give(this);
-        }
-
-        if (RebirthConfig.REBIRTH_ALLOW_REBIRTH) {
-            RebirthManager.getInstance().grantRebirthSkills(this);
-        }
-
-        inventory.wearAnew();
-    }
-
-    public int giveAvailableSkills(boolean includeByFs, boolean includeAutoGet, boolean includeRequiredItems) {
-        WorldPartition.assertOwner();
-        int skillCounter = 0;
-
-        final Collection<Skill> skills = SkillTreeData.getInstance()
-                .getAllAvailableSkills(this, getPlayerClass(), includeByFs, includeAutoGet, includeRequiredItems);
-        final List<Skill> learned = new ArrayList<>();
-        for (Skill skill : skills) {
-            final int learnedLevel = Skills.levelFrom(this, SkillSource.LEARNED, skill.getId());
-            if (learnedLevel == skill.getLevel()) {
-                continue;
-            }
-
-            if (learnedLevel == 0) {
-                skillCounter++;
-            }
-
-            if (skill.isToggle() && isAffectedBySkill(skill.getId())) {
-                stopSkillEffects(SkillFinishType.REMOVED, skill.getId());
-            }
-
-            learned.add(skill);
-
-            if (PlayerConfig.AUTO_LEARN_SKILLS) {
-                Shortcuts.changeSkillLevel(this, skill.getId(), skill.getLevel());
-            }
-        }
-
-        LearnedSkills.learn(this, PlayerClasses.of(this).getIndex(), learned);
-
-        if (PlayerConfig.AUTO_LEARN_SKILLS && (skillCounter > 0)) {
-            Shortcuts.show(this);
-            tell(ServerTextShown.builder(ServerText.NEW_SKILLS_LEARNED)
-                    .number(skillCounter)
-                    .build());
-        }
-
-        return skillCounter;
-    }
-
-    public void giveAvailableAutoGetSkills() {
-        WorldPartition.assertOwner();
-        final List<SkillLearn> autoGetSkills = SkillTreeData.getInstance().getAvailableAutoGetSkills(this);
-        final SkillData st = SkillData.getInstance();
-        Skill skill;
-        for (SkillLearn s : autoGetSkills) {
-            skill = st.getSkill(s.getSkillId(), s.getSkillLevel());
-            if (skill != null) {
-                LearnedSkills.learn(this, skill);
-            } else {
-                log.warn("Skipping null auto-get skill for {}", this);
-            }
-        }
     }
 
     public void setExp(long exp) {
@@ -2191,7 +2083,7 @@ public class Player extends Playable {
         player.loadPremiumItemList(stored.premiumItems());
         PetInventory.restoreFor(player, stored.petItems());
         Rebirths.load(player, stored.rebirthCount(), stored.rebirthSkillIds());
-        player.rewardSkills();
+        ClassSkills.grant(player);
         DeathPenalty.applySkill(player);
         player.restoreItemReuse(stored.itemReuses());
         stored.summons()
@@ -2933,7 +2825,7 @@ public class Player extends Playable {
         revalidateZone(true);
 
         if (!isGM() && PlayerConfig.DECREASE_SKILL_LEVEL) {
-            checkPlayerSkills();
+            ClassSkills.lower(this);
         }
 
         try {
@@ -3653,42 +3545,6 @@ public class Player extends Playable {
             }
         } catch (Exception e) {
             log.warn("Exception on removeFromBossZone(): {}", e.getMessage(), e);
-        }
-    }
-
-    /** Lowers a skill to the next possible level once player level falls below its learn level - 9. */
-    public void checkPlayerSkills() {
-        WorldPartition.assertOwner();
-        for (Entry<Integer, Skill> e : Skills.from(this, SkillSource.LEARNED).entrySet()) {
-            final SkillLearn learn = SkillTreeData.getInstance()
-                    .getClassSkill(e.getKey(), e.getValue().getLevel() % 100, getPlayerClass());
-            if (learn != null) {
-                final int levelDiff = e.getKey() == CommonSkill.EXPERTISE.getId() ? 0 : 9;
-                if (getLevel() < (learn.getGetLevel() - levelDiff)) {
-                    deacreaseSkillLevel(e.getValue(), levelDiff);
-                }
-            }
-        }
-    }
-
-    private void deacreaseSkillLevel(Skill skill, int levelDiff) {
-        int nextLevel = -1;
-        final Map<Integer, SkillLearn> skillTree =
-                SkillTreeData.getInstance().getCompleteClassSkillTree(getPlayerClass());
-        for (SkillLearn sl : skillTree.values()) {
-            if ((sl.getSkillId() == skill.getId())
-                    && (nextLevel < sl.getSkillLevel())
-                    && (getLevel() >= (sl.getGetLevel() - levelDiff))) {
-                nextLevel = sl.getSkillLevel();
-            }
-        }
-
-        if (nextLevel == -1) {
-            log.info("Removing skill {} from {}", skill, this);
-            LearnedSkills.forget(this, skill.getId());
-        } else {
-            log.info("Decreasing skill {} to {} for {}", skill, nextLevel, this);
-            LearnedSkills.learn(this, SkillData.getInstance().getSkill(skill.getId(), nextLevel));
         }
     }
 
