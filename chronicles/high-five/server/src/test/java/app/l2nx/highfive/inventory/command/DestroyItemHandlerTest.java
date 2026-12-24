@@ -33,6 +33,7 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.skill.Casts;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.FloodProtectors;
+import app.l2nx.highfive.util.PacketLimit;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -67,7 +68,7 @@ class DestroyItemHandlerTest {
         cursed.when(CursedWeaponsManager::getInstance).thenReturn(mock(CursedWeaponsManager.class));
         final GameClient client = mock(GameClient.class);
         final FloodProtectors limits = mock(FloodProtectors.class);
-        when(limits.canPerformTransaction()).thenReturn(true);
+        when(limits.admits(PacketLimit.TRANSACTION)).thenReturn(true);
         when(client.getFloodProtectors()).thenReturn(limits);
         when(player.getClient()).thenReturn(client);
         when(player.getInventory()).thenReturn(inventory);

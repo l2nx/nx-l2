@@ -22,88 +22,59 @@
  */
 package app.l2nx.highfive.config;
 
-import app.l2nx.highfive.util.FloodProtectorSettings;
+import java.util.List;
+import lombok.extern.slf4j.Slf4j;
 
-/**
- * This class loads all the flood protector related configurations.
- * @author Mobius
- */
+/** How many ticks of 100 ms lie at least between two of one action of a client, 0 for no limit. */
+@Slf4j
 public class FloodProtectorConfig {
-    // File
-    private static final String FLOOD_PROTECTOR_CONFIG_FILE = "./config/FloodProtector.ini";
+    private static final String FILE = "./config/FloodProtector.ini";
+    private static final String INTERVAL = "Interval";
 
-    // Constants
-    public static FloodProtectorSettings FLOOD_PROTECTOR_USE_ITEM;
-    public static FloodProtectorSettings FLOOD_PROTECTOR_ROLL_DICE;
-    public static FloodProtectorSettings FLOOD_PROTECTOR_ITEM_PET_SUMMON;
-    public static FloodProtectorSettings FLOOD_PROTECTOR_HERO_VOICE;
-    public static FloodProtectorSettings FLOOD_PROTECTOR_GLOBAL_CHAT;
-    public static FloodProtectorSettings FLOOD_PROTECTOR_SUBCLASS;
-    public static FloodProtectorSettings FLOOD_PROTECTOR_DROP_ITEM;
-    public static FloodProtectorSettings FLOOD_PROTECTOR_SERVER_BYPASS;
-    public static FloodProtectorSettings FLOOD_PROTECTOR_MULTISELL;
-    public static FloodProtectorSettings FLOOD_PROTECTOR_TRANSACTION;
-    public static FloodProtectorSettings FLOOD_PROTECTOR_MANUFACTURE;
-    public static FloodProtectorSettings FLOOD_PROTECTOR_CHARACTER_SELECT;
-    public static FloodProtectorSettings FLOOD_PROTECTOR_ITEM_AUCTION;
-    public static FloodProtectorSettings FLOOD_PROTECTOR_PLAYER_ACTION;
+    public static int ROLL_DICE;
+    public static int ITEM_PET_SUMMON;
+    public static int HERO_VOICE;
+    public static int GLOBAL_CHAT;
+    public static int SUBCLASS;
+    public static int DROP_ITEM;
+    public static int SERVER_BYPASS;
+    public static int MULTISELL;
+    public static int TRANSACTION;
+    public static int MANUFACTURE;
+    public static int CHARACTER_SELECT;
+    public static int ITEM_AUCTION;
+    public static int PLAYER_ACTION;
 
     public static void load() {
-        final ConfigReader config = new ConfigReader(FLOOD_PROTECTOR_CONFIG_FILE);
-        FLOOD_PROTECTOR_USE_ITEM = new FloodProtectorSettings("UseItemFloodProtector");
-        FLOOD_PROTECTOR_ROLL_DICE = new FloodProtectorSettings("RollDiceFloodProtector");
-        FLOOD_PROTECTOR_ITEM_PET_SUMMON = new FloodProtectorSettings("ItemPetSummonFloodProtector");
-        FLOOD_PROTECTOR_HERO_VOICE = new FloodProtectorSettings("HeroVoiceFloodProtector");
-        FLOOD_PROTECTOR_GLOBAL_CHAT = new FloodProtectorSettings("GlobalChatFloodProtector");
-        FLOOD_PROTECTOR_SUBCLASS = new FloodProtectorSettings("SubclassFloodProtector");
-        FLOOD_PROTECTOR_DROP_ITEM = new FloodProtectorSettings("DropItemFloodProtector");
-        FLOOD_PROTECTOR_SERVER_BYPASS = new FloodProtectorSettings("ServerBypassFloodProtector");
-        FLOOD_PROTECTOR_MULTISELL = new FloodProtectorSettings("MultiSellFloodProtector");
-        FLOOD_PROTECTOR_TRANSACTION = new FloodProtectorSettings("TransactionFloodProtector");
-        FLOOD_PROTECTOR_MANUFACTURE = new FloodProtectorSettings("ManufactureFloodProtector");
-        FLOOD_PROTECTOR_CHARACTER_SELECT = new FloodProtectorSettings("CharacterSelectFloodProtector");
-        FLOOD_PROTECTOR_ITEM_AUCTION = new FloodProtectorSettings("ItemAuctionFloodProtector");
-        FLOOD_PROTECTOR_PLAYER_ACTION = new FloodProtectorSettings("PlayerActionFloodProtector");
-        loadFloodProtectorConfigs(config);
+        final ConfigReader config = new ConfigReader(FILE);
+        ROLL_DICE = interval(config, "RollDice", 42);
+        ITEM_PET_SUMMON = interval(config, "ItemPetSummon", 16);
+        HERO_VOICE = interval(config, "HeroVoice", 100);
+        GLOBAL_CHAT = interval(config, "GlobalChat", 5);
+        SUBCLASS = interval(config, "Subclass", 20);
+        DROP_ITEM = interval(config, "DropItem", 10);
+        SERVER_BYPASS = interval(config, "ServerBypass", 5);
+        MULTISELL = interval(config, "MultiSell", 1);
+        TRANSACTION = interval(config, "Transaction", 10);
+        MANUFACTURE = interval(config, "Manufacture", 3);
+        CHARACTER_SELECT = interval(config, "CharacterSelect", 30);
+        ITEM_AUCTION = interval(config, "ItemAuction", 9);
+        PLAYER_ACTION = interval(config, "PlayerAction", 3);
+        reportOldKeys(config);
     }
 
-    /**
-     * Loads flood protector configurations.
-     * @param configs the ConfigReader parser containing the actual values of the flood protector
-     */
-    private static void loadFloodProtectorConfigs(ConfigReader configs) {
-        loadFloodProtectorConfig(configs, FLOOD_PROTECTOR_USE_ITEM, "UseItem", 4);
-        loadFloodProtectorConfig(configs, FLOOD_PROTECTOR_ROLL_DICE, "RollDice", 42);
-        loadFloodProtectorConfig(configs, FLOOD_PROTECTOR_ITEM_PET_SUMMON, "ItemPetSummon", 16);
-        loadFloodProtectorConfig(configs, FLOOD_PROTECTOR_HERO_VOICE, "HeroVoice", 100);
-        loadFloodProtectorConfig(configs, FLOOD_PROTECTOR_GLOBAL_CHAT, "GlobalChat", 5);
-        loadFloodProtectorConfig(configs, FLOOD_PROTECTOR_SUBCLASS, "Subclass", 20);
-        loadFloodProtectorConfig(configs, FLOOD_PROTECTOR_DROP_ITEM, "DropItem", 10);
-        loadFloodProtectorConfig(configs, FLOOD_PROTECTOR_SERVER_BYPASS, "ServerBypass", 5);
-        loadFloodProtectorConfig(configs, FLOOD_PROTECTOR_MULTISELL, "MultiSell", 1);
-        loadFloodProtectorConfig(configs, FLOOD_PROTECTOR_TRANSACTION, "Transaction", 10);
-        loadFloodProtectorConfig(configs, FLOOD_PROTECTOR_MANUFACTURE, "Manufacture", 3);
-        loadFloodProtectorConfig(configs, FLOOD_PROTECTOR_CHARACTER_SELECT, "CharacterSelect", 30);
-        loadFloodProtectorConfig(configs, FLOOD_PROTECTOR_ITEM_AUCTION, "ItemAuction", 9);
-        loadFloodProtectorConfig(configs, FLOOD_PROTECTOR_PLAYER_ACTION, "PlayerAction", 3);
+    private static int interval(ConfigReader config, String action, int defaultTicks) {
+        return config.getInt("FloodProtector" + action + INTERVAL, defaultTicks);
     }
 
-    /**
-     * Loads single flood protector configuration.
-     * @param configReader the ConfigReader parser
-     * @param floodConfig flood protector configuration instance
-     * @param configString flood protector configuration string that determines for which flood protector configuration should be read
-     * @param defaultInterval default flood protector interval
-     */
-    private static void loadFloodProtectorConfig(
-            ConfigReader configReader, FloodProtectorSettings floodConfig, String configString, int defaultInterval) {
-        floodConfig.setProtectionInterval(
-                configReader.getInt("FloodProtector" + configString + "Interval", defaultInterval));
-        floodConfig.setLogFlooding(configReader.getBoolean("FloodProtector" + configString + "LogFlooding", false));
-        floodConfig.setPunishmentLimit(configReader.getInt("FloodProtector" + configString + "PunishmentLimit", 0));
-        floodConfig.setPunishmentType(
-                configReader.getString("FloodProtector" + configString + "PunishmentType", "none"));
-        floodConfig.setPunishmentTime(
-                configReader.getInt("FloodProtector" + configString + "PunishmentTime", 0) * 60000);
+    /** A file from before still asks for punishments and a log of its own, which are gone. */
+    private static void reportOldKeys(ConfigReader config) {
+        final List<String> old = config.getStringPropertyNames().stream()
+                .filter(key -> !key.endsWith(INTERVAL))
+                .sorted()
+                .toList();
+        if (!old.isEmpty()) {
+            log.warn("{} settings of {} do nothing any more, only the intervals are read: {}", old.size(), FILE, old);
+        }
     }
 }

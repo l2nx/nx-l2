@@ -39,6 +39,7 @@ import app.l2nx.highfive.skill.SkillTaught;
 import app.l2nx.highfive.skill.SkillTreeKind;
 import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.skill.view.SkillLearned;
+import app.l2nx.highfive.util.PacketLimit;
 import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -79,7 +80,7 @@ class LearnSkillHandler implements ContextCommandHandler<Player, LearnSkill> {
             return;
         }
 
-        if (!player.getClient().getFloodProtectors().canPerformPlayerAction()) {
+        if (!player.getClient().getFloodProtectors().admits(PacketLimit.PLAYER_ACTION)) {
             player.tell(ActionCancelled.INSTANCE);
             return;
         }

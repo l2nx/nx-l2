@@ -11,6 +11,7 @@ import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlActionScope;
 import app.l2nx.highfive.html.UntypedLinks;
 import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.highfive.util.PacketLimit;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -30,7 +31,7 @@ class FollowTutorialLinkHandler implements ContextCommandHandler<Player, FollowT
     @Override
     public void handle(Player player, FollowTutorialLink command) {
         final String link = command.link();
-        if (!player.getClient().getFloodProtectors().canUseServerBypass()) {
+        if (!player.getClient().getFloodProtectors().admits(PacketLimit.FOLLOW_LINK)) {
             return;
         }
 

@@ -11,6 +11,7 @@ import app.l2nx.highfive.augmentation.view.AugmentationRemoved;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.highfive.util.PacketLimit;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -22,7 +23,7 @@ class RemoveAugmentationHandler implements ContextCommandHandler<Player, RemoveA
 
     @Override
     public void handle(Player player, RemoveAugmentation command) {
-        if (!player.getClient().getFloodProtectors().canPerformTransaction()) {
+        if (!player.getClient().getFloodProtectors().admits(PacketLimit.TRANSACTION)) {
             player.tell(ServerText.DOING_THAT_TOO_FAST);
             player.tell(new AugmentationRemoved(false));
             return;

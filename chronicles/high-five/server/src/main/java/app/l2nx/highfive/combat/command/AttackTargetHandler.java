@@ -15,6 +15,7 @@ import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.trade.PrivateStores;
+import app.l2nx.highfive.util.PacketLimit;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -29,7 +30,7 @@ class AttackTargetHandler implements ContextCommandHandler<Player, AttackTarget>
 
     @Override
     public void handle(Player player, AttackTarget command) {
-        if (!player.getClient().getFloodProtectors().canPerformPlayerAction()) {
+        if (!player.getClient().getFloodProtectors().admits(PacketLimit.PLAYER_ACTION)) {
             return;
         }
         if (Vehicle.isOnBoat(player)) {

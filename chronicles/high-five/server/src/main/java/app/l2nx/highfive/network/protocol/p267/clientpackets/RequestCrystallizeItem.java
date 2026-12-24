@@ -42,6 +42,7 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.trade.PrivateStores;
+import app.l2nx.highfive.util.PacketLimit;
 import java.util.List;
 
 /**
@@ -65,7 +66,7 @@ public class RequestCrystallizeItem extends ClientPacket {
             return;
         }
 
-        if (!getClient().getFloodProtectors().canPerformTransaction()) {
+        if (!getClient().getFloodProtectors().admits(PacketLimit.TRANSACTION)) {
             player.tell(ServerText.CRYSTALLIZING_TOO_FAST);
             return;
         }
