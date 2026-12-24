@@ -26,7 +26,6 @@ import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
@@ -39,6 +38,7 @@ import app.l2nx.highfive.movement.Flights;
 import app.l2nx.highfive.movement.LastPlace;
 import app.l2nx.highfive.movement.MoveInput;
 import app.l2nx.highfive.movement.ReportedPlaces;
+import app.l2nx.highfive.movement.TalkPause;
 import app.l2nx.highfive.movement.WaysOnBoard;
 import app.l2nx.highfive.movement.model.Steps;
 import app.l2nx.highfive.session.GameContexts;
@@ -69,9 +69,7 @@ class MoveToHandler implements ContextCommandHandler<Player, MoveTo> {
             return;
         }
 
-        if ((PlayerConfig.PLAYER_MOVEMENT_BLOCK_TIME > 0)
-                && !player.isGM()
-                && (player.getNotMoveUntil() > ClockBridge.gameMillis())) {
+        if (TalkPause.holds(player)) {
             player.getPort().emit(MessageShown.of(MessageKey.CANNOT_MOVE_WHILE_SPEAKING_TO_NPC));
             player.getPort().emit(ActionCancelled.INSTANCE);
             return;
