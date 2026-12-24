@@ -220,6 +220,13 @@ import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.lang.classfile.ClassFile;
+import java.lang.classfile.CodeElement;
+import java.lang.classfile.CodeModel;
+import java.lang.classfile.Instruction;
+import java.lang.classfile.instruction.ConstantInstruction;
+import java.lang.classfile.instruction.InvokeInstruction;
+import java.lang.constant.ClassDesc;
 import java.lang.management.ManagementFactory;
 import java.net.Socket;
 import java.net.http.HttpResponse;
@@ -298,6 +305,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.context.event.EventListener;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -566,6 +575,46 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     .toList());
 
             assertThat(unknown).isEmpty();
+        }
+
+        /** It would get null at the moment a player needs the zone. */
+        @Test
+        void everyZoneThatAScriptAsksFor_shouldBeInTheDatapack() throws IOException {
+            final Resource[] classes = new PathMatchingResourcePatternResolver()
+                    .getResources("classpath*:app/l2nx/highfive/scripts/**/*.class");
+            final Set<Object> asked = new HashSet<>();
+            for (Resource script : classes) {
+                ClassFile.of().parse(script.getContentAsByteArray()).methods().stream()
+                        .flatMap(method -> method.code().stream())
+                        .forEach(code -> collectZones(code, asked));
+            }
+
+            assertThat(asked).as("a check of the check").hasSizeGreaterThan(20);
+            assertThat(StatCalculation.onLoop(() -> asked.stream()
+                            .filter(zone -> (zone instanceof String name)
+                                    ? ZoneManager.getInstance().getZoneByName(name) == null
+                                    : ZoneManager.getInstance().getZoneById((Integer) zone) == null)
+                            .toList()))
+                    .isEmpty();
+        }
+
+        /** Only a number or a name that stands in the call itself. */
+        private static void collectZones(CodeModel code, Set<Object> into) {
+            Object argument = null;
+            for (CodeElement element : code) {
+                if ((element instanceof InvokeInstruction call)
+                        && call.owner().asInternalName().endsWith("/ZoneManager")
+                        && call.name().stringValue().startsWith("getZoneBy")
+                        && (argument != null)) {
+                    into.add(argument);
+                }
+                // The class of the zone may follow its number.
+                final boolean isClass = (element instanceof ConstantInstruction constant)
+                        && (constant.constantValue() instanceof ClassDesc);
+                if ((element instanceof Instruction) && !isClass) {
+                    argument = (element instanceof ConstantInstruction constant) ? constant.constantValue() : null;
+                }
+            }
         }
     }
 
