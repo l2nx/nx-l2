@@ -23,7 +23,7 @@ import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SSQStatus;
+import app.l2nx.highfive.sevensigns.SevenSignsWindows;
 
 /**
  * Item Handler for Seven Signs Record
@@ -37,7 +37,7 @@ public class SevenSignsRecord implements IItemHandler {
             return false;
         }
 
-        playable.sendPacket(new SSQStatus(playable.getObjectId(), 1));
+        playable.tell(SevenSignsWindows.standings(playable.controller()));
         return true;
     }
 }

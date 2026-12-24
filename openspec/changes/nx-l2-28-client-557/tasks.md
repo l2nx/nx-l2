@@ -35,7 +35,7 @@
 - [x] 8.3 The Olympiad, heroes, observers.
 - [x] 8.4 Territories.
 - [x] 8.5 Manors.
-- [ ] 8.6 Seven Signs, records of raids and of fishing.
+- [x] 8.6 Seven Signs, records of raids and of fishing.
 - [ ] 8.7 The address book of the mail, colours of a name, premium items.
 - [ ] 8.8 The auction of items, the item mall.
 - [ ] 8.9 Block Checker, Kratei's Cube, the coliseum, team events, races.

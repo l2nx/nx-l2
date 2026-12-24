@@ -88,6 +88,7 @@ import app.l2nx.highfive.exchange.command.AnswerExchange;
 import app.l2nx.highfive.exchange.command.AskForExchange;
 import app.l2nx.highfive.exchange.command.ConfirmExchange;
 import app.l2nx.highfive.exchange.command.OfferItem;
+import app.l2nx.highfive.fishing.command.ShowFishingRanking;
 import app.l2nx.highfive.freight.command.SendFreight;
 import app.l2nx.highfive.freight.command.ShowSendableFreight;
 import app.l2nx.highfive.friend.command.AnswerFriendInvitation;
@@ -145,6 +146,7 @@ import app.l2nx.highfive.network.protocol.OlympiadDecoders;
 import app.l2nx.highfive.network.protocol.OpcodeTable;
 import app.l2nx.highfive.network.protocol.OpcodeTable.RouteKind;
 import app.l2nx.highfive.network.protocol.PetitionDecoders;
+import app.l2nx.highfive.network.protocol.RecordDecoders;
 import app.l2nx.highfive.network.protocol.SecondaryPasswordDecoders;
 import app.l2nx.highfive.network.protocol.SiegeDecoders;
 import app.l2nx.highfive.network.protocol.TerritoryDecoders;
@@ -219,6 +221,7 @@ import app.l2nx.highfive.quest.command.PressTutorialMark;
 import app.l2nx.highfive.quest.command.ReportTutorialEvent;
 import app.l2nx.highfive.quest.command.ShowQuestLog;
 import app.l2nx.highfive.question.command.AnswerQuestion;
+import app.l2nx.highfive.raidboss.command.ShowRaidPoints;
 import app.l2nx.highfive.recipe.command.CraftItem;
 import app.l2nx.highfive.recipe.command.ForgetRecipe;
 import app.l2nx.highfive.recipe.command.OpenRecipeBook;
@@ -235,6 +238,7 @@ import app.l2nx.highfive.residence.command.ShowFortresses;
 import app.l2nx.highfive.residence.command.ShowSeeds;
 import app.l2nx.highfive.session.GameContext;
 import app.l2nx.highfive.sevensigns.command.OpenMap;
+import app.l2nx.highfive.sevensigns.command.ShowSevenSigns;
 import app.l2nx.highfive.shop.command.BuyFromShop;
 import app.l2nx.highfive.shop.command.ExchangeByList;
 import app.l2nx.highfive.shop.command.SellToShop;
@@ -323,6 +327,9 @@ public final class P267Inbound {
     private static final int REQUEST_GIVE_ITEM_TO_PET = 0x95;
     private static final int REQUEST_PET_GET_ITEM = 0x98;
     private static final int NAME_PET = 0x93;
+    private static final int SHOW_SEVEN_SIGNS = 0xC8;
+    private static final int SHOW_RAID_POINTS = 0x40;
+    private static final int SHOW_FISHING_RANKING = 0x18;
     private static final int BUY_SEEDS = 0xC5;
     private static final int SELL_CROPS = 0x02;
     private static final int PLAN_SEEDS = 0x03;
@@ -582,7 +589,6 @@ public final class P267Inbound {
         table.exExtraCost(SET_PRIVATE_STORE_WHOLE_MSG, COSTLY);
         table.exExtraCost(REQUEST_SAVE_INVENTORY_ORDER, COSTLY);
         // Whole lists.
-        table.extraCost(ClientPackets.REQUEST_SSQ_STATUS.getPacketId(), COSTLY);
         for (ExClientPackets list :
                 new ExClientPackets[] {ExClientPackets.REQUEST_KEY_MAPPING, ExClientPackets.REQUEST_BR_PRODUCT_LIST}) {
             table.exExtraCost(list.getPacketId(), COSTLY);
@@ -710,6 +716,9 @@ public final class P267Inbound {
         table.command(REQUEST_PET_USE_ITEM, UsePetItem.class, PetDecoders::use);
         table.command(REQUEST_PET_GET_ITEM, SendPetToPickUp.class, PetDecoders::pickUp);
         table.command(NAME_PET, NamePet.class, PetDecoders::name);
+        table.command(SHOW_SEVEN_SIGNS, ShowSevenSigns.class, RecordDecoders::sevenSigns);
+        table.exCommand(SHOW_RAID_POINTS, ShowRaidPoints.class, RecordDecoders::raidPoints);
+        table.exCommand(SHOW_FISHING_RANKING, ShowFishingRanking.class, RecordDecoders::fishing);
         table.command(BUY_SEEDS, BuySeeds.class, ManorDecoders::buySeeds);
         table.exCommand(SELL_CROPS, SellCrops.class, ManorDecoders::sellCrops);
         table.exCommand(PLAN_SEEDS, PlanSeeds.class, ManorDecoders::planSeeds);
