@@ -51,6 +51,7 @@ import app.l2nx.highfive.data.xml.PetDataTable;
 import app.l2nx.highfive.data.xml.PlayerTemplateData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.PlayerLifecycle;
 import app.l2nx.highfive.entity.PlayerLifecycles;
 import app.l2nx.highfive.entity.SavedRows;
@@ -148,6 +149,7 @@ import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.subclass.ClassTransfers;
 import app.l2nx.highfive.subclass.Subclasses;
 import app.l2nx.highfive.teleport.Bookmarks;
+import app.l2nx.highfive.teleport.ReturnPlace;
 import app.l2nx.highfive.trade.BuffSales;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.trade.StoreLists;
@@ -1040,6 +1042,25 @@ class PlayerLoadTest {
                     inWorld(() -> Player.load(asLeft).characterRow().expGainOff());
 
             assertThat(actual).isEqualTo(refused);
+        }
+
+        @Test
+        void characterRow_shouldPutTheCharacterWhereItGoesBackTo_whileItHasSuchAPlace() {
+            final List<Location> actual = inWorld(() -> {
+                final Player player = Player.load(stored(null));
+                final Location standsAt = placeOf(player.characterRow());
+                ReturnPlace.set(player, new Location(10, 20, 30));
+                final Location inAnArena = placeOf(player.characterRow());
+                ReturnPlace.take(player);
+                return List.of(standsAt, inAnArena, placeOf(player.characterRow()));
+            });
+
+            assertThat(actual.get(1)).isEqualTo(new Location(10, 20, 30));
+            assertThat(actual.getFirst()).isEqualTo(actual.getLast()).isNotEqualTo(actual.get(1));
+        }
+
+        private static Location placeOf(CharacterEntity row) {
+            return new Location(row.x(), row.y(), row.z());
         }
 
         @Test

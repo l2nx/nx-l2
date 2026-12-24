@@ -21,6 +21,7 @@ package app.l2nx.highfive.managers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.holders.player.ArenaParticipantsHolder;
@@ -29,7 +30,6 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
-import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -40,6 +40,7 @@ import app.l2nx.highfive.minigame.view.BlockCheckerShown.Left;
 import app.l2nx.highfive.minigame.view.BlockCheckerShown.Member;
 import app.l2nx.highfive.minigame.view.BlockCheckerShown.TeamChanged;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.teleport.ReturnPlace;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import java.util.concurrent.TimeUnit;
@@ -257,7 +258,7 @@ public class HandysBlockCheckerManager {
             player.setInsideZone(ZoneId.PVP, false);
 
             // A player who is leaving the world cannot be teleported: the next login puts the character there.
-            player.getVariables().set(PlayerVariables.RESTORE_LOCATION, "-57478;-60367;-2370");
+            ReturnPlace.set(player, new Location(-57478, -60367, -2370));
         }
     }
 
