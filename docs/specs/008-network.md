@@ -700,13 +700,17 @@ Actions of a character, for both protocols: the command `UseAction` of the slice
 
 - **The numbers belong to the content,** not to a protocol: transformations of the datapack allow actions by them, the penalty of a reported player forbids them, and both clients use the same ones. `CharacterAction` names those that
   are handled: sitting, walking, the three windows of a store, the report of a bot, 14 gestures and three that take two players. `SummonOrder` of the slice `pet` names the orders to a servitor and a pet, which go as the command `OrderSummon`
-  (capability `summon-order`). The airship is still behind the packet of High Five; from the 557 client it is refused.
+  (capability `summon-order`), `AirshipAction` of the slice `vehicle` the four buttons of an airship, which go as `UseAirshipAction`.
 - **One rule for all of them stands before the action:** who is dead, out of control, feigns death or is transformed is refused in one place, and every refusal frees the client.
 - **A gesture of two is a request between players** like an invitation to a party: one at a time, 15 seconds to answer, not from somebody on the block list.
 - **Turning with the keys** is `StartTurn` and `EndTurn` of the slice `movement`, for both protocols; the others see `TurnStarted` and `TurnEnded`. The captain of an airship turns the ship. A skill that turns its victim
   round uses the same events. No 557 client has confirmed what the others are sent.
 - `PostureChanged` (sits, stands, feigns death, gets up), `SeatTaken`, `Turned`, `ActionsListed` and `CoupleGestureAsked` are mapped in both protocols. A real 557 client confirms the list of actions, the turn, the posture and
   the two client packets, by none are confirmed the seat and the question to the partner.
+
+Ships, for both protocols: the commands and view events of the slice `vehicle`. The client packets have the same body in both (`VehicleDecoders`), an order to the captain's ship is `D0:38` in `p267` and `D0:35` in
+`p557`. The server packets have the fields of High Five; those of an airship are numbered one higher (`FE:61` to `FE:67`, `FE:6E`, `FE:9B`). What a harbour announces is a system message for `p557`: no way
+is known to name the harbour as the speaker. No real client confirms any of them.
 
 Mail and hennas, for `p557`. Every view event has a mapper, and `P557AdapterCompletenessTest` keeps it so.
 
