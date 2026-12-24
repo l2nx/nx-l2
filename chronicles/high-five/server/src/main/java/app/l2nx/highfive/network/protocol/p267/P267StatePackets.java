@@ -38,6 +38,7 @@ import app.l2nx.highfive.replication.view.PlayerShown;
 import app.l2nx.highfive.skill.AbnormalIcons;
 import java.util.Collection;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import org.springframework.stereotype.Component;
 
 /** What clients get for the changed state of a creature, by its kind. */
@@ -63,6 +64,11 @@ public final class P267StatePackets implements StateSender, AppearanceSender {
         }
     }
 
+    @Override
+    public BooleanSupplier relationsOf(Damageable viewer) {
+        return RelationUpdates.changesInParts(viewer.controller());
+    }
+
     private static void send(Creature creature, Set<StateChange> changes) {
         if (changes.contains(StateChange.OWN_STATE)) {
             final Player player = creature.controller();
@@ -74,9 +80,6 @@ public final class P267StatePackets implements StateSender, AppearanceSender {
             } else {
                 creature.controller().getInventory().tellClient();
             }
-        }
-        if (changes.contains(StateChange.RELATIONS)) {
-            RelationUpdates.tellChanged(creature.controller());
         }
         if (changes.contains(StateChange.MOVEMENT)) {
             Replication.emitWaitingMovement(creature);

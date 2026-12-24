@@ -17,6 +17,7 @@ import app.l2nx.highfive.replication.ChangedState;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.ReplicationLane;
 import app.l2nx.highfive.replication.StateChange;
+import app.l2nx.highfive.replication.StateSender;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -26,6 +27,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -48,6 +50,7 @@ class StateReplicationTest {
 
     private final Map<Creature, Runnable> onSend = new IdentityHashMap<>();
     private long nanos;
+    private int parts = 1;
 
     @BeforeEach
     void install(Loop world) {
@@ -60,7 +63,21 @@ class StateReplicationTest {
                         .build(),
                 new ReplicationMetrics(meters),
                 () -> nanos,
-                this::send);
+                new StateSender() {
+                    @Override
+                    public void send(Damageable creature, Set<StateChange> changes) {
+                        StateReplicationTest.this.send(creature, changes);
+                    }
+
+                    @Override
+                    public BooleanSupplier relationsOf(Damageable viewer) {
+                        final int[] left = {parts};
+                        return () -> {
+                            send(viewer, Set.of(StateChange.RELATIONS));
+                            return --left[0] > 0;
+                        };
+                    }
+                });
         WorldLoopExtension.runInPass(() -> replication.install(world));
         Replication.swap(replication);
     }
@@ -191,6 +208,64 @@ class StateReplicationTest {
 
             assertThat(first).isEqualTo(2);
             assertThat(sent).hasSize(2);
+        }
+
+        @Test
+        void markChanged_shouldGoOnWithTheSamePlayer_whenAPassHasNoTimeForAllItsParts() {
+            parts = 3;
+            mark(2, () -> takes(Duration.ofMillis(5)));
+            final List<String> first = List.copyOf(sent);
+            WorldLoopExtension.passAfter(WorldLoopExtension.REPLICATION_INTERVAL);
+            final List<String> second = List.copyOf(sent);
+            WorldLoopExtension.passAfter(WorldLoopExtension.REPLICATION_INTERVAL);
+
+            assertThat(first).containsOnly("p0[RELATIONS]100").hasSize(2);
+            assertThat(second.subList(2, 4)).containsExactly("p0[RELATIONS]100", "p1[RELATIONS]100");
+            assertThat(sent.subList(4, sent.size())).containsExactly("p1[RELATIONS]100", "p1[RELATIONS]100");
+        }
+
+        /** {@code RelationUpdates.tellViewersIfChanged} passes over whoever is marked. */
+        @Test
+        void markChanged_shouldLeaveNoMark_onAPlayerToldInParts() {
+            parts = 3;
+            final List<Boolean> marked = new ArrayList<>();
+            final List<Creature> told = new ArrayList<>();
+            told.add(creature("a", () -> {
+                takes(Duration.ofMillis(10));
+                marked.add(
+                        !told.getFirst().changedState(ReplicationLane.RELATIONS).isEmpty());
+            }));
+
+            WorldLoopExtension.runInPass(() -> Replication.markChanged(told.getFirst(), StateChange.RELATIONS));
+
+            assertThat(marked).containsExactly(false);
+        }
+
+        @Test
+        void markChanged_shouldTellAllPartsAgain_whenThePlayerIsMarkedBetweenTwo() {
+            parts = 3;
+            final Creature creature = creature("a", () -> takes(Duration.ofMillis(10)));
+            WorldLoopExtension.runInPass(() -> Replication.markChanged(creature, StateChange.RELATIONS));
+
+            WorldLoopExtension.runInPass(() -> Replication.markChanged(creature, StateChange.RELATIONS));
+            for (int i = 0; i < 6; i++) {
+                WorldLoopExtension.passAfter(WorldLoopExtension.REPLICATION_INTERVAL);
+            }
+
+            assertThat(sent).hasSize(6);
+        }
+
+        @Test
+        void markChanged_shouldFinishTheLastPlayer_whenNobodyElseWaits() {
+            parts = 3;
+            mark(1, () -> takes(Duration.ofMillis(10)));
+            final int first = sent.size();
+            WorldLoopExtension.passAfter(WorldLoopExtension.REPLICATION_INTERVAL);
+            WorldLoopExtension.passAfter(WorldLoopExtension.REPLICATION_INTERVAL);
+            WorldLoopExtension.passAfter(WorldLoopExtension.REPLICATION_INTERVAL);
+
+            assertThat(first).isEqualTo(1);
+            assertThat(sent).hasSize(3);
         }
 
         private void mark(int players, Runnable onSend) {
