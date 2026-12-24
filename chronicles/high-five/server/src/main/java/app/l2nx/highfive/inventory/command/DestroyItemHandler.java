@@ -20,6 +20,7 @@ import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.skill.Casts;
 import app.l2nx.highfive.trade.PrivateStores;
@@ -96,7 +97,7 @@ class DestroyItemHandler implements ContextCommandHandler<Player, DestroyItem> {
     private static boolean isPetOut(Player player, Item collar) {
         final Summon summon = player.getSummon();
         return ((summon != null) && (summon.getControlObjectId() == collar.getObjectId()))
-                || (player.isMounted() && (player.getMountObjectID() == collar.getObjectId()));
+                || Mounts.isCalledWith(player, collar.getObjectId());
     }
 
     private static void destroy(Player player, Item item, long count) {

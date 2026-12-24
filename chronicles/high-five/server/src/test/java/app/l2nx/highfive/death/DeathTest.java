@@ -37,6 +37,7 @@ import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.mechanics.sevensigns.DimensionalRift;
 import app.l2nx.highfive.mechanics.skill.SkillChannelized;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.movement.Breath;
 import app.l2nx.highfive.movement.Perils;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -271,7 +272,6 @@ class DeathTest {
         @Test
         void of_shouldEndWhatServedThePlayer() {
             final SkillChannelized channel = mock(SkillChannelized.class);
-            when(dead.isMounted()).thenReturn(true);
             when(dead.isChannelized()).thenReturn(true);
             when(dead.getSkillChannelized()).thenReturn(channel);
             when(dead.getAgathionId()).thenReturn(16_032);
@@ -280,12 +280,15 @@ class DeathTest {
                 Perils.holdBreath(dead);
             });
 
-            die(null);
+            try (MockedStatic<Mounts> mounts = mockStatic(Mounts.class)) {
+                die(null);
 
-            verify(dead).stopFeed();
+                mounts.verify(() -> Mounts.stopEating(dead));
+                mounts.verify(() -> Mounts.endRent(dead));
+            }
+
             assertThat(WorldLoopExtension.<List<Cubic>>callInPass(() -> Cubics.of(dead)))
                     .isEmpty();
-            verify(dead).stopRentPet();
             assertThat(WorldLoopExtension.<Boolean>callInPass(() -> Breath.isHeld(dead)))
                     .isFalse();
             verify(dead).setAgathionId(0);

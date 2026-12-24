@@ -45,6 +45,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.playerclass.Subclass;
@@ -433,7 +434,7 @@ public class PlayerStat extends PlayableStat {
             }
         } else if (player.isMounted()) {
             final PetLevelData data =
-                    PetDataTable.getInstance().getPetLevelData(player.getMountNpcId(), player.getMountLevel());
+                    PetDataTable.getInstance().getPetLevelData(Mounts.npcIdOf(player), Mounts.levelOf(player));
             if (data != null) {
                 return data.getSpeedOnRide(type);
             }
@@ -456,12 +457,12 @@ public class PlayerStat extends PlayableStat {
         // Check for mount penalties.
         if (player.isMounted()) {
             // if level diff with mount >= 10, it decreases move speed by 50%
-            if ((player.getMountLevel() - player.getLevel()) >= 10) {
+            if ((Mounts.levelOf(player) - player.getLevel()) >= 10) {
                 val /= 2;
             }
 
             // if mount is hungry, it decreases move speed by 50%
-            if (player.isHungry()) {
+            if (Mounts.isHungry(player)) {
                 val /= 2;
             }
         }
@@ -482,12 +483,12 @@ public class PlayerStat extends PlayableStat {
 
         if (player.isMounted()) {
             // if level diff with mount >= 10, it decreases move speed by 50%
-            if ((player.getMountLevel() - player.getLevel()) >= 10) {
+            if ((Mounts.levelOf(player) - player.getLevel()) >= 10) {
                 val /= 2;
             }
 
             // if mount is hungry, it decreases move speed by 50%
-            if (player.isHungry()) {
+            if (Mounts.isHungry(player)) {
                 val /= 2;
             }
         }

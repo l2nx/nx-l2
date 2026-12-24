@@ -13,6 +13,7 @@ import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.OfflineRows;
@@ -116,7 +117,7 @@ public final class ClanLeadership {
         final Player inTheGame = clan.getLeaderPlayer();
         if (inTheGame != null) {
             if (inTheGame.isFlying()) {
-                inTheGame.dismount();
+                Mounts.dismount(inTheGame);
             }
             if (hasSiegeSkills(clan)) {
                 SiegeManager.getInstance().removeSiegeSkills(inTheGame);

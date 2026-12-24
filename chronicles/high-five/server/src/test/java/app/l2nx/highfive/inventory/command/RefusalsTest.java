@@ -35,6 +35,7 @@ import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.FortSiegeManager;
 import app.l2nx.highfive.managers.PunishmentManager;
+import app.l2nx.highfive.mount.Riders;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.skill.Cooldowns;
@@ -211,8 +212,7 @@ class RefusalsTest {
                                 it -> when(it.item.isDestroyable()).thenReturn(false)),
                         refusal("its pet is out", it -> {
                             when(it.template.isPetItem()).thenReturn(true);
-                            when(it.player.isMounted()).thenReturn(true);
-                            when(it.player.getMountObjectID()).thenReturn(HANDLE);
+                            WorldLoopExtension.runInPass(() -> Riders.onAStrider(it.player, 12_526, HANDLE));
                         })));
     }
 

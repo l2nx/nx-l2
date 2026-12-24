@@ -45,7 +45,6 @@ import app.l2nx.highfive.block.BlockLists;
 import app.l2nx.highfive.character.LeaveRefusal;
 import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.character.StoredCharacter;
-import app.l2nx.highfive.character.view.MountChanged;
 import app.l2nx.highfive.character.view.TitleChanged;
 import app.l2nx.highfive.character.view.WorldLeft;
 import app.l2nx.highfive.chat.ChatService;
@@ -78,7 +77,6 @@ import app.l2nx.highfive.config.custom.PvpTitleColorConfig;
 import app.l2nx.highfive.config.custom.RebirthConfig;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.data.holders.AccessLevel;
-import app.l2nx.highfive.data.holders.PetLevelData;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.sql.CharSummonTable;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -87,7 +85,6 @@ import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.data.xml.EnchantSkillGroupsData;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.NpcData;
-import app.l2nx.highfive.data.xml.PetDataTable;
 import app.l2nx.highfive.data.xml.PlayerTemplateData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
@@ -124,11 +121,8 @@ import app.l2nx.highfive.entity.actor.instance.Trap;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.entity.actor.status.PlayerStatus;
-import app.l2nx.highfive.entity.actor.tasks.player.DismountTask;
 import app.l2nx.highfive.entity.actor.tasks.player.FameTask;
 import app.l2nx.highfive.entity.actor.tasks.player.InventoryEnableTask;
-import app.l2nx.highfive.entity.actor.tasks.player.PetFeedTask;
-import app.l2nx.highfive.entity.actor.tasks.player.RentPetTask;
 import app.l2nx.highfive.entity.actor.tasks.player.SitDownTask;
 import app.l2nx.highfive.entity.actor.tasks.player.StandUpTask;
 import app.l2nx.highfive.entity.actor.tasks.player.TeleportWatchdogTask;
@@ -157,8 +151,6 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneRegion;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.entity.zone.type.BossZone;
-import app.l2nx.highfive.entity.zone.type.WaterZone;
-import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.friend.FriendLists;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.geo.PathSearchLimit;
@@ -228,15 +220,14 @@ import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.mechanics.variables.AccountVariables;
 import app.l2nx.highfive.mechanics.variables.PlayerVariables;
-import app.l2nx.highfive.message.Gauge;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.ServerText;
-import app.l2nx.highfive.message.view.GaugeShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.MovieStarted;
 import app.l2nx.highfive.message.view.ServerTextShown;
+import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.movement.Breath;
 import app.l2nx.highfive.movement.Falls;
 import app.l2nx.highfive.movement.Posture;
@@ -304,7 +295,6 @@ import app.l2nx.highfive.teleport.view.ObservationStarted;
 import app.l2nx.highfive.trade.BuffSales;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.trade.StoreWindows;
-import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.vehicle.Passengers;
 import app.l2nx.highfive.vehicle.view.PassengerBoarded;
 import app.l2nx.highfive.vitality.Vitality;
@@ -369,14 +359,6 @@ public class Player extends Playable {
     private ScheduledFuture<?> skillListTask;
     private ScheduledFuture<?> updateAndBroadcastStatusTask;
 
-    private int controlItemId;
-
-    private PetLevelData leveldata;
-
-    private int currentFeed;
-
-    protected ScheduledFuture<?> mountFeedTask;
-    private ScheduledFuture<?> dismountTask;
     private boolean petItems = false;
 
     private final PlayerAppearance appearance;
@@ -401,8 +383,6 @@ public class Player extends Playable {
 
     private final ContactList contactList = new ContactList(this);
 
-    private boolean canFeed;
-
     private boolean inOlympiadMode = false;
 
     private boolean olympiadStart = false;
@@ -411,14 +391,6 @@ public class Player extends Playable {
 
     private int olympiadSide = -1;
     private int olympiadBuffCount = 0;
-
-    private MountType mountType = MountType.NONE;
-
-    private int mountNpcId;
-
-    private int mountLevel;
-    /** Object id of the control item that summoned the mounted strider. */
-    private int mountObjectID = 0;
 
     private int teleMode = 0;
 
@@ -531,8 +503,6 @@ public class Player extends Playable {
 
     private boolean onEvent = false;
 
-    private ScheduledFuture<?> taskRentPet;
-
     private int cursedWeaponEquippedId = 0;
 
     private boolean combatFlagEquipped = false;
@@ -618,11 +588,6 @@ public class Player extends Playable {
     public void setOfflinePlay(boolean offlinePlay) {
         WorldPartition.assertOwner();
         this.offlinePlay = offlinePlay;
-    }
-
-    public int getCurrentFeed() {
-        WorldPartition.assertOwner();
-        return currentFeed;
     }
 
     public PlayerAppearance getAppearance() {
@@ -714,31 +679,6 @@ public class Player extends Playable {
     public void setOlympiadBuffCount(int olympiadBuffCount) {
         WorldPartition.assertOwner();
         this.olympiadBuffCount = olympiadBuffCount;
-    }
-
-    public MountType getMountType() {
-        WorldPartition.assertOwner();
-        return mountType;
-    }
-
-    public int getMountNpcId() {
-        WorldPartition.assertOwner();
-        return mountNpcId;
-    }
-
-    public int getMountLevel() {
-        WorldPartition.assertOwner();
-        return mountLevel;
-    }
-
-    public int getMountObjectID() {
-        WorldPartition.assertOwner();
-        return mountObjectID;
-    }
-
-    public void setMountObjectID(int mountObjectID) {
-        WorldPartition.assertOwner();
-        this.mountObjectID = mountObjectID;
     }
 
     public int getTeleMode() {
@@ -1802,7 +1742,7 @@ public class Player extends Playable {
             return null;
         }
 
-        if ((hasSummon() && (summon.getControlObjectId() == objectId)) || (mountObjectID == objectId)) {
+        if ((hasSummon() && (summon.getControlObjectId() == objectId)) || Mounts.isCalledWith(this, objectId)) {
             return null;
         }
 
@@ -2001,7 +1941,7 @@ public class Player extends Playable {
 
         PressedSkills.forgetNext(this);
         if (isMounted()) {
-            dismount();
+            Mounts.dismount(this);
         }
 
         this.transformation = transformation;
@@ -2320,9 +2260,7 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         stopWarnUserTakeBreak();
         Breath.release(this);
-        stopFeed();
-        storePetFood(mountNpcId);
-        stopRentPet();
+        Mounts.leaveTheGame(this);
         stopPvpRegTask();
         Souls.drop(this);
         Charges.drop(this);
@@ -2514,177 +2452,6 @@ public class Player extends Playable {
                 tell(sm.build());
             }
         }
-
-        return true;
-    }
-
-    public boolean mount(Summon pet) {
-        WorldPartition.assertOwner();
-        if (!FeatureConfig.ALLOW_MOUNTS_DURING_SIEGE && isInsideZone(ZoneId.SIEGE)) {
-            final MountType type = MountType.findByNpcId(pet.getId());
-
-            final boolean isAllowed = (type == MountType.STRIDER)
-                    && (CastleManager.getInstance().getCastle(this) != null)
-                    && isClanLeader()
-                    && (getClanId()
-                            == CastleManager.getInstance().getCastle(this).getOwnerId());
-
-            if (!isAllowed) {
-                tell(ServerText.CANNOT_MOUNT_IN_SIEGE);
-                return false;
-            }
-        }
-
-        if (!disarmWeapons() || !disarmShield() || isTransformed()) {
-            return false;
-        }
-
-        getEffectList().stopAllToggles();
-        setMount(pet.getId(), pet.getLevel());
-        setMountObjectID(pet.getControlObjectId());
-        startFeed(pet.getId());
-        Replication.emit(this, MountChanged.of(this));
-
-        broadcastUserInfo();
-
-        pet.unSummon(this);
-        return true;
-    }
-
-    public boolean mount(int npcId, int controlItemObjId, boolean useFood) {
-        WorldPartition.assertOwner();
-        if (!disarmWeapons() || !disarmShield() || isTransformed()) {
-            return false;
-        }
-
-        getEffectList().stopAllToggles();
-        setMount(npcId, getLevel());
-        setMountObjectID(controlItemObjId);
-        Replication.emit(this, MountChanged.of(this));
-
-        broadcastUserInfo();
-        if (useFood) {
-            startFeed(npcId);
-        }
-
-        return true;
-    }
-
-    public boolean mountPlayer(Summon pet) {
-        WorldPartition.assertOwner();
-        if ((pet != null) && pet.isMountable() && !isMounted() && !isBetrayed()) {
-            if (isDead()) {
-                tell(ActionCancelled.INSTANCE);
-                tell(MessageKey.A_STRIDER_CANNOT_BE_RIDDEN_WHEN_DEAD);
-                return false;
-            } else if (pet.isDead()) {
-                tell(ActionCancelled.INSTANCE);
-                tell(MessageKey.A_DEAD_STRIDER_CANNOT_BE_RIDDEN);
-                return false;
-            } else if (pet.isInCombat() || pet.isRooted()) {
-                tell(ActionCancelled.INSTANCE);
-                tell(MessageKey.A_STRIDER_IN_BATTLE_CANNOT_BE_RIDDEN);
-                return false;
-            } else if (isInCombat()) {
-                tell(ActionCancelled.INSTANCE);
-                tell(MessageKey.A_STRIDER_CANNOT_BE_RIDDEN_WHILE_IN_BATTLE);
-                return false;
-            } else if (sitting) {
-                tell(ActionCancelled.INSTANCE);
-                tell(MessageKey.A_STRIDER_CAN_BE_RIDDEN_ONLY_WHEN_STANDING);
-                return false;
-            } else if (Angling.isFishing(this)) {
-                tell(ActionCancelled.INSTANCE);
-                tell(MessageKey.YOU_CANNOT_DO_THAT_WHILE_FISHING_2);
-                return false;
-            } else if (isTransformed() || isCursedWeaponEquipped()) {
-                // No message needed, player while transformed doesn't have mount action.
-                tell(ActionCancelled.INSTANCE);
-                return false;
-            } else if (inventory.getItemByItemId(9819) != null) {
-                tell(ActionCancelled.INSTANCE);
-
-                // TODO: replace with the client system message for mounting while holding a flag
-                tell(ServerText.CANNOT_MOUNT_WITH_FLAG);
-                return false;
-            } else if (pet.isHungry()) {
-                tell(ActionCancelled.INSTANCE);
-                tell(MessageKey.A_HUNGRY_STRIDER_CANNOT_BE_MOUNTED_OR_DISMOUNTED);
-                return false;
-            } else if (!LocationUtil.checkIfInRange(200, this, pet, true)) {
-                tell(ActionCancelled.INSTANCE);
-                tell(MessageKey.YOU_ARE_TOO_FAR_AWAY_FROM_YOUR_MOUNT_TO_RIDE);
-                return false;
-            } else if (!pet.isDead() && !isMounted()) {
-                mount(pet);
-            }
-        } else if (isRentedPet()) {
-            stopRentPet();
-        } else if (isMounted()) {
-            if ((mountType == MountType.WYVERN) && isInsideZone(ZoneId.NO_LANDING) && !isGM()) {
-                tell(ActionCancelled.INSTANCE);
-                tell(MessageKey.YOU_ARE_NOT_ALLOWED_TO_DISMOUNT_IN_THIS_LOCATION);
-                return false;
-            } else if (isHungry()) {
-                tell(ActionCancelled.INSTANCE);
-                tell(MessageKey.A_HUNGRY_STRIDER_CANNOT_BE_MOUNTED_OR_DISMOUNTED);
-                return false;
-            } else {
-                dismount();
-            }
-        } else {
-            tell(ActionCancelled.INSTANCE);
-            return false;
-        }
-
-        return true;
-    }
-
-    public boolean dismount() {
-        WorldPartition.assertOwner();
-        if (ZoneManager.getInstance().getZone(getX(), getY(), getZ() - 300, WaterZone.class) == null) {
-            if (!isGM() && !Breath.isHeld(this) && (getZ() > 10000)) {
-                tell(MessageKey.YOU_ARE_NOT_ALLOWED_TO_DISMOUNT_IN_THIS_LOCATION);
-                tell(ActionCancelled.INSTANCE);
-                return false;
-            }
-
-            // Skip elevation check only in NoLandingZone.
-            if (!isInsideZone(ZoneId.NO_LANDING) && ((Geo.height(getX(), getY(), getZ()) + 300) < getZ())) {
-                tell(MessageKey.YOU_CANNOT_DISMOUNT_FROM_THIS_ELEVATION);
-                tell(ActionCancelled.INSTANCE);
-                return false;
-            }
-        } else {
-            WorldPartition.loop()
-                    .schedule(
-                            () -> {
-                                if (Breath.isHeld(this)) {
-                                    broadcastUserInfo();
-                                }
-                            },
-                            1500,
-                            TimeUnit.MILLISECONDS);
-        }
-
-        final boolean wasFlying = isFlying();
-        tell(GaugeShown.gone(this, Gauge.MOUNT));
-        final int petId = mountNpcId;
-        setMount(0, 0);
-        stopFeed();
-        if (wasFlying) {
-            Skills.revoke(this, SkillSource.MOUNT);
-        }
-
-        Replication.emit(this, MountChanged.of(this));
-        setMountObjectID(0);
-        storePetFood(petId);
-        if (taskRentPet != null) {
-            taskRentPet.cancel(false);
-            taskRentPet = null;
-        }
-
-        broadcastUserInfo();
 
         return true;
     }
@@ -3515,51 +3282,7 @@ public class Player extends Playable {
 
     public boolean isMounted() {
         WorldPartition.assertOwner();
-        return mountType != MountType.NONE;
-    }
-
-    public boolean checkLandingState() {
-        WorldPartition.assertOwner();
-        if (isInsideZone(ZoneId.NO_LANDING)) {
-            return true;
-        } else
-        // In a sieged castle only the leader of the owning clan may land.
-        if (isInsideZone(ZoneId.SIEGE)
-                && ((getClan() == null)
-                        || (CastleManager.getInstance().getCastle(this)
-                                != CastleManager.getInstance().getCastleByOwner(getClan()))
-                        || (this != getClan().getLeaderPlayer()))) {
-            return true;
-        }
-
-        return false;
-    }
-
-    public void setMount(int npcId, int npcLevel) {
-        WorldPartition.assertOwner();
-        final MountType type = MountType.findByNpcId(npcId);
-        switch (type) {
-            case NONE: {
-                if (isFlying()) {
-                    Skills.revoke(this, SkillSource.MOUNT);
-                    setFlying(false);
-                    sendSkillList();
-                }
-                break;
-            }
-            case WYVERN: {
-                setFlying(true);
-                Skills.grant(this, SkillSource.MOUNT, List.of(CommonSkill.WYVERN_BREATH.getSkill()));
-                sendSkillList();
-                break;
-            }
-        }
-
-        mountType = type;
-        mountNpcId = npcId;
-        mountLevel = npcLevel;
-        leveldata = null;
-        canFeed = false;
+        return Mounts.typeOf(this) != MountType.NONE;
     }
 
     @Override
@@ -3970,31 +3693,6 @@ public class Player extends Playable {
         }
     }
 
-    public void stopRentPet() {
-        WorldPartition.assertOwner();
-        if (taskRentPet != null) {
-            // If the rent of a wyvern expires while over a flying zone, tp to down before unmounting.
-            if (checkLandingState() && (mountType == MountType.WYVERN)) {
-                teleToLocation(TeleportWhereType.TOWN);
-            }
-
-            dismount();
-        }
-    }
-
-    public void startRentPet(int seconds) {
-        WorldPartition.assertOwner();
-        if (taskRentPet == null) {
-            taskRentPet = WorldPartition.loop()
-                    .scheduleAtFixedRate(new RentPetTask(this), seconds * 1000, seconds * 1000, TimeUnit.MILLISECONDS);
-        }
-    }
-
-    public boolean isRentedPet() {
-        WorldPartition.assertOwner();
-        return taskRentPet != null;
-    }
-
     public void onPlayerEnter() {
         WorldPartition.assertOwner();
         startWarnUserTakeBreak();
@@ -4085,11 +3783,7 @@ public class Player extends Playable {
             summon.teleToLocation(getLocation(), true);
         }
 
-        if (isMounted() && canFeed) {
-            setCurrentFeed(currentFeed);
-            mountFeedTask = WorldPartition.loop()
-                    .scheduleAtFixedRate(new PetFeedTask(this), 10000, 10000, TimeUnit.MILLISECONDS);
-        }
+        Mounts.eatAgain(this);
 
         if (isInParty()
                 && party.isInDimensionalRift()
@@ -4295,7 +3989,7 @@ public class Player extends Playable {
             return false;
         }
 
-        if ((hasSummon() && (summon.getControlObjectId() == objectId)) || (mountObjectID == objectId)) {
+        if ((hasSummon() && (summon.getControlObjectId() == objectId)) || Mounts.isCalledWith(this, objectId)) {
             return false;
         }
 
@@ -4676,123 +4370,6 @@ public class Player extends Playable {
                 || (Skills.levelFrom(this, SkillSource.CURSED_WEAPON, id) > 0);
     }
 
-    protected void startFeed(int npcId) {
-        canFeed = npcId > 0;
-        if (!isMounted()) {
-            return;
-        }
-
-        if (summon instanceof Pet pet && (pet.getControlObjectId() == mountObjectID)) {
-            setCurrentFeed(pet.getCurrentFed());
-            controlItemId = pet.getControlObjectId();
-            tell(GaugeShown.partly(
-                    this,
-                    Gauge.MOUNT,
-                    (currentFeed * 10000) / getFeedConsume(),
-                    (getMaxFeed() * 10000) / getFeedConsume()));
-            if (!isDead()) {
-                mountFeedTask = WorldPartition.loop()
-                        .scheduleAtFixedRate(new PetFeedTask(this), 10000, 10000, TimeUnit.MILLISECONDS);
-            }
-        } else if (canFeed) {
-            setCurrentFeed(getMaxFeed());
-            tell(GaugeShown.partly(
-                    this,
-                    Gauge.MOUNT,
-                    (currentFeed * 10000) / getFeedConsume(),
-                    (getMaxFeed() * 10000) / getFeedConsume()));
-            if (!isDead()) {
-                mountFeedTask = WorldPartition.loop()
-                        .scheduleAtFixedRate(new PetFeedTask(this), 10000, 10000, TimeUnit.MILLISECONDS);
-            }
-        }
-    }
-
-    public void stopFeed() {
-        WorldPartition.assertOwner();
-        if (mountFeedTask == null) {
-            return;
-        }
-
-        mountFeedTask.cancel(false);
-        mountFeedTask = null;
-    }
-
-    private PetLevelData getPetLevelData(int npcId) {
-        if (leveldata == null) {
-            leveldata = PetDataTable.getInstance().getPetData(npcId).getPetLevelData(getMountLevel());
-        }
-
-        return leveldata;
-    }
-
-    public int getFeedConsume() {
-        WorldPartition.assertOwner();
-        if (isAttackingNow()) {
-            return getPetLevelData(mountNpcId).getPetFeedBattle();
-        }
-
-        return getPetLevelData(mountNpcId).getPetFeedNormal();
-    }
-
-    public void setCurrentFeed(int num) {
-        WorldPartition.assertOwner();
-        final boolean lastHungryState = isHungry();
-        currentFeed = num > getMaxFeed() ? getMaxFeed() : num;
-        tell(GaugeShown.partly(
-                this,
-                Gauge.MOUNT,
-                (currentFeed * 10000) / getFeedConsume(),
-                (getMaxFeed() * 10000) / getFeedConsume()));
-
-        if (lastHungryState != isHungry()) {
-            broadcastUserInfo();
-        }
-    }
-
-    private int getMaxFeed() {
-        return getPetLevelData(mountNpcId).getPetMaxFeed();
-    }
-
-    public boolean isHungry() {
-        WorldPartition.assertOwner();
-        return canFeed
-                && (getCurrentFeed()
-                        < ((PetDataTable.getInstance()
-                                                .getPetData(getMountNpcId())
-                                                .getHungryLimit()
-                                        / 100f)
-                                * getPetLevelData(getMountNpcId()).getPetMaxFeed()));
-    }
-
-    public void enteredNoLanding(int delay) {
-        WorldPartition.assertOwner();
-        dismountTask = WorldPartition.loop().schedule(new DismountTask(this), delay * 1000, TimeUnit.MILLISECONDS);
-    }
-
-    public void exitedNoLanding() {
-        WorldPartition.assertOwner();
-        if (dismountTask == null) {
-            return;
-        }
-
-        dismountTask.cancel(true);
-        dismountTask = null;
-    }
-
-    public void storePetFood(int petId) {
-        WorldPartition.assertOwner();
-        if ((controlItemId == 0) || (petId == 0)) {
-            return;
-        }
-
-        final Item control = inventory.getItemByObjectId(controlItemId);
-        if ((control != null) && (control.getPet() != null)) {
-            control.setPet(control.getPet().toBuilder().fed(currentFeed).build());
-        }
-        controlItemId = 0;
-    }
-
     public boolean isFlyingMounted() {
         WorldPartition.assertOwner();
         return isTransformed() && transformation.isFlying();
@@ -4940,8 +4517,8 @@ public class Player extends Playable {
 
     public float getCollisionRadius() {
         WorldPartition.assertOwner();
-        if (isMounted() && (mountNpcId > 0)) {
-            return NpcData.getInstance().getTemplate(getMountNpcId()).getFCollisionRadius();
+        if (Mounts.npcIdOf(this) > 0) {
+            return NpcData.getInstance().getTemplate(Mounts.npcIdOf(this)).getFCollisionRadius();
         }
 
         if (isTransformed()) {
@@ -4955,8 +4532,8 @@ public class Player extends Playable {
 
     public float getCollisionHeight() {
         WorldPartition.assertOwner();
-        if (isMounted() && (mountNpcId > 0)) {
-            return NpcData.getInstance().getTemplate(getMountNpcId()).getFCollisionHeight();
+        if (Mounts.npcIdOf(this) > 0) {
+            return NpcData.getInstance().getTemplate(Mounts.npcIdOf(this)).getFCollisionHeight();
         }
 
         if (isTransformed()) {
@@ -5276,16 +4853,6 @@ public class Player extends Playable {
 
     public void stopAllTasks() {
         WorldPartition.assertOwner();
-        if ((mountFeedTask != null) && !mountFeedTask.isDone() && !mountFeedTask.isCancelled()) {
-            mountFeedTask.cancel(false);
-            mountFeedTask = null;
-        }
-
-        if ((dismountTask != null) && !dismountTask.isDone() && !dismountTask.isCancelled()) {
-            dismountTask.cancel(false);
-            dismountTask = null;
-        }
-
         if ((fameTask != null) && !fameTask.isDone() && !fameTask.isCancelled()) {
             fameTask.cancel(false);
             fameTask = null;
@@ -5298,11 +4865,6 @@ public class Player extends Playable {
 
         Charges.drop(this);
         Souls.drop(this);
-
-        if ((taskRentPet != null) && !taskRentPet.isDone() && !taskRentPet.isCancelled()) {
-            taskRentPet.cancel(false);
-            taskRentPet = null;
-        }
 
         if ((taskWarnUserTakeBreak != null)
                 && !taskWarnUserTakeBreak.isDone()

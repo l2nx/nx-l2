@@ -56,6 +56,7 @@ import app.l2nx.highfive.loot.PickUpRule;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.partition.HeldRows;
 import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -401,7 +402,7 @@ public class CursedWeaponsManager implements CharacterRowHolder, PickUpRule {
     @Override
     public ViewEvent refusal(Player player, Item weapon) {
         WorldPartition.assertOwner();
-        return player.isMounted() && !player.dismount()
+        return player.isMounted() && !Mounts.dismount(player)
                 ? MessageShown.builder(MessageKey.YOU_HAVE_FAILED_TO_PICK_UP_S1)
                         .item(weapon.getId())
                         .build()

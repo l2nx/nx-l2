@@ -53,6 +53,7 @@ import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -135,18 +136,18 @@ public class SiegeZone extends ZoneType {
         final Castle castle = CastleManager.getInstance().getCastleById(siegeableId);
         final boolean isCastleLord =
                 (castle != null) && player.isClanLeader() && (player.getClanId() == castle.getOwnerId());
-        if (player.getMountType() == MountType.WYVERN) {
+        if (Mounts.typeOf(player) == MountType.WYVERN) {
             if (!isCastleLord) {
                 player.tell(
                         MessageKey
                                 .THIS_AREA_CANNOT_BE_ENTERED_WHILE_MOUNTED_ATOP_OF_A_WYVERN_YOU_WILL_BE_DISMOUNTED_FROM_YOUR_WYVERN_IF_YOU_DO_NOT_LEAVE);
-                player.enteredNoLanding(DISMOUNT_DELAY);
+                Mounts.landWithin(player, DISMOUNT_DELAY);
             }
-        } else if (player.isMounted() && (player.getMountType() != MountType.WYVERN)) {
+        } else if (player.isMounted() && (Mounts.typeOf(player) != MountType.WYVERN)) {
             // The lord keeps a strider: summoning a wyvern requires being mounted on one first.
-            final boolean isCastleLordOnStrider = (player.getMountType() == MountType.STRIDER) && isCastleLord;
+            final boolean isCastleLordOnStrider = (Mounts.typeOf(player) == MountType.STRIDER) && isCastleLord;
             if (!isCastleLordOnStrider) {
-                player.dismount();
+                Mounts.dismount(player);
             }
         }
 
@@ -165,8 +166,8 @@ public class SiegeZone extends ZoneType {
         creature.setInsideZone(ZoneId.NO_SUMMON_FRIEND, false);
         if (leavesASiege && (creature instanceof Player player)) {
             creature.tell(MessageKey.YOU_HAVE_LEFT_A_COMBAT_ZONE);
-            if (player.getMountType() == MountType.WYVERN) {
-                player.exitedNoLanding();
+            if (Mounts.typeOf(player) == MountType.WYVERN) {
+                Mounts.flyOn(player);
             }
 
             if (player.getPvpFlag() == 0) {
@@ -254,8 +255,8 @@ public class SiegeZone extends ZoneType {
             SiegeSides.left(player, siegeableId);
             creature.tell(MessageKey.YOU_HAVE_LEFT_A_COMBAT_ZONE);
             player.stopFameTask();
-            if (player.getMountType() == MountType.WYVERN) {
-                player.exitedNoLanding();
+            if (Mounts.typeOf(player) == MountType.WYVERN) {
+                Mounts.flyOn(player);
             }
         }
     }

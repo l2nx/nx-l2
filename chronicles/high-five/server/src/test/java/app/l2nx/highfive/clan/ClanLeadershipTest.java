@@ -27,6 +27,7 @@ import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Duration;
@@ -323,9 +324,11 @@ class ClanLeadershipTest {
         void change_shouldTakeTheFormerLeaderOffAWyvern(boolean flying) {
             when(ann.isFlying()).thenReturn(flying);
 
-            change();
+            try (MockedStatic<Mounts> mounts = mockStatic(Mounts.class)) {
+                change();
 
-            verify(ann, times(flying ? 1 : 0)).dismount();
+                mounts.verify(() -> Mounts.dismount(ann), times(flying ? 1 : 0));
+            }
         }
 
         @Test
