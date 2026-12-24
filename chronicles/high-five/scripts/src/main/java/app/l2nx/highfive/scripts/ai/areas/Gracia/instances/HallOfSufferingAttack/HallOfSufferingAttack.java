@@ -27,6 +27,7 @@
 package app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfSufferingAttack;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.chat.view.TimerShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -46,7 +47,6 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSendUIEvent;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.reflection.EntryRefusals;
 import app.l2nx.highfive.reflection.Reentries;
@@ -617,7 +617,11 @@ public class HallOfSufferingAttack extends Script {
 
                 for (Player killer : world.getAllowed()) {
                     if (killer != null) {
-                        killer.sendPacket(new ExSendUIEvent(killer, true, true, 0, 0, ""));
+                        killer.tell(TimerShown.builder()
+                                .handle(killer.getObjectId())
+                                .gone(true)
+                                .countsUp(true)
+                                .build());
                     }
                 }
 
