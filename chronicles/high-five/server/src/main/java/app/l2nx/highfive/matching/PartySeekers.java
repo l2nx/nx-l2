@@ -6,6 +6,7 @@ package app.l2nx.highfive.matching;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.PlayerLifecycle;
+import app.l2nx.highfive.entity.actor.HiddenGameMasters;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.party.PartyJoined;
@@ -35,7 +36,12 @@ public class PartySeekers implements PlayerLifecycle {
 
     public Page<Player> page(int number, Predicate<Player> wanted) {
         WorldPartition.assertOwner();
-        return Page.of(players.stream().filter(wanted), number, PAGE);
+        return Page.of(
+                players.stream()
+                        .filter(player -> !HiddenGameMasters.isHidden(player))
+                        .filter(wanted),
+                number,
+                PAGE);
     }
 
     /** The first invitation makes a party of both. */

@@ -254,7 +254,7 @@ public final class PlayerWorldEntry {
             {
                 if (GeneralConfig.GM_STARTUP_BUILDER_HIDE
                         && AdminData.getInstance().hasAccess("admin_hide", player.getAccessLevel())) {
-                    player.setHiding(true);
+                    HiddenGameMasters.setHiding(player, true);
                     player.sendSysMessage("hide is default for builder.");
                     player.sendSysMessage("FriendAddOff is default for builder.");
                     player.sendSysMessage("whisperoff is default for builder.");
@@ -679,14 +679,19 @@ public final class PlayerWorldEntry {
         if ((clan != null) && clan.isMember(player.getObjectId())) {
             clan.getClanMember(player.getObjectId()).setPlayer(player);
 
-            final MessageShownBuilder msg = MessageShown.builder(MessageKey.CLAN_MEMBER_S1_HAS_LOGGED_INTO_GAME);
-            msg.text(player.getName());
-            clan.broadcastToOtherOnlineMembers(msg.build(), player);
+            if (!HiddenGameMasters.isHidden(player)) {
+                final MessageShownBuilder msg = MessageShown.builder(MessageKey.CLAN_MEMBER_S1_HAS_LOGGED_INTO_GAME);
+                msg.text(player.getName());
+                clan.broadcastToOtherOnlineMembers(msg.build(), player);
+            }
             ClanWindows.tellMemberChanged(player);
         }
     }
 
-    private static void notifySponsorOrApprentice(Player player) {
+    static void notifySponsorOrApprentice(Player player) {
+        if (HiddenGameMasters.isHidden(player)) {
+            return;
+        }
         if (ClanMemberships.sponsorIdOf(player) != 0) {
             final Player sponsor = World.getPlayer(ClanMemberships.sponsorIdOf(player));
             if (sponsor != null) {
