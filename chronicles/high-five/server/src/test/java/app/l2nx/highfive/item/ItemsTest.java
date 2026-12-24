@@ -6,10 +6,12 @@ package app.l2nx.highfive.item;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -19,6 +21,7 @@ import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
@@ -52,6 +55,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
+import java.util.random.RandomGenerator;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -363,6 +367,48 @@ class ItemsTest {
                 assertThat(items.collectUntil(player, null, TROPHY_ID, 1, 3, 1, both))
                         .isTrue();
                 verify(port).emit(new SoundPlayed("ItemSound.quest_middle"));
+            });
+        }
+
+        /** 2,000 kills with one trophy each. */
+        @ParameterizedTest(name = "with the rate {0} from {1} to {2} trophies")
+        @CsvSource({"0, 0, 0", "0.5, 900, 1100", "1, 2000, 2000", "1.5, 2900, 3100", "2, 4000, 4000"})
+        void collect_shouldMakeAChanceOfAFraction(float itemRate, long least, long most) {
+            RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = itemRate;
+
+            WorldLoopExtension.runInPass(() -> {
+                for (int kill = 0; kill < 2_000; kill++) {
+                    items.collect(player, null, HERB_ID, 1, 0);
+                }
+
+                assertThat(items.count(player, HERB_ID)).isBetween(least, most);
+            });
+        }
+
+        @ParameterizedTest(name = "with the rate {0}: {1} rolls")
+        @CsvSource({"1, 1", "2, 1", "1.5, 2"})
+        void collect_shouldRollForTheChanceOnly_whenTheRateLeavesNoFraction(float itemRate, int rolls) {
+            RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = itemRate;
+            final RandomGenerator random = mock(RandomGenerator.class);
+
+            try (MockedStatic<ClockBridge> clock = mockStatic(ClockBridge.class, CALLS_REAL_METHODS)) {
+                clock.when(ClockBridge::random).thenReturn(random);
+                WorldLoopExtension.runInPass(() -> items.collect(player, null, HERB_ID, 1, 0));
+            }
+
+            verify(random, times(rolls)).nextDouble();
+        }
+
+        @Test
+        void collect_shouldStopAtTheLimit_alsoWithOneMoreByLuck() {
+            RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = 1.5F;
+
+            WorldLoopExtension.runInPass(() -> {
+                for (int kill = 0; kill < 50; kill++) {
+                    items.collect(player, null, HERB_ID, 1, 10);
+                }
+
+                assertThat(items.count(player, HERB_ID)).isEqualTo(10);
             });
         }
 
