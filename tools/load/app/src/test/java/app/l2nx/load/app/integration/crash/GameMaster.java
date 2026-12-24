@@ -21,10 +21,14 @@ final class GameMaster extends GameClient {
 
     private static final int COMMAND = 0x74;
     private static final int STATIC_OBJECT = 0x9F;
+    private static final int NPC_INFO = 0x0C;
+    private static final int NPC_TEMPLATE_BASE = 1_000_000;
 
     private final Set<Integer> gone = ConcurrentHashMap.newKeySet();
     /** Object id by the id of the gate. */
     private final Map<Integer, Integer> gates = new ConcurrentHashMap<>();
+    /** Object id by the template; the last one seen of a kind. */
+    private final Map<Integer, Integer> npcs = new ConcurrentHashMap<>();
 
     GameMaster(EventLoop loop) {
         this(loop, NAME);
@@ -81,6 +85,14 @@ final class GameMaster extends GameClient {
         kill(gates.get(gate));
     }
 
+    boolean seesNpc(int npc) {
+        return npcs.containsKey(npc);
+    }
+
+    void killNpc(int npc) {
+        kill(npcs.get(npc));
+    }
+
     /** To where this client stands. */
     void recall(String character) {
         command("recall " + character, objectId());
@@ -108,6 +120,10 @@ final class GameMaster extends GameClient {
     protected void received(int opcode, ByteBuf body) {
         if (opcode == STATIC_OBJECT) {
             gates.put(body.getIntLE(body.readerIndex()), body.getIntLE(body.readerIndex() + Integer.BYTES));
+        } else if (opcode == NPC_INFO) {
+            npcs.put(
+                    body.getIntLE(body.readerIndex() + Integer.BYTES) - NPC_TEMPLATE_BASE,
+                    body.getIntLE(body.readerIndex()));
         }
         super.received(opcode, body);
     }

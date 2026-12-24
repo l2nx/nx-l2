@@ -6,7 +6,7 @@ package app.l2nx.load.app.integration.crash;
 
 import io.netty.channel.EventLoop;
 
-/** The leader of a clan that attacks a castle and puts up its headquarters. */
+/** The leader of a clan that puts up a headquarters before a castle, or the outpost of its own one in a territory war. */
 final class SiegeClient extends TownClient {
     static final String NAME = "crashsiege";
     static final int CASTLE = 3;
@@ -28,18 +28,30 @@ final class SiegeClient extends TownClient {
 
     static final int CONTROL_TOWER = 13_002;
 
+    /** What one outpost costs. */
+    static final int GEMSTONE_OF_AN_OUTPOST = 2_132;
+
+    static final int GEMSTONES_OF_AN_OUTPOST = 120;
+
     private static final int BUILD_HEADQUARTERS = 247;
+    private static final int BUILD_OUTPOST = 844;
     private static final int USE_SKILL = 0x39;
 
-    SiegeClient(EventLoop loop) {
-        super(loop, NAME, null, 0);
+    SiegeClient(EventLoop loop, String name) {
+        super(loop, name, null, 0);
     }
 
     /** Called on the event loop. The server refuses it outside of the siege, and while one stands. */
     void buildHeadquarters() {
-        write(out -> out.writeByte(USE_SKILL)
-                .writeIntLE(BUILD_HEADQUARTERS)
-                .writeIntLE(0)
-                .writeByte(0));
+        use(BUILD_HEADQUARTERS);
+    }
+
+    /** Called on the event loop. The same for the owner of a castle in a territory war. */
+    void buildOutpost() {
+        use(BUILD_OUTPOST);
+    }
+
+    private void use(int skill) {
+        write(out -> out.writeByte(USE_SKILL).writeIntLE(skill).writeIntLE(0).writeByte(0));
     }
 }

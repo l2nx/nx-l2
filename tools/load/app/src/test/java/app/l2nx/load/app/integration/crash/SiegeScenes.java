@@ -28,7 +28,9 @@ import lombok.RequiredArgsConstructor;
  */
 @RequiredArgsConstructor
 final class SiegeScenes {
-    private static final String KEEPER = "crashkeeper";
+    /** Its clan has the castle. */
+    static final String KEEPER = "crashkeeper";
+
     private static final String MARSHAL = "crashmarshal";
     static final List<String> NAMES = List.of(SiegeClient.NAME, KEEPER, MARSHAL);
 
@@ -169,7 +171,7 @@ final class SiegeScenes {
     private void enter(P267Protocol protocol) throws Exception {
         marshal = new GameMaster(loop, MARSHAL);
         marshal.enter(protocol).get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
-        attacker = new SiegeClient(loop);
+        attacker = new SiegeClient(loop, SiegeClient.NAME);
         attacker.enter(protocol).get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
     }
 
