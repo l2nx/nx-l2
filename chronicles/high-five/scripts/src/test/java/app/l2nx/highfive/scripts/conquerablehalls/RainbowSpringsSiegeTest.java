@@ -33,6 +33,7 @@ import app.l2nx.highfive.interfaces.IPositionable;
 import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.mechanics.siege.clanhalls.RegistrationRows;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegeStatus;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -97,6 +98,8 @@ class RainbowSpringsSiegeTest {
         bind(SkillData.class, SkillData::getInstance, skills);
         bind(ClanTable.class, ClanTable::getInstance, clans);
         when(sieges.getSiegableHall(HALL)).thenReturn(hall);
+        when(sieges.registrationRows(HALL))
+                .thenReturn(RegistrationRows.builder().build());
         bind(CHSiegeManager.class, CHSiegeManager::getInstance, sieges);
         bridges.add(mockStatic(World.class));
         final MockedStatic<Quest> spawning = mockStatic(Quest.class, CALLS_REAL_METHODS);
