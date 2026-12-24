@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.inOrder;
@@ -84,30 +85,43 @@ class BoatCommandsTest {
     private final Vehicle boat = mock(Vehicle.class);
     private final GameClient client = mock(GameClient.class);
     private final PlayerStat stat = mock(PlayerStat.class);
+    private final List<Location> onDeck = new ArrayList<>();
+    private final MockedStatic<Vehicle> ships = mockStatic(Vehicle.class, CALLS_REAL_METHODS);
+
+    @AfterEach
+    void closeStatics() {
+        ships.close();
+    }
 
     @BeforeEach
     void playerStandsNextToAWaitingBoat() {
         when(player.getClient()).thenReturn(client);
         when(player.getPort()).thenReturn(ClientPort.DETACHED);
-        doAnswer(call -> when(player.getInVehiclePosition()).thenReturn(call.getArgument(0)))
-                .when(player)
-                .setInVehiclePosition(any(Location.class));
         when(player.isOnline()).thenReturn(true);
         when(stat.getMoveSpeed()).thenReturn(100.0);
         when(player.getStat()).thenReturn(stat);
         final FloodProtectors limits = mock(FloodProtectors.class);
         when(limits.admits(PacketLimit.DECK)).thenReturn(true);
         when(client.getFloodProtectors()).thenReturn(limits);
-        doAnswer(_ -> {
-                    when(player.isInBoat()).thenReturn(true);
-                    return when(player.getBoat()).thenReturn(boat);
+        doAnswer(call -> {
+                    ships.when(() -> Vehicle.of(player)).thenReturn(boat);
+                    ships.when(() -> Vehicle.deckOf(player)).thenReturn(call.getArgument(1));
+                    onDeck.add(call.getArgument(1));
+                    return null;
                 })
-                .when(player)
-                .setVehicle(boat);
+                .when(boat)
+                .setOnDeck(eq(player), any());
         when(boat.getObjectId()).thenReturn(BOAT);
         when(boat.kind()).thenReturn(VehicleKind.BOAT);
         doCallRealMethod().when(boat).isWith(any());
         when(boat.isNear(anyInt(), anyInt(), anyInt())).thenReturn(true);
+    }
+
+    private void sails() {
+        ships.when(() -> Vehicle.of(player)).thenReturn(boat);
+        ships.when(() -> Vehicle.deckOf(player)).thenReturn(new Location(0, 0, 0));
+        when(boat.isBoat()).thenReturn(true);
+        when(boat.carries(player)).thenReturn(true);
     }
 
     static Stream<Named<BiConsumer<Player, Vehicle>>> strangers() {
@@ -143,20 +157,7 @@ class BoatCommandsTest {
         run(STEP);
         run(BOARD);
 
-        verify(player, never()).setVehicle(any());
-        verify(player, never()).setXYZ(anyInt(), anyInt(), anyInt());
-    }
-
-    /** Marked as on board from far away, it was put next to the boat by the second packet. */
-    @ParameterizedTest(name = "{0}")
-    @MethodSource("strangers")
-    void getOn_shouldAskAgain_whenThePlayerCountsAsOnBoardAlready(BiConsumer<Player, Vehicle> stranger) {
-        stranger.accept(player, boat);
-        when(player.isInBoat()).thenReturn(true);
-        when(player.getBoat()).thenReturn(boat);
-
-        run(BOARD);
-
+        assertThat(onDeck).isEmpty();
         verify(player, never()).setXYZ(anyInt(), anyInt(), anyInt());
     }
 
@@ -164,7 +165,7 @@ class BoatCommandsTest {
     @Test
     void step_shouldLeaveThePlayerAshore_andTellItSo_whenItDoesNotGetOn() {
         run(STEP);
-        verify(player, never()).setVehicle(any());
+        assertThat(onDeck).isEmpty();
 
         assertThat(toldAshoreAfter(Duration.ofMillis(1_900))).isZero();
         assertThat(toldAshoreAfter(Duration.ofMillis(300))).isEqualTo(1);
@@ -176,7 +177,7 @@ class BoatCommandsTest {
         run(BOARD);
 
         assertThat(toldAshoreAfter(Duration.ofSeconds(3))).isZero();
-        verify(player).setVehicle(boat);
+        assertThat(onDeck).isNotEmpty();
     }
 
     /** The side of the boat drops the client into the water, and it says so only after it has been told that it is ashore. */
@@ -238,7 +239,7 @@ class BoatCommandsTest {
     void getOn_shouldPutThePlayerOnDeck_whenItStandsNextToTheWaitingBoat() {
         run(BOARD);
 
-        verify(player).setVehicle(boat);
+        assertThat(onDeck).isNotEmpty();
     }
 
     @ParameterizedTest(name = "{0}")
@@ -246,12 +247,11 @@ class BoatCommandsTest {
     void run_shouldLetAPassengerWalkOnDeck_whileTheBoatIsAtSea(Command command) {
         when(boat.isMoving()).thenReturn(true);
         when(boat.carries(player)).thenReturn(true);
-        when(player.isInBoat()).thenReturn(true);
-        when(player.getBoat()).thenReturn(boat);
+        sails();
 
         run(command);
 
-        verify(player, times(1)).setInVehiclePosition(any());
+        assertThat(onDeck).hasSize(1);
     }
 
     static Stream<Named<Command>> besideTheDeck() {
@@ -266,7 +266,7 @@ class BoatCommandsTest {
     void run_shouldRefuseAPlaceThatIsNotOnTheDeck(Command command) {
         run(command);
 
-        verify(player, never()).setInVehiclePosition(any());
+        assertThat(onDeck).isEmpty();
     }
 
     /** Whoever had ridden once was fetched from anywhere, and taken along without a ticket. */
@@ -274,8 +274,7 @@ class BoatCommandsTest {
     @MethodSource("strangers")
     void getOn_shouldAskAPassengerOfTheLastRideToo(BiConsumer<Player, Vehicle> stranger) {
         when(boat.carries(player)).thenReturn(true);
-        when(player.isInBoat()).thenReturn(true);
-        when(player.getBoat()).thenReturn(boat);
+        sails();
         stranger.accept(player, boat);
         final boolean atSea = boat.isMoving();
 
@@ -291,10 +290,8 @@ class BoatCommandsTest {
 
         @BeforeEach
         void onBoard() {
-            when(player.isInBoat()).thenReturn(true);
-            when(player.getBoat()).thenReturn(boat);
+            sails();
             when(player.getAI()).thenReturn(ai);
-            when(player.getInVehiclePosition()).thenReturn(new Location(0, 0, 0));
             when(player.isInsideRadius3D(anyInt(), anyInt(), anyInt(), anyInt()))
                     .thenReturn(true);
             WorldLoopExtension.runInPass(() -> Geo.bind(geo, null));
@@ -322,7 +319,7 @@ class BoatCommandsTest {
         void getOff_shouldPutThePlayerAshore() {
             run(LEAVE);
 
-            verify(player).setVehicle(null);
+            verify(boat).takeOff(player);
             verify(player).setXYZ(0, 1, 2);
             verifyNoInteractions(ai);
         }
@@ -334,7 +331,7 @@ class BoatCommandsTest {
 
             run(LEAVE);
 
-            verify(player, never()).setVehicle(any());
+            assertThat(onDeck).isEmpty();
             verify(player, never()).setXYZ(anyInt(), anyInt(), anyInt());
         }
 

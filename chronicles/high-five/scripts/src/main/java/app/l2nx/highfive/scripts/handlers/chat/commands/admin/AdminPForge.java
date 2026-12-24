@@ -329,7 +329,7 @@ public class AdminPForge implements IAdminCommandHandler {
                                 break;
                             }
                             case "$boid": {
-                                boat = activeChar.getBoat();
+                                boat = Vehicle.of(activeChar);
                                 if (boat != null) {
                                     value = String.valueOf(boat.getObjectId());
                                 } else {
@@ -368,7 +368,7 @@ public class AdminPForge implements IAdminCommandHandler {
                             case "$tboid": {
                                 target = activeChar.getTarget();
                                 if ((target != null) && target.isPlayable()) {
-                                    boat = target.asPlayable().asPlayer().getBoat();
+                                    boat = Vehicle.of(target.asPlayable().asPlayer());
                                     if (boat != null) {
                                         value = String.valueOf(boat.getObjectId());
                                     } else {

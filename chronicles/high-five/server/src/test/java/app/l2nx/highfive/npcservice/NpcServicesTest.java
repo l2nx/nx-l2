@@ -115,7 +115,6 @@ class NpcServicesTest {
         doReturn(0).when(traveller).getX();
         doReturn(0).when(traveller).getY();
         doReturn(0).when(traveller).getZ();
-        doReturn(false).when(traveller).isInAirShip();
         doReturn(mock(PlayerStatus.class)).when(traveller).getStatus();
         doNothing().when(traveller).setLastServerPosition(anyInt(), anyInt(), anyInt());
         doNothing().when(traveller).revalidateZone(anyBoolean());

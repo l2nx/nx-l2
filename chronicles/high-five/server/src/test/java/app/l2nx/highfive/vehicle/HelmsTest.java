@@ -5,6 +5,8 @@
 package app.l2nx.highfive.vehicle;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -13,6 +15,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
+import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Helm;
@@ -26,6 +29,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -45,21 +49,27 @@ class HelmsTest {
     private static final Location AT_THE_HELM = new Location(0x16e, 0, 0x6b);
 
     private final Player player = mock(Player.class);
+    private final MockedStatic<Vehicle> ships = mockStatic(Vehicle.class, CALLS_REAL_METHODS);
     private Vehicle ship;
+
+    @AfterEach
+    void closeStatics() {
+        ships.close();
+    }
 
     @BeforeEach
     void onBoardAtTheHelm() {
         new IdManager(new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5))));
         ship = WorldLoopExtension.callInPass(() -> new Vehicle(VehicleKind.AIRSHIP, new Helm(CLAN)));
-        when(player.getVehicle()).thenReturn(ship);
-        when(player.getInVehiclePosition()).thenReturn(AT_THE_HELM);
+        when(player.getPort()).thenReturn(ClientPort.DETACHED);
+        ships.when(() -> Vehicle.of(any())).thenReturn(ship);
+        stand(player, AT_THE_HELM);
     }
 
     @Test
     void take_shouldGiveTheHelm_toOneAtATime() {
         final Player second = mock(Player.class);
-        when(second.getVehicle()).thenReturn(ship);
-        when(second.getInVehiclePosition()).thenReturn(AT_THE_HELM);
+        stand(second, AT_THE_HELM);
 
         assertThat(take(player)).isTrue();
         assertThat(take(second)).isFalse();
@@ -68,11 +78,15 @@ class HelmsTest {
                 .isTrue();
     }
 
+    private static void stand(Player player, Location deck) {
+        WorldLoopExtension.runInPass(() -> Vehicle.of(player).setOnDeck(player, deck));
+    }
+
     static Stream<Arguments> refusals() {
         return Stream.of(
                 refusal(
                         MessageKey.YOU_CANNOT_CONTROL_BECAUSE_YOU_ARE_TOO_FAR,
-                        player -> when(player.getInVehiclePosition()).thenReturn(new Location(0, 0, 0))),
+                        player -> stand(player, new Location(0, 0, 0))),
                 refusal(
                         MessageKey.YOU_CANNOT_CONTROL_THE_HELM_WHILE_IN_A_BATTLE,
                         player -> when(player.isInCombat()).thenReturn(true)),
@@ -128,7 +142,6 @@ class HelmsTest {
     @Test
     void leave_shouldFreeTheHelm_whenItIsTheCaptainWhoLeaves() {
         final Player second = mock(Player.class);
-        when(second.getVehicle()).thenReturn(ship);
         assertThat(take(player)).isTrue();
 
         WorldLoopExtension.runInPass(() -> Helms.leave(second));

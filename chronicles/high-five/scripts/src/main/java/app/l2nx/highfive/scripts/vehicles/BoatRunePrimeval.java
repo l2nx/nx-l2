@@ -99,8 +99,11 @@ public class BoatRunePrimeval extends Script implements Runnable {
                                     PRIMEVAL_DOCK,
                                     MessageKey.THE_FERRY_IS_NOW_DEPARTING_RUNE_HARBOR_FOR_PRIMEVAL_ISLE);
                     BoatManager.getInstance().tell(RUNE_DOCK[0], PRIMEVAL_DOCK, runeSound);
-                    Passengers.takeFares(boat, 8925, 1, new Location(34513, -38009, -3640));
-                    Voyages.follow(boat, RUNE_TO_PRIMEVAL);
+                    Passengers.takeFares(
+                            boat,
+                            8925,
+                            new Location(34513, -38009, -3640),
+                            () -> Voyages.follow(boat, RUNE_TO_PRIMEVAL));
                     break;
                 }
                 case 1: {
@@ -121,8 +124,11 @@ public class BoatRunePrimeval extends Script implements Runnable {
                                     RUNE_DOCK[0],
                                     MessageKey.THE_FERRY_IS_NOW_DEPARTING_PRIMEVAL_ISLE_FOR_RUNE_HARBOR);
                     BoatManager.getInstance().tell(PRIMEVAL_DOCK, RUNE_DOCK[0], primevalSound);
-                    Passengers.takeFares(boat, 8924, 1, new Location(10447, -24982, -3664));
-                    Voyages.follow(boat, PRIMEVAL_TO_RUNE);
+                    Passengers.takeFares(
+                            boat,
+                            8924,
+                            new Location(10447, -24982, -3664),
+                            () -> Voyages.follow(boat, PRIMEVAL_TO_RUNE));
                     break;
                 }
                 case 3: {

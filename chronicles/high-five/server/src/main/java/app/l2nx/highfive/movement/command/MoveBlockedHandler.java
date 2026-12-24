@@ -26,6 +26,7 @@ import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.movement.ReportedPlaces;
 import app.l2nx.highfive.session.GameContexts;
 import org.springframework.stereotype.Component;
@@ -47,7 +48,7 @@ class MoveBlockedHandler implements ContextCommandHandler<Player, MoveBlocked> {
     public void handle(Player player, MoveBlocked command) {
         if (player.getAI() != null) {
             // Nobody would see a player move that stands.
-            if (player.isMoving() && !player.isInVehicle()) {
+            if (player.isMoving() && !Vehicle.isAboard(player)) {
                 places.fallBack(player, command.x(), command.y(), command.z());
             }
             player.getAI()
