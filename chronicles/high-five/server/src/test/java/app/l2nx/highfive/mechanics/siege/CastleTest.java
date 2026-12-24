@@ -86,6 +86,7 @@ class CastleTest {
     private final UUID ownerClanId = EntityIds.next();
     private final int ownerClan = registry.handleOf(ownerClanId);
     private final CastleManager castles = mock(CastleManager.class);
+    private final SiegeManager sieges = mock(SiegeManager.class);
     private final TerritoryWarManager territories = mock(TerritoryWarManager.class);
     private final ClanTable clans = mock(ClanTable.class);
     private final CastleData castleData = mock(CastleData.class);
@@ -105,6 +106,7 @@ class CastleTest {
         bind(CastleManager.class, CastleManager::getInstance, castles);
         bind(ZoneManager.class, ZoneManager::getInstance, mock(ZoneManager.class));
         bind(CastleManorManager.class, CastleManorManager::getInstance, manor);
+        bind(SiegeManager.class, SiegeManager::getInstance, sieges);
         bind(SiegeScheduleData.class, SiegeScheduleData::getInstance, mock(SiegeScheduleData.class));
         bind(TerritoryWarManager.class, TerritoryWarManager::getInstance, territories);
         bind(ClanTable.class, ClanTable::getInstance, clans);
@@ -530,9 +532,7 @@ class CastleTest {
             final DoorData doorData = mock(DoorData.class);
             when(doorData.getDoor(7)).thenReturn(door);
             bind(DoorData.class, DoorData::getInstance, doorData);
-            final SiegeManager sieges = mock(SiegeManager.class);
             when(sieges.getFlameTowers(CASTLE_ID)).thenReturn(List.of(tower));
-            bind(SiegeManager.class, SiegeManager::getInstance, sieges);
         }
 
         /** The change the move pays for, and the aggregate that holds its state. */
