@@ -27,6 +27,11 @@ public final class Radar {
         show(player, Change.ARROW_SHOWN, marker);
     }
 
+    /** Where the client has a map only for who may see it, as on Hellbound. */
+    public static void allowMap(Player player) {
+        player.setMinimapAllowed(true);
+    }
+
     /** A flag on the map, without an arrow; nothing remembers it. */
     public static void flag(Player player, int x, int y, int z) {
         show(player, Change.FLAG_SHOWN, Marker.builder().x(x).y(y).z(z).build());
