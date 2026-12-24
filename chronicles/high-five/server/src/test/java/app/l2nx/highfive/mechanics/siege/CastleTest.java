@@ -105,6 +105,7 @@ class CastleTest {
         bind(CastleManager.class, CastleManager::getInstance, castles);
         bind(ZoneManager.class, ZoneManager::getInstance, mock(ZoneManager.class));
         bind(CastleManorManager.class, CastleManorManager::getInstance, manor);
+        bind(SiegeManager.class, SiegeManager::getInstance, mock(SiegeManager.class));
         bind(SiegeScheduleData.class, SiegeScheduleData::getInstance, mock(SiegeScheduleData.class));
         bind(TerritoryWarManager.class, TerritoryWarManager::getInstance, territories);
         bind(ClanTable.class, ClanTable::getInstance, clans);
