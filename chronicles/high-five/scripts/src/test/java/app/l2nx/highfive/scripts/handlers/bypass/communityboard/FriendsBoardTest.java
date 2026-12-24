@@ -300,8 +300,8 @@ class FriendsBoardTest {
         void onCommand_shouldIssueTheBlockForm_whenTheIgnoreListIsShown() {
             command("_friendblocklist");
 
-            final boolean actual = WorldLoopExtension.callInPass(
-                    () -> DialogWindows.admitsForm(player, "Block", "Player" + BOB, "_", "_", "_", "_"));
+            final boolean actual = WorldLoopExtension.callInPass(() -> DialogWindows.admitsForm(
+                    player, "Block", "_", "_", "Player" + BOB, "Player" + BOB, "Player" + BOB));
 
             assertThat(actual).isTrue();
         }
@@ -357,8 +357,8 @@ class FriendsBoardTest {
         }
 
         private String write(String name) {
-            WorldLoopExtension.runInPass(() ->
-                    CommunityBoardHandler.getInstance().handleWriteCommand(player, "Block", name, "_", "_", "_", "_"));
+            WorldLoopExtension.runInPass(() -> CommunityBoardHandler.getInstance()
+                    .handleWriteCommand(player, "Block", "_", "_", name, name, name));
             return page(player);
         }
 
