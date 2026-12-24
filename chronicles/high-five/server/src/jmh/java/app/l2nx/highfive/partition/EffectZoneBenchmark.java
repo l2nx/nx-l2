@@ -32,7 +32,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.SkillOperateType;
 import app.l2nx.highfive.mechanics.stats.ModifierTemplate;
 import app.l2nx.highfive.mechanics.stats.Stat;
-import app.l2nx.highfive.network.protocol.p267.P267StatePackets;
+import app.l2nx.highfive.network.StateViews;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.system.ReplicationMetrics;
 import app.l2nx.highfive.replication.system.ReplicationProperties;
@@ -127,7 +127,7 @@ public class EffectZoneBenchmark {
                         .build(),
                 new ReplicationMetrics(new SimpleMeterRegistry()),
                 System::nanoTime,
-                new P267StatePackets()));
+                new StateViews()));
         final SplittableRandom random = new SplittableRandom(42L);
         clockBinding = FixedClockBinding.bind(clock, () -> random);
         new IdManager(new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5))));

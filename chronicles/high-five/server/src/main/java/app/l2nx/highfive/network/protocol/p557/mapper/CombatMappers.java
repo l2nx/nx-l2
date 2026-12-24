@@ -7,6 +7,7 @@ package app.l2nx.highfive.network.protocol.p557.mapper;
 import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
 import app.l2nx.highfive.combat.RestartPoint;
+import app.l2nx.highfive.combat.view.AttackSpeedShown;
 import app.l2nx.highfive.combat.view.AttackStanceChanged;
 import app.l2nx.highfive.combat.view.AttackStarted;
 import app.l2nx.highfive.combat.view.DeathShown;
@@ -15,6 +16,8 @@ import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.protocol.game.p557.serverpackets.SAttack;
 import app.l2nx.protocol.game.p557.serverpackets.SDie;
 import app.l2nx.protocol.game.p557.serverpackets.SRevive;
+import app.l2nx.protocol.game.p557.serverpackets.SStatusUpdate;
+import app.l2nx.protocol.game.p557.serverpackets.SStatusUpdate.Attribute;
 import app.l2nx.protocol.game.p557.wire.SAutoAttackStart;
 import app.l2nx.protocol.game.p557.wire.SAutoAttackStop;
 import java.util.ArrayList;
@@ -23,9 +26,15 @@ import org.springframework.stereotype.Component;
 
 @Component
 final class CombatMappers implements P557Table {
+    /** Of High Five, as are the numbers of HP and MP; no real client has confirmed these two. */
+    private static final int ATTACK_SPEED = 18;
+
+    private static final int CAST_SPEED = 24;
+
     @Override
     public List<ViewMapping<?>> rows() {
         return List.of(
+                shared(AttackSpeedShown.class, CombatMappers::attackSpeed),
                 shared(AttackStarted.class, CombatMappers::attack),
                 shared(
                         AttackStanceChanged.class,
@@ -87,5 +96,13 @@ final class CombatMappers implements P557Table {
             case SIEGE_HQ -> SDie.SIEGE_HQ;
             case IN_PLACE -> SDie.IN_PLACE;
         };
+    }
+
+    private static SStatusUpdate attackSpeed(AttackSpeedShown event) {
+        return SStatusUpdate.builder()
+                .objectId(event.handle())
+                .attributes(List.of(
+                        new Attribute(ATTACK_SPEED, event.attackSpeed()), new Attribute(CAST_SPEED, event.castSpeed())))
+                .build();
     }
 }

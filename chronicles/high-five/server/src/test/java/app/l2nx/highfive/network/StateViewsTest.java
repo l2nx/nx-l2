@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.network.protocol.p267;
+package app.l2nx.highfive.network;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -26,7 +26,6 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.status.CreatureStatus;
 import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.party.PartyTestObjects;
 import app.l2nx.highfive.party.view.PartyMemberChanged;
@@ -53,8 +52,8 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-class P267StatePacketsTest {
-    private final P267StatePackets packets = new P267StatePackets();
+class StateViewsTest {
+    private final StateViews packets = new StateViews();
 
     @Nested
     class OwnState {
@@ -115,8 +114,8 @@ class P267StatePacketsTest {
 
             WorldLoopExtension.runInPass(() -> packets.send(player, Set.of(StateChange.SPEED)));
 
-            verify(crowded ? whole : all).legacy(any(StatusUpdate.class));
-            verify(crowded ? all : whole, never()).legacy(any());
+            verify(crowded ? whole : all).emitShared(any());
+            verify(crowded ? all : whole, never()).emitShared(any());
         }
     }
 

@@ -2,12 +2,13 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.network.protocol.p267;
+package app.l2nx.highfive.network;
 
 import app.l2nx.engine.core.session.outbound.Audience;
 import app.l2nx.highfive.action.Targets;
 import app.l2nx.highfive.character.view.OwnStateShown;
 import app.l2nx.highfive.character.view.OwnVitalsShown;
+import app.l2nx.highfive.combat.view.AttackSpeedShown;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.duel.view.OpponentShown;
 import app.l2nx.highfive.entity.Crowd;
@@ -24,7 +25,6 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.managers.DuelManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadGameManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadGameTask;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.party.PartyWindows;
 import app.l2nx.highfive.replication.AppearanceSender;
@@ -43,7 +43,7 @@ import org.springframework.stereotype.Component;
 
 /** What clients get for the changed state of a creature, by its kind. */
 @Component
-public final class P267StatePackets implements StateSender, AppearanceSender {
+public final class StateViews implements StateSender, AppearanceSender {
     @Override
     public void send(Creature shown, Collection<Player> viewers) {
         WorldPartition.assertOwner();
@@ -125,10 +125,9 @@ public final class P267StatePackets implements StateSender, AppearanceSender {
     }
 
     private static void sendSpeed(Creature creature) {
-        final StatusUpdate su = new StatusUpdate(creature);
-        su.addAttribute(StatusUpdate.ATK_SPD, (int) creature.getPAtkSpd());
-        su.addAttribute(StatusUpdate.CAST_SPD, creature.getMAtkSpd());
-        su.sendToPorts(send -> Replication.toViewers(creature, CrowdEvent.Kind.APPEARANCE, send));
+        final AttackSpeedShown event =
+                new AttackSpeedShown(creature.getObjectId(), (int) creature.getPAtkSpd(), creature.getMAtkSpd());
+        Audience.emit(event, send -> Replication.toViewers(creature, CrowdEvent.Kind.APPEARANCE, send));
     }
 
     private static void sendStatus(Creature creature) {
