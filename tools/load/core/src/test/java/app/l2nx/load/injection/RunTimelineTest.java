@@ -195,6 +195,63 @@ class RunTimelineTest {
     }
 
     @Nested
+    class Opening {
+        private static final Duration LONGEST_WAIT = Duration.ofSeconds(60);
+
+        private final AtomicLong clock = new AtomicLong(START);
+        private final RunTimeline waiting = new RunTimeline(PROFILE, MeasuredPhase.STEADY, LONGEST_WAIT, clock::get);
+
+        @ParameterizedTest(name = "an event at {0} ms -> the window begins at {1} ms")
+        @CsvSource({"500, 3000", "3000, 3000", "20000, 20000", "62999, 62999"})
+        void open_shouldBeginTheWindowWithTheEvent_onceTheWarmUpIsOver(long eventMillis, long expectedMillis)
+                throws InterruptedException {
+            clock.set(at(eventMillis));
+
+            waiting.open();
+
+            assertThat(waiting.waitsForItsEvent()).isFalse();
+            assertThat(waiting.awaitOpening()).isTrue();
+            assertThat(waiting.inMeasured(at(expectedMillis - 1))).isFalse();
+            assertThat(waiting.inMeasured(at(expectedMillis))).isTrue();
+            assertThat(waiting.inMeasured(at(expectedMillis + 9_999))).isTrue();
+            assertThat(waiting.inMeasured(at(expectedMillis + 10_000))).isFalse();
+            assertThat(waiting.measuredStart()).isEqualTo(at(expectedMillis));
+            assertThat(waiting.measuredEnd()).isEqualTo(at(expectedMillis + 10_000));
+            assertThat(waiting.leaveAt(0)).isEqualTo(at(expectedMillis + 10_000));
+            assertThat(waiting.end()).isEqualTo(at(expectedMillis + 14_000));
+        }
+
+        @Test
+        void open_shouldChangeNothing_whenItIsCalledAgain() {
+            clock.set(at(20_000));
+            waiting.open();
+            clock.set(at(25_000));
+
+            waiting.open();
+
+            assertThat(waiting.measuredStart()).isEqualTo(at(20_000));
+        }
+
+        @Test
+        void open_shouldChangeNothing_whenTheLongestWaitIsOver() throws InterruptedException {
+            clock.set(at(63_000));
+
+            waiting.open();
+
+            assertThat(waiting.awaitOpening()).isFalse();
+            assertThat(waiting.inMeasured(at(62_999))).isFalse();
+            assertThat(waiting.inMeasured(at(63_000))).isTrue();
+        }
+
+        @Test
+        void constructor_shouldRefuseTheWait_whenTheRampIsMeasured() {
+            assertThatIllegalArgumentException()
+                    .isThrownBy(() -> new RunTimeline(PROFILE, MeasuredPhase.RAMP, LONGEST_WAIT, () -> START))
+                    .withMessageContaining("steady window");
+        }
+    }
+
+    @Nested
     class Validate {
         static Stream<Arguments> invalidProfiles() {
             return Stream.of(

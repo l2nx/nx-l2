@@ -29,12 +29,28 @@ public final class RunTimeline {
     private final long end;
     private final long measuredStart;
     private final long measuredEnd;
+    /** Zero once the window has its place: at once, unless it waits for an event. */
+    private final CountDownLatch placed;
+    /** The event of the window has come by so much after the warm-up; until it comes, the longest wait for it. */
+    private volatile long late;
+
     private final long[] levelMeasuredStarts;
     private final long[] levelEnds;
 
     /** @throws IllegalArgumentException when the profile is invalid or its measured phase is empty */
     public RunTimeline(InjectionProfile profile, MeasuredPhase phase, RunClock clock) {
-        check(profile, phase);
+        this(profile, phase, null, clock);
+    }
+
+    /**
+     * @param opensWithin the measured window waits for {@link #open()} after the warm-up, no longer than this; {@code null}
+     *     for one that begins with the end of the warm-up
+     * @throws IllegalArgumentException when the profile is invalid or its measured phase is empty
+     */
+    public RunTimeline(InjectionProfile profile, MeasuredPhase phase, Duration opensWithin, RunClock clock) {
+        check(profile, phase, opensWithin);
+        placed = new CountDownLatch(opensWithin == null ? 0 : 1);
+        late = opensWithin == null ? 0 : opensWithin.toNanos();
         this.clock = clock;
         this.phase = phase;
         firstLevel = profile.bots();
@@ -85,7 +101,7 @@ public final class RunTimeline {
      *
      * @throws IllegalArgumentException when the profile is invalid or its measured phase is empty
      */
-    public static void check(InjectionProfile profile, MeasuredPhase phase) {
+    public static void check(InjectionProfile profile, MeasuredPhase phase, Duration opensWithin) {
         if (profile.bots() <= 0) {
             throw new IllegalArgumentException("A run needs at least one load bot: " + profile.bots());
         }
@@ -97,6 +113,12 @@ public final class RunTimeline {
             throw new IllegalArgumentException("The measured phase is required");
         }
         final InjectionProfile.Levels levels = profile.levels();
+        if (opensWithin != null) {
+            nonNegative("longest wait for the measured window", opensWithin);
+            if (levels != null || phase != MeasuredPhase.STEADY) {
+                throw new IllegalArgumentException("Only one steady window can wait for an event");
+            }
+        }
         if (levels != null) {
             if (phase != MeasuredPhase.STEADY) {
                 throw new IllegalArgumentException(
@@ -139,16 +161,34 @@ public final class RunTimeline {
     }
 
     public long measuredStart() {
-        return measuredStart;
+        return measuredStart + late;
+    }
+
+    public boolean waitsForItsEvent() {
+        return placed.getCount() > 0;
+    }
+
+    /** The event came: the window begins now, or with the end of the warm-up. Only the first call counts, from any thread. */
+    public synchronized void open() {
+        final long after = clock.now() - measuredStart;
+        if (waitsForItsEvent() && after < late) {
+            late = Math.max(0, after);
+            placed.countDown();
+        }
+    }
+
+    /** @return whether the event came in time */
+    public boolean awaitOpening() throws InterruptedException {
+        return clock.await(placed, measuredStart + late);
     }
 
     /** Exclusive. In the ramp, samples run on past it until every load bot is done arriving. */
     public long measuredEnd() {
-        return measuredEnd;
+        return measuredEnd + late;
     }
 
     public long end() {
-        return end;
+        return end + late;
     }
 
     public long startAt(int index) {
@@ -168,7 +208,7 @@ public final class RunTimeline {
 
     public long leaveAt(int index) {
         checkIndex(index);
-        return steadyEnd + share(rampDownNanos, index, bots);
+        return steadyEnd + late + share(rampDownNanos, index, bots);
     }
 
     private void checkIndex(int index) {
@@ -186,7 +226,8 @@ public final class RunTimeline {
         if (levelEnds.length > 0) {
             return levelAt(time) >= 0;
         }
-        return time - measuredStart >= 0 && time - measuredEnd < 0;
+        final long shift = late;
+        return time - measuredStart - shift >= 0 && time - measuredEnd - shift < 0;
     }
 
     /** The level whose measured window holds {@code time}; {@code -1} outside every one and in a run without levels. */
@@ -244,8 +285,9 @@ public final class RunTimeline {
         if (phase == MeasuredPhase.RAMP) {
             return clock.await(arriving, time);
         }
-        final boolean over = measuredEnd - time <= 0;
-        clock.sleepUntil(over ? measuredEnd : time);
+        final long windowEnd = measuredEnd();
+        final boolean over = windowEnd - time <= 0;
+        clock.sleepUntil(over ? windowEnd : time);
         return over;
     }
 }

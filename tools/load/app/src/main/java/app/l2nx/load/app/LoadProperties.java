@@ -112,6 +112,8 @@ public record LoadProperties(
      *     others stand
      * @param healPercent of 100 so many are healers, in the snapshot too
      * @param gatesStand so long after the beginning the gates are opened, unless blows have broken the outer one before
+     * @param measuredInsideWithin the measured window waits for the first blow at an enemy, no longer than this after the
+     *     warm-up. {@code null}: it begins with the end of the warm-up
      */
     public record Siege(
             String castle,
@@ -119,7 +121,8 @@ public record LoadProperties(
             @PositiveOrZero int fightPercent,
             @PositiveOrZero int walkPercent,
             @PositiveOrZero int healPercent,
-            @NotNull @DurationMin(nanos = 0) Duration gatesStand) {
+            @NotNull @DurationMin(nanos = 0) Duration gatesStand,
+            @DurationMin(nanos = 0) Duration measuredInsideWithin) {
         public Siege {
             castle = StringUtils.trimToNull(castle);
         }

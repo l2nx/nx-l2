@@ -55,6 +55,7 @@ public class LoadApplication {
                 siege.fightPercent(),
                 siege.walkPercent(),
                 siege.gatesStand(),
+                siege.measuredInsideWithin(),
                 properties.accounts().prefix());
     }
 

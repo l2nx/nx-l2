@@ -54,6 +54,7 @@ public final class SiegeLoadScenario implements LoadScenario {
     private final int fightPercent;
     private final int walkPercent;
     private final Duration gatesStand;
+    private final Duration measuredInsideWithin;
     private final String accountPrefix;
     private volatile boolean gateFallen;
     private volatile boolean gatesOpen;
@@ -62,13 +63,21 @@ public final class SiegeLoadScenario implements LoadScenario {
      * @param army {@code null} when no castle is set
      * @param fightPercent of the soldiers so many fight and {@code walkPercent} walk about, the others stand
      * @param gatesStand the marshal opens the gates after so long, if no blow has broken the outer one before
+     * @param measuredInsideWithin the measured window begins with the first blow at an enemy, at the latest so long after the
+     *     warm-up; {@code null}: with the end of the warm-up, so the fight for the gate is measured too
      */
     public SiegeLoadScenario(
-            SiegeArmy army, int fightPercent, int walkPercent, Duration gatesStand, String accountPrefix) {
+            SiegeArmy army,
+            int fightPercent,
+            int walkPercent,
+            Duration gatesStand,
+            Duration measuredInsideWithin,
+            String accountPrefix) {
         this.army = army;
         this.fightPercent = fightPercent;
         this.walkPercent = walkPercent;
         this.gatesStand = gatesStand;
+        this.measuredInsideWithin = measuredInsideWithin;
         this.accountPrefix = accountPrefix;
     }
 
@@ -95,6 +104,17 @@ public final class SiegeLoadScenario implements LoadScenario {
     @Override
     public double minWalkShare() {
         return 0.7;
+    }
+
+    @Override
+    public Duration opensWithin() {
+        return measuredInsideWithin;
+    }
+
+    @Override
+    public boolean opensWindow(LoadBotView bot, IntentKind answered, int target) {
+        final ObjectSeen struck = answered == IntentKind.ATTACK ? bot.visibleObject(target) : null;
+        return struck != null && isEnemy(bot.identity().index(), struck);
     }
 
     @Override

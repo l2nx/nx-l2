@@ -50,6 +50,8 @@ l2nx:
       heal-percent: 10
       # Then the gates open, if blows have not broken the outer one before.
       gates-stand: 3m
+      # Set, the measured window begins with the first blow at an enemy, at the latest so long after the warm-up.
+      measured-inside-within:
     in-memory:
       step-delay: 10ms
       ack-latency: 5ms

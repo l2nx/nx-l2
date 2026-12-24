@@ -17,6 +17,7 @@ import app.l2nx.load.scenario.model.MeasuredPhase;
 import java.time.Duration;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import java.util.random.RandomGenerator;
 
 public final class FakeScenario implements LoadScenario {
@@ -25,6 +26,8 @@ public final class FakeScenario implements LoadScenario {
     private MeasuredPhase measuredPhase = MeasuredPhase.STEADY;
     private LoadBotState finalState = LoadBotState.IN_GAME;
     private Duration entersWithin;
+    private Duration opensWithin;
+    private BooleanSupplier event;
     private double minWalkShare = LoadScenario.super.minWalkShare();
     private boolean idle;
     private CreateCharacter character;
@@ -62,6 +65,23 @@ public final class FakeScenario implements LoadScenario {
     @Override
     public Duration entersWithin() {
         return entersWithin;
+    }
+
+    /** The window waits for the first answer after {@code occurred}. */
+    public FakeScenario opensWith(BooleanSupplier occurred, Duration within) {
+        event = occurred;
+        opensWithin = within;
+        return this;
+    }
+
+    @Override
+    public Duration opensWithin() {
+        return opensWithin;
+    }
+
+    @Override
+    public boolean opensWindow(LoadBotView bot, IntentKind answered, int target) {
+        return event.getAsBoolean();
     }
 
     public FakeScenario mustSucceed(IntentKind... kinds) {
