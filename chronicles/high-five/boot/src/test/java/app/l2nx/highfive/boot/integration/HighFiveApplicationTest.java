@@ -57,6 +57,7 @@ import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.ServerConfig;
+import app.l2nx.highfive.data.holders.AccessRight;
 import app.l2nx.highfive.data.holders.GrandBossSpawn;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.AdminData;
@@ -115,6 +116,7 @@ import app.l2nx.highfive.entity.zone.type.ResidenceZone;
 import app.l2nx.highfive.entity.zone.type.SiegableHallZone;
 import app.l2nx.highfive.entity.zone.type.SiegeZone;
 import app.l2nx.highfive.fishing.Angling;
+import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.html.DialogAction.ScriptEvent;
 import app.l2nx.highfive.html.DialogLinks;
 import app.l2nx.highfive.interfaces.ILocational;
@@ -3404,6 +3406,31 @@ class HighFiveApplicationTest extends BootSmokeTest {
             } finally {
                 logger.removeAppender(appender);
             }
+        }
+    }
+
+    @Nested
+    @Order(3)
+    class RightsOfCommands {
+        /** Commands of the chat with a dot, which ask for the same rights. */
+        private static final Set<String> VOICED =
+                Set.of("admin_banchat", "admin_chatban", "admin_unbanchat", "admin_chatunban");
+
+        /** A command without rights is left to the master, and rights without a command look as if they gave something. */
+        @Test
+        void rights_shouldNameEveryCommandAndNoOther() {
+            final List<Set<String>> commands = StatCalculation.onLoop(() -> {
+                final Map<?, ?> handlers =
+                        (Map<?, ?>) ReflectionTestUtils.getField(AdminCommandHandler.getInstance(), "datatable");
+                return List.of(
+                        handlers.keySet().stream().map(String.class::cast).collect(Collectors.toSet()),
+                        AdminData.getInstance().getAdminCommandAccessRights().stream()
+                                .map(AccessRight::getCommand)
+                                .filter(command -> !VOICED.contains(command))
+                                .collect(Collectors.toSet()));
+            });
+
+            assertThat(commands.getLast()).isEqualTo(commands.getFirst());
         }
     }
 
