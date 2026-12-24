@@ -1834,16 +1834,14 @@ public abstract non-sealed class Creature extends Damageable {
         boolean arrived = walked >= delta;
         final double part = arrived ? 1 : walked / delta;
 
+        final boolean attacks = isPlayer() && !flying && hasAI() && (getAI().getIntention() == Intention.ATTACK);
         if (isPlayer() && !flying) {
             // The step itself at least: a late pass makes it longer than what a look ahead sees, into the wall.
             final double partAhead = Math.max(part, Routes.partAhead(this, dx, dy));
-            final GeoPoint ahead = new GeoPoint(
-                    (int) Math.floor(move.xAccurate + (dx * partAhead)),
-                    (int) Math.floor(move.yAccurate + (dy * partAhead)),
-                    swims ? zGoal : zPrev);
-            final boolean attacks = hasAI() && (getAI().getIntention() == Intention.ATTACK);
+            final double xAhead = move.xAccurate + (dx * partAhead);
+            final double yAhead = move.yAccurate + (dy * partAhead);
             if (cursorKeyMovement || move.askingAtEveryStep || (swims && !attacks)) {
-                if (!Routes.canStep(asPlayer(), ahead)) {
+                if (!Routes.canStep(asPlayer(), move.xAccurate, move.yAccurate, xAhead, yAhead, zGoal)) {
                     move.onGeodataPathIndex = -1;
                     if (cursorKeyMovement) {
                         // Stop at the current position, not lastServerPosition: snapping back while the client renders
@@ -1862,12 +1860,13 @@ public abstract non-sealed class Creature extends Damageable {
                 }
             } else if (attacks) {
                 // Retail: players attacking move directly.
-                if (!Routes.canStep(asPlayer(), ahead)) {
+                if (!Routes.canStep(asPlayer(), move.xAccurate, move.yAccurate, xAhead, yAhead, zGoal)) {
                     move.onGeodataPathIndex = -1;
                     Replication.emitMovement(this, MovementStopped.of(this));
                     return true;
                 }
-            } else if (Routes.meetsADoor(this, ahead)) {
+            } else if (Routes.meetsADoor(
+                    this, new GeoPoint((int) Math.floor(xAhead), (int) Math.floor(yAhead), zPrev))) {
                 move.onGeodataPathIndex = -1;
                 if (hasAI()) {
                     if (getAI().isFollowing()) {
@@ -1912,21 +1911,32 @@ public abstract non-sealed class Creature extends Damageable {
         if (arrived) {
             final int zEnd;
             if (onGround) {
-                zEnd = Routes.comeDown(asPlayer(), move.xDestination, move.yDestination);
+                zEnd = Routes.comeDown(
+                        asPlayer(),
+                        move.xDestination,
+                        move.yDestination,
+                        Routes.groundAfter(
+                                asPlayer(), move.xAccurate, move.yAccurate, move.xDestination, move.yDestination));
             } else {
                 zEnd = swims ? (int) move.zAccurate : move.zDestination;
             }
             super.setXYZ(move.xDestination, move.yDestination, zEnd);
         } else {
             final double distFraction = risesOnly ? 0 : walked / delta;
-            move.xAccurate += dx * distFraction;
-            move.yAccurate += dy * distFraction;
-            if (onGround) {
-                move.zAccurate =
-                        Routes.comeDown(asPlayer(), (int) Math.floor(move.xAccurate), (int) Math.floor(move.yAccurate));
+            final double xNext = move.xAccurate + (dx * distFraction);
+            final double yNext = move.yAccurate + (dy * distFraction);
+            if (onGround || (attacks && !swims)) {
+                // The next step is asked about from there: at the height of the straight line it could be another
+                // floor.
+                final int ground = Routes.groundAfter(asPlayer(), move.xAccurate, move.yAccurate, xNext, yNext);
+                move.zAccurate = onGround
+                        ? Routes.comeDown(asPlayer(), (int) Math.floor(xNext), (int) Math.floor(yNext), ground)
+                        : ground;
             } else if (!swims) {
                 move.zAccurate += dz * distFraction;
             }
+            move.xAccurate = xNext;
+            move.yAccurate = yNext;
             final int newZ = (int) Math.round(move.zAccurate);
 
             // Prevent attackables teleporting to another ground layer while moving.
