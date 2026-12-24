@@ -25,6 +25,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.network.holders.ClientHardwareInfoHolder;
 import app.l2nx.highfive.partition.OfflineRows;
+import app.l2nx.logging.RecordedLogs;
 import app.l2nx.network.channel.Connections;
 import app.l2nx.network.channel.PipelineNames;
 import app.l2nx.network.channel.outbound.OutboundQueue;
@@ -154,6 +155,21 @@ class GameClientTest {
                 .when(manager)
                 .updateDeleteTime(eq(OBJECT_ID), any(), any());
         return pending;
+    }
+
+    @Nested
+    class EmptySlot {
+        @Test
+        void selection_shouldBeReportedOnceForEachKind_howeverOftenTheClientAsks() {
+            try (RecordedLogs logs = RecordedLogs.of(GameClient.class)) {
+                for (int i = 0; i < 5; i++) {
+                    client.markToDeleteChar(3, _ -> {});
+                    client.restore(3, () -> {});
+                }
+
+                assertThat(logs.events()).hasSize(2);
+            }
+        }
     }
 
     @Nested
