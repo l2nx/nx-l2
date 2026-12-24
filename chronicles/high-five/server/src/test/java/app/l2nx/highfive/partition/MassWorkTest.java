@@ -202,7 +202,7 @@ class MassWorkTest {
         assertThat(done).containsExactly(0, 1, 10, 11, 2, 3);
     }
 
-    /** Or a fight that lasts would keep everybody from leaving, and one kind of them the others. */
+    /** Or a fight that lasts would keep everybody from leaving. Who looks at a screen has three turns, who is gone one. */
     @Test
     void run_shouldKeepAQuarterForTheOthers_inTurns_whileAFightLasts() {
         WorldLoopExtension.runInPass(() -> {
@@ -215,7 +215,7 @@ class MassWorkTest {
         }
 
         assertThat(done).hasSize(16);
-        assertThat(done.stream().filter(number -> number >= 100)).containsExactlyInAnyOrder(100, 101, 200, 201);
+        assertThat(done.stream().filter(number -> number >= 100)).containsExactly(100, 101, 102, 200);
         assertThat(done.stream().filter(number -> number < 100))
                 .containsExactlyElementsOf(IntStream.range(0, 12).boxed().toList());
     }

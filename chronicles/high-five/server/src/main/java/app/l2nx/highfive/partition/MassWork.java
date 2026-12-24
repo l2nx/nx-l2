@@ -14,10 +14,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Deque;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
@@ -71,8 +69,8 @@ public final class MassWork {
     /** Of an interval, for all of it together, and a small part of what the timers of a pass may take. */
     static final Duration SHARE = Duration.ofMillis(5);
 
-    /** One in so many: under blows without a pause the last of 500 would be gone after a minute with less. */
-    private static final int OTHERS_PART = Integer.parseInt(System.getenv().getOrDefault("OTHERS_PART", "4"));
+    /** The others have one part in so many. */
+    private static final int OTHERS_PART = 4;
 
     private static final int LONG_QUEUE = 100;
     private static final Duration LONG_WAIT = Duration.ofSeconds(1);
@@ -85,8 +83,18 @@ public final class MassWork {
             .<Deque<Piece>>map(_ -> new ArrayDeque<>())
             .toList();
     private final int[] waiting = new int[Kind.values().length];
-    private final Turns fight = new Turns(EnumSet.of(Kind.HIT, Kind.FLAG, Kind.WAY));
-    private final Turns others = new Turns(EnumSet.complementOf(EnumSet.copyOf(fight.kinds)));
+    private final Turns fight = new Turns(Kind.HIT, Kind.FLAG, Kind.WAY);
+    // Whoever looks at a screen has three turns while those who are gone have one.
+    private final Turns others = new Turns(
+            Kind.PLAYER,
+            Kind.CROWD,
+            Kind.LOGIN,
+            Kind.PLAYER,
+            Kind.LOOT,
+            Kind.PLAYER,
+            Kind.HOUR,
+            Kind.CRAFT,
+            Kind.LEAVING);
     private long intervalUntil = Long.MIN_VALUE;
     private long spentNanos;
     private long caughtUpAt = Long.MIN_VALUE;
@@ -165,12 +173,7 @@ public final class MassWork {
      */
     public static void goOnLeaving(Runnable rest) {
         WorldPartition.assertOwner();
-        runNext(installed.runs == null ? Kind.LEAVING : installed.runs, null, () -> {
-            final long start = System.nanoTime();
-            rest.run();
-            TAILS[0]++;
-            TAILS[1] += System.nanoTime() - start;
-        });
+        runNext(installed.runs == null ? Kind.LEAVING : installed.runs, null, rest);
     }
 
     /**
@@ -341,15 +344,13 @@ public final class MassWork {
     public static final List<List<Long>> ALL_WAITS =
             Arrays.stream(Kind.values()).<List<Long>>map(_ -> new ArrayList<>()).toList();
     public static final long[] NANOS = new long[Kind.values().length];
-    /** Of the lists that are left after the first piece of an exit: pieces and time. */
     public static final long[] TAILS = new long[2];
-    public static volatile boolean exitRuns;
+    public static boolean exitRuns;
     public static final long[] DONE = new long[Kind.values().length];
     public static final long[] WAITED = new long[Kind.values().length];
 
     private void runTimed(Piece piece) {
         final long start = nanoClock.getAsLong();
-        exitRuns = piece.kind == Kind.PLAYER || piece.kind == Kind.LEAVING;
         DONE[piece.kind.ordinal()]++;
         ALL_WAITS.get(piece.kind.ordinal()).add(WorldPartition.loop().gameNow() - piece.since);
         WAITED[piece.kind.ordinal()] = Math.max(WAITED[piece.kind.ordinal()], WorldPartition.loop().gameNow() - piece.since);
@@ -359,7 +360,6 @@ public final class MassWork {
             final long spent = nanoClock.getAsLong() - start;
             spentNanos += spent;
             NANOS[piece.kind.ordinal()] += spent;
-            exitRuns = false;
             (fight.kinds.contains(piece.kind) ? fight : others).nanos += spent;
         }
     }
@@ -427,8 +427,8 @@ public final class MassWork {
         // Since both of them wait.
         private long nanos;
 
-        private Turns(Set<Kind> kinds) {
-            this.kinds = List.copyOf(kinds);
+        private Turns(Kind... kinds) {
+            this.kinds = List.of(kinds);
         }
 
         private boolean isWaiting() {
@@ -438,8 +438,8 @@ public final class MassWork {
         /** @return the first of the kind whose turn it is, {@code null} when none of them waits */
         private Piece next() {
             for (int i = 0; i < kinds.size(); i++) {
-                turn = (turn + 1) % kinds.size();
                 final Piece piece = take(kinds.get(turn));
+                turn = (turn + 1) % kinds.size();
                 if (piece != null) {
                     return piece;
                 }
