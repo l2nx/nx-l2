@@ -29,6 +29,7 @@ public final class ZoneHooks {
         return this;
     }
 
+    /** In the pass after it. Who has left the game has no life any more, and no timer runs with that player. */
     public ZoneHooks exit(Consumer<ZoneVisit> handler) {
         for (int zoneId : zoneIds) {
             on.listenToZone(

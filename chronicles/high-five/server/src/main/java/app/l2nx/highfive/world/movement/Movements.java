@@ -24,7 +24,7 @@ public class Movements {
         creature.teleToLocation(place, reflection, 0);
     }
 
-    /** Into the open world beside the place, so that players who come together do not stand in one another. */
+    /** Beside the place, so that players who come together do not stand in one another. */
     public void teleportNear(Player player, Location place) {
         player.teleToLocation(place, true);
     }
