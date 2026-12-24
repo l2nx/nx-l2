@@ -1204,6 +1204,89 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
     }
 
+    /** Tully's Workshop: its doors and the seventh floor. */
+    @Nested
+    @Order(3)
+    class TullysWorkshop {
+        private static final int DOORMAN = 18_445;
+        private static final int[] HIS_DOORS = {19_260_001, 19_260_002};
+        private static final int[] FOLLOWERS = {25_600, 25_601, 25_602};
+        private static final int CUBE = 32_467;
+        private static final Location SEVENTH_FLOOR = new Location(-12_501, 281_397, -11_936);
+        private static final int EIGHTH_FLOOR = -10_492;
+
+        @Test
+        void doorman_shouldOpenItsDoors_andShutThemTwoMinutesLater() {
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                fight.act(() -> {
+                    final Player hero = fight.player("hero", PlayerClass.WARRIOR, 0);
+                    script().onEvent("open", World.getNpc(DOORMAN), hero);
+                });
+                fight.require("the doors are open", () -> areOpen(HIS_DOORS));
+                fight.play(Duration.ofSeconds(125));
+                fight.require(
+                        "the doors are shut", () -> IntStream.of(HIS_DOORS).noneMatch(door -> areOpen(door)));
+            }));
+        }
+
+        @Test
+        void seventhFloor_shouldLetThePlayersOut_onceItsMastersAreDead() {
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                fight.act(() -> {
+                    moveTo(fight.player("hero", PlayerClass.WARRIOR, 0), SEVENTH_FLOOR);
+                    hero(fight).setInvul(true);
+                });
+                try {
+                    fight.require(
+                            "three masters are there",
+                            () -> seen(fight, FOLLOWERS).size() == 3);
+                    fight.act(() -> seen(fight, FOLLOWERS)
+                            .forEach(npc -> npc.reduceCurrentHp(npc.getMaxHp() + 1, hero(fight), null)));
+                    fight.play(Duration.ofSeconds(70));
+                    fight.require(
+                            "the cube is on their floor",
+                            () -> seen(fight, CUBE).size() == 1);
+                    fight.act(() ->
+                            moveTo(hero(fight), seen(fight, CUBE).getFirst().getLocation()));
+                    fight.play(Duration.ofMinutes(10));
+                    fight.act(() -> hero(fight).onTeleported());
+                    fight.require(
+                            "it takes whoever stands near it to the eighth",
+                            () -> hero(fight).getZ() > EIGHTH_FLOOR - 100);
+                    fight.play(Duration.ofMinutes(2).plusSeconds(5));
+                    fight.act(() -> moveTo(hero(fight), SEVENTH_FLOOR));
+                    fight.require(
+                            "the masters are back", () -> seen(fight, FOLLOWERS).size() == 3);
+                } finally {
+                    fight.act(() -> forget(hero(fight)));
+                }
+            }));
+        }
+
+        private static void moveTo(Player player, Location place) {
+            player.teleToLocation(place);
+            player.onTeleported();
+        }
+
+        private static boolean areOpen(int... doors) {
+            return IntStream.of(doors)
+                    .allMatch(door -> DoorData.getInstance().getDoor(door).isOpen());
+        }
+
+        /** On the floor of the hero: a player sees through the ceilings, and each floor has a cube of its own. */
+        private static List<Npc> seen(RecordedFight fight, int... ids) {
+            return World.getVisibleObjects(hero(fight), Npc.class).stream()
+                    .filter(npc -> !npc.isDead()
+                            && (Math.abs(npc.getZ() - hero(fight).getZ()) < 700)
+                            && IntStream.of(ids).anyMatch(id -> id == npc.getId()))
+                    .toList();
+        }
+
+        private static Quest script() {
+            return ScriptManager.getInstance().getScript("TullyWorkshop");
+        }
+    }
+
     private static Player hero(RecordedFight fight) {
         return fight.creature("hero");
     }
