@@ -28,11 +28,14 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.PlayerLifecycle;
+import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.vitality.model.NevitProgress;
+import app.l2nx.highfive.vitality.repository.NevitProgressTable;
 import app.l2nx.highfive.vitality.view.NevitBlessingShown;
 import app.l2nx.highfive.vitality.view.NevitHuntShown;
 import app.l2nx.highfive.vitality.view.NevitPointsShown;
@@ -40,6 +43,8 @@ import java.time.LocalTime;
 import java.time.ZonedDateTime;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.function.UnaryOperator;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
@@ -49,16 +54,15 @@ import org.springframework.stereotype.Component;
  * @author Janiko
  */
 @Component
+@RequiredArgsConstructor
 public class Nevit implements PlayerLifecycle {
     static final ComponentKey<NevitBlessing> NEVIT_BLESSING = ComponentKey.of(NevitBlessing.class);
     private static final ComponentKey<NevitHunt> NEVIT_HUNT = ComponentKey.of(NevitHunt.class);
 
-    private static final String POINTS = "hunting_points";
-    private static final String HUNTING_SECONDS = "hunting_time";
-    private static final String BLESSING_SECONDS = "nevit_b";
-
     private static final int TICK_SECONDS = 30;
     private static final int TICK_POINTS = 72;
+
+    private final NevitProgressTable table;
 
     public static boolean isBlessed(Player player) {
         return NEVIT_BLESSING.get(player) != null;
@@ -67,7 +71,7 @@ public class Nevit implements PlayerLifecycle {
     public static void addPoints(Player player, int value) {
         final int points = isBlessed(player) ? 0 : pointsOf(player) + value;
         final boolean earned = points > PlayerConfig.NEVIT_MAX_POINTS;
-        player.getVariables().set(POINTS, earned ? 0 : points);
+        change(player, progress -> progress.points(earned ? 0 : points));
         if (earned) {
             bless(player, PlayerConfig.NEVIT_BONUS_EFFECT_TIME);
         }
@@ -96,8 +100,18 @@ public class Nevit implements PlayerLifecycle {
     }
 
     public static void resetHuntingTime(Player player) {
-        player.getVariables().set(HUNTING_SECONDS, 0);
+        setHuntingSeconds(player, 0);
         showHunt(player, true);
+    }
+
+    @Override
+    public void loaded(Player player, SavedRows saved) {
+        NevitProgress.KEY.attach(
+                player,
+                saved.of(table).stream()
+                        .map(row -> new NevitProgress(row.points(), row.huntingSeconds(), row.blessingSeconds()))
+                        .findFirst()
+                        .orElse(NevitProgress.NONE));
     }
 
     /** Not for the offline traders and players restored at the start of the server. */
@@ -107,11 +121,11 @@ public class Nevit implements PlayerLifecycle {
             return;
         }
         if (wasAwayAtTheReset(player)) {
-            player.getVariables().set(HUNTING_SECONDS, 0);
+            setHuntingSeconds(player, 0);
         }
         show(player, new NevitPointsShown(pointsOf(player)));
         showHunt(player, true);
-        bless(player, player.getVariables().getInt(BLESSING_SECONDS, 0));
+        bless(player, NevitProgress.KEY.require(player).blessingSeconds());
         final int percent = percentOf(player);
         if (percent >= 75) {
             tell(player, MessageKey.NEVIT_BLESSING_IS_NEAR);
@@ -127,7 +141,7 @@ public class Nevit implements PlayerLifecycle {
         cancelTick(player);
         final NevitBlessing blessing = NEVIT_BLESSING.get(player);
         if (blessing != null) {
-            player.getVariables().set(BLESSING_SECONDS, (int) blessing.end().getDelay(TimeUnit.SECONDS));
+            setBlessingSeconds(player, (int) Math.max(0, blessing.end().getDelay(TimeUnit.SECONDS)));
             blessing.end().cancel(false);
             NEVIT_BLESSING.detach(player);
         }
@@ -136,7 +150,7 @@ public class Nevit implements PlayerLifecycle {
     private static void tick(Player player) {
         NEVIT_HUNT.detach(player);
         final int seconds = Math.min(PlayerConfig.NEVIT_ADVENT_TIME, huntingSecondsOf(player) + TICK_SECONDS);
-        player.getVariables().set(HUNTING_SECONDS, seconds);
+        setHuntingSeconds(player, seconds);
         if (!hasHuntingTime(player)) {
             showHunt(player, true);
             return;
@@ -151,7 +165,7 @@ public class Nevit implements PlayerLifecycle {
         if ((seconds <= 0) || !(PlayerConfig.NEVIT_IGNORE_ADVENT_TIME || hasHuntingTime(player))) {
             return;
         }
-        player.getVariables().set(BLESSING_SECONDS, seconds);
+        setBlessingSeconds(player, seconds);
         NEVIT_BLESSING.attach(
                 player,
                 new NevitBlessing(
@@ -163,9 +177,9 @@ public class Nevit implements PlayerLifecycle {
 
     private static void endBlessing(Player player) {
         NEVIT_BLESSING.detach(player);
-        player.getVariables().remove(BLESSING_SECONDS);
+        setBlessingSeconds(player, 0);
         if (PlayerConfig.NEVIT_IGNORE_ADVENT_TIME) {
-            player.getVariables().set(HUNTING_SECONDS, 0);
+            setHuntingSeconds(player, 0);
         }
         show(player, new NevitBlessingShown(0));
         show(player, new NevitPointsShown(pointsOf(player)));
@@ -194,11 +208,25 @@ public class Nevit implements PlayerLifecycle {
     }
 
     private static int huntingSecondsOf(Player player) {
-        return player.getVariables().getInt(HUNTING_SECONDS, 0);
+        return NevitProgress.KEY.require(player).huntingSeconds();
     }
 
     private static int pointsOf(Player player) {
-        return player.getVariables().getInt(POINTS, 0);
+        return NevitProgress.KEY.require(player).points();
+    }
+
+    private static void setHuntingSeconds(Player player, int seconds) {
+        change(player, progress -> progress.huntingSeconds(seconds));
+    }
+
+    private static void setBlessingSeconds(Player player, int seconds) {
+        change(player, progress -> progress.blessingSeconds(seconds));
+    }
+
+    private static void change(Player player, UnaryOperator<NevitProgress.NevitProgressBuilder> change) {
+        NevitProgress.KEY.attach(
+                player,
+                change.apply(NevitProgress.KEY.require(player).toBuilder()).build());
     }
 
     private static int percentOf(Player player) {

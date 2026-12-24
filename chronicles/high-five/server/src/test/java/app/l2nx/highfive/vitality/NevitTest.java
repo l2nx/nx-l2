@@ -15,19 +15,20 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.vitality.model.NevitProgress;
+import app.l2nx.highfive.vitality.repository.CharacterNevitProgressRepository;
+import app.l2nx.highfive.vitality.repository.NevitProgressTable;
 import app.l2nx.highfive.vitality.view.NevitBlessingShown;
 import app.l2nx.highfive.vitality.view.NevitHuntShown;
 import app.l2nx.highfive.vitality.view.NevitPointsShown;
 import java.time.Duration;
 import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -47,9 +48,7 @@ import org.mockito.ArgumentCaptor;
 class NevitTest {
     private final Player player = WorldTestObjects.player(1);
     private final ClientPort port = mock(ClientPort.class);
-    private final PlayerVariables variables =
-            WorldLoopExtension.callInPass(() -> new PlayerVariables(new UUID(0, 1), Map.of()));
-    private final Nevit nevit = new Nevit();
+    private final Nevit nevit = new Nevit(new NevitProgressTable(mock(CharacterNevitProgressRepository.class)));
 
     private final boolean enabled = PlayerConfig.NEVIT_ENABLED;
     private final int maxPoints = PlayerConfig.NEVIT_MAX_POINTS;
@@ -65,8 +64,10 @@ class NevitTest {
         PlayerConfig.NEVIT_ADVENT_TIME = 14_400;
         PlayerConfig.NEVIT_IGNORE_ADVENT_TIME = false;
         when(player.getPort()).thenReturn(port);
-        when(player.getVariables()).thenReturn(variables);
-        WorldLoopExtension.runInPass(() -> PlayTimes.startWith(player, 0, ClockBridgeExtension.WALL_START));
+        WorldLoopExtension.runInPass(() -> {
+            PlayTimes.startWith(player, 0, ClockBridgeExtension.WALL_START);
+            nevit.loaded(player, SavedRows.NONE);
+        });
     }
 
     @AfterEach
@@ -78,12 +79,12 @@ class NevitTest {
         PlayerConfig.NEVIT_IGNORE_ADVENT_TIME = huntingTimeIgnored;
     }
 
-    private void store(String name, int value) {
-        WorldLoopExtension.runInPass(() -> variables.set(name, value));
+    private void hold(NevitProgress progress) {
+        WorldLoopExtension.runInPass(() -> NevitProgress.KEY.attach(player, progress));
     }
 
-    private int stored(String name) {
-        return WorldLoopExtension.callInPass(() -> variables.getInt(name, 0));
+    private NevitProgress held() {
+        return WorldLoopExtension.callInPass(() -> NevitProgress.KEY.require(player));
     }
 
     private boolean isBlessed() {
@@ -100,7 +101,7 @@ class NevitTest {
     class AddPoints {
         @Test
         void addPoints_shouldTellAndShowThem_whenTheyReachHalf() {
-            store("hunting_points", 3_528);
+            hold(NevitProgress.NONE.toBuilder().points(3_528).build());
 
             WorldLoopExtension.runInPass(() -> Nevit.addPoints(player, 72));
 
@@ -110,16 +111,16 @@ class NevitTest {
 
         @Test
         void addPoints_shouldBlessForATime_onceThereAreEnough() {
-            store("hunting_points", 7_200);
+            hold(NevitProgress.NONE.toBuilder().points(7_200).build());
 
             WorldLoopExtension.runInPass(() -> Nevit.addPoints(player, 72));
             assertThat(isBlessed()).isTrue();
-            assertThat(stored("hunting_points")).isZero();
-            assertThat(stored("nevit_b")).isEqualTo(180);
+            assertThat(held().points()).isZero();
+            assertThat(held().blessingSeconds()).isEqualTo(180);
             WorldLoopExtension.passAfter(Duration.ofSeconds(180));
 
             assertThat(isBlessed()).isFalse();
-            assertThat(stored("nevit_b")).isZero();
+            assertThat(held().blessingSeconds()).isZero();
             assertThat(shown())
                     .containsExactly(
                             new NevitBlessingShown(180),
@@ -132,14 +133,14 @@ class NevitTest {
 
         @Test
         void addPoints_shouldEarnNothing_whileThePlayerIsBlessed() {
-            store("nevit_b", 60);
+            hold(NevitProgress.NONE.toBuilder().blessingSeconds(60).build());
 
             WorldLoopExtension.runInPass(() -> {
                 nevit.entered(player);
                 Nevit.addPoints(player, 2_000);
             });
 
-            assertThat(stored("hunting_points")).isZero();
+            assertThat(held().points()).isZero();
         }
     }
 
@@ -155,13 +156,13 @@ class NevitTest {
             WorldLoopExtension.passAfter(Duration.ofSeconds(30));
             WorldLoopExtension.passAfter(Duration.ofMinutes(5));
 
-            assertThat(stored("hunting_time")).isEqualTo(30);
-            assertThat(stored("hunting_points")).isEqualTo(72);
+            assertThat(held().huntingSeconds()).isEqualTo(30);
+            assertThat(held().points()).isEqualTo(72);
         }
 
         @Test
         void hunt_shouldEndWithTheHuntingTimeOfTheDay() {
-            store("hunting_time", 14_370);
+            hold(NevitProgress.NONE.toBuilder().huntingSeconds(14_370).build());
             WorldLoopExtension.runInPass(() -> Nevit.hunt(player));
             WorldLoopExtension.passAfter(Duration.ofSeconds(30));
 
@@ -182,8 +183,8 @@ class NevitTest {
 
             WorldLoopExtension.passAfter(Duration.ofMinutes(1));
 
-            assertThat(stored("hunting_time")).isZero();
-            assertThat(stored("hunting_points")).isZero();
+            assertThat(held().huntingSeconds()).isZero();
+            assertThat(held().points()).isZero();
         }
     }
 
@@ -191,18 +192,18 @@ class NevitTest {
     class Entered {
         @Test
         void entered_shouldStartTheHuntingTimeAgain_whenThePlayerWasAwayAtTheReset() {
-            store("hunting_time", 900);
+            hold(NevitProgress.NONE.toBuilder().huntingSeconds(900).build());
             WorldLoopExtension.runInPass(() -> {
                 PlayTimes.startWith(player, 0, ClockBridgeExtension.WALL_START.minus(Duration.ofDays(1)));
                 nevit.entered(player);
             });
 
-            assertThat(stored("hunting_time")).isZero();
+            assertThat(held().huntingSeconds()).isZero();
         }
 
         @Test
         void entered_shouldStartNothing_whenThePlayerIsRestoredOffline() {
-            store("nevit_b", 60);
+            hold(NevitProgress.NONE.toBuilder().blessingSeconds(60).build());
             when(player.isInOfflineMode()).thenReturn(true);
 
             WorldLoopExtension.runInPass(() -> nevit.entered(player));
@@ -216,14 +217,14 @@ class NevitTest {
     class Leaving {
         @Test
         void leaving_shouldKeepWhatIsLeftOfTheBlessing() {
-            store("nevit_b", 60);
+            hold(NevitProgress.NONE.toBuilder().blessingSeconds(60).build());
             WorldLoopExtension.runInPass(() -> nevit.entered(player));
             WorldLoopExtension.passAfter(Duration.ofSeconds(20));
 
             WorldLoopExtension.runInPass(() -> nevit.leaving(player));
             WorldLoopExtension.passAfter(Duration.ofMinutes(5));
 
-            assertThat(stored("nevit_b")).isEqualTo(40);
+            assertThat(held().blessingSeconds()).isEqualTo(40);
             assertThat(isBlessed()).isFalse();
         }
     }
