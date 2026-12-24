@@ -41,7 +41,6 @@ public enum ExClientPackets {
     REQUEST_SAVE_KEY_MAPPING(0x22, RequestSaveKeyMapping::new),
     REQUEST_EX_CHANGE_NAME(0x3B, null),
     REQUEST_PVP_MATCH_RECORD(0x49, null),
-    EX_BOOKMARK_PACKET(0x51, null),
     REQUEST_EX_JUMP(0x53, null),
     REQUEST_EX_START_SHOW_CRATAE_CUBE_RANK(0x54, null),
     REQUEST_EX_STOP_SHOW_CRATAE_CUBE_RANK(0x55, null),
