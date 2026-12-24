@@ -6,7 +6,7 @@ package app.l2nx.load.app.seed.model;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import app.l2nx.load.bot.model.CharacterTeam;
+import app.l2nx.load.bot.model.LoadBotIdentity;
 import app.l2nx.load.bot.model.Position;
 import java.awt.Polygon;
 import java.util.HashSet;
@@ -59,7 +59,7 @@ class CharacterPlanTest {
             final String actual = plan.characterName("load", 7);
 
             assertThat(actual).isEqualTo(expected);
-            assertThat(CharacterTeam.ofName(actual)).isEqualTo(CharacterTeam.ofIndex(7));
+            assertThat(LoadBotIdentity.indexIn(actual)).isEqualTo(7);
         }
     }
 
