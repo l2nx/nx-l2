@@ -120,7 +120,7 @@ class MoveToHandler implements ContextCommandHandler<Player, MoveTo> {
             }
 
             if (isLedByItsClient(player)) {
-                places.follow(player, command.originX(), command.originY(), command.originZ());
+                takeStep(player, command.originX(), command.originY(), command.originZ());
             }
             player.setCursorKeyMovement(true);
         }
@@ -168,10 +168,15 @@ class MoveToHandler implements ContextCommandHandler<Player, MoveTo> {
             return false;
         }
         for (GeoPoint step : steps.inOrder()) {
-            places.follow(player, step.x(), step.y(), step.z());
-            player.setLastServerPosition(player.getX(), player.getY(), player.getZ());
+            takeStep(player, step.x(), step.y(), step.z());
         }
         return true;
+    }
+
+    /** The next order asks for a door between here and there: a corner taken since the last report would look like one. */
+    private void takeStep(Player player, int x, int y, int z) {
+        places.follow(player, x, y, z);
+        player.setLastServerPosition(player.getX(), player.getY(), player.getZ());
     }
 
     /** On board its place is that of the vehicle, and the client means one on the deck. */
