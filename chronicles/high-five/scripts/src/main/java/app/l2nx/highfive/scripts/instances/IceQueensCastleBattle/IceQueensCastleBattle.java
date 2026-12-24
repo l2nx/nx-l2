@@ -222,10 +222,8 @@ public class IceQueensCastleBattle extends InstanceScript {
                             }
 
                             if (!params.getBoolean("isHardCore", false)) {
-                                for (Player players : params.getList("playersInside", Player.class)) {
-                                    if ((players != null)
-                                            && !players.isDead()
-                                            && (players.getInstanceId() == world.getInstanceId())) {
+                                for (Player players : playersInside(world)) {
+                                    if (!players.isDead()) {
                                         final QuestState qs =
                                                 players.getQuestState(Q10286_ReunionWithSirra.class.getSimpleName());
                                         if ((qs != null) && (qs.getState() == State.STARTED) && qs.isCond(5)) {
@@ -711,11 +709,9 @@ public class IceQueensCastleBattle extends InstanceScript {
                         break;
                     }
                     case "MANA_BURN": {
-                        for (Player temp : params.getList("playersInside", Player.class)) {
-                            if ((temp != null) && (temp.getInstanceId() == world.getInstanceId())) {
-                                Health.setMp(temp, 0);
-                                temp.broadcastStatusUpdate();
-                            }
+                        for (Player temp : playersInside(world)) {
+                            Health.setMp(temp, 0);
+                            temp.broadcastStatusUpdate();
                         }
                         break;
                     }
@@ -839,7 +835,7 @@ public class IceQueensCastleBattle extends InstanceScript {
                         world.setParameter("isSupportActive", true);
                         freya.setInvul(true);
                         freya.disableCoreAI(true);
-                        final List<Player> spectators = params.getList("playersInside", Player.class);
+                        final List<Player> spectators = playersInside(world);
                         for (Player players : spectators) {
                             players.setInvul(true);
                             players.abortAttack();
@@ -1109,16 +1105,13 @@ public class IceQueensCastleBattle extends InstanceScript {
         if (firstEntrance) {
             world.setParameter("isHardCore", world.getTemplateId() == TEMPLATE_ID_HARD);
 
-            final List<Player> playersInside = new ArrayList<>();
             final Party party = player.getParty();
             if (party == null) {
-                playersInside.add(player);
                 managePlayerEnter(player, world);
             } else if (party.isInCommandChannel()) {
                 try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                     party.getCommandChannel().collectMembers(members);
                     for (Player member : members) {
-                        playersInside.add(member);
                         managePlayerEnter(member, world);
                     }
                 }
@@ -1126,15 +1119,12 @@ public class IceQueensCastleBattle extends InstanceScript {
                 try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                     party.collectMembers(members);
                     for (Player member : members) {
-                        playersInside.add(member);
                         managePlayerEnter(member, world);
                     }
                 }
             }
 
             showHall(world, ExChangeClientEffectInfo.STATIC_FREYA_DEFAULT, false);
-
-            world.setParameter("playersInside", playersInside);
         } else {
             teleportPlayer(player, world.isStatus(4) ? BATTLE_PORT : getRandomEntry(ENTER_LOC), world.getInstanceId());
         }
@@ -1207,13 +1197,17 @@ public class IceQueensCastleBattle extends InstanceScript {
         return true;
     }
 
+    /** Those of a new login too. */
+    private static List<Player> playersInside(InstanceWorld world) {
+        return world.getAllowed().stream()
+                .filter(player -> player.getInstanceId() == world.getInstanceId())
+                .toList();
+    }
+
     private void manageRandomAttack(InstanceWorld world, Attackable mob) {
         final List<Player> players = new ArrayList<>();
-        for (Player player : world.getParameters().getList("playersInside", Player.class)) {
-            if ((player != null)
-                    && !player.isDead()
-                    && (player.getInstanceId() == world.getInstanceId())
-                    && !player.isInvisible()) {
+        for (Player player : playersInside(world)) {
+            if (!player.isDead() && !player.isInvisible()) {
                 players.add(player);
             }
         }
@@ -1237,10 +1231,8 @@ public class IceQueensCastleBattle extends InstanceScript {
     }
 
     private void manageTimer(InstanceWorld world, int time, NpcStringId npcStringId) {
-        for (Player players : world.getParameters().getList("playersInside", Player.class)) {
-            if ((players != null) && (players.getInstanceId() == world.getInstanceId())) {
-                players.sendPacket(new ExSendUIEvent(players, false, false, time, 0, npcStringId));
-            }
+        for (Player players : playersInside(world)) {
+            players.sendPacket(new ExSendUIEvent(players, false, false, time, 0, npcStringId));
         }
     }
 
@@ -1277,10 +1269,8 @@ public class IceQueensCastleBattle extends InstanceScript {
     }
 
     private void manageMovie(InstanceWorld world, Movie movie) {
-        for (Player player : world.getParameters().getList("playersInside", Player.class)) {
-            if ((player != null) && (player.getInstanceId() == world.getInstanceId())) {
-                playMovie(player, movie);
-            }
+        for (Player player : playersInside(world)) {
+            playMovie(player, movie);
         }
     }
 
