@@ -76,6 +76,7 @@ those scripts, GPLv3 when one of them has it, and adds the L2NX line ([spec 001]
 | a condition asked only when the player says yes | `.requires(...)` after `offer` |
 | a page of its own in `case State.COMPLETED` | `quest.talkAfterwards(npc)`; only for some players, as who still holds the mark of a class: `quest.talkAfterwards(npc, player -> ...)` |
 | `giveItemRandomly(.., chance, true)` with `setCond(n)` | `if (items.collect(.., chance)) progress().advanceQuietlyTo(n)` |
+| `addEventReceivedId`, `npc.broadcastEvent("SCE_X", radius, reference)` | a record that is a `ScriptEvent`, `on.npc(..).hears(X.class, ..)`, `scriptEvents.send(npc, radius, new X(..))`; to the NPC itself: a call of a method |
 | `addCreatureSeeId`, `addSkillSeeId`, `addRouteFinishedId`, `WalkingManager` | `on.npc(..).sees(..)`, `.skillSeen(..)`, `.routeFinished(..)`, `movements.walkRoute(..)` |
 | a base class for several quests | a `@Component` beside them that registers the course, and a record with what differs |
 | `memoState` that moves with the step | the step |
