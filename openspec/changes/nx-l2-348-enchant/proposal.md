@@ -14,7 +14,7 @@
 
 ## Impact
 
-- **Specs:** new capabilities `item-enchant` and `item-attribute`.
+- **Specs:** new capabilities `game/item/enchant` and `game/item/attribute`.
 - **Code:** the slice `enchant`; six packets of High Five are gone.
 - **Players:** a refused enchant costs no scroll. The client of 557 can enchant, and may name how many attribute stones to use.
 - **Data:** none.

@@ -2,6 +2,8 @@
 
 How a character gets a subclass, plays another one of its classes and gives one up for another, and what each class keeps for itself.
 
+Parent: `game/character`
+
 ## ADDED Requirements
 
 ### Requirement: Which subclasses a character can have

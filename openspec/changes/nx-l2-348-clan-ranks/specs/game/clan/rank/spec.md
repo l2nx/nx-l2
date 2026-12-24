@@ -2,6 +2,8 @@
 
 The nine ranks of a clan: which rights each has, who gives a member a rank, and what the members see of it. What a right allows belongs to the capability it is used in.
 
+Parent: `game/clan`
+
 ## ADDED Requirements
 
 ### Requirement: The leader decides what a rank may do

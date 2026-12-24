@@ -27,4 +27,4 @@
 ## 4. Docs
 
 - [x] 4.1 `docs/specs/003-engine-core/replication.md` §4 and §5: the parts about distant objects and priorities replaced by a link to the capability.
-- [ ] 4.2 The state of `client-view-crowd` in `docs/CLAUDE.md` points at the living spec.
+- [ ] 4.2 The state of `game/client-view/crowd` in `docs/CLAUDE.md` points at the living spec.

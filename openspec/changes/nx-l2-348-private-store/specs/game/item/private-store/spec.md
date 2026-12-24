@@ -3,6 +3,8 @@
 Selling and buying through the store a character opens: what a customer sees, when a deal counts, and what happens when the items or the adena are no longer there. Private workshops and the
 sale of buffs are not covered here.
 
+Parent: `game/item`
+
 ## ADDED Requirements
 
 ### Requirement: A deal goes whole or not at all

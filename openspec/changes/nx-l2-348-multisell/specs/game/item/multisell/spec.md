@@ -2,6 +2,8 @@
 
 Exchanging items and points for others by a list an NPC, the community board or a game master opens.
 
+Parent: `game/item`
+
 ## ADDED Requirements
 
 ### Requirement: The item that is shown is the item that goes

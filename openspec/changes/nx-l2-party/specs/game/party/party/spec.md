@@ -2,6 +2,8 @@
 
 A party of up to nine players: how it begins, who may join and leave, who leads it, what its members see of each other. Sharing loot and experience, matching rooms and the command channel are not covered here.
 
+Parent: `game/party`
+
 ## ADDED Requirements
 
 ### Requirement: The answer obeys the rules of the invitation

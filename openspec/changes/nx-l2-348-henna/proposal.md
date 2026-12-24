@@ -11,7 +11,7 @@
 
 ## Impact
 
-- **Specs:** new capability `henna`.
+- **Specs:** new capability `game/character/henna`.
 - **Code:** the slice `henna`; six packets of High Five are gone.
 - **Players:** the client of 557 can draw and erase hennas.
 - **Data:** none.

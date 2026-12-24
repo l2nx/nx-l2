@@ -18,7 +18,7 @@
 
 ## Impact
 
-- **Specs:** new capability `vehicle`.
+- **Specs:** new capability `game/world/vehicle`.
 - **Code:** the slice `vehicle`, the two managers, ten scripts, the packets of ships, `Player`, movement.
 - **Players with the High Five client:** the same ways, times and packets, but for the fuel and what is listed in tasks, section 3.
 - **Players with the other client:** ships appear.

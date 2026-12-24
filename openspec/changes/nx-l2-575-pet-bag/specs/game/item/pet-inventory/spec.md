@@ -1,6 +1,8 @@
 ## Purpose
 
-The items a pet carries: what its owner sees of them, how they move between the two, and what the pet uses or picks up on order. When a pet is hungry and what it eats is not covered here; other orders are `summon-order`.
+The items a pet carries: what its owner sees of them, how they move between the two, and what the pet uses or picks up on order. When a pet is hungry and what it eats is not covered here; other orders are `game/chronicle/summon-order`.
+
+Parent: `game/item`
 
 ## ADDED Requirements
 

@@ -3,6 +3,8 @@
 Depositing items into a warehouse and withdrawing them: the own warehouse, the one of the clan and the freight of a character, at a warehouse keeper or in the fort of the clan, and sending items into the freight of another
 character. How the containers are stored is not covered here.
 
+Parent: `game/item`
+
 ## ADDED Requirements
 
 ### Requirement: The right is asked every time

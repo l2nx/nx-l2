@@ -2,6 +2,8 @@
 
 Who is in a clan: how somebody comes in, leaves and is expelled, and what the members see of their clan. The rights of a rank, wars, alliances and the growth of a clan are not part of it.
 
+Parent: `game/clan`
+
 ## ADDED Requirements
 
 ### Requirement: A player joins by an accepted invitation

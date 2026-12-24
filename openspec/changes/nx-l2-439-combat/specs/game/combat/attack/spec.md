@@ -1,7 +1,9 @@
 ## Purpose
 
-Hitting with a weapon: when a blow is decided and when it lands, what it takes to spend a shot, and how long a fight lasts. Skills are in `skill-cast`, what a death does in `combat-death`. Who in a crowd is shown a hit is in
-`client-view-crowd`.
+Hitting with a weapon: when a blow is decided and when it lands, what it takes to spend a shot, and how long a fight lasts. Skills are in `game/combat/cast`, what a death does in `game/combat/death`. Who in a crowd is shown a hit is in
+`game/client-view/crowd`.
+
+Parent: `game/combat`
 
 ## ADDED Requirements
 

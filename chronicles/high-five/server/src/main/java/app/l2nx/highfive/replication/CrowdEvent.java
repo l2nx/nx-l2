@@ -8,7 +8,7 @@ package app.l2nx.highfive.replication;
 public interface CrowdEvent {
     Kind crowdKind();
 
-    /** The rule table of {@code openspec/specs/client-view-crowd}: what happens to a player, and what far viewers get of it. */
+    /** The rule table of {@code openspec/specs/game/client-view/crowd}: what happens to a player, and what far viewers get of it. */
     enum Kind {
         HIT(FarViewers.NEVER),
         CAST(FarViewers.NEVER),

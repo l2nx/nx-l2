@@ -1,7 +1,9 @@
 ## Purpose
 
 Using a skill: its start, its launch, its end and what interrupts it. A main cast keeps the creature from acting; a side cast is that of an item skill that runs beside other actions. Whom a skill hits and what it does is not
-decided here. Hits with a weapon are in `combat-attack`.
+decided here. Hits with a weapon are in `game/combat/attack`.
+
+Parent: `game/combat`
 
 ## ADDED Requirements
 

@@ -6,7 +6,7 @@
 
 ## What Changes
 
-- The capability `party-matching` gets the announcement: who may make it, how often, and who reads it.
+- The capability `game/party/matching-room` gets the announcement: who may make it, how often, and who reads it.
 - A High Five player, whose client has no such window, reads it as a shout of the owner in its own language.
 
 ## Impact

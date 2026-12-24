@@ -2,6 +2,8 @@
 
 Putting options on a weapon or a piece of jewelry with a life stone, and taking them off again: which item and which stone go together, what it costs, and who serves the player. What an option does is not covered here.
 
+Parent: `game/item`
+
 ## ADDED Requirements
 
 ### Requirement: The item and the life stone fit each other

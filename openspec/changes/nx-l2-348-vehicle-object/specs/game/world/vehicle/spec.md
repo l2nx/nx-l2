@@ -2,6 +2,8 @@
 
 Ferries and airships: how they keep their timetable, who is on board, how passengers come ashore, and the fuel of a clan airship. Which ways and times there are is data and not covered here.
 
+Parent: `game/world`
+
 ## ADDED Requirements
 
 ### Requirement: A ship keeps its time

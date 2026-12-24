@@ -14,7 +14,7 @@
 
 ## Impact
 
-- **Specs:** new capability `skill-enchant`.
+- **Specs:** new capability `game/character/skill-enchant`.
 - **Code:** the slice `enchant`; six packets of High Five are gone.
 - **Players:** nobody loses a skill at the end of a route; the client of 557 can enchant skills.
 - **Data:** none.

@@ -1,6 +1,8 @@
 ## Purpose
 
-Rooms in which the leader of a command channel looks for more parties: who may open, enter and change one, who is in it without asking, and what ends it. The channel itself is `command-channel`, rooms of a party are `party-matching`.
+Rooms in which the leader of a command channel looks for more parties: who may open, enter and change one, who is in it without asking, and what ends it. The channel itself is `game/party/command-channel`, rooms of a party are `game/party/matching-room`.
+
+Parent: `game/party`
 
 ## ADDED Requirements
 

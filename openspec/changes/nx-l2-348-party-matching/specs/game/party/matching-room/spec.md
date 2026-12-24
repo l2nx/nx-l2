@@ -1,6 +1,8 @@
 ## Purpose
 
-Rooms in which players look for a party: who may open, enter and change one, what ends it, and who is listed as looking for a party. The party itself is `party`; what one player asks another is `player-request`. Rooms for command channels are not covered.
+Rooms in which players look for a party: who may open, enter and change one, what ends it, and who is listed as looking for a party. The party itself is `game/party/party`; what one player asks another is `game/player-request/player-request`. Rooms for command channels are not covered.
+
+Parent: `game/party`
 
 ## ADDED Requirements
 

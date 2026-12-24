@@ -2,6 +2,8 @@
 
 What one player asks another for and waits for the answer to: who may ask whom, how long the question stands, and what ends it. What a request is about, and what follows from the answer, belongs to the capability it serves.
 
+Parent: `game/player-request`
+
 ## ADDED Requirements
 
 ### Requirement: One request at a time

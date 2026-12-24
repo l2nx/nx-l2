@@ -2,6 +2,8 @@
 
 Hennas of a character: having one drawn or erased by a symbol maker, what it costs, how many a class can have, and what becomes of them when the class changes. Which henna gives what is data and not covered here.
 
+Parent: `game/character`
+
 ## ADDED Requirements
 
 ### Requirement: A class has its own hennas

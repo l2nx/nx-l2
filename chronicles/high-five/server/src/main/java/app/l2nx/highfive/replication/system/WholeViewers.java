@@ -11,7 +11,7 @@ import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import java.util.Set;
 import java.util.function.Consumer;
 
-/** Who sees one player whole although a crowd sees it: each reason of {@code client-view-crowd} is a line here. */
+/** Who sees one player whole although a crowd sees it: each reason of {@code game/client-view/crowd} is a line here. */
 final class WholeViewers {
     private WholeViewers() {}
 

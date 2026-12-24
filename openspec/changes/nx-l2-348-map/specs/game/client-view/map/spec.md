@@ -2,6 +2,8 @@
 
 What the map of the client and its compass show a player: who owns what, where the cursed weapons are, and what kind of place this is.
 
+Parent: `game/client-view`
+
 ## ADDED Requirements
 
 ### Requirement: The map shows who owns the residences
