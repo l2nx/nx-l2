@@ -25,7 +25,7 @@ import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogin;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.mechanics.punishment.PunishmentTask;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.siege.EntryPlace;
+import app.l2nx.highfive.teleport.EntryPlace;
 import java.time.Duration;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
