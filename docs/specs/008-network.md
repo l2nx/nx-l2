@@ -403,6 +403,19 @@ What a real 557 client has confirmed and what not:
 What is tried on goes out for the first 19 slots of the paperdoll, up to the left bracelet: there the packet of High Five
 ends. How the 557 client wants the others (talismans, the belt) is not known, and no merchant lets a player try them on.
 
+**Layouts of `p557` that differ from High Five and that no real client confirms yet.** Each is an assumption until a client reads it, and is checked against recorded packets or a live client before the launch:
+
+| What | Packets |
+| --- | --- |
+| Party: a change of a member, the pet of a member | `52`, `FE:18`, `FE:19`, `FE:6B` |
+| Friends: a friend in the list, one removed, one who comes and goes, the request | `75`, `57`, `59`, `83` |
+| Clan: the invitation, the window, its members, a change of the clan or of its state, the window for a game master | `2C`, `5A`, `5B`, `5C`, `8E`, `CD`, `96` |
+| The invitation to an alliance | `BB` |
+| Hennas: the preview and the list, to draw and to erase | `E4`, `E7`, `EE`, `E6` |
+| Freight: the items that may be sent | `D2` |
+| Skills: the enchants, their price, the skills of the clan | `FE:2A`, `FE:5F`, `FE:3A` |
+| Augmentation: the stone, the gemstones and the item for the removal in their places | `FE:55`, `FE:56`, `FE:58` |
+
 A block of quest items is not told, since its layout would be a guess; the game refuses their use anyway.
 
 The load bot is `tools/load/protocol-p557`. It has to run by the thousand: 4.6 KB of heap per bot, 512 KB of direct
