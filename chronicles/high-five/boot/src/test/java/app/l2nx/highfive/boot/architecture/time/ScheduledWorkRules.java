@@ -14,8 +14,14 @@ import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaConstructor;
 import com.tngtech.archunit.core.domain.JavaMethodCall;
 import com.tngtech.archunit.lang.ArchRule;
+import java.net.InetAddress;
+import java.net.Socket;
+import java.net.URL;
+import java.net.http.HttpClient;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import java.util.Timer;
 import java.util.TimerTask;
 import java.util.concurrent.BlockingQueue;
@@ -24,21 +30,42 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ForkJoinPool;
+import java.util.concurrent.ForkJoinTask;
 import java.util.concurrent.Future;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.LockSupport;
 import java.util.stream.BaseStream;
+import java.util.stream.StreamSupport;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.scheduling.annotation.Schedules;
 
 final class ScheduledWorkRules {
     static final String GAME_PACKAGE = "app.l2nx.highfive..";
 
-    static final String PARSE_POOL = "app.l2nx.highfive.data.xml.IXmlReader";
-    static final String BRIDGES = "app.l2nx.highfive.partition..";
+    // Reads the datapack before the world runs.
+    private static final String PARSE_POOL = "app.l2nx.highfive.data.xml.IXmlReader.parseInParallel";
     // Writes to the login server on a thread of its own, which touches no game state: the world loop would wait for the
     // stream. Its start and shutdown wait on the Spring lifecycle thread, never on the world loop.
-    static final String GS_LINK = "app.l2nx.highfive.network.gslink.LoginServerLink";
+    private static final String GS_LINK = "app.l2nx.highfive.network.gslink.LoginServerLink.";
+    private static final String WORLD_LIFECYCLE = "app.l2nx.highfive.partition.WorldLifecycle.";
+
+    /** By method, so that a new one of the same class is held to the rule. */
+    private static final Set<String> MAY_RUN_THREADS =
+            Set.of(PARSE_POOL, GS_LINK + "<init>", GS_LINK + "start", GS_LINK + "shutdown");
+
+    private static final Set<String> MAY_BLOCK = Set.of(
+            PARSE_POOL,
+            GS_LINK + "start",
+            GS_LINK + "isEnded",
+            WORLD_LIFECYCLE + "start",
+            WORLD_LIFECYCLE + "await",
+            // At the start of the server and in the background part of a reload.
+            "app.l2nx.highfive.config.ServerConfig.externalAddress",
+            "app.l2nx.highfive.config.custom.DualboxCheckConfig.readWhitelist");
 
     private static final List<List<String>> OBJECT_WAIT_PARAMETERS =
             List.of(List.of(), List.of("long"), List.of("long", "int"));
@@ -48,9 +75,10 @@ final class ScheduledWorkRules {
             .resideInAPackage(GAME_PACKAGE)
             .should()
             .dependOnClassesThat()
-            .belongToAnyOf(Timer.class, TimerTask.class)
+            .belongToAnyOf(Timer.class, TimerTask.class, Scheduled.class, Schedules.class, Async.class)
             .because("scheduled game work goes through the world loop, which meters it and reports task failures;"
-                    + " a java.util.Timer thread dies silently on the first exception");
+                    + " a java.util.Timer thread dies silently on the first exception, and a task of Spring is a second"
+                    + " writer of game state");
 
     private static final DescribedPredicate<JavaAccess<?>> OWN_THREADS = DescribedPredicate.or(List.of(
             constructorOf(Thread.class),
@@ -63,22 +91,21 @@ final class ScheduledWorkRules {
                     "CompletableFuture.*Async(..)",
                     access -> access.getTargetOwner().isEquivalentTo(CompletableFuture.class)
                             && access.getTarget().getName().endsWith("Async")),
+            anyMethod(ForkJoinPool.class, "commonPool"),
+            anyMethod(ForkJoinTask.class, "fork"),
+            anyMethodStartingWith(Arrays.class, "parallel"),
+            // Its last argument may make the stream parallel.
+            anyMethodOf(StreamSupport.class),
             anyMethod(Collection.class, "parallelStream"),
             anyMethod(BaseStream.class, "parallel")));
 
     static final ArchRule NO_THREADS_OR_EXECUTORS = noClasses()
             .that()
             .resideInAPackage(GAME_PACKAGE)
-            .and()
-            .resideOutsideOfPackage(BRIDGES)
-            .and()
-            .doNotHaveFullyQualifiedName(PARSE_POOL)
-            .and()
-            .doNotHaveFullyQualifiedName(GS_LINK)
             .should()
             .beAssignableTo(Thread.class)
             .orShould()
-            .accessTargetWhere(OWN_THREADS)
+            .accessTargetWhere(outside(MAY_RUN_THREADS).and(OWN_THREADS))
             .allowEmptyShould(true)
             .because("the world loop is the only thread of game code: any other thread is a second writer of game"
                     + " state; work without game state goes to BackgroundTasks");
@@ -88,14 +115,7 @@ final class ScheduledWorkRules {
             .areDeclaredInClassesThat()
             .resideInAPackage(GAME_PACKAGE)
             .and()
-            .areDeclaredInClassesThat()
-            .resideOutsideOfPackage(BRIDGES)
-            .and()
-            .areDeclaredInClassesThat()
-            .doNotHaveFullyQualifiedName(PARSE_POOL)
-            .and()
-            .areDeclaredInClassesThat()
-            .doNotHaveFullyQualifiedName(GS_LINK)
+            .doNotHaveFullName(GS_LINK + "sender")
             .should()
             .haveRawType(assignableTo(ExecutorService.class))
             .allowEmptyShould(true)
@@ -116,24 +136,45 @@ final class ScheduledWorkRules {
             anyMethod(Process.class, "waitFor"),
             anyMethodStartingWith(Semaphore.class, "acquire"),
             anyMethod(Future.class, "get"),
-            anyMethod(CompletableFuture.class, "join")));
+            anyMethod(CompletableFuture.class, "join"),
+            anyMethod(ForkJoinTask.class, "join"),
+            anyMethodStartingWith(ForkJoinTask.class, "invoke"),
+            anyMethodStartingWith(ForkJoinPool.class, "invoke"),
+            networkCall()));
 
     static final ArchRule NO_BLOCKING_CALLS = noClasses()
             .that()
             .resideInAPackage(GAME_PACKAGE)
-            .and()
-            .resideOutsideOfPackage(BRIDGES)
-            .and()
-            .doNotHaveFullyQualifiedName(PARSE_POOL)
-            .and()
-            .doNotHaveFullyQualifiedName(GS_LINK)
             .should()
-            .accessTargetWhere(BLOCKING_CALLS)
+            .accessTargetWhere(outside(MAY_BLOCK).and(BLOCKING_CALLS))
             .allowEmptyShould(true)
             .because("game code runs on the world loop, so a call that blocks its thread freezes the whole world;"
                     + " a wait becomes a loop timer that runs the next step");
 
     private ScheduledWorkRules() {}
+
+    /** A lambda counts with the method it is written in. */
+    private static DescribedPredicate<JavaAccess<?>> outside(Set<String> methods) {
+        return DescribedPredicate.describe(
+                "outside of " + methods,
+                access -> !methods.contains(access.getOriginOwner().getName() + "."
+                        + access.getOrigin().getName()));
+    }
+
+    private static DescribedPredicate<JavaAccess<?>> networkCall() {
+        return DescribedPredicate.or(List.of(
+                // An address written in digits is no lookup: InetAddress.ofLiteral.
+                anyMethod(InetAddress.class, "getByName"),
+                anyMethod(InetAddress.class, "getAllByName"),
+                anyMethod(InetAddress.class, "getLocalHost"),
+                anyMethod(InetAddress.class, "getHostName"),
+                anyMethod(InetAddress.class, "getCanonicalHostName"),
+                anyMethod(InetAddress.class, "isReachable"),
+                anyMethodStartingWith(URL.class, "open"),
+                constructorOf(Socket.class),
+                anyMethod(Socket.class, "connect"),
+                anyMethod(HttpClient.class, "send")));
+    }
 
     private static DescribedPredicate<JavaAccess<?>> constructorOf(Class<?> type) {
         return DescribedPredicate.describe(
