@@ -643,6 +643,8 @@ same record. Each difference is a line in the commit: a bug that was fixed, or a
   - A quest that asks for a class or a level is played with each class it names and around each level.
   - An answer by chance is the set of the answers of 64 seeds, since a rewritten script may draw in another order.
   - The cases are stored with the record, so the new version plays those of the old one.
+  - A rewritten quest gets cases of its own too, from what it registers and what its source names. So a change of a common
+    rule is compared on all quests, converted or not.
 - **What a record cannot hold is checked otherwise,** and the commit of the script says how:
 
   | Part of a script | Checked by |
