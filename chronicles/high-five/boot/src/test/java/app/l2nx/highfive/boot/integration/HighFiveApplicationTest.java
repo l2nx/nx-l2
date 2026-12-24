@@ -2184,7 +2184,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     fight.play(Duration.ofSeconds(50));
                     fight.require(
                             "not within a minute", () -> standing(fight, helper).isEmpty());
-                    fight.play(Duration.ofSeconds(65));
+                    // Two minutes from when the script hears of the death, seconds after it.
+                    fight.play(Duration.ofSeconds(70));
                     fight.require("but within two", () -> World.getNpc(helper) != null);
                 } finally {
                     fight.act(() -> {
