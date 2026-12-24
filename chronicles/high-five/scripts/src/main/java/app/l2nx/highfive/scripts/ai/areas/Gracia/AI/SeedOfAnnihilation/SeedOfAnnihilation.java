@@ -28,9 +28,9 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.entity.zone.type.EffectZone;
-import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.script.ServerValue;
 import java.util.Calendar;
 import java.util.HashMap;
 import java.util.Map;
@@ -56,6 +56,11 @@ public class SeedOfAnnihilation extends Script {
     private static final int[] ZONE_BUFFS = {0, 6443, 6444, 6442};
 
     // @formatter:off
+    /** An index of {@link #ZONE_BUFFS_LIST}. */
+    private static final ServerValue BUFFS_NOW = ServerValue.named("SeedOfAnnihilation", "buffsNow");
+
+    private static final ServerValue NEXT_CHANGE_AT = ServerValue.named("SeedOfAnnihilation", "nextChangeAt");
+
     private static final int[][] ZONE_BUFFS_LIST = {
         {1, 2, 3},
         {1, 3, 2},
@@ -135,15 +140,15 @@ public class SeedOfAnnihilation extends Script {
 
     private void loadSeedsStatus() {
         int buffsNow = 0;
-        final Long var = GlobalVariablesManager.getInstance().getLong("SeedNextStatusChange", 0);
+        final long var = NEXT_CHANGE_AT.get();
         if (var < ClockBridge.wallMillis()) {
             buffsNow = getRandom(ZONE_BUFFS_LIST.length);
-            GlobalVariablesManager.getInstance().set("SeedBuffsList", String.valueOf(buffsNow));
+            BUFFS_NOW.set(buffsNow);
             seedsNextStatusChange = getNextSeedsStatusChangeTime();
-            GlobalVariablesManager.getInstance().set("SeedNextStatusChange", String.valueOf(seedsNextStatusChange));
+            NEXT_CHANGE_AT.set(seedsNextStatusChange);
         } else {
             seedsNextStatusChange = var;
-            buffsNow = GlobalVariablesManager.getInstance().getInt("SeedBuffsList", 0);
+            buffsNow = (int) BUFFS_NOW.get();
         }
 
         for (int i = 0; i < regionsData.length; i++) {
@@ -205,9 +210,9 @@ public class SeedOfAnnihilation extends Script {
     public String onEvent(String event, Npc npc, Player player) {
         if (event.equalsIgnoreCase("ChangeSeedsStatus")) {
             final int buffsNow = getRandom(ZONE_BUFFS_LIST.length);
-            GlobalVariablesManager.getInstance().set("SeedBuffsList", String.valueOf(buffsNow));
+            BUFFS_NOW.set(buffsNow);
             seedsNextStatusChange = getNextSeedsStatusChangeTime();
-            GlobalVariablesManager.getInstance().set("SeedNextStatusChange", String.valueOf(seedsNextStatusChange));
+            NEXT_CHANGE_AT.set(seedsNextStatusChange);
             for (int i = 0; i < regionsData.length; i++) {
                 regionsData[i].activeBuff = ZONE_BUFFS_LIST[buffsNow][i];
 
