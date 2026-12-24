@@ -38,7 +38,7 @@ class ResidenceFunctionsTest {
     private final ResidenceFunctions<TestFunction> functions = new ResidenceFunctions<>();
 
     private TestFunction ownedFunction() {
-        return new TestFunction(true, warehouse, 0, true);
+        return new TestFunction(true, warehouse, 0);
     }
 
     @Nested
@@ -115,12 +115,13 @@ class ResidenceFunctionsTest {
         private static final int TYPE = 3;
 
         private static final int LEASE = 1_000;
+        private static final long RATE = 86_400_000;
 
         private final List<Long> made = new ArrayList<>();
 
         private TestFunction order(int level, int lease, boolean added) {
             return WorldLoopExtension.callInPass(() -> {
-                functions.change(TYPE, level, lease, added, endTime -> {
+                functions.change(TYPE, level, lease, RATE, added, endTime -> {
                     made.add(endTime);
                     return ownedFunction();
                 });
@@ -135,7 +136,8 @@ class ResidenceFunctionsTest {
             final TestFunction cheaper = order(1, LEASE - 1, false);
             final TestFunction removed = order(0, 0, false);
 
-            assertThat(made).as("the ends of those made anew").containsExactly(0L, -1L);
+            final long end = ClockBridgeExtension.WALL_START.toEpochMilli() + RATE;
+            assertThat(made).as("the ends of those made anew").containsExactly(end, end);
             assertThat(better).isNotSameAs(added);
             assertThat(cheaper).isSameAs(better);
             assertThat(WorldLoopExtension.<Integer>callInPass(cheaper::getLease))
