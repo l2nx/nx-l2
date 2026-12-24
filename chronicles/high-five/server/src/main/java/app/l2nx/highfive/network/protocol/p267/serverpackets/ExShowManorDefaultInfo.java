@@ -19,38 +19,32 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.managers.CastleManorManager;
-import app.l2nx.highfive.mechanics.siege.manor.Seed;
+import app.l2nx.highfive.manor.view.ManorBasicsShown;
+import app.l2nx.highfive.manor.view.ManorBasicsShown.Row;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.List;
 
 /**
  * @author l3x
  */
 public class ExShowManorDefaultInfo extends ServerPacket {
-    private final List<Seed> crops;
-    private final boolean hideButtons;
+    private final ManorBasicsShown event;
 
-    public ExShowManorDefaultInfo(boolean hideButtons) {
-        crops = CastleManorManager.getInstance().getCrops();
-        this.hideButtons = hideButtons;
+    public ExShowManorDefaultInfo(ManorBasicsShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_SHOW_MANOR_DEFAULT_INFO.writeId(this, buffer);
-        buffer.writeByte(hideButtons); // Hide "Seed Purchase" and "Crop Sales" buttons
-        buffer.writeInt(crops.size());
-        for (Seed crop : crops) {
-            buffer.writeInt(crop.getCropId()); // crop Id
-            buffer.writeInt(crop.getLevel()); // level
-            buffer.writeInt(crop.getSeedReferencePrice()); // seed price
-            buffer.writeInt(crop.getCropReferencePrice()); // crop price
-            buffer.writeByte(1); // Reward 1 type
-            buffer.writeInt(crop.getReward(1)); // Reward 1 itemId
-            buffer.writeByte(1); // Reward 2 type
-            buffer.writeInt(crop.getReward(2)); // Reward 2 itemId
+        buffer.writeByte(event.readOnly()); // Hide "Seed Purchase" and "Crop Sales" buttons
+        buffer.writeInt(event.rows().size());
+        for (Row row : event.rows()) {
+            buffer.writeInt(row.cropId());
+            buffer.writeInt(row.traits().level());
+            buffer.writeInt(row.seedPrice());
+            buffer.writeInt(row.cropPrice());
+            ExShowSeedInfo.writeRewards(buffer, row.traits());
         }
     }
 }

@@ -5,6 +5,7 @@
 package app.l2nx.highfive.network.protocol.p267.decoder;
 
 import app.l2nx.highfive.network.GameConnection;
+import app.l2nx.highfive.network.protocol.DealRows;
 import app.l2nx.highfive.shop.command.BuyFromShop;
 import app.l2nx.highfive.shop.command.ExchangeByList;
 import app.l2nx.highfive.shop.command.SellToShop;
@@ -27,21 +28,21 @@ public final class ShopDecoders {
                 "RequestBuyItem",
                 frame,
                 in -> new BuyFromShop(
-                        in.readIntLE(), StoreDecoders.rows(in, 1, BYTES_PER_PURCHASE, ShopDecoders::purchase)));
+                        in.readIntLE(), DealRows.read(in, 1, BYTES_PER_PURCHASE, ShopDecoders::purchase)));
     }
 
     public static Object sell(ByteBuf frame, GameConnection connection) {
         return Bodies.parse(
                 "RequestSellItem",
                 frame,
-                in -> new SellToShop(in.readIntLE(), StoreDecoders.rows(in, 1, BYTES_PER_SALE, ShopDecoders::sale)));
+                in -> new SellToShop(in.readIntLE(), DealRows.read(in, 1, BYTES_PER_SALE, ShopDecoders::sale)));
     }
 
     public static Object refund(ByteBuf frame, GameConnection connection) {
         return Bodies.parse(
                 "RequestRefundItem",
                 frame,
-                in -> new TakeRefund(in.readIntLE(), StoreDecoders.rows(in, 1, BYTES_PER_REFUND, ByteBuf::readIntLE)));
+                in -> new TakeRefund(in.readIntLE(), DealRows.read(in, 1, BYTES_PER_REFUND, ByteBuf::readIntLE)));
     }
 
     public static Object exchange(ByteBuf frame, GameConnection connection) {

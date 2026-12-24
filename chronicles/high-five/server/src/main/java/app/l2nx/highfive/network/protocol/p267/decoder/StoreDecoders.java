@@ -4,9 +4,9 @@
  */
 package app.l2nx.highfive.network.protocol.p267.decoder;
 
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.network.GameConnection;
+import app.l2nx.highfive.network.protocol.DealRows;
 import app.l2nx.highfive.trade.command.BuyFromStore;
 import app.l2nx.highfive.trade.command.CloseStore;
 import app.l2nx.highfive.trade.command.EditBuyList;
@@ -18,9 +18,6 @@ import app.l2nx.protocol.codec.Bodies;
 import app.l2nx.protocol.codec.PacketDecodeException;
 import app.l2nx.protocol.codec.Wire;
 import io.netty.buffer.ByteBuf;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.function.Function;
 import org.apache.commons.lang3.StringUtils;
 
 public final class StoreDecoders {
@@ -35,21 +32,21 @@ public final class StoreDecoders {
     public static Object buy(ByteBuf frame, GameConnection connection) {
         return Bodies.parse("RequestPrivateStoreBuy", frame, in -> {
             final int owner = in.readIntLE();
-            return new BuyFromStore(owner, rows(in, 1, BYTES_PER_PURCHASE, StoreDecoders::purchase));
+            return new BuyFromStore(owner, DealRows.read(in, 1, BYTES_PER_PURCHASE, StoreDecoders::purchase));
         });
     }
 
     public static Object sell(ByteBuf frame, GameConnection connection) {
         return Bodies.parse("RequestPrivateStoreSell", frame, in -> {
             final int owner = in.readIntLE();
-            return new SellToStore(owner, rows(in, 1, BYTES_PER_SALE, StoreDecoders::sale));
+            return new SellToStore(owner, DealRows.read(in, 1, BYTES_PER_SALE, StoreDecoders::sale));
         });
     }
 
     public static Object openSelling(ByteBuf frame, GameConnection connection) {
         return Bodies.parse("SetPrivateStoreListSell", frame, in -> {
             final boolean soldAsAWhole = in.readIntLE() == 1;
-            return new OpenSellStore(soldAsAWhole, rows(in, 0, BYTES_PER_ITEM_ON_SALE, StoreDecoders::onSale));
+            return new OpenSellStore(soldAsAWhole, DealRows.read(in, 0, BYTES_PER_ITEM_ON_SALE, StoreDecoders::onSale));
         });
     }
 
@@ -57,7 +54,7 @@ public final class StoreDecoders {
         return Bodies.parse(
                 "SetPrivateStoreListBuy",
                 frame,
-                in -> new OpenBuyStore(rows(in, 0, BYTES_PER_ITEM_ASKED_FOR, StoreDecoders::askedFor)));
+                in -> new OpenBuyStore(DealRows.read(in, 0, BYTES_PER_ITEM_ASKED_FOR, StoreDecoders::askedFor)));
     }
 
     public static Object editBuyList(ByteBuf frame, GameConnection connection) {
@@ -122,19 +119,5 @@ public final class StoreDecoders {
         if ((item < 1) || (count < 1) || (price < 0)) {
             throw new PacketDecodeException(count + " of the item " + item + " for " + price);
         }
-    }
-
-    static <T> List<T> rows(ByteBuf in, int fewest, int bytes, Function<ByteBuf, T> row) {
-        final int size = in.readIntLE();
-        if ((size < fewest)
-                || (size > PlayerConfig.MAX_ITEM_IN_PACKET)
-                || (((long) size * bytes) != in.readableBytes())) {
-            throw new PacketDecodeException("A deal with " + size + " rows");
-        }
-        final List<T> rows = new ArrayList<>(size);
-        for (int i = 0; i < size; i++) {
-            rows.add(row.apply(in));
-        }
-        return rows;
     }
 }

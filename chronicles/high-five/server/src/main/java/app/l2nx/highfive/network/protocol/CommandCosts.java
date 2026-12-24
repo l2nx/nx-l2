@@ -28,6 +28,8 @@ import app.l2nx.highfive.friend.command.EndFriendship;
 import app.l2nx.highfive.henna.command.ShowHennaOffers;
 import app.l2nx.highfive.login.command.EnterSecondaryPassword;
 import app.l2nx.highfive.login.command.SetSecondaryPassword;
+import app.l2nx.highfive.manor.command.PlanCrops;
+import app.l2nx.highfive.manor.command.PlanSeeds;
 import app.l2nx.highfive.olympiad.command.ShowOlympiadMatches;
 import app.l2nx.highfive.petition.command.ListGameMasters;
 import app.l2nx.highfive.quest.command.AbandonQuest;
@@ -79,6 +81,8 @@ public final class CommandCosts {
             Map.entry(OpenRecipeBook.class, COSTLY),
             Map.entry(RunUserCommand.class, COSTLY),
             Map.entry(SaveMacro.class, COSTLY),
+            Map.entry(PlanCrops.class, COSTLY),
+            Map.entry(PlanSeeds.class, COSTLY),
             Map.entry(ShowAlliance.class, COSTLY),
             Map.entry(ShowHennaOffers.class, COSTLY),
             Map.entry(ShowOlympiadMatches.class, COSTLY),
