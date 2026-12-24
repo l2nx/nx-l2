@@ -47,7 +47,6 @@ import app.l2nx.highfive.managers.CaptchaManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcManorBypass;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerBypass;
 import app.l2nx.highfive.mechanics.olympiad.Hero;
 import app.l2nx.highfive.quest.Tutorials;
 import lombok.extern.slf4j.Slf4j;
@@ -196,10 +195,6 @@ class LinkCommandRoute implements UntypedLinks {
             handler.onCommand(command, player, null);
         } else {
             Tutorials.tell(player, (toPage ? "TL:" : "TC:") + command);
-        }
-
-        if (!toPage && EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_BYPASS, player)) {
-            EventDispatcher.getInstance().notifyEventAsync(new OnPlayerBypass(player, command), player);
         }
     }
 

@@ -55,7 +55,6 @@ import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttacka
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableFactionCall;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableHate;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableKill;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerBypass;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerExpEarned;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLevelChanged;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogin;
@@ -132,9 +131,6 @@ public enum EventType {
 
     // Olympiad events
     ON_OLYMPIAD_MATCH_RESULT(OnOlympiadMatchResult.class, void.class),
-
-    // Player events
-    ON_PLAYER_BYPASS(OnPlayerBypass.class, void.class),
 
     // Inventory events
     ON_PLAYER_EXP_EARNED(OnPlayerExpEarned.class, void.class),
