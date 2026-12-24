@@ -559,6 +559,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
     @Nested
     @Order(3)
     class DefencesOfTheSeedOfInfinity {
+        private static final Rectangle WALL = new Rectangle(5_200, 4_700, 50, 600);
+
         /** Nobody fights. The player stands far from every monster, or unseen among them. */
         @ParameterizedTest
         @CsvSource({
@@ -611,17 +613,34 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         @Test
         void sleepless_shouldGoAroundAWall_whereNobodyIsNear() {
+            assertThat(farthestAside(new Ground(5_000, 5_000, 0, List.of(WALL)), 0, walker -> {}))
+                    .isGreaterThan(250);
+        }
+
+        /** It has selected itself for that, and it always sees itself. */
+        @Test
+        void sleepless_shouldGoAroundAWall_upASlopeAfterItHasBuffedItself() {
+            assertThat(farthestAside(
+                            new Ground(5_000, 5_000, 0, List.of(WALL), 25),
+                            25 * Ground.RISE,
+                            walker -> walker.setTarget(walker)))
+                    .isGreaterThan(250);
+        }
+
+        /** How far it has gone from the straight line to a place behind the wall. */
+        private int farthestAside(Ground ground, int goalHeight, Consumer<Attackable> before) {
             final int monster = 20_148;
             final int[] aside = new int[1];
             StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
                 final Attackable[] walker = new Attackable[1];
-                fight.playOn(new Ground(5_000, 5_000, 0, List.of(new Rectangle(5_200, 4_700, 50, 600))));
+                fight.playOn(ground);
                 fight.act(() -> {
                     walker[0] = Quest.addSpawn(monster, 5_000, 5_000, 0, 0, false, 0)
                             .asAttackable();
                     walker[0].setSleepless(true);
                     walker[0].setCanReturnToSpawnPoint(false);
-                    walker[0].getAI().setIntentionMoveTo(new Location(5_500, 5_000, 0));
+                    before.accept(walker[0]);
+                    walker[0].getAI().setIntentionMoveTo(new Location(5_500, 5_000, goalHeight));
                 });
                 fight.requireWaysAroundWalls(() -> List.of(walker[0]));
                 fight.playUntil(() -> {
@@ -630,8 +649,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 });
                 fight.act(walker[0]::deleteMe);
             }));
-
-            assertThat(aside[0]).isGreaterThan(250);
+            return aside[0];
         }
     }
 
