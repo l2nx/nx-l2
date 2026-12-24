@@ -1,6 +1,6 @@
 ## Purpose
 
-What can be done to a door, a castle gate among them: blows, skills and repair. Who may attack one and when it opens are not covered here. How a blow is decided is in `game/combat/attack`, how a skill is cast in `game/combat/cast`.
+What can be done to a door, a castle gate among them: blows, skills, repair and strengthening. Who may attack one and when it opens are not covered here. How a blow is decided is in `game/combat/attack`, how a skill is cast in `game/combat/cast`.
 
 Parent: `game/world`
 
@@ -8,12 +8,39 @@ Parent: `game/world`
 
 ### Requirement: A damaged door stays damaged
 
-A door SHALL NOT get HP back by itself. It SHALL have its HP again only when it is put up anew.
+A door SHALL NOT get HP back by itself.
 
 #### Scenario: A pause in a siege
 
 - **WHEN** attackers leave a gate at half of its HP for an hour and the siege goes on
 - **THEN** the gate has half of its HP
+
+### Requirement: Gates and walls are whole for the next siege
+
+When a siege or a war of the territories begins, the gates and walls of the castle, the fort or the siegable hall SHALL be closed and have all of their HP, what was bought for them included.
+
+#### Scenario: Damaged and not broken
+
+- **WHEN** a siege ends while a gate has a third of its HP
+- **THEN** the gate has all of its HP when the next siege begins
+
+### Requirement: Only broken gates are put up in the middle of a siege
+
+When a castle changes its owner during a siege, the server SHALL put up its broken gates and walls with half of their HP and leave the others as they are.
+
+#### Scenario: The castle falls
+
+- **WHEN** attackers take a castle whose outer gate is broken and whose inner gate is damaged
+- **THEN** the outer gate stands with half of its HP, and the inner gate is as damaged as before
+
+### Requirement: A gate is strengthened only in peace
+
+The server SHALL sell the owner of a castle no stronger gates during a siege of it and during a war of the territories.
+
+#### Scenario: A war of the territories
+
+- **WHEN** the owner asks the chamberlain for stronger gates during a war of the territories
+- **THEN** nothing is sold, and the owner is told that this is not possible now
 
 ### Requirement: A door takes damage and no effect of a creature
 
