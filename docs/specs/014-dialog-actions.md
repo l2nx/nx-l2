@@ -99,10 +99,9 @@ public sealed interface DialogAction {
 
 - An empty link does nothing; before, it disconnected the client.
 - A handler that throws is logged; before, a game master also got a page with the stack trace.
-- The listeners of `ON_PLAYER_BYPASS` hear a click only in the tutorial and, on a page of no NPC, on a link without a
-  typed handler. On the page of an NPC
-  the class master ran twice, once as the script and once as the listener (#347). Its popup still does when the NPC
-  clicked last is in reach; the second run finds the class changed and gives nothing.
+- A click on a link of the class master is one run. It ran twice, once as the script and once as the listener of
+  `ON_PLAYER_BYPASS`, which is gone (#347): an old script says itself that it answers on a page of no NPC
+  (`Quest.onEventWithoutNpc`).
 - A link to a page by its path counts towards the flood limit of clicks, like every other link.
 - A link to a page by its path, and the talk of a doorman or a priest of the Seven Signs, do nothing while the player
   casts, sits or has a store open, like every other typed link. A teleporter refuses them to a transformed player.

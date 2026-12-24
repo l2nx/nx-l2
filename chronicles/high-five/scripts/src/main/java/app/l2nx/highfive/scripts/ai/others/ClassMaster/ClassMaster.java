@@ -40,7 +40,6 @@ import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
 import app.l2nx.highfive.mechanics.events.annotations.RegisterEvent;
 import app.l2nx.highfive.mechanics.events.annotations.RegisterType;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerBypass;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLevelChanged;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogin;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerPressTutorialMark;
@@ -416,7 +415,7 @@ public class ClassMaster extends Script implements IXmlReader {
                 break;
             }
             case "test_server_helper001.html": {
-                if (CLASS_MASTERS.contains(npc.getId())) {
+                if ((npc != null) && CLASS_MASTERS.contains(npc.getId())) {
                     htmltext = event;
                 }
                 break;
@@ -746,14 +745,12 @@ public class ClassMaster extends Script implements IXmlReader {
         }
     }
 
-    @RegisterEvent(EventType.ON_PLAYER_BYPASS)
-    @RegisterType(ListenerRegisterType.GLOBAL_PLAYERS)
-    public void onPlayerBypass(OnPlayerBypass event) {
-        if (event.command().startsWith("Script ClassMaster ")) {
-            final String html = onEvent(event.command().substring(18), null, event.player());
-            event.player().closeTutorialHtml();
-            showResult(event.player(), html);
-        }
+    /** The popup opens by itself, and no class master need be near. */
+    @Override
+    public boolean onEventWithoutNpc(String event, Player player) {
+        player.closeTutorialHtml();
+        notifyEvent(event, null, player);
+        return true;
     }
 
     @RegisterEvent(EventType.ON_PLAYER_PROFESSION_CHANGE)
