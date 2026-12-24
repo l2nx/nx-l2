@@ -123,7 +123,7 @@ public class CreatureFollowTaskManager {
 
                         if (!creature.isMoving()
                                 && ((ai.getIntention() == Intention.ATTACK) || (ai.getIntention() == Intention.CAST))) {
-                            ai.notifyActionArrived();
+                            ai.notifyNoNearer();
                         }
                     } else if (!creature.isMoving()
                             && ((ai.getIntention() == Intention.ATTACK) || (ai.getIntention() == Intention.CAST))) {
