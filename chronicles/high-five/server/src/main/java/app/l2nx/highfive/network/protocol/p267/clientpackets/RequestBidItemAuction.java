@@ -27,6 +27,7 @@ import app.l2nx.highfive.managers.ItemAuctionManager;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
+import app.l2nx.highfive.util.PacketLimit;
 
 /**
  * @author Forsaiken
@@ -49,7 +50,7 @@ public class RequestBidItemAuction extends ClientPacket {
         }
 
         // Can't perform transaction here.
-        if (!getClient().getFloodProtectors().canPerformTransaction()) {
+        if (!getClient().getFloodProtectors().admits(PacketLimit.TRANSACTION)) {
             player.tell(ServerText.BIDDING_TOO_FAST);
             return;
         }

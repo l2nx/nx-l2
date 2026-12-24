@@ -42,6 +42,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ShopPreviewInfo;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.util.PacketLimit;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
@@ -109,7 +110,7 @@ public class RequestPreviewItem extends ClientPacket {
             return;
         }
 
-        if (!getClient().getFloodProtectors().canPerformTransaction()) {
+        if (!getClient().getFloodProtectors().admits(PacketLimit.TRANSACTION)) {
             player.tell(ServerText.PREVIEWING_TOO_FAST);
             player.tell(ActionCancelled.INSTANCE);
             return;

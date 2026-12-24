@@ -18,6 +18,7 @@ import app.l2nx.highfive.item.ItemTransfers.Transfer;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.util.PacketLimit;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -30,7 +31,7 @@ public final class StoreDeals {
 
     /** @return {@code null} when the player may have no deal with this store now */
     public static Player ownerIfMayDeal(Player customer, int ownerHandle) {
-        if (!customer.getClient().getFloodProtectors().canPerformTransaction()) {
+        if (!customer.getClient().getFloodProtectors().admits(PacketLimit.TRANSACTION)) {
             customer.tell(ServerText.TRADING_TOO_FAST);
             return null;
         }

@@ -14,6 +14,8 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.config.ConfigLoader.Settings;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.item.ItemTemplate;
+import app.l2nx.logging.RecordedLogs;
+import ch.qos.logback.classic.spi.ILoggingEvent;
 import java.io.File;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -60,6 +62,24 @@ class ConfigReloadTest {
         reload.swap(files);
 
         assertThat(RatesConfig.RATE_XP).isEqualTo(7.5f);
+    }
+
+    @Test
+    void swap_shouldNameTheSettingsOfTheFloodProtectorThatDoNothingAnyMore() throws Exception {
+        final ConfigFiles files = reload.read();
+        file(files, "FloodProtector.ini").setProperty("FloodProtectorDropItemPunishmentType", "ban");
+        file(files, "FloodProtector.ini").setProperty("FloodProtectorDropItemLogFlooding", "True");
+
+        try (RecordedLogs logs = RecordedLogs.of(FloodProtectorConfig.class)) {
+            reload.swap(files);
+
+            assertThat(logs.events())
+                    .singleElement()
+                    .extracting(ILoggingEvent::getFormattedMessage)
+                    .asString()
+                    .contains("FloodProtectorDropItemLogFlooding, FloodProtectorDropItemPunishmentType");
+        }
+        assertThat(FloodProtectorConfig.DROP_ITEM).isEqualTo(10);
     }
 
     @Test

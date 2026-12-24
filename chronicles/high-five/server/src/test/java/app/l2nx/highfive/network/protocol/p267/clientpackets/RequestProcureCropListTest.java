@@ -28,6 +28,7 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.FloodProtectors;
+import app.l2nx.highfive.util.PacketLimit;
 import app.l2nx.highfive.util.StatSet;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
@@ -77,7 +78,7 @@ class RequestProcureCropListTest {
         crop = items.template(CROP_ID, "is_stackable", true);
         items.template(REWARD_ID, "is_stackable", true, "price", 50);
         final FloodProtectors floodProtectors = mock(FloodProtectors.class);
-        when(floodProtectors.canPerformTransaction()).thenReturn(true);
+        when(floodProtectors.admits(PacketLimit.TRANSACTION)).thenReturn(true);
         when(client.getFloodProtectors()).thenReturn(floodProtectors);
         when(client.getPlayer()).thenReturn(player);
         final NpcTemplate template = mock(NpcTemplate.class);

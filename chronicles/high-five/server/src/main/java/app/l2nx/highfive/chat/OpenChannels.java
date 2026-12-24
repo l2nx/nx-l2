@@ -106,7 +106,7 @@ class OpenChannels {
             return ChatRefusal.of(ServerText.HERO_CHANNEL_ONLY_HEROES);
         }
 
-        return speaker.getClient().getFloodProtectors().canUseHeroVoice()
+        return speaker.getClient().getFloodProtectors().admits(PacketLimit.HERO_VOICE)
                 ? null
                 : ChatRefusal.of(ServerText.HERO_CHANNEL_TOO_OFTEN);
     }
@@ -120,7 +120,7 @@ class OpenChannels {
             case ON -> refusedTooOften(speaker);
             case GM -> speaker.isGM() ? null : ChatRefusal.SILENT;
             case GLOBAL ->
-                speaker.isGM() || speaker.getClient().getFloodProtectors().canUseGlobalChat()
+                speaker.isGM() || speaker.getClient().getFloodProtectors().admits(PacketLimit.GLOBAL_CHAT)
                         ? null
                         : ChatRefusal.of(tooOften);
             case OFF -> ChatRefusal.SILENT;

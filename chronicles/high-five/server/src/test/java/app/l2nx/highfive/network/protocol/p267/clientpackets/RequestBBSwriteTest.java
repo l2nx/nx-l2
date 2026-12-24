@@ -19,6 +19,7 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.HtmlUtil;
+import app.l2nx.highfive.util.PacketLimit;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.nio.charset.StandardCharsets;
@@ -51,7 +52,7 @@ class RequestBBSwriteTest {
     @BeforeEach
     void playerWithAnEmptyActionCache() {
 
-        when(floodProtectors.canUseServerBypass()).thenReturn(true);
+        when(floodProtectors.admits(PacketLimit.FOLLOW_LINK)).thenReturn(true);
         when(client.getFloodProtectors()).thenReturn(floodProtectors);
         when(client.getPlayer()).thenReturn(player);
 
@@ -105,7 +106,7 @@ class RequestBBSwriteTest {
 
         @Test
         void run_shouldNotReachTheBoard_whenTheFloodProtectorRefuses() {
-            when(floodProtectors.canUseServerBypass()).thenReturn(false);
+            when(floodProtectors.admits(PacketLimit.FOLLOW_LINK)).thenReturn(false);
 
             WorldLoopExtension.runInPass(() -> {
                 HtmlUtil.sendCBHtml(player, NOTICE_FORM, "old notice");
