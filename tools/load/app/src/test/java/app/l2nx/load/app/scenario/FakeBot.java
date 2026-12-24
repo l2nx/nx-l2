@@ -27,6 +27,7 @@ final class FakeBot implements LoadBotView {
     int mp = 1_000;
     double runSpeed = 120;
     int index;
+    int lastFailedTarget;
 
     FakeBot(Position position) {
         this.position = position;
@@ -98,6 +99,11 @@ final class FakeBot implements LoadBotView {
     @Override
     public long failedIntents(IntentKind kind) {
         return failed.getOrDefault(kind, 0L);
+    }
+
+    @Override
+    public int lastFailedTarget() {
+        return lastFailedTarget;
     }
 
     @Override
