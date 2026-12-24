@@ -45,10 +45,11 @@ class EnchantAndAugmentationPacketsTest {
 
     @Test
     void augmentation_shouldNameTheItemsInItsWindow() {
-        assertThat(hex(new SExShowVariationWindow(false))).isEqualTo("fe5200");
+        assertThat(hex(new SExShowVariationWindow(false))).isEqualTo("fe5200" + "00" + "64000000" + "64000000");
         assertThat(hex(new SExShowVariationWindow(true))).isEqualTo("fe5300");
         assertThat(hex(new SExPutVariationItemResult(7, 8))).isEqualTo("fe5400" + "07000000" + "08000000" + "01000000");
-        assertThat(hex(new SExPutVariationStoneResult(8, 7))).isEqualTo("fe5500" + "08000000" + "07000000" + "01");
+        assertThat(hex(new SExPutVariationStoneResult(7, 8, 9, 25)))
+                .isEqualTo("fe5500" + "07000000" + "08000000" + "09000000" + "1900000000000000" + "01000000");
         assertThat(hex(new SExPutVariationFeeResult(7, 8, 25)))
                 .isEqualTo("fe5600" + "07000000" + "08000000" + "1900000000000000" + "0000000000000000" + "01000000");
         assertThat(hex(new SExPutVariationCancelResult(7, 8, 1, 2, 9)))
