@@ -161,6 +161,11 @@ public class UCTeam {
             return;
         }
 
+        // Nobody has lost a match by dying somewhere else, before it has begun.
+        if (!UndergroundColiseum.isFighting(player)) {
+            return;
+        }
+
         final UCTeam otherTeam = getOtherTeam();
         // Decided already: the end of the match runs after this pass.
         if ((status != NOT_DECIDED) || (otherTeam.getStatus() != NOT_DECIDED)) {
@@ -178,11 +183,6 @@ public class UCTeam {
         }
 
         if (tower == null) {
-            // During the countdown there is no tower yet, and nobody has lost a match by dying somewhere else.
-            if (!UndergroundColiseum.isFighting(player)) {
-                return;
-            }
-
             boolean flag = true;
             try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                 getParty().collectMembers(members);

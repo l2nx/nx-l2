@@ -113,6 +113,9 @@ class UCTeamTest {
         });
 
         assertThat(decided).containsOnly(UCTeam.NOT_DECIDED);
+        // When the time is up, the kills decide.
+        assertThat(WorldLoopExtension.<Integer>callInPass(redTeam::getKillCount))
+                .isZero();
     }
 
     @Test
