@@ -76,15 +76,22 @@ public class MercenaryCaptain extends Script {
             addStartNpc(id);
             addFirstTalkId(id);
             addTalkId(id);
+            addSpawnId(id);
         }
 
         for (Territory terr : TerritoryWarManager.getInstance().getAllTerritories()) {
             for (TerritoryNPCSpawn spawn : terr.getSpawnList()) {
-                if (NPCS.containsKey(spawn.getId())) {
-                    startQuestTimer("say", DELAY, spawn.getNpc(), null, true);
+                if (NPCS.containsKey(spawn.getId()) && (spawn.getNpc() != null)) {
+                    onSpawn(spawn.getNpc());
                 }
             }
         }
+    }
+
+    /** It comes with the owner of its castle and goes with it. */
+    @Override
+    public void onSpawn(Npc npc) {
+        startQuestTimer("say", DELAY, npc, null, true);
     }
 
     @Override
@@ -172,8 +179,10 @@ public class MercenaryCaptain extends Script {
                     break;
                 }
             }
-        } else if (event.equalsIgnoreCase("say") && !npc.isDecayed()) {
-            if (TerritoryWarManager.getInstance().isTWInProgress()) {
+        } else if (event.equalsIgnoreCase("say")) {
+            if (npc.isDecayed()) {
+                cancelQuestTimer("say", npc, null);
+            } else if (TerritoryWarManager.getInstance().isTWInProgress()) {
                 npc.say(ChatType.NPC_SHOUT, NpcStringId.CHARGE_CHARGE_CHARGE);
             } else if (getRandom(2) == 0) {
                 npc.say(
