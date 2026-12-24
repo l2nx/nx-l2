@@ -2198,6 +2198,17 @@ abstract class PlayerScenes extends HighFiveServerTest {
         }
 
         @Test
+        void automaticSkill_shouldBeOfTheHighestStep_whenSeveralAreDueAtOnce() {
+            played(PlayerClass.WARRIOR, fight -> {
+                fight.act(() -> LearnedSkills.forget(fight.creature("hero"), EXPERTISE));
+
+                goToLevel(fight, 84);
+
+                assertThat(learned(fight, EXPERTISE)).isEqualTo(7);
+            });
+        }
+
+        @Test
         void list_shouldBeShownOnce_howeverManySkillsChange() {
             final List<String> lines = played(
                     PlayerClass.WARRIOR,
