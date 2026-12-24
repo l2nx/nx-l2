@@ -7,6 +7,7 @@ package app.l2nx.highfive.geo;
 import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.entity.actor.Door;
 import java.awt.geom.Line2D;
+import java.awt.geom.Point2D;
 
 /**
  * Whether one door bars the way from here to there. Seen from above a door is a box of four corners, up to 800 deep where
@@ -14,6 +15,10 @@ import java.awt.geom.Line2D;
  */
 public final class ClosedDoor {
     private static final int CORNERS = 4;
+    /** From the face of a door to who stands before it, where the reach allows it: more than a cell of the geodata. */
+    private static final int GAP = 20;
+    /** Less than the reach, or a rounded coordinate would lie outside it. */
+    private static final int ROUNDING = 5;
 
     private ClosedDoor() {}
 
@@ -44,6 +49,88 @@ public final class ClosedDoor {
             }
         }
         return false;
+    }
+
+    /**
+     * Where somebody goes to strike a closed door: the first place within reach on the shortest way to its face. The straight
+     * way to the door itself ends inside its box, and the door bars it.
+     *
+     * @param reach from the place of the door, which may lie at one end of it
+     * @return {@code null} where the door is not in the way: it is open, one stands beside it or in its box, or no place
+     *     before it is within reach
+     */
+    public static GeoPoint placeBefore(Door door, GeoPoint from, int reach) {
+        if (!isClosed(door, door.getInstanceId())) {
+            return null;
+        }
+
+        // Seen from the place of the door: how far through it, and how far along it.
+        final Point2D along = direction(door, door.getDepthSide() + 1, (door.getDepthSide() + 2) % CORNERS);
+        // Not from its other side: some doors have no depth.
+        final Point2D through = new Point2D.Double(along.getY(), -along.getX());
+        double front = Double.NEGATIVE_INFINITY;
+        double back = Double.POSITIVE_INFINITY;
+        double left = Double.POSITIVE_INFINITY;
+        double right = Double.NEGATIVE_INFINITY;
+        for (int i = 0; i < CORNERS; i++) {
+            final double depth = distanceAlong(door, through, door.getX(i), door.getY(i));
+            final double width = distanceAlong(door, along, door.getX(i), door.getY(i));
+            front = Math.max(front, depth);
+            back = Math.min(back, depth);
+            left = Math.min(left, width);
+            right = Math.max(right, width);
+        }
+
+        final double fromDepth = distanceAlong(door, through, from.x(), from.y());
+        final double fromWidth = distanceAlong(door, along, from.x(), from.y());
+        final double near = reach - ROUNDING;
+        final double goalDepth;
+        if ((fromDepth > front) && (front < near)) {
+            goalDepth = Math.min(fromDepth, front + Math.min(GAP, (near - front) / 2));
+        } else if ((fromDepth < back) && (-back < near)) {
+            goalDepth = Math.max(fromDepth, back - Math.min(GAP, (near + back) / 2));
+        } else {
+            return null;
+        }
+        final double middle = (left + right) / 2;
+        final double aside = Math.sqrt((near * near) - (goalDepth * goalDepth));
+        final double mostLeft = Math.max(Math.min(left + GAP, middle), -aside);
+        final double mostRight = Math.min(Math.max(right - GAP, middle), aside);
+        if (mostLeft > mostRight) {
+            return null;
+        }
+        final double goalWidth = Math.clamp(fromWidth, mostLeft, mostRight);
+
+        final double part = partUntilNear(fromDepth, fromWidth, goalDepth - fromDepth, goalWidth - fromWidth, near);
+        final double depth = fromDepth + (part * (goalDepth - fromDepth));
+        final double width = fromWidth + (part * (goalWidth - fromWidth));
+        return new GeoPoint(
+                (int) Math.round(door.getX() + (depth * through.getX()) + (width * along.getX())),
+                (int) Math.round(door.getY() + (depth * through.getY()) + (width * along.getY())),
+                from.z());
+    }
+
+    /** What part of the way leads into the circle around 0, 0 where the way ends. */
+    private static double partUntilNear(double x, double y, double wayX, double wayY, double radius) {
+        final double outside = (x * x) + (y * y) - (radius * radius);
+        if (outside <= 0) {
+            return 0;
+        }
+        final double square = (wayX * wayX) + (wayY * wayY);
+        final double half = (x * wayX) + (y * wayY);
+        // The way may end exactly on the circle.
+        return Math.min(1, (-half - Math.sqrt(Math.max(0, (half * half) - (square * outside)))) / square);
+    }
+
+    private static Point2D direction(Door door, int corner, int next) {
+        final double x = (double) door.getX(next) - door.getX(corner);
+        final double y = (double) door.getY(next) - door.getY(corner);
+        final double length = Math.hypot(x, y);
+        return new Point2D.Double(x / length, y / length);
+    }
+
+    private static double distanceAlong(Door door, Point2D direction, int x, int y) {
+        return ((x - door.getX()) * direction.getX()) + ((y - door.getY()) * direction.getY());
     }
 
     private static boolean isClosed(Door door, int instanceId) {

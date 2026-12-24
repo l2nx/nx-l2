@@ -32,8 +32,11 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.WorldRegion;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
+import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
+import app.l2nx.highfive.geo.ClosedDoor;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.movement.Routes;
@@ -187,6 +190,19 @@ public abstract class AbstractAI {
 
             if (pawn == null) {
                 return;
+            }
+
+            if (actor.isPlayer() && (pawn instanceof Door door)) {
+                final GeoPoint here = new GeoPoint(actor.getX(), actor.getY(), actor.getZ());
+                final GeoPoint place = ClosedDoor.placeBefore(
+                        door, here, offset + actor.getTemplate().getCollisionRadius() + door.bodyRadius());
+                // Another door may stand between, and not on the straight way to this one.
+                if ((place != null) && !Geo.obstructed(here, place, actor.getInstanceId())) {
+                    if (walk(pawn, place.x(), place.y(), place.z(), 0)) {
+                        actor.broadcastMoveToLocation();
+                    }
+                    return;
+                }
             }
 
             if (!walk(pawn, pawn.getX(), pawn.getY(), pawn.getZ(), offset)) {

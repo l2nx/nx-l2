@@ -46,6 +46,35 @@ class ClosedDoorTest {
         return ClosedDoor.barsTheWay(wall, new GeoPoint(fromX, fromY, 0), new GeoPoint(toX, toY, 0), 0);
     }
 
+    private DoorTemplate closed(String name) throws Exception {
+        final DoorTemplate template = template(name);
+        when(wall.getX()).thenReturn(template.getX());
+        when(wall.getY()).thenReturn(template.getY());
+        when(wall.getDepthSide()).thenReturn(template.getDepthSide());
+        when(wall.getX(anyInt())).thenAnswer(call -> template.getNodeX()[call.<Integer>getArgument(0)]);
+        when(wall.getY(anyInt())).thenAnswer(call -> template.getNodeY()[call.<Integer>getArgument(0)]);
+
+        return template;
+    }
+
+    private DoorTemplate template(String name) throws Exception {
+        final NodeList all = DocumentBuilderFactory.newInstance()
+                .newDocumentBuilder()
+                .parse(new File("data/Doors.xml"))
+                .getElementsByTagName("door");
+        for (int i = 0; i < all.getLength(); i++) {
+            final NamedNodeMap attributes = all.item(i).getAttributes();
+            if (name.equals(attributes.getNamedItem("name").getNodeValue())) {
+                final StatSet set = new StatSet();
+                for (int j = 0; j < attributes.getLength(); j++) {
+                    set.set(attributes.item(j).getNodeName(), attributes.item(j).getNodeValue());
+                }
+                return new DoorTemplate(set);
+            }
+        }
+        throw new AssertionError("no door " + name);
+    }
+
     @Nested
     class BarsTheWay {
         @ParameterizedTest(name = "{0}: {1},{2} to {3},{4}")
@@ -102,43 +131,85 @@ class ClosedDoorTest {
             assertThat(isBarred(x, y - 4, x, y - 200)).as("back out").isFalse();
         }
 
-        private DoorTemplate closed(String name) throws Exception {
-            final DoorTemplate template = template(name);
-            when(wall.getX()).thenReturn(template.getX());
-            when(wall.getY()).thenReturn(template.getY());
-            when(wall.getDepthSide()).thenReturn(template.getDepthSide());
-            when(wall.getX(anyInt())).thenAnswer(call -> template.getNodeX()[call.<Integer>getArgument(0)]);
-            when(wall.getY(anyInt())).thenAnswer(call -> template.getNodeY()[call.<Integer>getArgument(0)]);
-
-            return template;
-        }
-
-        private DoorTemplate template(String name) throws Exception {
-            final NodeList all = DocumentBuilderFactory.newInstance()
-                    .newDocumentBuilder()
-                    .parse(new File("data/Doors.xml"))
-                    .getElementsByTagName("door");
-            for (int i = 0; i < all.getLength(); i++) {
-                final NamedNodeMap attributes = all.item(i).getAttributes();
-                if (name.equals(attributes.getNamedItem("name").getNodeValue())) {
-                    final StatSet set = new StatSet();
-                    for (int j = 0; j < attributes.getLength(); j++) {
-                        set.set(
-                                attributes.item(j).getNodeName(),
-                                attributes.item(j).getNodeValue());
-                    }
-                    return new DoorTemplate(set);
-                }
-            }
-            throw new AssertionError("no door " + name);
-        }
-
         @Test
         void barsTheWay_shouldLetThrough_whenTheDoorIsOpen() {
             when(wall.isOpen()).thenReturn(true);
 
             assertThat(isBarred(900, 2_000, 1_800, 2_000)).isFalse();
             assertThat(isBarred(1_300, 2_000, 1_800, 2_000)).isFalse();
+        }
+    }
+
+    @Nested
+    class PlaceBefore {
+        /** The place of the wall is in its middle, 350 behind each face. */
+        @ParameterizedTest(name = "from {0},{1} with a reach of {2}: {3},{4}")
+        @CsvSource({
+            "500, 2000, 400, 955, 2000",
+            "2200, 2000, 400, 1745, 2000",
+            "500, 3500, 400, 980, 2138",
+            "500, 2900, 1300, 500, 2900"
+        })
+        void placeBefore_shouldBeTheFirstOnItsOwnSide_withinReach(int fromX, int fromY, int reach, int x, int y) {
+            assertThat(ClosedDoor.placeBefore(wall, new GeoPoint(fromX, fromY, 7), reach))
+                    .isEqualTo(new GeoPoint(x, y, 7));
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @CsvSource({
+            "too short a reach, 500, 2000, 355",
+            "beside the wall, 1350, 500, 400",
+            "in the wall, 1100, 2000, 400"
+        })
+        void placeBefore_shouldBeNone(String why, int fromX, int fromY, int reach) {
+            assertThat(ClosedDoor.placeBefore(wall, new GeoPoint(fromX, fromY, 0), reach))
+                    .as(why)
+                    .isNull();
+        }
+
+        @Test
+        void placeBefore_shouldBeNone_whenTheDoorIsOpen() {
+            when(wall.isOpen()).thenReturn(true);
+
+            assertThat(ClosedDoor.placeBefore(wall, new GeoPoint(500, 2_000, 0), 400))
+                    .isNull();
+        }
+
+        /** Of these the first has no depth, the second leaves 16 between its face and the end of the reach. */
+        @ParameterizedTest(name = "{0}")
+        @CsvSource({"gludio_castle_small_001, 69", "fortress_1820_001, 69"})
+        void placeBefore_shouldBeOutsideTheBox_howeverThinOrThickItIs(String name, int reach) throws Exception {
+            final DoorTemplate template = closed(name);
+            for (int angle = 15; angle < 360; angle += 30) {
+                final GeoPoint from = new GeoPoint(
+                        template.getX() + (int) (600 * Math.cos(Math.toRadians(angle))),
+                        template.getY() + (int) (600 * Math.sin(Math.toRadians(angle))),
+                        0);
+
+                final GeoPoint place = ClosedDoor.placeBefore(wall, from, reach);
+
+                assertThat(place).as("from %d degrees", angle).isNotNull();
+                assertThat(ClosedDoor.crossesFaces(wall, from, place, 0, 1))
+                        .as("from %d degrees", angle)
+                        .isFalse();
+                assertThat(Math.hypot((double) place.x() - template.getX(), (double) place.y() - template.getY()))
+                        .isLessThan(reach);
+            }
+        }
+
+        /** Its place is at the outer end, where the hinge is. */
+        @ParameterizedTest(name = "from {0} beside its place")
+        @ValueSource(ints = {-600, 0, 120, 600})
+        void placeBefore_shouldBeBeforeTheLeafOfAGate(int aside) throws Exception {
+            final DoorTemplate leaf = closed("gludio_castle_outter_001");
+            final int reach = 69;
+
+            final GeoPoint place =
+                    ClosedDoor.placeBefore(wall, new GeoPoint(leaf.getX() + aside, leaf.getY() + 600, 0), reach);
+
+            assertThat(place.y() - leaf.getY()).isBetween(7, reach);
+            assertThat(Math.hypot((double) place.x() - leaf.getX(), (double) place.y() - leaf.getY()))
+                    .isLessThan(reach);
         }
     }
 }
