@@ -20,43 +20,48 @@
 package app.l2nx.highfive.scripts.quests.Q00078_SagaOfTheDoomcryer;
 
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.scripts.quests.AbstractSagaQuest;
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.saga.Saga;
+import app.l2nx.highfive.scripts.quests.saga.SagaCourse;
+import java.util.List;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Saga of the Doomcryer (78)
  * @author Emperorc
  */
-public class Q00078_SagaOfTheDoomcryer extends AbstractSagaQuest {
-    public Q00078_SagaOfTheDoomcryer() {
-        super(78);
-        npc = new int[] {31336, 31624, 31589, 31290, 31642, 31646, 31649, 31650, 31654, 31655, 31657, 31290};
-        items = new int[] {7080, 7539, 7081, 7493, 7276, 7307, 7338, 7369, 7400, 7431, 7101, 0};
-        mob = new int[] {27295, 27227, 27285};
-        classId = new int[] {116};
-        prevClass = new int[] {0x34};
-        npcSpawnLocations = new Location[] {
-            new Location(191046, -40640, -3042), new Location(46087, -36372, -1685), new Location(46066, -36396, -1685)
-        };
-        text = new String[] {
-            "PLAYERNAME! Pursued to here! However, I jumped out of the Banshouren boundaries! You look at the giant as the sign of power!",
-            "... Oh ... good! So it was ... let's begin!",
-            "I do not have the patience ..! I have been a giant force ...! Cough chatter ah ah ah!",
-            "Paying homage to those who disrupt the orderly will be PLAYERNAME's death!",
-            "Now, my soul freed from the shackles of the millennium, Halixia, to the back side I come ...",
-            "Why do you interfere others' battles?",
-            "This is a waste of time.. Say goodbye...!",
-            "...That is the enemy",
-            "...Goodness! PLAYERNAME you are still looking?",
-            "PLAYERNAME ... Not just to whom the victory. Only personnel involved in the fighting are eligible to share in the victory.",
-            "Your sword is not an ornament. Don't you think, PLAYERNAME?",
-            "Goodness! I no longer sense a battle there now.",
-            "let...",
-            "Only engaged in the battle to bar their choice. Perhaps you should regret.",
-            "The human nation was foolish to try and fight a giant's strength.",
-            "Must...Retreat... Too...Strong.",
-            "PLAYERNAME. Defeat...by...retaining...and...Mo...Hacker",
-            "....! Fight...Defeat...It...Fight...Defeat...It..."
-        };
-        registerNPCs();
+@RequiredArgsConstructor
+public final class Q00078_SagaOfTheDoomcryer implements Script {
+    private static final Saga SAGA = Saga.builder()
+            .questId(78)
+            .classes(Map.of(PlayerClass.WARCRYER, PlayerClass.DOOMCRYER))
+            .firstLine(7850)
+            .master(31336)
+            .crystalSmith(31624)
+            .informant(31589)
+            .stoneReader(31290)
+            .hunter(31290)
+            .ally(31642)
+            .tablets(List.of(31646, 31649, 31650, 31654, 31655, 31657))
+            .letter(7101)
+            .crystal(7539)
+            .halishaMark(7493)
+            .amulets(List.of(7276, 7307, 7338, 7369, 7400, 7431))
+            .spectre(27295)
+            .archon(27227)
+            .rival(27285)
+            .spectrePlace(new Location(191046, -40640, -3042))
+            .rivalPlace(new Location(46087, -36372, -1685))
+            .allyPlace(new Location(46066, -36396, -1685))
+            .build();
+
+    private final SagaCourse course;
+
+    @Override
+    public void register(ScriptRegistration on) {
+        course.register(on, SAGA);
     }
 }

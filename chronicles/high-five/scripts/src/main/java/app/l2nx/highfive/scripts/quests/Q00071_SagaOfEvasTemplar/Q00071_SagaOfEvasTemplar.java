@@ -20,43 +20,49 @@
 package app.l2nx.highfive.scripts.quests.Q00071_SagaOfEvasTemplar;
 
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.scripts.quests.AbstractSagaQuest;
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.saga.Saga;
+import app.l2nx.highfive.scripts.quests.saga.SagaCourse;
+import java.util.List;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Saga of Eva's Templar (71)
  * @author Emperorc
  */
-public class Q00071_SagaOfEvasTemplar extends AbstractSagaQuest {
-    public Q00071_SagaOfEvasTemplar() {
-        super(71);
-        npc = new int[] {30852, 31624, 31278, 30852, 31638, 31646, 31648, 31651, 31654, 31655, 31658, 31281};
-        items = new int[] {7080, 7535, 7081, 7486, 7269, 7300, 7331, 7362, 7393, 7424, 7094, 6482};
-        mob = new int[] {27287, 27220, 27279};
-        classId = new int[] {99};
-        prevClass = new int[] {0x14};
-        npcSpawnLocations = new Location[] {
-            new Location(119518, -28658, -3811), new Location(181215, 36676, -4812), new Location(181227, 36703, -4816)
-        };
-        text = new String[] {
-            "PLAYERNAME! Pursued to here! However, I jumped out of the Banshouren boundaries! You look at the giant as the sign of power!",
-            "... Oh ... good! So it was ... let's begin!",
-            "I do not have the patience ..! I have been a giant force ...! Cough chatter ah ah ah!",
-            "Paying homage to those who disrupt the orderly will be PLAYERNAME's death!",
-            "Now, my soul freed from the shackles of the millennium, Halixia, to the back side I come ...",
-            "Why do you interfere others' battles?",
-            "This is a waste of time.. Say goodbye...!",
-            "...That is the enemy",
-            "...Goodness! PLAYERNAME you are still looking?",
-            "PLAYERNAME ... Not just to whom the victory. Only personnel involved in the fighting are eligible to share in the victory.",
-            "Your sword is not an ornament. Don't you think, PLAYERNAME?",
-            "Goodness! I no longer sense a battle there now.",
-            "let...",
-            "Only engaged in the battle to bar their choice. Perhaps you should regret.",
-            "The human nation was foolish to try and fight a giant's strength.",
-            "Must...Retreat... Too...Strong.",
-            "PLAYERNAME. Defeat...by...retaining...and...Mo...Hacker",
-            "....! Fight...Defeat...It...Fight...Defeat...It..."
-        };
-        registerNPCs();
+@RequiredArgsConstructor
+public final class Q00071_SagaOfEvasTemplar implements Script {
+    private static final Saga SAGA = Saga.builder()
+            .questId(71)
+            .classes(Map.of(PlayerClass.TEMPLE_KNIGHT, PlayerClass.EVA_TEMPLAR))
+            .firstLine(7150)
+            .master(30852)
+            .crystalSmith(31624)
+            .informant(31278)
+            .stoneReader(30852)
+            .hunter(31281)
+            .ally(31638)
+            .tablets(List.of(31646, 31648, 31651, 31654, 31655, 31658))
+            .letter(7094)
+            .crystal(7535)
+            .halishaMark(7486)
+            .amulets(List.of(7269, 7300, 7331, 7362, 7393, 7424))
+            .material(6482)
+            .spectre(27287)
+            .archon(27220)
+            .rival(27279)
+            .spectrePlace(new Location(119518, -28658, -3811))
+            .rivalPlace(new Location(181215, 36676, -4812))
+            .allyPlace(new Location(181227, 36703, -4816))
+            .build();
+
+    private final SagaCourse course;
+
+    @Override
+    public void register(ScriptRegistration on) {
+        course.register(on, SAGA);
     }
 }

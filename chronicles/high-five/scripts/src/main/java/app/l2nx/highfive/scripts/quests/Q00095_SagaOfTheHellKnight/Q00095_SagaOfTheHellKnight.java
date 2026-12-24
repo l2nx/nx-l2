@@ -20,43 +20,48 @@
 package app.l2nx.highfive.scripts.quests.Q00095_SagaOfTheHellKnight;
 
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.scripts.quests.AbstractSagaQuest;
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.saga.Saga;
+import app.l2nx.highfive.scripts.quests.saga.SagaCourse;
+import java.util.List;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Saga of the Hell Knight (95)
  * @author Emperorc
  */
-public class Q00095_SagaOfTheHellKnight extends AbstractSagaQuest {
-    public Q00095_SagaOfTheHellKnight() {
-        super(95);
-        npc = new int[] {31582, 31623, 31297, 31297, 31599, 31646, 31647, 31653, 31654, 31655, 31656, 31297};
-        items = new int[] {7080, 7532, 7081, 7510, 7293, 7324, 7355, 7386, 7417, 7448, 7086, 0};
-        mob = new int[] {27258, 27244, 27263};
-        classId = new int[] {91};
-        prevClass = new int[] {0x06};
-        npcSpawnLocations = new Location[] {
-            new Location(164650, -74121, -2871), new Location(47391, -56929, -2370), new Location(47429, -56923, -2383)
-        };
-        text = new String[] {
-            "PLAYERNAME! Pursued to here! However, I jumped out of the Banshouren boundaries! You look at the giant as the sign of power!",
-            "... Oh ... good! So it was ... let's begin!",
-            "I do not have the patience ..! I have been a giant force ...! Cough chatter ah ah ah!",
-            "Paying homage to those who disrupt the orderly will be PLAYERNAME's death!",
-            "Now, my soul freed from the shackles of the millennium, Halixia, to the back side I come ...",
-            "Why do you interfere others' battles?",
-            "This is a waste of time.. Say goodbye...!",
-            "...That is the enemy",
-            "...Goodness! PLAYERNAME you are still looking?",
-            "PLAYERNAME ... Not just to whom the victory. Only personnel involved in the fighting are eligible to share in the victory.",
-            "Your sword is not an ornament. Don't you think, PLAYERNAME?",
-            "Goodness! I no longer sense a battle there now.",
-            "let...",
-            "Only engaged in the battle to bar their choice. Perhaps you should regret.",
-            "The human nation was foolish to try and fight a giant's strength.",
-            "Must...Retreat... Too...Strong.",
-            "PLAYERNAME. Defeat...by...retaining...and...Mo...Hacker",
-            "....! Fight...Defeat...It...Fight...Defeat...It..."
-        };
-        registerNPCs();
+@RequiredArgsConstructor
+public final class Q00095_SagaOfTheHellKnight implements Script {
+    private static final Saga SAGA = Saga.builder()
+            .questId(95)
+            .classes(Map.of(PlayerClass.DARK_AVENGER, PlayerClass.HELL_KNIGHT))
+            .firstLine(9550)
+            .master(31582)
+            .crystalSmith(31623)
+            .informant(31297)
+            .stoneReader(31297)
+            .hunter(31297)
+            .ally(31599)
+            .tablets(List.of(31646, 31647, 31653, 31654, 31655, 31656))
+            .letter(7086)
+            .crystal(7532)
+            .halishaMark(7510)
+            .amulets(List.of(7293, 7324, 7355, 7386, 7417, 7448))
+            .spectre(27258)
+            .archon(27244)
+            .rival(27263)
+            .spectrePlace(new Location(164650, -74121, -2871))
+            .rivalPlace(new Location(47391, -56929, -2370))
+            .allyPlace(new Location(47429, -56923, -2383))
+            .build();
+
+    private final SagaCourse course;
+
+    @Override
+    public void register(ScriptRegistration on) {
+        course.register(on, SAGA);
     }
 }
