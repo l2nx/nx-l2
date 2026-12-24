@@ -111,7 +111,7 @@ public final class Seyo implements Script {
             items.give(click.player(), FRAGMENT, 1);
             speech.say(click.npc(), NpcStringId.IT_S_BETTER_THAN_LOSING_IT_ALL_RIGHT_OR_DOES_THIS_FEEL_WORSE);
         } else {
-            final int won = 10 + roll(7);
+            final int won = 11 + roll(7);
             items.give(click.player(), FRAGMENT, won);
             speech.say(
                     click.npc(), NpcStringId.S1_PULLED_ONE_WITH_S2_DIGITS_LUCKY_NOT_BAD, name, Integer.toString(won));

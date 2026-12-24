@@ -50,7 +50,7 @@ public final class Nottingale implements Script {
     private static final Map<String, Location> PLACES = Map.of(
             "32627-05.html", new Location(-192361, 254528, 3598),
             "32627-06.html", new Location(-174600, 219711, 4424),
-            "32627-07.html", new Location(-181989, 208968, 4424),
+            "32627-07.html", new Location(-181989, 208968, 4425),
             "32627-08.html", new Location(-252898, 235845, 5343),
             "32627-09.html", new Location(-212819, 209813, 4288),
             "32627-10.html", new Location(-246899, 251918, 4352));

@@ -41,7 +41,7 @@ public final class Lekon implements Script {
     private static final int LICENCE = 13559;
     private static final int ENERGY_STAR_STONE = 13277;
     private static final int PRICE = 10;
-    private static final int MIN_CLAN_LEVEL = 5;
+    private static final int MIN_CLAN_LEVEL = 4;
 
     private final Items items;
     private final AirShipManager airShips;

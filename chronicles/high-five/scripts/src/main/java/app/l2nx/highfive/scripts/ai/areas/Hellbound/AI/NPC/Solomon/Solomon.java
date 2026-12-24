@@ -46,7 +46,7 @@ public final class Solomon implements Script {
         if (level < 5) {
             talk.open("32355.htm");
         } else {
-            talk.open(level == 5 ? "32355-01.htm" : "32355-01a.htm");
+            talk.open(level <= 6 ? "32355-01.htm" : "32355-01a.htm");
         }
     }
 }

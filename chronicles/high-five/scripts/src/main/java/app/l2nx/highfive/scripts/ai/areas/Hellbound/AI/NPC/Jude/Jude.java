@@ -51,7 +51,7 @@ public final class Jude implements Script {
     private void greet(Talk talk) {
         talk.open(
                 switch (hellbound.level()) {
-                    case 0, 1, 2 -> "32356-01.htm";
+                    case 0, 1 -> "32356-01.htm";
                     case 3, 4 -> "32356-01c.htm";
                     case 5 -> "32356-01a.htm";
                     default -> "32356-01b.htm";

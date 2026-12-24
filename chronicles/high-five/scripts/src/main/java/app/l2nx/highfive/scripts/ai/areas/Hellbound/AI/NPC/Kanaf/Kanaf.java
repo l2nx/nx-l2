@@ -31,7 +31,7 @@ import java.util.List;
  */
 public final class Kanaf implements Script {
     private static final int KANAF = 32346;
-    private static final List<String> STORIES = List.of("32346-01.htm", "32346-02.htm", "32346-03.htm");
+    private static final List<String> STORIES = List.of("32346-01.htm", "32346-03.htm", "32346-02.htm");
 
     @Override
     public void register(ScriptRegistration on) {

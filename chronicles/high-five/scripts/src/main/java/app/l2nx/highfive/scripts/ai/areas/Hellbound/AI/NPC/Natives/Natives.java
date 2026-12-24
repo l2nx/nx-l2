@@ -61,7 +61,7 @@ public final class Natives implements Script {
     private static final int LEVEL_OF_FREEDOM = 9;
     private static final int DARIONS_BADGE = 9674;
     private static final int PRICE_OF_FREEDOM = 5;
-    private static final int TRUST_FOR_FREEDOM = 100;
+    private static final int TRUST_FOR_FREEDOM = 10;
     private static final Duration UNTIL_THE_SLAVE_LEAVES = Duration.ofSeconds(3);
 
     private final Items items;

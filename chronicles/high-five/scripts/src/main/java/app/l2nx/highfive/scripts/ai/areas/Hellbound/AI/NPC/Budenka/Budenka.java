@@ -49,7 +49,7 @@ public final class Budenka implements Script {
         if (!items.has(talk.player(), STANDARD_CERTIFICATE)) {
             talk.open("Budenka-01.html");
         } else {
-            talk.open(items.has(talk.player(), PREMIUM_CERTIFICATE) ? "Budenka-07.html" : "Budenka-06.html");
+            talk.open(items.has(talk.player(), PREMIUM_CERTIFICATE) ? "Budenka-06.html" : "Budenka-07.html");
         }
     }
 }

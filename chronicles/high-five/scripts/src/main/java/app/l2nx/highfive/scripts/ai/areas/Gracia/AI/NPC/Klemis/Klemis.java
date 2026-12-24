@@ -45,7 +45,7 @@ public final class Klemis implements Script {
     }
 
     private void letIn(Click click) {
-        if (click.player().getLevel() >= MIN_LEVEL) {
+        if (click.player().getLevel() > MIN_LEVEL) {
             movements.teleport(click.player(), INSIDE);
         } else {
             click.open("32734-01.html");

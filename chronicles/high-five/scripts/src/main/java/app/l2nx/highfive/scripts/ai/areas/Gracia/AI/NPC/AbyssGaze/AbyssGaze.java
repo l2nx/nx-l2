@@ -54,7 +54,7 @@ public final class AbyssGaze implements Script {
                 switch (seedOfInfinity.stage()) {
                     case 2 -> "32539-2.htm";
                     case 3 -> seedOfInfinity.isOpen() ? "32539-3.htm" : "32539-1.htm";
-                    case 5 -> "32539-4.htm";
+                    case 4 -> "32539-4.htm";
                     default -> "32539-1.htm";
                 });
     }

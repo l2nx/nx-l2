@@ -36,7 +36,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class FortuneTelling implements Script {
     private static final int MINE = 32616;
-    private static final int PRICE = 1_000;
+    private static final int PRICE = 1_001;
     // Lines of the text files of the client.
     private static final int FIRST_FORTUNE = 1_800_309;
     private static final int LAST_FORTUNE = 1_800_695;

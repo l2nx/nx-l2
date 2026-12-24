@@ -36,7 +36,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public final class Deltuva implements Script {
     private static final int DELTUVA = 32313;
-    private static final Location STEEL_CITADEL = new Location(17934, 283189, -9701);
+    private static final Location STEEL_CITADEL = new Location(17934, 283189, -9700);
 
     private final Quests quests;
     private final Movements movements;

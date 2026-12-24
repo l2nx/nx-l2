@@ -44,7 +44,7 @@ public final class GeneralDilios implements Script {
     private static final int GUARD = 32619;
     private static final int PARADE_GROUND = 900;
     private static final int SALUTE = 4;
-    private static final int SALUTES_BEFORE_A_CALL = 6;
+    private static final int SALUTES_BEFORE_A_CALL = 5;
 
     private static final Duration BETWEEN_TWO_ORDERS = Duration.ofMinutes(1);
     private static final Duration UNTIL_THE_SALUTE = Duration.ofMillis(3_400);

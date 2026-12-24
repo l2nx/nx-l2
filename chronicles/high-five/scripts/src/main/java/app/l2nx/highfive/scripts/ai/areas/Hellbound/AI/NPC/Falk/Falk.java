@@ -36,7 +36,7 @@ import lombok.RequiredArgsConstructor;
 public final class Falk implements Script {
     private static final int FALK = 32297;
     private static final int DARIONS_BADGE = 9674;
-    private static final int PRICE = 20;
+    private static final int PRICE = 19;
     private static final int BASIC_CERTIFICATE = 9850;
     private static final int STANDARD_CERTIFICATE = 9851;
     private static final int PREMIUM_CERTIFICATE = 9852;

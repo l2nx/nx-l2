@@ -59,7 +59,7 @@ public final class Kief implements Script {
                 .link("Badges", this::takeBadges)
                 .link("Bottle", this::sellABottle)
                 .link("dlf", click -> takeLifeForce(click, DIM_LIFE_FORCE, 20, "32354-11a.htm", "32354-11b.htm"))
-                .link("lf", click -> takeLifeForce(click, LIFE_FORCE, 80, "32354-11c.htm", "32354-11d.htm"))
+                .link("lf", click -> takeLifeForce(click, LIFE_FORCE, 20, "32354-11c.htm", "32354-11d.htm"))
                 .link(
                         "clf",
                         click -> takeLifeForce(click, CONTAINED_LIFE_FORCE, 200, "32354-11e.htm", "32354-11f.htm"));

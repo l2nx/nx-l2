@@ -58,7 +58,7 @@ public final class Hude implements Script {
             Items.item(MARK_OF_BETRAYAL, 30),
             Items.item(SCORPION_POISON_STINGER, 60),
             Items.item(BASIC_CERTIFICATE, 1));
-    private static final int MIN_LEVEL_FOR_PREMIUM = 7;
+    private static final int MIN_LEVEL_FOR_PREMIUM = 6;
     private static final List<ItemHolder> PRICE_OF_PREMIUM = List.of(
             Items.item(LIFE_FORCE, 56), Items.item(CONTAINED_LIFE_FORCE, 14), Items.item(STANDARD_CERTIFICATE, 1));
 

@@ -39,7 +39,7 @@ public final class Buron implements Script {
     private static final int TUNIC = 9670;
     private static final int PANTS = 9671;
     private static final int DARIONS_BADGE = 9674;
-    private static final int PRICE = 10;
+    private static final int PRICE = 9;
     private static final int MIN_LEVEL = 2;
 
     private final Items items;

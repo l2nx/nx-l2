@@ -42,7 +42,7 @@ public final class Bernarde implements Script {
     private static final int DARIONS_BADGE = 9674;
     private static final int PRICE = 5;
     private static final int NATIVE_TREASURE = 9684;
-    private static final int TRUST_FOR_A_TREASURE = 1_000;
+    private static final int TRUST_FOR_A_TREASURE = 100;
 
     private final Items items;
     private final Hellbound hellbound;
