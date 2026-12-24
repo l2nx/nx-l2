@@ -28,9 +28,6 @@ final class BattleBehaviour implements LoadBehaviour {
     static final Duration SLOT = Duration.ofMillis(500);
     static final Duration JITTER = Duration.ofMillis(125);
 
-    static final int WALK_MIN = 150;
-    static final int WALK_MAX = 400;
-
     /** Seed of Fire, the dearest skill of the kits, takes 250. */
     static final int LOW_MP = 300;
 
@@ -46,8 +43,7 @@ final class BattleBehaviour implements LoadBehaviour {
     private static final ActionSchedule SCHEDULE =
             ActionSchedule.builder().interval(SLOT).jitter(JITTER).build();
 
-    private final Position center;
-    private final int radius;
+    private final Ground ground;
     private final CharacterKit kit;
     private final Predicate<ObjectSeen> enemy;
     private final Periodic walk;
@@ -70,9 +66,8 @@ final class BattleBehaviour implements LoadBehaviour {
     private boolean reviving;
     private long failedRevivals;
 
-    BattleBehaviour(Position center, int radius, CharacterKit kit, BattleRates rates, Predicate<ObjectSeen> enemy) {
-        this.center = center;
-        this.radius = radius;
+    BattleBehaviour(Ground ground, CharacterKit kit, BattleRates rates, Predicate<ObjectSeen> enemy) {
+        this.ground = ground;
         this.kit = kit;
         this.enemy = enemy;
         walk = new Periodic(rates.walk());
@@ -158,7 +153,7 @@ final class BattleBehaviour implements LoadBehaviour {
         // Ahead of the skills: a mage casts for most of its time, and would hardly ever get to walk.
         if (walk.due(random)) {
             target = NO_TARGET;
-            return new MoveTo(inTheRing(center, radius, bot.position(), random));
+            return new MoveTo(ground.step(bot.position(), random));
         }
         if (target != NO_TARGET) {
             if (slow.due(random)) {
@@ -201,19 +196,6 @@ final class BattleBehaviour implements LoadBehaviour {
             }
         }
         return nearest;
-    }
-
-    static Position inTheRing(Position center, int radius, Position here, RandomGenerator random) {
-        final double angle = random.nextDouble(2 * Math.PI);
-        final double length = random.nextDouble(WALK_MIN, WALK_MAX);
-        final double x = here.x() - center.x() + length * Math.cos(angle);
-        final double y = here.y() - center.y() + length * Math.sin(angle);
-        final double scale = Math.min(1, radius / Math.hypot(x, y));
-        // Truncation rounds towards the centre, so a point pulled in stays inside.
-        return center.toBuilder()
-                .x(center.x() + (int) (x * scale))
-                .y(center.y() + (int) (y * scale))
-                .build();
     }
 
     private static double distance(Position from, Position to) {

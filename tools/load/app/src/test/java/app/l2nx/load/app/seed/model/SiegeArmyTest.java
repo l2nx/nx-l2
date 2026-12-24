@@ -22,11 +22,12 @@ class SiegeArmyTest {
     @Nested
     class Clans {
         @ParameterizedTest(name = "{0} load bots")
-        @CsvSource({"20, 4, 5", "240, 40, 6", "1000, 40, 25", "2600, 40, 65"})
+        @CsvSource({"20, 4, 5", "241, 40, 6", "1000, 40, 25", "2600, 40, 65"})
         void clans_shouldBeFull_orSmallEnoughForTwoAlliances(int bots, int size, int clans) {
             final SiegeArmy actual = new SiegeArmy("giran", 5, bots);
 
-            assertThat(actual.endOf(0)).isEqualTo(size);
+            assertThat(actual.leaderOf(0)).as("after the marshal").isEqualTo(1);
+            assertThat(actual.endOf(0)).isEqualTo(1 + size);
             assertThat(actual.clanOf(bots - 1)).isEqualTo(clans - 1);
             assertThat(actual.endOf(clans - 1)).isEqualTo(bots);
         }
@@ -43,13 +44,27 @@ class SiegeArmyTest {
             assertThat(IntStream.range(0, 25).filter(army::defends)).containsExactly(0, 1, 2, 15, 16, 17);
             assertThat(army.ownsTheCastle(0)).isTrue();
         }
+
+        @ParameterizedTest(name = "{0} and {1}")
+        @CsvSource({
+            "1, 41, false",
+            "1, 121, true",
+            "121, 1, true",
+            "121, 241, false",
+            "1, 601, false",
+            "0, 1, false",
+            "121, 0, false"
+        })
+        void areEnemies_shouldBeThoseOfTheOtherSide_andNeverTheMarshal(int index, int other, boolean expected) {
+            assertThat(army.areEnemies(index, other)).isEqualTo(expected);
+        }
     }
 
     @Nested
     class Place {
         @Test
         void position_shouldBeInsideForDefenders_andInTheCampForAttackers() {
-            assertThat(IntStream.range(0, BOTS))
+            assertThat(IntStream.range(1, BOTS))
                     .allSatisfy(index -> assertThat(army.position(index))
                             .isIn(army.defends(army.clanOf(index)) ? places.inside() : places.camp()));
         }

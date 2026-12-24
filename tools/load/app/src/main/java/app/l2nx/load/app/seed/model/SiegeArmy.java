@@ -9,12 +9,17 @@ import app.l2nx.load.bot.model.Position;
 import java.util.List;
 
 /**
- * Who is who in a siege, by the index of a load bot: clans of consecutive indexes, three clans in an alliance, whole
- * alliances on one side. The first clan owns the castle.
+ * Who is who in a siege, by the index of a load bot. The first is the marshal, a game master who begins the siege and
+ * opens the gates. After him come clans of consecutive indexes, three clans in an alliance, whole alliances on one side.
+ * The first clan owns the castle.
  */
 public final class SiegeArmy {
     /** Characters of a slot of their own: the other plans keep theirs. */
     public static final int SLOT = 2;
+
+    public static final int MARSHAL = 0;
+
+    private static final int FIRST_SOLDIER = MARSHAL + 1;
 
     /** The main part of a clan holds no more. */
     static final int CLAN = 40;
@@ -35,7 +40,7 @@ public final class SiegeArmy {
         places = SiegePlaces.of(castle);
         this.defendingEvery = defendingEvery;
         this.bots = bots;
-        clanSize = Math.clamp(Math.ceilDiv(bots, LEAST_CLANS), 1, CLAN);
+        clanSize = Math.clamp(Math.ceilDiv(bots - FIRST_SOLDIER, LEAST_CLANS), 1, CLAN);
     }
 
     public String castle() {
@@ -47,15 +52,15 @@ public final class SiegeArmy {
     }
 
     public int clanOf(int index) {
-        return index / clanSize;
+        return (index - FIRST_SOLDIER) / clanSize;
     }
 
     public int leaderOf(int clan) {
-        return clan * clanSize;
+        return FIRST_SOLDIER + clan * clanSize;
     }
 
     public boolean leads(int index) {
-        return index % clanSize == 0;
+        return index == leaderOf(clanOf(index));
     }
 
     /** The indexes of the clan past its last member. */
@@ -87,20 +92,35 @@ public final class SiegeArmy {
         return clan == 0;
     }
 
-    /** Defenders inside, attackers in their camp, a clan together. */
+    /** Whether a blow of one may reach the other: attackers are allies until the castle falls for the first time. */
+    public boolean areEnemies(int index, int other) {
+        return index != MARSHAL && other != MARSHAL && defends(clanOf(index)) != defends(clanOf(other));
+    }
+
+    public SiegePlaces places() {
+        return places;
+    }
+
+    /** Defenders inside, attackers in their camp, a clan together; the marshal out of the way, at the far end of the camp. */
     public Position position(int index) {
+        return index == MARSHAL
+                ? places.camp().getLast()
+                : among(defends(clanOf(index)) ? places.inside() : places.camp(), index);
+    }
+
+    /** A point of the list for each of one side, clans together. */
+    public Position among(List<Position> points, int index) {
         final int clan = clanOf(index);
-        final List<Position> side = defends(clan) ? places.inside() : places.camp();
         int before = index - leaderOf(clan);
         for (int other = 0; other < clan; other++) {
             if (defends(other) == defends(clan)) {
                 before += clanSize;
             }
         }
-        return side.get(before % side.size());
+        return points.get(before % points.size());
     }
 
     private int clans() {
-        return Math.ceilDiv(bots, clanSize);
+        return Math.ceilDiv(bots - FIRST_SOLDIER, clanSize);
     }
 }

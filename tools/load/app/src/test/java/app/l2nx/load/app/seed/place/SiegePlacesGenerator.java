@@ -25,12 +25,16 @@ final class SiegePlacesGenerator {
 
     private static final List<Castle> CASTLES = List.of(Castle.builder()
             .name("giran")
-            .inside(new Area(113_700, 143_700, 118_500, 146_700, -2_632, 200, 60))
-            .insideFrom(at(116_000, 144_000, -2_632))
+            // No further from the entrance than one leg of a march, which would lead into a wall if it were cut in two.
+            .inside(new Area(113_700, 143_700, 116_700, 146_700, -2_632, 200, 60))
             // West of the ground of the siege, which begins at 109,026.
             .camp(new Area(104_600, 143_400, 108_600, 147_000, -3_300, 400, 60))
             .front(new Area(110_200, 143_400, 112_000, 147_000, -2_824, 150, 60))
             .way(List.of(at(107_500, 145_000, -3_450), at(109_500, 145_000, -2_900), at(111_500, 145_000, -2_824)))
+            // Behind the outer gate, past the stairs that stand right in the way.
+            .entrance(at(114_000, 144_200, -2_784))
+            // The two wings of the outer gate and of the inner one.
+            .gates(List.of(23_220_001, 23_220_002, 23_220_005, 23_220_006))
             .build());
 
     private final GeoEngine geo;
@@ -47,11 +51,16 @@ final class SiegePlacesGenerator {
         final List<String> lines = new ArrayList<>();
         for (Castle castle : CASTLES) {
             generator.requireWay(castle.way());
+            generator.requireWay(List.of(castle.way().getLast(), castle.entrance()));
             final Position camp = castle.way().getFirst();
             final Position front = castle.way().getLast();
-            lines.add(castle.name() + " inside " + generator.points(castle.inside(), castle.insideFrom(), front));
+            lines.add(castle.name() + " inside "
+                    + generator.points(castle.inside(), castle.entrance(), castle.entrance()));
+            lines.add(castle.name() + " entrance " + text(castle.entrance()));
             lines.add(castle.name() + " camp " + generator.points(castle.camp(), camp, front));
             lines.add(castle.name() + " front " + generator.points(castle.front(), front, front));
+            lines.add(castle.name() + " gates "
+                    + castle.gates().stream().map(String::valueOf).collect(Collectors.joining(";")));
         }
         Files.writeString(Path.of(args[1]), String.join("\n", lines) + "\n");
         lines.forEach(line -> System.out.println(
@@ -88,9 +97,11 @@ final class SiegePlacesGenerator {
                 }
             }
         }
-        return points.stream()
-                .map(point -> point.x() + "," + point.y() + "," + point.z())
-                .collect(Collectors.joining(";"));
+        return points.stream().map(SiegePlacesGenerator::text).collect(Collectors.joining(";"));
+    }
+
+    private static String text(Position point) {
+        return point.x() + "," + point.y() + "," + point.z();
     }
 
     private boolean reaches(Position from, Position to) {
@@ -104,7 +115,14 @@ final class SiegePlacesGenerator {
 
     /** @param way from the camp to the front, in pieces a path search can span */
     @Builder
-    private record Castle(String name, Area inside, Position insideFrom, Area camp, Area front, List<Position> way) {}
+    private record Castle(
+            String name,
+            Area inside,
+            Position entrance,
+            Area camp,
+            Area front,
+            List<Position> way,
+            List<Integer> gates) {}
 
     /** @param slope how far the ground may lie from {@code z}, up or down */
     private record Area(int minX, int minY, int maxX, int maxY, int z, int slope, int step) {}

@@ -34,7 +34,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.random.RandomGenerator;
 
 /**
- * Makes the characters of a siege, their clans and alliances, and puts them down for the castle. The load bots of a clan
+ * Makes the characters of a siege, their clans and alliances, and puts them down for the castle; the marshal stays a game
+ * master, as nobody else does. The load bots of a clan
  * are in the game together: the leader invites, so it has to know them all.
  */
 public final class SiegeSeedScenario implements LoadScenario {
@@ -44,6 +45,11 @@ public final class SiegeSeedScenario implements LoadScenario {
             IntentKind.ADMIN_TELEPORT,
             IntentKind.INVITE,
             IntentKind.ACCEPT_INVITATION));
+
+    /** The access level that may begin a siege. */
+    private static final int GAME_MASTER = 100;
+
+    private static final int NO_CLAN = -1;
 
     /** Of both a siege and an alliance. */
     private static final int LEAST_CLAN_LEVEL = 5;
@@ -121,7 +127,7 @@ public final class SiegeSeedScenario implements LoadScenario {
 
         private Recruit(int index) {
             this.index = index;
-            clan = army.clanOf(index);
+            clan = index == SiegeArmy.MARSHAL ? NO_CLAN : army.clanOf(index);
             name = army.characterName(accountPrefix, index);
             kit = SeedLoadScenario.commands(name, CharacterKit.of(index)).iterator();
         }
@@ -149,6 +155,10 @@ public final class SiegeSeedScenario implements LoadScenario {
                     return null;
                 }
                 present.put(index, bot.selfObjectId());
+            }
+            if (index == SiegeArmy.MARSHAL) {
+                final Intent rights = once("changelvl " + name + " " + GAME_MASTER);
+                return rights == null ? leave() : rights;
             }
             return army.leads(index) ? lead(bot) : follow(bot);
         }

@@ -30,8 +30,8 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class SiegeSeedScenarioTest {
-    /** Five clans of four: three in the alliance that defends, two in the one that attacks. */
-    private static final int BOTS = 20;
+    /** The marshal and five clans of four: three in the alliance that defends, two in the one that attacks. */
+    private static final int BOTS = 21;
 
     private static final int CLAN = 4;
 
@@ -49,11 +49,10 @@ class SiegeSeedScenarioTest {
             play(BOTS);
 
             assertThat(scenario.seeded()).isEqualTo(BOTS);
-            assertThat(recruits).allSatisfy(recruit -> {
-                assertThat(recruit.gone).isTrue();
-                assertThat(recruit.clanOf).isEqualTo(recruit.index / CLAN * CLAN);
-            });
-            assertThat(leaders()).extracting(leader -> leader.allianceOf).containsExactly(0, 0, 0, 12, 12);
+            assertThat(recruits).allMatch(recruit -> recruit.gone);
+            assertThat(recruits.subList(1, BOTS))
+                    .allSatisfy(soldier -> assertThat(soldier.clanOf).isEqualTo(1 + (soldier.index - 1) / CLAN * CLAN));
+            assertThat(leaders()).extracting(leader -> leader.allianceOf).containsExactly(1, 1, 1, 13, 13);
         }
 
         @Test
@@ -68,6 +67,14 @@ class SiegeSeedScenarioTest {
                             "add_defender giran",
                             "add_attacker giran",
                             "add_attacker giran");
+        }
+
+        @Test
+        void seed_shouldLeaveTheMarshalAGameMasterWithoutAClan() {
+            play(BOTS);
+
+            assertThat(recruits.getFirst().commands.getLast()).isEqualTo("changelvl loads0 100");
+            assertThat(recruits.getFirst().clanOf).isNull();
         }
 
         @Test
@@ -89,7 +96,7 @@ class SiegeSeedScenarioTest {
     }
 
     private List<Recruit> leaders() {
-        return recruits.stream().filter(recruit -> recruit.index % CLAN == 0).toList();
+        return recruits.stream().filter(recruit -> recruit.index % CLAN == 1).toList();
     }
 
     private void play(int bots) {
