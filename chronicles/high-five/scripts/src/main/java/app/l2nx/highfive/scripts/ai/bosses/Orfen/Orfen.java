@@ -26,345 +26,220 @@
  */
 package app.l2nx.highfive.scripts.ai.bosses.Orfen;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.GrandBossConfig;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.WorldObject;
-import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.GrandBoss;
+import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.instance.Monster;
-import app.l2nx.highfive.entity.spawns.Spawn;
-import app.l2nx.highfive.managers.GrandBossManager;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
-import app.l2nx.highfive.mechanics.events.annotations.Id;
-import app.l2nx.highfive.mechanics.events.annotations.RegisterEvent;
-import app.l2nx.highfive.mechanics.events.annotations.RegisterType;
-import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.view.SoundPlayedAt;
+import app.l2nx.highfive.raidboss.BossStatus;
+import app.l2nx.highfive.raidboss.GrandBosses;
 import app.l2nx.highfive.replication.Replication;
-import app.l2nx.highfive.util.StatSet;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.CallForHelp;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.SkillSeen;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.movement.Movements;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
-import lombok.extern.slf4j.Slf4j;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Orfen grand boss AI handler.<br>
- * Controls Orfen spawn cycle, teleport behavior, minion management and voice reactions.
- * <ul>
- * <li>Restores Orfen state from database and schedules respawn.</li>
- * <li>Spawns and tracks Raikel Leos minions with distance checks.</li>
- * <li>Handles skill reactions, faction heal/attack and HP-based teleports.</li>
- * </ul>
+ * Orfen roams three places, flees to her nest when she has lost half of her life, and leaves it when she is healed.
+ *
  * @author BazookaRpm
  */
-@Slf4j
-public class Orfen extends Script {
+@RequiredArgsConstructor
+public final class Orfen implements Script {
+    private static final int ORFEN = 29014;
+    private static final int RAIKEL_LEOS = 29016;
+    private static final int RIBA_IREN = 29018;
+    private static final int LAIR = 12013;
 
-    // NPC identifiers.
-    private static final int ORFEN_NPC_ID = 29014;
-    // private static final int RAIKEL_NPC_ID = 29015;
-    private static final int RAIKEL_LEOS_NPC_ID = 29016;
-    // private static final int RIBA_NPC_ID = 29017;
-    private static final int RIBA_IREN_NPC_ID = 29018;
+    private static final Location NEST = new Location(43728, 17220, -4342);
+    private static final Location FIRST_PLACE = new Location(55024, 17368, -5412);
+    private static final Location SECOND_PLACE = new Location(53504, 21248, -5486);
+    private static final Location THIRD_PLACE = new Location(53248, 24576, -5262);
+    private static final List<Location> PLACES = List.of(FIRST_PLACE, SECOND_PLACE, THIRD_PLACE);
 
-    // Boss status flags.
-    private static final byte STATUS_ALIVE = 0;
-    private static final byte STATUS_DEAD = 1;
+    private static final Duration BETWEEN_TWO_LOOKS = Duration.ofSeconds(10);
+    private static final int GUARDS_STAY_WITHIN = 3000;
+    private static final int SEES_WITHIN = 1000;
+    private static final int LETS_BE_WITHIN = 300;
+    private static final double FLEES_BELOW = 0.5;
+    private static final double LEAVES_THE_NEST_ABOVE = 0.95;
 
-    // Event identifiers.
-    private static final String EVENT_ORFEN_UNLOCK = "orfen_unlock";
-    private static final String EVENT_CHECK_ORFEN_POSITION = "check_orfen_pos";
-    private static final String EVENT_CHECK_MINION_LOCATION = "check_minion_loc";
-
-    // Timing configuration.
-    private static final long MILLIS_PER_HOUR = 3600000L;
-    private static final int CHECK_POSITION_INTERVAL_MS = 10000;
-    private static final int CHECK_MINION_INTERVAL_MS = 10000;
-
-    // Distance thresholds.
-    private static final int MINION_FOLLOW_RADIUS = 3000;
-    private static final int TELEPORT_SKILL_MAX_RANGE = 1000;
-    private static final int TELEPORT_SKILL_MIN_RANGE = 300;
-
-    // HP thresholds (fractions).
-    private static final double ORFEN_TELEPORT_HP_FRACTION = 0.5;
-    private static final double ORFEN_RETURN_HP_FRACTION = 0.95;
-    private static final double RIBA_IREN_HEAL_HP_FRACTION = 0.5;
-
-    // Probabilities (1 / N).
-    private static final int SKILL_SEE_REACTION_CHANCE = 5; // 1 / 5.
-    private static final int ORFEN_ATTACK_TELEPORT_CHANCE = 10; // 1 / 10.
-    private static final int RAIKEL_FACTION_SKILL_CHANCE = 20; // 1 / 20.
-    private static final int RIBA_IREN_BASE_HEAL_CHANCE = 10; // getRandom(10) < chance.
-    private static final int RIBA_IREN_ORFEN_HEAL_CHANCE = 9;
-
-    // Skill holders.
     private static final SkillHolder PARALYSIS = new SkillHolder(4064, 1);
     private static final SkillHolder BLOW = new SkillHolder(4067, 4);
-    private static final SkillHolder ORFEN_HEAL = new SkillHolder(4516, 1);
+    private static final SkillHolder HEAL = new SkillHolder(4516, 1);
 
-    // Spawn locations (nest and roaming positions).
-    private static final Location[] ORFEN_SPAWN_LOCATIONS = {
-        new Location(43728, 17220, -4342),
-        new Location(55024, 17368, -5412),
-        new Location(53504, 21248, -5486),
-        new Location(53248, 24576, -5262)
-    };
+    private static final List<NpcStringId> THREATS = List.of(
+            NpcStringId.S1_STOP_KIDDING_YOURSELF_ABOUT_YOUR_OWN_POWERLESSNESS,
+            NpcStringId.S1_I_LL_MAKE_YOU_FEEL_WHAT_TRUE_FEAR_IS,
+            NpcStringId.YOU_RE_REALLY_STUPID_TO_HAVE_CHALLENGED_ME_S1_GET_READY,
+            NpcStringId.S1_DO_YOU_THINK_THAT_S_GOING_TO_WORK);
+    /** The last one she says to who casts only. */
+    private static final int THREATS_FOR_A_BLOW = 3;
 
-    // Dialog lines.
-    private static final NpcStringId[] ORFEN_MESSAGES = {
-        NpcStringId.S1_STOP_KIDDING_YOURSELF_ABOUT_YOUR_OWN_POWERLESSNESS,
-        NpcStringId.S1_I_LL_MAKE_YOU_FEEL_WHAT_TRUE_FEAR_IS,
-        NpcStringId.YOU_RE_REALLY_STUPID_TO_HAVE_CHALLENGED_ME_S1_GET_READY,
-        NpcStringId.S1_DO_YOU_THINK_THAT_S_GOING_TO_WORK
-    };
+    private final GrandBosses bosses;
+    private final Timers timers;
+    private final NpcAi ai;
+    private final Movements movements;
+    private final Casting casting;
+    private final Speech speech;
 
-    // Runtime flags and collections.
-    private static boolean hasTeleported;
+    private final ScriptState<Flight> flights = ScriptState.of(Flight.class, Flight::new);
 
-    /**
-     * Initializes Orfen AI, restores boss state and schedules respawn if required.
-     */
-    private Orfen() {
-        addSkillSeeId(ORFEN_NPC_ID);
-        addFactionCallId(ORFEN_NPC_ID, RAIKEL_LEOS_NPC_ID, RIBA_IREN_NPC_ID);
-        addAttackId(ORFEN_NPC_ID, RAIKEL_LEOS_NPC_ID, RIBA_IREN_NPC_ID);
+    private static final class Flight {
+        private boolean toTheNest;
     }
 
     @Override
-    public void onActivate() {
-        hasTeleported = false;
+    public void register(ScriptRegistration on) {
+        on.npc(ORFEN).attack(this::struck).skillSeen(this::skillSeen).died(this::died);
+        on.npc(RIBA_IREN).attack(this::healWhenWeak).calledForHelp(this::healTheCaller);
+        on.npc(RAIKEL_LEOS).calledForHelp(this::strikeBack);
+        on.whenLoaded(this::restore);
+    }
 
-        final GrandBossManager bossManager = GrandBossManager.getInstance();
-        final StatSet info = bossManager.getStatSet(ORFEN_NPC_ID);
-        if (bossManager.getStatus(ORFEN_NPC_ID) == STATUS_DEAD) {
-            // Load the unlock date and time for Orfen from DB.
-            final long remainingMillis = info.getLong("respawn_time") - ClockBridge.wallMillis();
-
-            // If Orfen is locked until a certain time, start unlock timer if time has not yet expired.
-            if (remainingMillis > 0) {
-                startQuestTimer(EVENT_ORFEN_UNLOCK, remainingMillis, null, null);
-            } else {
-                // Respawn time has already elapsed while the server was offline. Spawn Orfen immediately.
-                final int randomIndex = getRandom(10);
-                Location spawnLocation;
-                if (randomIndex < 4) {
-                    spawnLocation = ORFEN_SPAWN_LOCATIONS[1];
-                } else if (randomIndex < 7) {
-                    spawnLocation = ORFEN_SPAWN_LOCATIONS[2];
-                } else {
-                    spawnLocation = ORFEN_SPAWN_LOCATIONS[3];
-                }
-
-                final GrandBoss orfen = (GrandBoss) addSpawn(ORFEN_NPC_ID, spawnLocation, false, 0);
-                bossManager.setStatus(ORFEN_NPC_ID, STATUS_ALIVE);
-                spawnBoss(orfen);
-            }
+    /** Before the first server with this script a dead one was stored with another number, but never as alive. */
+    private void restore() {
+        if (bosses.status(ORFEN) == BossStatus.ALIVE) {
+            prepare(bosses.restore(ORFEN, bosses.storedPlace(ORFEN)));
         } else {
-            final int locX = info.getInt("loc_x");
-            final int locY = info.getInt("loc_y");
-            final int locZ = info.getInt("loc_z");
-            final int heading = info.getInt("heading");
-            final double hp = info.getDouble("currentHP");
-            final double mp = info.getDouble("currentMP");
-
-            final GrandBoss orfen = (GrandBoss) addSpawn(ORFEN_NPC_ID, locX, locY, locZ, heading, false, 0);
-            Health.setHp(orfen, hp);
-            Health.setMp(orfen, mp);
-            spawnBoss(orfen);
+            bosses.returnAt(ORFEN, bosses.storedReturn(ORFEN), this::comeBack);
         }
     }
 
-    /**
-     * Updates Orfen spawn point and teleports it to a predefined location index.
-     * @param npc Orfen instance.
-     * @param index Predefined location index.
-     */
-    public void setSpawnPoint(Npc npc, int index) {
-        npc.asAttackable().clearAggroList();
-        npc.getAI().setIntentionIdle();
-
-        final Spawn spawn = npc.getSpawn();
-        spawn.setLocation(ORFEN_SPAWN_LOCATIONS[index]);
-        npc.teleToLocation(ORFEN_SPAWN_LOCATIONS[index], false);
+    private void comeBack() {
+        final int roll = roll(10);
+        final Npc orfen = bosses.spawn(ORFEN, roll < 4 ? FIRST_PLACE : roll < 7 ? SECOND_PLACE : THIRD_PLACE);
+        bosses.setStatus(ORFEN, BossStatus.ALIVE);
+        prepare(orfen);
     }
 
-    /**
-     * Registers Orfen in the boss manager, plays spawn sound and watches over the guards of its template.
-     * @param npc Orfen boss instance.
-     */
-    public void spawnBoss(GrandBoss npc) {
-        // The one before may have died in the nest it had fled to.
-        hasTeleported = false;
-        GrandBossManager.getInstance().addBoss(npc);
-        Replication.emit(npc, SoundPlayedAt.musicFrom(npc, "BS01_A"));
-
-        startQuestTimer(EVENT_CHECK_ORFEN_POSITION, CHECK_POSITION_INTERVAL_MS, npc, null, true);
-        startQuestTimer(EVENT_CHECK_MINION_LOCATION, CHECK_MINION_INTERVAL_MS, npc, null, true);
+    private void prepare(Npc orfen) {
+        Replication.emit(orfen, SoundPlayedAt.musicFrom(orfen, "BS01_A"));
+        timers.with(orfen).every(BETWEEN_TWO_LOOKS, () -> lookAround(orfen));
     }
 
-    /**
-     * Handles timed events such as unlock, position checks and minion management.
-     */
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        switch (event) {
-            case EVENT_ORFEN_UNLOCK: {
-                final int randomIndex = getRandom(10);
-                final Location spawnLocation;
-                if (randomIndex < 4) {
-                    spawnLocation = ORFEN_SPAWN_LOCATIONS[1];
-                } else if (randomIndex < 7) {
-                    spawnLocation = ORFEN_SPAWN_LOCATIONS[2];
-                } else {
-                    spawnLocation = ORFEN_SPAWN_LOCATIONS[3];
-                }
-
-                final GrandBoss orfen = (GrandBoss) addSpawn(ORFEN_NPC_ID, spawnLocation, false, 0);
-                GrandBossManager.getInstance().setStatus(ORFEN_NPC_ID, STATUS_ALIVE);
-                spawnBoss(orfen);
-                break;
-            }
-            case EVENT_CHECK_ORFEN_POSITION: {
-                final boolean inZone = GrandBossManager.getInstance()
-                        .getZone(ORFEN_SPAWN_LOCATIONS[0])
-                        .isInsideZone(npc);
-                if ((hasTeleported && (npc.getCurrentHp() > (npc.getMaxHp() * ORFEN_RETURN_HP_FRACTION)))
-                        || (!inZone && !hasTeleported)) {
-                    setSpawnPoint(npc, getRandom(3) + 1);
-                    hasTeleported = false;
-                } else if (hasTeleported && !inZone) {
-                    setSpawnPoint(npc, 0);
-                }
-                break;
-            }
-            case EVENT_CHECK_MINION_LOCATION: {
-                for (Monster minion : npc.asMonster().getMinionList().getSpawnedMinions()) {
-                    if (!npc.isInsideRadius2D(minion, MINION_FOLLOW_RADIUS)) {
-                        minion.teleToLocation(npc.getLocation());
-                        minion.clearAggroList();
-                    }
-                }
-                break;
-            }
-        }
-
-        return super.onEvent(event, npc, player);
-    }
-
-    /**
-     * Handles skills seen by Orfen and its minions, including teleport reaction.
-     */
-    @Override
-    public void onSkillSee(Npc npc, Player caster, Skill skill, List<WorldObject> targets, boolean isSummon) {
-        if (npc.isDead()) {
+    private void lookAround(Npc orfen) {
+        if (orfen.isDead()) {
             return;
         }
-
-        final Creature originalCaster = isSummon ? caster.getSummon() : caster;
-        if ((skill.getEffectPoint() > 0)
-                && (getRandom(SKILL_SEE_REACTION_CHANCE) == 0)
-                && npc.isInsideRadius2D(originalCaster, TELEPORT_SKILL_MAX_RANGE)) {
-            final int messageIndex = getRandom(4);
-            npc.say(ChatType.NPC_GENERAL, ORFEN_MESSAGES[messageIndex], caster.getName());
-
-            originalCaster.teleToLocation(npc.getLocation());
-            npc.setTarget(originalCaster);
-            npc.doCast(PARALYSIS.getSkill());
+        final Flight flight = flights.of(orfen);
+        final boolean inTheNest = ZoneManager.getInstance().getZoneById(LAIR).isInsideZone(orfen);
+        if (flight.toTheNest ? orfen.getCurrentHp() > (orfen.getMaxHp() * LEAVES_THE_NEST_ABOVE) : !inTheNest) {
+            goTo(orfen, PLACES.get(roll(PLACES.size())));
+            flight.toTheNest = false;
+        } else if (flight.toTheNest && !inTheNest) {
+            goTo(orfen, NEST);
         }
+        bringTheGuards(orfen);
     }
 
-    /**
-     * Handles faction call logic for Raikel Leos and Riba Iren.
-     */
-    @Override
-    public void onFactionCall(Npc npc, Npc caller, Player attacker, boolean isSummon) {
-        if ((caller == null) || (npc == null) || npc.isCastingNow()) {
-            return;
-        }
+    private void goTo(Npc orfen, Location place) {
+        ai.forgetHate(orfen);
+        movements.stay(orfen);
+        orfen.getSpawn().setLocation(place);
+        movements.teleport(orfen, place);
+    }
 
-        final int npcId = npc.getId();
-        final int callerId = caller.getId();
-        if ((npcId == RAIKEL_LEOS_NPC_ID) && (getRandom(RAIKEL_FACTION_SKILL_CHANCE) == 0)) {
-            npc.setTarget(attacker);
-            npc.doCast(BLOW.getSkill());
-        } else if (npcId == RIBA_IREN_NPC_ID) {
-            int healChance = 1;
-            if (callerId == ORFEN_NPC_ID) {
-                healChance = RIBA_IREN_ORFEN_HEAL_CHANCE;
-            }
-
-            if ((callerId != RIBA_IREN_NPC_ID)
-                    && (caller.getCurrentHp() < (caller.getMaxHp() / 2.0))
-                    && (getRandom(RIBA_IREN_BASE_HEAL_CHANCE) < healChance)) {
-                npc.getAI().setIntentionIdle();
-                npc.setTarget(caller);
-                npc.doCast(ORFEN_HEAL.getSkill());
+    private void bringTheGuards(Npc orfen) {
+        for (Monster guard : ((Monster) orfen).getMinionList().getSpawnedMinions()) {
+            if (!orfen.isInsideRadius2D(guard, GUARDS_STAY_WITHIN)) {
+                movements.teleport(guard, orfen.getLocation());
+                ai.forgetHate(guard);
             }
         }
     }
 
-    /**
-     * Handles attack events for Orfen and Riba Iren.
-     */
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        if (npc.isDead()) {
+    private void struck(Attack attack) {
+        final Npc orfen = attack.npc();
+        if (orfen.isDead()) {
             return;
         }
+        if (!flights.of(orfen).toTheNest && isBelow(attack, FLEES_BELOW)) {
+            flights.of(orfen).toTheNest = true;
+            goTo(orfen, NEST);
+        } else if (orfen.isInsideRadius2D(attack.player(), SEES_WITHIN)
+                && !orfen.isInsideRadius2D(attack.player(), LETS_BE_WITHIN)
+                && (roll(10) == 0)) {
+            seize(orfen, attack.player(), THREATS_FOR_A_BLOW);
+        }
+    }
 
-        final int npcId = npc.getId();
-        if (npcId == ORFEN_NPC_ID) {
-            if (!hasTeleported && ((npc.getCurrentHp() - damage) < (npc.getMaxHp() * ORFEN_TELEPORT_HP_FRACTION))) {
-                hasTeleported = true;
-                setSpawnPoint(npc, 0);
-            } else if (npc.isInsideRadius2D(attacker, TELEPORT_SKILL_MAX_RANGE)
-                    && !npc.isInsideRadius2D(attacker, TELEPORT_SKILL_MIN_RANGE)
-                    && (getRandom(ORFEN_ATTACK_TELEPORT_CHANCE) == 0)) {
-                final int messageIndex = getRandom(3);
-                npc.say(ChatType.NPC_GENERAL, ORFEN_MESSAGES[messageIndex], attacker.getName());
+    private static boolean isBelow(Attack attack, double partOfLife) {
+        final Npc npc = attack.npc();
+        return (npc.getCurrentHp() - attack.damage()) < (npc.getMaxHp() * partOfLife);
+    }
 
-                attacker.teleToLocation(npc.getLocation());
-                npc.setTarget(attacker);
-                npc.doCast(PARALYSIS.getSkill());
-            }
-        } else if ((npcId == RIBA_IREN_NPC_ID)
-                && !npc.isCastingNow()
-                && ((npc.getCurrentHp() - damage) < (npc.getMaxHp() * RIBA_IREN_HEAL_HP_FRACTION))) {
-            npc.setTarget(attacker);
-            npc.doCast(ORFEN_HEAL.getSkill());
+    private void skillSeen(SkillSeen seen) {
+        final Npc orfen = seen.npc();
+        if (!orfen.isDead()
+                && (seen.skill().getEffectPoint() > 0)
+                && (roll(5) == 0)
+                && orfen.isInsideRadius2D(seen.attacker(), SEES_WITHIN)) {
+            seize(orfen, seen.attacker(), THREATS.size());
+        }
+    }
+
+    /** She pulls it to herself and paralyses it. */
+    private void seize(Npc orfen, Playable victim, int threats) {
+        speech.say(orfen, THREATS.get(roll(threats)), victim.controller().getName());
+        movements.teleport(victim, orfen.getLocation());
+        casting.cast(orfen, victim, PARALYSIS);
+    }
+
+    private void strikeBack(CallForHelp call) {
+        if (!call.npc().isCastingNow() && (roll(20) == 0)) {
+            casting.cast(call.npc(), call.player(), BLOW);
+        }
+    }
+
+    private void healTheCaller(CallForHelp call) {
+        final Npc healer = call.npc();
+        final Npc caller = call.caller();
+        if (healer.isCastingNow()
+                || (caller.getId() == RIBA_IREN)
+                || (caller.getCurrentHp() >= (caller.getMaxHp() / 2.0))) {
+            return;
+        }
+        if (roll(10) < (caller.getId() == ORFEN ? 9 : 1)) {
+            movements.stay(healer);
+            casting.cast(healer, caller, HEAL);
+        }
+    }
+
+    private void healWhenWeak(Attack attack) {
+        final Npc healer = attack.npc();
+        if (!healer.isDead() && !healer.isCastingNow() && isBelow(attack, FLEES_BELOW)) {
+            casting.cast(healer, attack.player(), HEAL);
         }
     }
 
     /** Whoever killed her. */
-    @RegisterEvent(EventType.ON_CREATURE_DEATH)
-    @RegisterType(ListenerRegisterType.NPC)
-    @Id(ORFEN_NPC_ID)
-    public void onDeathOfOrfen(OnCreatureDeath event) {
-        final Npc orfen = (Npc) event.target();
+    private void died(Npc orfen) {
         Replication.emit(orfen, SoundPlayedAt.musicFrom(orfen, "BS02_D"));
-
-        final long baseIntervalMillis = GrandBossConfig.ORFEN_SPAWN_INTERVAL * MILLIS_PER_HOUR;
-        final long randomRangeMillis = GrandBossConfig.ORFEN_SPAWN_RANDOM * MILLIS_PER_HOUR;
-        final long respawnTime = baseIntervalMillis + getRandom(-randomRangeMillis, randomRangeMillis);
-        GrandBossManager.getInstance()
-                .recordDeath(ORFEN_NPC_ID, STATUS_DEAD, Instant.ofEpochMilli(ClockBridge.wallMillis() + respawnTime));
-
-        startQuestTimer(EVENT_ORFEN_UNLOCK, respawnTime, null, null);
-        cancelQuestTimer(EVENT_CHECK_MINION_LOCATION, orfen, null);
-        cancelQuestTimer(EVENT_CHECK_ORFEN_POSITION, orfen, null);
+        final long chance = Duration.ofHours(GrandBossConfig.ORFEN_SPAWN_RANDOM).toMillis();
+        final Instant comesBack = Instant.ofEpochMilli(ClockBridge.wallMillis())
+                .plus(Duration.ofHours(GrandBossConfig.ORFEN_SPAWN_INTERVAL))
+                .plusMillis(ClockBridge.random().nextLong(-chance, chance + 1));
+        bosses.died(ORFEN, comesBack, this::comeBack);
     }
 
-    public static void main(String[] args) {
-        new Orfen();
+    private static int roll(int bound) {
+        return ClockBridge.random().nextInt(bound);
     }
 }

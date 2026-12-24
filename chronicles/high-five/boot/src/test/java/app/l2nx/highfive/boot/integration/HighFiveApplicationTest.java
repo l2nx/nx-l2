@@ -232,6 +232,7 @@ import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.script.CharacterValue;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.ScriptLoader;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.script.ScriptState;
 import app.l2nx.highfive.script.Scripts;
 import app.l2nx.highfive.script.ServerValue;
@@ -1542,13 +1543,12 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
 
         /** Whoever stands there has lived by the clock of the server, or was slain by another scene. */
-        private static void begin(RecordedFight fight, String script, String comes, int boss, Set<Integer> guards) {
+        private void begin(RecordedFight fight, String script, String comes, int boss, Set<Integer> guards) {
             fight.act(() -> {
-                script(script).cancelAllQuestTimers();
                 all(guards).forEach(Npc::deleteMe);
                 all(Set.of(CUBE)).forEach(Npc::deleteMe);
                 all(Set.of(boss)).forEach(Npc::deleteMe);
-                script(script).onEvent(comes, null, null);
+                callTheBoss(script, comes);
                 final Player hero = fight.player("hero", PlayerClass.WARLORD, 50, 0);
                 hero.setInvul(true);
                 hero.teleToLocation(one(boss).getLocation(), 0, 0);
@@ -1865,6 +1865,19 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
     }
 
+    /** As its script does when the time has come, old or new. Its former timers run by the clock of the server. */
+    private void callTheBoss(String name, String comes) {
+        final Quest old = ScriptManager.getInstance().getScript(name);
+        if (old != null) {
+            old.cancelAllQuestTimers();
+            old.onEvent(comes, null, null);
+            return;
+        }
+        final Map<String, ScriptRegistration> scripts = (Map<String, ScriptRegistration>)
+                ReflectionTestUtils.getField(context.getBean(Scripts.class), "registrations");
+        ReflectionTestUtils.invokeMethod(scripts.get(name).script(), "comeBack");
+    }
+
     /** What the clients are sent when a script outside the quests is played, to compare a rewritten one with the old one. */
     @Nested
     @Order(3)
@@ -2093,7 +2106,16 @@ class HighFiveApplicationTest extends BootSmokeTest {
             fight.act(() -> forget(hero));
         }
 
-        private static void orfen(RecordedFight fight) {
+        private void orfen(RecordedFight fight) {
+            fight.act(() -> {
+                World.getVisibleObjects().stream()
+                        .filter(object -> (object instanceof Npc npc)
+                                && Set.of(29_014, 29_016).contains(npc.getId()))
+                        .map(Npc.class::cast)
+                        .toList()
+                        .forEach(Npc::deleteMe);
+                callTheBoss("Orfen", "orfen_unlock");
+            });
             final Player hero = hero(fight, 50);
             final Location[] place = new Location[1];
             fight.act(() -> place[0] = new Location(any(29_014)));
