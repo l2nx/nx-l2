@@ -68,7 +68,7 @@ import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.SkillOperateType;
-import app.l2nx.highfive.network.protocol.p267.P267StatePackets;
+import app.l2nx.highfive.network.StateViews;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.quest.repository.CharacterQuestRepository;
 import app.l2nx.highfive.quest.repository.QuestTable;
@@ -231,7 +231,7 @@ final class CharacterFixture implements AutoCloseable {
                         .build(),
                 new ReplicationMetrics(new SimpleMeterRegistry()),
                 System::nanoTime,
-                new P267StatePackets()));
+                new StateViews()));
         final SplittableRandom random = new SplittableRandom(42L);
         clockBinding = FixedClockBinding.bind(clock, () -> random);
         // The load attaches the account variables to the write-behind; nothing here saves through it.

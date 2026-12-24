@@ -7,6 +7,7 @@ package app.l2nx.highfive.network.protocol.p267.mapper;
 import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
 import app.l2nx.highfive.combat.RestartPoint;
+import app.l2nx.highfive.combat.view.AttackSpeedShown;
 import app.l2nx.highfive.combat.view.AttackStanceChanged;
 import app.l2nx.highfive.combat.view.AttackStarted;
 import app.l2nx.highfive.combat.view.DeathShown;
@@ -17,6 +18,8 @@ import app.l2nx.highfive.network.protocol.p267.wire.SAutoAttackStop;
 import app.l2nx.protocol.game.p267.serverpackets.SAttack;
 import app.l2nx.protocol.game.p267.serverpackets.SDie;
 import app.l2nx.protocol.game.p267.serverpackets.SRevive;
+import app.l2nx.protocol.game.p267.serverpackets.SStatusUpdate;
+import app.l2nx.protocol.game.p267.serverpackets.SStatusUpdate.Attribute;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.stereotype.Component;
@@ -31,6 +34,7 @@ final class CombatMappers implements P267Table {
     @Override
     public List<ViewMapping<?>> rows() {
         return List.of(
+                shared(AttackSpeedShown.class, CombatMappers::attackSpeed),
                 shared(AttackStarted.class, CombatMappers::attack),
                 shared(
                         AttackStanceChanged.class,
@@ -85,6 +89,15 @@ final class CombatMappers implements P267Table {
                         | (blow.critical() ? CRITICAL : 0)
                         | (blow.blocked() ? BLOCKED : 0)
                         | (blow.missed() ? MISSED : 0))
+                .build();
+    }
+
+    private static SStatusUpdate attackSpeed(AttackSpeedShown event) {
+        return SStatusUpdate.builder()
+                .objectId(event.handle())
+                .attributes(List.of(
+                        new Attribute(SStatusUpdate.ATK_SPD, event.attackSpeed()),
+                        new Attribute(SStatusUpdate.CAST_SPD, event.castSpeed())))
                 .build();
     }
 }
