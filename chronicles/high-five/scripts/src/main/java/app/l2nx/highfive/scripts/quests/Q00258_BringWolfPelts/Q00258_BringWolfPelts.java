@@ -19,21 +19,25 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00258_BringWolfPelts;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import java.util.HashMap;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
-import java.util.Map.Entry;
+import java.util.NavigableMap;
+import java.util.TreeMap;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Bring Wolf Pelts (258)
  * @author xban1x
  */
-public class Q00258_BringWolfPelts extends Quest {
+@RequiredArgsConstructor
+public final class Q00258_BringWolfPelts implements Script {
     // Npc
     private static final int LECTOR = 30001;
 
@@ -46,88 +50,53 @@ public class Q00258_BringWolfPelts extends Quest {
         20442, // Elder Wolf
     };
 
-    // Rewards
-    private static final Map<Integer, Integer> REWARDS = new HashMap<>();
-
-    static {
-        REWARDS.put(390, 1); // Cotton Shirt
-        REWARDS.put(29, 6); // Leather Pants
-        REWARDS.put(22, 9); // Leather Shirt
-        REWARDS.put(1119, 13); // Short Leather Gloves
-        REWARDS.put(426, 16); // Tunic
-    }
+    // Rewards: a draw gives the item of the first bound above it
+    private static final NavigableMap<Integer, Integer> REWARDS = new TreeMap<>(Map.of(
+            1, 390, // Cotton Shirt
+            6, 29, // Leather Pants
+            9, 22, // Leather Shirt
+            13, 1119, // Short Leather Gloves
+            16, 426)); // Tunic
 
     // Misc
     private static final int MIN_LEVEL = 3;
     private static final int WOLF_PELT_COUNT = 40;
 
-    public Q00258_BringWolfPelts() {
-        super(258);
-        addStartNpc(LECTOR);
-        addTalkId(LECTOR);
-        addKillId(MONSTERS);
-        registerQuestItems(WOLF_PELT);
-    }
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && event.equalsIgnoreCase("30001-03.html")) {
-            qs.startQuest();
-            return event;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 258).items(WOLF_PELT);
 
-        return null;
+        quest.start(LECTOR)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30001-01.html")
+                .offer("30001-02.htm")
+                .accept("30001-03.html");
+        quest.talk(LECTOR).atStep(COLLECT).open("30001-04.html");
+        quest.talk(LECTOR).atStep(RETURN).run(this::reward);
+
+        quest.kill(MONSTERS).atStep(COLLECT).byKiller().run(this::collect);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null) && qs.isCond(1)) {
-            collectItems(killer, WOLF_PELT, 1);
-            if (getQuestItemsCount(killer, WOLF_PELT) >= WOLF_PELT_COUNT) {
-                qs.setCond(2, true);
-            } else {
-                playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            }
+    private void collect(QuestKill kill) {
+        if (items.collect(kill.player(), kill.npc(), WOLF_PELT, 1, WOLF_PELT_COUNT)) {
+            kill.progress().advanceQuietlyTo(RETURN);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getLevel() >= MIN_LEVEL) ? "30001-02.htm" : "30001-01.html";
-                break;
-            }
-            case State.STARTED: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        htmltext = "30001-04.html";
-                        break;
-                    }
-                    case 2: {
-                        if (getQuestItemsCount(player, WOLF_PELT) >= WOLF_PELT_COUNT) {
-                            final int chance = getRandom(16);
-                            for (Entry<Integer, Integer> reward : REWARDS.entrySet()) {
-                                if (chance < reward.getValue()) {
-                                    giveItems(player, reward.getKey(), 1);
-                                    break;
-                                }
-                            }
-
-                            qs.exitQuest(true, true);
-                            htmltext = "30001-05.html";
-                            break;
-                        }
-                    }
-                }
-                break;
-            }
+    private void reward(QuestTalk talk) {
+        if (items.count(talk.player(), WOLF_PELT) < WOLF_PELT_COUNT) {
+            talk.openNothingHere();
+            return;
         }
 
-        return htmltext;
+        final int draw = ClockBridge.random().nextInt(REWARDS.lastKey());
+        items.give(talk.player(), REWARDS.higherEntry(draw).getValue(), 1);
+        talk.progress().finishRepeatable();
+        talk.open("30001-05.html");
     }
 }

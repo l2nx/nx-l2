@@ -19,24 +19,23 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00329_CuriosityOfADwarf;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.util.LocationUtil;
-import java.util.Arrays;
-import java.util.HashMap;
+import static app.l2nx.highfive.scripts.quests.piecework.Piecework.drop;
+import static app.l2nx.highfive.scripts.quests.piecework.Piecework.price;
+
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.piecework.Piecework;
+import app.l2nx.highfive.scripts.quests.piecework.PieceworkCourse;
 import java.util.List;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Curiosity Of A Dwarf (329)
  * @author ivantotov
  */
-public class Q00329_CuriosityOfADwarf extends Quest {
+@RequiredArgsConstructor
+public final class Q00329_CuriosityOfADwarf implements Script {
     // NPC
     private static final int TRADER_ROLENTO = 30437;
 
@@ -45,96 +44,31 @@ public class Q00329_CuriosityOfADwarf extends Quest {
     private static final int BROKEN_HEARTSTONE = 1365;
 
     // Misc
+    private static final int GOLEM_HEARTSTONE_ADENA = 1000;
+    private static final int BROKEN_HEARTSTONE_ADENA = 50;
+    private static final int BONUS = 1183;
+    private static final int BONUS_COUNT = 10;
     private static final int MIN_LEVEL = 33;
 
-    // Monsters
-    private static final Map<Integer, List<ItemHolder>> MONSTER_DROPS = new HashMap<>();
+    private static final Piecework WORK = Piecework.builder()
+            .questId(329)
+            .npc(TRADER_ROLENTO)
+            .minLevel(MIN_LEVEL)
+            .prices(List.of(
+                    price(GOLEM_HEARTSTONE, GOLEM_HEARTSTONE_ADENA), price(BROKEN_HEARTSTONE, BROKEN_HEARTSTONE_ADENA)))
+            .drops(Map.of(
+                    20083, List.of(drop(GOLEM_HEARTSTONE, 0.03), drop(BROKEN_HEARTSTONE, 0.51)), // Granitic Golem
+                    20085, List.of(drop(GOLEM_HEARTSTONE, 0.03), drop(BROKEN_HEARTSTONE, 0.55)))) // Puncher
+            .bonus(BONUS)
+            .bonusFrom(BONUS_COUNT)
+            .quitPage("-06.html")
+            .continuePage("-07.html")
+            .build();
 
-    static {
-        MONSTER_DROPS.put(
-                20083,
-                Arrays.asList(
-                        new ItemHolder(GOLEM_HEARTSTONE, 3), new ItemHolder(BROKEN_HEARTSTONE, 54))); // Granitic Golem
-        MONSTER_DROPS.put(
-                20085,
-                Arrays.asList(new ItemHolder(GOLEM_HEARTSTONE, 3), new ItemHolder(BROKEN_HEARTSTONE, 58))); // Puncher
-    }
-
-    public Q00329_CuriosityOfADwarf() {
-        super(329);
-        addStartNpc(TRADER_ROLENTO);
-        addTalkId(TRADER_ROLENTO);
-        addKillId(MONSTER_DROPS.keySet());
-        registerQuestItems(GOLEM_HEARTSTONE, BROKEN_HEARTSTONE);
-    }
+    private final PieceworkCourse course;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs == null) {
-            return htmltext;
-        }
-
-        switch (event) {
-            case "30437-03.htm": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30437-06.html": {
-                qs.exitQuest(true, true);
-                htmltext = event;
-                break;
-            }
-            case "30437-07.html": {
-                htmltext = event;
-                break;
-            }
-        }
-
-        return htmltext;
-    }
-
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null) && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
-            final int rnd = getRandom(100);
-            for (ItemHolder drop : MONSTER_DROPS.get(npc.getId())) {
-                if (rnd < drop.getCount()) {
-                    giveItemRandomly(killer, npc, drop.getId(), 1, 0, 1, true);
-                    break;
-                }
-            }
-        }
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = player.getLevel() >= MIN_LEVEL ? "30437-02.htm" : "30437-01.htm";
-                break;
-            }
-            case State.STARTED: {
-                if (hasAtLeastOneQuestItem(player, getRegisteredItemIds())) {
-                    final long broken = getQuestItemsCount(player, BROKEN_HEARTSTONE);
-                    final long golem = getQuestItemsCount(player, GOLEM_HEARTSTONE);
-                    giveAdena(player, ((broken * 50) + (golem * 1000) + ((broken + golem) >= 10 ? 1183 : 0)), true);
-                    takeItems(player, -1, getRegisteredItemIds());
-                    htmltext = "30437-05.html";
-                } else {
-                    htmltext = "30437-04.html";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        course.register(on, WORK);
     }
 }

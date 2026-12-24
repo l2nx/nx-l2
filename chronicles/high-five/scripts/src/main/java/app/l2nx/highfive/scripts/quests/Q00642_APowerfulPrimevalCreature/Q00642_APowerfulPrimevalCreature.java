@@ -19,18 +19,23 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00642_APowerfulPrimevalCreature;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * A Powerful Primeval Creature (642)
  * @author Adry_85
  */
-public class Q00642_APowerfulPrimevalCreature extends Quest {
+@RequiredArgsConstructor
+public final class Q00642_APowerfulPrimevalCreature implements Script {
     // NPC
     private static final int DINN = 32105;
 
@@ -38,104 +43,76 @@ public class Q00642_APowerfulPrimevalCreature extends Quest {
     private static final int DINOSAUR_TISSUE = 8774;
     private static final int DINOSAUR_EGG = 8775;
 
+    // Monsters
+    private static final int ANCIENT_EGG = 18344;
+    private static final Map<Integer, Double> CHANCES_OF_TISSUE = Map.of(
+            22196, 0.309, // Velociraptor
+            22197, 0.309, // Velociraptor
+            22198, 0.309, // Velociraptor
+            22199, 0.309, // Pterosaur
+            22215, 0.988, // Tyrannosaurus
+            22216, 0.988, // Tyrannosaurus
+            22217, 0.988, // Tyrannosaurus
+            22218, 0.309, // Velociraptor
+            22223, 0.309); // Velociraptor
+
     // Misc
     private static final int MIN_LEVEL = 75;
+    private static final int PRICE_OF_A_TISSUE = 5000;
+    private static final int NO_LIMIT = 0;
 
-    // Mobs
-    private static final int ANCIENT_EGG = 18344;
-
-    private static final Map<Integer, Double> MOBS_TISSUE = new HashMap<>();
-
-    static {
-        MOBS_TISSUE.put(22196, 0.309); // Velociraptor
-        MOBS_TISSUE.put(22197, 0.309); // Velociraptor
-        MOBS_TISSUE.put(22198, 0.309); // Velociraptor
-        MOBS_TISSUE.put(22199, 0.309); // Pterosaur
-        MOBS_TISSUE.put(22215, 0.988); // Tyrannosaurus
-        MOBS_TISSUE.put(22216, 0.988); // Tyrannosaurus
-        MOBS_TISSUE.put(22217, 0.988); // Tyrannosaurus
-        MOBS_TISSUE.put(22218, 0.309); // Velociraptor
-        MOBS_TISSUE.put(22223, 0.309); // Velociraptor
-    }
-
-    public Q00642_APowerfulPrimevalCreature() {
-        super(642);
-        addStartNpc(DINN);
-        addTalkId(DINN);
-        addKillId(ANCIENT_EGG);
-        addKillId(MOBS_TISSUE.keySet());
-        registerQuestItems(DINOSAUR_TISSUE, DINOSAUR_EGG);
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 642).items(DINOSAUR_TISSUE, DINOSAUR_EGG);
 
-        String htmltext = event;
-        switch (event) {
-            case "32105-05.html": {
-                qs.startQuest();
-                break;
-            }
-            case "32105-06.htm": {
-                qs.exitQuest(true);
-                break;
-            }
-            case "32105-09.html": {
-                if (hasQuestItems(player, DINOSAUR_TISSUE)) {
-                    giveAdena(player, 5000 * getQuestItemsCount(player, DINOSAUR_TISSUE), true);
-                    takeItems(player, DINOSAUR_TISSUE, -1);
-                } else {
-                    htmltext = "32105-14.html";
-                }
-                break;
-            }
-            case "exit": {
-                if (hasQuestItems(player, DINOSAUR_TISSUE)) {
-                    giveAdena(player, 5000 * getQuestItemsCount(player, DINOSAUR_TISSUE), true);
-                    qs.exitQuest(true, true);
-                    htmltext = "32105-12.html";
-                } else {
-                    qs.exitQuest(true, true);
-                    htmltext = "32105-13.html";
-                }
-                break;
-            }
-        }
+        quest.start(DINN)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "32105-01.htm")
+                .offer("32105-02.htm")
+                .pages("32105-03.htm", "32105-04.htm", "32105-06.htm")
+                .accept("32105-05.html");
+        quest.talk(DINN).atAnyStep().run(this::showProgress);
+        quest.link(DINN, "32105-09.html").atAnyStep().run(this::sellTissue);
+        quest.link(DINN, "32105-10.html", "32105-11.html").atAnyStep().open();
+        quest.link(DINN, "exit").atAnyStep().run(this::leave);
 
-        return htmltext;
+        quest.kill(ANCIENT_EGG).atAnyStep().byRandomMember().run(kill -> collect(kill, DINOSAUR_EGG, 1));
+        CHANCES_OF_TISSUE.forEach((monster, chance) ->
+                quest.kill(monster).atAnyStep().byRandomMember().run(kill -> collect(kill, DINOSAUR_TISSUE, chance)));
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, -1, 3, npc);
-        if (qs == null) {
+    private void collect(QuestKill kill, int item, double chance) {
+        items.collect(kill.player(), kill.npc(), item, 1, NO_LIMIT, chance);
+    }
+
+    private void showProgress(QuestTalk talk) {
+        final boolean found = items.has(talk.player(), DINOSAUR_TISSUE) || items.has(talk.player(), DINOSAUR_EGG);
+        talk.open(found ? "32105-08.html" : "32105-07.html");
+    }
+
+    private void sellTissue(QuestClick click) {
+        if (!items.has(click.player(), DINOSAUR_TISSUE)) {
+            click.open("32105-14.html");
             return;
         }
 
-        final int npcId = npc.getId();
-        final Double tissueChance = MOBS_TISSUE.get(npcId);
-        if (tissueChance != null) {
-            giveItemRandomly(qs.getPlayer(), npc, DINOSAUR_TISSUE, 1, 0, tissueChance, true);
-        } else {
-            giveItemRandomly(qs.getPlayer(), npc, DINOSAUR_EGG, 1, 0, 1, true);
-        }
+        pay(click);
+        items.takeAll(click.player(), DINOSAUR_TISSUE);
+        click.open("32105-09.html");
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            htmltext = player.getLevel() < MIN_LEVEL ? "32105-01.htm" : "32105-02.htm";
-        } else if (qs.isStarted()) {
-            htmltext =
-                    hasAtLeastOneQuestItem(player, DINOSAUR_TISSUE, DINOSAUR_EGG) ? "32105-08.html" : "32105-07.html";
+    private void leave(QuestClick click) {
+        final boolean sold = items.has(click.player(), DINOSAUR_TISSUE);
+        if (sold) {
+            pay(click);
         }
+        click.progress().finishRepeatable();
+        click.open(sold ? "32105-12.html" : "32105-13.html");
+    }
 
-        return htmltext;
+    private void pay(QuestClick click) {
+        items.rewardAdena(click.player(), PRICE_OF_A_TISSUE * items.count(click.player(), DINOSAUR_TISSUE));
     }
 }

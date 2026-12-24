@@ -19,34 +19,25 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00328_SenseForBusiness;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import java.util.HashMap;
+import static app.l2nx.highfive.scripts.quests.piecework.Piecework.drop;
+import static app.l2nx.highfive.scripts.quests.piecework.Piecework.price;
+
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.piecework.Piecework;
+import app.l2nx.highfive.scripts.quests.piecework.PieceworkCourse;
+import java.util.List;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Sense for Business (328)
  * @author xban1x
  */
-public class Q00328_SenseForBusiness extends Quest {
-    // NPCs
+@RequiredArgsConstructor
+public final class Q00328_SenseForBusiness implements Script {
+    // NPC
     private static final int SARIEN = 30436;
-    private static final Map<Integer, int[]> MONSTER_EYES = new HashMap<>();
-    private static final Map<Integer, Integer> MONSTER_BASILISKS = new HashMap<>();
-    // @formatter:off
-    static {
-        MONSTER_EYES.put(20055, new int[] {61, 62});
-        MONSTER_EYES.put(20059, new int[] {61, 62});
-        MONSTER_EYES.put(20067, new int[] {72, 74});
-        MONSTER_EYES.put(20068, new int[] {78, 79});
-        MONSTER_BASILISKS.put(20070, 60);
-        MONSTER_BASILISKS.put(20072, 63);
-    }
-    // @formatter:on
 
     // Items
     private static final int MONSTER_EYE_CARCASS = 1347;
@@ -61,93 +52,31 @@ public class Q00328_SenseForBusiness extends Quest {
     private static final int BONUS_COUNT = 10;
     private static final int MIN_LEVEL = 21;
 
-    public Q00328_SenseForBusiness() {
-        super(328);
-        addStartNpc(SARIEN);
-        addTalkId(SARIEN);
-        addKillId(MONSTER_EYES.keySet());
-        addKillId(MONSTER_BASILISKS.keySet());
-        registerQuestItems(MONSTER_EYE_CARCASS, MONSTER_EYE_LENS, BASILISK_GIZZARD);
-    }
+    private static final Piecework WORK = Piecework.builder()
+            .questId(328)
+            .npc(SARIEN)
+            .minLevel(MIN_LEVEL)
+            .prices(List.of(
+                    price(MONSTER_EYE_CARCASS, MONSTER_EYE_CARCASS_ADENA),
+                    price(MONSTER_EYE_LENS, MONSTER_EYE_LENS_ADENA),
+                    price(BASILISK_GIZZARD, BASILISK_GIZZARD_ADENA)))
+            .drops(Map.of(
+                    20055, List.of(drop(MONSTER_EYE_CARCASS, 0.61), drop(MONSTER_EYE_LENS, 0.01)),
+                    20059, List.of(drop(MONSTER_EYE_CARCASS, 0.61), drop(MONSTER_EYE_LENS, 0.01)),
+                    20067, List.of(drop(MONSTER_EYE_CARCASS, 0.72), drop(MONSTER_EYE_LENS, 0.02)),
+                    20068, List.of(drop(MONSTER_EYE_CARCASS, 0.78), drop(MONSTER_EYE_LENS, 0.01)),
+                    20070, List.of(drop(BASILISK_GIZZARD, 0.6)),
+                    20072, List.of(drop(BASILISK_GIZZARD, 0.63))))
+            .bonus(BONUS)
+            .bonusFrom(BONUS_COUNT)
+            .quitPage("-06.html")
+            .continuePage("-07.html")
+            .build();
+
+    private final PieceworkCourse course;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs != null) {
-            switch (event) {
-                case "30436-03.htm": {
-                    qs.startQuest();
-                    htmltext = event;
-                    break;
-                }
-                case "30436-06.html": {
-                    qs.exitQuest(true, true);
-                    htmltext = event;
-                    break;
-                }
-                case "30436-07.html": {
-                    htmltext = event;
-                    break;
-                }
-            }
-        }
-
-        return htmltext;
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = player.getLevel() < MIN_LEVEL ? "30436-01.htm" : "30436-02.htm";
-                break;
-            }
-            case State.STARTED: {
-                final long carcass = getQuestItemsCount(player, MONSTER_EYE_CARCASS);
-                final long lens = getQuestItemsCount(player, MONSTER_EYE_LENS);
-                final long gizzards = getQuestItemsCount(player, BASILISK_GIZZARD);
-                if ((carcass + lens + gizzards) > 0) {
-                    giveAdena(
-                            player,
-                            ((carcass * MONSTER_EYE_CARCASS_ADENA)
-                                    + (lens * MONSTER_EYE_LENS_ADENA)
-                                    + (gizzards * BASILISK_GIZZARD_ADENA)
-                                    + ((carcass + lens + gizzards) >= BONUS_COUNT ? BONUS : 0)),
-                            true);
-                    takeItems(player, -1, MONSTER_EYE_CARCASS, MONSTER_EYE_LENS, BASILISK_GIZZARD);
-                    htmltext = "30436-05.html";
-                } else {
-                    htmltext = "30436-04.html";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
-
-    @Override
-    public void onKill(Npc npc, Player player, boolean isPet) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && qs.isStarted()) {
-            final int chance = getRandom(100);
-            if (MONSTER_EYES.containsKey(npc.getId())) {
-                if (chance < MONSTER_EYES.get(npc.getId())[0]) {
-                    collectItems(player, MONSTER_EYE_CARCASS, 1);
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                } else if (chance < MONSTER_EYES.get(npc.getId())[1]) {
-                    collectItems(player, MONSTER_EYE_LENS, 1);
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                }
-            } else if (MONSTER_BASILISKS.containsKey(npc.getId())) {
-                if (chance < MONSTER_BASILISKS.get(npc.getId())) {
-                    collectItems(player, BASILISK_GIZZARD, 1);
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                }
-            }
-        }
+    public void register(ScriptRegistration on) {
+        course.register(on, WORK);
     }
 }

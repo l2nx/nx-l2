@@ -19,22 +19,24 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00306_CrystalOfFireAndIce;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.util.LocationUtil;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Crystals of Fire and Ice (306)
  * @author ivantotov
  */
-public class Q00306_CrystalOfFireAndIce extends Quest {
+@RequiredArgsConstructor
+public final class Q00306_CrystalOfFireAndIce implements Script {
     // NPC
     private static final int KATERINA = 30004;
 
@@ -44,105 +46,65 @@ public class Q00306_CrystalOfFireAndIce extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 17;
+    private static final int NO_LIMIT = 0;
+    private static final int SHARDS_FOR_BONUS = 10;
 
     // Monsters
     private static final int UNDINE_NOBLE = 20115;
-    private static final Map<Integer, ItemHolder> MONSTER_DROPS = new HashMap<>();
+    private static final Shard UNDINE_NOBLE_SHARD = new Shard(ICE_SHARD, 1000.0 / 950);
+    private static final Map<Integer, Shard> SHARED_MONSTERS = Map.of(
+            20109, new Shard(FLAME_SHARD, 1000.0 / 925), // Salamander
+            20110, new Shard(ICE_SHARD, 1000.0 / 900), // Undine
+            20112, new Shard(FLAME_SHARD, 1000.0 / 900), // Salamander Elder
+            20113, new Shard(ICE_SHARD, 1000.0 / 925), // Undine Elder
+            20114, new Shard(FLAME_SHARD, 1000.0 / 925)); // Salamander Noble
 
-    static {
-        MONSTER_DROPS.put(20109, new ItemHolder(FLAME_SHARD, 925)); // Salamander
-        MONSTER_DROPS.put(20110, new ItemHolder(ICE_SHARD, 900)); // Undine
-        MONSTER_DROPS.put(20112, new ItemHolder(FLAME_SHARD, 900)); // Salamander Elder
-        MONSTER_DROPS.put(20113, new ItemHolder(ICE_SHARD, 925)); // Undine Elder
-        MONSTER_DROPS.put(20114, new ItemHolder(FLAME_SHARD, 925)); // Salamander Noble
-        MONSTER_DROPS.put(UNDINE_NOBLE, new ItemHolder(ICE_SHARD, 950)); // Undine Noble
-    }
+    private static final int HUNT = 1;
 
-    public Q00306_CrystalOfFireAndIce() {
-        super(306);
-        addStartNpc(KATERINA);
-        addTalkId(KATERINA);
-        addKillId(MONSTER_DROPS.keySet());
-        registerQuestItems(FLAME_SHARD, ICE_SHARD);
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 306).items(FLAME_SHARD, ICE_SHARD);
 
-        String htmltext = null;
-        switch (event) {
-            case "30004-04.htm": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30004-08.html": {
-                qs.exitQuest(true, true);
-                htmltext = event;
-                break;
-            }
-            case "30004-09.html": {
-                htmltext = event;
-                break;
-            }
-        }
+        quest.start(KATERINA)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30004-02.htm")
+                .offer("30004-03.htm")
+                .accept("30004-04.htm");
+        quest.talk(KATERINA).atStep(HUNT).run(this::reward);
+        quest.link(KATERINA, "30004-08.html").atStep(HUNT).run(this::quit);
+        quest.link(KATERINA, "30004-09.html").atStep(HUNT).open();
 
-        return htmltext;
+        SHARED_MONSTERS.forEach((monster, shard) ->
+                quest.kill(monster).atStep(HUNT).byRandomMember().run(kill -> collect(kill, shard)));
+        // The Undine Noble gives its shard to the killer only.
+        quest.kill(UNDINE_NOBLE).atStep(HUNT).byKiller().run(kill -> collect(kill, UNDINE_NOBLE_SHARD));
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs;
-        if (npc.getId() == UNDINE_NOBLE) // Undine Noble gives quest drops only for the killer
-        {
-            qs = getQuestState(killer, false);
-            if ((qs != null) && qs.isStarted()) {
-                giveKillReward(killer, npc);
-            }
-        } else {
-            qs = getRandomPartyMemberState(killer, -1, 3, npc);
-            if (qs != null) {
-                giveKillReward(qs.getPlayer(), npc);
-            }
-        }
+    private void collect(QuestKill kill, Shard shard) {
+        items.collect(kill.player(), kill.npc(), shard.itemId(), 1, NO_LIMIT, shard.chance());
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = player.getLevel() >= MIN_LEVEL ? "30004-03.htm" : "30004-02.htm";
-                break;
-            }
-            case State.STARTED: {
-                if (hasAtLeastOneQuestItem(player, getRegisteredItemIds())) {
-                    final long flame = getQuestItemsCount(player, FLAME_SHARD);
-                    final long ice = getQuestItemsCount(player, ICE_SHARD);
-                    giveAdena(player, ((flame * 40) + (ice * 40) + ((flame + ice) >= 10 ? 5000 : 0)), true);
-                    takeItems(player, -1, getRegisteredItemIds());
-                    htmltext = "30004-07.html";
-                } else {
-                    htmltext = "30004-05.html";
-                }
-                break;
-            }
+    private void reward(QuestTalk talk) {
+        final long flame = items.count(talk.player(), FLAME_SHARD);
+        final long ice = items.count(talk.player(), ICE_SHARD);
+        if ((flame + ice) == 0) {
+            talk.open("30004-05.html");
+            return;
         }
 
-        return htmltext;
+        final int bonus = (flame + ice) >= SHARDS_FOR_BONUS ? 5000 : 0;
+        items.rewardAdena(talk.player(), (flame * 40) + (ice * 40) + bonus);
+        items.takeAll(talk.player(), FLAME_SHARD, ICE_SHARD);
+        talk.open("30004-07.html");
     }
 
-    private void giveKillReward(Player player, Npc npc) {
-        if (LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, player, false)) {
-            final ItemHolder item = MONSTER_DROPS.get(npc.getId());
-            giveItemRandomly(player, npc, item.getId(), 1, 0, 1000.0 / item.getCount(), true);
-        }
+    private void quit(QuestClick click) {
+        click.progress().finishRepeatable();
+        click.open("30004-08.html");
     }
+
+    @Builder(toBuilder = true)
+    private record Shard(int itemId, double chance) {}
 }

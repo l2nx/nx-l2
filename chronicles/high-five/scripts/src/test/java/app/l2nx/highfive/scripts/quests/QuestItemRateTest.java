@@ -25,7 +25,6 @@ import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.scripts.quests.Q00042_HelpTheUncle.Q00042_HelpTheUncle;
 import app.l2nx.highfive.scripts.quests.Q00063_PathOfTheWarder.Q00063_PathOfTheWarder;
@@ -41,8 +40,6 @@ import app.l2nx.highfive.scripts.quests.Q00406_PathOfTheElvenKnight.Q00406_PathO
 import app.l2nx.highfive.scripts.quests.Q00413_PathOfTheShillienOracle.Q00413_PathOfTheShillienOracle;
 import app.l2nx.highfive.scripts.quests.Q00415_PathOfTheOrcMonk.Q00415_PathOfTheOrcMonk;
 import app.l2nx.highfive.scripts.quests.Q00416_PathOfTheOrcShaman.Q00416_PathOfTheOrcShaman;
-import app.l2nx.highfive.scripts.quests.Q00624_TheFinestIngredientsPart1.Q00624_TheFinestIngredientsPart1;
-import app.l2nx.highfive.scripts.quests.Q00637_ThroughOnceMore.Q00637_ThroughOnceMore;
 import app.l2nx.highfive.scripts.quests.Q10273_GoodDayToFly.Q10273_GoodDayToFly;
 import java.util.HashMap;
 import java.util.List;
@@ -72,7 +69,6 @@ class QuestItemRateTest {
     private static final int MAP = 7549;
     private static final int HUNTERS_1ST_RUNE = 3298;
     private static final int ANT_GUARD = 20086;
-    private static final int NECRO_HEART = 8066;
     private static final int LEATHER_POUCH_4TH = 1607;
     private static final int LEATHER_POUCH_4TH_FULL = 1608;
     private static final int MARK_OF_FLIGHT = 13856;
@@ -156,18 +152,6 @@ class QuestItemRateTest {
 
         assertThat(kills).isEqualTo(Math.ceilDiv(10, multiplier));
         assertThat(memoState).isEqualTo(4);
-    }
-
-    /** One heart a kill, not from each. */
-    @ParameterizedTest
-    @ValueSource(ints = {1, 2, 3, 4, 5})
-    void throughOnceMore_shouldGoOn_onceTheHeartsAreEnough(int multiplier) {
-        RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = multiplier;
-        questItems(NECRO_HEART);
-        when(progress.getState()).thenReturn(State.STARTED);
-        step = 1;
-
-        killUntil(mock(Q00637_ThroughOnceMore.class, CALLS_REAL_METHODS), 0, 2, 200);
     }
 
     @ParameterizedTest
@@ -335,15 +319,7 @@ class QuestItemRateTest {
                                 List.of(1276),
                                 List.of(1206),
                                 List.of(20782),
-                                5),
-                        new Hunt(
-                                Q00624_TheFinestIngredientsPart1.class,
-                                1,
-                                0,
-                                nothing,
-                                List.of(7202, 7203, 7204),
-                                List.of(21314, 21317, 21319),
-                                2))
+                                5))
                 .flatMap(hunt -> IntStream.rangeClosed(1, 5)
                         .mapToObj(multiplier -> Arguments.of(
                                 Named.of(hunt.quest().getSimpleName() + " " + hunt.monsters(), hunt), multiplier)));
