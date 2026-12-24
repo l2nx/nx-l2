@@ -25,10 +25,7 @@ public final class Karma {
     /** @param before the murders before this one */
     static int ofAMurder(int before, boolean ofASummon) {
         if (ofASummon) {
-            final int karma = (int) ((((before * 0.375) + 1) * 60) * 4) - 150;
-            if (karma > 10_800) {
-                return 10_800;
-            }
+            return Math.min(10_800, (int) ((((before * 0.375) + 1) * 60) * 4) - 150);
         }
         if (before < 99) {
             return (int) ((((before * 0.5) + 1) * 60) * 12);
