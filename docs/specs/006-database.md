@@ -159,7 +159,7 @@ later, together with the module that owns them.
   | `castle_states`             | owner, treasury, tax, siege date, start of the manor period and the other values the game writes |
   | `fort_states`               | owner, state, supply and siege values the game writes                 |
   | `clan_hall_states`          | owner, lease paid until, auction values the game writes               |
-  | `siegable_clan_hall_states` | owner, next siege                                                     |
+  | `siegable_clan_hall_states` | owner, next siege, begin of the siege under way                       |
   | `territory_states`          | owned wards; of the last war: NPCs killed, wards captured, whether the catapult fell |
 
   The exact columns are what the game code writes today; values it only reads move to XML. A living grand boss is
@@ -174,7 +174,11 @@ later, together with the module that owns them.
   - The end commits as one transaction: the row goes with the reward of the clans, the date of the next one and the cleared
     registrations. An end that passed while the server was down is made up for once at the start.
   - A siege of a fortress does the same with `fort_sieges`, `fort_siege_ruins` and `fort_siege_headquarters`; its commanders
-    stand again. Sieges of clan halls still end with a restart.
+    stand again.
+  - A siege of a clan hall needs only `siegable_clan_hall_states.siege_began_at`: it begins anew with the clans that are not
+    out, and its boss stands whole. With less than 20 minutes left in the wars of the flags, or 15 in Rainbow Springs, nobody
+    could win any more: it ends at once and the owner keeps the hall. A siege that was due while the server was down, or is due
+    right after the start, begins five minutes after it.
 
 - **State rows are created by an upsert on first write,** not seeded: the datapack stays the only list of castles,
   bosses and halls. Mercenaries placed by a castle owner are player state and stay in their table.
