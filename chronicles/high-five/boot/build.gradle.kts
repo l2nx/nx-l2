@@ -19,10 +19,6 @@ val memoryFlags = listOf(
     "-Xms3g",
     "-Xmx3g",
     "-XX:+AlwaysPreTouch",
-    // The code cache too. A compiler thread grows it under a lock of the JVM the world loop needs, and the kernel makes it
-    // wait while anybody reads /proc/<pid>/smaps of the server (#708).
-    "-XX:InitialCodeCacheSize=240m",
-    "-XX:ReservedCodeCacheSize=240m",
     // Twice: the JDK counts the geodata tiles against it, Netty its buffers with a counter of its own.
     "-XX:MaxDirectMemorySize=1g",
 )
@@ -68,6 +64,16 @@ dependencies {
     questRecordFixtures(testFixtures(project(":chronicles:high-five:server")))
 }
 
+val crowdFixtures = configurations.create("crowdFixtures") {
+    isCanBeConsumed = false
+    isTransitive = false
+    attributes { attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME)) }
+}
+dependencies {
+    crowdFixtures(testFixtures(project(":chronicles:high-five:server")))
+    crowdFixtures(testFixtures(project(":libs:network")))
+}
+
 val fightSpeedTag = "fight-speed"
 val wornRecordTag = "worn-record"
 
@@ -79,14 +85,14 @@ tasks.register<Test>("measureFights") {
     group = "verification"
     description = "Prints what a blow and a cast cost on the booted server. Compare two versions in turns on one machine."
     testClassesDirs = sourceSets.test.get().output.classesDirs
-    classpath = sourceSets.test.get().runtimeClasspath
+    classpath = sourceSets.test.get().runtimeClasspath + crowdFixtures
     useJUnitPlatform { includeTags(fightSpeedTag) }
     // The assertions of tests check the owner of the loop on every call, which costs more than what is measured.
     enableAssertions = false
     // Not those of the other tests, whose heap grows while they run.
     minHeapSize = null
     maxHeapSize = null
-    jvmArgs(memoryFlags)
+    jvmArgs(memoryFlags + listOf("-Xms9g", "-Xmx9g", "-Xlog:gc=info,safepoint=info,handshake=info,class+load=info,deoptimization=debug:file=/tmp/jvm.log:utctime,uptime,tags:filecount=0"))
     // The same for the search for leaked buffers, which notes a stack trace for every byte written.
     systemProperty("io.netty.leakDetection.level", "disabled")
     testLogging.showStandardStreams = true
