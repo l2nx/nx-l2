@@ -57,6 +57,7 @@ public class TamedBeast extends FeedableBeast {
     private static final int DURATION_CHECK_INTERVAL = 60000;
     private static final int DURATION_INCREASE_INTERVAL = 20000;
     private static final int BUFF_INTERVAL = 5000;
+    private static final int PAUSE_BETWEEN_CASTS = 100;
 
     private int remainingTime = MAX_DURATION;
 
@@ -186,21 +187,29 @@ public class TamedBeast extends FeedableBeast {
         beastSkills.add(skill);
     }
 
-    private class buffCast implements Runnable {
-        private final Skill skill;
-
-        public buffCast(Skill skill) {
-            this.skill = skill;
+    /** @return {@code false} when this beast has no ability of its own */
+    public boolean useAbility() {
+        WorldPartition.assertOwner();
+        if (beastSkills == null) {
+            return false;
         }
 
-        @Override
-        public void run() {
-            if (skill == null) {
-                getAI().setIntentionFollow(owner);
-            } else {
-                sitCastAndFollow(skill, owner);
+        if (!isCastingNow()) {
+            int delay = 0;
+            for (Skill skill : beastSkills) {
+                WorldPartition.loop()
+                        .schedule(
+                                () -> {
+                                    if (owner != null) {
+                                        sitCastAndFollow(skill, owner);
+                                    }
+                                },
+                                delay,
+                                TimeUnit.MILLISECONDS);
+                delay += PAUSE_BETWEEN_CASTS + skill.getHitTime();
             }
         }
+        return true;
     }
 
     public void setOwner(Player owner) {

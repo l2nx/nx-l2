@@ -39,6 +39,7 @@ public class EffectMasterHandler {
         ApplySkillEffects.class,
         AttackTrait.class,
         Backstab.class,
+        BeastOrder.class,
         Betray.class,
         Blink.class,
         BlockAction.class,
