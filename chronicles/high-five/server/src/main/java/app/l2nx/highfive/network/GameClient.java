@@ -366,7 +366,7 @@ public class GameClient {
 
     private CharacterSummary selection(int characterSlot, String action) {
         final CharacterSummary character = getCharSelection(characterSlot);
-        if (character == null) {
+        if ((character == null) && mayReport(action)) {
             log.warn("{} tried to {} the character in slot {}, but the slot is empty", this, action, characterSlot);
         }
         return character;
