@@ -92,6 +92,8 @@ public class MinionList {
         }
 
         escort = minions;
+        // Freed slaves leave the world alive.
+        spawnedMinions.removeIf(minion -> !minion.isSpawned());
         int minionCount;
         int minionId;
         int minionsToSpawn;
