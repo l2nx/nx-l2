@@ -23,13 +23,12 @@ package app.l2nx.highfive.vehicle.command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.item.type.WeaponType;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.movement.TalkPause;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.util.PacketLimit;
@@ -54,9 +53,7 @@ class WalkOnBoatHandler implements ContextCommandHandler<Player, WalkOnBoat> {
             return;
         }
 
-        if ((PlayerConfig.PLAYER_MOVEMENT_BLOCK_TIME > 0)
-                && !player.isGM()
-                && (player.getNotMoveUntil() > ClockBridge.gameMillis())) {
+        if (TalkPause.holds(player)) {
             player.tell(MessageKey.CANNOT_MOVE_WHILE_SPEAKING_TO_NPC);
             player.tell(ActionCancelled.INSTANCE);
             return;
