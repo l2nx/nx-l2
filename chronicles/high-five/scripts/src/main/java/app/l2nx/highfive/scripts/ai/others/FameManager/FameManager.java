@@ -61,8 +61,7 @@ public final class FameManager implements Script {
     private void registerManager(ScriptRegistration on, int manager) {
         on.npc(manager)
                 .firstTalk(FameManager::welcome)
-                // The page of Scipio links to that of Rapidus.
-                .pages("36479-02.html", manager + "-07.html")
+                .pages(manager + "-02.html", manager + "-07.html")
                 .link("decreasePk", FameManager::forgetAMurder)
                 .link("clanRep", this::buyReputation);
     }
