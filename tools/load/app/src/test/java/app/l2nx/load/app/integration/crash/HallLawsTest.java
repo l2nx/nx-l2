@@ -20,8 +20,10 @@ import org.junit.jupiter.api.Test;
 class HallLawsTest {
     private static final int HALL = 22;
     private static final long LEASE = 500;
+    private static final String FIRST_WEEK = "2026-12-24 04:00:00+00";
+    private static final String NEXT_WEEK = "2026-12-31 04:00:00+00";
 
-    private final HallLaws laws = new HallLaws(Set.of("ann", "ben"), HALL, LEASE);
+    private final HallLaws laws = new HallLaws(Set.of("ann", "ben", "cat"), Set.of(HALL), LEASE);
     private int commits;
 
     @BeforeEach
@@ -31,21 +33,70 @@ class HallLawsTest {
                 row("game.characters", Kind.INSERT, "id", "1", "name", "ann"),
                 row("game.characters", Kind.INSERT, "id", "2", "name", "ben"),
                 row("game.clans", Kind.INSERT, "id", "a", "leader_character_id", "1"),
+                row("game.characters", Kind.INSERT, "id", "3", "name", "cat"),
                 row("game.clans", Kind.INSERT, "id", "b", "leader_character_id", "2"),
+                row("game.clans", Kind.INSERT, "id", "c", "leader_character_id", "3"),
+                adena("c", 10_000),
+                owned("c", FIRST_WEEK),
                 adena("a", 10_000),
                 adena("b", 10_000));
     }
 
     @Test
-    void accept_shouldTakeASaleFromTheFirstBidToTheFirstLease() {
+    void accept_shouldTakeASaleOfTheServer_upToTheFirstLease() {
+        commit(sale(null));
         commit(adena("a", 9_000), bid("a", 1_000));
         commit(adena("b", 8_000), bid("b", 2_000));
         commit(adena("a", 7_000), bid("a", 3_000));
-        commit(owned("a", false), gone("a"), gone("b"), adena("b", 9_800));
-        commit(owned("a", true), adena("a", 6_500));
+        commit(owned("a", FIRST_WEEK), saleIsOver(), gone("a"), gone("b"), adena("b", 9_800));
+        commit(owned("a", NEXT_WEEK), adena("a", 6_500));
 
         assertThat(laws.violation()).isEmpty();
-        assertThat(laws.isSold()).isTrue();
+        assertThat(laws.sold()).isOne();
+    }
+
+    @Test
+    void accept_shouldTakeASaleOfAClan_whoGetsTheBidButForATenthAndTheDeposit() {
+        commit(sale("c"), adena("c", 9_500));
+        commit(adena("a", 9_000), bid("a", 1_000));
+        commit(owned("a", FIRST_WEEK), saleIsOver(), gone("a"), adena("c", 10_900));
+
+        assertThat(laws.violation()).isEmpty();
+    }
+
+    @Test
+    void accept_shouldTakeACancelledSale_whichKeepsTheDeposit() {
+        commit(sale("c"), adena("c", 9_500));
+        commit(adena("a", 9_000), bid("a", 1_000));
+        commit(saleIsOver(), gone("a"), adena("a", 9_900));
+
+        assertThat(laws.violation()).isEmpty();
+    }
+
+    @Test
+    void accept_shouldRefuseASaleWithoutItsDeposit() {
+        commit(sale("c"));
+
+        assertThat(laws.violation()).isPresent();
+    }
+
+    @Test
+    void accept_shouldRefuseASellerWhoGetsNothing() {
+        commit(sale("c"), adena("c", 9_500));
+        commit(adena("a", 9_000), bid("a", 1_000));
+        commit(owned("a", FIRST_WEEK), saleIsOver(), gone("a"));
+
+        assertThat(laws.violation()).isPresent();
+    }
+
+    @Test
+    void accept_shouldRefuseAHallForALowerBid() {
+        commit(sale(null));
+        commit(adena("a", 9_000), bid("a", 1_000));
+        commit(adena("b", 8_000), bid("b", 2_000));
+        commit(owned("a", FIRST_WEEK), saleIsOver(), gone("a"), gone("b"), adena("b", 9_800));
+
+        assertThat(laws.violation()).isPresent();
     }
 
     @Test
@@ -74,15 +125,14 @@ class HallLawsTest {
 
     @Test
     void accept_shouldRefuseAHallForNoBid() {
-        commit(owned("a", false));
+        commit(owned("a", FIRST_WEEK));
 
         assertThat(laws.violation()).isPresent();
     }
 
     @Test
     void accept_shouldRefuseALeaseThatIsNotPaid() {
-        commit(adena("a", 9_000), bid("a", 1_000));
-        commit(owned("a", true), gone("a"));
+        commit(owned("c", NEXT_WEEK));
 
         assertThat(laws.violation()).isPresent();
     }
@@ -121,7 +171,16 @@ class HallLawsTest {
         return row("game.clan_hall_auction_bids", Kind.DELETE, "clan_hall_id", "22", "clan_id", clan);
     }
 
-    private static RowChange owned(String clan, boolean paid) {
+    /** @param seller {@code null} for a hall of the server */
+    private static RowChange sale(String seller) {
+        return row("game.clan_hall_auctions", Kind.INSERT, "clan_hall_id", "22", "seller_clan_id", seller);
+    }
+
+    private static RowChange saleIsOver() {
+        return row("game.clan_hall_auctions", Kind.DELETE, "clan_hall_id", "22");
+    }
+
+    private static RowChange owned(String clan, String paidUntil) {
         return row(
                 "game.clan_hall_states",
                 Kind.UPDATE,
@@ -129,8 +188,8 @@ class HallLawsTest {
                 "22",
                 "owner_clan_id",
                 clan,
-                "paid",
-                String.valueOf(paid));
+                "paid_until",
+                paidUntil);
     }
 
     private static RowChange row(String table, Kind kind, String... namesAndValues) {
