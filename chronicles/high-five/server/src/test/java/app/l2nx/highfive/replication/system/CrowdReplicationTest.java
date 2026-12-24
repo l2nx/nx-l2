@@ -20,6 +20,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.status.PlayerStatus;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -42,6 +43,7 @@ class CrowdReplicationTest {
     @RegisterExtension
     static final WorldLoopExtension WORLD = WorldLoopExtension.perTest();
 
+    private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
     private final Crowd crowd = mock(Crowd.class);
     private final List<List<Player>> choices = new ArrayList<>();
     private final Player shown = player(1, 0);
@@ -51,6 +53,7 @@ class CrowdReplicationTest {
     private Crowd current;
     private long nanos;
     private long nanosPerLook;
+    private int changedByChoice;
 
     @BeforeEach
     void aCrowdSeesThePlayer(Loop world) {
@@ -59,7 +62,8 @@ class CrowdReplicationTest {
         doAnswer(call -> {
                     final List<Player> choice = new ArrayList<>();
                     call.<Iterable<Player>>getArgument(0).forEach(choice::add);
-                    return choices.add(choice);
+                    choices.add(choice);
+                    return changedByChoice;
                 })
                 .when(crowd)
                 .choose(any());
@@ -78,13 +82,30 @@ class CrowdReplicationTest {
                 CrowdProperties.builder().nearViewers(1).nearRefresh(REFRESH).build();
         WorldLoopExtension.runInPass(() -> {
             List.of(shown, near, far).forEach(World::addObject);
-            new CrowdReplication(properties, () -> nanos += nanosPerLook, this::sent).install(world);
+            new CrowdReplication(properties, new ReplicationMetrics(meters), () -> nanos += nanosPerLook, this::sent)
+                    .install(world);
         });
     }
 
     @AfterEach
     void leaveTheWorld() {
         WorldLoopExtension.runInPass(() -> List.of(shown, near, far).forEach(World::removeObject));
+    }
+
+    @Test
+    void choose_shouldCountWhomItChanges_andTheChoicesThatChangeNobody() {
+        changedByChoice = 7;
+        WorldLoopExtension.passAfter(CrowdReplication.ROUND);
+        WorldLoopExtension.passAfter(REFRESH);
+        changedByChoice = 0;
+        WorldLoopExtension.passAfter(REFRESH);
+
+        assertThat(meters.get("l2nx.replication.crowd.changed").summary().count())
+                .isEqualTo(1);
+        assertThat(meters.get("l2nx.replication.crowd.changed").summary().totalAmount())
+                .isEqualTo(7);
+        assertThat(meters.get("l2nx.replication.crowd.same").counter().count()).isEqualTo(1);
+        assertThat(meters.get("l2nx.replication.crowd.players").summary().max()).isEqualTo(1);
     }
 
     @Test

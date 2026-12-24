@@ -44,7 +44,7 @@ public class ReplicationWorldSystem implements WorldSystem {
     public void install(Loop loop) {
         final StateReplication replication = new StateReplication(properties, metrics, clock::monotonicTime, sender);
         replication.install(loop);
-        new CrowdReplication(crowd, clock::monotonicTime, appearances).install(loop);
+        new CrowdReplication(crowd, metrics, clock::monotonicTime, appearances).install(loop);
         final ViewFilling filling = new ViewFilling(view, properties.passBudget(), clock::monotonicTime);
         filling.install(loop);
         Replication.bind(replication, filling);
