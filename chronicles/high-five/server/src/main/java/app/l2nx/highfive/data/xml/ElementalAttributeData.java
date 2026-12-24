@@ -23,7 +23,7 @@
 package app.l2nx.highfive.data.xml;
 
 import app.l2nx.highfive.data.holders.ElementalItemHolder;
-import app.l2nx.highfive.entity.item.enums.ElementalItemType;
+import app.l2nx.highfive.entity.item.enums.AttributeStoneType;
 import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.util.StatSet;
 import java.io.File;
@@ -96,7 +96,8 @@ public class ElementalAttributeData implements IXmlReader {
                     }
 
                     loadingElementalItems.put(
-                            id, new ElementalItemHolder(id, elementalId, set.getEnum("type", ElementalItemType.class)));
+                            id,
+                            new ElementalItemHolder(id, elementalId, set.getEnum("type", AttributeStoneType.class)));
                 }));
     }
 
