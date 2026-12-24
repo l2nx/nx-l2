@@ -700,9 +700,7 @@ public class KrateiArena {
 
                 if (msg != null) {
                     try (ScratchBuffers.Snapshot<Player> participants = ScratchBuffers.snapshot(players.keySet())) {
-                        for (Player player : participants) {
-                            player.tell(msg.build());
-                        }
+                        Replication.tell(participants, msg.build());
                     }
                 }
 
