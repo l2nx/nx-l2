@@ -36,9 +36,11 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegeStatus;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.scripts.conquerablehalls.RainbowSpringsChateau.RainbowSpringsChateau;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.HashMap;
@@ -53,6 +55,8 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -73,6 +77,7 @@ class RainbowSpringsSiegeTest {
     static final WorldLoopExtension LOOP = WorldLoopExtension.perTest();
 
     private final SiegableHall hall = mock(SiegableHall.class);
+    private final CHSiegeManager sieges = mock(CHSiegeManager.class);
     private final ClanTable clans = mock(ClanTable.class);
     private final Map<Integer, Clan> known = new HashMap<>();
     /** What stands in the arenas. */
@@ -91,7 +96,6 @@ class RainbowSpringsSiegeTest {
         when(skills.getSkill(anyInt(), anyInt())).thenReturn(mock(Skill.class));
         bind(SkillData.class, SkillData::getInstance, skills);
         bind(ClanTable.class, ClanTable::getInstance, clans);
-        final CHSiegeManager sieges = mock(CHSiegeManager.class);
         when(sieges.getSiegableHall(HALL)).thenReturn(hall);
         bind(CHSiegeManager.class, CHSiegeManager::getInstance, sieges);
         bridges.add(mockStatic(World.class));
@@ -111,7 +115,7 @@ class RainbowSpringsSiegeTest {
         when(hall.getSiegeDate()).thenReturn(Calendar.getInstance());
         when(hall.getNextSiegeTime())
                 .thenAnswer(_ -> ClockBridge.wallMillis() + Duration.ofDays(14).toMillis());
-        when(hall.getSiegeLength()).thenReturn(LENGTH.toMillis());
+        when(hall.getSiegeTimeLeft()).thenReturn(LENGTH);
         when(hall.isInSiege()).thenAnswer(_ -> status == SiegeStatus.RUNNING);
         when(hall.isWaitingBattle()).thenAnswer(_ -> status == SiegeStatus.WAITING_BATTLE);
         doAnswer(call -> status = call.getArgument(0)).when(hall).updateSiegeStatus(any());
@@ -121,6 +125,7 @@ class RainbowSpringsSiegeTest {
     @AfterEach
     void releaseBridges() {
         ((List<?>) ReflectionTestUtils.getField(RainbowSpringsChateau.class, "acceptedClans")).clear();
+        ((Map<?, ?>) ReflectionTestUtils.getField(RainbowSpringsChateau.class, "warDecreesCount")).clear();
         ((List<?>) ReflectionTestUtils.getField(RainbowSpringsChateau.class, "chests")).clear();
         bridges.forEach(MockedStatic::close);
     }
@@ -192,6 +197,41 @@ class RainbowSpringsSiegeTest {
         verify(hall).updateNextSiege();
         verify(hall, never()).setOwner(any());
         assertThat(field).isEmpty();
+    }
+
+    @ParameterizedTest(name = "{0} left: goes on {1}")
+    @CsvSource({"PT16M, true", "PT15M, false"})
+    void siege_shouldGoOnAfterARestart_orLeaveTheHallToItsOwner(Duration left, boolean goesOn) {
+        owner = 1;
+        clan(1);
+        clan(2);
+        when(sieges.findRainbowSpringsAttackers()).thenReturn(Map.of(2, 50L));
+        when(hall.getSiegeBeganAt()).thenReturn(Instant.EPOCH);
+        when(hall.getSiegeTimeLeft()).thenReturn(left);
+
+        try (MockedStatic<DomainEvents> _ = mockStatic(DomainEvents.class)) {
+            WorldLoopExtension.runInPass(siege::onActivate);
+            LOOP.passAfter(Duration.ofMinutes(4));
+            assertThat(status).isEqualTo(goesOn ? SiegeStatus.WAITING_BATTLE : SiegeStatus.REGISTERING);
+            LOOP.passAfter(Duration.ofMinutes(2));
+        }
+
+        assertThat(status).isEqualTo(goesOn ? SiegeStatus.RUNNING : SiegeStatus.REGISTERING);
+        assertThat(List.of(count(FIRST_YETI), count(FIRST_YETI + 1))).containsOnly(goesOn ? 1L : 0L);
+        verify(hall, never()).free();
+    }
+
+    /** There are four arenas; the hall has no owner that would take one. */
+    @Test
+    void loadAttackers_shouldLetOnlyTheFourWithTheMostWarDecreesPlay() {
+        IntStream.rangeClosed(1, 5).forEach(this::clan);
+        when(sieges.findRainbowSpringsAttackers()).thenReturn(Map.of(1, 10L, 2, 50L, 3, 40L, 4, 30L, 5, 20L));
+
+        WorldLoopExtension.runInPass(siege::loadAttackers);
+
+        assertThat(ReflectionTestUtils.getField(siege, "acceptedClans"))
+                .isEqualTo(List.of(clan(2), clan(3), clan(4), clan(5)));
+        assertThat(WorldLoopExtension.callInPass(siege::getAttackerCount)).isEqualTo(5);
     }
 
     @Test

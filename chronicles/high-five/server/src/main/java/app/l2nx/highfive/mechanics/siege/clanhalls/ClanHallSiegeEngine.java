@@ -24,6 +24,7 @@
 package app.l2nx.highfive.mechanics.siege.clanhalls;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.ConquerableHallSiegeConfig;
 import app.l2nx.highfive.data.holders.SiegeGuardSpawn;
@@ -42,15 +43,20 @@ import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.message.view.ServerTextShown;
+import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.InTurns;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.siege.model.ClanHallSiegeAttacker;
 import app.l2nx.highfive.repository.siege.model.FlagWarAttacker;
 import app.l2nx.highfive.repository.siege.model.FlagWarAttackerMember;
 import app.l2nx.highfive.repository.siege.model.RainbowSpringsAttacker;
+import app.l2nx.highfive.siege.SiegeNews;
 import app.l2nx.highfive.siege.SiegeSides;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collection;
@@ -61,6 +67,7 @@ import java.util.Set;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
 import org.slf4j.LoggerFactory;
 
 /**
@@ -75,6 +82,11 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
     public static final int RAINBOW_SPRINGS = 62;
     public static final int BEAST_FARM = 63;
     public static final int FORTRESS_OF_DEAD = 64;
+
+    private static final Duration REGISTRATION_ENDS_BEFORE = Duration.ofHours(1);
+
+    /** After a start of the server, before a siege that is due: its clans have to come into the game first. */
+    protected static final Duration TIME_TO_GET_READY = Duration.ofMinutes(5);
 
     private final Map<Integer, SiegeClan> attackers = new LinkedHashMap<>();
 
@@ -96,11 +108,64 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
         loadAttackers();
         hall.setSiege(this);
 
+        if (hall.getSiegeBeganAt() != null) {
+            WorldPartition.loop().schedule(this::takeUp, 0, TimeUnit.MILLISECONDS);
+            return;
+        }
         scheduleNextSiege();
         log.info(
                 "{} siege scheduled for {}.",
                 hall.getName(),
                 hall.getSiegeDate().getTime());
+    }
+
+    /** The siege the server went down in begins anew and lasts until its usual end, or is over now. */
+    private void takeUp() {
+        final boolean goesOn = hall.getSiegeTimeLeft().compareTo(leastTimeToGoOn()) > 0;
+        log.info(
+                "Siege of {}: began at {} before the restart, {}.",
+                hall.getName(),
+                hall.getSiegeBeganAt(),
+                goesOn ? "goes on" : "is over by now");
+        final List<Integer> clans = new ArrayList<>(attackers.keySet());
+        if (hall.getOwnerId() > 0) {
+            clans.add(hall.getOwnerId());
+        }
+        DomainEvents.publish(SiegeNews.builder()
+                .clanIds(clans)
+                .messages(goesOn ? newsOfTheBeginning() : newsOfTheEnd())
+                .build());
+        if (goesOn) {
+            beginAnew();
+        } else {
+            finish();
+        }
+    }
+
+    private List<ViewEvent> newsOfTheBeginning() {
+        return List.of(ServerTextShown.builder(ServerText.CLAN_HALL_SIEGE_BEGINS_ANEW)
+                .text(hall.getName())
+                .build());
+    }
+
+    private List<ViewEvent> newsOfTheEnd() {
+        return List.of(
+                MessageShown.builder(MessageKey.THE_S1_SIEGE_HAS_FINISHED)
+                        .text(hall.getName())
+                        .build(),
+                MessageShown.builder(MessageKey.THE_SIEGE_OF_S1_HAS_ENDED_IN_A_DRAW)
+                        .text(hall.getName())
+                        .build());
+    }
+
+    /** With less than this left after a restart nobody could win any more: the siege is over then. */
+    protected Duration leastTimeToGoOn() {
+        return Duration.ZERO;
+    }
+
+    /** What the clans have done before the restart is not stored: who guards the hall stands whole again. */
+    protected void beginAnew() {
+        begin();
     }
 
     public int getAttackerCount() {
@@ -299,12 +364,18 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
         World.broadcastToAllOnlinePlayers(msg.build());
         hall.updateSiegeStatus(SiegeStatus.WAITING_BATTLE);
 
-        siegeTask = WorldPartition.loop().schedule(new SiegeStarts(), 3600000, TimeUnit.MILLISECONDS);
+        final Duration untilTheSiege = Duration.ofMillis(hall.getNextSiegeTime() - ClockBridge.wallMillis());
+        scheduleSiegeStart(ObjectUtils.min(REGISTRATION_ENDS_BEFORE, ObjectUtils.max(TIME_TO_GET_READY, untilTheSiege))
+                .toMillis());
     }
 
     @Override
     public void startSiege() {
         WorldPartition.assertOwner();
+        begin();
+    }
+
+    private void begin() {
         if ((attackers.isEmpty()) && (hall.getId() != 21)) // Fortress of resistance don't have attacker list.
         {
             cancelSiege();
@@ -350,6 +421,11 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
     @Override
     public void endSiege() {
         WorldPartition.assertOwner();
+        finish();
+    }
+
+    /** Without a winner the hall stays with the owner it has now. */
+    private void finish() {
         final MessageShownBuilder end = MessageShown.builder(MessageKey.THE_S1_SIEGE_HAS_FINISHED);
         end.text(hall.getName());
         World.broadcastToAllOnlinePlayers(end.build());
@@ -417,7 +493,7 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
         siegeTask = WorldPartition.loop()
                 .schedule(
                         new PrepareOwner(),
-                        hall.getNextSiegeTime() - ClockBridge.wallMillis() - 3600000,
+                        hall.getNextSiegeTime() - ClockBridge.wallMillis() - REGISTRATION_ENDS_BEFORE.toMillis(),
                         TimeUnit.MILLISECONDS);
     }
 
@@ -426,7 +502,8 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
     }
 
     protected void scheduleSiegeEnd() {
-        siegeTask = WorldPartition.loop().schedule(new SiegeEnds(), hall.getSiegeLength(), TimeUnit.MILLISECONDS);
+        siegeTask = WorldPartition.loop()
+                .schedule(new SiegeEnds(), hall.getSiegeTimeLeft().toMillis(), TimeUnit.MILLISECONDS);
     }
 
     public void cancelSiegeTask() {

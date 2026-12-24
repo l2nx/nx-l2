@@ -36,12 +36,14 @@ import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegeStatus;
+import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.siege.model.FlagWarAttacker;
 import app.l2nx.highfive.scripts.conquerablehalls.BanditStronghold.BanditStronghold;
 import app.l2nx.highfive.scripts.conquerablehalls.WildBeastReserve.WildBeastReserve;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.LinkedHashMap;
@@ -109,7 +111,7 @@ class FlagWarTest {
         when(hall.getSiegeZone()).thenReturn(mock(SiegeZone.class));
         when(hall.getSiegeDate()).thenReturn(Calendar.getInstance());
         when(hall.getNextSiegeTime()).thenReturn(Long.MAX_VALUE / 2);
-        when(hall.getSiegeLength()).thenReturn(LENGTH.toMillis());
+        when(hall.getSiegeTimeLeft()).thenReturn(LENGTH);
         when(hall.isInSiege()).thenAnswer(_ -> status == SiegeStatus.RUNNING);
         doAnswer(call -> status = call.getArgument(0)).when(hall).updateSiegeStatus(any());
         doAnswer(_ -> owner = 0).when(hall).free();
@@ -240,6 +242,32 @@ class FlagWarTest {
         verify(hall, never()).setOwner(any());
         assertThat(field).isEmpty();
         assertThat(status).isEqualTo(SiegeStatus.REGISTERING);
+    }
+
+    /** The owner is not stored as a clan of the war: it takes part again by itself. */
+    @ParameterizedTest(name = "{0} left: goes on {1}")
+    @CsvSource({"PT21M, true", "PT20M, false", "PT-1H, false"})
+    void war_shouldGoOnAfterARestart_orLeaveTheHallToItsOwner(Duration left, boolean goesOn) {
+        exists(OWNER);
+        owner = OWNER;
+        final FlagWar siege = warOf(War.BANDITS, FIRST, SECOND);
+        when(hall.getSiegeBeganAt()).thenReturn(Instant.EPOCH);
+        when(hall.getSiegeTimeLeft()).thenReturn(left);
+
+        try (MockedStatic<DomainEvents> _ = mockStatic(DomainEvents.class)) {
+            WorldLoopExtension.runInPass(siege::onActivate);
+            WorldLoopExtension.passAfter(GATHERING.plusSeconds(2));
+        }
+
+        assertThat(status).isEqualTo(goesOn ? SiegeStatus.RUNNING : SiegeStatus.REGISTERING);
+        assertThat(field).hasSize(goesOn ? 4 : 0);
+        assertThat(owner).isEqualTo(OWNER);
+        if (goesOn) {
+            dies(siege, warriorOf(0));
+            WorldLoopExtension.passAfter(GATHERING.plusSeconds(1));
+            dies(siege, warriorOf(0));
+            verify(hall).setOwner(known.get(OWNER));
+        }
     }
 
     /** By hand, before the hour in which the war was to begin by itself: that hour brings no second siege. */

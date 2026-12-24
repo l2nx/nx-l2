@@ -10,13 +10,16 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.residence.model.SiegableClanHallState;
 import app.l2nx.highfive.util.StatSet;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,6 +29,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
@@ -79,7 +84,7 @@ class SiegableHallTest {
             final long siegeAt = NEXT_SIEGE.plusSeconds(86_400).toEpochMilli();
 
             final long actual = WorldLoopExtension.callInPass(() -> {
-                final SiegableHall hall = new SiegableHall(hallOwnedBy(0), List.of());
+                final SiegableHall hall = new SiegableHall(hallOwnedBy(0), null, List.of());
                 hall.setNextSiegeDate(siegeAt);
                 hall.getSiegeDate().setTimeInMillis(0);
                 return hall.getSiegeDate().getTimeInMillis();
@@ -93,7 +98,7 @@ class SiegableHallTest {
             final long siegeAt = NEXT_SIEGE.plusSeconds(86_400).toEpochMilli();
 
             final List<Long> actual = WorldLoopExtension.callInPass(() -> {
-                final SiegableHall hall = new SiegableHall(hallOwnedBy(0), List.of());
+                final SiegableHall hall = new SiegableHall(hallOwnedBy(0), null, List.of());
                 hall.setNextSiegeDate(siegeAt);
                 return List.of(hall.getSiegeDate().getTimeInMillis(), hall.getNextSiegeTime());
             });
@@ -102,12 +107,79 @@ class SiegableHallTest {
         }
     }
 
+    /** The next siege of the schedule is 14 days ahead. */
+    @Nested
+    class LoadedDate {
+        private static final Duration LENGTH = Duration.ofHours(1);
+
+        private SiegableHall loaded(Duration untilTheSiege, Instant siegeBeganAt) {
+            final StatSet set = hallOwnedBy(0);
+            set.set("nextSiege", ClockBridge.wallMillis() + untilTheSiege.toMillis());
+            return new SiegableHall(set, siegeBeganAt, List.of());
+        }
+
+        @ParameterizedTest(name = "{0} before the begin: kept {1}")
+        @CsvSource({"PT2H, true", "PT30M, true", "PT-59M, true", "PT-61M, false"})
+        void hall_shouldKeepTheDate_untilTheSiegeWouldBeOver(Duration untilTheSiege, boolean kept) {
+            final List<Long> actual = WorldLoopExtension.callInPass(() -> List.of(
+                    loaded(untilTheSiege, null).getNextSiegeTime(),
+                    ClockBridge.wallMillis() + untilTheSiege.toMillis()));
+
+            assertThat(actual.get(0).equals(actual.get(1))).isEqualTo(kept);
+        }
+
+        @Test
+        void hall_shouldKeepTheDate_whenTheSiegeHasBegun() {
+            final List<Long> actual = WorldLoopExtension.callInPass(() -> {
+                final Duration untilTheSiege = Duration.ofHours(-3);
+                return List.of(
+                        loaded(untilTheSiege, ClockBridge.wallClock().instant()).getNextSiegeTime(),
+                        ClockBridge.wallMillis() + untilTheSiege.toMillis());
+            });
+
+            assertThat(actual.get(0)).isEqualTo(actual.get(1));
+        }
+
+        @Test
+        void siegeBeganAt_shouldBeStored_fromTheBeginToTheEnd() {
+            final List<Instant> actual = WorldLoopExtension.callInPass(() -> {
+                final SiegableHall hall = loaded(Duration.ofHours(2), null);
+                final List<Instant> stored = new ArrayList<>();
+                for (SiegeStatus status : List.of(
+                        SiegeStatus.WAITING_BATTLE,
+                        SiegeStatus.RUNNING,
+                        // After a restart the clans gather again.
+                        SiegeStatus.WAITING_BATTLE,
+                        SiegeStatus.RUNNING,
+                        SiegeStatus.REGISTERING)) {
+                    hall.updateSiegeStatus(status);
+                    stored.add(hall.stateRows().getFirst().siegeBeganAt());
+                }
+                return stored;
+            });
+
+            final Instant began = actual.get(1);
+            assertThat(began).isNotNull();
+            assertThat(actual).containsExactly(null, began, began, began, null);
+        }
+
+        @Test
+        void siegeTimeLeft_shouldBeCountedFromTheBeginBeforeTheRestart() {
+            final Duration actual = WorldLoopExtension.callInPass(() -> loaded(
+                            Duration.ofMinutes(-50),
+                            Instant.ofEpochMilli(ClockBridge.wallMillis()).minus(Duration.ofMinutes(45)))
+                    .getSiegeTimeLeft());
+
+            assertThat(actual).isEqualTo(LENGTH.minusMinutes(45));
+        }
+    }
+
     @Nested
     class ReleaseUnloadedOwner {
         @Test
         void releaseUnloadedOwner_shouldFreeHallAndStoreNoOwner_whenOwnerClanIsNotLoaded() {
             final List<Object> actual = WorldLoopExtension.callInPass(() -> {
-                final SiegableHall hall = new SiegableHall(hallOwnedBy(UNLOADED_CLAN), List.of());
+                final SiegableHall hall = new SiegableHall(hallOwnedBy(UNLOADED_CLAN), null, List.of());
                 hall.releaseUnloadedOwner();
                 return List.of(hall.getOwnerId(), hall.isFree(), hall.stateRows());
             });
@@ -125,7 +197,7 @@ class SiegableHallTest {
         @Test
         void releaseUnloadedOwner_shouldKeepOwner_whenOwnerClanIsLoaded() {
             final List<Object> actual = WorldLoopExtension.callInPass(() -> {
-                final SiegableHall hall = new SiegableHall(hallOwnedBy(LOADED_CLAN), List.of());
+                final SiegableHall hall = new SiegableHall(hallOwnedBy(LOADED_CLAN), null, List.of());
                 hall.releaseUnloadedOwner();
                 return List.of(hall.getOwnerId(), hall.isFree());
             });

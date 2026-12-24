@@ -35,6 +35,7 @@ import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
+import app.l2nx.highfive.mechanics.siege.clanhalls.SiegeStatus;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.ClanHallFunctionRepository;
@@ -280,6 +281,7 @@ class ClanHallSiegeAggregateWriteTest extends RepositoryTest {
             final UUID newMemberId = insertCharacter();
             WorldLoopExtension.runInPass(() -> {
                 hall.updateNextSiege();
+                hall.updateSiegeStatus(SiegeStatus.RUNNING);
                 hall.getFunction(ClanHall.FUNC_TELEPORT).change(2, 200);
                 hall.removeFunction(ClanHall.FUNC_RESTORE_HP);
                 hall.updateFunctions(mock(Player.class), ClanHall.FUNC_RESTORE_MP, 1, 0, RATE, true);

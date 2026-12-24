@@ -215,7 +215,7 @@ class ClanHallTest {
                 WorldLoopExtension.runInPass(() -> {
                     table.load();
                     table.setOwner(HALL, clan);
-                    won = new SiegableHall(wonHall(), List.of());
+                    won = new SiegableHall(wonHall(), null, List.of());
                 });
             }
             when(sieges.getConquerableHalls()).thenReturn(Map.of(WON_HALL, won));

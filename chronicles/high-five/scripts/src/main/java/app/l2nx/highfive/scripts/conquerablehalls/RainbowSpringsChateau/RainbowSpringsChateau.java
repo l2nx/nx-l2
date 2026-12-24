@@ -79,6 +79,9 @@ import org.apache.commons.lang3.ArrayUtils;
 public class RainbowSpringsChateau extends ClanHallSiegeEngine {
     private static final DateTimeFormatter SIMPLE_FORMAT = DateTimeFormatter.ofPattern("HH:mm dd.MM.yyyy");
 
+    /** To gather, and ten minutes for the games. */
+    private static final Duration LEAST_TIME_TO_GO_ON = Duration.ofMinutes(15);
+
     private static final int WAR_DECREES = 8034;
     private static final int RAINBOW_NECTAR = 8030;
     private static final int RAINBOW_MWATER = 8031;
@@ -642,6 +645,19 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
     }
 
     @Override
+    protected Duration leastTimeToGoOn() {
+        return LEAST_TIME_TO_GO_ON;
+    }
+
+    /** The way into the arenas is open again until then. */
+    @Override
+    protected void beginAnew() {
+        enlistOwner();
+        hall.updateSiegeStatus(SiegeStatus.WAITING_BATTLE);
+        scheduleSiegeStart(TIME_TO_GET_READY.toMillis());
+    }
+
+    @Override
     public void startSiege() {
         WorldPartition.assertOwner();
         if (acceptedClans.size() < 2) {
@@ -649,12 +665,25 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
             return;
         }
 
+        admitThoseInTheArenas();
         spawnGourds();
         spawnYetis();
         chesttask = WorldPartition.loop().scheduleAtFixedRate(new ChestsSpawn(), 5000, 5000, TimeUnit.MILLISECONDS);
         // This also closes the way into the arenas.
         hall.updateSiegeStatus(SiegeStatus.RUNNING);
         scheduleSiegeEnd();
+    }
+
+    /** Who was in an arena when the server went down enters the game there, past the caretaker. */
+    private void admitThoseInTheArenas() {
+        try (ScratchBuffers.Snapshot<Player> inside = ScratchBuffers.empty()) {
+            hall.getSiegeZone().collectPlayersInside(inside);
+            for (Player player : inside) {
+                if (acceptedClans.contains(player.getClan()) && !playersOnArena.contains(player.getObjectId())) {
+                    playersOnArena.add(player.getObjectId());
+                }
+            }
+        }
     }
 
     /** It keeps the hall until the siege has ended. */
@@ -855,12 +884,9 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
     public void loadAttackers() {
         WorldPartition.assertOwner();
         warDecreesCount.putAll(CHSiegeManager.getInstance().findRainbowSpringsAttackers());
+        chooseFinalists();
         for (int clanId : warDecreesCount.keySet()) {
-            final Clan loadClan = ClanTable.getInstance().getClan(clanId);
-            if (loadClan != null) {
-                acceptedClans.add(loadClan);
-                addAttacker(new SiegeClan(clanId, SiegeClanType.ATTACKER));
-            }
+            addAttacker(new SiegeClan(clanId, SiegeClanType.ATTACKER));
         }
     }
 

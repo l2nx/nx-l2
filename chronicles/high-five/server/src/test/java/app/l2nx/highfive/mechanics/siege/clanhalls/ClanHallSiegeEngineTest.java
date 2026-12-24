@@ -5,6 +5,7 @@
 package app.l2nx.highfive.mechanics.siege.clanhalls;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
@@ -12,6 +13,7 @@ import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -26,9 +28,13 @@ import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
+import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.message.view.ServerTextShown;
+import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.ChangedState;
 import app.l2nx.highfive.replication.ReplicationLane;
+import app.l2nx.highfive.siege.SiegeNews;
 import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.world.view.StandingView.SiegeSide;
 import java.time.Duration;
@@ -61,6 +67,7 @@ class ClanHallSiegeEngineTest {
     private static final int HALL_ID = 35;
 
     private final SiegableHall hall = mock(SiegableHall.class);
+    private final CHSiegeManager halls = mock(CHSiegeManager.class);
     private MockedStatic<ScriptManager> scriptManager;
     private MockedStatic<CHSiegeManager> siegeManager;
 
@@ -68,7 +75,6 @@ class ClanHallSiegeEngineTest {
     void setUp() {
         scriptManager = mockStatic(ScriptManager.class);
         scriptManager.when(ScriptManager::getInstance).thenReturn(mock(ScriptManager.class));
-        final CHSiegeManager halls = mock(CHSiegeManager.class);
         when(halls.getSiegableHall(HALL_ID)).thenReturn(hall);
         siegeManager = mockStatic(CHSiegeManager.class);
         siegeManager.when(CHSiegeManager::getInstance).thenReturn(halls);
@@ -124,6 +130,103 @@ class ClanHallSiegeEngineTest {
     }
 
     @Nested
+    class Restart {
+        private static final int ATTACKER = 268_435_457;
+
+        private final List<SiegeNews> news = new ArrayList<>();
+        private MockedStatic<DomainEvents> events;
+        private MockedStatic<ClanTable> clanTable;
+        private Engine engine;
+
+        @BeforeEach
+        void hallInASiege() {
+            clanTable = mockStatic(ClanTable.class);
+            clanTable.when(ClanTable::getInstance).thenReturn(mock(ClanTable.class));
+            events = mockStatic(DomainEvents.class);
+            events.when(() -> DomainEvents.publish(any(SiegeNews.class)))
+                    .thenAnswer(call -> news.add(call.getArgument(0)));
+            when(hall.getId()).thenReturn(HALL_ID);
+            when(hall.getOwnerId()).thenReturn(0);
+            when(hall.getSiegeZone()).thenReturn(mock(SiegeZone.class));
+            when(hall.getSiegeDate()).thenReturn(Calendar.getInstance());
+            when(hall.getNextSiegeTime()).thenReturn(Long.MAX_VALUE / 2);
+            when(hall.getSiegeBeganAt()).thenReturn(ClockBridgeExtension.WALL_START);
+            when(halls.findSiegeAttackers(HALL_ID)).thenReturn(List.of(ATTACKER));
+            engine = WorldLoopExtension.callInPass(() -> {
+                final Engine loaded = new Engine();
+                ReflectionTestUtils.setField(loaded, "guards", List.of());
+                return loaded;
+            });
+        }
+
+        @AfterEach
+        void release() {
+            WorldLoopExtension.runInPass(() -> SiegeSides.ended(HALL_ID));
+            events.close();
+            clanTable.close();
+        }
+
+        private void start(Duration left) {
+            when(hall.getSiegeTimeLeft()).thenReturn(left);
+            WorldLoopExtension.runInPass(engine::onActivate);
+            WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+        }
+
+        @Test
+        void siege_shouldGoOnUntilItsUsualEnd() {
+            start(Duration.ofMinutes(10));
+
+            verify(hall).updateSiegeStatus(SiegeStatus.RUNNING);
+            assertThat(news).singleElement().satisfies(told -> {
+                assertThat(told.clanIds()).containsExactly(ATTACKER);
+                assertThat(told.messages())
+                        .containsExactly(ServerTextShown.builder(ServerText.CLAN_HALL_SIEGE_BEGINS_ANEW)
+                                .text("Bandit Stronghold")
+                                .build());
+            });
+            WorldLoopExtension.passAfter(Duration.ofMinutes(9));
+            verify(hall, never()).updateNextSiege();
+
+            WorldLoopExtension.passAfter(Duration.ofMinutes(1));
+
+            verify(hall).updateNextSiege();
+            verify(hall).updateSiegeStatus(SiegeStatus.REGISTERING);
+        }
+
+        @Test
+        void siege_shouldEndOnce_whenItsTimePassedMeanwhile() {
+            start(Duration.ofMinutes(-10));
+
+            verify(hall, never()).updateSiegeStatus(SiegeStatus.RUNNING);
+            verify(hall).updateSiegeStatus(SiegeStatus.REGISTERING);
+            verify(hall).updateNextSiege();
+            verify(hall, never()).setOwner(any());
+            assertThat(news)
+                    .singleElement()
+                    .satisfies(told -> assertThat(told.messages()).hasSize(2));
+        }
+
+        @ParameterizedTest(name = "{0} before the siege: it begins after {1}")
+        @CsvSource({"PT30M, PT30M", "PT2M, PT5M", "PT-20M, PT5M"})
+        void siege_shouldTakePlace_whenItIsLessThanAnHourAhead(Duration untilTheSiege, Duration begins) {
+            when(hall.getSiegeBeganAt()).thenReturn(null);
+            when(hall.getSiegeTimeLeft()).thenReturn(Duration.ofHours(1));
+            final long now = WorldLoopExtension.callInPass(ClockBridge::wallMillis);
+            when(hall.getNextSiegeTime()).thenReturn(now + untilTheSiege.toMillis());
+            engine.preparesTheOwner = true;
+
+            WorldLoopExtension.runInPass(engine::onActivate);
+            // The registration is over at once.
+            WorldLoopExtension.passAfter(Duration.ZERO);
+            WorldLoopExtension.passAfter(begins.minusSeconds(5));
+            verify(hall, never()).updateSiegeStatus(SiegeStatus.RUNNING);
+            WorldLoopExtension.passAfter(Duration.ofSeconds(10));
+
+            verify(hall).updateSiegeStatus(SiegeStatus.RUNNING);
+        }
+    }
+
+    @Nested
     class WhoIsInside {
         private static final int ATTACKER = 268_435_457;
 
@@ -145,7 +248,7 @@ class ClanHallSiegeEngineTest {
             clanTable.when(ClanTable::getInstance).thenReturn(clans);
             when(hall.getId()).thenReturn(HALL_ID);
             when(hall.getSiegeZone()).thenReturn(zone);
-            when(hall.getSiegeLength()).thenReturn(Duration.ofHours(1).toMillis());
+            when(hall.getSiegeTimeLeft()).thenReturn(Duration.ofHours(1));
             when(hall.getSiegeDate()).thenReturn(Calendar.getInstance());
             doCallRealMethod().when(hall).updateSiegeZone(anyBoolean());
             engine = WorldLoopExtension.callInPass(() -> {
@@ -213,6 +316,7 @@ class ClanHallSiegeEngineTest {
 
     static class Engine extends ClanHallSiegeEngine {
         int prepared;
+        boolean preparesTheOwner;
         Clan winner;
 
         Engine() {
@@ -222,6 +326,9 @@ class ClanHallSiegeEngineTest {
         @Override
         public void prepareOwner() {
             prepared++;
+            if (preparesTheOwner) {
+                super.prepareOwner();
+            }
         }
 
         @Override

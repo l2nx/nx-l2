@@ -5,7 +5,7 @@
 package app.l2nx.highfive.siege;
 
 import app.l2nx.engine.core.event.DomainEvent;
-import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import java.util.List;
 import lombok.Builder;
 
@@ -15,7 +15,7 @@ import lombok.Builder;
  * @param clanIds who takes part, or took part
  */
 @Builder(toBuilder = true)
-public record SiegeNews(List<Integer> clanIds, List<MessageShown> messages) implements DomainEvent {
+public record SiegeNews(List<Integer> clanIds, List<ViewEvent> messages) implements DomainEvent {
     public SiegeNews {
         clanIds = List.copyOf(clanIds);
         messages = List.copyOf(messages);

@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -22,6 +26,7 @@ package app.l2nx.highfive.scripts.conquerablehalls.FortressOfTheDead;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -151,6 +156,8 @@ public class FortressOfTheDead extends ClanHallSiegeEngine {
         if ((hoursLeft < 0) || (hoursLeft > 6)) {
             cancelSiegeTask();
             final long scheduleTime = (24 - hoursLeft) * 10 * 60000;
+            // A restart until then does not lose the siege.
+            hall.setNextSiegeDate(ClockBridge.wallMillis() + scheduleTime);
             scheduleSiegeStart(scheduleTime);
         } else {
             super.startSiege();

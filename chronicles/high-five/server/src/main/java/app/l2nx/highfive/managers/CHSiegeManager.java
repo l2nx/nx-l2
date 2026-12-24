@@ -162,7 +162,8 @@ public class CHSiegeManager {
             set.set("scheduleYears", hallTemplate.scheduleYears());
             set.set("siegeHour", hallTemplate.siegeHour());
             set.set("siegeMinute", hallTemplate.siegeMinute());
-            final SiegableHall hall = new SiegableHall(set, rows.functions());
+            final SiegableHall hall =
+                    new SiegableHall(set, state == null ? null : state.siegeBeganAt(), rows.functions());
             hall.releaseUnloadedOwner();
             loaded.put(id, hall);
             loadedRows.put(id, rows);

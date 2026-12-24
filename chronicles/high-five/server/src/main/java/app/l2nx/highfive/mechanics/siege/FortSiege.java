@@ -28,6 +28,7 @@ package app.l2nx.highfive.mechanics.siege;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.clock.ClockBridge;
@@ -326,7 +327,7 @@ public class FortSiege implements Siegable {
         FortSiegeManager.getInstance().takeUpInterrupted(fortId);
         final List<Integer> clans = new ArrayList<>(attackers.keySet());
         final Clan owner = fort.getOwnerClan();
-        final List<MessageShown> messages = new ArrayList<>();
+        final List<ViewEvent> messages = new ArrayList<>();
         messages.add(MessageShown.builder(MessageKey.THE_FORTRESS_BATTLE_OF_S1_HAS_FINISHED)
                 .residence(fortId)
                 .build());
