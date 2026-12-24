@@ -17,6 +17,8 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
+import app.l2nx.engine.core.loop.timer.TimeBase;
+import app.l2nx.engine.core.loop.timer.TimerQueue;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.WorldTestObjects;
@@ -35,6 +37,7 @@ import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.skill.AbnormalIcons;
 import app.l2nx.highfive.skill.view.AbnormalsShown;
 import app.l2nx.highfive.skill.view.EffectIcon;
@@ -321,6 +324,34 @@ class EffectListTest {
         }
     }
 
+    @Test
+    void add_shouldStopTheTicksOfTheReplacedPassive() {
+        final long ratio = PlayerConfig.EFFECT_TICK_RATIO;
+        PlayerConfig.EFFECT_TICK_RATIO = 1_000;
+        try {
+            final TickEffect replaced = new TickEffect();
+            final TickEffect current = new TickEffect();
+            final Creature creature = WorldLoopExtension.callInPass(EffectListTest::creature);
+            WorldLoopExtension.runInPass(
+                    () -> creature.getEffectList().add(withEffect(creature, passive(7), replaced)));
+            WorldLoopExtension.passAfter(Duration.ofSeconds(2));
+            final int added = WorldLoopExtension.callInPass(() -> {
+                final TimerQueue timers = WorldPartition.loop().timers(TimeBase.GAME);
+                final int before = timers.size();
+                creature.getEffectList().add(withEffect(creature, passive(7), current));
+                return timers.size() - before;
+            });
+
+            WorldLoopExtension.passAfter(Duration.ofSeconds(3));
+
+            assertThat(List.of(replaced.ticks, current.ticks)).containsExactly(2, 3);
+            assertThat(added).as("a timer more, though one has gone").isZero();
+            WorldLoopExtension.runInPass(() -> creature.getEffectList().stopTimers());
+        } finally {
+            PlayerConfig.EFFECT_TICK_RATIO = ratio;
+        }
+    }
+
     @Nested
     class StopOnEvent {
         @ParameterizedTest(name = "{0}")
@@ -525,6 +556,20 @@ class EffectListTest {
         public void onExit(Creature effector, Creature effected, Skill skill) {
             exits++;
             onExit.run();
+        }
+    }
+
+    private static final class TickEffect extends AbstractEffect {
+        private int ticks;
+
+        TickEffect() {
+            super(null, null, new StatSet(Map.of("name", "tick", "ticks", 1)), null);
+        }
+
+        @Override
+        public boolean onActionTime(Creature effector, Creature effected, Skill skill) {
+            ticks++;
+            return true;
         }
     }
 }

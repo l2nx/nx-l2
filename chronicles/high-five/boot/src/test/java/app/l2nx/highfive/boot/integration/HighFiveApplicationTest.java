@@ -3295,6 +3295,51 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
     }
 
+    /** It goes for whom its master hates most, and is not paid for the blows its master took. */
+    @Nested
+    @Order(3)
+    class MinionBornAgain {
+        private static final int MASTER = 20_545;
+        private static final int MINION = 20_546;
+        private static final int RESPAWN_MILLIS = 1_000;
+
+        @Test
+        void minion_shouldTakeTheHateOfItsMaster_withoutTheDamage() {
+            StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, MASTER, fight -> {
+                fight.act(() -> {
+                    final Monster master = fight.monster("master", MASTER, 1);
+                    final Monster hitter = fight.monster("hitter", 40);
+                    final Monster taunter = fight.monster("taunter", 80);
+                    final Monster minion = fight.monster("minion", MINION, 20);
+                    List.of(master, hitter, taunter, minion).forEach(monster -> monster.disableCoreAI(true));
+                    master.getMinionList().onMinionSpawn(minion);
+                    master.addDamageHate(hitter, 900, 10);
+                    master.addDamageHate(taunter, 1, 50);
+                    minion.decayMe();
+                    master.getMinionList().onMinionDie(minion, RESPAWN_MILLIS);
+                });
+
+                fight.play(Duration.ofMillis(2 * RESPAWN_MILLIS));
+
+                fight.act(() -> {
+                    final Monster minion = fight.creature("minion");
+                    final Creature hitter = fight.creature("hitter");
+                    final Creature taunter = fight.creature("taunter");
+                    assertThat(minion.isSpawned()).isTrue();
+                    assertThat(List.of(
+                                    minion.getAggroInfo(hitter).getHate(),
+                                    minion.getAggroInfo(taunter).getHate()))
+                            .containsExactly(10L, 50L);
+                    assertThat(List.of(
+                                    minion.getAggroInfo(hitter).getDamage(),
+                                    minion.getAggroInfo(taunter).getDamage()))
+                            .containsOnly(0L);
+                    assertThat(minion.getMostHated()).isSameAs(taunter);
+                });
+            }));
+        }
+    }
+
     /** What a saga has called into the world is gone with the server or with its player, and is called again. */
     @Nested
     @Order(3)
