@@ -21,24 +21,30 @@
 package app.l2nx.highfive.scripts.quests;
 
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.managers.GlobalVariablesManager;
+import app.l2nx.highfive.script.ServerValue;
 import java.time.Duration;
+import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /** After a run the dungeon under a fortress is closed for everybody, whoever was in it. */
 public final class FortressDungeonPause {
     static final Duration LENGTH = Duration.ofHours(4);
 
+    /** By the template of the dungeon: 22 to 42 of Awl under Foot, 80 to 100 of Light within the Darkness. */
+    private static final Map<Integer, ServerValue> ENDS = IntStream.concat(
+                    IntStream.rangeClosed(22, 42), IntStream.rangeClosed(80, 100))
+            .boxed()
+            .collect(Collectors.toUnmodifiableMap(
+                    template -> template, template -> ServerValue.named("FortressDungeonPause", "endOf" + template)));
+
     private FortressDungeonPause() {}
 
     public static void begin(int templateId) {
-        GlobalVariablesManager.getInstance().set(nameOf(templateId), ClockBridge.wallMillis() + LENGTH.toMillis());
+        ENDS.get(templateId).set(ClockBridge.wallMillis() + LENGTH.toMillis());
     }
 
     public static boolean isOn(int templateId) {
-        return GlobalVariablesManager.getInstance().getLong(nameOf(templateId), 0) > ClockBridge.wallMillis();
-    }
-
-    private static String nameOf(int templateId) {
-        return "FortressDungeon " + templateId;
+        return ENDS.get(templateId).get() > ClockBridge.wallMillis();
     }
 }
