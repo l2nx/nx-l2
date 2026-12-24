@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.PriorityQueue;
 import java.util.function.Predicate;
+import java.util.function.ToDoubleFunction;
 
 /** Whom of those within its range a skill reaches when it may not reach them all. */
 public final class Reach {
@@ -30,6 +31,25 @@ public final class Reach {
             int limit,
             WorldObject selected,
             Predicate<? super T> counts) {
+        fill(
+                targets,
+                inRange,
+                limit,
+                candidate -> candidate == selected ? -1 : candidate.calculateDistance3D(centre),
+                counts);
+    }
+
+    /**
+     * Adds to the targets until there are as many as the limit.
+     *
+     * @param rank the lowest comes first
+     */
+    public static <T extends WorldObject> void fill(
+            List<WorldObject> targets,
+            List<T> inRange,
+            int limit,
+            ToDoubleFunction<? super T> rank,
+            Predicate<? super T> counts) {
         if ((limit <= 0) || (targets.size() + inRange.size() <= limit)) {
             for (T candidate : inRange) {
                 if (counts.test(candidate)) {
@@ -44,23 +64,22 @@ public final class Reach {
 
         final List<Candidate<T>> candidates = new ArrayList<>(inRange.size());
         for (T candidate : inRange) {
-            candidates.add(
-                    new Candidate<>(candidate, candidate == selected ? -1 : candidate.calculateDistance3D(centre)));
+            candidates.add(new Candidate<>(candidate, rank.applyAsDouble(candidate)));
         }
         // Made of the whole list a queue costs one walk over it, and each of the few taken the depth of a tree.
-        final PriorityQueue<Candidate<T>> nearest = new PriorityQueue<>(candidates);
-        while ((targets.size() < limit) && !nearest.isEmpty()) {
-            final T candidate = nearest.poll().object();
+        final PriorityQueue<Candidate<T>> first = new PriorityQueue<>(candidates);
+        while ((targets.size() < limit) && !first.isEmpty()) {
+            final T candidate = first.poll().object();
             if (counts.test(candidate)) {
                 targets.add(candidate);
             }
         }
     }
 
-    private record Candidate<T>(T object, double distance) implements Comparable<Candidate<T>> {
+    private record Candidate<T>(T object, double rank) implements Comparable<Candidate<T>> {
         @Override
         public int compareTo(Candidate<T> other) {
-            return Double.compare(distance, other.distance);
+            return Double.compare(rank, other.rank);
         }
     }
 }
