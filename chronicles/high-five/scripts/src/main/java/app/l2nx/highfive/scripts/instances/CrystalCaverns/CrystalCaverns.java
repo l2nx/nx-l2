@@ -1366,7 +1366,7 @@ public class CrystalCaverns extends InstanceScript {
             final int maxHp = npc.getMaxHp();
             final double nowHp = npc.getStatus().getCurrentHp();
             final int rand = getRandom(1000);
-            if ((nowHp < (maxHp * 0.4)) && (rand < 5)) {
+            if (!npc.isDead() && (nowHp < (maxHp * 0.4)) && (rand < 5)) {
                 final Party party = attacker.getParty();
                 if (party != null) {
                     try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
