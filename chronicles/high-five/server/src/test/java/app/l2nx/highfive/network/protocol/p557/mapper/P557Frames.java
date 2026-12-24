@@ -9,6 +9,7 @@ import static org.mockito.Mockito.mock;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.Hex;
+import app.l2nx.highfive.network.protocol.Weapons;
 import io.netty.buffer.UnpooledByteBufAllocator;
 import java.util.List;
 
@@ -16,7 +17,12 @@ import java.util.List;
 public final class P557Frames {
     private static final P557Mappers MAPPERS = new P557Mappers(
             List.of(),
-            List.of(new CharacterMappers(), new QuestMappers(), new ReplicationMappers(), new SkillMappers(null)));
+            List.of(
+                    new CharacterMappers(),
+                    new ShopMappers(new P557Items(Weapons.ONE)),
+                    new QuestMappers(),
+                    new ReplicationMappers(),
+                    new SkillMappers(null)));
 
     private P557Frames() {}
 

@@ -13,9 +13,13 @@ import app.l2nx.highfive.shop.MultisellOffer;
 import app.l2nx.highfive.shop.view.MultisellShown;
 import app.l2nx.highfive.shop.view.ShopOffersShown;
 import app.l2nx.highfive.shop.view.ShopSellListShown;
+import app.l2nx.highfive.shop.view.TriedOnShown;
+import app.l2nx.highfive.shop.view.TryOnOffersShown;
 import app.l2nx.protocol.game.p557.serverpackets.Item;
 import app.l2nx.protocol.game.p557.serverpackets.SExBuySellList;
 import app.l2nx.protocol.game.p557.serverpackets.SMultiSellList;
+import app.l2nx.protocol.game.p557.wire.SBuyPreviewInfo;
+import app.l2nx.protocol.game.p557.wire.SBuyPreviewList;
 import java.util.List;
 import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +30,7 @@ import org.springframework.stereotype.Component;
 final class ShopMappers implements P557Table {
     private static final int LIST_SIZE_HINT = 4_096;
     private static final int PAGE_SIZE = 40;
+    private static final int PREVIEW_SLOTS = 19;
     private static final int NO_TYPE = 65_535;
     private static final Item.Augmentation NO_AUGMENTATION = new Item.Augmentation(0, 0, 0);
     private static final Item.Attribute NO_ATTRIBUTE = new Item.Attribute(-2, 0, List.of(0, 0, 0, 0, 0, 0));
@@ -38,7 +43,30 @@ final class ShopMappers implements P557Table {
         return List.of(
                 shared(ShopOffersShown.class, this::offers).sizeHint(LIST_SIZE_HINT),
                 shared(ShopSellListShown.class, this::sellList).sizeHint(LIST_SIZE_HINT),
+                shared(TryOnOffersShown.class, this::tryOnOffers),
+                shared(
+                        TriedOnShown.class,
+                        event -> new SBuyPreviewInfo(P557Paperdoll.SLOTS.stream()
+                                .limit(PREVIEW_SLOTS)
+                                .map(slot -> event.itemTemplateIds().getOrDefault(slot.worn(), 0))
+                                .toList())),
                 shared(MultisellShown.class, this::multisell).sizeHint(LIST_SIZE_HINT));
+    }
+
+    private SBuyPreviewList tryOnOffers(TryOnOffersShown event) {
+        return SBuyPreviewList.builder()
+                .adena(event.adena())
+                .listId(event.listId())
+                .rows(event.itemTemplateIds().stream()
+                        .map(id -> items.item(view(new ShopOffersShown.Offer(id, 1, event.price()))))
+                        .map(item -> SBuyPreviewList.Row.builder()
+                                .itemId(item.itemId())
+                                .type2(item.type2())
+                                .bodyPart((int) item.bodyPart())
+                                .price(event.price())
+                                .build())
+                        .toList())
+                .build();
     }
 
     private SExBuySellList offers(ShopOffersShown event) {

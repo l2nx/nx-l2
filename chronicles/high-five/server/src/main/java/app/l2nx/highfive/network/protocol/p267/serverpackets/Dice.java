@@ -22,42 +22,25 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
+import app.l2nx.highfive.character.view.DiceRolled;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
 
 public class Dice extends ServerPacket {
-    private final int objectId;
-    private final int itemId;
-    private final int number;
-    private final int x;
-    private final int y;
-    private final int z;
+    private final DiceRolled event;
 
-    /**
-     * @param charObjId
-     * @param itemId
-     * @param number
-     * @param x
-     * @param y
-     * @param z
-     */
-    public Dice(int charObjId, int itemId, int number, int x, int y, int z) {
-        objectId = charObjId;
-        this.itemId = itemId;
-        this.number = number;
-        this.x = x;
-        this.y = y;
-        this.z = z;
+    public Dice(DiceRolled event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.DICE.writeId(this, buffer);
-        buffer.writeInt(objectId); // object id of player
-        buffer.writeInt(itemId); // item id of dice (spade) 4625,4626,4627,4628
-        buffer.writeInt(number); // number rolled
-        buffer.writeInt(x); // x
-        buffer.writeInt(y); // y
-        buffer.writeInt(z); // z
+        buffer.writeInt(event.handle());
+        buffer.writeInt(event.itemTemplateId());
+        buffer.writeInt(event.number());
+        buffer.writeInt(event.x());
+        buffer.writeInt(event.y());
+        buffer.writeInt(event.z());
     }
 }
