@@ -307,6 +307,33 @@ public final class ScriptPlay implements AutoCloseable {
      */
     @Override
     public void close() {
+        try {
+            closeAll();
+        } finally {
+            snapshot();
+        }
+    }
+
+    private static final java.util.concurrent.atomic.AtomicInteger CLOSED = new java.util.concurrent.atomic.AtomicInteger();
+
+    private static void snapshot() {
+        final int n = CLOSED.incrementAndGet();
+        if (n % 250 != 0) {
+            return;
+        }
+        try {
+            System.gc();
+            final long used = Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory();
+            final Object histogram = java.lang.management.ManagementFactory.getPlatformMBeanServer().invoke(new javax.management.ObjectName("com.sun.management:type=DiagnosticCommand"), "gcClassHistogram", new Object[] {null}, new String[] {String[].class.getName()});
+            final java.nio.file.Path out = java.nio.file.Path.of("../scripts/build/test-results/heap-" + n + ".txt").toAbsolutePath();
+            java.nio.file.Files.createDirectories(out.getParent());
+            java.nio.file.Files.writeString(out, "used MB " + (used >> 20) + "\n" + histogram.toString().lines().limit(70).collect(java.util.stream.Collectors.joining("\n")));
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private void closeAll() {
         statics.forEach(MockedStatic::close);
         statics.clear();
         mocks.forEach(Mockito::reset);
