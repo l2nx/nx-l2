@@ -310,6 +310,20 @@ project has no LTS (PostgreSQL); Renovate keeps them current. A tool whose versi
 it from the Spring Boot BOM instead of pinning its own (`protoc` and `protoc-gen-grpc-java` follow `protobuf-java`
 and grpc-java), so a Boot update moves it.
 
+**The build does not verify the checksums of its libraries** (machine decision, 2026-12-24; SonarQube S6474 and S8569 stay
+open for it, they are true).
+
+- **Attacker:** somebody who replaces a published file in Maven Central, in the Gradle Plugin Portal or in our own
+  repository. With a `gradle/verification-metadata.xml` the build would stop, without it the build takes the file.
+- **What others do:** of ten projects looked at, Gradle and Elasticsearch keep such a file; Spring Boot, Spring Framework,
+  Kafka, Micrometer, JUnit, Caffeine, Paper and Velocity do not.
+- **Why not:** the sums come from the same repository as the files, so a new version is trusted at its first download
+  anyway. Every update of a library would change the file, and nobody reads a list that a command writes anew each time.
+- **What stands instead:** exact versions in the catalog and the BOM, no ranges and no snapshots; repositories named in
+  `settings.gradle.kts` only, and `app.l2nx` taken from ours alone, so nobody can publish it elsewhere under our name; the
+  Gradle distribution checked by its SHA-256 (spec 002 §2); GitHub Actions of others pinned by commit.
+- **To look at again** when a library we use is replaced after its release, or when others ship builds of this server.
+
 ### 5.1. Database
 
 The database is chosen by what a game server needs from it, not by what Mobius was written for. Game state lives
