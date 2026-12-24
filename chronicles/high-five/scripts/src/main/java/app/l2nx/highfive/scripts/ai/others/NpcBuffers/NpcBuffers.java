@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
+import app.l2nx.highfive.entity.actor.instance.Servitor;
 import app.l2nx.highfive.entity.actor.instance.TamedBeast;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.mechanics.skill.targets.AffectObject;
@@ -43,6 +44,8 @@ import app.l2nx.highfive.world.Neighbours;
 import app.l2nx.highfive.world.casting.Casting;
 import app.l2nx.highfive.world.combat.Hostility;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -78,29 +81,52 @@ public final class NpcBuffers implements Script {
             return;
         }
 
+        final List<Creature> reached = reachedBy(npc, buff, owner);
+        if (buff.object() != AffectObject.FRIEND) {
+            flag(owner, reached);
+        }
+        casting.strikeEach(reached, buff.skill());
+    }
+
+    private List<Creature> reachedBy(Npc npc, NpcBuff buff, Player owner) {
         final int range = buff.skill().getSkill().getAffectRange();
+        final List<Creature> reached = new ArrayList<>();
         if (buff.scope() == AffectScope.PARTY) {
             for (Player member : parties.partyOf(owner)) {
                 if (LocationUtil.checkIfInRange(range, npc, member, true) && !member.isDead()) {
-                    casting.strike(owner, member, buff.skill());
+                    reached.add(member);
                 }
             }
-        } else if (buff.object() == AffectObject.FRIEND) {
-            neighbours.forEach(npc, range, Creature.class, target -> {
-                if (isFriend(owner, target) && !target.isDead()) {
-                    casting.strike(target, target, buff.skill());
-                }
-            });
         } else {
             neighbours.forEach(npc, range, Creature.class, target -> {
-                if (isEnemy(owner, target) && !target.isDead()) {
-                    if (target.isPlayable()) {
-                        PvpFlag.raiseAgainst(owner, target);
-                    }
-                    casting.strike(target, target, buff.skill());
+                if (!target.isDead() && isMeant(buff.object(), owner, target)) {
+                    reached.add(target);
                 }
             });
         }
+        return reached;
+    }
+
+    /** For harm to anybody but the own side. A dead owner does nothing that others could answer. */
+    private static void flag(Player owner, List<Creature> reached) {
+        if (owner.isDead()) {
+            return;
+        }
+        for (Creature target : reached) {
+            if (target.isPlayable() && !isFriend(owner, target)) {
+                PvpFlag.raiseAgainst(owner, target);
+            }
+        }
+    }
+
+    private static boolean isMeant(AffectObject object, Player owner, Creature target) {
+        return switch (object) {
+            case FRIEND -> isFriend(owner, target);
+            case NOT_FRIEND -> isEnemy(owner, target);
+            // Of the Anti-Summoning Field, which does nothing to a character.
+            case ALL -> (target instanceof Servitor) && !target.isInsideZone(ZoneId.PEACE);
+            default -> throw new IllegalArgumentException("Nobody knows whom " + object + " means");
+        };
     }
 
     private static boolean isFriend(Player owner, Creature target) {

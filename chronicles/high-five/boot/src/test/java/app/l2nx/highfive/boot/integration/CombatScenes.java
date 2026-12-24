@@ -7,7 +7,10 @@ package app.l2nx.highfive.boot.integration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 import static org.awaitility.Awaitility.await;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.highfive.autoshot.AutoShots;
 import app.l2nx.highfive.boot.integration.recording.CastRefusals;
@@ -38,13 +41,18 @@ import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.instance.EffectPoint;
 import app.l2nx.highfive.entity.actor.instance.Merchant;
 import app.l2nx.highfive.entity.actor.instance.Monster;
+import app.l2nx.highfive.entity.actor.instance.Servitor;
 import app.l2nx.highfive.entity.actor.instance.Trap;
 import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.entity.actor.view.PlayerLooks;
+import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.inventory.command.SwitchAutoShots;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.ItemTransfers;
@@ -62,6 +70,7 @@ import app.l2nx.highfive.mechanics.olympiad.OlympiadGameTask;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.mechanics.olympiad.Participant;
 import app.l2nx.highfive.mechanics.options.Augmentation;
+import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.GroundPoint;
@@ -77,9 +86,13 @@ import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.pvp.PvpFlag;
+import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.shortcut.Shortcut;
 import app.l2nx.highfive.shortcut.ShortcutType;
 import app.l2nx.highfive.shortcut.Shortcuts;
+import app.l2nx.highfive.siege.SiegeSides;
+import app.l2nx.highfive.skill.Charges;
 import app.l2nx.highfive.skill.ClassSkills;
 import app.l2nx.highfive.skill.Hits;
 import app.l2nx.highfive.skill.SkillSource;
@@ -1986,6 +1999,267 @@ abstract class CombatScenes extends HighFiveServerTest {
 
             Files.write(Path.of(System.getProperty("java.io.tmpdir"), "stats-golden.txt"), actual);
             assertThat(actual).hasSize(500).isEqualTo(recorded);
+        }
+    }
+
+    /** What a skill puts on the ground works by itself. The hero stands at 1 and so does the symbol; it reaches 200. */
+    @Nested
+    @Order(3)
+    class SymbolsOnTheGround {
+        private static final int DEFENSE = 454;
+        private static final int MAXIMUM_DEFENSE = 5_123;
+        private static final int ENERGY = 458;
+        private static final int NOISE = 455;
+        private static final int SONG_OF_EARTH = 264;
+        private static final int DAY_OF_DOOM = 1_422;
+        private static final int CURSE = 5_145;
+        private static final int ANTI_SUMMONING_FIELD = 1_424;
+        private static final int KAT = 14_111;
+        private static final int OUTSIDE = 301;
+        private static final int HALL = 9_999;
+
+        @ParameterizedTest(name = "{0}")
+        @CsvSource({"454, 5123", "456, 5125", "457, 5126", "458, 5127", "459, 5128", "460, 5129"})
+        void symbol_shouldStrengthenTheOwnSideAlone(int skillId, int effect) {
+            stage(fight -> {
+                fight.act(() -> {
+                    final Player hero = warrior(fight, "hero", 1);
+                    final Party party = partyOf(hero);
+                    warrior(fight, "mate", 50).joinParty(party);
+                    warrior(fight, "mate outside", OUTSIDE).joinParty(party);
+                    clanOf(hero, warrior(fight, "clan mate", 60));
+                    warrior(fight, "stranger", 70);
+                    kat(fight, "servitor", hero, 80);
+                    place(hero, skillId);
+                });
+                fight.play(Duration.ofSeconds(1));
+
+                fight.act(() -> assertThat(under(
+                                fight, effect, "hero", "mate", "mate outside", "clan mate", "stranger", "servitor"))
+                        .containsExactly("hero", "mate", "clan mate", "servitor"));
+            });
+        }
+
+        @Test
+        void symbol_shouldLoseWhoeverLeavesIt_andTakeWhoeverComes() {
+            stage(fight -> {
+                fight.act(() -> {
+                    final Player hero = warrior(fight, "hero", 1);
+                    final Party party = partyOf(hero);
+                    warrior(fight, "leaves", 50).joinParty(party);
+                    warrior(fight, "comes", OUTSIDE).joinParty(party);
+                    place(hero, DEFENSE);
+                });
+                fight.play(Duration.ofSeconds(1));
+                fight.act(() -> {
+                    assertThat(under(fight, MAXIMUM_DEFENSE, "leaves", "comes")).containsExactly("leaves");
+                    fight.<Player>creature("leaves").setXYZ(OUTSIDE, 1, 0);
+                    fight.<Player>creature("comes").setXYZ(50, 1, 0);
+                });
+                fight.play(Duration.ofSeconds(8));
+
+                fight.act(() -> assertThat(under(fight, MAXIMUM_DEFENSE, "leaves", "comes"))
+                        .containsExactly("comes"));
+            });
+        }
+
+        @Test
+        void symbol_shouldGiveOneForceEachTime() {
+            stage(fight -> {
+                fight.act(() -> place(warrior(fight, "hero", 1), ENERGY));
+                fight.play(Duration.ofSeconds(11));
+
+                fight.act(() -> assertThat(Charges.of(fight.creature("hero"))).isEqualTo(3));
+            });
+        }
+
+        @Test
+        void curse_shouldReachWhomTheOwnerMayFight() {
+            stage(fight -> {
+                fight.act(() -> {
+                    final Player hero = warrior(fight, "hero", 1);
+                    final Player mate = warrior(fight, "mate", 50);
+                    mate.joinParty(partyOf(hero));
+                    PvpFlag.set(mate, 1);
+                    warrior(fight, "peaceful", 60);
+                    PvpFlag.set(warrior(fight, "enemy", 70), 1);
+                    PvpFlag.set(warrior(fight, "enemy outside", OUTSIDE), 1);
+                    fight.monster("monster", 100).disableCoreAI(true);
+                    place(hero, DAY_OF_DOOM);
+                });
+                fight.play(Duration.ofSeconds(1));
+
+                fight.act(() -> {
+                    assertThat(under(fight, CURSE, "hero", "mate", "peaceful", "enemy", "enemy outside", "monster"))
+                            .containsExactly("enemy", "monster");
+                    assertThat(PvpFlag.of(fight.<Player>creature("hero"))).isPositive();
+                });
+            });
+        }
+
+        @Test
+        void curse_shouldEnd_onceItsVictimIsOut() {
+            stage(fight -> {
+                fight.act(() -> {
+                    place(warrior(fight, "hero", 1), DAY_OF_DOOM);
+                    PvpFlag.set(warrior(fight, "enemy", 70), 1);
+                });
+                fight.play(Duration.ofSeconds(1));
+                fight.act(() -> {
+                    assertThat(under(fight, CURSE, "enemy")).containsExactly("enemy");
+                    fight.<Player>creature("enemy").setXYZ(OUTSIDE, 1, 0);
+                });
+                fight.play(Duration.ofSeconds(8));
+
+                fight.act(() -> assertThat(under(fight, CURSE, "enemy")).isEmpty());
+            });
+        }
+
+        @Test
+        void curse_shouldGoOnWithoutAFlag_onceItsOwnerIsDead() {
+            stage(fight -> {
+                fight.act(() -> {
+                    final Player hero = warrior(fight, "hero", 1);
+                    place(hero, DAY_OF_DOOM);
+                    hero.doDie(null);
+                });
+                fight.play(Duration.ofSeconds(1));
+                fight.act(() -> PvpFlag.set(warrior(fight, "enemy", 70), 1));
+                fight.play(Duration.ofSeconds(3));
+
+                fight.act(() -> {
+                    assertThat(under(fight, CURSE, "enemy")).containsExactly("enemy");
+                    assertThat(PvpFlag.of(fight.<Player>creature("hero"))).isZero();
+                });
+            });
+        }
+
+        @Test
+        void curse_shouldSpareTheOwnSideOfASiege() {
+            stage(fight -> {
+                final Siegable siege = mock(Siegable.class);
+                fight.act(() -> {
+                    final Player hero = warrior(fight, "hero", 1);
+                    final Player ally = warrior(fight, "ally", 50);
+                    final Player defender = warrior(fight, "defender", 60);
+                    final Clan attackers = clanOf(hero);
+                    final Clan allies = clanOf(ally);
+                    final Clan defenders = clanOf(defender);
+                    when(siege.checkIsAttacker(attackers)).thenReturn(true);
+                    when(siege.checkIsAttacker(allies)).thenReturn(true);
+                    when(siege.checkIsDefender(defenders)).thenReturn(true);
+                    SiegeSides.begun(HALL, siege);
+                    for (Player player : List.of(hero, ally, defender)) {
+                        player.setInsideZone(ZoneId.PVP, true);
+                        player.setInsideZone(ZoneId.SIEGE, true);
+                        SiegeSides.entered(player, HALL);
+                    }
+                    place(hero, DAY_OF_DOOM);
+                });
+                try {
+                    fight.play(Duration.ofSeconds(1));
+                    fight.act(() ->
+                            assertThat(under(fight, CURSE, "ally", "defender")).containsExactly("defender"));
+                } finally {
+                    fight.act(() -> {
+                        SiegeSides.ended(HALL);
+                        SiegeSides.tell(
+                                List.of(fight.creature("hero"), fight.creature("ally"), fight.creature("defender")));
+                    });
+                }
+            });
+        }
+
+        @Test
+        void noise_shouldEndTheSongsOfEnemies() {
+            stage(fight -> {
+                fight.act(() -> {
+                    final Player hero = warrior(fight, "hero", 1);
+                    final Player mate = warrior(fight, "mate", 50);
+                    mate.joinParty(partyOf(hero));
+                    final Player enemy = warrior(fight, "enemy", 70);
+                    PvpFlag.set(enemy, 1);
+                    for (Player player : List.of(mate, enemy)) {
+                        SkillData.getInstance().getSkill(SONG_OF_EARTH, 1).applyEffects(player, player);
+                    }
+                    assertThat(under(fight, SONG_OF_EARTH, "mate", "enemy")).hasSize(2);
+                    place(hero, NOISE);
+                });
+                fight.play(Duration.ofSeconds(1));
+
+                fight.act(() ->
+                        assertThat(under(fight, SONG_OF_EARTH, "mate", "enemy")).containsExactly("mate"));
+            });
+        }
+
+        /** Four of five each time, and eight times. */
+        @Test
+        void antiSummoningField_shouldSendAwayEveryServitor_butNotInPeace() {
+            stage(fight -> {
+                fight.act(() -> {
+                    final Player hero = warrior(fight, "hero", 1);
+                    kat(fight, "own", hero, 50);
+                    kat(fight, "of a stranger", warrior(fight, "stranger", 60), 70);
+                    kat(fight, "in peace", warrior(fight, "peaceful", 80), 90).setInsideZone(ZoneId.PEACE, true);
+                    place(hero, ANTI_SUMMONING_FIELD);
+                });
+                fight.play(Duration.ofSeconds(14));
+
+                fight.act(() -> {
+                    assertThat(fight.<Player>creature("hero").hasSummon()).isFalse();
+                    assertThat(fight.<Player>creature("stranger").hasSummon()).isFalse();
+                    assertThat(fight.<Player>creature("peaceful").hasSummon()).isTrue();
+                    assertThat(PvpFlag.of(fight.<Player>creature("hero"))).isPositive();
+                });
+            });
+        }
+
+        private void stage(Consumer<RecordedFight> scene) {
+            onLoop(() -> RecordedFight.stage(context, StatScenario::player, 7, scene));
+        }
+
+        private static Player warrior(RecordedFight fight, String name, int x) {
+            return fight.player(name, PlayerClass.WARRIOR, 80, x);
+        }
+
+        private static Servitor kat(RecordedFight fight, String name, Player owner, int x) {
+            final Servitor kat = new Servitor(NpcData.getInstance().getTemplate(KAT), owner);
+            kat.setLifeTime((int) Duration.ofHours(1).toMillis());
+            Health.fillHpMp(kat);
+            owner.setPet(kat);
+            return fight.place(name, kat, x);
+        }
+
+        private static Party partyOf(Player leader) {
+            final Party party = new Party(leader, PartyDistributionType.FINDERS_KEEPERS);
+            leader.setParty(party);
+            return party;
+        }
+
+        private static Clan clanOf(Player leader, Player... members) {
+            final Clan clan = new Clan(leader.getObjectId(), EntityIds.next(), leader.getName());
+            clan.addClanMember(leader, 0);
+            clan.setLeader(clan.getClanMember(leader.getObjectId()));
+            for (Player member : members) {
+                clan.addClanMember(member, 0);
+            }
+            RelationUpdates.changed(clan.getOnlineMembers(0));
+            return clan;
+        }
+
+        /** Without the five seconds of the cast. */
+        private static EffectPoint place(Player owner, int skillId) {
+            SkillData.getInstance().getSkill(skillId, 1).applyEffects(owner, owner);
+            return World.getVisibleObjects(owner, EffectPoint.class).stream()
+                    .filter(symbol -> symbol.controller() == owner)
+                    .findFirst()
+                    .orElseThrow();
+        }
+
+        private static List<String> under(RecordedFight fight, int skillId, String... names) {
+            return Stream.of(names)
+                    .filter(name -> fight.<Creature>creature(name).isAffectedBySkill(skillId))
+                    .toList();
         }
     }
 
