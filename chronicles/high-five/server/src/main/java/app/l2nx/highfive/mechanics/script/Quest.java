@@ -43,7 +43,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.enums.creature.TrapAction;
 import app.l2nx.highfive.entity.actor.holders.npc.MinionList;
-import app.l2nx.highfive.entity.actor.holders.player.MovieHolder;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.instance.Trap;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
@@ -127,6 +126,7 @@ import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.message.Movies;
 import app.l2nx.highfive.message.Radar;
 import app.l2nx.highfive.message.view.Movie;
 import app.l2nx.highfive.message.view.SoundPlayed;
@@ -3606,7 +3606,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      * @param movie the movie
      */
     public void playMovie(Player player, Movie movie) {
-        new MovieHolder(Arrays.asList(player), movie);
+        Movies.play(player, movie);
     }
 
     /**
@@ -3615,7 +3615,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      * @param movie the movie
      */
     public void playMovie(Collection<Player> players, Movie movie) {
-        new MovieHolder(players, movie);
+        players.forEach(player -> Movies.play(player, movie));
     }
 
     /**
@@ -3624,7 +3624,7 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      * @param movie the movie
      */
     public void playMovie(Set<Player> players, Movie movie) {
-        new MovieHolder(new ArrayList<>(players), movie);
+        List.copyOf(players).forEach(player -> Movies.play(player, movie));
     }
 
     /**

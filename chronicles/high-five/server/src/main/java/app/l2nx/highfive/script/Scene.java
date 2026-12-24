@@ -11,7 +11,7 @@ import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.holders.player.MovieHolder;
+import app.l2nx.highfive.message.Movies;
 import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.EarthquakeFelt;
 import app.l2nx.highfive.message.view.GestureShown;
@@ -51,7 +51,7 @@ public final class Scene {
 
     /** Of the client itself; whoever sees it can do nothing until its end. */
     public void movie(Movie movie) {
-        new MovieHolder(List.copyOf(audience.get()), movie);
+        List.copyOf(audience.get()).forEach(player -> Movies.play(player, movie));
     }
 
     public void gesture(Npc npc, int gesture) {

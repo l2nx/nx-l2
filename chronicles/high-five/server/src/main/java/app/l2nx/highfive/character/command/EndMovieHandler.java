@@ -23,6 +23,7 @@ package app.l2nx.highfive.character.command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.message.Movies;
 import app.l2nx.highfive.session.GameContexts;
 import org.springframework.stereotype.Component;
 
@@ -35,10 +36,9 @@ class EndMovieHandler implements ContextCommandHandler<Player, EndMovie> {
 
     @Override
     public void handle(Player player, EndMovie command) {
-        if ((player.getMovieHolder() == null) || !player.getMovieHolder().isShowing(command.movie())) {
+        if (!Movies.end(player, command.movie())) {
             return;
         }
-        player.stopMovie();
         // Still in the world for everybody who asks, while the client gets it anew.
         player.setTeleporting(true, false);
         player.decayMe();
