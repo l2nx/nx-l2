@@ -89,8 +89,11 @@ public class Race extends Event {
     private static int[] randspawn = null;
 
     // Locations
-    private static final String[] locations = {
-        "Heretic catacomb enterance", "Dion castle bridge", "Floran village enterance", "Floran fort gate"
+    private static final ScriptText[] FINISHES = {
+        ScriptText.RACE_FINISH_AT_CATACOMB,
+        ScriptText.RACE_FINISH_AT_BRIDGE,
+        ScriptText.RACE_FINISH_AT_VILLAGE,
+        ScriptText.RACE_FINISH_AT_FORT
     };
 
     // @formatter:off
@@ -186,7 +189,7 @@ public class Race extends Event {
         World.broadcastToAllOnlinePlayers(ServerLineShown.announcement(ScriptText.RACE_STARTED));
 
         // Get random Finish
-        final int location = getRandom(0, locations.length - 1);
+        final int location = getRandom(0, FINISHES.length - 1);
         randspawn = coords[location];
 
         // And spawn NPC
@@ -196,9 +199,7 @@ public class Race extends Event {
         for (Player player : List.copyOf(players)) {
             if (player.isOnline()) {
                 if (player.isInsideRadius2D(npc, 500)) {
-                    player.tell(toRacer(ScriptText.RACE_FIND_FINISH)
-                            .text(locations[location])
-                            .build());
+                    player.tell(toRacer(FINISHES[location]).build());
                     transformPlayer(player);
                     Radar.mark(player, randspawn[0], randspawn[1], randspawn[2]);
                 } else {

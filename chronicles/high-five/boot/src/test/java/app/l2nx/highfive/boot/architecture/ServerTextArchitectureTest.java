@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcLine;
+import app.l2nx.highfive.chat.view.ChatMessage;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -67,7 +68,13 @@ class ServerTextArchitectureTest {
     // Names: the scripts are only on the runtime classpath of this module.
     private static final Map<Reason, Set<String>> PLAIN_LINES = Map.of(
             Reason.CARRIES,
-            Set.of("chat.view.ScreenLineShown", "chat.view.ScreenTextShown", "entity.World", "entity.actor.Npc"),
+            Set.of(
+                    "chat.ChatService",
+                    "chat.view.ScreenLineShown",
+                    "chat.view.ScreenTextShown",
+                    "chat.view.ServerLineShown",
+                    "entity.World",
+                    "entity.actor.Npc"),
             Reason.OWN_WORDS,
             Set.of(
                     "data.sql.AnnouncementsTable",
@@ -106,7 +113,7 @@ class ServerTextArchitectureTest {
     static void linesOfTheServer_shouldBeKeys(JavaClasses classes) {
         final Set<String> found = classes.stream()
                 .filter(type ->
-                        type.getCodeUnitCallsFromSelf().stream().anyMatch(ServerTextArchitectureTest::isPlainLine))
+                        type.getCodeUnitAccessesFromSelf().stream().anyMatch(ServerTextArchitectureTest::isPlainLine))
                 .map(type -> type.getName().split("\\$")[0].substring("app.l2nx.highfive.".length()))
                 .collect(Collectors.toCollection(TreeSet::new));
 
@@ -124,6 +131,7 @@ class ServerTextArchitectureTest {
         return switch (call.getName()) {
             case "broadcastToAllOnlinePlayers", "broadcastToAllOnlinePlayersOnScreen" ->
                 owner.isEquivalentTo(World.class) && parameters.getFirst().equals(TEXT);
+            case "ofServer" -> owner.isEquivalentTo(ChatMessage.class);
             case "notice" -> owner.isEquivalentTo(ChatService.class);
             case "say" -> owner.isAssignableTo(Npc.class) && parameters.equals(List.of(ChatType.class.getName(), TEXT));
             case "of" ->
