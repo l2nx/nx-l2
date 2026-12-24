@@ -357,6 +357,8 @@ public class NpcData implements IXmlReader {
                                     set.set("canMove", parseBoolean(attrs, "canMove"));
                                     set.set("passableDoor", parseBoolean(attrs, "passableDoor"));
                                     set.set("canBeSown", parseBoolean(attrs, "canBeSown"));
+                                    set.set("lethalable", parseBoolean(attrs, "lethalable"));
+                                    set.set("seesThroughSilentMove", parseBoolean(attrs, "seesThroughSilentMove"));
                                     break;
                                 }
                                 case "fakeplayer": {

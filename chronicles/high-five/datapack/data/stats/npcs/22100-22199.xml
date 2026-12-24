@@ -7623,7 +7623,7 @@
 			</speed>
 			<hitTime>430</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" seesThroughSilentMove="true" />
 		<skillList>
 			<skill id="4071" level="3" /> <!-- Resist Bow/Crossbow Weapons -->
 			<skill id="4084" level="9" /> <!-- Resist Physical Attack -->
