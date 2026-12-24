@@ -1,22 +1,26 @@
 #!/usr/bin/env bash
-# crowd.sh <scene>...: each scene in a process of its own; fails unless each has been played to its end
-set -u
-BAD=0
-N=chronicles/high-five/server/src/main/java/app/l2nx/highfive
-P=chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts
+# old: without the cure; new: with it; the scene for 12 s, each in a process of its own
+set -uf
+E=chronicles/high-five/server/src/main/java/app/l2nx/highfive
+V=$E/entity/ClientView.java; F=$E/replication/system/ViewFilling.java
+undo_view() { git show 10bfb9ba6e:$V > $V; }
+undo_time() { git show 10bfb9ba6e:$F > $F; }
+S=:chronicles:high-five:server:test
 case "$1" in
-arch) exec bash bench/part.sh green 60 :chronicles:high-five:boot:test '*architecture*' ;;
-stance) exec bash bench/part.sh green 5 :chronicles:high-five:server:test '*taskmanagers*' ;;
+arch) exec bash bench/part.sh green 200 :chronicles:high-five:boot:test '*architecture*' ;;
+server) exec bash bench/part.sh green 3000 $S '*' ;;
+red) undo_view; undo_time; BAD=0
+  bash bench/part.sh red newcomer_shouldNoLongerWait_whenItHasGotTheLastOnes $S '*CrowdViewsTest*' || BAD=1
+  bash bench/part.sh red run_shouldLeaveSearchesToLaterIntervals $S '*ViewFillingTest*' || BAD=1
+  exit $BAD ;;
 esac
-for PART in "$@"; do export STORM_SECONDS=12; export SCENE=${PART%@*}; export PASS_FORM=${PART#*@}; FORM=new
-git checkout -q $GITHUB_SHA -- $N $P; [ $FORM = new ] || { git rm -rq --cached $N $P; find $N $P -name '*.java' -delete; git checkout -q 2759b5c5cd -- $N $P; }
-echo "FORM == $PART $(grep -c DueInTurns $N/taskmanagers/AttackStanceTaskManager.java)"
+BAD=0
+for PART in "$@"; do
+export STORM_SECONDS=12 SCENE=storm PASS_FORM=$PART
+git checkout -q $GITHUB_SHA -- $V $F; [ $PART = new ] || { undo_view; undo_time; }
+echo "FORM == $PART $(grep -c moreThanAsked $V)"
 timeout 900 ./gradlew :chronicles:high-five:boot:measureFights --tests '*HighFiveApplicationTest$CrowdSpeed' > /tmp/t.log 2>&1
-grep -E "^ *(SCENE|COLD) |error:|^BUILD|FAILED|OutOfMemory|non-zero" /tmp/t.log | cut -c1-900 | sed "s/^ */FORM /"
-# What holds a thread without the log of the passes seeing it.
-grep -iE "stall" /tmp/jvm.log | cut -c1-200 | sed "s/^/FORM GC /" | head -40
-awk '/Safepoint/ {for (i = 1; i < NF; i++) if ($i == "Total:" && $(i + 1) > 10000000) print}' /tmp/jvm.log | cut -c1-260 | sed "s/^/FORM PAUSE /" | tail -12
-mkdir -p /tmp/kept; K=$(ls /tmp/kept | wc -l); gzip -c /tmp/jvm.log > /tmp/kept/$K-$SCENE-jvm.log.gz; gzip -c /tmp/t.log > /tmp/kept/$K-$SCENE-scene.log.gz
-grep -q "BUILD SUCCESSFUL" /tmp/t.log && grep -q "SCENE $SCENE END" /tmp/t.log || { BAD=1; grep -A40 -m3 -E "Caused by|error:" /tmp/t.log | cut -c1-250 | head -60 | sed "s/^/FORM   /"; tail -3 /tmp/t.log; }
+grep -E "^ *SCENE |error:|^BUILD|FAILED|OutOfMemory|IllegalState" /tmp/t.log | cut -c1-700 | sed "s/^ */FORM /"
+grep -q "BUILD SUCCESSFUL" /tmp/t.log && grep -q "SCENE storm END" /tmp/t.log || { BAD=1; grep -A20 -m2 -E "Caused by|error:" /tmp/t.log | cut -c1-250 | sed "s/^/FORM   /"; }
 done
 exit $BAD
