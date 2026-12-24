@@ -19,135 +19,35 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.residences.AuctionableHall;
-import app.l2nx.highfive.entity.residences.ClanHall;
-import app.l2nx.highfive.entity.residences.ClanHall.ClanHallFunction;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.residence.view.ClanHallDecorationShown;
 import app.l2nx.network.codec.PacketWriter;
 
 /**
  * @author Steuf
  */
 public class AgitDecoInfo extends ServerPacket {
-    private final AuctionableHall clanHall;
+    private final ClanHallDecorationShown event;
 
-    public AgitDecoInfo(AuctionableHall clanHall) {
-        this.clanHall = clanHall;
+    public AgitDecoInfo(ClanHallDecorationShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.AGIT_DECO_INFO.writeId(this, buffer);
-        buffer.writeInt(clanHall.getId());
-
-        // Fireplace
-        ClanHallFunction function = clanHall.getFunction(ClanHall.FUNC_RESTORE_HP);
-        if ((function == null) || (function.getLevel() == 0)) {
-            buffer.writeByte(0);
-        } else if (((clanHall.getGrade() == 0) && (function.getLevel() < 220))
-                || ((clanHall.getGrade() == 1) && (function.getLevel() < 160))
-                || ((clanHall.getGrade() == 2) && (function.getLevel() < 260))
-                || ((clanHall.getGrade() == 3) && (function.getLevel() < 300))) {
-            buffer.writeByte(1);
-        } else {
-            buffer.writeByte(2);
-        }
-
-        // Carpet - Statue
-        function = clanHall.getFunction(ClanHall.FUNC_RESTORE_MP);
-        if ((function == null) || (function.getLevel() == 0)) {
-            buffer.writeByte(0);
-            buffer.writeByte(0);
-        } else if ((((clanHall.getGrade() == 0) || (clanHall.getGrade() == 1)) && (function.getLevel() < 25))
-                || ((clanHall.getGrade() == 2) && (function.getLevel() < 30))
-                || ((clanHall.getGrade() == 3) && (function.getLevel() < 40))) {
-            buffer.writeByte(1);
-            buffer.writeByte(1);
-        } else {
-            buffer.writeByte(2);
-            buffer.writeByte(2);
-        }
-
-        // Chandelier
-        function = clanHall.getFunction(ClanHall.FUNC_RESTORE_EXP);
-        if ((function == null) || (function.getLevel() == 0)) {
-            buffer.writeByte(0);
-        } else if (((clanHall.getGrade() == 0) && (function.getLevel() < 25))
-                || ((clanHall.getGrade() == 1) && (function.getLevel() < 30))
-                || ((clanHall.getGrade() == 2) && (function.getLevel() < 40))
-                || ((clanHall.getGrade() == 3) && (function.getLevel() < 50))) {
-            buffer.writeByte(1);
-        } else {
-            buffer.writeByte(2);
-        }
-
-        // Mirror
-        function = clanHall.getFunction(ClanHall.FUNC_TELEPORT);
-        if ((function == null) || (function.getLevel() == 0)) {
-            buffer.writeByte(0);
-        } else if (function.getLevel() < 2) {
-            buffer.writeByte(1);
-        } else {
-            buffer.writeByte(2);
-        }
-
-        // Crystal
-        buffer.writeByte(0);
-
-        // Curtain
-        function = clanHall.getFunction(ClanHall.FUNC_DECO_CURTAINS);
-        if ((function == null) || (function.getLevel() == 0)) {
-            buffer.writeByte(0);
-        } else if (function.getLevel() <= 1) {
-            buffer.writeByte(1);
-        } else {
-            buffer.writeByte(2);
-        }
-
-        // Magic Curtain
-        function = clanHall.getFunction(ClanHall.FUNC_ITEM_CREATE);
-        if ((function == null) || (function.getLevel() == 0)) {
-            buffer.writeByte(0);
-        } else if (((clanHall.getGrade() == 0) && (function.getLevel() < 2)) || (function.getLevel() < 3)) {
-            buffer.writeByte(1);
-        } else {
-            buffer.writeByte(2);
-        }
-
-        // Support? - Flag
-        function = clanHall.getFunction(ClanHall.FUNC_SUPPORT);
-        if ((function == null) || (function.getLevel() == 0)) {
-            buffer.writeByte(0);
-            buffer.writeByte(0);
-        } else if (((clanHall.getGrade() == 0) && (function.getLevel() < 2))
-                || ((clanHall.getGrade() == 1) && (function.getLevel() < 4))
-                || ((clanHall.getGrade() == 2) && (function.getLevel() < 5))
-                || ((clanHall.getGrade() == 3) && (function.getLevel() < 8))) {
-            buffer.writeByte(1);
-            buffer.writeByte(1);
-        } else {
-            buffer.writeByte(2);
-            buffer.writeByte(2);
-        }
-
-        // Front platform
-        function = clanHall.getFunction(ClanHall.FUNC_DECO_FRONTPLATEFORM);
-        if ((function == null) || (function.getLevel() == 0)) {
-            buffer.writeByte(0);
-        } else if (function.getLevel() <= 1) {
-            buffer.writeByte(1);
-        } else {
-            buffer.writeByte(2);
-        }
-
-        // Item create?
-        function = clanHall.getFunction(ClanHall.FUNC_ITEM_CREATE);
-        if ((function == null) || (function.getLevel() == 0)) {
-            buffer.writeByte(0);
-        } else if (((clanHall.getGrade() == 0) && (function.getLevel() < 2)) || (function.getLevel() < 3)) {
-            buffer.writeByte(1);
-        } else {
-            buffer.writeByte(2);
-        }
+        buffer.writeInt(event.clanHallId());
+        buffer.writeByte(event.hp()); // fireplace
+        buffer.writeByte(event.mp()); // carpet
+        buffer.writeByte(event.mp()); // statue
+        buffer.writeByte(event.exp()); // chandelier
+        buffer.writeByte(event.teleport()); // mirror
+        buffer.writeByte(0); // crystal
+        buffer.writeByte(event.curtains());
+        buffer.writeByte(event.items()); // magic curtain
+        buffer.writeByte(event.support());
+        buffer.writeByte(event.support()); // flag
+        buffer.writeByte(event.platform());
+        buffer.writeByte(event.items());
     }
 }

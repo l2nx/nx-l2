@@ -31,6 +31,7 @@ import app.l2nx.highfive.entity.actor.enums.player.MountType;
 import app.l2nx.highfive.inventory.command.CrystallizeItem;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.view.CalculatorShown;
+import app.l2nx.highfive.mechanics.siege.SiegeClanType;
 import app.l2nx.highfive.message.view.FreyaHallShown;
 import app.l2nx.highfive.message.view.MovieStarted;
 import app.l2nx.highfive.network.protocol.p267.P267Adapter;
@@ -51,15 +52,29 @@ import app.l2nx.highfive.quest.command.PressTutorialMark;
 import app.l2nx.highfive.quest.command.ReportTutorialEvent;
 import app.l2nx.highfive.quest.view.TutorialEventsAwaited;
 import app.l2nx.highfive.replication.view.NpcStateChanged;
+import app.l2nx.highfive.residence.view.ClanHallDecorationShown;
 import app.l2nx.highfive.shop.command.TryOnItems;
 import app.l2nx.highfive.shop.view.TriedOnShown;
 import app.l2nx.highfive.shop.view.TryOnOffersShown;
+import app.l2nx.highfive.siege.SiegeEntry;
+import app.l2nx.highfive.siege.command.ChangeSiegeEntry;
+import app.l2nx.highfive.siege.command.ChooseSiegeTime;
+import app.l2nx.highfive.siege.command.DecideSiegeDefender;
+import app.l2nx.highfive.siege.command.ShowFortressSieges;
+import app.l2nx.highfive.siege.command.ShowSiegeAttackers;
+import app.l2nx.highfive.siege.command.ShowSiegeDefenders;
+import app.l2nx.highfive.siege.view.FortressSiegeShown;
+import app.l2nx.highfive.siege.view.SiegeAttackersShown;
+import app.l2nx.highfive.siege.view.SiegeClanView;
+import app.l2nx.highfive.siege.view.SiegeDefendersShown;
+import app.l2nx.highfive.siege.view.SiegeShown;
 import app.l2nx.highfive.skill.view.HpRecoveryShown;
 import app.l2nx.highfive.skill.view.SoulTaken;
 import app.l2nx.highfive.world.view.TestVitals;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
@@ -103,6 +118,35 @@ class BothClientsTest {
                 .from(125)
                 .to(600)
                 .line(line)
+                .build();
+    }
+
+    private static final Instant NOW = Instant.ofEpochSecond(0x65000000);
+    private static final SiegeClanView DEFENDER = SiegeClanView.builder()
+            .clanId(7)
+            .name("Al")
+            .leader("Bo")
+            .crestId(8)
+            .allianceId(9)
+            .allianceName("Cy")
+            .allianceCrestId(10)
+            .build();
+    private static final String SIEGE = "03000000 01000000 07000000" + text("Al") + text("Bo") + "09000000" + text("Cy")
+            + "00000065 3c000065 00000000";
+    private static final String SIEGE_TO_SET =
+            "03000000 01000000 00000000 0000 0000 00000000 0000 00000065 00000000 02000000 00000065 3c000065";
+    private static final String ONE_CLAN = "03000000 00000000 01000000 00000000 01000000 01000000";
+    private static final String CLAN = "07000000" + text("Al") + text("Bo") + "08000000 00000000";
+    private static final String ALLIANCE = "09000000" + text("Cy") + "0000 0a000000";
+
+    private static SiegeShown siege(SiegeClanView owner, Instant date, List<Instant> choices) {
+        return SiegeShown.builder()
+                .residenceId(3)
+                .lord(true)
+                .owner(owner)
+                .now(NOW)
+                .date(date)
+                .choices(choices)
                 .build();
     }
 
@@ -241,6 +285,52 @@ class BothClientsTest {
                                 + "01000010 02000000 4c000000 0a000000 14000000 1e000000 28000000 32000000 3c000000",
                         "fe 5100" + text("Al")
                                 + "01000010 02000000 4c000000 0a000000 14000000 1e000000 28000000 32000000 3c000000"),
+                row(
+                        "a siege to be fought",
+                        siege(DEFENDER, NOW.plusSeconds(60), List.of()),
+                        "c9" + SIEGE,
+                        "c9" + SIEGE),
+                row(
+                        "a siege whose time the lord may choose",
+                        siege(null, null, List.of(NOW, NOW.plusSeconds(60))),
+                        "c9" + SIEGE_TO_SET,
+                        "c9" + SIEGE_TO_SET),
+                row(
+                        "who attacks",
+                        new SiegeAttackersShown(3, List.of(DEFENDER)),
+                        "ca" + ONE_CLAN + CLAN + ALLIANCE,
+                        "ca" + ONE_CLAN + CLAN + ALLIANCE),
+                row(
+                        "who defends",
+                        new SiegeDefendersShown(
+                                3, List.of(new SiegeDefendersShown.Defender(DEFENDER, SiegeClanType.DEFENDER_PENDING))),
+                        "cb" + ONE_CLAN + CLAN + "02000000" + ALLIANCE,
+                        "cb" + ONE_CLAN + CLAN + "02000000" + ALLIANCE),
+                row(
+                        "a fortress with two barracks taken",
+                        new FortressSiegeShown(101, 5, 2),
+                        "fe 1700 65000000 05000000 02000000",
+                        "fe 1700 65000000 05000000 02000000"),
+                row(
+                        "a fortress without commanders",
+                        new FortressSiegeShown(101, 2, null),
+                        "fe 1700 65000000 02000000 00000000 00000000",
+                        "fe 1700 65000000 02000000 00000000 00000000"),
+                row(
+                        "a decorated clan hall",
+                        ClanHallDecorationShown.builder()
+                                .clanHallId(22)
+                                .hp(1)
+                                .mp(2)
+                                .exp(1)
+                                .teleport(2)
+                                .curtains(1)
+                                .items(2)
+                                .support(1)
+                                .platform(2)
+                                .build(),
+                        "fd 16000000 01 02 02 01 02 00 01 02 01 01 02 02",
+                        "fd 16000000 01 02 02 01 02 00 01 02 01 01 02 02"),
                 row("the window of a servitor", new SummonWindowShown(false), "b1 01000000", "b1 01000000"),
                 row("the window of a pet", new SummonWindowShown(true), "b1 02000000", "b1 02000000"),
                 row(
@@ -304,6 +394,26 @@ class BothClientsTest {
                         "d0 1c00 00000000 00000000 ffffffff",
                         "d0 1c00 00000000 00000000 ffffffff"),
                 Arguments.of(SurrenderDuel.INSTANCE, "d0 4500", "d0 4200"),
+                Arguments.of(new ShowSiegeAttackers(3), "ab 03000000", "ab 03000000"),
+                Arguments.of(new ShowSiegeDefenders(3), "ac 03000000", "ac 03000000"),
+                Arguments.of(
+                        new ChangeSiegeEntry(3, SiegeEntry.ATTACK),
+                        "ad 03000000 01000000 01000000",
+                        "ad 03000000 01000000 01000000"),
+                Arguments.of(
+                        new ChangeSiegeEntry(3, SiegeEntry.DEFEND),
+                        "ad 03000000 00000000 01000000",
+                        "ad 03000000 00000000 01000000"),
+                Arguments.of(
+                        new ChangeSiegeEntry(3, SiegeEntry.WITHDRAW),
+                        "ad 03000000 01000000 00000000",
+                        "ad 03000000 01000000 00000000"),
+                Arguments.of(
+                        new DecideSiegeDefender(3, 7, true),
+                        "ae 03000000 07000000 01000000",
+                        "ae 03000000 07000000 01000000"),
+                Arguments.of(new ChooseSiegeTime(3, NOW), "af 03000000 00000065", "af 03000000 00000065"),
+                Arguments.of(ShowFortressSieges.INSTANCE, "d0 3f00", "d0 3c00"),
                 Arguments.of(new PressTutorialMark(7), "87 07000000", "87 07000000"),
                 Arguments.of(new ReportTutorialEvent(2), "88 02000000", "88 02000000"),
                 Arguments.of(

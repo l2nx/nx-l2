@@ -48,8 +48,8 @@ import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.ServerText;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.AgitDecoInfo;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.residence.view.ClanHallDecorationShown;
 import app.l2nx.highfive.shop.ShopTerms;
 import app.l2nx.highfive.shop.Shops;
 import java.time.Instant;
@@ -1849,6 +1849,6 @@ public class ClanHallManager extends Merchant {
             return;
         }
 
-        player.sendPacket(new AgitDecoInfo(ch));
+        player.tell(ClanHallDecorationShown.of(ch));
     }
 }
