@@ -4,112 +4,136 @@
  */
 package app.l2nx.highfive.scripts.ai.bosses.QueenShyeed;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
-import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.type.EffectZone;
 import app.l2nx.highfive.managers.ZoneManager;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.script.Lives;
+import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.script.ServerValue;
 import app.l2nx.highfive.script.ServerValuesFixture;
+import app.l2nx.highfive.world.spawn.Spawns;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.api.parallel.Execution;
-import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedStatic;
 
-/** The monsters of the nest are stronger as long as the queen lives. */
-@ExtendWith(WorldLoopExtension.class)
-@Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class QueenShyeedTest {
-    private static final int MONSTERS = 200103;
+    private static final int SHYEED = 25_671;
+    private static final int MONSTERS = 200_103;
+    private static final int PLAYERS = 200_105;
 
-    private final QueenShyeed script = mock(QueenShyeed.class, CALLS_REAL_METHODS);
+    @RegisterExtension
+    static final WorldLoopExtension LOOP = WorldLoopExtension.perTest();
+
     private final EffectZone monsters = mock(EffectZone.class);
-    private final Npc queen = mock(Npc.class);
-    private final List<MockedStatic<?>> statics = new ArrayList<>();
+    private final EffectZone players = mock(EffectZone.class);
+    private final Spawns spawns = mock(Spawns.class);
+    /** Those that have come, also when they are gone by now. */
+    private final List<Attackable> queens = new ArrayList<>();
+
+    private final List<Npc> sentAway = new ArrayList<>();
+    private MockedStatic<ZoneManager> zoneManager;
+    private ScriptPlay play;
 
     @BeforeEach
     void setUp() {
-        doNothing().when(script).startQuestTimer(anyString(), anyLong(), any(), any());
         final ZoneManager zones = mock(ZoneManager.class);
         when(zones.getZoneById(anyInt(), eq(EffectZone.class)))
-                .thenAnswer(call -> call.<Integer>getArgument(0) == MONSTERS ? monsters : mock(EffectZone.class));
-        final MockedStatic<ZoneManager> zoneManager = mockStatic(ZoneManager.class);
+                .thenAnswer(call -> switch (call.<Integer>getArgument(0)) {
+                    case MONSTERS -> monsters;
+                    case PLAYERS -> players;
+                    default -> mock(EffectZone.class);
+                });
+        zoneManager = mockStatic(ZoneManager.class);
         zoneManager.when(ZoneManager::getInstance).thenReturn(zones);
-        statics.add(zoneManager);
         ServerValuesFixture.startEmpty();
-        statics.add(mockStatic(
-                Quest.class,
-                call -> call.getMethod().getReturnType() == Npc.class
-                        ? queen
-                        : zeroOrNull(call.getMethod().getReturnType())));
-    }
-
-    private static Object zeroOrNull(Class<?> type) {
-        if (type == boolean.class) {
-            return false;
-        }
-        return type == int.class ? 0 : null;
+        when(spawns.spawn(eq(SHYEED), any(Location.class))).thenAnswer(_ -> {
+            final Attackable queen = play.npc(SHYEED);
+            Lives.begin(queen);
+            queens.add(queen);
+            return queen;
+        });
+        doAnswer(call -> sentAway.add(call.getArgument(0))).when(spawns).despawn(any());
+        play = new ScriptPlay(new QueenShyeed(spawns, mock(Speech.class), ScriptPlay.timers(), ScriptPlay.dates()));
     }
 
     @AfterEach
     void close() {
-        statics.forEach(MockedStatic::close);
+        play.close();
+        zoneManager.close();
     }
 
     @Test
-    void onActivate_shouldStrengthenTheMonsters_whenTheQueenLives() {
-        WorldLoopExtension.runInPass(script::onActivate);
+    void queen_shouldStrengthenTheMonsters_whileSheLives() {
+        play.start();
 
         verify(monsters).setEnabled(true);
+        verify(players).setEnabled(false);
     }
 
     @Test
-    void onActivate_shouldLeaveThemAsTheyAre_whenSheIsDeadSinceBeforeTheRestart() {
-        WorldLoopExtension.runInPass(() -> {
-            ServerValue.named("QueenShyeed", "comesAt").set(ClockBridge.wallMillis() + 3_600_000);
-            script.onActivate();
-        });
+    void queen_shouldStayAway_untilTheDateThatOutlivesARestart() {
+        WorldLoopExtension.runInPass(() -> ServerValue.named("QueenShyeed", "comesAt")
+                .set(ClockBridge.wallMillis() + Duration.ofHours(1).toMillis()));
 
+        play.start();
+        assertThat(queens).isEmpty();
         verify(monsters, never()).setEnabled(true);
+
+        play.pass(Duration.ofHours(1));
+        assertThat(queens).hasSize(1);
     }
 
     @Test
-    void onKill_shouldWeakenThem_andTheNextQueenStrengthensThemAgain() {
-        WorldLoopExtension.runInPass(() -> script.onKill(queen, mock(Player.class), false));
-        verify(monsters).setEnabled(false);
+    void death_shouldGiveHerStrengthToThePlayers_untilTheNextQueen() {
+        play.start();
+        clearInvocations(monsters, players);
 
-        WorldLoopExtension.passAfter(Duration.ofDays(1));
-        WorldLoopExtension.runInPass(() -> script.onEvent("respawn", null, null));
+        when(queens.getFirst().isDead()).thenReturn(true);
+        play.kill(play.player(), queens.getFirst());
+        verify(monsters).setEnabled(false);
+        verify(players).setEnabled(true);
+        play.pass(Duration.ofHours(12).minusSeconds(1));
+        assertThat(queens).as("at least half a day").hasSize(1);
+        play.pass(Duration.ofHours(12).plusSeconds(1));
+
+        assertThat(queens).hasSize(2);
         verify(monsters).setEnabled(true);
+        verify(players).setEnabled(false);
     }
 
     @Test
-    void onEvent_shouldWeakenThem_whenTheQueenGoesUnbeaten() {
-        WorldLoopExtension.runInPass(() -> script.onEvent("despawn", queen, null));
+    void queen_shouldGoAfterThreeHours_andFavourNobody() {
+        play.start();
+        clearInvocations(players);
 
+        play.pass(Duration.ofHours(3));
+
+        assertThat(sentAway).containsExactlyElementsOf(queens);
         verify(monsters).setEnabled(false);
+        verify(players, never()).setEnabled(true);
     }
 }

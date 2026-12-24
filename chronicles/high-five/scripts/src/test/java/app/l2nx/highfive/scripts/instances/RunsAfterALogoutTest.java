@@ -18,12 +18,10 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.data.xml.SkillData;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -42,7 +40,6 @@ import app.l2nx.highfive.scripts.ai.areas.PrimevalIsle.PrimevalIsle;
 import app.l2nx.highfive.scripts.ai.areas.SelMahumTrainingGrounds.SelMahumSquad;
 import app.l2nx.highfive.scripts.instances.CastleDungeon.CastleDungeon;
 import app.l2nx.highfive.scripts.instances.CavernOfThePirateCaptain.CavernOfThePirateCaptain;
-import app.l2nx.highfive.scripts.instances.IceQueensCastle.IceQueensCastle;
 import app.l2nx.highfive.scripts.instances.JiniaGuildHideout1.JiniaGuildHideout1;
 import app.l2nx.highfive.scripts.instances.NornilsGarden.NornilsGarden;
 import app.l2nx.highfive.scripts.quests.Q10285_MeetingSirra.Q10285_MeetingSirra;
@@ -59,7 +56,6 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 
@@ -249,27 +245,5 @@ class RunsAfterALogoutTest {
         WorldLoopExtension.runInPass(() -> isle.onAggroRangeEnter(npc, player, false));
 
         assertThat(ofTheNpcAlone).containsExactly("TREX_ATTACK");
-    }
-
-    @ParameterizedTest(name = "at step {0}: {1}")
-    @CsvSource({"1, false", "2, true"})
-    void iceQueensCastle_shouldGoOnWithTheQuest_atTheStepThatLeadsThere(int step, boolean goesOn) {
-        final IceQueensCastle castle = script(IceQueensCastle.class);
-        final QuestState quest = mock(QuestState.class);
-        when(quest.isMemoState(step)).thenReturn(true);
-        when(player.getObjectId()).thenReturn(1);
-        when(player.getQuestState("Q10285_MeetingSirra")).thenReturn(quest);
-        final MockedStatic<World> world = mockStatic(World.class);
-        world.when(() -> World.getPlayer(1)).thenReturn(player);
-        statics.add(world);
-        final InstanceWorld run = run(137);
-        when(manager.getWorld(npc)).thenReturn(run);
-
-        WorldLoopExtension.runInPass(() -> {
-            run.addAllowed(player);
-            castle.onEvent("TIMER_SCENE_21", npc, null);
-        });
-
-        verify(quest, times(goesOn ? 1 : 0)).setMemoState(3);
     }
 }

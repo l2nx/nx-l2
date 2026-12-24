@@ -37,7 +37,6 @@ import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Natives.Natives;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Quarry.Quarry;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Shadai.Shadai;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Solomon.Solomon;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Warpgate.Warpgate;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NaiaLock;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.OutpostCaptain;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Ranku;
@@ -89,7 +88,6 @@ public class HellboundLoader {
         Quarry.class,
         Shadai.class,
         Solomon.class,
-        Warpgate.class,
 
         // Zones
         AnomicFoundry.class,
