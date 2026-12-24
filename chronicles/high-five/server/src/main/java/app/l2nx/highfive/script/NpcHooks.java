@@ -18,6 +18,7 @@ import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSkillSee;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcSpawn;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableAggroRangeEnter;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableAttack;
+import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableFactionCall;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableKill;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -120,6 +121,20 @@ public final class NpcHooks {
                 OnNpcSkillFinished::caster,
                 (OnNpcSkillFinished cast) -> handler.accept(
                         Cast.builder().npc(cast.caster()).skill(cast.skill()).build()));
+    }
+
+    /** Another NPC of its clan is attacked nearby; told with each blow while the NPC can hear it. */
+    public NpcHooks calledForHelp(Consumer<CallForHelp> handler) {
+        return listen(
+                "call for help",
+                EventType.ON_ATTACKABLE_FACTION_CALL,
+                OnAttackableFactionCall::npc,
+                (OnAttackableFactionCall call) -> handler.accept(CallForHelp.builder()
+                        .npc(call.npc())
+                        .caller(call.caller())
+                        .player(call.attacker())
+                        .bySummon(call.summon())
+                        .build()));
     }
 
     public NpcHooks aggroRange(Consumer<Approach> handler) {
