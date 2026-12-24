@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.EntityIds;
@@ -42,6 +43,7 @@ import app.l2nx.highfive.mechanics.siege.FortSiege;
 import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.pet.PetInventory;
@@ -200,10 +202,12 @@ class GroundItemsTest {
                     Int2ObjectMaps.singleton(scene.ring.getId(), mock(CursedWeapon.class)));
             LootScene.usePickUpRules(weapons);
             when(player.isMounted()).thenReturn(true);
-            when(player.dismount()).thenReturn(false);
 
             final String outcome = WorldLoopExtension.callInPass(() -> {
-                GroundItems.take(player, onTheGround(scene.ring, 1));
+                try (MockedStatic<Mounts> mounts = mockStatic(Mounts.class)) {
+                    mounts.when(() -> Mounts.dismount(player)).thenReturn(false);
+                    GroundItems.take(player, onTheGround(scene.ring, 1));
+                }
                 return scene.outcome(scene.ring.getId(), player.getInventory());
             });
 

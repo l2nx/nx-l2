@@ -35,6 +35,7 @@ import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.message.Gauge;
 import app.l2nx.highfive.message.view.GaugeShown;
+import app.l2nx.highfive.mount.Mounts;
 import java.util.StringTokenizer;
 import lombok.extern.slf4j.Slf4j;
 
@@ -82,7 +83,7 @@ public class RentPet implements IBypassHandler {
         if ((player == null)
                 || player.hasSummon()
                 || player.isMounted()
-                || player.isRentedPet()
+                || Mounts.isRented(player)
                 || player.isTransformed()
                 || player.isCursedWeaponEquipped()) {
             return;
@@ -116,9 +117,8 @@ public class RentPet implements IBypassHandler {
         }
 
         final int time = ridetime[value - 1];
-        player.mount(petId, 0, false);
+        Mounts.rent(player, petId, time);
         player.tell(GaugeShown.full(player, Gauge.MOUNT, time * 1000));
-        player.startRentPet(time);
     }
 
     @Override

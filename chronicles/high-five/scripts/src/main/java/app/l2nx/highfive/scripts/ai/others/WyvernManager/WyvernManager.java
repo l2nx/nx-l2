@@ -34,6 +34,7 @@ import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.siege.SiegeSides;
 import java.util.HashMap;
@@ -105,12 +106,12 @@ public class WyvernManager extends Script {
 
     private String mountWyvern(Npc npc, Player player) {
         if (player.isMounted()
-                && (player.getMountLevel() >= STRIDER_LEVEL)
-                && ArrayUtils.contains(STRIDERS, player.getMountNpcId())) {
+                && (Mounts.levelOf(player) >= STRIDER_LEVEL)
+                && ArrayUtils.contains(STRIDERS, Mounts.npcIdOf(player))) {
             if (isOwnerClan(npc, player) && (getQuestItemsCount(player, CRYSTAL_B_GRADE) >= WYVERN_FEE)) {
                 takeItems(player, CRYSTAL_B_GRADE, WYVERN_FEE);
-                player.dismount();
-                player.mount(WYVERN, 0, true);
+                Mounts.dismount(player);
+                Mounts.mount(player, WYVERN, true);
 
                 return "wyvernmanager-04.html";
             }
@@ -118,7 +119,7 @@ public class WyvernManager extends Script {
             return replacePart(player, "wyvernmanager-06.html");
         }
 
-        if (player.getMountType() != MountType.STRIDER) {
+        if (Mounts.typeOf(player) != MountType.STRIDER) {
             player.tell(MessageKey.YOU_MAY_ONLY_RIDE_A_WYVERN_WHILE_YOU_RE_RIDING_A_STRIDER);
         }
 

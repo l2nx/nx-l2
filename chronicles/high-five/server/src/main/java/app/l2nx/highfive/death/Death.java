@@ -27,6 +27,7 @@ import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.movement.Breath;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.siege.SiegeSides;
@@ -50,9 +51,7 @@ public final class Death {
     public static void of(Player dead, Creature killer) {
         // Also when nobody killed it: a resurrection gives back what this death has cost, not an earlier one.
         LostExp.forget(dead);
-        if (dead.isMounted()) {
-            dead.stopFeed();
-        }
+        Mounts.stopEating(dead);
         if (FakeDeaths.isLying(dead)) {
             FakeDeaths.getUp(dead);
         }
@@ -67,7 +66,7 @@ public final class Death {
             DeathPenalty.risk(dead, killer);
         }
         leaveTheSummonWithoutOrders(dead);
-        dead.stopRentPet();
+        Mounts.endRent(dead);
         Breath.release(dead);
 
         AntiFeedManager.getInstance().setLastDeathTime(dead.getObjectId());

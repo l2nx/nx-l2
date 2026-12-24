@@ -25,6 +25,7 @@ import app.l2nx.highfive.entity.actor.instance.SiegeFlag;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.pet.SummonOrder;
 import app.l2nx.highfive.session.GameContexts;
@@ -64,7 +65,7 @@ class OrderSummonHandler implements ContextCommandHandler<Player, OrderSummon> {
             return;
         }
         switch (order) {
-            case SummonOrder.Mount _ -> player.mountPlayer(player.getSummon());
+            case SummonOrder.Mount _ -> Mounts.mountOrDismount(player, player.getSummon());
             case SummonOrder.Simple simple -> {
                 if (obeys(player, simple.isForPet())) {
                     carryOut(player, player.getSummon(), simple.kind(), command.force());

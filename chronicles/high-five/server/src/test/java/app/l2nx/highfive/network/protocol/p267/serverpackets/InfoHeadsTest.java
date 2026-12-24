@@ -19,7 +19,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
-import app.l2nx.highfive.entity.actor.enums.player.MountType;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -196,7 +195,6 @@ class InfoHeadsTest {
         when(player.getAppearance().getVisibleName()).thenReturn(NAME);
         when(player.getRace()).thenReturn(Race.HUMAN);
         when(player.getTeam()).thenReturn(Team.NONE);
-        when(player.getMountType()).thenReturn(MountType.NONE);
         when(player.getPlayerClass()).thenReturn(PlayerClass.FIGHTER);
         when(player.getMovementSpeedMultiplier()).thenReturn(1.0);
         WorldLoopExtension.runInPass(() -> {

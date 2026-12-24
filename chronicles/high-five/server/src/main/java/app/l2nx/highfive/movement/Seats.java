@@ -10,7 +10,6 @@ import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.ai.NextAction;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.MountType;
 import app.l2nx.highfive.entity.actor.instance.StaticObject;
 import app.l2nx.highfive.movement.view.SeatTaken;
 import app.l2nx.highfive.replication.Replication;
@@ -32,7 +31,7 @@ public final class Seats {
     }
 
     private static void sitOrStand(Player player, WorldObject target) {
-        if (player.getMountType() != MountType.NONE) {
+        if (player.isMounted()) {
             player.tell(ActionCancelled.INSTANCE);
         } else if (player.isSitting()) {
             player.standUp();

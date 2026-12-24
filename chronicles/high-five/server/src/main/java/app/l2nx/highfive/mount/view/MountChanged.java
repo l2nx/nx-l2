@@ -2,10 +2,11 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.character.view;
+package app.l2nx.highfive.mount.view;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.MountType;
+import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.replication.view.CrowdViewEvent;
 import lombok.Builder;
 
@@ -20,8 +21,8 @@ public record MountChanged(int handle, MountType mount, int npcId, int x, int y,
     public static MountChanged of(Player rider) {
         return builder()
                 .handle(rider.getObjectId())
-                .mount(rider.getMountType())
-                .npcId(rider.getMountNpcId())
+                .mount(Mounts.typeOf(rider))
+                .npcId(Mounts.npcIdOf(rider))
                 .x(rider.getX())
                 .y(rider.getY())
                 .z(rider.getZ())

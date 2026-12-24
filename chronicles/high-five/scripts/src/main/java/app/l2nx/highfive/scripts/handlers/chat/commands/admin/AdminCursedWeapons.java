@@ -32,6 +32,7 @@ import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.Collection;
 import java.util.Locale;
@@ -176,7 +177,7 @@ public class AdminCursedWeapons implements IAdminCommandHandler {
                 } else {
                     final WorldObject target = activeChar.getTarget();
                     final Player holder = (target != null) && target.isPlayer() ? target.asPlayer() : activeChar;
-                    if (holder.isMounted() && !holder.dismount()) {
+                    if (holder.isMounted() && !Mounts.dismount(holder)) {
                         activeChar.sendSysMessage("The player cannot get off the mount here.");
                         return false;
                     }

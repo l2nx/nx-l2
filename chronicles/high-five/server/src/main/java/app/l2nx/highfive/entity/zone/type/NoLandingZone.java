@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.actor.enums.player.MountType;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.partition.WorldPartition;
 
 /**
@@ -59,11 +60,11 @@ public class NoLandingZone extends ZoneType {
                 return;
             }
 
-            if (player.getMountType() == MountType.WYVERN) {
+            if (Mounts.typeOf(player) == MountType.WYVERN) {
                 player.tell(
                         MessageKey
                                 .THIS_AREA_CANNOT_BE_ENTERED_WHILE_MOUNTED_ATOP_OF_A_WYVERN_YOU_WILL_BE_DISMOUNTED_FROM_YOUR_WYVERN_IF_YOU_DO_NOT_LEAVE);
-                player.enteredNoLanding(dismountDelay);
+                Mounts.landWithin(player, dismountDelay);
             }
         }
     }
@@ -72,8 +73,8 @@ public class NoLandingZone extends ZoneType {
     protected void onExit(Creature creature) {
         if (creature instanceof Player player) {
             creature.setInsideZone(ZoneId.NO_LANDING, false);
-            if (player.getMountType() == MountType.WYVERN) {
-                player.exitedNoLanding();
+            if (Mounts.typeOf(player) == MountType.WYVERN) {
+                Mounts.flyOn(player);
             }
         }
     }

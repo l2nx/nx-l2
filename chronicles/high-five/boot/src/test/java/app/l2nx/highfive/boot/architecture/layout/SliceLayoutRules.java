@@ -39,6 +39,7 @@ public final class SliceLayoutRules {
     public static final String CHRONICLE_ROOT = "app.l2nx.highfive";
     static final List<String> MIGRATED = List.of(
             "login",
+            "mount",
             "movement",
             "replication",
             "partition",

@@ -57,6 +57,7 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MusicPlayed;
+import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.StatSet;
 import java.time.Duration;
@@ -412,7 +413,7 @@ public class Valakas extends Script {
             return;
         }
 
-        if ((attacker.getMountType() == MountType.STRIDER)
+        if ((Mounts.typeOf(attacker) == MountType.STRIDER)
                 && !attacker.isAffectedBySkill(SKILL_ANTI_STRIDER.getSkillId())) {
             npc.setTarget(attacker);
             npc.doCast(SKILL_ANTI_STRIDER.getSkill());

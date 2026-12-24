@@ -9,6 +9,7 @@ import static app.l2nx.highfive.repository.LegacyValues.nullIfZero;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.enums.player.MountType;
+import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.skill.Cubics;
 import app.l2nx.highfive.world.view.LooksView;
 import org.apache.commons.lang3.StringUtils;
@@ -67,12 +68,12 @@ public record PlayerLooks(Player player) implements LooksView {
 
     @Override
     public MountType mountType() {
-        return player.getMountType();
+        return Mounts.typeOf(player);
     }
 
     @Override
     public Integer mountNpcId() {
-        return nullIfZero(player.getMountNpcId());
+        return nullIfZero(Mounts.npcIdOf(player));
     }
 
     @Override

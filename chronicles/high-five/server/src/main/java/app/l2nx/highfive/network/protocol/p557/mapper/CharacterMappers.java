@@ -8,7 +8,6 @@ import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
 import app.l2nx.highfive.character.view.CharacterInspected;
 import app.l2nx.highfive.character.view.DiceRolled;
-import app.l2nx.highfive.character.view.MountChanged;
 import app.l2nx.highfive.character.view.OwnStateShown;
 import app.l2nx.highfive.character.view.OwnVitalsShown;
 import app.l2nx.highfive.character.view.TitleChanged;
@@ -17,6 +16,7 @@ import app.l2nx.highfive.entity.actor.enums.player.MountType;
 import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.item.view.CalculatorShown;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
+import app.l2nx.highfive.mount.view.MountChanged;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.pet.view.ServitorTimeShown;
 import app.l2nx.highfive.pet.view.SummonWindowShown;

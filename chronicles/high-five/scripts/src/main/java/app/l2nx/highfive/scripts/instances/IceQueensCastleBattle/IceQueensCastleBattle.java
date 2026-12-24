@@ -57,6 +57,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.FreyaHallShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.network.enums.Movie;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.reflection.EntryRefusals;
@@ -765,7 +766,7 @@ public class IceQueensCastleBattle extends InstanceScript {
                         notifyEvent("STAGE_1_FINISH", controller, null);
                         cancelQuestTimer("CAST_BLIZZARD", controller, null);
                     } else {
-                        if ((attacker.getMountType() == MountType.STRIDER)
+                        if ((Mounts.typeOf(attacker) == MountType.STRIDER)
                                 && !attacker.isAffectedBySkill(HINDER_STRIDER.getSkillId())
                                 && !npc.isCastingNow()
                                 && !npc.isSkillDisabled(HINDER_STRIDER.getSkill())) {
@@ -852,7 +853,7 @@ public class IceQueensCastleBattle extends InstanceScript {
                         startQuestTimer("SPAWN_SUPPORT", LENGTH_OF_THE_INTRUSION, controller, null);
                     }
 
-                    if ((attacker.getMountType() == MountType.STRIDER)
+                    if ((Mounts.typeOf(attacker) == MountType.STRIDER)
                             && !attacker.isAffectedBySkill(HINDER_STRIDER.getSkillId())
                             && !npc.isCastingNow()
                             && !npc.isSkillDisabled(HINDER_STRIDER.getSkill())) {

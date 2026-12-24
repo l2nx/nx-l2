@@ -68,6 +68,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.MusicPlayed;
+import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.model.FortDoorUpgrade;
 import app.l2nx.highfive.repository.residence.model.FortFunctionRow;
@@ -326,8 +327,8 @@ public class Fort extends AbstractResidence {
             updateClansReputation(oldowner, true);
             try {
                 final Player oldleader = oldowner.getLeaderPlayer();
-                if ((oldleader != null) && (oldleader.getMountType() == MountType.WYVERN)) {
-                    oldleader.dismount();
+                if ((oldleader != null) && (Mounts.typeOf(oldleader) == MountType.WYVERN)) {
+                    Mounts.dismount(oldleader);
                 }
             } catch (Exception e) {
                 log.warn("Exception in setOwner: {}", e.getMessage(), e);

@@ -21,6 +21,7 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.user;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IUserCommandHandler;
+import app.l2nx.highfive.mount.Mounts;
 
 /**
  * Dismount user command.
@@ -35,10 +36,10 @@ public class Dismount implements IUserCommandHandler {
             return false;
         }
 
-        if (player.isRentedPet()) {
-            player.stopRentPet();
+        if (Mounts.isRented(player)) {
+            Mounts.endRent(player);
         } else if (player.isMounted()) {
-            player.dismount();
+            Mounts.dismount(player);
         }
 
         return true;

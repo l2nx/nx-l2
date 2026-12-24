@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.MountType;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.mount.Mounts;
 
 /**
  * @author Mobius
@@ -46,6 +47,6 @@ public class ConditionPlayerIsRidingStrider extends Condition {
             return false;
         }
 
-        return (player.getMountType() == MountType.STRIDER) == value;
+        return (Mounts.typeOf(player) == MountType.STRIDER) == value;
     }
 }
