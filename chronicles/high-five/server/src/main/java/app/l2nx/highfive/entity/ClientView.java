@@ -169,7 +169,7 @@ public final class ClientView {
 
     /**
      * Into the view without the send, as {@link #take}. Whoever came or left since the last search is found by the next one: the view is
-     * whole when a search finds nobody.
+     * whole when all whom a search finds have their turn at once.
      */
     public List<Playable> takeNearest(int most) {
         WorldPartition.assertOwner();
@@ -183,8 +183,9 @@ public final class ClientView {
         if (taken.size() < most) {
             // Once in a turn, whatever becomes of those it finds. Who has no client is shown nobody.
             World.findUnseen(viewer, NEAREST, next);
-            waiting = !next.isEmpty() && !viewer.isInOfflineMode();
+            final boolean moreThanAsked = next.size() == NEAREST;
             takeFound(most, taken);
+            waiting = (moreThanAsked || !next.isEmpty()) && !viewer.isInOfflineMode();
         }
         return taken;
     }
