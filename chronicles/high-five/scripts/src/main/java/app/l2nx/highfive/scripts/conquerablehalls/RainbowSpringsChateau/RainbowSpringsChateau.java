@@ -158,7 +158,7 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
         {151560, -127075, -2221},
         {153129, -125337, -2221},
         {153884, -127534, -2221},
-        {156657, -125753, -2221},
+        {155657, -125753, -2221},
     };
 
     protected static final int[][] CHESTS_SPAWN = {
