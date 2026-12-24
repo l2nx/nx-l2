@@ -5,7 +5,8 @@
 package app.l2nx.highfive.movement;
 
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.WorldObject;
+import app.l2nx.highfive.entity.actor.Helm;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.util.PacketLimit;
 
@@ -22,7 +23,7 @@ public final class Turns {
     }
 
     /** The captain of an airship turns the ship. */
-    public static Creature steeredBy(Player player) {
-        return (player.isInAirShip() && player.getAirShip().isCaptain(player)) ? player.getAirShip() : player;
+    public static WorldObject steeredBy(Player player) {
+        return Helm.isHeldBy(player) ? player.getVehicle() : player;
     }
 }

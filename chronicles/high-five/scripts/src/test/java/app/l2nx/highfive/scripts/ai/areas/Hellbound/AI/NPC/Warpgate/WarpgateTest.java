@@ -20,7 +20,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.Boat;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.zone.type.ScriptZone;
 import app.l2nx.highfive.managers.ZoneManager;
 import org.junit.jupiter.api.AfterEach;
@@ -65,7 +65,7 @@ class WarpgateTest {
     void stranger_shouldBeTakenAway_onceItIsOnNoFerry(
             boolean inside, boolean aboard, boolean ferryIsThere, boolean takenAway, boolean askedAgain) {
         warpgate.onEnterZone(player, hellbound);
-        final Boat ferry = mock(Boat.class);
+        final Vehicle ferry = mock(Vehicle.class);
         when(hellbound.isCharacterInZone(player)).thenReturn(inside);
         when(player.isInVehicle()).thenReturn(aboard);
         when(player.getVehicle()).thenReturn(ferry);

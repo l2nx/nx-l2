@@ -19,11 +19,13 @@
  */
 package app.l2nx.highfive.scripts.vehicles;
 
-import app.l2nx.highfive.entity.actor.instance.Boat;
+import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.SoundPlayedAt;
 import app.l2nx.highfive.vehicle.BoatManager;
+import app.l2nx.highfive.vehicle.Passengers;
 import app.l2nx.highfive.vehicle.VehiclePathPoint;
 import app.l2nx.highfive.vehicle.Voyages;
 import lombok.extern.slf4j.Slf4j;
@@ -72,18 +74,18 @@ public class BoatInnadrilTour extends Script implements Runnable {
 
     private static final VehiclePathPoint DOCK = TOUR[TOUR.length - 1];
 
-    private Boat boat;
+    private Vehicle boat;
     private int cycle = 0;
 
     private SoundPlayedAt innadrilSound;
 
     @Override
     public void onActivate() {
-        boat = BoatManager.getInstance().getNewBoat(4, 111264, 226240, -3610, 32768);
+        boat = BoatManager.getInstance().getNewBoat(111264, 226240, -3610, 32768);
         if (boat != null) {
             innadrilSound = SoundPlayedAt.effectFrom(boat, DOCK, "itemsound.ship_arrival_departure");
-            boat.registerEngine(this);
-            boat.runEngine(180000);
+            Voyages.keepTimetable(boat, this);
+            Voyages.callTimetable(boat, 180000);
         }
     }
 
@@ -94,27 +96,27 @@ public class BoatInnadrilTour extends Script implements Runnable {
                 case 0: {
                     BoatManager.getInstance()
                             .announce(DOCK, DOCK, MessageKey.THE_INNADRIL_PLEASURE_BOAT_WILL_LEAVE_IN_FIVE_MINUTES);
-                    boat.runEngine(240000);
+                    Voyages.callTimetable(boat, 240000);
                     break;
                 }
                 case 1: {
                     BoatManager.getInstance()
                             .announce(DOCK, DOCK, MessageKey.THE_INNADRIL_PLEASURE_BOAT_WILL_LEAVE_IN_ONE_MINUTE);
-                    boat.runEngine(40000);
+                    Voyages.callTimetable(boat, 40000);
                     break;
                 }
                 case 2: {
                     BoatManager.getInstance()
                             .announce(DOCK, DOCK, MessageKey.THE_INNADRIL_PLEASURE_BOAT_WILL_BE_LEAVING_SOON);
-                    boat.runEngine(20000);
+                    Voyages.callTimetable(boat, 20000);
                     break;
                 }
                 case 3: {
                     BoatManager.getInstance().announce(DOCK, DOCK, MessageKey.THE_INNADRIL_PLEASURE_BOAT_IS_LEAVING);
                     BoatManager.getInstance().tell(DOCK, DOCK, innadrilSound);
-                    boat.payForRide(0, 1, 107092, 219098, -3952);
+                    Passengers.takeFares(boat, 0, 1, new Location(107092, 219098, -3952));
                     Voyages.follow(boat, TOUR);
-                    boat.runEngine(650000);
+                    Voyages.callTimetable(boat, 650000);
                     break;
                 }
                 case 4: {
@@ -123,7 +125,7 @@ public class BoatInnadrilTour extends Script implements Runnable {
                                     DOCK,
                                     DOCK,
                                     MessageKey.THE_INNADRIL_PLEASURE_BOAT_WILL_ARRIVE_IN_APPROXIMATELY_20_MINUTES);
-                    boat.runEngine(300000);
+                    Voyages.callTimetable(boat, 300000);
                     break;
                 }
                 case 5: {
@@ -132,7 +134,7 @@ public class BoatInnadrilTour extends Script implements Runnable {
                                     DOCK,
                                     DOCK,
                                     MessageKey.THE_INNADRIL_PLEASURE_BOAT_WILL_ARRIVE_IN_APPROXIMATELY_15_MINUTES);
-                    boat.runEngine(300000);
+                    Voyages.callTimetable(boat, 300000);
                     break;
                 }
                 case 6: {
@@ -141,7 +143,7 @@ public class BoatInnadrilTour extends Script implements Runnable {
                                     DOCK,
                                     DOCK,
                                     MessageKey.THE_INNADRIL_PLEASURE_BOAT_WILL_ARRIVE_IN_APPROXIMATELY_10_MINUTES);
-                    boat.runEngine(300000);
+                    Voyages.callTimetable(boat, 300000);
                     break;
                 }
                 case 7: {
@@ -150,7 +152,7 @@ public class BoatInnadrilTour extends Script implements Runnable {
                                     DOCK,
                                     DOCK,
                                     MessageKey.THE_INNADRIL_PLEASURE_BOAT_WILL_ARRIVE_IN_APPROXIMATELY_5_MINUTES);
-                    boat.runEngine(240000);
+                    Voyages.callTimetable(boat, 240000);
                     break;
                 }
                 case 8: {
@@ -168,7 +170,7 @@ public class BoatInnadrilTour extends Script implements Runnable {
                                     DOCK,
                                     MessageKey.THE_INNADRIL_PLEASURE_BOAT_HAS_ARRIVED_IT_WILL_ANCHOR_FOR_TEN_MINUTES);
                     BoatManager.getInstance().tell(DOCK, DOCK, innadrilSound);
-                    boat.runEngine(300000);
+                    Voyages.callTimetable(boat, 300000);
                     break;
                 }
             }
