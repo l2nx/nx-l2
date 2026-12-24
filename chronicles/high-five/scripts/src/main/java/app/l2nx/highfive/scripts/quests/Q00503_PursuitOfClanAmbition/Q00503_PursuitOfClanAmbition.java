@@ -381,7 +381,7 @@ public class Q00503_PursuitOfClanAmbition extends Quest {
         switch (npc.getId()) {
             case DRAKE:
             case DRAKE2: {
-                if ((leaderQS.getMemoState() >= 2000) || (leaderQS.getMemoState() < 3000)) {
+                if ((leaderQS.getMemoState() >= 2000) && (leaderQS.getMemoState() < 3000)) {
                     giveItemRandomly(leader, MIST_DRAKES_EGG, 1, 10, 0.1, true);
                     giveItemRandomly(leader, DRAKES_EGG, 1, 10, 0.5, true);
                 }
@@ -389,13 +389,13 @@ public class Q00503_PursuitOfClanAmbition extends Quest {
             }
             case THUNDER_WYRM:
             case THUNDER_WYRM2: {
-                if ((leaderQS.getMemoState() >= 2000) || (leaderQS.getMemoState() < 3000)) {
+                if ((leaderQS.getMemoState() >= 2000) && (leaderQS.getMemoState() < 3000)) {
                     giveItemRandomly(leader, THUNDER_WYRM_EGG, 1, 10, 0.5, true);
                 }
                 break;
             }
             case GRAVE_GUARD: {
-                if ((leaderQS.getMemoState() < 8511) || (leaderQS.getMemoState() >= 8500)) {
+                if ((leaderQS.getMemoState() < 8511) && (leaderQS.getMemoState() >= 8500)) {
                     leaderQS.setMemoState(leaderQS.getMemoState() + 1);
                     if ((leaderQS.getMemoState() >= 8505) && (getRandom(100) < 50)) {
                         leaderQS.setMemoState(8500);
@@ -419,7 +419,7 @@ public class Q00503_PursuitOfClanAmbition extends Quest {
                 break;
             }
             case BLITZ_WYRM: {
-                if ((leaderQS.getMemoState() >= 2000) || (leaderQS.getMemoState() < 3000)) {
+                if ((leaderQS.getMemoState() >= 2000) && (leaderQS.getMemoState() < 3000)) {
                     giveItemRandomly(leader, BLITZ_WYRM_EGG, 1, 10, 1, true);
                 }
                 break;
@@ -431,7 +431,7 @@ public class Q00503_PursuitOfClanAmbition extends Quest {
                 break;
             }
             case IMPERIAL_GRAVEKEEPER: {
-                if ((leaderQS.getMemoState() < 8511) || (leaderQS.getMemoState() >= 8500)) {
+                if ((leaderQS.getMemoState() < 8511) && (leaderQS.getMemoState() >= 8500)) {
                     final Npc coffer = addSpawn(IMPERIAL_COFFER, npc.getX(), npc.getY(), npc.getZ(), 0, true, 180000);
                     coffer.say(
                             ChatType.NPC_GENERAL,
