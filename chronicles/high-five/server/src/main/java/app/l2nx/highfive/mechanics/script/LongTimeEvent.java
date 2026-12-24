@@ -39,6 +39,7 @@ import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.managers.EventDropManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.mechanics.announce.EventAnnouncement;
+import app.l2nx.highfive.partition.InTurns;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.io.File;
 import java.time.LocalDate;
@@ -88,6 +89,8 @@ public class LongTimeEvent extends Script {
     protected final List<EventDropHolder> dropList = new ArrayList<>();
 
     protected final List<Integer> destroyItemsOnEnd = new ArrayList<>();
+
+    private final InTurns turns = new InTurns();
 
     protected class NpcSpawn {
         protected final int npcId;
@@ -450,24 +453,26 @@ public class LongTimeEvent extends Script {
     }
 
     protected void spawnNpcs() {
-        final Long millisToEventEnd = endDate.getTime() - ClockBridge.wallMillis();
-        for (NpcSpawn npcSpawn : spawnList) {
-            final Npc npc = addSpawn(
-                    npcSpawn.npcId,
-                    npcSpawn.loc.getX(),
-                    npcSpawn.loc.getY(),
-                    npcSpawn.loc.getZ(),
-                    npcSpawn.loc.getHeading(),
-                    false,
-                    millisToEventEnd,
-                    false);
-            if (npcSpawn.respawnTime > 0) {
-                final Spawn spawn = npc.getSpawn();
-                spawn.setRespawnDelay(npcSpawn.respawnTime);
-                spawn.startRespawn();
-                WorldPartition.loop()
-                        .schedule(spawn::stopRespawn, millisToEventEnd - npcSpawn.respawnTime, TimeUnit.MILLISECONDS);
-            }
+        turns.bring(spawnList, this::spawn);
+    }
+
+    private void spawn(NpcSpawn npcSpawn) {
+        final long millisToEventEnd = endDate.getTime() - ClockBridge.wallMillis();
+        final Npc npc = addSpawn(
+                npcSpawn.npcId,
+                npcSpawn.loc.getX(),
+                npcSpawn.loc.getY(),
+                npcSpawn.loc.getZ(),
+                npcSpawn.loc.getHeading(),
+                false,
+                millisToEventEnd,
+                false);
+        if (npcSpawn.respawnTime > 0) {
+            final Spawn spawn = npc.getSpawn();
+            spawn.setRespawnDelay(npcSpawn.respawnTime);
+            spawn.startRespawn();
+            WorldPartition.loop()
+                    .schedule(spawn::stopRespawn, millisToEventEnd - npcSpawn.respawnTime, TimeUnit.MILLISECONDS);
         }
     }
 
