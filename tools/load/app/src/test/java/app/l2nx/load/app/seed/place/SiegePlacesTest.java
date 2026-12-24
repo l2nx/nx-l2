@@ -18,8 +18,17 @@ class SiegePlacesTest {
     private static final Polygon CASTLE = new Polygon(
             new int[] {119_200, 119_200, 112_300, 112_300}, new int[] {142_800, 147_500, 147_500, 142_800}, 4);
 
+    /** giran_castle_headquarter_territory1. */
+    private static final Polygon HEADQUARTERS = new Polygon(
+            new int[] {111_897, 111_915, 109_364, 109_356}, new int[] {141_157, 148_988, 149_012, 141_177}, 4);
+
     @Nested
     class Of {
+        @Test
+        void of_shouldKeepTheFrontWhereAClanMayPutUpItsHeadquarters() {
+            assertThat(SiegePlaces.of("giran").front()).allMatch(point -> HEADQUARTERS.contains(point.x(), point.y()));
+        }
+
         @Test
         void of_shouldKeepTheCampOffTheGroundOfTheSiege_andTheFrontOnIt() {
             final SiegePlaces giran = SiegePlaces.of("giran");

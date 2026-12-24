@@ -22,10 +22,12 @@ import app.l2nx.load.scenario.LoadBehaviour;
 import app.l2nx.load.scenario.LoadScenario;
 import app.l2nx.load.scenario.model.ActionSchedule;
 import app.l2nx.load.scenario.model.MeasuredPhase;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -50,6 +52,11 @@ public final class SiegeSeedScenario implements LoadScenario {
     private static final int GAME_MASTER = 100;
 
     private static final int NO_CLAN = -1;
+
+    /** What the headquarters of an attacking clan cost its leader. */
+    private static final int GEMSTONE_C = 2131;
+
+    private static final int HEADQUARTERS_COST = 300;
 
     /** Of both a siege and an alliance. */
     private static final int LEAST_CLAN_LEVEL = 5;
@@ -100,7 +107,7 @@ public final class SiegeSeedScenario implements LoadScenario {
 
     @Override
     public CreateCharacter characterToCreate(LoadBotIdentity identity) {
-        final CharacterKit kit = CharacterKit.of(identity.index());
+        final CharacterKit kit = army.kitOf(identity.index());
         return CreateCharacter.builder()
                 .name(army.characterName(accountPrefix, identity.index()))
                 .race(kit.race())
@@ -129,7 +136,11 @@ public final class SiegeSeedScenario implements LoadScenario {
             this.index = index;
             clan = index == SiegeArmy.MARSHAL ? NO_CLAN : army.clanOf(index);
             name = army.characterName(accountPrefix, index);
-            kit = SeedLoadScenario.commands(name, CharacterKit.of(index)).iterator();
+            final List<AdminCommand> commands = new ArrayList<>(SeedLoadScenario.commands(name, army.kitOf(index)));
+            if (clan != NO_CLAN && army.leads(index) && !army.defends(clan)) {
+                commands.add(new AdminCommand("create_item " + GEMSTONE_C + " " + HEADQUARTERS_COST));
+            }
+            kit = commands.iterator();
         }
 
         @Override

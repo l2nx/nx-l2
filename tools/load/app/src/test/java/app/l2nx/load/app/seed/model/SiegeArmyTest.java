@@ -17,14 +17,14 @@ class SiegeArmyTest {
     private static final int BOTS = 1_000;
 
     private final SiegePlaces places = SiegePlaces.of("giran");
-    private final SiegeArmy army = new SiegeArmy("giran", 5, BOTS);
+    private final SiegeArmy army = new SiegeArmy("giran", 5, 10, BOTS);
 
     @Nested
     class Clans {
         @ParameterizedTest(name = "{0} load bots")
         @CsvSource({"20, 4, 5", "241, 40, 6", "1000, 40, 25", "2600, 40, 65"})
         void clans_shouldBeFull_orSmallEnoughForTwoAlliances(int bots, int size, int clans) {
-            final SiegeArmy actual = new SiegeArmy("giran", 5, bots);
+            final SiegeArmy actual = new SiegeArmy("giran", 5, 10, bots);
 
             assertThat(actual.leaderOf(0)).as("after the marshal").isEqualTo(1);
             assertThat(actual.endOf(0)).isEqualTo(1 + size);
@@ -57,6 +57,27 @@ class SiegeArmyTest {
         })
         void areEnemies_shouldBeThoseOfTheOtherSide_andNeverTheMarshal(int index, int other, boolean expected) {
             assertThat(army.areEnemies(index, other)).isEqualTo(expected);
+        }
+    }
+
+    @Nested
+    class Healers {
+        @Test
+        void heals_shouldBeTheShareOfEverySide_andNeverTheMarshal() {
+            assertThat(IntStream.range(1, 121).filter(army::heals).count())
+                    .as("defenders")
+                    .isBetween(10L, 14L);
+            assertThat(IntStream.range(121, 601).filter(army::heals).count())
+                    .as("attackers")
+                    .isBetween(44L, 52L);
+            assertThat(army.heals(SiegeArmy.MARSHAL)).isFalse();
+        }
+
+        @Test
+        void kitOf_shouldBeTheHealers_forThoseWhoHeal() {
+            assertThat(IntStream.range(1, BOTS).filter(army::heals))
+                    .isNotEmpty()
+                    .allMatch(index -> army.kitOf(index).equals(CharacterKit.HEALER));
         }
     }
 

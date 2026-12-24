@@ -7,12 +7,14 @@ package app.l2nx.load.app.scenario;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import app.l2nx.load.app.seed.model.CharacterKit;
 import app.l2nx.load.app.seed.model.SiegeArmy;
 import app.l2nx.load.app.seed.place.SiegePlaces;
 import app.l2nx.load.bot.intent.AdminCommand;
 import app.l2nx.load.bot.intent.Attack;
 import app.l2nx.load.bot.intent.Intent;
 import app.l2nx.load.bot.intent.MoveTo;
+import app.l2nx.load.bot.intent.UseSkill;
 import app.l2nx.load.bot.model.Position;
 import app.l2nx.load.bot.observation.ObjectSeen;
 import app.l2nx.load.scenario.LoadBehaviour;
@@ -26,10 +28,11 @@ import org.junit.jupiter.api.Test;
 class SiegeLoadScenarioTest {
     private static final int BOTS = 1_000;
     private static final int DEFENDER = 1;
+    private static final int DEAD_DEFENDER = 3;
     private static final int ATTACKER = 121;
     private static final int STEPS = 1_000;
 
-    private final SiegeArmy army = new SiegeArmy("giran", 5, BOTS);
+    private final SiegeArmy army = new SiegeArmy("giran", 5, 10, BOTS);
     private final SiegePlaces places = army.places();
 
     @Nested
@@ -77,10 +80,33 @@ class SiegeLoadScenarioTest {
         }
 
         @Test
+        void healer_shouldRaiseTheDeadOfItsSideFirst_andHealTheOthers() {
+            final SiegeLoadScenario scenario = new SiegeLoadScenario(army, 50, 20);
+            final int healer =
+                    IntStream.range(1, 121).filter(army::heals).findFirst().orElseThrow();
+
+            final List<Intent> actual = play(scenario, healer, 60);
+
+            assertThat(actual)
+                    .contains(new UseSkill(CharacterKit.GREATER_BATTLE_HEAL, 2))
+                    .contains(new UseSkill(CharacterKit.RESURRECTION, 3))
+                    .noneMatch(intent -> intent instanceof UseSkill skill && skill.targetObjectId() == ATTACKER);
+        }
+
+        @Test
+        void leaderOfTheAttack_shouldPutUpTheHeadquarters_beforeTheWall() {
+            final SiegeLoadScenario scenario = new SiegeLoadScenario(army, 0, 0);
+
+            assertThat(play(scenario, ATTACKER, STEPS)).contains(new UseSkill(247));
+            assertThat(play(scenario, ATTACKER + 1, STEPS)).doesNotContain(new UseSkill(247));
+        }
+
+        @Test
         void parts_shouldHaveTheirShareOnBothSides() {
             final SiegeLoadScenario scenario = new SiegeLoadScenario(army, 0, 20);
 
             final long walkers = IntStream.rangeClosed(1, 100)
+                    .filter(index -> !army.heals(index))
                     .filter(index -> !play(scenario, index, 50).isEmpty())
                     .count();
 
@@ -100,12 +126,13 @@ class SiegeLoadScenarioTest {
     private List<Intent> play(SiegeLoadScenario scenario, int index, int steps) {
         final FakeBot bot = new FakeBot(army.position(index));
         bot.index = index;
-        for (int other : new int[] {2, ATTACKER}) {
+        for (int other : new int[] {2, DEAD_DEFENDER, ATTACKER}) {
             bot.see(ObjectSeen.builder()
                     .objectId(other)
                     .kind(ObjectSeen.Kind.CHARACTER)
                     .position(bot.position)
                     .loadBot(other)
+                    .dead(other == DEAD_DEFENDER)
                     .build());
         }
         final LoadBehaviour behaviour = scenario.behaviour(bot);
