@@ -8,8 +8,6 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.DialogAction.ScriptEvent;
 import app.l2nx.highfive.html.DialogActionHandler;
-import app.l2nx.highfive.mechanics.events.EventDispatcher;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerBypass;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -41,11 +39,6 @@ class ScriptEventHandler implements DialogActionHandler<ScriptEvent> {
     /** An old script finds the input in the text of the event. */
     private static void followOld(Player player, Npc npc, ScriptEvent action, String input) {
         final String event = (input == null) ? action.event() : action.event() + " " + input;
-        if (npc == null) {
-            // The class master opens its popup without an NPC and learns of a click in it only here.
-            EventDispatcher.getInstance()
-                    .notifyEventAsync(new OnPlayerBypass(player, "Script " + action.script() + " " + event), player);
-        }
         OldScriptEvents.send(player, action.script(), event, npc);
     }
 }
