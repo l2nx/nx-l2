@@ -21,6 +21,8 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.HandysBlockCheckerManager;
+import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.util.PacketLimit;
 
 /**
  * Format: chdd d: Arena d: Team
@@ -49,7 +51,10 @@ public class RequestExCubeGameChangeTeam extends ClientPacket {
         switch (this.team) {
             case 0:
             case 1: {
-                // Change Player Team
+                if (!getClient().getFloodProtectors().admits(PacketLimit.GROUP_CHANGE)) {
+                    player.tell(ServerText.DOING_THAT_TOO_FAST);
+                    return;
+                }
                 HandysBlockCheckerManager.getInstance().changePlayerToTeam(player, arena);
                 break;
             }
