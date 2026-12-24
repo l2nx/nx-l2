@@ -83,7 +83,7 @@ public class AdminInstance implements IAdminCommandHandler {
         } else if (command.startsWith("admin_setinstance")) {
             try {
                 final int val = Integer.parseInt(st.nextToken());
-                if (InstanceManager.getInstance().getInstance(val) == null) {
+                if ((val != 0) && (InstanceManager.getInstance().getInstance(val) == null)) {
                     activeChar.sendSysMessage("Instance " + val + " does not exist.");
                     return false;
                 }
