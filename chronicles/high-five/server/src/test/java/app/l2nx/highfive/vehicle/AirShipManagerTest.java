@@ -83,7 +83,24 @@ class AirShipManagerTest {
                 manager = new AirShipManager(mock(AirshipRepository.class), mock(JdbcAggregateOperations.class));
                 WorldPartition.writeBehind().move(() -> manager.registerLicense(CLAN));
                 manager.registerDock(DOCK, keeper);
-                airship = manager.getNewAirShip(0, 0, 0, 0, CLAN);
+                try {
+                    airship = manager.getNewAirShip(0, 0, 0, 0, CLAN);
+                } catch (NullPointerException e) {
+                    final StringBuilder who = new StringBuilder();
+                    final app.l2nx.highfive.entity.WorldObject here = mock(app.l2nx.highfive.entity.WorldObject.class);
+                    final app.l2nx.highfive.entity.WorldRegion centre = app.l2nx.highfive.entity.World.regionAt(here);
+                    for (app.l2nx.highfive.entity.WorldRegion region : centre.getSurroundingRegions()) {
+                        final java.util.Collection<app.l2nx.highfive.entity.WorldObject> seen =
+                                org.springframework.test.util.ReflectionTestUtils.invokeMethod(region, "visibleObjectsView");
+                        for (app.l2nx.highfive.entity.WorldObject object : seen) {
+                            who.append("STANDS ").append(object.getClass()).append(" at ").append(object.getX()).append('\n');
+                            if (org.mockito.Mockito.mockingDetails(object).isMock()) {
+                                who.append(org.mockito.Mockito.mockingDetails(object).printInvocations());
+                            }
+                        }
+                    }
+                    throw new IllegalStateException(who.toString(), e);
+                }
                 manager.expect(DOCK, airship);
             });
         }
