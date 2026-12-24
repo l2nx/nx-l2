@@ -186,9 +186,9 @@ final class AuctionScenes {
                 ended -> ended.containsAll(List.of(WON_AT_HOME, WON_FROM_AFAR)));
         takeEverythingBack(List.of(WON_AT_HOME, WON_FROM_AFAR));
         CrashRunTest.await(
-                "the end of the third auction and that of the clan hall wait at their commit",
+                "the end of the third auction and those of two clan halls wait at their commit",
                 () -> LateCommits.heldCommits(connection),
-                held -> held == 2);
+                held -> held == 3);
         takeEverythingBack(List.of(KILLED_AT_THE_END));
         TimeUnit.MILLISECONDS.sleep(SAVES.toMillis());
     }
