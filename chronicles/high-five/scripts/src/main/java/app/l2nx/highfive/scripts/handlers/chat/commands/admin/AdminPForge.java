@@ -26,8 +26,6 @@ import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AdminForgePacket;
-import java.math.BigInteger;
-import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.StringTokenizer;
@@ -143,8 +141,7 @@ public class AdminPForge implements IAdminCommandHandler {
     private boolean validateMethod(String method) {
         switch (method) {
             case "sc":
-            case "sb":
-            case "cs": {
+            case "sb": {
                 return true;
             }
         }
@@ -159,7 +156,7 @@ public class AdminPForge implements IAdminCommandHandler {
 
     private void showSendUsage(Player activeChar, String[] opCodes, String format) {
         activeChar.sendSysMessage(
-                "Usage: //forge_send sc|sb|cs opcode1[;opcode2[;opcode3]][ format value1 ... valueN] ");
+                "Usage: //forge_send sc|sb opcode1[;opcode2[;opcode3]][ format value1 ... valueN] ");
         if (opCodes == null) {
             showMainPage(activeChar);
         } else {
@@ -285,8 +282,7 @@ public class AdminPForge implements IAdminCommandHandler {
                     }
                 }
 
-                AdminForgePacket afp = null;
-                ByteBuffer bb = null;
+                final AdminForgePacket afp = new AdminForgePacket();
                 for (int i = 0; i < opCodes.length; ++i) {
                     char type;
                     if (i == 0) {
@@ -297,19 +293,7 @@ public class AdminPForge implements IAdminCommandHandler {
                         type = 'd';
                     }
 
-                    if (method.equals("sc") || method.equals("sb")) {
-                        if (afp == null) {
-                            afp = new AdminForgePacket();
-                        }
-
-                        afp.addPart((byte) type, opCodes[i]);
-                    } else {
-                        if (bb == null) {
-                            bb = ByteBuffer.allocate(32767);
-                        }
-
-                        write((byte) type, opCodes[i], bb);
-                    }
+                    afp.addPart((byte) type, opCodes[i]);
                 }
 
                 if (format != null) {
@@ -433,24 +417,14 @@ public class AdminPForge implements IAdminCommandHandler {
                             }
                         }
 
-                        if (method.equals("sc") || method.equals("sb")) {
-                            if (afp != null) {
-                                afp.addPart((byte) format.charAt(i), value);
-                            }
-                        } else {
-                            write((byte) format.charAt(i), value, bb);
-                        }
+                        afp.addPart((byte) format.charAt(i), value);
                     }
                 }
 
                 if (method.equals("sc")) {
                     activeChar.sendPacket(afp);
-                } else if (method.equals("sb")) {
+                } else {
                     activeChar.broadcastPacket(afp);
-                } else if (bb != null) {
-                    // TODO (#70): decode the bytes as a client packet of the player's adapter and offer it to the
-                    // session.
-                    throw new UnsupportedOperationException("Not implemented yet!");
                 }
 
                 showValuesPage(activeChar, opCodes, format);
@@ -461,39 +435,6 @@ public class AdminPForge implements IAdminCommandHandler {
         }
 
         return true;
-    }
-
-    private boolean write(byte b, String string, ByteBuffer buf) {
-        if ((b == 'C') || (b == 'c')) {
-            buf.put(Byte.decode(string));
-            return true;
-        } else if ((b == 'D') || (b == 'd')) {
-            buf.putInt(Integer.decode(string));
-            return true;
-        } else if ((b == 'H') || (b == 'h')) {
-            buf.putShort(Short.decode(string));
-            return true;
-        } else if ((b == 'F') || (b == 'f')) {
-            buf.putDouble(Double.parseDouble(string));
-            return true;
-        } else if ((b == 'S') || (b == 's')) {
-            if (string != null) {
-                for (int i = 0; i < string.length(); i++) {
-                    buf.putChar(string.charAt(i));
-                }
-            }
-
-            buf.putChar('\000');
-            return true;
-        } else if ((b == 'B') || (b == 'b') || (b == 'X') || (b == 'x')) {
-            buf.put(new BigInteger(string).toByteArray());
-            return true;
-        } else if ((b == 'Q') || (b == 'q')) {
-            buf.putLong(Long.decode(string));
-            return true;
-        }
-
-        return false;
     }
 
     @Override
