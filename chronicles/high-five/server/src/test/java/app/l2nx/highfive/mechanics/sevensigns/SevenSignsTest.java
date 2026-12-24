@@ -21,6 +21,7 @@ import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
+import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -146,6 +147,47 @@ class SevenSignsTest {
             });
 
             assertThat(actual).isEqualTo(expected);
+        }
+    }
+
+    /** One participant is of Dawn, none of Dusk: a vote is all of a side. */
+    @Nested
+    class CalcNewSealOwners {
+        @ParameterizedTest(name = "owner {0}, winner {1}, dusk {2}, dawn {3}: {4}")
+        @CsvSource({
+            "DUSK, DAWN, 1, 0, DUSK",
+            "DUSK, DAWN, 1, 1, DAWN",
+            "DAWN, DUSK, 0, 1, DAWN",
+            "DAWN, DUSK, 1, 1, DUSK",
+            "DAWN, DUSK, 0, 0,"
+        })
+        void calcNewSealOwners_shouldAwardTheSeal_byTheVotesOfEachSide(
+                Cabal owner, Cabal winner, int dusk, int dawn, Cabal expected) {
+            when(statuses.findById(0))
+                    .thenReturn(Optional.of(SevenSignsStatus.builder()
+                            .id(0)
+                            .activePeriod(SevenSignsPeriod.COMP_RESULTS)
+                            .dawnFestivalScore(winner == Cabal.DAWN ? 1 : 0)
+                            .duskFestivalScore(winner == Cabal.DUSK ? 1 : 0)
+                            .avariceOwner(owner)
+                            .avariceDuskScore(dusk)
+                            .avariceDawnScore(dawn)
+                            .build()));
+
+            try (MockedStatic<CastleManager> castles = mockStatic(CastleManager.class)) {
+                castles.when(CastleManager::getInstance).thenReturn(mock(CastleManager.class));
+                final int actual = WorldLoopExtension.callInPass(() -> {
+                    signs.restoreSevenSignsData();
+                    signs.calcNewSealOwners();
+                    return signs.getSealOwner(SevenSigns.SEAL_AVARICE);
+                });
+
+                assertThat(actual)
+                        .isEqualTo(
+                                expected == null
+                                        ? SevenSigns.CABAL_NULL
+                                        : expected == Cabal.DAWN ? SevenSigns.CABAL_DAWN : SevenSigns.CABAL_DUSK);
+            }
         }
     }
 
