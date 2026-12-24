@@ -99,6 +99,7 @@ class ItemAuctionFinishTransactionTest extends RepositoryTest {
         assertThat(submit(finish(winner, item))).isInstanceOf(ValueOutcome.Committed.class);
 
         assertThat(state()).isEqualTo("FINISHED");
+        assertThat(winner()).isEqualTo(winner);
         assertThat(items(winner)).containsExactly(tuple(item, "WAREHOUSE", 1L));
         assertThat(ledger(winner)).containsExactly(tuple("WAREHOUSE", SWORD, item, 1L));
     }
@@ -159,6 +160,13 @@ class ItemAuctionFinishTransactionTest extends RepositoryTest {
         final List<ValueOutcome<?>> outcomes = new ArrayList<>();
         runner.submit(finish, Runnable::run, outcomes::add);
         return outcomes.getFirst();
+    }
+
+    private UUID winner() {
+        return JDBC.sql("SELECT winner_character_id FROM item_auctions WHERE id = ?")
+                .param(auctionId)
+                .query(UUID.class)
+                .single();
     }
 
     private String state() {
