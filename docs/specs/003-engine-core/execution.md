@@ -402,7 +402,7 @@ since a read-only table needs none; managers as slice services in the same step,
   drain, `false` that it was not taken.
 - **Load runs with a siege accept every step of the migration** ([spec.md §6](spec.md#6-migration),
   [spec 009 §8](../009-load-harness.md#8-gate)). The numbers of the time before partitions are in the
-  [runbook](../../runbooks/legacy-execution-baseline.md).
+  [runbook](../../legacy-execution-baseline.md).
 
 ## 9. Replay
 

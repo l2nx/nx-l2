@@ -1,7 +1,7 @@
 # Legacy execution baseline
 
 How the E1 baseline of the High Five game server was recorded before E6 moved the world onto one thread, and how to
-read the world loop against it ([spec 003 execution.md §8](../specs/003-engine-core/execution.md#8-budget-and-metrics)).
+read the world loop against it ([spec 003 execution.md §8](specs/003-engine-core/execution.md#8-budget-and-metrics)).
 The E1 task meters `l2nx.legacy.task`, `l2nx.legacy.task.all` and `l2nx.legacy.task.lag` timed the Mobius `ThreadPool`
 and went with it at the E6 cutover; the rows they produced stay below as the baseline. From the cutover the same work
 runs on the world loop and its meters time it.
@@ -106,7 +106,7 @@ curl -s http://127.0.0.1:8777/actuator/prometheus | grep '^l2nx_legacy_packet_se
    ```
 
    Check that the `game` target is `UP` on `http://127.0.0.1:9090/targets`. On native Linux Docker the servers must
-   listen on an address the container reaches ([spec 009 §7](../specs/009-load-harness.md#7-measurement-and-report)).
+   listen on an address the container reaches ([spec 009 §7](specs/009-load-harness.md#7-measurement-and-report)).
    A family the login server publishes too, such as the JVM meters, needs `job="game"` in its selector.
 
 3. Idle window: 10 minutes after readiness with no player online.
