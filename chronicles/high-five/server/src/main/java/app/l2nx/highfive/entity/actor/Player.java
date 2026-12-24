@@ -45,6 +45,8 @@ import app.l2nx.highfive.block.BlockLists;
 import app.l2nx.highfive.character.LeaveRefusal;
 import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.character.StoredCharacter;
+import app.l2nx.highfive.character.view.MountChanged;
+import app.l2nx.highfive.character.view.TitleChanged;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.clan.ClanMemberships;
@@ -250,10 +252,8 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMode;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExStartScenePlayer;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.NicknameChanged;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ObservationMode;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ObservationReturn;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.Ride;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.npcservice.NpcServices;
@@ -341,6 +341,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.IntPredicate;
 import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 
 @Slf4j
 @SingleWriter
@@ -2043,7 +2044,7 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         updateUserInfo();
 
-        broadcastPacket(new NicknameChanged(this));
+        Replication.emit(this, new TitleChanged(getObjectId(), StringUtils.trimToNull(getTitle())));
     }
 
     @Override
@@ -2716,7 +2717,7 @@ public class Player extends Playable {
         setMount(pet.getId(), pet.getLevel());
         setMountObjectID(pet.getControlObjectId());
         startFeed(pet.getId());
-        broadcastPacket(new Ride(this));
+        Replication.emit(this, MountChanged.of(this));
 
         broadcastUserInfo();
 
@@ -2733,7 +2734,7 @@ public class Player extends Playable {
         getEffectList().stopAllToggles();
         setMount(npcId, getLevel());
         setMountObjectID(controlItemObjId);
-        broadcastPacket(new Ride(this));
+        Replication.emit(this, MountChanged.of(this));
 
         broadcastUserInfo();
         if (useFood) {
@@ -2849,7 +2850,7 @@ public class Player extends Playable {
             Skills.revoke(this, SkillSource.MOUNT);
         }
 
-        broadcastPacket(new Ride(this));
+        Replication.emit(this, MountChanged.of(this));
         setMountObjectID(0);
         storePetFood(petId);
 
