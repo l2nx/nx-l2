@@ -37,9 +37,18 @@ public final class QuestKillReceiver {
 
     /** One of the party members at the step who meet this as well. */
     public QuestKillAnswer byRandomMember(Predicate<Player> condition) {
+        return byRandomMember(PartyDraw.LOTS_OF_THE_KILLER, condition);
+    }
+
+    /** With another number of lots for the killer; each other member has one. */
+    public QuestKillAnswer byRandomMember(int lotsOfTheKiller) {
+        return byRandomMember(lotsOfTheKiller, _ -> true);
+    }
+
+    private QuestKillAnswer byRandomMember(int lotsOfTheKiller, Predicate<Player> condition) {
         return creditedTo(kill -> {
-            final Player drawn =
-                    PartyDraw.draw(kill.player(), kill.npc(), member -> isAtStep(member) && condition.test(member));
+            final Player drawn = PartyDraw.draw(
+                    kill.player(), lotsOfTheKiller, kill.npc(), member -> isAtStep(member) && condition.test(member));
             return drawn == null ? List.of() : List.of(drawn);
         });
     }
