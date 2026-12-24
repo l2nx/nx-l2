@@ -51,7 +51,7 @@ final class StraightSwim {
         while (line.next()) {
             final int done = Math.max(Math.abs(line.x() - firstX), Math.abs(line.y() - firstY));
             riseOrDive(start.z() + (int) (((long) target.z() - start.z()) * done / cells));
-            if (!enter(line.x(), line.y()) && !riseAndEnter(target.z(), line.x(), line.y())) {
+            if (!goOn(line.x(), line.y(), target.z())) {
                 return (geoX == firstX) && (geoY == firstY)
                         ? new GeoPoint(start.x(), start.y(), z)
                         : new GeoPoint(Geodata.toWorldX(geoX), Geodata.toWorldY(geoY), z);
@@ -68,8 +68,36 @@ final class StraightSwim {
         z = Math.max(floor, ceiling == NO_CEILING ? wanted : Math.min(wanted, ceiling - 1));
     }
 
-    /** The bed rises faster than the straight way: up along it first, no higher than the goal. */
-    private boolean riseAndEnter(int goal, int nextX, int nextY) {
+    /**
+     * Across a corner also by one of the cells beside it: along a slope the cells there lie as high as this one, and the side
+     * that is closed for the slope alone looks like a fence.
+     */
+    private boolean goOn(int nextX, int nextY, int goal) {
+        return step(nextX, nextY, goal)
+                || ((nextX != geoX)
+                        && (nextY != geoY)
+                        && (goBy(nextX, geoY, nextX, nextY, goal) || goBy(geoX, nextY, nextX, nextY, goal)));
+    }
+
+    /** Either both steps or none. */
+    private boolean goBy(int besideX, int besideY, int nextX, int nextY, int goal) {
+        final int fromX = geoX;
+        final int fromY = geoY;
+        final int fromZ = z;
+        if (step(besideX, besideY, goal) && step(nextX, nextY, goal)) {
+            return true;
+        }
+        geoX = fromX;
+        geoY = fromY;
+        z = fromZ;
+        return false;
+    }
+
+    private boolean step(int nextX, int nextY, int goal) {
+        if (enter(nextX, nextY)) {
+            return true;
+        }
+        // The bed rises faster than the straight way: up along it first, no higher than the goal.
         riseOrDive(Math.max(z, goal));
         return enter(nextX, nextY);
     }
