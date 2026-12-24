@@ -27,7 +27,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" canBeSown="true" seesThroughSilentMove="true" />
 		<skillList>
 			<skill id="4002" level="6" /> <!-- NPC HP Drain -->
 			<skill id="4035" level="6" /> <!-- Poison -->
@@ -123,7 +123,7 @@
 			</speed>
 			<hitTime>500</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" seesThroughSilentMove="true" />
 		<skillList>
 			<skill id="4002" level="6" /> <!-- NPC HP Drain -->
 			<skill id="4035" level="6" /> <!-- Poison -->
