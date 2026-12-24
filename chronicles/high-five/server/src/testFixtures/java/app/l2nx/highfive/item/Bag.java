@@ -76,6 +76,16 @@ public final class Bag extends Items {
         return true;
     }
 
+    /** All of them or none. */
+    @Override
+    public boolean take(Player player, List<ItemHolder> cost) {
+        if (cost.stream().anyMatch(item -> count(player, item.getId()) < item.getCount())) {
+            return false;
+        }
+        cost.forEach(item -> take(player, item.getId(), item.getCount()));
+        return true;
+    }
+
     @Override
     public void take(Player player, Item item) {
         take(player, item.getId(), 1);

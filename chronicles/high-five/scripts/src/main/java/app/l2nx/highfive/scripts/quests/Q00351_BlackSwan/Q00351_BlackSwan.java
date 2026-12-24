@@ -19,19 +19,23 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00351_BlackSwan;
 
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.scripts.quests.Q00345_MethodToRaiseTheDead.Q00345_MethodToRaiseTheDead;
-import java.util.HashMap;
-import java.util.Map;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Black Swan (351)
  * @author Adry_85
  */
-public class Q00351_BlackSwan extends Quest {
+@RequiredArgsConstructor
+public final class Q00351_BlackSwan implements Script {
     // NPCs
     private static final int ROMAN = 30897;
     private static final int GOSTA = 30916;
@@ -43,145 +47,97 @@ public class Q00351_BlackSwan extends Quest {
     private static final int BARREL_OF_LEAGUE = 4298;
     private static final int BILL_OF_IASON_HEINE = 4407;
 
+    // Monsters
+    private static final int[] TASABA_LIZARDMEN = {20784, 21639};
+    private static final int[] TASABA_LIZARDMAN_SHAMANS = {20785, 21640};
+
     // Misc
     private static final int MIN_LEVEL = 32;
+    private static final int NO_LIMIT = 0;
+    private static final int FANG_PRICE = 20;
+    private static final int BIG_LOT = 10;
+    private static final int BONUS = 3880;
+    private static final double CHANCE_OF_A_BARREL_WITH_FANGS = 0.05;
 
-    // Monsters
-    private static final int TASABA_LIZARDMAN1 = 20784;
-    private static final int TASABA_LIZARDMAN_SHAMAN1 = 20785;
-    private static final int TASABA_LIZARDMAN2 = 21639;
-    private static final int TASABA_LIZARDMAN_SHAMAN2 = 21640;
-    private static final Map<Integer, Integer> MONSTER_DROP_CHANCES = new HashMap<>();
+    private static final int BILLS_RECEIVED = 2;
 
-    static {
-        MONSTER_DROP_CHANCES.put(TASABA_LIZARDMAN1, 4);
-        MONSTER_DROP_CHANCES.put(TASABA_LIZARDMAN_SHAMAN1, 3);
-        MONSTER_DROP_CHANCES.put(TASABA_LIZARDMAN2, 4);
-        MONSTER_DROP_CHANCES.put(TASABA_LIZARDMAN_SHAMAN2, 3);
-    }
-
-    public Q00351_BlackSwan() {
-        super(351);
-        addStartNpc(GOSTA, ROMAN);
-        addTalkId(GOSTA, IASON_HEINE, ROMAN);
-        addKillId(TASABA_LIZARDMAN1, TASABA_LIZARDMAN_SHAMAN1, TASABA_LIZARDMAN2, TASABA_LIZARDMAN_SHAMAN2);
-        registerQuestItems(ORDER_OF_GOSTA, LIZARD_FANG, BARREL_OF_LEAGUE);
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 351).items(ORDER_OF_GOSTA, LIZARD_FANG, BARREL_OF_LEAGUE);
 
-        String htmltext = null;
-        switch (event) {
-            case "30916-02.htm":
-            case "30969-03.html": {
-                htmltext = event;
-                break;
-            }
-            case "30916-03.htm": {
-                if (!qs.isCreated()) {
-                    return null;
-                }
+        quest.start(GOSTA)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30916-04.html")
+                .offer("30916-01.htm")
+                .pages("30916-02.htm")
+                .accept("30916-03.htm", click -> {
+                    items.give(click.player(), ORDER_OF_GOSTA, 1);
+                    click.open("30916-03.htm");
+                });
+        quest.talk(GOSTA).atAnyStep().open("30916-05.html");
 
-                giveItems(player, ORDER_OF_GOSTA, 1);
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "30969-02.html": {
-                final long lizardFangCount = getQuestItemsCount(player, LIZARD_FANG);
-                if (lizardFangCount == 0) {
-                    htmltext = event;
-                } else {
-                    final long adenaBonus = (lizardFangCount >= 10) ? 3880 : 0;
-                    giveAdena(player, adenaBonus + (20 * lizardFangCount), true);
-                    takeItems(player, LIZARD_FANG, -1);
-                    htmltext = "30969-04.html";
-                }
-                break;
-            }
-            case "30969-05.html": {
-                final long barrelOfLeagueCount = getQuestItemsCount(player, BARREL_OF_LEAGUE);
-                if (barrelOfLeagueCount == 0) {
-                    htmltext = event;
-                } else {
-                    giveItems(player, BILL_OF_IASON_HEINE, barrelOfLeagueCount);
-                    giveAdena(player, 3880, true);
-                    takeItems(player, BARREL_OF_LEAGUE, -1);
-                    qs.setCond(2);
-                    htmltext = "30969-06.html";
-                }
-                break;
-            }
-            case "30969-07.html": {
-                htmltext = (!hasQuestItems(player, BARREL_OF_LEAGUE, LIZARD_FANG)) ? event : "30969-08.html";
-                break;
-            }
-            case "30969-09.html": {
-                htmltext = event;
-                qs.exitQuest(true, true);
-                break;
-            }
-        }
+        quest.talk(IASON_HEINE).atAnyStep().open("30969-01.html");
+        quest.link(IASON_HEINE, "30969-02.html").atAnyStep().run(this::sellFangs);
+        quest.link(IASON_HEINE, "30969-03.html").atAnyStep().open();
+        quest.link(IASON_HEINE, "30969-05.html").atAnyStep().run(this::returnBarrels);
+        quest.link(IASON_HEINE, "30969-07.html")
+                .atAnyStep()
+                .run(click -> click.open(hasTrophies(click.player()) ? "30969-08.html" : "30969-07.html"));
+        quest.link(IASON_HEINE, "30969-09.html").atAnyStep().run(click -> {
+            click.progress().finishRepeatable();
+            click.open("30969-09.html");
+        });
 
-        return htmltext;
+        quest.talk(ROMAN)
+                .atAnyStep()
+                .run(talk ->
+                        talk.open(items.has(talk.player(), BILL_OF_IASON_HEINE) ? "30897-01.html" : "30897-02.html"));
+
+        quest.kill(TASABA_LIZARDMEN).atAnyStep().byRandomMember().run(kill -> collect(kill, 0.04));
+        quest.kill(TASABA_LIZARDMAN_SHAMANS).atAnyStep().byRandomMember().run(kill -> collect(kill, 0.03));
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, -1, 3, npc);
-        if (qs == null) {
+    private void collect(QuestKill kill, double chanceOfABarrelAlone) {
+        final int roll = ClockBridge.random().nextInt(20);
+        if (roll < 15) {
+            items.collect(kill.player(), kill.npc(), LIZARD_FANG, roll < 10 ? 1 : 2, NO_LIMIT);
+            // The fangs have made the sound already.
+            items.collect(
+                    kill.player(), kill.npc(), BARREL_OF_LEAGUE, 1, 1, NO_LIMIT, CHANCE_OF_A_BARREL_WITH_FANGS, false);
+        } else {
+            items.collect(kill.player(), kill.npc(), BARREL_OF_LEAGUE, 1, NO_LIMIT, chanceOfABarrelAlone);
+        }
+    }
+
+    private void sellFangs(QuestClick click) {
+        final long fangs = items.count(click.player(), LIZARD_FANG);
+        if (fangs == 0) {
+            click.open("30969-02.html");
             return;
         }
 
-        final int random = getRandom(20);
-        if (random < 10) {
-            giveItemRandomly(qs.getPlayer(), npc, LIZARD_FANG, 1, 0, 1, true);
-            if (getRandom(20) == 0) {
-                giveItemRandomly(qs.getPlayer(), npc, BARREL_OF_LEAGUE, 1, 0, 1, false);
-            }
-        } else if (random < 15) {
-            giveItemRandomly(qs.getPlayer(), npc, LIZARD_FANG, 2, 0, 1, true);
-            if (getRandom(20) == 0) {
-                giveItemRandomly(qs.getPlayer(), npc, BARREL_OF_LEAGUE, 1, 0, 1, false);
-            }
-        } else if (getRandom(100) < MONSTER_DROP_CHANCES.get(npc.getId())) {
-            giveItemRandomly(qs.getPlayer(), npc, BARREL_OF_LEAGUE, 1, 0, 1, true);
-        }
+        items.rewardAdena(click.player(), (fangs * FANG_PRICE) + (fangs >= BIG_LOT ? BONUS : 0));
+        items.takeAll(click.player(), LIZARD_FANG);
+        click.open("30969-04.html");
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        final QuestState qs2 = player.getQuestState(Q00345_MethodToRaiseTheDead.class.getSimpleName());
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case GOSTA: {
-                if (qs.isCreated()) {
-                    htmltext = (player.getLevel() >= MIN_LEVEL) ? "30916-01.htm" : "30916-04.html";
-                } else if (qs.isStarted()) {
-                    htmltext = "30916-05.html";
-                }
-                break;
-            }
-            case IASON_HEINE: {
-                if (qs.isStarted()) {
-                    htmltext = "30969-01.html";
-                }
-                break;
-            }
-            case ROMAN: {
-                if (qs.isStarted() || ((qs2 != null) && qs2.isStarted())) {
-                    htmltext = (hasQuestItems(player, BILL_OF_IASON_HEINE)) ? "30897-01.html" : "30897-02.html";
-                }
-                break;
-            }
+    private void returnBarrels(QuestClick click) {
+        final long barrels = items.count(click.player(), BARREL_OF_LEAGUE);
+        if (barrels == 0) {
+            click.open("30969-05.html");
+            return;
         }
 
-        return htmltext;
+        items.give(click.player(), BILL_OF_IASON_HEINE, barrels);
+        items.rewardAdena(click.player(), BONUS);
+        items.takeAll(click.player(), BARREL_OF_LEAGUE);
+        click.progress().advanceQuietlyTo(BILLS_RECEIVED);
+        click.open("30969-06.html");
+    }
+
+    private boolean hasTrophies(Player player) {
+        return items.has(player, LIZARD_FANG) || items.has(player, BARREL_OF_LEAGUE);
     }
 }

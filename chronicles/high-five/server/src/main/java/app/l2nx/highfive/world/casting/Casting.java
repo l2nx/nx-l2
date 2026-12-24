@@ -39,6 +39,11 @@ public class Casting {
         Replication.emit(player, SkillAnimationPlayed.of(npc, skillId, 1, LOOK_MILLIS));
     }
 
+    /** Every other effect of the player stays. */
+    public void endTransformation(Player player) {
+        player.untransform();
+    }
+
     /** What the skill does to each of them, with nobody who casts it. In portions: a whole crowd may stand there. */
     public void strikeEach(Iterable<? extends Creature> targets, SkillHolder skill) {
         for (Creature target : targets) {

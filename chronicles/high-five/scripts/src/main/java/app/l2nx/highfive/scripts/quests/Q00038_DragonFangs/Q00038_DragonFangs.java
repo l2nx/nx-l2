@@ -22,17 +22,23 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00038_DragonFangs;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Dragon Fangs (38)
  * @author Janiko
  */
-public class Q00038_DragonFangs extends Quest {
+@RequiredArgsConstructor
+public final class Q00038_DragonFangs implements Script {
     // NPCs
     private static final int IRIS = 30034;
     private static final int MAGISTER_ROHMER = 30344;
@@ -45,9 +51,9 @@ public class Q00038_DragonFangs extends Quest {
     private static final int LIZARDMAN_SUB_LEADER = 20357;
 
     // Items
-    private static final ItemHolder FEATHER = new ItemHolder(7173, 100);
+    private static final int FEATHER = 7173;
     private static final int TOTEM_TOOTH_1ST = 7174;
-    private static final ItemHolder TOTEM_TOOTH_2ND = new ItemHolder(7175, 50);
+    private static final int TOTEM_TOOTH_2ND = 7175;
     private static final int LETTER_1ST = 7176;
     private static final int LETTER_2ND = 7177;
 
@@ -59,212 +65,156 @@ public class Q00038_DragonFangs extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 19;
+    private static final int FEATHERS = 100;
+    private static final int TEETH = 50;
+    private static final double TOOTH_CHANCE = 0.5;
 
-    public Q00038_DragonFangs() {
-        super(38);
-        addStartNpc(GUARD_LUIS);
-        addTalkId(GUARD_LUIS, IRIS, MAGISTER_ROHMER);
-        addKillId(LIZARDMAN_SENTINEL, LIZARDMAN_SHAMAN, LIZARDMAN_LEADER, LIZARDMAN_SUB_LEADER);
-        registerQuestItems(FEATHER.getId(), TOTEM_TOOTH_1ST, TOTEM_TOOTH_2ND.getId(), LETTER_1ST, LETTER_2ND);
-    }
+    private static final int COLLECT_FEATHERS = 1;
+    private static final int RETURN_TO_LUIS = 2;
+    private static final int SHOW_THE_TOOTH = 3;
+    private static final int ASK_ROHMER = 4;
+    private static final int BRING_BACK_THE_REFERENCE = 5;
+    private static final int COLLECT_TEETH = 6;
+    private static final int RETURN_THE_TEETH = 7;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs == null) {
-            return htmltext;
-        }
-
-        switch (event) {
-            case "30386-03.htm": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30386-06.html": {
-                if (qs.isCond(2)) {
-                    if (hasItem(player, FEATHER)) {
-                        qs.setCond(3, true);
-                        takeItem(player, FEATHER);
-                        giveItems(player, TOTEM_TOOTH_1ST, 1);
-                        htmltext = event;
-                    } else {
-                        htmltext = "30386-07.html";
-                    }
-                }
-                break;
-            }
-            case "30034-02.html": {
-                if (qs.isCond(3)) {
-                    if (hasQuestItems(player, TOTEM_TOOTH_1ST)) {
-                        qs.setCond(4, true);
-                        takeItems(player, TOTEM_TOOTH_1ST, 1);
-                        giveItems(player, LETTER_1ST, 1);
-                        htmltext = event;
-                    } else {
-                        htmltext = "30034-03.html";
-                    }
-                }
-                break;
-            }
-            case "30034-06.html": {
-                if (qs.isCond(5)) {
-                    if (hasQuestItems(player, LETTER_2ND)) {
-                        qs.setCond(6, true);
-                        takeItems(player, LETTER_2ND, 1);
-                        htmltext = event;
-                    } else {
-                        htmltext = "30034-07.html";
-                    }
-                }
-                break;
-            }
-            case "30034-10.html": {
-                if (qs.isCond(7)) {
-                    if (hasItem(player, TOTEM_TOOTH_2ND)) {
-                        addExpAndSp(player, 435117, 23977);
-                        final int chance = getRandom(1000);
-                        if (chance < 250) {
-                            rewardItems(player, BONE_HELMET, 1);
-                            giveAdena(player, 5200, true);
-                        } else if (chance < 500) {
-                            rewardItems(player, ASPIS, 1);
-                            giveAdena(player, 1500, true);
-                        } else if (chance < 750) {
-                            rewardItems(player, BLUE_BUCKSKIN_BOOTS, 1);
-                            giveAdena(player, 3200, true);
-                        } else if (chance < 1000) {
-                            rewardItems(player, LEATHER_GAUNTLET, 1);
-                            giveAdena(player, 3200, true);
-                        }
-
-                        qs.exitQuest(false, true);
-                        htmltext = event;
-                    } else {
-                        htmltext = "30034-11.html";
-                    }
-                }
-                break;
-            }
-            case "30344-02.html": {
-                if (qs.isCond(4)) {
-                    if (hasQuestItems(player, LETTER_1ST)) {
-                        qs.setCond(5, true);
-                        takeItems(player, LETTER_1ST, 1);
-                        giveItems(player, LETTER_2ND, 1);
-                        htmltext = event;
-                    } else {
-                        htmltext = "30344-03.html";
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onTalk(Npc npc, Player talker) {
-        final QuestState qs = getQuestState(talker, true);
-        String htmltext = getNoQuestMsg(talker);
-        switch (npc.getId()) {
-            case IRIS: {
-                switch (qs.getCond()) {
-                    case 3: {
-                        htmltext = "30034-01.html";
-                        break;
-                    }
-                    case 4: {
-                        htmltext = "30034-04.html";
-                        break;
-                    }
-                    case 5: {
-                        htmltext = "30034-05.html";
-                        break;
-                    }
-                    case 6: {
-                        htmltext = "30034-09.html";
-                        break;
-                    }
-                    case 7: {
-                        if (hasItem(talker, TOTEM_TOOTH_2ND)) {
-                            htmltext = "30034-08.html";
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
-            case MAGISTER_ROHMER: {
-                if (qs.isCond(4)) {
-                    htmltext = "30344-01.html";
-                } else if (qs.isCond(5)) {
-                    htmltext = "30344-04.html";
-                }
-                break;
-            }
-            case GUARD_LUIS: {
-                if (qs.isCreated()) {
-                    htmltext = (talker.getLevel() >= MIN_LEVEL) ? "30386-01.htm" : "30386-02.htm";
-                } else if (qs.isStarted()) {
-                    switch (qs.getCond()) {
-                        case 1: {
-                            htmltext = "30386-05.html";
-                            break;
-                        }
-                        case 2: {
-                            if (hasItem(talker, FEATHER)) {
-                                htmltext = "30386-04.html";
-                            }
-                            break;
-                        }
-                        case 3: {
-                            htmltext = "30386-08.html";
-                            break;
-                        }
-                    }
-                } else if (qs.isCompleted()) {
-                    htmltext = getAlreadyCompletedMsg(talker);
-                }
-                break;
-            }
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest =
+                quests.define(on, 38).items(FEATHER, TOTEM_TOOTH_1ST, TOTEM_TOOTH_2ND, LETTER_1ST, LETTER_2ND);
 
-        return htmltext;
+        quest.start(GUARD_LUIS)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30386-02.htm")
+                .offer("30386-01.htm")
+                .accept("30386-03.htm");
+        quest.talk(GUARD_LUIS).atStep(COLLECT_FEATHERS).open("30386-05.html");
+        quest.talk(GUARD_LUIS).atStep(RETURN_TO_LUIS).run(this::reportToLuis);
+        quest.talk(GUARD_LUIS).atStep(SHOW_THE_TOOTH).open("30386-08.html");
+        quest.link(GUARD_LUIS, "30386-06.html").atStep(RETURN_TO_LUIS).run(this::handOverFeathers);
+
+        quest.talk(IRIS).atStep(SHOW_THE_TOOTH).open("30034-01.html");
+        quest.talk(IRIS).atStep(ASK_ROHMER).open("30034-04.html");
+        quest.talk(IRIS).atStep(BRING_BACK_THE_REFERENCE).open("30034-05.html");
+        quest.talk(IRIS).atStep(COLLECT_TEETH).open("30034-09.html");
+        quest.talk(IRIS).atStep(RETURN_THE_TEETH).run(this::reportToIris);
+        quest.link(IRIS, "30034-02.html").atStep(SHOW_THE_TOOTH).run(this::showTheTooth);
+        quest.link(IRIS, "30034-06.html").atStep(BRING_BACK_THE_REFERENCE).run(this::deliverTheReference);
+        quest.link(IRIS, "30034-10.html").atStep(RETURN_THE_TEETH).run(this::reward);
+
+        quest.talk(MAGISTER_ROHMER).atStep(ASK_ROHMER).open("30344-01.html");
+        quest.talk(MAGISTER_ROHMER).atStep(BRING_BACK_THE_REFERENCE).open("30344-04.html");
+        quest.link(MAGISTER_ROHMER, "30344-02.html").atStep(ASK_ROHMER).run(this::receiveTheReference);
+
+        quest.kill(LIZARDMAN_SUB_LEADER, LIZARDMAN_SENTINEL)
+                .atStep(COLLECT_FEATHERS)
+                .byRandomMember()
+                .run(this::collectFeather);
+        quest.kill(LIZARDMAN_LEADER, LIZARDMAN_SHAMAN)
+                .atStep(COLLECT_TEETH)
+                .byRandomMember()
+                .run(this::collectTooth);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        switch (npc.getId()) {
-            case LIZARDMAN_SUB_LEADER:
-            case LIZARDMAN_SENTINEL: {
-                final QuestState qs = getRandomPartyMemberState(killer, 1, 3, npc);
-                if ((qs != null)
-                        && giveItemRandomly(qs.getPlayer(), npc, FEATHER.getId(), 1, FEATHER.getCount(), 1, true)) {
-                    qs.setCond(2);
-                }
-                break;
-            }
-            case LIZARDMAN_LEADER:
-            case LIZARDMAN_SHAMAN: {
-                final QuestState qs = getRandomPartyMemberState(killer, 6, 3, npc);
-                if ((qs != null)
-                        && giveItemRandomly(
-                                qs.getPlayer(),
-                                npc,
-                                TOTEM_TOOTH_2ND.getId(),
-                                1,
-                                TOTEM_TOOTH_2ND.getCount(),
-                                0.5,
-                                true)) {
-                    qs.setCond(7);
-                }
-                break;
-            }
+    private void reportToLuis(QuestTalk talk) {
+        if (items.count(talk.player(), FEATHER) >= FEATHERS) {
+            talk.open("30386-04.html");
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void handOverFeathers(QuestClick click) {
+        if (items.count(click.player(), FEATHER) < FEATHERS) {
+            click.open("30386-07.html");
+            return;
+        }
+
+        click.progress().advanceTo(SHOW_THE_TOOTH);
+        items.take(click.player(), FEATHER, FEATHERS);
+        items.give(click.player(), TOTEM_TOOTH_1ST, 1);
+        click.open("30386-06.html");
+    }
+
+    private void showTheTooth(QuestClick click) {
+        if (!items.has(click.player(), TOTEM_TOOTH_1ST)) {
+            click.open("30034-03.html");
+            return;
+        }
+
+        click.progress().advanceTo(ASK_ROHMER);
+        items.take(click.player(), TOTEM_TOOTH_1ST, 1);
+        items.give(click.player(), LETTER_1ST, 1);
+        click.open("30034-02.html");
+    }
+
+    private void receiveTheReference(QuestClick click) {
+        if (!items.has(click.player(), LETTER_1ST)) {
+            click.open("30344-03.html");
+            return;
+        }
+
+        click.progress().advanceTo(BRING_BACK_THE_REFERENCE);
+        items.take(click.player(), LETTER_1ST, 1);
+        items.give(click.player(), LETTER_2ND, 1);
+        click.open("30344-02.html");
+    }
+
+    private void deliverTheReference(QuestClick click) {
+        if (!items.has(click.player(), LETTER_2ND)) {
+            click.open("30034-07.html");
+            return;
+        }
+
+        click.progress().advanceTo(COLLECT_TEETH);
+        items.take(click.player(), LETTER_2ND, 1);
+        click.open("30034-06.html");
+    }
+
+    private void reportToIris(QuestTalk talk) {
+        if (items.count(talk.player(), TOTEM_TOOTH_2ND) >= TEETH) {
+            talk.open("30034-08.html");
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void reward(QuestClick click) {
+        if (items.count(click.player(), TOTEM_TOOTH_2ND) < TEETH) {
+            click.open("30034-11.html");
+            return;
+        }
+
+        quests.rewardExperience(click.player(), 435117, 23977);
+        final int draw = ClockBridge.random().nextInt(1000);
+        if (draw < 250) {
+            give(click, BONE_HELMET, 5200);
+        } else if (draw < 500) {
+            give(click, ASPIS, 1500);
+        } else if (draw < 750) {
+            give(click, BLUE_BUCKSKIN_BOOTS, 3200);
+        } else {
+            give(click, LEATHER_GAUNTLET, 3200);
+        }
+        click.progress().finish();
+        click.open("30034-10.html");
+    }
+
+    private void give(QuestClick click, int armor, int adena) {
+        items.reward(click.player(), armor, 1);
+        items.rewardAdena(click.player(), adena);
+    }
+
+    private void collectFeather(QuestKill kill) {
+        if (items.collect(kill.player(), kill.npc(), FEATHER, 1, FEATHERS)) {
+            kill.progress().advanceQuietlyTo(RETURN_TO_LUIS);
+        }
+    }
+
+    private void collectTooth(QuestKill kill) {
+        if (items.collect(kill.player(), kill.npc(), TOTEM_TOOTH_2ND, 1, TEETH, TOOTH_CHANCE)) {
+            kill.progress().advanceQuietlyTo(RETURN_THE_TEETH);
         }
     }
 }

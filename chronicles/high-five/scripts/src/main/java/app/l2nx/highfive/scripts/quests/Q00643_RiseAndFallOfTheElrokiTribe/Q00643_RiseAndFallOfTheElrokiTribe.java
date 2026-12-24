@@ -19,19 +19,25 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00643_RiseAndFallOfTheElrokiTribe;
 
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import org.apache.commons.lang3.ArrayUtils;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Rise and Fall of the Elroki Tribe (643)
  * @author Adry_85
  */
-public class Q00643_RiseAndFallOfTheElrokiTribe extends Quest {
+@RequiredArgsConstructor
+public final class Q00643_RiseAndFallOfTheElrokiTribe implements Script {
     // NPCs
     private static final int SINGSING = 32106;
     private static final int KARAKAWEI = 32117;
@@ -41,13 +47,16 @@ public class Q00643_RiseAndFallOfTheElrokiTribe extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 75;
-    private static final int CHANCE_MOBS1 = 116;
-    private static final int CHANCE_MOBS2 = 360;
-    private static final int CHANCE_DEINO = 558;
-    private boolean firstTalk = true;
+    private static final int BONE_PRICE = 1374;
+    private static final int BONES_OF_A_RITUAL = 300;
+    private static final int NO_LIMIT = 0;
+    private static final double CHANCE_MOBS2 = 0.36;
+    private static final double CHANCE_DEINO = 0.558;
+    private static final int TWO_BONES_PERMILLE = 116;
+    private static final QuestCounter MET_KARAKAWEI = QuestCounter.named("metKarakawei");
 
     // Rewards
-    private static final int[] PIECE = {
+    private static final int[] PIECES = {
         8712, // Sirra's Blade Edge
         8713, // Sword of Ipos Blade
         8714, // Barakiel's Axe Piece
@@ -61,7 +70,7 @@ public class Q00643_RiseAndFallOfTheElrokiTribe extends Quest {
         8722, // Daimon Crystal Fragment
     };
 
-    // Mobs
+    // Monsters
     private static final int[] MOBS1 = {
         22200, // Ornithomimus
         22201, // Ornithomimus
@@ -93,132 +102,95 @@ public class Q00643_RiseAndFallOfTheElrokiTribe extends Quest {
 
     private static final int DEINONYCHUS = 22203;
 
-    public Q00643_RiseAndFallOfTheElrokiTribe() {
-        super(643);
-        addStartNpc(SINGSING);
-        addTalkId(SINGSING, KARAKAWEI);
-        addKillId(MOBS1);
-        addKillId(MOBS2);
-        addKillId(DEINONYCHUS);
-        registerQuestItems(BONES_OF_A_PLAINS_DINOSAUR);
-    }
+    private static final int HUNT = 1;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 643).items(BONES_OF_A_PLAINS_DINOSAUR);
 
-        String htmltext = null;
-        switch (event) {
-            case "32106-02.htm":
-            case "32106-04.htm":
-            case "32106-05.html":
-            case "32106-10.html":
-            case "32106-13.html":
-            case "32117-02.html":
-            case "32117-06.html":
-            case "32117-07.html": {
-                htmltext = event;
-                break;
-            }
-            case "quest_accept": {
-                if (player.getLevel() >= MIN_LEVEL) {
-                    qs.startQuest();
-                    htmltext = "32106-03.html";
-                } else {
-                    htmltext = "32106-07.html";
-                }
-                break;
-            }
-            case "32106-09.html": {
-                giveAdena(player, 1374 * getQuestItemsCount(player, BONES_OF_A_PLAINS_DINOSAUR), true);
-                takeItems(player, BONES_OF_A_PLAINS_DINOSAUR, -1);
-                htmltext = event;
-                break;
-            }
-            case "exit": {
-                if (!hasQuestItems(player, BONES_OF_A_PLAINS_DINOSAUR)) {
-                    htmltext = "32106-11.html";
-                } else {
-                    giveAdena(player, 1374 * getQuestItemsCount(player, BONES_OF_A_PLAINS_DINOSAUR), true);
-                    htmltext = "32106-12.html";
-                }
+        // The level is in the choice of the page: the yes of a player below it has a page of its own.
+        quest.start(SINGSING)
+                .offer(player -> player.getLevel() >= MIN_LEVEL ? "32106-01.htm" : "32106-06.html")
+                .requires(click -> click.player().getLevel() >= MIN_LEVEL, "32106-07.html")
+                .pages("32106-02.htm", "32106-04.htm")
+                .accept("quest_accept", click -> click.open("32106-03.html"));
 
-                qs.exitQuest(true, true);
-                break;
-            }
-            case "exchange": {
-                if (getQuestItemsCount(player, BONES_OF_A_PLAINS_DINOSAUR) < 300) {
-                    htmltext = "32117-04.html";
-                } else {
-                    rewardItems(player, getRandomEntry(PIECE), 5);
-                    takeItems(player, BONES_OF_A_PLAINS_DINOSAUR, 300);
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                    htmltext = "32117-05.html";
-                }
-                break;
-            }
-        }
+        quest.talk(SINGSING)
+                .atAnyStep()
+                .run(talk -> talk.open(hasBones(talk.player()) ? "32106-08.html" : "32106-14.html"));
+        quest.talk(KARAKAWEI).atAnyStep().run(this::greet);
 
-        return htmltext;
+        quest.link(SINGSING, "32106-05.html", "32106-10.html", "32106-13.html")
+                .atAnyStep()
+                .open();
+        quest.link(SINGSING, "32106-09.html").atAnyStep().run(click -> {
+            sellBones(click.player());
+            click.open("32106-09.html");
+        });
+        quest.link(SINGSING, "exit").atAnyStep().run(this::quit);
+        quest.link(KARAKAWEI, "32117-02.html", "32117-06.html", "32117-07.html")
+                .atAnyStep()
+                .open();
+        quest.link(KARAKAWEI, "exchange").atAnyStep().run(this::exchange);
+
+        quest.kill(MOBS1).atStep(HUNT).byRandomMember().run(this::collectFromPlains);
+        quest.kill(MOBS2).atStep(HUNT).byRandomMember().run(kill -> collect(kill, CHANCE_MOBS2));
+        quest.kill(DEINONYCHUS).atStep(HUNT).byRandomMember().run(kill -> collect(kill, CHANCE_DEINO));
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, 1, npc);
-        if (qs == null) {
+    private void collectFromPlains(QuestKill kill) {
+        final int bones = ClockBridge.random().nextInt(1000) < TWO_BONES_PERMILLE ? 2 : 1;
+        items.collect(kill.player(), kill.npc(), BONES_OF_A_PLAINS_DINOSAUR, bones, NO_LIMIT);
+    }
+
+    private void collect(QuestKill kill, double chance) {
+        items.collect(kill.player(), kill.npc(), BONES_OF_A_PLAINS_DINOSAUR, 1, NO_LIMIT, chance);
+    }
+
+    private void greet(QuestTalk talk) {
+        if (talk.progress().get(MET_KARAKAWEI) == 0) {
+            talk.progress().set(MET_KARAKAWEI, 1);
+            talk.open("32117-01.html");
+        } else {
+            talk.open("32117-03.html");
+        }
+    }
+
+    private boolean hasBones(Player player) {
+        return items.has(player, BONES_OF_A_PLAINS_DINOSAUR);
+    }
+
+    private void payForBones(Player player) {
+        items.rewardAdena(player, BONE_PRICE * items.count(player, BONES_OF_A_PLAINS_DINOSAUR));
+    }
+
+    private void sellBones(Player player) {
+        payForBones(player);
+        items.takeAll(player, BONES_OF_A_PLAINS_DINOSAUR);
+    }
+
+    private void quit(QuestClick click) {
+        String page = "32106-11.html";
+        if (hasBones(click.player())) {
+            payForBones(click.player());
+            page = "32106-12.html";
+        }
+        click.progress().finishRepeatable();
+        click.open(page);
+    }
+
+    private void exchange(QuestClick click) {
+        if (items.count(click.player(), BONES_OF_A_PLAINS_DINOSAUR) < BONES_OF_A_RITUAL) {
+            click.open("32117-04.html");
             return;
         }
 
-        final Player partyMember = qs.getPlayer();
-        final int npcId = npc.getId();
-        if (ArrayUtils.contains(MOBS1, npcId)) {
-            if (getRandom(1000) < CHANCE_MOBS1) {
-                rewardItems(partyMember, BONES_OF_A_PLAINS_DINOSAUR, 2);
-            } else {
-                rewardItems(partyMember, BONES_OF_A_PLAINS_DINOSAUR, 1);
-            }
-
-            playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-        }
-
-        if (ArrayUtils.contains(MOBS2, npcId) && (getRandom(1000) < CHANCE_MOBS2)) {
-            rewardItems(partyMember, BONES_OF_A_PLAINS_DINOSAUR, 1);
-            playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-        }
-
-        if ((npcId == DEINONYCHUS) && (getRandom(1000) < CHANCE_DEINO)) {
-            rewardItems(partyMember, BONES_OF_A_PLAINS_DINOSAUR, 1);
-            playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-        }
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getLevel() >= MIN_LEVEL) ? "32106-01.htm" : "32106-06.html";
-                break;
-            }
-            case State.STARTED: {
-                if (npc.getId() == SINGSING) {
-                    htmltext = hasQuestItems(player, BONES_OF_A_PLAINS_DINOSAUR) ? "32106-08.html" : "32106-14.html";
-                } else if (npc.getId() == KARAKAWEI) {
-                    if (firstTalk) {
-                        firstTalk = false;
-                        htmltext = "32117-01.html";
-                    } else {
-                        htmltext = "32117-03.html";
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+        items.reward(click.player(), PIECES[ClockBridge.random().nextInt(PIECES.length)], 5);
+        items.take(click.player(), BONES_OF_A_PLAINS_DINOSAUR, BONES_OF_A_RITUAL);
+        quests.playMilestone(click.player());
+        click.open("32117-05.html");
     }
 }

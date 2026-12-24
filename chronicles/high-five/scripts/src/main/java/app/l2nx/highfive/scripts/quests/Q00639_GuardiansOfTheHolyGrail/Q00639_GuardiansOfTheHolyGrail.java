@@ -19,30 +19,24 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00639_GuardiansOfTheHolyGrail;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Guardians of the Holy Grail (639)<br>
  * NOTE: This quest is no longer available since Freya(CT2.5)
  * @author corbin12
  */
-public class Q00639_GuardiansOfTheHolyGrail extends Quest {
-    // NPC
+@RequiredArgsConstructor
+public final class Q00639_GuardiansOfTheHolyGrail implements Script {
     private static final int DOMINIC = 31350;
 
-    public Q00639_GuardiansOfTheHolyGrail() {
-        super(639);
-        addStartNpc(DOMINIC);
-        addTalkId(DOMINIC);
-    }
+    private final Quests quests;
 
     @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        qs.exitQuest(true);
-        return "31350-01.html";
+    public void register(ScriptRegistration on) {
+        quests.define(on, 639).start(DOMINIC).closed("31350-01.html");
     }
 }

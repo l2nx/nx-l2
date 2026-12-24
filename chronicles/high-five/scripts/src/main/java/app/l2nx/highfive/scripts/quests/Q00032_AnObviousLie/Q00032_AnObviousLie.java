@@ -22,19 +22,26 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00032_AnObviousLie;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.List;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * An Obvious Lie (32).
  * @author Janiko
  */
-public class Q00032_AnObviousLie extends Quest {
+@RequiredArgsConstructor
+public final class Q00032_AnObviousLie implements Script {
     // NPCs
     private static final int MAXIMILIAN = 30120;
     private static final int GENTLER = 30094;
@@ -45,205 +52,152 @@ public class Q00032_AnObviousLie extends Quest {
 
     // Items
     private static final int MAP_OF_GENTLER = 7165;
-    private static final ItemHolder MEDICINAL_HERB = new ItemHolder(7166, 20);
-    private static final ItemHolder SPIRIT_ORE = new ItemHolder(3031, 500);
-    private static final ItemHolder THREAD = new ItemHolder(1868, 1000);
-    private static final ItemHolder SUEDE = new ItemHolder(1866, 500);
+    private static final int MEDICINAL_HERB = 7166;
+    private static final int SPIRIT_ORE = 3031;
+    private static final int THREAD = 1868;
+    private static final int SUEDE = 1866;
 
     // Misc
     private static final int MIN_LEVEL = 45;
+    private static final int HERBS = 20;
+    private static final int ORE = 500;
+    private static final List<ItemHolder> MATERIALS = List.of(Items.item(THREAD, 1000), Items.item(SUEDE, 500));
 
-    // Reward
-    private static final Map<String, Integer> EARS = new HashMap<>();
+    // Rewards, by the link that chooses them
+    private static final Map<String, Integer> EARS = Map.of(
+            "cat", 6843, // Cat Ears
+            "raccoon", 7680, // Raccoon ears
+            "rabbit", 7683); // Rabbit ears
 
-    static {
-        EARS.put("cat", 6843); // Cat Ears
-        EARS.put("raccoon", 7680); // Raccoon ears
-        EARS.put("rabbit", 7683); // Rabbit ears
-    }
+    private static final int MEET_GENTLER = 1;
+    private static final int FIND_MIKI = 2;
+    private static final int COLLECT_HERBS = 3;
+    private static final int DELIVER_HERBS = 4;
+    private static final int COLLECT_SPIRIT_ORE = 5;
+    private static final int ASK_FOR_PAYMENT = 6;
+    private static final int RETURN_TO_GENTLER = 7;
+    private static final int COLLECT_MATERIALS = 8;
 
-    public Q00032_AnObviousLie() {
-        super(32);
-        addStartNpc(MAXIMILIAN);
-        addTalkId(MAXIMILIAN, GENTLER, MIKI_THE_CAT);
-        addKillId(ALLIGATOR);
-        registerQuestItems(MAP_OF_GENTLER, MEDICINAL_HERB.getId());
-    }
-
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs == null) {
-            return htmltext;
-        }
-
-        switch (event) {
-            case "30120-02.html": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30094-02.html": {
-                if (qs.isCond(1)) {
-                    giveItems(player, MAP_OF_GENTLER, 1);
-                    qs.setCond(2, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31706-02.html": {
-                if (qs.isCond(2) && hasQuestItems(player, MAP_OF_GENTLER)) {
-                    takeItems(player, MAP_OF_GENTLER, -1);
-                    qs.setCond(3, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30094-06.html": {
-                if (qs.isCond(4) && hasItem(player, MEDICINAL_HERB)) {
-                    takeItem(player, MEDICINAL_HERB);
-                    qs.setCond(5, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30094-09.html": {
-                if (qs.isCond(5) && hasItem(player, SPIRIT_ORE)) {
-                    takeItem(player, SPIRIT_ORE);
-                    qs.setCond(6, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30094-12.html": {
-                if (qs.isCond(7)) {
-                    qs.setCond(8, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30094-15.html": {
-                htmltext = event;
-                break;
-            }
-            case "31706-05.html": {
-                if (qs.isCond(6)) {
-                    qs.setCond(7, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "cat":
-            case "raccoon":
-            case "rabbit": {
-                if (qs.isCond(8) && takeAllItems(player, THREAD, SUEDE)) {
-                    giveItems(player, EARS.get(event), 1);
-                    qs.exitQuest(false, true);
-                    htmltext = "30094-16.html";
-                } else {
-                    htmltext = "30094-17.html";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, 3, 3, npc);
-        if ((qs != null)
-                && giveItemRandomly(
-                        qs.getPlayer(), npc, MEDICINAL_HERB.getId(), 1, MEDICINAL_HERB.getCount(), 1, true)) {
-            qs.setCond(4);
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 32).items(MAP_OF_GENTLER, MEDICINAL_HERB);
+
+        quest.start(MAXIMILIAN)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30120-03.htm")
+                .offer("30120-01.htm")
+                .accept("30120-02.html");
+        quest.talk(MAXIMILIAN).atStep(MEET_GENTLER).open("30120-04.html");
+
+        quest.talk(GENTLER).atStep(MEET_GENTLER).open("30094-01.html");
+        quest.talk(GENTLER).atStep(FIND_MIKI).open("30094-03.html");
+        quest.talk(GENTLER)
+                .atStep(DELIVER_HERBS)
+                .run(talk -> talk.open(hasHerbs(talk.player()) ? "30094-04.html" : "30094-05.html"));
+        quest.talk(GENTLER)
+                .atStep(COLLECT_SPIRIT_ORE)
+                .run(talk -> talk.open(hasOre(talk.player()) ? "30094-07.html" : "30094-08.html"));
+        quest.talk(GENTLER).atStep(ASK_FOR_PAYMENT).open("30094-10.html");
+        quest.talk(GENTLER).atStep(RETURN_TO_GENTLER).open("30094-11.html");
+        quest.talk(GENTLER).atStep(COLLECT_MATERIALS).run(this::askForMaterials);
+        quest.link(GENTLER, "30094-02.html").atStep(MEET_GENTLER).run(this::takeTheMap);
+        quest.link(GENTLER, "30094-06.html").atStep(DELIVER_HERBS).run(this::deliverHerbs);
+        quest.link(GENTLER, "30094-09.html").atStep(COLLECT_SPIRIT_ORE).run(this::deliverOre);
+        quest.link(GENTLER, "30094-12.html").atStep(RETURN_TO_GENTLER).run(this::promiseAnOrnament);
+        quest.link(GENTLER, "30094-15.html").atStep(COLLECT_MATERIALS).open();
+        EARS.forEach((link, ears) ->
+                quest.link(GENTLER, link).atStep(COLLECT_MATERIALS).run(click -> makeEars(click, ears)));
+
+        quest.talk(MIKI_THE_CAT).atStep(FIND_MIKI).run(this::meetMiki);
+        quest.talk(MIKI_THE_CAT)
+                .atStep(COLLECT_HERBS, DELIVER_HERBS, COLLECT_SPIRIT_ORE)
+                .open("31706-03.html");
+        quest.talk(MIKI_THE_CAT).atStep(ASK_FOR_PAYMENT).open("31706-04.html");
+        quest.talk(MIKI_THE_CAT).atStep(RETURN_TO_GENTLER).open("31706-06.html");
+        quest.link(MIKI_THE_CAT, "31706-02.html").atStep(FIND_MIKI).run(this::handOverTheMap);
+        quest.link(MIKI_THE_CAT, "31706-05.html").atStep(ASK_FOR_PAYMENT).run(this::denyTheContract);
+
+        quest.kill(ALLIGATOR).atStep(COLLECT_HERBS).byRandomMember().run(this::collect);
+    }
+
+    private boolean hasHerbs(Player player) {
+        return items.count(player, MEDICINAL_HERB) >= HERBS;
+    }
+
+    private boolean hasOre(Player player) {
+        return items.count(player, SPIRIT_ORE) >= ORE;
+    }
+
+    private void takeTheMap(QuestClick click) {
+        items.give(click.player(), MAP_OF_GENTLER, 1);
+        click.progress().advanceTo(FIND_MIKI);
+        click.open("30094-02.html");
+    }
+
+    private void meetMiki(QuestTalk talk) {
+        if (items.has(talk.player(), MAP_OF_GENTLER)) {
+            talk.open("31706-01.html");
+        } else {
+            talk.openNothingHere();
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case MAXIMILIAN: {
-                if (qs.isCreated()) {
-                    htmltext = (player.getLevel() >= MIN_LEVEL) ? "30120-01.htm" : "30120-03.htm";
-                } else if (qs.isStarted()) {
-                    if (qs.isCond(1)) {
-                        htmltext = "30120-04.html";
-                    }
-                } else {
-                    htmltext = getAlreadyCompletedMsg(player);
-                }
-                break;
-            }
-            case GENTLER: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        htmltext = "30094-01.html";
-                        break;
-                    }
-                    case 2: {
-                        htmltext = "30094-03.html";
-                        break;
-                    }
-                    case 4: {
-                        htmltext = hasItem(player, MEDICINAL_HERB) ? "30094-04.html" : "30094-05.html";
-                        break;
-                    }
-                    case 5: {
-                        htmltext = hasItem(player, SPIRIT_ORE) ? "30094-07.html" : "30094-08.html";
-                        break;
-                    }
-                    case 6: {
-                        htmltext = "30094-10.html";
-                        break;
-                    }
-                    case 7: {
-                        htmltext = "30094-11.html";
-                        break;
-                    }
-                    case 8: {
-                        if (hasAllItems(player, true, THREAD, SUEDE)) {
-                            htmltext = "30094-13.html";
-                        } else {
-                            htmltext = "30094-14.html";
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
-            case MIKI_THE_CAT: {
-                switch (qs.getCond()) {
-                    case 2: {
-                        if (hasQuestItems(player, MAP_OF_GENTLER)) {
-                            htmltext = "31706-01.html";
-                        }
-                        break;
-                    }
-                    case 3:
-                    case 4:
-                    case 5: {
-                        htmltext = "31706-03.html";
-                        break;
-                    }
-                    case 6: {
-                        htmltext = "31706-04.html";
-                        break;
-                    }
-                    case 7: {
-                        htmltext = "31706-06.html";
-                        break;
-                    }
-                }
-                break;
-            }
+    private void handOverTheMap(QuestClick click) {
+        if (!items.has(click.player(), MAP_OF_GENTLER)) {
+            return;
         }
 
-        return htmltext;
+        items.takeAll(click.player(), MAP_OF_GENTLER);
+        click.progress().advanceTo(COLLECT_HERBS);
+        click.open("31706-02.html");
+    }
+
+    private void collect(QuestKill kill) {
+        if (items.collect(kill.player(), kill.npc(), MEDICINAL_HERB, 1, HERBS)) {
+            kill.progress().advanceQuietlyTo(DELIVER_HERBS);
+        }
+    }
+
+    private void deliverHerbs(QuestClick click) {
+        if (items.take(click.player(), MEDICINAL_HERB, HERBS)) {
+            click.progress().advanceTo(COLLECT_SPIRIT_ORE);
+            click.open("30094-06.html");
+        }
+    }
+
+    private void deliverOre(QuestClick click) {
+        if (items.take(click.player(), SPIRIT_ORE, ORE)) {
+            click.progress().advanceTo(ASK_FOR_PAYMENT);
+            click.open("30094-09.html");
+        }
+    }
+
+    private void denyTheContract(QuestClick click) {
+        click.progress().advanceTo(RETURN_TO_GENTLER);
+        click.open("31706-05.html");
+    }
+
+    private void promiseAnOrnament(QuestClick click) {
+        click.progress().advanceTo(COLLECT_MATERIALS);
+        click.open("30094-12.html");
+    }
+
+    private void askForMaterials(QuestTalk talk) {
+        final boolean all = MATERIALS.stream()
+                .allMatch(material -> items.count(talk.player(), material.getId()) >= material.getCount());
+        talk.open(all ? "30094-13.html" : "30094-14.html");
+    }
+
+    private void makeEars(QuestClick click, int ears) {
+        if (!items.take(click.player(), MATERIALS)) {
+            click.open("30094-17.html");
+            return;
+        }
+
+        items.give(click.player(), ears, 1);
+        click.progress().finish();
+        click.open("30094-16.html");
     }
 }

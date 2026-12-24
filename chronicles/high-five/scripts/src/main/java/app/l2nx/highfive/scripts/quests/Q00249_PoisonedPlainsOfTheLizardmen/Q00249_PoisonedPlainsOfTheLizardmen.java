@@ -19,82 +19,55 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00249_PoisonedPlainsOfTheLizardmen;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Poisoned Plains of the Lizardmen (249)
  * @author Gnacik
  * @version 2010-08-04 Based on Freya PTS
  */
-public class Q00249_PoisonedPlainsOfTheLizardmen extends Quest {
+@RequiredArgsConstructor
+public final class Q00249_PoisonedPlainsOfTheLizardmen implements Script {
     // NPCs
     private static final int MOUEN = 30196;
     private static final int JOHNNY = 32744;
 
-    public Q00249_PoisonedPlainsOfTheLizardmen() {
-        super(249);
-        addStartNpc(MOUEN);
-        addTalkId(MOUEN, JOHNNY);
-    }
+    // Misc
+    private static final int MIN_LEVEL = 82;
+
+    private static final int TALK_TO_JOHNNY = 1;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final String htmltext = event;
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return htmltext;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 249);
 
-        if (npc.getId() == MOUEN) {
-            if (event.equalsIgnoreCase("30196-03.htm")) {
-                qs.startQuest();
-            }
-        } else if ((npc.getId() == JOHNNY) && event.equalsIgnoreCase("32744-03.htm")) {
-            if (!qs.isStarted()) {
-                return null;
-            }
+        quest.start(MOUEN)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30196-00.htm")
+                .offer("30196-01.htm")
+                .pages("30196-02.htm")
+                .accept("30196-03.htm");
+        quest.talk(MOUEN).atStep(TALK_TO_JOHNNY).open("30196-04.htm");
+        quest.talkAfterwards(MOUEN).open("30196-05.htm");
 
-            giveAdena(player, 83056, true);
-            addExpAndSp(player, 477496, 58743);
-            qs.exitQuest(false, true);
-        }
-
-        return htmltext;
+        quest.talk(JOHNNY).atStep(TALK_TO_JOHNNY).open("32744-01.htm");
+        quest.talkAfterwards(JOHNNY).open("32744-04.htm");
+        quest.link(JOHNNY, "32744-02.htm").atStep(TALK_TO_JOHNNY).open();
+        quest.link(JOHNNY, "32744-03.htm").atStep(TALK_TO_JOHNNY).run(this::reward);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (npc.getId() == MOUEN) {
-            switch (qs.getState()) {
-                case State.CREATED: {
-                    htmltext = (player.getLevel() >= 82) ? "30196-01.htm" : "30196-00.htm";
-                    break;
-                }
-                case State.STARTED: {
-                    if (qs.isCond(1)) {
-                        htmltext = "30196-04.htm";
-                    }
-                    break;
-                }
-                case State.COMPLETED: {
-                    htmltext = "30196-05.htm";
-                    break;
-                }
-            }
-        } else if (npc.getId() == JOHNNY) {
-            if (qs.isCond(1)) {
-                htmltext = "32744-01.htm";
-            } else if (qs.isCompleted()) {
-                htmltext = "32744-04.htm";
-            }
-        }
-
-        return htmltext;
+    private void reward(QuestClick click) {
+        items.rewardAdena(click.player(), 83056);
+        quests.rewardExperience(click.player(), 477496, 58743);
+        click.progress().finish();
+        click.open("32744-03.htm");
     }
 }
