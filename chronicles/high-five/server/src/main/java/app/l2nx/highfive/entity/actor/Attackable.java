@@ -99,6 +99,7 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
 import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -153,6 +154,9 @@ public class Attackable extends Npc {
     private long spawnTime = ClockBridge.gameMillis();
 
     protected int onKillDelay = 2500;
+
+    /** {@code null} once the scripts have heard of the kill. */
+    private KillNews killNews;
 
     public Attackable(NpcTemplate template) {
         super(template);
@@ -435,15 +439,55 @@ public class Attackable extends Npc {
     protected void notifyKill(Creature killer) {
         final Player player = killer.controller();
         if ((player != null) && EventDispatcher.getInstance().hasListener(EventType.ON_ATTACKABLE_KILL, this)) {
-            EventDispatcher.getInstance()
-                    .notifyEventAsyncDelayed(
-                            OnAttackableKill.builder()
-                                    .attacker(player)
-                                    .target(this)
-                                    .summon(killer.isSummon())
-                                    .build(),
-                            this,
-                            onKillDelay);
+            tellOfTheKill(OnAttackableKill.builder()
+                    .attacker(player)
+                    .target(this)
+                    .summon(killer.isSummon())
+                    .build());
+        }
+    }
+
+    /** After a while, or with the end of the body if that comes first: a skill can consume it at once. */
+    protected final void tellOfTheKill(OnAttackableKill kill) {
+        killNews = new KillNews(kill);
+        WorldPartition.loop().schedule(killNews, onKillDelay, TimeUnit.MILLISECONDS);
+    }
+
+    /** What the scripts keep on this NPC goes with the body, and they need it to answer the kill. */
+    @Override
+    public void onDecay() {
+        WorldPartition.assertOwner();
+        if (killNews != null) {
+            killNews.run();
+        }
+        super.onDecay();
+    }
+
+    /** A script or an instance clears the place up: this is no moment for scripts to answer, the news keeps its time. */
+    @Override
+    public boolean deleteMe() {
+        WorldPartition.assertOwner();
+        killNews = null;
+        return super.deleteMe();
+    }
+
+    @RequiredArgsConstructor
+    private final class KillNews implements Runnable {
+        private final OnAttackableKill kill;
+        private boolean told;
+
+        @Override
+        public void run() {
+            if (told) {
+                return;
+            }
+
+            told = true;
+            // A new life of the same object has news of its own.
+            if (killNews == this) {
+                killNews = null;
+            }
+            EventDispatcher.getInstance().notifyEvent(kill, Attackable.this, null);
         }
     }
 
