@@ -462,6 +462,7 @@ public class World {
         // Among thousands who arrive together each would be shown to all before the next one arrives.
         private final boolean waitsForTurns = MassWork.isLong();
         private boolean wakes;
+        private final long created = System.nanoTime();
 
         void meet(WorldObject wo) {
             if (object instanceof Player player) {
@@ -499,16 +500,22 @@ public class World {
         /** Whoever has it in view already has to be shown it, however the walk ends. */
         void show() {
             // An earlier send of the same walk may have taken one of them out of the world.
+            long t = System.nanoTime();
+            PlayerLifecycles.STEPS.merge("walk of " + object.getClass().getSimpleName(), t - created, Long::sum);
             viewers.removeIf(viewer -> !viewer.clientView().contains(object));
+            PlayerLifecycles.STEPS.merge("viewers " + object.getClass().getSimpleName() + " (count x 1000)", viewers.size() * 1_000_000L, Long::sum);
             if (!viewers.isEmpty()) {
                 ClientView.send(object, viewers);
             }
+            PlayerLifecycles.STEPS.merge("send of " + object.getClass().getSimpleName(), System.nanoTime() - t, Long::sum);
+            t = System.nanoTime();
             if (wakes || !viewers.isEmpty()) {
                 wake(object);
             }
             if (object instanceof Player player && !characters.isEmpty()) {
                 showCharacters(player.clientView());
             }
+            PlayerLifecycles.STEPS.merge("sees others " + object.getClass().getSimpleName(), System.nanoTime() - t, Long::sum);
         }
 
         private void showCharacters(ClientView view) {

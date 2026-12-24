@@ -113,7 +113,7 @@ public final class CrowdLeaves {
         try {
             scene.gather(characters, crowd, summons);
             if (System.getenv("SCENE") != null) {
-                System.out.println("ARRIVE " + tag + " summons " + summons + " " + scene.arrivals(characters, summons, 36));
+                System.out.println("ARRIVE " + tag + " summons " + summons + " " + scene.arrivals(characters, summons, 14));
                 return;
             }
             System.out.println("LEAVE " + tag + " summons " + summons + " " + scene.exits(30, 60));
@@ -158,6 +158,7 @@ public final class CrowdLeaves {
     }
 
     private void arrive(RecordedFight.Characters characters, int n, boolean summons) {
+        long t = System.nanoTime();
         final Player player = characters.load("crowd" + n, PlayerClass.DUELIST, 80);
         final Client client = new Client(connections.connect());
         client.setAccountName("crowd" + n);
@@ -166,13 +167,17 @@ public final class CrowdLeaves {
         player.setOnline(true);
         final Location place = closePlace();
         places.add(place);
+        t = step("load", t);
         player.spawnMe(place.getX(), place.getY(), place.getZ());
+        t = step("player.spawnMe", t);
         if (summons) {
             final Servitor servitor = new Servitor(NpcData.getInstance().getTemplate(14_111), player);
             servitor.setLifeTime(3_600_000);
             servitor.setLifeTimeRemaining(3_600_000);
             player.setPet(servitor);
+            t = step("servitor made", t);
             servitor.spawnMe(place.getX() + 20, place.getY(), place.getZ());
+            t = step("servitor.spawnMe", t);
         }
         all.add(player);
         if (n % 9 == 0) {
@@ -180,6 +185,13 @@ public final class CrowdLeaves {
         } else {
             player.joinParty(all.get(n - n % 9).getParty());
         }
+        step("party", t);
+    }
+
+    private static long step(String name, long since) {
+        final long t = System.nanoTime();
+        PlayerLifecycles.STEPS.merge(name, t - since, Long::sum);
+        return t;
     }
 
     /** One by one into the crowd, across the size at which the arrays of its viewers grow for everybody at once. */
@@ -190,10 +202,15 @@ public final class CrowdLeaves {
                 System.gc();
             }
             final int n = all.size();
+            PlayerLifecycles.STEPS.clear();
             long took = System.nanoTime();
             // To load it is not what is measured, but it is small beside it.
             fight.act(() -> arrive(characters, n, summons));
             passes.add(new long[] {(System.nanoTime() - took) / 1_000, n, 0});
+            final StringBuilder steps = new StringBuilder("PASS us " + passes.getLast()[0] + " arrival " + n);
+            PlayerLifecycles.STEPS.entrySet().stream().sorted(Map.Entry.<String, Long>comparingByValue().reversed())
+                    .forEach(entry -> steps.append(" | ").append(entry.getKey()).append(' ').append(entry.getValue() / 1_000));
+            System.out.println(steps);
             connections.drain();
             final boolean[] waits = {true};
             for (int pass = 1; waits[0] && pass < 400; pass++) {
