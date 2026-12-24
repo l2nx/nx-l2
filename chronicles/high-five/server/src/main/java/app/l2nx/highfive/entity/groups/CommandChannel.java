@@ -30,6 +30,7 @@ import app.l2nx.highfive.party.ChannelWindows;
 import app.l2nx.highfive.party.view.ChannelClosed;
 import app.l2nx.highfive.party.view.ChannelOpened;
 import app.l2nx.highfive.party.view.ChannelPartyChanged;
+import app.l2nx.highfive.replication.RelationUpdates;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
 import java.util.List;
@@ -129,6 +130,7 @@ public class CommandChannel extends AbstractPlayerGroup {
         }
 
         party.setCommandChannel(this);
+        RelationUpdates.changedBetween(party.getMembers(), getMembers());
         party.tell(MessageShown.of(MessageKey.YOU_HAVE_JOINED_THE_COMMAND_CHANNEL));
         party.tell(ChannelOpened.INSTANCE);
     }
@@ -139,6 +141,7 @@ public class CommandChannel extends AbstractPlayerGroup {
             return;
         }
 
+        RelationUpdates.changedBetween(party.getMembers(), getMembers());
         parties.remove(party);
         level = 0;
         for (Party pty : parties) {
@@ -161,6 +164,8 @@ public class CommandChannel extends AbstractPlayerGroup {
         WorldPartition.assertOwner();
         tell(MessageShown.of(MessageKey.THE_COMMAND_CHANNEL_HAS_BEEN_DISBANDED));
         tell(ChannelClosed.INSTANCE);
+        // Hundreds, and each may have been something else to all of them.
+        RelationUpdates.changedFor(getMembers());
         parties.forEach(party -> party.setCommandChannel(null));
         parties.clear();
     }

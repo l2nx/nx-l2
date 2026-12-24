@@ -64,6 +64,39 @@ public final class RelationUpdates {
         Replication.markChanged(shown, StateChange.RELATION_TO_VIEWERS);
     }
 
+    /** What the player is to others has changed, and what they are to it: it has joined a clan or left one. */
+    public static void changedBothWays(Player player) {
+        changedToViewers(player);
+        changedFor(List.of(player));
+    }
+
+    /**
+     * Only these players are something else to each other now, and to nobody else: a party, a duel. They are told at the end of the
+     * pass, when all have come or gone, so thousands belong to {@link #changedFor}.
+     */
+    public static void changedAmong(Collection<Player> players) {
+        changedBetween(players, players);
+    }
+
+    /** As {@link #changedAmong}, for each of the ones and each of the others: a party that joins a command channel. */
+    public static void changedBetween(Collection<Player> ones, Collection<Player> others) {
+        WorldPartition.assertOwner();
+        final List<Player> here = List.copyOf(ones);
+        final List<Player> there = List.copyOf(others);
+        WorldPartition.loop().defer(() -> {
+            here.forEach(shown -> tellIfChanged(shown, whoSee(shown, there)));
+            if (!there.equals(here)) {
+                there.forEach(shown -> tellIfChanged(shown, whoSee(shown, here)));
+            }
+        });
+    }
+
+    private static List<Player> whoSee(Player shown, List<Player> players) {
+        return players.stream()
+                .filter(viewer -> viewer.clientView().contains(shown))
+                .toList();
+    }
+
     /** The zones of {@link Hostility#attacksOnClick}; the others change nothing between players. */
     public static void crossed(Player player, ZoneId zone) {
         WorldPartition.assertOwner();
@@ -83,8 +116,7 @@ public final class RelationUpdates {
         if ((player.viewerCount() == 0) && player.clientView().isEmpty()) {
             return;
         }
-        changedToViewers(player);
-        changedFor(List.of(player));
+        changedBothWays(player);
         WorldPartition.loop().execute(() -> tellWhoSelected(player));
     }
 
@@ -134,7 +166,7 @@ public final class RelationUpdates {
         }
     }
 
-    /** With the looks of a player to all its viewers; whoever waits for its turn after {@link #changed} is told then, all at once. */
+    /** Whoever waits for its own turn after {@link #changed} is told then, of everybody at once. */
     public static void tellViewersIfChanged(Player shown) {
         WorldPartition.assertOwner();
         final List<Player> viewers = new ArrayList<>();

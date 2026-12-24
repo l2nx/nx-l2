@@ -270,12 +270,10 @@ public final class Alliances {
         tellChanged(List.of(clan));
     }
 
-    /** The crest has shown its members anew to others; to them the others are allies now, or none any more. */
+    /** To everybody its members are of an alliance now, or of none any more, and to them the others are allies, or are not. */
     private static void tellChanged(List<Clan> clans) {
         clans.forEach(ClanWindows::tellChanged);
-        RelationUpdates.changedFor(clans.stream()
-                .flatMap(clan -> clan.getOnlineMembers(0).stream())
-                .toList());
+        clans.stream().flatMap(clan -> clan.getOnlineMembers(0).stream()).forEach(RelationUpdates::changedBothWays);
     }
 
     private static void storeTogether(List<Clan> clans) {
