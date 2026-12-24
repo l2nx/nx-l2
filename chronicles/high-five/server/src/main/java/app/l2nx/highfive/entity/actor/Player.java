@@ -917,8 +917,10 @@ public class Player extends Playable {
     public void setParty(Party party) {
         WorldPartition.assertOwner();
         this.party = party;
-        // Party members see each other's traps.
-        World.updateVisibility(this);
+        // Party members see each other's traps. Who leaves the game is out of all views in a moment anyway.
+        if (!hasLeftWorld()) {
+            World.updateVisibility(this);
+        }
         if (trap != null) {
             World.updateVisibility(trap);
         }
