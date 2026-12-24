@@ -57,6 +57,14 @@ public final class Bag extends Items {
         return count(player, itemId) == limit;
     }
 
+    /** Every chance comes true, with the most of it. */
+    @Override
+    public boolean collect(
+            Player player, Npc from, int itemId, long min, long max, long limit, double chance, boolean withSound) {
+        counts.merge(itemId, max, (had, more) -> limit > 0 ? Math.min(limit, had + more) : had + more);
+        return (limit <= 0) || (count(player, itemId) >= limit);
+    }
+
     @Override
     public boolean take(Player player, int itemId, long count) {
         final long left = count(player, itemId) - count;

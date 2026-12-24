@@ -19,19 +19,25 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00617_GatherTheFlames;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import java.util.HashMap;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.List;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Gather the Flames (617)
  * @author malyelfik
  */
-public class Q00617_GatherTheFlames extends Quest {
+@RequiredArgsConstructor
+public final class Q00617_GatherTheFlames implements Script {
     // NPCs
     private static final int HILDA = 31271;
     private static final int VULCAN = 31539;
@@ -41,153 +47,100 @@ public class Q00617_GatherTheFlames extends Quest {
     private static final int TORCH = 7264;
 
     // Reward
-    private static final int[] REWARD = {6881, 6883, 6885, 6887, 6891, 6893, 6895, 6897, 6899, 7580};
+    private static final List<Integer> RECIPES = List.of(6881, 6883, 6885, 6887, 6891, 6893, 6895, 6897, 6899, 7580);
 
-    // Monsters
-    private static final Map<Integer, Integer> MOBS = new HashMap<>();
+    // Monsters, with the chances in a thousand of a second torch
+    private static final Map<Integer, Integer> CHANCES_OF_TWO = Map.ofEntries(
+            Map.entry(22634, 639),
+            Map.entry(22635, 611),
+            Map.entry(22636, 649),
+            Map.entry(22637, 639),
+            Map.entry(22638, 639),
+            Map.entry(22639, 645),
+            Map.entry(22640, 559),
+            Map.entry(22641, 588),
+            Map.entry(22642, 537),
+            Map.entry(22643, 618),
+            Map.entry(22644, 633),
+            Map.entry(22645, 550),
+            Map.entry(22646, 593),
+            Map.entry(22647, 688),
+            Map.entry(22648, 632),
+            Map.entry(22649, 685));
 
-    static {
-        MOBS.put(22634, 639);
-        MOBS.put(22635, 611);
-        MOBS.put(22636, 649);
-        MOBS.put(22637, 639);
-        MOBS.put(22638, 639);
-        MOBS.put(22639, 645);
-        MOBS.put(22640, 559);
-        MOBS.put(22641, 588);
-        MOBS.put(22642, 537);
-        MOBS.put(22643, 618);
-        MOBS.put(22644, 633);
-        MOBS.put(22645, 550);
-        MOBS.put(22646, 593);
-        MOBS.put(22647, 688);
-        MOBS.put(22648, 632);
-        MOBS.put(22649, 685);
-    }
+    // Misc
+    private static final int MIN_LEVEL = 74;
+    private static final int TORCHES_FOR_ANY_RECIPE = 1000;
+    private static final int TORCHES_FOR_A_CHOSEN_RECIPE = 1200;
+    private static final int NO_LIMIT = 0;
 
-    public Q00617_GatherTheFlames() {
-        super(617);
-        addStartNpc(HILDA, VULCAN);
-        addTalkId(ROONEY, HILDA, VULCAN);
-        addKillId(MOBS.keySet());
-        registerQuestItems(TORCH);
-    }
+    private static final int COLLECT = 1;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return getNoQuestMsg(player);
-        }
-
-        String htmltext = event;
-        switch (event) {
-            case "31539-03.htm":
-            case "31271-03.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "32049-02.html":
-            case "31539-04.html":
-            case "31539-06.html": {
-                break;
-            }
-            case "31539-07.html": {
-                if ((getQuestItemsCount(player, TORCH) < 1000) || !qs.isStarted()) {
-                    return getNoQuestMsg(player);
-                }
-
-                giveItems(player, getRandomEntry(REWARD), 1);
-                takeItems(player, TORCH, 1000);
-                break;
-            }
-            case "31539-08.html": {
-                qs.exitQuest(true, true);
-                break;
-            }
-            case "6883":
-            case "6885":
-            case "7580":
-            case "6891":
-            case "6893":
-            case "6895":
-            case "6897":
-            case "6899": {
-                if ((getQuestItemsCount(player, TORCH) < 1200) || !qs.isStarted()) {
-                    return getNoQuestMsg(player);
-                }
-
-                giveItems(player, Integer.parseInt(event), 1);
-                takeItems(player, TORCH, 1200);
-                htmltext = "32049-04.html";
-                break;
-            }
-            case "6887":
-            case "6881": {
-                if ((getQuestItemsCount(player, TORCH) < 1200) || !qs.isStarted()) {
-                    return getNoQuestMsg(player);
-                }
-
-                giveItems(player, Integer.parseInt(event), 1);
-                takeItems(player, TORCH, 1200);
-                htmltext = "32049-03.html";
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, 1, npc);
-        if (qs == null) {
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 617).items(TORCH);
+
+        quest.start(HILDA)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "31271-02.htm")
+                .offer("31271-01.htm")
+                .accept("31271-03.htm");
+        quest.start(VULCAN)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "31539-02.htm")
+                .offer("31539-01.htm")
+                .accept("31539-03.htm");
+        quest.talk(HILDA).atAnyStep().open("31271-04.html");
+        quest.talk(VULCAN).atAnyStep().run(this::countForVulcan);
+        quest.talk(ROONEY).atAnyStep().run(this::countForRooney);
+
+        quest.link(VULCAN, "31539-04.html", "31539-06.html").atAnyStep().open();
+        quest.link(VULCAN, "31539-07.html").atAnyStep().run(this::exchangeForAnyRecipe);
+        quest.link(VULCAN, "31539-08.html").atAnyStep().run(this::giveUp);
+        quest.link(ROONEY, "32049-02.html").atAnyStep().open();
+        for (int recipe : RECIPES) {
+            final String page = (recipe == 6881) || (recipe == 6887) ? "32049-03.html" : "32049-04.html";
+            quest.link(ROONEY, String.valueOf(recipe))
+                    .atAnyStep()
+                    .run(click -> exchange(click, TORCHES_FOR_A_CHOSEN_RECIPE, recipe, page));
+        }
+
+        CHANCES_OF_TWO.forEach((monster, chance) ->
+                quest.kill(monster).atStep(COLLECT).byRandomMember().run(kill -> collect(kill, chance)));
+    }
+
+    private void countForVulcan(QuestTalk talk) {
+        talk.open(items.count(talk.player(), TORCH) >= TORCHES_FOR_ANY_RECIPE ? "31539-04.html" : "31539-05.html");
+    }
+
+    private void countForRooney(QuestTalk talk) {
+        talk.open(items.count(talk.player(), TORCH) >= TORCHES_FOR_A_CHOSEN_RECIPE ? "32049-02.html" : "32049-01.html");
+    }
+
+    private void exchangeForAnyRecipe(QuestClick click) {
+        final int recipe = RECIPES.get(ClockBridge.random().nextInt(RECIPES.size()));
+        exchange(click, TORCHES_FOR_ANY_RECIPE, recipe, "31539-07.html");
+    }
+
+    private void exchange(QuestClick click, int torches, int recipe, String page) {
+        if (items.count(click.player(), TORCH) < torches) {
+            click.openNothingHere();
             return;
         }
 
-        final Player partyMember = qs.getPlayer();
-        if (getRandom(1000) < MOBS.get(npc.getId())) {
-            collectItems(partyMember, TORCH, 2);
-        } else {
-            collectItems(partyMember, TORCH, 1);
-        }
-
-        playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+        items.give(click.player(), recipe, 1);
+        items.take(click.player(), TORCH, torches);
+        click.open(page);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case ROONEY: {
-                if (qs.isStarted()) {
-                    htmltext = (getQuestItemsCount(player, TORCH) >= 1200) ? "32049-02.html" : "32049-01.html";
-                }
-                break;
-            }
-            case VULCAN: {
-                if (qs.isCreated()) {
-                    htmltext = (player.getLevel() >= 74) ? "31539-01.htm" : "31539-02.htm";
-                } else {
-                    htmltext = (getQuestItemsCount(player, TORCH) >= 1000) ? "31539-04.html" : "31539-05.html";
-                }
-                break;
-            }
-            case HILDA: {
-                if (qs.isCreated()) {
-                    htmltext = (player.getLevel() >= 74) ? "31271-01.htm" : "31271-02.htm";
-                } else {
-                    htmltext = "31271-04.html";
-                }
-                break;
-            }
-        }
+    private void giveUp(QuestClick click) {
+        click.progress().finishRepeatable();
+        click.open("31539-08.html");
+    }
 
-        return htmltext;
+    private void collect(QuestKill kill, int chanceOfTwo) {
+        final int torches = ClockBridge.random().nextInt(1000) < chanceOfTwo ? 2 : 1;
+        items.collect(kill.player(), kill.npc(), TORCH, torches, NO_LIMIT);
     }
 }
