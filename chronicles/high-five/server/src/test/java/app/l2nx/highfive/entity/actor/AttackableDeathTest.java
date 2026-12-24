@@ -262,6 +262,21 @@ class AttackableDeathTest {
         }
 
         /** What a script keeps on the mob is a 7 as long as the mob lives, and 0 for whoever comes too late. */
+        @Test
+        void isKillUntold_shouldLastFromTheDeath_untilTheScriptsAnswer() {
+            final Player killer = player(0x7ffe_010a);
+            final AtomicReference<RecordingAttackable> body = new AtomicReference<>();
+
+            withABody(killer, mob -> {
+                body.set(mob);
+                assertThat(WorldLoopExtension.<Boolean>callInPass(mob::isKillUntold))
+                        .isTrue();
+            });
+
+            assertThat(WorldLoopExtension.<Boolean>callInPass(() -> body.get().isKillUntold()))
+                    .isFalse();
+        }
+
         private void withABody(Player killer, Consumer<RecordingAttackable> end) {
             final ScriptState<AtomicInteger> mark = ScriptState.of(AtomicInteger.class, AtomicInteger::new);
             final AtomicReference<RecordingAttackable> body = new AtomicReference<>();
