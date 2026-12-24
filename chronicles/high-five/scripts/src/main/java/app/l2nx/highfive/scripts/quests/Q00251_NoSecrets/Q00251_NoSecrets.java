@@ -83,7 +83,7 @@ public final class Q00251_NoSecrets implements Script {
     }
 
     private void collect(QuestKill kill, int item, int limit, double chance) {
-        if (items.collect(kill.player(), kill.npc(), item, 1, limit, chance) && hasAll(kill.player())) {
+        if (items.collectUntil(kill.player(), kill.npc(), item, 1, limit, chance, this::hasAll)) {
             kill.progress().advanceQuietlyTo(RETURN);
         }
     }

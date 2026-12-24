@@ -82,13 +82,12 @@ public final class Q00163_LegacyOfThePoet implements Script {
         find(kill, RUMIELS_2ND_POEM, 0.2);
         find(kill, RUMIELS_3RD_POEM, 0.2);
         find(kill, RUMIELS_4TH_POEM, 0.4);
-        if (hasEveryPoem(kill.player())) {
-            kill.progress().advanceQuietlyTo(RETURN);
-        }
     }
 
     private void find(QuestKill kill, int poem, double chance) {
-        items.collect(kill.player(), kill.npc(), poem, 1, 1, chance);
+        if (items.collectUntil(kill.player(), kill.npc(), poem, 1, 1, chance, this::hasEveryPoem)) {
+            kill.progress().advanceQuietlyTo(RETURN);
+        }
     }
 
     private void reward(QuestTalk talk) {
