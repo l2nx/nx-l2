@@ -57,8 +57,6 @@ public enum ExClientPackets {
     REQUEST_EX_START_SHOW_CRATAE_CUBE_RANK(0x54, null),
     REQUEST_EX_STOP_SHOW_CRATAE_CUBE_RANK(0x55, null),
     NOTIFY_START_MINI_GAME(0x56, null),
-    REQUEST_EX_JOIN_DOMINION_WAR(0x57, RequestJoinDominionWar::new),
-    REQUEST_EX_DOMINION_INFO(0x58, RequestDominionInfo::new),
     REQUEST_EX_CLEFT_ENTER(0x59, null),
     REQUEST_EX_CUBE_GAME_CHANGE_TEAM(0x5A, RequestExCubeGameChangeTeam::new),
     REQUEST_EX_CUBE_GAME_READY_ANSWER(0x5C, RequestExCubeGameReadyAnswer::new),

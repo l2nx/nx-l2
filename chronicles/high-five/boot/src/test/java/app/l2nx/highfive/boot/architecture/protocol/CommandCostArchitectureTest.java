@@ -115,6 +115,7 @@ class CommandCostArchitectureTest {
                             "ShowSeeds",
                             "ShowSkillEnchantPrice",
                             "ShowSkillEnchants",
+                            "ShowTerritories",
                             "ShowWorkshopCraft")),
             Map.entry(
                     Reason.ONE_ANSWER,
