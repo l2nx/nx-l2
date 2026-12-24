@@ -2171,9 +2171,9 @@ class HighFiveApplicationTest extends BootSmokeTest {
         void nest_shouldFavourItsMonsters_andAfterHerDeathThePlayers_untilSheReturns() {
             StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
                 fight.act(() -> {
-                    script().cancelAllQuestTimers();
                     queens().forEach(Npc::deleteMe);
-                    script().onActivate();
+                    ServerValue.named("QueenShyeed", "comesAt").set(0);
+                    callTheBoss("QueenShyeed", "respawn");
                     final Player hero = fight.player("hero", PlayerClass.WARLORD, 80, 0);
                     hero.setInvul(true);
                     hero.teleToLocation(IN_THE_NEST, 0, 0);
@@ -2222,10 +2222,6 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     .map(Npc.class::cast)
                     .toList()
                     .stream();
-        }
-
-        private static Quest script() {
-            return ScriptManager.getInstance().getScript("QueenShyeed");
         }
     }
 

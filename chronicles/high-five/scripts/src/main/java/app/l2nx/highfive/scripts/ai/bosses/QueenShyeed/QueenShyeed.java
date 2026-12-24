@@ -71,13 +71,13 @@ public final class QueenShyeed implements Script {
     public void register(ScriptRegistration on) {
         on.npc(SHYEED).kill(this::slain);
         on.whenLoaded(() -> {
-            if (!dates.resume(COMES_AT, this::come)) {
-                come();
+            if (!dates.resume(COMES_AT, this::comeBack)) {
+                comeBack();
             }
         });
     }
 
-    private void come() {
+    private void comeBack() {
         final Npc queen = spawns.spawn(SHYEED, NEST);
         timers.with(queen).after(STAYS, () -> leave(queen));
         favourPlayers(false);
@@ -105,7 +105,7 @@ public final class QueenShyeed implements Script {
                 Instant.ofEpochMilli(ClockBridge.wallMillis())
                         .plus(LONGEST_ABSENCE)
                         .minusMillis(earlier),
-                this::come);
+                this::comeBack);
         favourMonsters(false);
     }
 
