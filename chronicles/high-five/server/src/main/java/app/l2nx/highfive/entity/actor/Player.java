@@ -6210,7 +6210,6 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         final AccountVariables vars = getAccountVariables();
         vars.set(GAME_POINTS_VAR, Math.max(points, 0));
-        WorldPartition.writeBehind().join(getAccountId());
     }
 
     private TerminateReturn onExperienceReceived() {
