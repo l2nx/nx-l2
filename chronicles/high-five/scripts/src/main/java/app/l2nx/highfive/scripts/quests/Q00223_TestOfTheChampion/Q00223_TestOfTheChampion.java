@@ -27,6 +27,7 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.scripts.quests.SecondClassDiamonds;
 import app.l2nx.highfive.util.LocationUtil;
 
 /**
@@ -134,14 +135,14 @@ public class Q00223_TestOfTheChampion extends Quest {
                     qs.startQuest();
                     playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                     giveItems(player, ASCALONS_1ST_LETTER, 1);
-                    if (player.getVariables().getInt("2ND_CLASS_DIAMOND_REWARD", 0) == 0) {
+                    if (SecondClassDiamonds.areDueTo(player)) {
                         if (player.getPlayerClass() == PlayerClass.WARRIOR) {
                             giveItems(player, DIMENSIONAL_DIAMOND, 72);
                         } else {
                             giveItems(player, DIMENSIONAL_DIAMOND, 64);
                         }
 
-                        player.getVariables().set("2ND_CLASS_DIAMOND_REWARD", 1);
+                        SecondClassDiamonds.given(player);
                         htmltext = "30624-06a.htm";
                     } else {
                         htmltext = "30624-06.htm";

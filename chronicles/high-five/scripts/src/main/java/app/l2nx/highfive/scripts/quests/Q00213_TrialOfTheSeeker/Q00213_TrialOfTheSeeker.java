@@ -27,6 +27,7 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.scripts.quests.SecondClassDiamonds;
 import app.l2nx.highfive.util.LocationUtil;
 
 /**
@@ -150,9 +151,9 @@ public class Q00213_TrialOfTheSeeker extends Quest {
                     }
 
                     playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                    if (player.getVariables().getInt("2ND_CLASS_DIAMOND_REWARD", 0) == 0) {
+                    if (SecondClassDiamonds.areDueTo(player)) {
                         giveItems(player, DIMENSIONAL_DIAMOND, 128);
-                        player.getVariables().set("2ND_CLASS_DIAMOND_REWARD", 1);
+                        SecondClassDiamonds.given(player);
                         htmltext = "30106-05a.htm";
                     } else {
                         htmltext = "30106-05.htm";

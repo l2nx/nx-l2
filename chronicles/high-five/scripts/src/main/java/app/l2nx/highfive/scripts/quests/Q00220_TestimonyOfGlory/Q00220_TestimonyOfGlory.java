@@ -31,6 +31,7 @@ import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.message.Radar;
 import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.scripts.quests.SecondClassDiamonds;
 import app.l2nx.highfive.util.LocationUtil;
 
 /**
@@ -206,9 +207,9 @@ public class Q00220_TestimonyOfGlory extends Quest {
                     qs.startQuest();
                     playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                     giveItems(player, VOKIANS_ORDER, 1);
-                    if (player.getVariables().getInt("2ND_CLASS_DIAMOND_REWARD", 0) == 0) {
+                    if (SecondClassDiamonds.areDueTo(player)) {
                         giveItems(player, DIMENSIONAL_DIAMOND, 109);
-                        player.getVariables().set("2ND_CLASS_DIAMOND_REWARD", 1);
+                        SecondClassDiamonds.given(player);
                         htmltext = "30514-05a.htm";
                     } else {
                         htmltext = "30514-05.htm";

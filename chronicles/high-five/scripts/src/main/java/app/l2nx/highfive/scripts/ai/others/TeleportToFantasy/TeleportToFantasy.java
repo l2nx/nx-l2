@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.script.CharacterValue;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -63,7 +64,7 @@ public class TeleportToFantasy extends Script {
     }
 
     // Other
-    private static final String FANTASY_RETURN = "FANTASY_RETURN";
+    private static final CharacterValue CAME_FROM = CharacterValue.named("TeleportToFantasy", "gatekeeper");
 
     private TeleportToFantasy() {
         addStartNpc(PADDIES);
@@ -76,10 +77,10 @@ public class TeleportToFantasy extends Script {
     public String onEvent(String event, Npc npc, Player player) {
         if (event.equalsIgnoreCase("TELEPORT")) {
             if (npc.getId() == PADDIES) {
-                final int returnId = player.getVariables().getInt(FANTASY_RETURN, -1);
+                final int returnId = (int) CAME_FROM.of(player);
                 if (returnId > 30000) {
                     player.teleToLocation(TELEPORTER_LOCATIONS.get(returnId));
-                    player.getVariables().remove(FANTASY_RETURN);
+                    CAME_FROM.set(player, 0);
                 } else {
                     npc.say(
                             ChatType.GENERAL,
@@ -89,7 +90,7 @@ public class TeleportToFantasy extends Script {
                 }
             } else {
                 player.teleToLocation(getRandomEntry(ISLE_LOCATIONS));
-                player.getVariables().set(FANTASY_RETURN, npc.getId());
+                CAME_FROM.set(player, npc.getId());
             }
         }
 

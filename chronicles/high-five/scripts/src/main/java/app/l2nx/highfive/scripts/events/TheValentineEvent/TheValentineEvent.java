@@ -23,6 +23,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.LongTimeEvent;
 import app.l2nx.highfive.mechanics.script.QuestSound;
+import app.l2nx.highfive.script.CharacterValue;
 
 /**
  * The Valentine Event event AI.
@@ -37,7 +38,7 @@ public class TheValentineEvent extends LongTimeEvent {
 
     // Misc
     /** The start of the run the player took the recipe in: the event comes back every year. */
-    private static final String RECEIVED_IN = TheValentineEvent.class.getSimpleName() + "_receivedIn";
+    private static final CharacterValue RECEIVED_IN = CharacterValue.named("TheValentineEvent", "receivedIn");
 
     private TheValentineEvent() {
         addStartNpc(NPC);
@@ -50,10 +51,10 @@ public class TheValentineEvent extends LongTimeEvent {
         String htmltext = event;
         if (event.equalsIgnoreCase("4301-3.htm")) {
             final long run = startDate.getTime();
-            if (player.getVariables().getLong(RECEIVED_IN, 0) == run) {
+            if (RECEIVED_IN.of(player) == run) {
                 htmltext = "4301-4.htm";
             } else {
-                player.getVariables().set(RECEIVED_IN, run);
+                RECEIVED_IN.set(player, run);
                 giveItems(player, RECIPE, 1);
                 playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
             }

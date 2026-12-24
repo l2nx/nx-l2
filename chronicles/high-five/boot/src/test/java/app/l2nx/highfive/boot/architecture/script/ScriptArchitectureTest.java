@@ -38,6 +38,9 @@ class ScriptArchitectureTest {
     }
 
     @ArchTest
+    static final ArchRule storedValues = ScriptRules.STORED_VALUES_ARE_CONSTANTS;
+
+    @ArchTest
     static final ArchRule stateByHandle = ScriptRules.STATE_REFERS_BY_HANDLE;
 
     @ArchTest

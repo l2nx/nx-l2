@@ -60,7 +60,8 @@ public final class MasterOfEnchanting implements Script {
     private static final int SCROLL_PRICE = 500_000;
     private static final int SCROLL_24_PRICE = 5_000_000;
     private static final Duration SCROLL_24_PAUSE = Duration.ofHours(6);
-    private static final CharacterValue SCROLL_24_AGAIN_AT = CharacterValue.named("MasterOfEnchanting");
+    private static final CharacterValue SCROLL_24_AGAIN_AT =
+            CharacterValue.named("MasterOfEnchanting", "scroll24AgainAt");
 
     private static final int FIREWORK = 6406;
     private static final int LARGE_FIREWORK = 6407;

@@ -28,6 +28,7 @@ import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.message.Radar;
 import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.scripts.quests.SecondClassDiamonds;
 import app.l2nx.highfive.util.LocationUtil;
 
 /**
@@ -146,14 +147,14 @@ public class Q00225_TestOfTheSearcher extends Quest {
                     qs.setMemoState(1);
                     playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                     giveItems(player, LUTHERS_LETTER, 1);
-                    if (player.getVariables().getInt("2ND_CLASS_DIAMOND_REWARD", 0) == 0) {
+                    if (SecondClassDiamonds.areDueTo(player)) {
                         if (player.getPlayerClass() == PlayerClass.SCAVENGER) {
                             giveItems(player, DIMENSIONAL_DIAMOND, 82);
                         } else {
                             giveItems(player, DIMENSIONAL_DIAMOND, 96);
                         }
 
-                        player.getVariables().set("2ND_CLASS_DIAMOND_REWARD", 1);
+                        SecondClassDiamonds.given(player);
                         htmltext = "30690-05a.htm";
                     } else {
                         htmltext = "30690-05.htm";

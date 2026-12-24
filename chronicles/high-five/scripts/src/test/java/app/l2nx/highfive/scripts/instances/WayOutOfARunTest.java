@@ -28,7 +28,6 @@ import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.ScriptPlay;
@@ -122,8 +121,6 @@ class WayOutOfARunTest {
         when(player.getInstanceId()).thenReturn(instanceId);
         when(player.isInInstance()).thenReturn(true);
         when(player.isOnline()).thenReturn(true);
-        final PlayerVariables variables = mock(PlayerVariables.class);
-        when(player.getVariables()).thenReturn(variables);
         return player;
     }
 

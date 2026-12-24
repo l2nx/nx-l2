@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.script.CharacterValue;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -57,7 +58,7 @@ public class TeleportToRaceTrack extends Script {
     }
 
     // Other
-    private static final String MONSTER_RETURN = "MONSTER_RETURN";
+    private static final CharacterValue CAME_FROM = CharacterValue.named("TeleportToRaceTrack", "gatekeeper");
 
     private TeleportToRaceTrack() {
         addStartNpc(RACE_MANAGER);
@@ -70,16 +71,16 @@ public class TeleportToRaceTrack extends Script {
     public String onEvent(String event, Npc npc, Player player) {
         if (event.equalsIgnoreCase("TELEPORT")) {
             if (npc.getId() == RACE_MANAGER) {
-                final int returnId = player.getVariables().getInt(MONSTER_RETURN, -1);
+                final int returnId = (int) CAME_FROM.of(player);
                 if (returnId > 30000) {
                     player.teleToLocation(TELEPORTER_LOCATIONS.get(returnId));
-                    player.getVariables().remove(MONSTER_RETURN);
+                    CAME_FROM.set(player, 0);
                 } else {
                     player.teleToLocation(TELEPORTER_LOCATIONS.get(30059)); // Default to Dion
                 }
             } else {
                 player.teleToLocation(RACE_TRACK_TELEPORT);
-                player.getVariables().set(MONSTER_RETURN, npc.getId());
+                CAME_FROM.set(player, npc.getId());
             }
 
             return null;

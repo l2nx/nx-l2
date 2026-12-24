@@ -28,6 +28,7 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.script.CharacterValue;
 
 /**
  * Love Your Gatekeeper event.
@@ -46,7 +47,7 @@ public class LoveYourGatekeeper extends LongTimeEvent {
     // Misc
     private static final int HOURS = 24;
     private static final int PRICE = 10000;
-    private static final String REUSE = LoveYourGatekeeper.class.getSimpleName() + "_reuse";
+    private static final CharacterValue AGAIN_AT = CharacterValue.named("LoveYourGatekeeper", "againAt");
 
     private LoveYourGatekeeper() {
         addStartNpc(GATEKEEPER);
@@ -59,7 +60,7 @@ public class LoveYourGatekeeper extends LongTimeEvent {
         switch (event) {
             case "transform_stick": {
                 if (player.getAdena() >= PRICE) {
-                    final long reuse = player.getVariables().getLong(REUSE, 0);
+                    final long reuse = AGAIN_AT.of(player);
                     if (reuse > ClockBridge.wallMillis()) {
                         final long remainingTime = (reuse - ClockBridge.wallMillis()) / 1000;
                         final int hours = (int) (remainingTime / 3600);
@@ -73,7 +74,7 @@ public class LoveYourGatekeeper extends LongTimeEvent {
                     } else {
                         takeItems(player, Inventory.ADENA_ID, PRICE);
                         giveItems(player, GATEKEEPER_TRANSFORMATION_STICK, 1);
-                        player.getVariables().set(REUSE, ClockBridge.wallMillis() + (HOURS * 3600000));
+                        AGAIN_AT.set(player, ClockBridge.wallMillis() + (HOURS * 3600000));
                     }
                 } else {
                     return "32477-3.htm";

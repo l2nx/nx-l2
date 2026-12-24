@@ -33,6 +33,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.script.CharacterValue;
 import java.util.List;
 import org.apache.commons.lang3.ArrayUtils;
 
@@ -49,7 +50,7 @@ public class FreyaCelebration extends LongTimeEvent {
     private static final int FREYA_GIFT = 17138;
 
     // Misc
-    private static final String RESET_VAR = "FreyaCelebration";
+    private static final CharacterValue AGAIN_AT = CharacterValue.named("FreyaCelebration", "againAt");
     private static final int HOURS = 20;
 
     private static final int[] SKILLS = {9150, 9151, 9152, 9153, 9154, 9155, 9156};
@@ -75,11 +76,11 @@ public class FreyaCelebration extends LongTimeEvent {
         if (event.equalsIgnoreCase("give_potion")) {
             if (getQuestItemsCount(player, Inventory.ADENA_ID) > 1) {
                 final long currentTime = ClockBridge.wallMillis();
-                final long reuseTime = player.getVariables().getLong(RESET_VAR, 0);
+                final long reuseTime = AGAIN_AT.of(player);
                 if (currentTime > reuseTime) {
                     takeItems(player, Inventory.ADENA_ID, 1);
                     giveItems(player, FREYA_POTION, 1);
-                    player.getVariables().set(RESET_VAR, currentTime + (HOURS * 3600000));
+                    AGAIN_AT.set(player, currentTime + (HOURS * 3600000));
                 } else {
                     final long remainingTime = (reuseTime - currentTime) / 1000;
                     final int hours = (int) (remainingTime / 3600);

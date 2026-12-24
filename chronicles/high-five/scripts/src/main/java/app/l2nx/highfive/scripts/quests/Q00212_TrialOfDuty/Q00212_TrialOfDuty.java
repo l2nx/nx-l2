@@ -29,8 +29,8 @@ import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.scripts.quests.SecondClassDiamonds;
 import app.l2nx.highfive.util.LocationUtil;
 
 /**
@@ -491,15 +491,14 @@ public class Q00212_TrialOfDuty extends Quest {
     }
 
     private static boolean rewardDimensionalDiamonds(Player player) {
-        final PlayerVariables vars = player.getVariables();
-        if (vars.getInt("2ND_CLASS_DIAMOND_REWARD", 0) == 0) {
+        if (SecondClassDiamonds.areDueTo(player)) {
             if (player.getPlayerClass() == PlayerClass.KNIGHT) {
                 rewardItems(player, DIMENSIONAL_DIAMOND, 45);
             } else {
                 rewardItems(player, DIMENSIONAL_DIAMOND, 61);
             }
 
-            vars.set("2ND_CLASS_DIAMOND_REWARD", 1);
+            SecondClassDiamonds.given(player);
             return true;
         }
 

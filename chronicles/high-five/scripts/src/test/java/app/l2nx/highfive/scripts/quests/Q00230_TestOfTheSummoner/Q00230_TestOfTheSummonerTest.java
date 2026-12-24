@@ -27,7 +27,6 @@ import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.ScriptPlay;
@@ -87,8 +86,6 @@ class Q00230_TestOfTheSummonerTest {
         when(summon.getObjectId()).thenReturn(77);
         world.when(() -> World.findObject(77)).thenReturn(summon);
         when(player.getSummon()).thenReturn(summon);
-        final PlayerVariables variables = mock(PlayerVariables.class);
-        when(player.getVariables()).thenReturn(variables);
     }
 
     @AfterEach
