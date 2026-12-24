@@ -19,22 +19,34 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00224_TestOfSagittarius;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.message.view.SoundPlayed;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Timers;
 import app.l2nx.highfive.scripts.quests.SecondClassDiamonds;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import java.util.Set;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Test Of Sagittarius (224)
  * @author ivantotov
  */
-public class Q00224_TestOfSagittarius extends Quest {
+@RequiredArgsConstructor
+public final class Q00224_TestOfSagittarius implements Script {
     // NPCs
     private static final int PREFECT_VOKIAN = 30514;
     private static final int SAGITTARIUS_HAMIL = 30626;
@@ -92,428 +104,362 @@ public class Q00224_TestOfSagittarius extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 39;
+    private static final Set<PlayerClass> CLASSES =
+            Set.of(PlayerClass.ROGUE, PlayerClass.ELVEN_SCOUT, PlayerClass.ASSASSIN);
 
-    public Q00224_TestOfSagittarius() {
-        super(224);
-        addStartNpc(GUILD_PRESIDENT_BERNARD);
-        addTalkId(GUILD_PRESIDENT_BERNARD, PREFECT_VOKIAN, SAGITTARIUS_HAMIL, SIR_ARON_TANFORD, MAGISTER_GAUEN);
-        addKillId(
-                ANT,
-                ANT_CAPTAIN,
-                ANT_OVERSEER,
-                ANT_RECRUIT,
-                ANT_PATROL,
-                ANT_GUARD,
-                NOBLE_ANT,
-                NOBLE_ANT_LEADER,
-                MARSH_STAKATO_WORKER,
-                MARSH_STAKATO_SOLDIER,
-                MARSH_SPIDER,
-                MARSH_STAKATO_DRONE,
-                BREKA_ORC_SHAMAN,
-                BREKA_ORC_OVERLORD,
-                ROAD_SCAVENGER,
-                MANASHEN_GARGOYLE,
-                LETO_LIZARDMAN,
-                LETO_LIZARDMAN_ARCHER,
-                LETO_LIZARDMAN_SOLDIER,
-                LETO_LIZARDMAN_WARRIOR,
-                LETO_LIZARDMAN_SHAMAN,
-                LETO_LIZARDMAN_OVERLORD,
-                SERPENT_DEMON_KADESH);
-        registerQuestItems(
-                CRESCENT_MOON_BOW,
-                BERNARDS_INTRODUCTION,
-                HAMILS_1ST_LETTER,
-                HAMILS_2ND_LETTER,
-                HAMILS_3RD_LETTER,
-                HUNTERS_1ST_RUNE,
-                HUNTERS_2ND_RUNE,
-                TALISMAN_OF_KADESH,
-                TALISMAN_OF_SNAKE,
-                MITHRIL_CLIP,
-                STAKATO_CHITIN,
-                REINFORCED_BOWSTRING,
-                MANASHENS_HORN,
-                BLOOD_OF_LIZARDMAN);
+    private static final int MEET_HAMIL = 1;
+    private static final int MEET_ARON = 2;
+    private static final int SEARCH_THE_ANT_NEST = 3;
+    private static final int BRING_THE_RUNES = 4;
+    private static final int MEET_VOKIAN = 5;
+    private static final int SEARCH_THE_BREKA_ORCS = 6;
+    private static final int BRING_THE_TALISMAN = 7;
+    private static final int REPORT_TO_HAMIL = 8;
+    private static final int MEET_GAUEN = 9;
+    private static final int GATHER_THE_MATERIALS = 10;
+    private static final int BRING_THE_MATERIALS = 11;
+    private static final int SHOW_THE_BOW = 12;
+    private static final int HUNT_FOR_KADESH = 13;
+    private static final int RETURN = 14;
+
+    private static final int RUNES = 10;
+    private static final int[] MATERIALS = {MITHRIL_CLIP, STAKATO_CHITIN, REINFORCED_BOWSTRING, MANASHENS_HORN};
+    private static final int ARROWS = 10;
+    /** So much blood of the lizardmen lures nobody yet. */
+    private static final int HARMLESS_BLOOD = 10;
+
+    private static final int NO_LIMIT = 0;
+    private static final Duration STAY_OF_KADESH = Duration.ofMinutes(5);
+    private static final String BATTLE_AHEAD = "ItemSound.quest_before_battle";
+
+    private final Quests quests;
+    private final Items items;
+    private final Timers timers;
+    private final Spawns spawns;
+
+    private final ScriptState<Caller> callers = ScriptState.of(Caller.class, Caller::new);
+
+    private static final class Caller {
+        private int playerId;
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 224)
+                .items(
+                        CRESCENT_MOON_BOW,
+                        BERNARDS_INTRODUCTION,
+                        HAMILS_1ST_LETTER,
+                        HAMILS_2ND_LETTER,
+                        HAMILS_3RD_LETTER,
+                        HUNTERS_1ST_RUNE,
+                        HUNTERS_2ND_RUNE,
+                        TALISMAN_OF_KADESH,
+                        TALISMAN_OF_SNAKE,
+                        MITHRIL_CLIP,
+                        STAKATO_CHITIN,
+                        REINFORCED_BOWSTRING,
+                        MANASHENS_HORN,
+                        BLOOD_OF_LIZARDMAN);
 
-        String htmltext = null;
-        switch (event) {
-            case "ACCEPT": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    qs.setMemoState(1);
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                    giveItems(player, BERNARDS_INTRODUCTION, 1);
-                    if (SecondClassDiamonds.areDueTo(player)) {
-                        giveItems(player, DIMENSIONAL_DIAMOND, 96);
-                        SecondClassDiamonds.given(player);
-                        htmltext = "30702-04a.htm";
+        quest.start(GUILD_PRESIDENT_BERNARD)
+                .requires(player -> CLASSES.contains(player.getPlayerClass()), "30702-02.html")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30702-01.html")
+                .offer("30702-03.htm")
+                .accept("ACCEPT", this::begin);
+        quest.talk(GUILD_PRESIDENT_BERNARD).atStep(MEET_HAMIL).open("30702-05.html");
+        quest.giveAgain(items, GUILD_PRESIDENT_BERNARD, BERNARDS_INTRODUCTION, MEET_HAMIL);
+
+        registerHamil(quest);
+        registerAron(quest);
+        registerVokian(quest);
+        registerGauen(quest);
+        registerTheHunt(quest);
+    }
+
+    private void registerHamil(QuestRegistration quest) {
+        quest.talk(SAGITTARIUS_HAMIL).atStep(MEET_HAMIL).open("30626-01.html");
+        quest.link(SAGITTARIUS_HAMIL, "30626-02.html").atStep(MEET_HAMIL).open();
+        quest.link(SAGITTARIUS_HAMIL, "30626-03.html").atStep(MEET_HAMIL).run(this::handOverTheIntroduction);
+        quest.talk(SAGITTARIUS_HAMIL).atStep(MEET_ARON).open("30626-04.html");
+        quest.giveAgain(items, SAGITTARIUS_HAMIL, HAMILS_1ST_LETTER, MEET_ARON);
+        quest.talk(SAGITTARIUS_HAMIL).atStep(BRING_THE_RUNES).run(this::showTheRunes);
+        quest.link(SAGITTARIUS_HAMIL, "30626-06.html").atStep(BRING_THE_RUNES).open();
+        quest.link(SAGITTARIUS_HAMIL, "30626-07.html").atStep(BRING_THE_RUNES).run(this::handOverTheRunes);
+        quest.talk(SAGITTARIUS_HAMIL).atStep(MEET_VOKIAN).open("30626-08.html");
+        quest.giveAgain(items, SAGITTARIUS_HAMIL, HAMILS_2ND_LETTER, MEET_VOKIAN);
+        quest.talk(SAGITTARIUS_HAMIL).atStep(REPORT_TO_HAMIL).run(this::report);
+        quest.talk(SAGITTARIUS_HAMIL).atStep(MEET_GAUEN).open("30626-10.html");
+        quest.giveAgain(items, SAGITTARIUS_HAMIL, HAMILS_3RD_LETTER, MEET_GAUEN);
+        quest.talk(SAGITTARIUS_HAMIL).atStep(SHOW_THE_BOW).run(this::showTheBow);
+        quest.talk(SAGITTARIUS_HAMIL).atStep(HUNT_FOR_KADESH).open("30626-12.html");
+        quest.talk(SAGITTARIUS_HAMIL).atStep(RETURN).run(this::reward);
+    }
+
+    private void registerAron(QuestRegistration quest) {
+        quest.talk(SIR_ARON_TANFORD).atStep(MEET_ARON).open("30653-01.html");
+        quest.link(SIR_ARON_TANFORD, "30653-02.html")
+                .atStep(MEET_ARON)
+                .run(click -> showALetter(click, HAMILS_1ST_LETTER, SEARCH_THE_ANT_NEST, "30653-02.html"));
+        quest.talk(SIR_ARON_TANFORD).atStep(SEARCH_THE_ANT_NEST).open("30653-03.html");
+    }
+
+    private void registerVokian(QuestRegistration quest) {
+        quest.talk(PREFECT_VOKIAN).atStep(MEET_VOKIAN).open("30514-01.html");
+        quest.link(PREFECT_VOKIAN, "30514-02.html")
+                .atStep(MEET_VOKIAN)
+                .run(click -> showALetter(click, HAMILS_2ND_LETTER, SEARCH_THE_BREKA_ORCS, "30514-02.html"));
+        quest.talk(PREFECT_VOKIAN).atStep(SEARCH_THE_BREKA_ORCS).open("30514-03.html");
+        quest.talk(PREFECT_VOKIAN).atStep(BRING_THE_TALISMAN).run(this::bringTheTalisman);
+        quest.talk(PREFECT_VOKIAN).atStep(REPORT_TO_HAMIL).open("30514-05.html");
+    }
+
+    private void registerGauen(QuestRegistration quest) {
+        quest.talk(MAGISTER_GAUEN).atStep(MEET_GAUEN).run(this::askForTheBow);
+        quest.talk(MAGISTER_GAUEN)
+                .atStep(GATHER_THE_MATERIALS, BRING_THE_MATERIALS)
+                .run(this::bringTheMaterials);
+        quest.talk(MAGISTER_GAUEN).atStep(SHOW_THE_BOW, HUNT_FOR_KADESH, RETURN).run(this::talkAboutTheBow);
+    }
+
+    /** What the player has destroyed can be hunted for again, so each hunt goes on until it is handed over. */
+    private void registerTheHunt(QuestRegistration quest) {
+        quest.kill(ANT, ANT_CAPTAIN, ANT_OVERSEER, ANT_RECRUIT, ANT_PATROL, ANT_GUARD, NOBLE_ANT, NOBLE_ANT_LEADER)
+                .atStep(SEARCH_THE_ANT_NEST, BRING_THE_RUNES)
+                .byKiller()
+                .run(kill -> {
+                    if (items.collect(kill.player(), kill.npc(), HUNTERS_1ST_RUNE, 1, RUNES)) {
+                        kill.progress().advanceQuietlyTo(BRING_THE_RUNES);
+                    }
+                });
+        quest.kill(BREKA_ORC_SHAMAN, BREKA_ORC_OVERLORD)
+                .atStep(SEARCH_THE_BREKA_ORCS, BRING_THE_TALISMAN)
+                .byKiller()
+                .run(this::searchABrekaOrc);
+
+        findAMaterial(quest, MITHRIL_CLIP, ROAD_SCAVENGER);
+        findAMaterial(quest, STAKATO_CHITIN, MARSH_STAKATO_WORKER, MARSH_STAKATO_SOLDIER, MARSH_STAKATO_DRONE);
+        findAMaterial(quest, REINFORCED_BOWSTRING, MARSH_SPIDER);
+        findAMaterial(quest, MANASHENS_HORN, MANASHEN_GARGOYLE);
+
+        quest.kill(
+                        LETO_LIZARDMAN,
+                        LETO_LIZARDMAN_ARCHER,
+                        LETO_LIZARDMAN_SOLDIER,
+                        LETO_LIZARDMAN_WARRIOR,
+                        LETO_LIZARDMAN_SHAMAN,
+                        LETO_LIZARDMAN_OVERLORD)
+                .atStep(HUNT_FOR_KADESH, RETURN)
+                .byKiller()
+                .run(this::spillBlood);
+        quest.kill(SERPENT_DEMON_KADESH)
+                .atStep(HUNT_FOR_KADESH, RETURN)
+                .byEveryMember()
+                .run(this::kadeshDied);
+    }
+
+    private void findAMaterial(QuestRegistration quest, int material, int... prey) {
+        quest.kill(prey)
+                .atStep(GATHER_THE_MATERIALS, BRING_THE_MATERIALS)
+                .byKiller()
+                .run(kill -> {
+                    final Player player = kill.player();
+                    if (items.has(player, material)) {
+                        return;
+                    }
+
+                    items.give(player, material, 1);
+                    if (items.hasAll(player, MATERIALS)) {
+                        kill.progress().advanceTo(BRING_THE_MATERIALS);
                     } else {
-                        htmltext = "30702-04.htm";
+                        quests.playFound(player);
                     }
-                }
-                break;
-            }
-            case "30514-02.html": {
-                if (hasQuestItems(player, HAMILS_2ND_LETTER)) {
-                    takeItems(player, HAMILS_2ND_LETTER, 1);
-                    qs.setMemoState(6);
-                    qs.setCond(6, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30626-02.html":
-            case "30626-06.html": {
-                htmltext = event;
-                break;
-            }
-            case "30626-03.html": {
-                if (hasQuestItems(player, BERNARDS_INTRODUCTION)) {
-                    takeItems(player, BERNARDS_INTRODUCTION, 1);
-                    giveItems(player, HAMILS_1ST_LETTER, 1);
-                    qs.setMemoState(2);
-                    qs.setCond(2, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30626-07.html": {
-                if (getQuestItemsCount(player, HUNTERS_1ST_RUNE) >= 10) {
-                    giveItems(player, HAMILS_2ND_LETTER, 1);
-                    takeItems(player, HUNTERS_1ST_RUNE, -1);
-                    qs.setMemoState(5);
-                    qs.setCond(5, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30653-02.html": {
-                if (hasQuestItems(player, HAMILS_1ST_LETTER)) {
-                    takeItems(player, HAMILS_1ST_LETTER, 1);
-                    qs.setMemoState(3);
-                    qs.setCond(3, true);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+                });
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null)
-                && qs.isStarted()
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
-            switch (npc.getId()) {
-                case ANT:
-                case ANT_CAPTAIN:
-                case ANT_OVERSEER:
-                case ANT_RECRUIT:
-                case ANT_PATROL:
-                case ANT_GUARD:
-                case NOBLE_ANT:
-                case NOBLE_ANT_LEADER: {
-                    if (qs.isMemoState(3) && (getQuestItemsCount(killer, HUNTERS_1ST_RUNE) < 10)) {
-                        collectItems(killer, HUNTERS_1ST_RUNE, 1);
-                        if (getQuestItemsCount(killer, HUNTERS_1ST_RUNE) >= 10) {
-                            qs.setMemoState(4);
-                            qs.setCond(4, true);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case MARSH_STAKATO_WORKER:
-                case MARSH_STAKATO_SOLDIER:
-                case MARSH_STAKATO_DRONE: {
-                    if (qs.isMemoState(10) && !hasQuestItems(killer, STAKATO_CHITIN)) {
-                        if (hasQuestItems(killer, MITHRIL_CLIP, REINFORCED_BOWSTRING, MANASHENS_HORN)) {
-                            giveItems(killer, STAKATO_CHITIN, 1);
-                            qs.setMemoState(11);
-                            qs.setCond(11, true);
-                        } else {
-                            giveItems(killer, STAKATO_CHITIN, 1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case MARSH_SPIDER: {
-                    if (qs.isMemoState(10) && !hasQuestItems(killer, REINFORCED_BOWSTRING)) {
-                        if (hasQuestItems(killer, MITHRIL_CLIP, MANASHENS_HORN, STAKATO_CHITIN)) {
-                            giveItems(killer, REINFORCED_BOWSTRING, 1);
-                            qs.setMemoState(11);
-                            qs.setCond(11, true);
-                        } else {
-                            giveItems(killer, REINFORCED_BOWSTRING, 1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case BREKA_ORC_SHAMAN:
-                case BREKA_ORC_OVERLORD: {
-                    if (qs.isMemoState(6) && (getQuestItemsCount(killer, HUNTERS_2ND_RUNE) < 10)) {
-                        collectItems(killer, HUNTERS_2ND_RUNE, 1);
-                        if (getQuestItemsCount(killer, HUNTERS_2ND_RUNE) >= 10) {
-                            giveItems(killer, TALISMAN_OF_SNAKE, 1);
-                            qs.setMemoState(7);
-                            qs.setCond(7, true);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case ROAD_SCAVENGER: {
-                    if (qs.isMemoState(10) && !hasQuestItems(killer, MITHRIL_CLIP)) {
-                        if (hasQuestItems(killer, REINFORCED_BOWSTRING, MANASHENS_HORN, STAKATO_CHITIN)) {
-                            giveItems(killer, MITHRIL_CLIP, 1);
-                            qs.setMemoState(11);
-                            qs.setCond(11, true);
-                        } else {
-                            giveItems(killer, MITHRIL_CLIP, 1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case MANASHEN_GARGOYLE: {
-                    if (qs.isMemoState(10) && !hasQuestItems(killer, MANASHENS_HORN)) {
-                        if (hasQuestItems(killer, MITHRIL_CLIP, REINFORCED_BOWSTRING, STAKATO_CHITIN)) {
-                            giveItems(killer, MANASHENS_HORN, 1);
-                            qs.setMemoState(11);
-                            qs.setCond(11, true);
-                        } else {
-                            giveItems(killer, MANASHENS_HORN, 1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case LETO_LIZARDMAN:
-                case LETO_LIZARDMAN_ARCHER:
-                case LETO_LIZARDMAN_SOLDIER:
-                case LETO_LIZARDMAN_WARRIOR:
-                case LETO_LIZARDMAN_SHAMAN:
-                case LETO_LIZARDMAN_OVERLORD: {
-                    if (qs.isMemoState(13) && (getQuestItemsCount(killer, BLOOD_OF_LIZARDMAN) < 140)) {
-                        if (((getQuestItemsCount(killer, BLOOD_OF_LIZARDMAN) - 10) * 5) > getRandom(100)) {
-                            addSpawn(SERPENT_DEMON_KADESH, npc, true, 300000);
-                            takeItems(killer, BLOOD_OF_LIZARDMAN, -1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_BEFORE_BATTLE);
-                        } else {
-                            collectItems(killer, BLOOD_OF_LIZARDMAN, 1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case SERPENT_DEMON_KADESH: {
-                    if (qs.isMemoState(13) && !hasQuestItems(killer, TALISMAN_OF_KADESH)) {
-                        if (npc.getKillingBlowWeapon() == CRESCENT_MOON_BOW) {
-                            giveItems(killer, TALISMAN_OF_KADESH, 1);
-                            qs.setMemoState(14);
-                            qs.setCond(14, true);
-                        } else {
-                            addSpawn(SERPENT_DEMON_KADESH, npc, true, 300000);
-                        }
-                    }
-                    break;
-                }
-            }
+    private void begin(QuestClick click) {
+        final Player player = click.player();
+        quests.playMilestone(player);
+        items.give(player, BERNARDS_INTRODUCTION, 1);
+        if (SecondClassDiamonds.areDueTo(player)) {
+            items.give(player, DIMENSIONAL_DIAMOND, 96);
+            SecondClassDiamonds.given(player);
+            click.open("30702-04a.htm");
+        } else {
+            click.open("30702-04.htm");
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        final int memoState = qs.getMemoState();
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            if (npc.getId() == GUILD_PRESIDENT_BERNARD) {
-                if ((player.getPlayerClass() == PlayerClass.ROGUE)
-                        || (player.getPlayerClass() == PlayerClass.ELVEN_SCOUT)
-                        || (player.getPlayerClass() == PlayerClass.ASSASSIN)) {
-                    if (player.getLevel() >= MIN_LEVEL) {
-                        htmltext = "30702-03.htm";
-                    } else {
-                        htmltext = "30702-01.html";
-                    }
-                } else {
-                    htmltext = "30702-02.html";
-                }
-            }
-        } else if (qs.isStarted()) {
-            switch (npc.getId()) {
-                case GUILD_PRESIDENT_BERNARD: {
-                    if (hasQuestItems(player, BERNARDS_INTRODUCTION)) {
-                        htmltext = "30702-05.html";
-                    }
-                    break;
-                }
-                case PREFECT_VOKIAN: {
-                    switch (memoState) {
-                        case 5: {
-                            if (hasQuestItems(player, HAMILS_2ND_LETTER)) {
-                                htmltext = "30514-01.html";
-                            }
-                            break;
-                        }
-                        case 6: {
-                            htmltext = "30514-03.html";
-                            break;
-                        }
-                        case 7: {
-                            if (hasQuestItems(player, TALISMAN_OF_SNAKE)) {
-                                takeItems(player, TALISMAN_OF_SNAKE, 1);
-                                qs.setMemoState(8);
-                                qs.setCond(8, true);
-                                htmltext = "30514-04.html";
-                            }
-                            break;
-                        }
-                        case 8: {
-                            htmltext = "30514-05.html";
-                            break;
-                        }
-                    }
-                    break;
-                }
-                case SAGITTARIUS_HAMIL: {
-                    switch (memoState) {
-                        case 1: {
-                            if (hasQuestItems(player, BERNARDS_INTRODUCTION)) {
-                                htmltext = "30626-01.html";
-                            }
-                            break;
-                        }
-                        case 2: {
-                            if (hasQuestItems(player, HAMILS_1ST_LETTER)) {
-                                htmltext = "30626-04.html";
-                            }
-                            break;
-                        }
-                        case 4: {
-                            if (getQuestItemsCount(player, HUNTERS_1ST_RUNE) >= 10) {
-                                htmltext = "30626-05.html";
-                            }
-                            break;
-                        }
-                        case 5: {
-                            if (hasQuestItems(player, HAMILS_2ND_LETTER)) {
-                                htmltext = "30626-08.html";
-                            }
-                            break;
-                        }
-                        case 8: {
-                            giveItems(player, HAMILS_3RD_LETTER, 1);
-                            takeItems(player, HUNTERS_2ND_RUNE, -1);
-                            qs.setMemoState(9);
-                            qs.setCond(9, true);
-                            htmltext = "30626-09.html";
-                            break;
-                        }
-                        case 9: {
-                            if (hasQuestItems(player, HAMILS_3RD_LETTER)) {
-                                htmltext = "30626-10.html";
-                            }
-                            break;
-                        }
-                        case 12: {
-                            if (hasQuestItems(player, CRESCENT_MOON_BOW)) {
-                                qs.setCond(13, true);
-                                qs.setMemoState(13);
-                                htmltext = "30626-11.html";
-                            }
-                            break;
-                        }
-                        case 13: {
-                            htmltext = "30626-12.html";
-                            break;
-                        }
-                        case 14: {
-                            if (hasQuestItems(player, TALISMAN_OF_KADESH)) {
-                                giveAdena(player, 161806, true);
-                                giveItems(player, MARK_OF_SAGITTARIUS, 1);
-                                addExpAndSp(player, 894888, 61408);
-                                qs.exitQuest(false, true);
-                                player.tell(GestureShown.of(player, 3));
-                                htmltext = "30626-13.html";
-                            }
-                            break;
-                        }
-                    }
-                    break;
-                }
-                case SIR_ARON_TANFORD: {
-                    if (memoState == 2) {
-                        if (hasQuestItems(player, HAMILS_1ST_LETTER)) {
-                            htmltext = "30653-01.html";
-                        }
-                    } else if (memoState == 3) {
-                        htmltext = "30653-03.html";
-                    }
-                    break;
-                }
-                case MAGISTER_GAUEN: {
-                    switch (memoState) {
-                        case 9: {
-                            if (hasQuestItems(player, HAMILS_3RD_LETTER)) {
-                                takeItems(player, HAMILS_3RD_LETTER, 1);
-                                qs.setMemoState(10);
-                                qs.setCond(10, true);
-                                htmltext = "30717-01.html";
-                            }
-                            break;
-                        }
-                        case 10: {
-                            htmltext = "30717-03.html";
-                            break;
-                        }
-                        case 12: {
-                            htmltext = "30717-04.html";
-                            break;
-                        }
-                        case 11: {
-                            if (hasQuestItems(
-                                    player, STAKATO_CHITIN, MITHRIL_CLIP, REINFORCED_BOWSTRING, MANASHENS_HORN)) {
-                                giveItems(player, WOODEN_ARROW, 10);
-                                giveItems(player, CRESCENT_MOON_BOW, 1);
-                                takeItems(player, MITHRIL_CLIP, 1);
-                                takeItems(player, STAKATO_CHITIN, 1);
-                                takeItems(player, REINFORCED_BOWSTRING, 1);
-                                takeItems(player, MANASHENS_HORN, 1);
-                                qs.setMemoState(12);
-                                qs.setCond(12, true);
-                                htmltext = "30717-02.html";
-                            }
-                            break;
-                        }
-                    }
-                    break;
-                }
-            }
-        } else if (qs.isCompleted()) {
-            if (npc.getId() == GUILD_PRESIDENT_BERNARD) {
-                htmltext = getAlreadyCompletedMsg(player);
-            }
+    private void handOverTheIntroduction(QuestClick click) {
+        if (!items.take(click.player(), BERNARDS_INTRODUCTION, 1)) {
+            click.openNothingHere();
+            return;
         }
 
-        return htmltext;
+        items.give(click.player(), HAMILS_1ST_LETTER, 1);
+        click.progress().advanceTo(MEET_ARON);
+        click.open("30626-03.html");
+    }
+
+    private void showALetter(QuestClick click, int letter, int nextStep, String page) {
+        if (!items.take(click.player(), letter, 1)) {
+            click.openNothingHere();
+            return;
+        }
+
+        click.progress().advanceTo(nextStep);
+        click.open(page);
+    }
+
+    private void showTheRunes(QuestTalk talk) {
+        if (items.count(talk.player(), HUNTERS_1ST_RUNE) >= RUNES) {
+            talk.open("30626-05.html");
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void handOverTheRunes(QuestClick click) {
+        final Player player = click.player();
+        if (items.count(player, HUNTERS_1ST_RUNE) < RUNES) {
+            click.openNothingHere();
+            return;
+        }
+
+        items.takeAll(player, HUNTERS_1ST_RUNE);
+        items.give(player, HAMILS_2ND_LETTER, 1);
+        click.progress().advanceTo(MEET_VOKIAN);
+        click.open("30626-07.html");
+    }
+
+    /** The talisman comes with the last rune, and once more with the next orc when the player has lost it. */
+    private void searchABrekaOrc(QuestKill kill) {
+        final Player player = kill.player();
+        if (!items.has(player, TALISMAN_OF_SNAKE) && items.collect(player, kill.npc(), HUNTERS_2ND_RUNE, 1, RUNES)) {
+            items.give(player, TALISMAN_OF_SNAKE, 1);
+            kill.progress().advanceQuietlyTo(BRING_THE_TALISMAN);
+        }
+    }
+
+    private void bringTheTalisman(QuestTalk talk) {
+        if (!items.take(talk.player(), TALISMAN_OF_SNAKE, 1)) {
+            talk.open("30514-03.html");
+            return;
+        }
+
+        talk.progress().advanceTo(REPORT_TO_HAMIL);
+        talk.open("30514-04.html");
+    }
+
+    private void report(QuestTalk talk) {
+        items.takeAll(talk.player(), HUNTERS_2ND_RUNE);
+        items.give(talk.player(), HAMILS_3RD_LETTER, 1);
+        talk.progress().advanceTo(MEET_GAUEN);
+        talk.open("30626-09.html");
+    }
+
+    private void askForTheBow(QuestTalk talk) {
+        if (!items.take(talk.player(), HAMILS_3RD_LETTER, 1)) {
+            talk.openNothingHere();
+            return;
+        }
+
+        talk.progress().advanceTo(GATHER_THE_MATERIALS);
+        talk.open("30717-01.html");
+    }
+
+    private void bringTheMaterials(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.hasAll(player, MATERIALS)) {
+            talk.open("30717-03.html");
+            return;
+        }
+
+        items.takeAll(player, MATERIALS);
+        items.give(player, WOODEN_ARROW, ARROWS);
+        items.give(player, CRESCENT_MOON_BOW, 1);
+        talk.progress().advanceTo(SHOW_THE_BOW);
+        talk.open("30717-02.html");
+    }
+
+    /** The bow can go to another character of the player, so it is not given again but restored anew. */
+    private void talkAboutTheBow(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.owns(player, CRESCENT_MOON_BOW) && !items.has(player, TALISMAN_OF_KADESH)) {
+            talk.progress().advanceTo(GATHER_THE_MATERIALS);
+            talk.open("30717-03.html");
+        } else if (talk.progress().isAtStep(SHOW_THE_BOW)) {
+            talk.open("30717-04.html");
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void showTheBow(QuestTalk talk) {
+        if (!items.has(talk.player(), CRESCENT_MOON_BOW)) {
+            talk.openNothingHere();
+            return;
+        }
+
+        talk.progress().advanceTo(HUNT_FOR_KADESH);
+        talk.open("30626-11.html");
+    }
+
+    /** The more blood, the likelier Kadesh comes for it. */
+    private void spillBlood(QuestKill kill) {
+        final Player player = kill.player();
+        if (items.has(player, TALISMAN_OF_KADESH)) {
+            return;
+        }
+
+        final long scent = (items.count(player, BLOOD_OF_LIZARDMAN) - HARMLESS_BLOOD) * 5;
+        if (scent > ClockBridge.random().nextInt(100)) {
+            items.takeAll(player, BLOOD_OF_LIZARDMAN);
+            callKadesh(kill.npc().getLocation(), player);
+            player.tell(new SoundPlayed(BATTLE_AHEAD));
+        } else {
+            items.collect(player, kill.npc(), BLOOD_OF_LIZARDMAN, 1, NO_LIMIT);
+        }
+    }
+
+    private void callKadesh(Location place, Player caller) {
+        final Npc kadesh = spawns.spawnNear(SERPENT_DEMON_KADESH, place);
+        callers.of(kadesh).playerId = caller.getObjectId();
+        timers.with(kadesh).after(STAY_OF_KADESH, () -> {
+            // The kill is told a while after the death.
+            if (!kadesh.isDead()) {
+                spawns.despawn(kadesh);
+            }
+        });
+    }
+
+    /** Only the bow ends him, any other weapon brings him back. */
+    private void kadeshDied(QuestKill kill) {
+        final Player player = kill.player();
+        if ((callers.of(kill.npc()).playerId != player.getObjectId()) || items.has(player, TALISMAN_OF_KADESH)) {
+            return;
+        }
+
+        if (kill.npc().getKillingBlowWeapon() == CRESCENT_MOON_BOW) {
+            items.give(player, TALISMAN_OF_KADESH, 1);
+            kill.progress().advanceTo(RETURN);
+        } else {
+            callKadesh(kill.npc().getLocation(), player);
+        }
+    }
+
+    private void reward(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.has(player, TALISMAN_OF_KADESH)) {
+            talk.open("30626-12.html");
+            return;
+        }
+
+        items.rewardAdena(player, 161_806);
+        items.give(player, MARK_OF_SAGITTARIUS, 1);
+        quests.rewardExperience(player, 894_888, 61_408);
+        talk.progress().finish();
+        quests.celebrate(player);
+        talk.open("30626-13.html");
     }
 }

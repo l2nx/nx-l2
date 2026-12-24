@@ -19,26 +19,41 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00229_TestOfWitchcraft;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.CalledNpc;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Timers;
 import app.l2nx.highfive.scripts.quests.SecondClassDiamonds;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Test Of Witchcraft (229)
  * @author ivantotov
  */
-public class Q00229_TestOfWitchcraft extends Quest {
+@RequiredArgsConstructor
+public final class Q00229_TestOfWitchcraft implements Script {
     // NPCs
     private static final int GROCER_LARA = 30063;
     private static final int TRADER_ALEXANDRIA = 30098;
@@ -83,6 +98,12 @@ public class Q00229_TestOfWitchcraft extends Quest {
     private static final int PURGATORY_KEY = 3333;
     private static final int ZERUEL_BIND_CRYSTAL = 3334;
     private static final int BRIMSTONE_2ND = 3335;
+    /** Those of the undead mercenaries, in the order in which they lose them. */
+    private static final int[] GEMS_OF_THE_MERCENARIES = {AKLANTOTH_4TH_GEM, AKLANTOTH_5TH_GEM, AKLANTOTH_6TH_GEM};
+
+    private static final int[] GEMS = {
+        AKLANTOTH_1ST_GEM, AKLANTOTH_2ND_GEM, AKLANTOTH_3RD_GEM, AKLANTOTH_4TH_GEM, AKLANTOTH_5TH_GEM, AKLANTOTH_6TH_GEM
+    };
 
     // Reward
     private static final int MARK_OF_WITCHCRAFT = 3307;
@@ -107,694 +128,717 @@ public class Q00229_TestOfWitchcraft extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 39;
+    private static final Set<PlayerClass> CLASSES =
+            Set.of(PlayerClass.WIZARD, PlayerClass.KNIGHT, PlayerClass.PALUS_KNIGHT);
+    private static final int MATERIALS = 20;
+    private static final List<ItemHolder> MATERIALS_FOR_IKER = List.of(
+            Items.item(DIRE_WYRM_FANG, MATERIALS),
+            Items.item(LETO_LIZARDMAN_CHARM, MATERIALS),
+            Items.item(ENCHANTED_STONE_GOLEM_HEARTSTONE, MATERIALS));
+    private static final int AMULETS = 20;
+    private static final double AMULET_CHANCE = 0.5;
+    private static final Duration STAY_OF_ZERUEL = Duration.ofMinutes(10);
 
     // Locations
     private static final Location DREVANUL_PRINCE_ZERUEL_SPAWN = new Location(13395, 169807, -3708);
 
-    public Q00229_TestOfWitchcraft() {
-        super(229);
-        {
-            addStartNpc(SHADOW_ORIM);
-            addTalkId(
-                    SHADOW_ORIM,
-                    GROCER_LARA,
-                    TRADER_ALEXANDRIA,
-                    MAGISTER_IKER,
-                    PRIEST_VADIN,
-                    TRADER_NESTLE,
-                    SIR_KLAUS_VASPER,
-                    LEOPOLD,
-                    MAGISTER_KAIRA,
-                    WARDEN_RODERIK,
-                    WARDEN_ENDRIGO,
-                    FISHER_EVERT);
-            addKillId(
-                    DIRE_WYRM,
-                    ENCHANTED_STONE_GOLEM,
-                    LETO_LIZARDMAN,
-                    LETO_LIZARDMAN_ARCHER,
-                    LETO_LIZARDMAN_SOLDIER,
-                    LETO_LIZARDMAN_WARRIOR,
-                    LETO_LIZARDMAN_SHAMAN,
-                    LETO_LIZARDMAN_OVERLORD,
-                    TAMLIN_ORC,
-                    TAMLIN_ORC_ARCHER,
-                    NAMELESS_REVENANT,
-                    SKELETAL_MERCENARY,
-                    DREVANUL_PRINCE_ZERUEL);
-            addAttackId(NAMELESS_REVENANT, SKELETAL_MERCENARY, DREVANUL_PRINCE_ZERUEL);
-            registerQuestItems(
-                    SWORD_OF_BINDING,
-                    ORIMS_DIAGRAM,
-                    ALEXANDRIAS_BOOK,
-                    IKERS_LIST,
-                    DIRE_WYRM_FANG,
-                    LETO_LIZARDMAN_CHARM,
-                    ENCHANTED_STONE_GOLEM_HEARTSTONE,
-                    LARAS_MEMO,
-                    NESTLES_MEMO,
-                    LEOPOLDS_JOURNAL,
-                    AKLANTOTH_1ST_GEM,
-                    AKLANTOTH_2ND_GEM,
-                    AKLANTOTH_3RD_GEM,
-                    AKLANTOTH_4TH_GEM,
-                    AKLANTOTH_5TH_GEM,
-                    AKLANTOTH_6TH_GEM,
-                    BRIMSTONE_1ST,
-                    ORIMS_INSTRUCTIONS,
-                    ORIMS_1ST_LETTER,
-                    ORIMS_2ND_LETTER,
-                    SIR_VASPERS_LETTER,
-                    VADINS_CRUCIFIX,
-                    TAMLIN_ORC_AMULET,
-                    VADINS_SANCTIONS,
-                    IKERS_AMULET,
-                    SOULTRAP_CRYSTAL,
-                    PURGATORY_KEY,
-                    ZERUEL_BIND_CRYSTAL,
-                    BRIMSTONE_2ND);
-        }
+    private static final int MEET_ALEXANDRIA = 1;
+    private static final int FIND_THE_GEMS = 2;
+    private static final int BRING_THE_GEMS = 3;
+    private static final int FIGHT_THE_DEMON = 4;
+    private static final int RETURN_TO_ORIM = 5;
+    private static final int BORROW_SWORD_AND_CRYSTAL = 6;
+    private static final int LEARN_TO_SEAL = 7;
+    private static final int SEARCH_FOR_ZERUEL = 8;
+    private static final int DEFEAT_ZERUEL = 9;
+    private static final int SEAL_THE_EVIL = 10;
+
+    /** How far the player is on the way to the sword, one of the values below. */
+    private static final QuestCounter WAY_TO_THE_SWORD = QuestCounter.named("wayToTheSword");
+
+    private static final int ASK_VASPER = 0;
+    private static final int ASK_VADIN = 1;
+    private static final int PUNISH_THE_ORCS = 2;
+    private static final int SHOW_THE_SANCTIONS = 3;
+    private static final int SWORD_BORROWED = 4;
+
+    /** 1 once Iker has lent it. */
+    private static final QuestCounter CRYSTAL_BORROWED = QuestCounter.named("crystalBorrowed");
+
+    private final Quests quests;
+    private final Items items;
+    private final Spawns spawns;
+    private final Timers timers;
+    private final Speech speech;
+
+    /** Of Zeruel, who has called him, and of a player, whether theirs is still at the village. */
+    private final ScriptState<CalledNpc> calls = ScriptState.of(CalledNpc.class, CalledNpc::new);
+
+    private final ScriptState<Voice> voices = ScriptState.of(Voice.class, Voice::new);
+
+    /** A monster cries out at the first blow only. */
+    private static final class Voice {
+        private boolean used;
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = null;
-        switch (event) {
-            case "ACCEPT": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                    giveItems(player, ORIMS_DIAGRAM, 1);
-                    if (SecondClassDiamonds.areDueTo(player)) {
-                        if (player.getPlayerClass() == PlayerClass.WIZARD) {
-                            giveItems(player, DIMENSIONAL_DIAMOND, 122);
-                        } else {
-                            giveItems(player, DIMENSIONAL_DIAMOND, 104);
-                        }
-
-                        SecondClassDiamonds.given(player);
-                        htmltext = "30630-08a.htm";
-                    } else {
-                        htmltext = "30630-08.htm";
-                    }
-                }
-                break;
-            }
-            case "30630-04.htm":
-            case "30630-06.htm":
-            case "30630-07.htm":
-            case "30630-12.htm":
-            case "30630-13.htm":
-            case "30630-20.htm":
-            case "30630-21.htm":
-            case "30098-02.htm":
-            case "30110-02.htm":
-            case "30417-02.htm": {
-                htmltext = event;
-                break;
-            }
-            case "30630-14.htm": {
-                if (hasQuestItems(player, ALEXANDRIAS_BOOK)) {
-                    takeItems(player, ALEXANDRIAS_BOOK, 1);
-                    takeItems(player, AKLANTOTH_1ST_GEM, 1);
-                    takeItems(player, AKLANTOTH_2ND_GEM, 1);
-                    takeItems(player, AKLANTOTH_3RD_GEM, 1);
-                    takeItems(player, AKLANTOTH_4TH_GEM, 1);
-                    takeItems(player, AKLANTOTH_5TH_GEM, 1);
-                    takeItems(player, AKLANTOTH_6TH_GEM, 1);
-                    giveItems(player, BRIMSTONE_1ST, 1);
-                    qs.setCond(4, true);
-                    addSpawn(DREVANUL_PRINCE_ZERUEL, npc, true, 0, false);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30630-16.htm": {
-                if (hasQuestItems(player, BRIMSTONE_1ST)) {
-                    takeItems(player, BRIMSTONE_1ST, 1);
-                    giveItems(player, ORIMS_INSTRUCTIONS, 1);
-                    giveItems(player, ORIMS_1ST_LETTER, 1);
-                    giveItems(player, ORIMS_2ND_LETTER, 1);
-                    qs.setCond(6, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30630-22.htm": {
-                if (hasQuestItems(player, ZERUEL_BIND_CRYSTAL)) {
-                    giveAdena(player, 372154, true);
-                    giveItems(player, MARK_OF_WITCHCRAFT, 1);
-                    addExpAndSp(player, 2058244, 141240);
-                    qs.exitQuest(false, true);
-                    player.tell(GestureShown.of(player, 3));
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30063-02.htm": {
-                if (!hasQuestItems(player, ALEXANDRIAS_BOOK)
-                        || hasAtLeastOneQuestItem(player, LARAS_MEMO, AKLANTOTH_3RD_GEM)) {
-                    return null;
-                }
-
-                giveItems(player, LARAS_MEMO, 1);
-                htmltext = event;
-                break;
-            }
-            case "30098-03.htm": {
-                if (hasQuestItems(player, ORIMS_DIAGRAM)) {
-                    takeItems(player, ORIMS_DIAGRAM, 1);
-                    giveItems(player, ALEXANDRIAS_BOOK, 1);
-                    qs.setCond(2, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30110-03.htm": {
-                if (!hasQuestItems(player, ALEXANDRIAS_BOOK)
-                        || hasAtLeastOneQuestItem(player, IKERS_LIST, AKLANTOTH_1ST_GEM)) {
-                    return null;
-                }
-
-                giveItems(player, IKERS_LIST, 1);
-                htmltext = event;
-                break;
-            }
-            case "30110-08.htm": {
-                if (!takeItems(player, ORIMS_2ND_LETTER, 1)) {
-                    return null;
-                }
-
-                giveItems(player, IKERS_AMULET, 1);
-                giveItems(player, SOULTRAP_CRYSTAL, 1);
-                if (hasQuestItems(player, SWORD_OF_BINDING)) {
-                    qs.setCond(7, true);
-                }
-
-                htmltext = event;
-                break;
-            }
-            case "30314-02.htm": {
-                if (!hasQuestItems(player, ALEXANDRIAS_BOOK)
-                        || hasAtLeastOneQuestItem(
-                                player,
-                                LEOPOLDS_JOURNAL,
-                                NESTLES_MEMO,
-                                AKLANTOTH_4TH_GEM,
-                                AKLANTOTH_5TH_GEM,
-                                AKLANTOTH_6TH_GEM)) {
-                    return null;
-                }
-
-                giveItems(player, NESTLES_MEMO, 1);
-                htmltext = event;
-                break;
-            }
-            case "30417-03.htm": {
-                if (hasQuestItems(player, ORIMS_1ST_LETTER)) {
-                    takeItems(player, ORIMS_1ST_LETTER, 1);
-                    giveItems(player, SIR_VASPERS_LETTER, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30435-02.htm": {
-                if (hasQuestItems(player, NESTLES_MEMO)) {
-                    takeItems(player, NESTLES_MEMO, 1);
-                    giveItems(player, LEOPOLDS_JOURNAL, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30476-02.htm": {
-                if (!hasQuestItems(player, ALEXANDRIAS_BOOK) || hasQuestItems(player, AKLANTOTH_2ND_GEM)) {
-                    return null;
-                }
-
-                giveItems(player, AKLANTOTH_2ND_GEM, 1);
-                if (hasQuestItems(
-                        player,
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 229)
+                .items(
+                        SWORD_OF_BINDING,
+                        ORIMS_DIAGRAM,
+                        ALEXANDRIAS_BOOK,
+                        IKERS_LIST,
+                        DIRE_WYRM_FANG,
+                        LETO_LIZARDMAN_CHARM,
+                        ENCHANTED_STONE_GOLEM_HEARTSTONE,
+                        LARAS_MEMO,
+                        NESTLES_MEMO,
+                        LEOPOLDS_JOURNAL,
                         AKLANTOTH_1ST_GEM,
+                        AKLANTOTH_2ND_GEM,
                         AKLANTOTH_3RD_GEM,
                         AKLANTOTH_4TH_GEM,
                         AKLANTOTH_5TH_GEM,
-                        AKLANTOTH_6TH_GEM)) {
-                    qs.setCond(3, true);
-                }
+                        AKLANTOTH_6TH_GEM,
+                        BRIMSTONE_1ST,
+                        ORIMS_INSTRUCTIONS,
+                        ORIMS_1ST_LETTER,
+                        ORIMS_2ND_LETTER,
+                        SIR_VASPERS_LETTER,
+                        VADINS_CRUCIFIX,
+                        TAMLIN_ORC_AMULET,
+                        VADINS_SANCTIONS,
+                        IKERS_AMULET,
+                        SOULTRAP_CRYSTAL,
+                        PURGATORY_KEY,
+                        ZERUEL_BIND_CRYSTAL,
+                        BRIMSTONE_2ND);
 
-                htmltext = event;
-                break;
-            }
-            case "30633-02.htm": {
-                if (!hasQuestItems(player, ORIMS_INSTRUCTIONS, SOULTRAP_CRYSTAL, SWORD_OF_BINDING)
-                        || hasQuestItems(player, BRIMSTONE_2ND)) {
-                    return null;
-                }
-
-                giveItems(player, BRIMSTONE_2ND, 1);
-                qs.setCond(9, true);
-                if (npc.getSummonedNpcCount() < 1) {
-                    addSpawn(npc, DREVANUL_PRINCE_ZERUEL, DREVANUL_PRINCE_ZERUEL_SPAWN, false, 0);
-                }
-
-                htmltext = event;
-                break;
-            }
-        }
-
-        return htmltext;
+        registerOrim(quest);
+        registerAlexandria(quest);
+        registerIker(quest);
+        registerKaira(quest);
+        registerTheGemOfLara(on, quest);
+        registerTheGemsOfTheMercenaries(on, quest);
+        registerTheWayToTheSword(quest);
+        registerZeruel(on, quest);
     }
 
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        final QuestState qs = getQuestState(attacker, false);
-        if ((qs != null) && qs.isStarted()) {
-            switch (npc.getId()) {
-                case NAMELESS_REVENANT: {
-                    if (npc.isScriptValue(0)
-                            && hasQuestItems(attacker, ALEXANDRIAS_BOOK, LARAS_MEMO)
-                            && !hasQuestItems(attacker, AKLANTOTH_3RD_GEM)) {
-                        npc.setScriptValue(1);
-                        npc.say(
-                                ChatType.NPC_GENERAL,
-                                NpcStringId.I_ABSOLUTELY_CANNOT_GIVE_IT_TO_YOU_IT_IS_MY_PRECIOUS_JEWEL);
-                    }
-                    break;
-                }
-                case SKELETAL_MERCENARY: {
-                    if (npc.isScriptValue(0)
-                            && hasQuestItems(attacker, LEOPOLDS_JOURNAL)
-                            && !hasQuestItems(attacker, AKLANTOTH_4TH_GEM, AKLANTOTH_5TH_GEM, AKLANTOTH_6TH_GEM)) {
-                        npc.setScriptValue(1);
-                        npc.say(
-                                ChatType.NPC_GENERAL,
-                                NpcStringId.I_ABSOLUTELY_CANNOT_GIVE_IT_TO_YOU_IT_IS_MY_PRECIOUS_JEWEL);
-                    }
-                    break;
-                }
-                case DREVANUL_PRINCE_ZERUEL: {
-                    if (hasQuestItems(attacker, BRIMSTONE_1ST)) {
-                        npc.say(ChatType.NPC_GENERAL, NpcStringId.I_LL_TAKE_YOUR_LIVES_LATER);
-                        npc.deleteMe();
-                        qs.setCond(5, true);
-                    } else if (hasQuestItems(
-                                    attacker, ORIMS_INSTRUCTIONS, BRIMSTONE_2ND, SWORD_OF_BINDING, SOULTRAP_CRYSTAL)
-                            && npc.isScriptValue(0)
-                            && checkWeapon(attacker)) {
-                        npc.setScriptValue(1);
-                        npc.say(ChatType.NPC_GENERAL, NpcStringId.THAT_SWORD_IS_REALLY);
-                    }
-                    break;
-                }
+    private void registerOrim(QuestRegistration quest) {
+        quest.start(SHADOW_ORIM)
+                .requires(player -> CLASSES.contains(player.getPlayerClass()), "30630-01.htm")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30630-02.htm")
+                .offer(player -> player.getPlayerClass() == PlayerClass.WIZARD ? "30630-03.htm" : "30630-05.htm")
+                .pages("30630-04.htm", "30630-06.htm", "30630-07.htm")
+                .accept("ACCEPT", this::begin);
+        quest.talk(SHADOW_ORIM).atStep(MEET_ALEXANDRIA).open("30630-09.htm");
+        quest.giveAgain(items, SHADOW_ORIM, ORIMS_DIAGRAM, MEET_ALEXANDRIA);
+        quest.talk(SHADOW_ORIM)
+                .atStep(FIND_THE_GEMS, BRING_THE_GEMS)
+                .run(talk -> talk.open(items.hasAll(talk.player(), GEMS) ? "30630-11.htm" : "30630-10.htm"));
+        quest.link(SHADOW_ORIM, "30630-12.htm", "30630-13.htm")
+                .atStep(BRING_THE_GEMS)
+                .open();
+        quest.link(SHADOW_ORIM, "30630-14.htm").atStep(BRING_THE_GEMS).run(this::openTheBox);
+        quest.talk(SHADOW_ORIM).atStep(FIGHT_THE_DEMON, RETURN_TO_ORIM).open("30630-15.htm");
+        quest.link(SHADOW_ORIM, "30630-16.htm")
+                .atStep(FIGHT_THE_DEMON, RETURN_TO_ORIM)
+                .run(this::promiseToSealTheDemon);
+        quest.talk(SHADOW_ORIM).atStep(BORROW_SWORD_AND_CRYSTAL).open("30630-17.htm");
+        quest.giveAgain(
+                items,
+                SHADOW_ORIM,
+                ORIMS_1ST_LETTER,
+                progress -> progress.get(WAY_TO_THE_SWORD) == ASK_VASPER,
+                BORROW_SWORD_AND_CRYSTAL);
+        quest.giveAgain(
+                items,
+                SHADOW_ORIM,
+                ORIMS_2ND_LETTER,
+                progress -> progress.get(CRYSTAL_BORROWED) == 0,
+                BORROW_SWORD_AND_CRYSTAL);
+        quest.talk(SHADOW_ORIM).atStep(LEARN_TO_SEAL).run(talk -> {
+            talk.progress().advanceTo(SEARCH_FOR_ZERUEL);
+            talk.open("30630-18.htm");
+        });
+        quest.talk(SHADOW_ORIM).atStep(SEARCH_FOR_ZERUEL, DEFEAT_ZERUEL).open("30630-18.htm");
+        quest.talk(SHADOW_ORIM).atStep(SEAL_THE_EVIL).open("30630-19.htm");
+        quest.link(SHADOW_ORIM, "30630-20.htm", "30630-21.htm")
+                .atStep(SEAL_THE_EVIL)
+                .open();
+        quest.link(SHADOW_ORIM, "30630-22.htm").atStep(SEAL_THE_EVIL).run(this::reward);
+    }
+
+    private void registerAlexandria(QuestRegistration quest) {
+        quest.talk(TRADER_ALEXANDRIA).atStep(MEET_ALEXANDRIA).open("30098-01.htm");
+        quest.link(TRADER_ALEXANDRIA, "30098-02.htm").atStep(MEET_ALEXANDRIA).open();
+        quest.link(TRADER_ALEXANDRIA, "30098-03.htm").atStep(MEET_ALEXANDRIA).run(this::borrowTheAccountBook);
+        quest.talk(TRADER_ALEXANDRIA).atStep(FIND_THE_GEMS, BRING_THE_GEMS).open("30098-04.htm");
+        quest.giveAgain(items, TRADER_ALEXANDRIA, ALEXANDRIAS_BOOK, FIND_THE_GEMS, BRING_THE_GEMS);
+        atTheStepsAfterTheGems(quest, TRADER_ALEXANDRIA, "30098-05.htm");
+    }
+
+    private void registerIker(QuestRegistration quest) {
+        quest.talk(MAGISTER_IKER).atStep(FIND_THE_GEMS, BRING_THE_GEMS).run(this::askIkerForTheGem);
+        quest.link(MAGISTER_IKER, "30110-02.htm")
+                .atStep(FIND_THE_GEMS, BRING_THE_GEMS)
+                .open();
+        quest.link(MAGISTER_IKER, "30110-03.htm")
+                .atStep(FIND_THE_GEMS, BRING_THE_GEMS)
+                .run(this::promiseToGatherMaterials);
+        gatherForIker(quest, DIRE_WYRM_FANG, DIRE_WYRM);
+        gatherForIker(quest, ENCHANTED_STONE_GOLEM_HEARTSTONE, ENCHANTED_STONE_GOLEM);
+        gatherForIker(
+                quest,
+                LETO_LIZARDMAN_CHARM,
+                LETO_LIZARDMAN,
+                LETO_LIZARDMAN_ARCHER,
+                LETO_LIZARDMAN_SOLDIER,
+                LETO_LIZARDMAN_WARRIOR,
+                LETO_LIZARDMAN_SHAMAN,
+                LETO_LIZARDMAN_OVERLORD);
+
+        quest.talk(MAGISTER_IKER)
+                .atStep(BORROW_SWORD_AND_CRYSTAL)
+                .run(talk -> talk.open(talk.progress().get(CRYSTAL_BORROWED) == 0 ? "30110-07.htm" : "30110-09.htm"));
+        quest.link(MAGISTER_IKER, "30110-08.htm")
+                .atStep(BORROW_SWORD_AND_CRYSTAL)
+                .run(this::borrowTheCrystal);
+        quest.giveAgain(
+                items,
+                MAGISTER_IKER,
+                SOULTRAP_CRYSTAL,
+                progress -> progress.get(CRYSTAL_BORROWED) == 1,
+                BORROW_SWORD_AND_CRYSTAL);
+        quest.talk(MAGISTER_IKER)
+                .atStep(LEARN_TO_SEAL, SEARCH_FOR_ZERUEL, DEFEAT_ZERUEL)
+                .open("30110-09.htm");
+        quest.giveAgain(items, MAGISTER_IKER, SOULTRAP_CRYSTAL, LEARN_TO_SEAL, SEARCH_FOR_ZERUEL, DEFEAT_ZERUEL);
+        quest.talk(MAGISTER_IKER).atStep(SEAL_THE_EVIL).open("30110-10.htm");
+    }
+
+    private void gatherForIker(QuestRegistration quest, int material, int... prey) {
+        quest.kill(prey).atStep(FIND_THE_GEMS, BRING_THE_GEMS).byKiller().run(kill -> {
+            if (items.has(kill.player(), IKERS_LIST)) {
+                items.collect(kill.player(), kill.npc(), material, 1, MATERIALS);
             }
+        });
+    }
+
+    private void registerKaira(QuestRegistration quest) {
+        quest.talk(MAGISTER_KAIRA)
+                .atStep(FIND_THE_GEMS, BRING_THE_GEMS)
+                .run(talk -> talk.open(items.has(talk.player(), AKLANTOTH_2ND_GEM) ? "30476-03.htm" : "30476-01.htm"));
+        quest.link(MAGISTER_KAIRA, "30476-02.htm")
+                .atStep(FIND_THE_GEMS, BRING_THE_GEMS)
+                .run(this::takeTheGemOfKaira);
+        atTheStepsAfterTheGems(quest, MAGISTER_KAIRA, "30476-04.htm");
+    }
+
+    private void registerTheGemOfLara(ScriptRegistration on, QuestRegistration quest) {
+        quest.talk(GROCER_LARA).atStep(FIND_THE_GEMS, BRING_THE_GEMS).run(this::askLaraForTheGem);
+        quest.link(GROCER_LARA, "30063-02.htm")
+                .atStep(FIND_THE_GEMS, BRING_THE_GEMS)
+                .run(this::hearOfIsmael);
+        atTheStepsAfterTheGems(quest, GROCER_LARA, "30063-05.htm");
+        quest.talk(WARDEN_RODERIK).atStep(FIND_THE_GEMS, BRING_THE_GEMS).run(talk -> askAWarden(talk, "30631-01.htm"));
+        quest.talk(WARDEN_ENDRIGO).atStep(FIND_THE_GEMS, BRING_THE_GEMS).run(talk -> askAWarden(talk, "30632-01.htm"));
+
+        on.npc(NAMELESS_REVENANT).attack(hit -> {
+            if (isLookingForGems(hit.player()) && items.has(hit.player(), LARAS_MEMO)) {
+                cryOut(hit.npc(), NpcStringId.I_ABSOLUTELY_CANNOT_GIVE_IT_TO_YOU_IT_IS_MY_PRECIOUS_JEWEL);
+            }
+        });
+        quest.kill(NAMELESS_REVENANT)
+                .atStep(FIND_THE_GEMS, BRING_THE_GEMS)
+                .byKiller()
+                .run(this::takeTheGemOfIsmael);
+    }
+
+    private void registerTheGemsOfTheMercenaries(ScriptRegistration on, QuestRegistration quest) {
+        quest.talk(TRADER_NESTLE).atStep(FIND_THE_GEMS, BRING_THE_GEMS).run(this::askNestleForGems);
+        quest.link(TRADER_NESTLE, "30314-02.htm")
+                .atStep(FIND_THE_GEMS, BRING_THE_GEMS)
+                .run(this::hearOfLeopold);
+        quest.talk(LEOPOLD).atStep(FIND_THE_GEMS, BRING_THE_GEMS).run(this::askLeopoldForGems);
+        quest.link(LEOPOLD, "30435-02.htm")
+                .atStep(FIND_THE_GEMS, BRING_THE_GEMS)
+                .run(this::hearOfTheMurderers);
+        atTheStepsAfterTheGems(quest, LEOPOLD, "30435-05.htm");
+
+        on.npc(SKELETAL_MERCENARY).attack(hit -> {
+            if (isLookingForGems(hit.player()) && items.has(hit.player(), LEOPOLDS_JOURNAL)) {
+                cryOut(hit.npc(), NpcStringId.I_ABSOLUTELY_CANNOT_GIVE_IT_TO_YOU_IT_IS_MY_PRECIOUS_JEWEL);
+            }
+        });
+        quest.kill(SKELETAL_MERCENARY)
+                .atStep(FIND_THE_GEMS, BRING_THE_GEMS)
+                .byKiller()
+                .run(this::takeAGemOfTheMercenaries);
+    }
+
+    private void registerTheWayToTheSword(QuestRegistration quest) {
+        quest.talk(SIR_KLAUS_VASPER).atStep(BORROW_SWORD_AND_CRYSTAL).run(this::askVasperForTheSword);
+        quest.link(SIR_KLAUS_VASPER, "30417-02.htm")
+                .atStep(BORROW_SWORD_AND_CRYSTAL)
+                .open();
+        quest.link(SIR_KLAUS_VASPER, "30417-03.htm")
+                .atStep(BORROW_SWORD_AND_CRYSTAL)
+                .run(this::showTheLetterToVasper);
+        quest.giveAgain(
+                items,
+                SIR_KLAUS_VASPER,
+                SIR_VASPERS_LETTER,
+                progress -> progress.get(WAY_TO_THE_SWORD) == ASK_VADIN,
+                BORROW_SWORD_AND_CRYSTAL);
+        quest.talk(SIR_KLAUS_VASPER)
+                .atStep(LEARN_TO_SEAL, SEARCH_FOR_ZERUEL, DEFEAT_ZERUEL)
+                .run(this::lookAfterTheSword);
+        quest.talk(SIR_KLAUS_VASPER).atStep(SEAL_THE_EVIL).open("30417-06.htm");
+
+        quest.talk(PRIEST_VADIN).atStep(BORROW_SWORD_AND_CRYSTAL).run(this::askVadinForPermission);
+        quest.giveAgain(
+                items,
+                PRIEST_VADIN,
+                VADINS_CRUCIFIX,
+                progress -> progress.get(WAY_TO_THE_SWORD) == PUNISH_THE_ORCS,
+                BORROW_SWORD_AND_CRYSTAL);
+        quest.giveAgain(
+                items,
+                PRIEST_VADIN,
+                VADINS_SANCTIONS,
+                progress -> progress.get(WAY_TO_THE_SWORD) == SHOW_THE_SANCTIONS,
+                BORROW_SWORD_AND_CRYSTAL);
+        quest.talk(PRIEST_VADIN)
+                .atStep(LEARN_TO_SEAL, SEARCH_FOR_ZERUEL, DEFEAT_ZERUEL, SEAL_THE_EVIL)
+                .open("30188-05.htm");
+        quest.kill(TAMLIN_ORC, TAMLIN_ORC_ARCHER)
+                .atStep(BORROW_SWORD_AND_CRYSTAL)
+                .byKiller()
+                .run(kill -> {
+                    if (kill.progress().get(WAY_TO_THE_SWORD) == PUNISH_THE_ORCS) {
+                        items.collect(kill.player(), kill.npc(), TAMLIN_ORC_AMULET, 1, AMULETS, AMULET_CHANCE);
+                    }
+                });
+    }
+
+    private void registerZeruel(ScriptRegistration on, QuestRegistration quest) {
+        quest.talk(FISHER_EVERT).atStep(LEARN_TO_SEAL, SEARCH_FOR_ZERUEL).run(this::meetEvert);
+        quest.link(FISHER_EVERT, "30633-02.htm")
+                .atStep(LEARN_TO_SEAL, SEARCH_FOR_ZERUEL)
+                .run(this::drawTheSword);
+        quest.talk(FISHER_EVERT).atStep(DEFEAT_ZERUEL).run(talk -> {
+            callZeruel(talk.player());
+            talk.open("30633-02.htm");
+        });
+        quest.talk(FISHER_EVERT).atStep(SEAL_THE_EVIL).open("30633-03.htm");
+
+        on.npc(DREVANUL_PRINCE_ZERUEL).attack(this::strikeZeruel);
+        quest.kill(DREVANUL_PRINCE_ZERUEL).atStep(DEFEAT_ZERUEL).byEveryMember().run(this::sealZeruel);
+    }
+
+    private static void atTheStepsAfterTheGems(QuestRegistration quest, int npc, String page) {
+        quest.talk(npc)
+                .atStep(
+                        FIGHT_THE_DEMON,
+                        RETURN_TO_ORIM,
+                        BORROW_SWORD_AND_CRYSTAL,
+                        LEARN_TO_SEAL,
+                        SEARCH_FOR_ZERUEL,
+                        DEFEAT_ZERUEL,
+                        SEAL_THE_EVIL)
+                .open(page);
+    }
+
+    private void begin(QuestClick click) {
+        final Player player = click.player();
+        quests.playMilestone(player);
+        items.give(player, ORIMS_DIAGRAM, 1);
+        if (SecondClassDiamonds.areDueTo(player)) {
+            items.give(player, DIMENSIONAL_DIAMOND, player.getPlayerClass() == PlayerClass.WIZARD ? 122 : 104);
+            SecondClassDiamonds.given(player);
+            click.open("30630-08a.htm");
+        } else {
+            click.open("30630-08.htm");
         }
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null)
-                && qs.isStarted()
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
-            switch (npc.getId()) {
-                case DIRE_WYRM: {
-                    if (hasQuestItems(killer, ALEXANDRIAS_BOOK, IKERS_LIST)
-                            && (getQuestItemsCount(killer, DIRE_WYRM_FANG) < 20)) {
-                        collectItems(killer, DIRE_WYRM_FANG, 1);
-                        if (getQuestItemsCount(killer, DIRE_WYRM_FANG) >= 20) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case ENCHANTED_STONE_GOLEM: {
-                    if (hasQuestItems(killer, ALEXANDRIAS_BOOK, IKERS_LIST)
-                            && (getQuestItemsCount(killer, ENCHANTED_STONE_GOLEM_HEARTSTONE) < 20)) {
-                        collectItems(killer, ENCHANTED_STONE_GOLEM_HEARTSTONE, 1);
-                        if (getQuestItemsCount(killer, ENCHANTED_STONE_GOLEM_HEARTSTONE) >= 20) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case LETO_LIZARDMAN:
-                case LETO_LIZARDMAN_ARCHER:
-                case LETO_LIZARDMAN_SOLDIER:
-                case LETO_LIZARDMAN_WARRIOR:
-                case LETO_LIZARDMAN_SHAMAN:
-                case LETO_LIZARDMAN_OVERLORD: {
-                    if (hasQuestItems(killer, ALEXANDRIAS_BOOK, IKERS_LIST)
-                            && (getQuestItemsCount(killer, LETO_LIZARDMAN_CHARM) < 20)) {
-                        collectItems(killer, LETO_LIZARDMAN_CHARM, 1);
-                        if (getQuestItemsCount(killer, LETO_LIZARDMAN_CHARM) >= 20) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case TAMLIN_ORC:
-                case TAMLIN_ORC_ARCHER: {
-                    if (hasQuestItems(killer, VADINS_CRUCIFIX)
-                            && (getRandom(100) < 50)
-                            && (getQuestItemsCount(killer, TAMLIN_ORC_AMULET) < 20)) {
-                        collectItems(killer, TAMLIN_ORC_AMULET, 1);
-                        if (getQuestItemsCount(killer, TAMLIN_ORC_AMULET) >= 20) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case NAMELESS_REVENANT: {
-                    if (hasQuestItems(killer, ALEXANDRIAS_BOOK, LARAS_MEMO)
-                            && !hasQuestItems(killer, AKLANTOTH_3RD_GEM)) {
-                        takeItems(killer, LARAS_MEMO, 1);
-                        giveItems(killer, AKLANTOTH_3RD_GEM, 1);
-                        playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        if (hasQuestItems(
-                                killer,
-                                AKLANTOTH_1ST_GEM,
-                                AKLANTOTH_2ND_GEM,
-                                AKLANTOTH_4TH_GEM,
-                                AKLANTOTH_5TH_GEM,
-                                AKLANTOTH_6TH_GEM)) {
-                            qs.setCond(3);
-                        }
-                    }
-                    break;
-                }
-                case SKELETAL_MERCENARY: {
-                    if (hasQuestItems(killer, LEOPOLDS_JOURNAL)
-                            && !hasQuestItems(killer, AKLANTOTH_4TH_GEM, AKLANTOTH_5TH_GEM, AKLANTOTH_6TH_GEM)) {
-                        if (!hasQuestItems(killer, AKLANTOTH_4TH_GEM)) {
-                            giveItems(killer, AKLANTOTH_4TH_GEM, 1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        } else if (!hasQuestItems(killer, AKLANTOTH_5TH_GEM)) {
-                            giveItems(killer, AKLANTOTH_5TH_GEM, 1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        } else if (!hasQuestItems(killer, AKLANTOTH_6TH_GEM)) {
-                            takeItems(killer, LEOPOLDS_JOURNAL, 1);
-                            giveItems(killer, AKLANTOTH_6TH_GEM, 1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                            if (hasQuestItems(killer, AKLANTOTH_1ST_GEM, AKLANTOTH_2ND_GEM, AKLANTOTH_3RD_GEM)) {
-                                qs.setCond(3);
-                            }
-                        }
-                    }
-                    break;
-                }
-                case DREVANUL_PRINCE_ZERUEL: {
-                    if (hasQuestItems(killer, ORIMS_INSTRUCTIONS, BRIMSTONE_2ND, SWORD_OF_BINDING, SOULTRAP_CRYSTAL)
-                            && (npc.getKillingBlowWeapon() == SWORD_OF_BINDING)) {
-                        npc.say(
-                                ChatType.NPC_GENERAL,
-                                NpcStringId
-                                        .NO_I_HAVEN_T_COMPLETELY_FINISHED_THE_COMMAND_FOR_DESTRUCTION_AND_SLAUGHTER_YET);
-                        takeItems(killer, SOULTRAP_CRYSTAL, 1);
-                        giveItems(killer, PURGATORY_KEY, 1);
-                        giveItems(killer, ZERUEL_BIND_CRYSTAL, 1);
-                        takeItems(killer, BRIMSTONE_2ND, 1);
-                        playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        qs.setCond(10);
-                    }
-                    break;
-                }
-            }
+    private void borrowTheAccountBook(QuestClick click) {
+        if (!items.take(click.player(), ORIMS_DIAGRAM, 1)) {
+            click.openNothingHere();
+            return;
+        }
+
+        items.give(click.player(), ALEXANDRIAS_BOOK, 1);
+        click.progress().advanceTo(FIND_THE_GEMS);
+        click.open("30098-03.htm");
+    }
+
+    /** @return whether it was the last one the player lacked */
+    private boolean gainAGem(Player player, QuestProgress progress, int gem) {
+        items.give(player, gem, 1);
+        final boolean all = items.hasAll(player, GEMS);
+        if (all) {
+            progress.advanceTo(BRING_THE_GEMS);
+        }
+        return all;
+    }
+
+    private void askIkerForTheGem(QuestTalk talk) {
+        final Player player = talk.player();
+        if (items.has(player, AKLANTOTH_1ST_GEM)) {
+            talk.open("30110-06.htm");
+        } else if (!items.has(player, IKERS_LIST)) {
+            talk.open("30110-01.htm");
+        } else if (items.take(player, MATERIALS_FOR_IKER)) {
+            items.takeAll(player, IKERS_LIST);
+            gainAGem(player, talk.progress(), AKLANTOTH_1ST_GEM);
+            talk.open("30110-05.htm");
+        } else {
+            talk.open("30110-04.htm");
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            if (npc.getId() == SHADOW_ORIM) {
-                if ((player.getPlayerClass() == PlayerClass.WIZARD)
-                        || (player.getPlayerClass() == PlayerClass.KNIGHT)
-                        || (player.getPlayerClass() == PlayerClass.PALUS_KNIGHT)) {
-                    if (player.getLevel() >= MIN_LEVEL) {
-                        if (player.getPlayerClass() == PlayerClass.WIZARD) {
-                            htmltext = "30630-03.htm";
-                        } else {
-                            htmltext = "30630-05.htm";
-                        }
-                    } else {
-                        htmltext = "30630-02.htm";
-                    }
-                } else {
-                    htmltext = "30630-01.htm";
-                }
-            }
-        } else if (qs.isStarted()) {
-            switch (npc.getId()) {
-                case SHADOW_ORIM: {
-                    if (hasQuestItems(player, ORIMS_DIAGRAM)) {
-                        htmltext = "30630-09.htm";
-                    } else if (hasQuestItems(player, ALEXANDRIAS_BOOK)) {
-                        if (hasQuestItems(
-                                player,
-                                AKLANTOTH_1ST_GEM,
-                                AKLANTOTH_2ND_GEM,
-                                AKLANTOTH_3RD_GEM,
-                                AKLANTOTH_4TH_GEM,
-                                AKLANTOTH_5TH_GEM,
-                                AKLANTOTH_6TH_GEM)) {
-                            htmltext = "30630-11.htm";
-                        } else {
-                            htmltext = "30630-10.htm";
-                        }
-                    } else if (hasQuestItems(player, BRIMSTONE_1ST)) {
-                        htmltext = "30630-15.htm";
-                    } else if (hasQuestItems(player, ORIMS_INSTRUCTIONS)
-                            && !hasAtLeastOneQuestItem(player, SWORD_OF_BINDING, SOULTRAP_CRYSTAL)) {
-                        htmltext = "30630-17.htm";
-                    }
-
-                    if (hasQuestItems(player, SWORD_OF_BINDING, SOULTRAP_CRYSTAL)) {
-                        qs.setCond(8, true);
-                        htmltext = "30630-18.htm";
-                    } else if (hasQuestItems(player, SWORD_OF_BINDING, ZERUEL_BIND_CRYSTAL)) {
-                        htmltext = "30630-19.htm";
-                    }
-                    break;
-                }
-                case GROCER_LARA: {
-                    if (hasQuestItems(player, ALEXANDRIAS_BOOK)) {
-                        if (!hasAtLeastOneQuestItem(player, LARAS_MEMO, AKLANTOTH_3RD_GEM)) {
-                            htmltext = "30063-01.htm";
-                        } else if (!hasQuestItems(player, AKLANTOTH_3RD_GEM) && hasQuestItems(player, LARAS_MEMO)) {
-                            htmltext = "30063-03.htm";
-                        } else if (!hasQuestItems(player, LARAS_MEMO) && hasQuestItems(player, AKLANTOTH_3RD_GEM)) {
-                            htmltext = "30063-04.htm";
-                        }
-                    } else if (hasAtLeastOneQuestItem(player, BRIMSTONE_1ST, ORIMS_INSTRUCTIONS)) {
-                        htmltext = "30063-05.htm";
-                    }
-                    break;
-                }
-                case TRADER_ALEXANDRIA: {
-                    if (hasQuestItems(player, ORIMS_DIAGRAM)) {
-                        htmltext = "30098-01.htm";
-                    } else if (hasQuestItems(player, ALEXANDRIAS_BOOK)) {
-                        htmltext = "30098-04.htm";
-                    } else if (hasQuestItems(player, ORIMS_INSTRUCTIONS, BRIMSTONE_1ST)) {
-                        htmltext = "30098-05.htm";
-                    }
-                    break;
-                }
-                case MAGISTER_IKER: {
-                    if (hasQuestItems(player, ALEXANDRIAS_BOOK)) {
-                        if (!hasAtLeastOneQuestItem(player, IKERS_LIST, AKLANTOTH_1ST_GEM)) {
-                            htmltext = "30110-01.htm";
-                        } else if (hasQuestItems(player, IKERS_LIST)) {
-                            if ((getQuestItemsCount(player, DIRE_WYRM_FANG) >= 20)
-                                    && (getQuestItemsCount(player, LETO_LIZARDMAN_CHARM) >= 20)
-                                    && (getQuestItemsCount(player, ENCHANTED_STONE_GOLEM_HEARTSTONE) >= 20)) {
-                                takeItems(player, IKERS_LIST, 1);
-                                takeItems(player, DIRE_WYRM_FANG, -1);
-                                takeItems(player, LETO_LIZARDMAN_CHARM, -1);
-                                takeItems(player, ENCHANTED_STONE_GOLEM_HEARTSTONE, -1);
-                                giveItems(player, AKLANTOTH_1ST_GEM, 1);
-                                if (hasQuestItems(
-                                        player,
-                                        AKLANTOTH_2ND_GEM,
-                                        AKLANTOTH_3RD_GEM,
-                                        AKLANTOTH_4TH_GEM,
-                                        AKLANTOTH_5TH_GEM,
-                                        AKLANTOTH_6TH_GEM)) {
-                                    qs.setCond(3, true);
-                                }
-
-                                htmltext = "30110-05.htm";
-                            } else {
-                                htmltext = "30110-04.htm";
-                            }
-                        } else if (!hasQuestItems(player, IKERS_LIST) && hasQuestItems(player, AKLANTOTH_1ST_GEM)) {
-                            htmltext = "30110-06.htm";
-                        }
-                    } else if (hasQuestItems(player, ORIMS_INSTRUCTIONS)) {
-                        if (!hasAtLeastOneQuestItem(player, SOULTRAP_CRYSTAL, ZERUEL_BIND_CRYSTAL)) {
-                            htmltext = "30110-07.htm";
-                        } else if (!hasQuestItems(player, ZERUEL_BIND_CRYSTAL)
-                                && hasQuestItems(player, SOULTRAP_CRYSTAL)) {
-                            htmltext = "30110-09.htm";
-                        } else if (!hasQuestItems(player, SOULTRAP_CRYSTAL)
-                                && hasQuestItems(player, ZERUEL_BIND_CRYSTAL)) {
-                            htmltext = "30110-10.htm";
-                        }
-                    }
-                    break;
-                }
-                case PRIEST_VADIN: {
-                    if (hasQuestItems(player, ORIMS_INSTRUCTIONS, SIR_VASPERS_LETTER)) {
-                        takeItems(player, SIR_VASPERS_LETTER, 1);
-                        giveItems(player, VADINS_CRUCIFIX, 1);
-                        htmltext = "30188-01.htm";
-                    } else if (hasQuestItems(player, VADINS_CRUCIFIX)) {
-                        if (getQuestItemsCount(player, TAMLIN_ORC_AMULET) < 20) {
-                            htmltext = "30188-02.htm";
-                        } else {
-                            takeItems(player, VADINS_CRUCIFIX, 1);
-                            takeItems(player, TAMLIN_ORC_AMULET, -1);
-                            giveItems(player, VADINS_SANCTIONS, 1);
-                            htmltext = "30188-03.htm";
-                        }
-                    } else if (hasQuestItems(player, ORIMS_INSTRUCTIONS)) {
-                        if (hasQuestItems(player, VADINS_SANCTIONS)) {
-                            htmltext = "30188-04.htm";
-                        } else if (hasQuestItems(player, SWORD_OF_BINDING)) {
-                            htmltext = "30188-05.htm";
-                        }
-                    }
-                    break;
-                }
-                case TRADER_NESTLE: {
-                    if (hasQuestItems(player, ALEXANDRIAS_BOOK)) {
-                        if (!hasAtLeastOneQuestItem(
-                                player,
-                                LEOPOLDS_JOURNAL,
-                                NESTLES_MEMO,
-                                AKLANTOTH_4TH_GEM,
-                                AKLANTOTH_5TH_GEM,
-                                AKLANTOTH_6TH_GEM)) {
-                            htmltext = "30314-01.htm";
-                        } else if (hasQuestItems(player, NESTLES_MEMO) && !hasQuestItems(player, LEOPOLDS_JOURNAL)) {
-                            htmltext = "30314-03.htm";
-                        } else if (!hasQuestItems(player, NESTLES_MEMO)
-                                && hasAtLeastOneQuestItem(
-                                        player,
-                                        LEOPOLDS_JOURNAL,
-                                        AKLANTOTH_4TH_GEM,
-                                        AKLANTOTH_5TH_GEM,
-                                        AKLANTOTH_6TH_GEM)) {
-                            htmltext = "30314-04.htm";
-                        }
-                    }
-                    break;
-                }
-                case SIR_KLAUS_VASPER: {
-                    if (hasQuestItems(player, ORIMS_INSTRUCTIONS)) {
-                        if (hasQuestItems(player, ORIMS_1ST_LETTER)) {
-                            htmltext = "30417-01.htm";
-                        } else if (hasQuestItems(player, SIR_VASPERS_LETTER)) {
-                            htmltext = "30417-04.htm";
-                        } else if (hasQuestItems(player, VADINS_SANCTIONS)) {
-                            giveItems(player, SWORD_OF_BINDING, 1);
-                            takeItems(player, VADINS_SANCTIONS, 1);
-                            if (hasQuestItems(player, SOULTRAP_CRYSTAL)) {
-                                qs.setCond(7, true);
-                            }
-
-                            htmltext = "30417-05.htm";
-                        } else if (hasQuestItems(player, SWORD_OF_BINDING)) {
-                            htmltext = "30417-06.htm";
-                        }
-                    }
-                    break;
-                }
-                case LEOPOLD: {
-                    if (hasQuestItems(player, ALEXANDRIAS_BOOK)) {
-                        if (hasQuestItems(player, NESTLES_MEMO) && !hasQuestItems(player, LEOPOLDS_JOURNAL)) {
-                            htmltext = "30435-01.htm";
-                        } else if (hasQuestItems(player, LEOPOLDS_JOURNAL) && !hasQuestItems(player, NESTLES_MEMO)) {
-                            htmltext = "30435-03.htm";
-                        } else if (hasQuestItems(player, AKLANTOTH_4TH_GEM, AKLANTOTH_5TH_GEM, AKLANTOTH_6TH_GEM)) {
-                            htmltext = "30435-04.htm";
-                        }
-                    } else if (hasAtLeastOneQuestItem(player, BRIMSTONE_1ST, ORIMS_INSTRUCTIONS)) {
-                        htmltext = "30435-05.htm";
-                    }
-                    break;
-                }
-                case MAGISTER_KAIRA: {
-                    if (hasQuestItems(player, ALEXANDRIAS_BOOK)) {
-                        if (!hasQuestItems(player, AKLANTOTH_2ND_GEM)) {
-                            htmltext = "30476-01.htm";
-                        } else {
-                            htmltext = "30476-03.htm";
-                        }
-                    } else if (hasAtLeastOneQuestItem(player, BRIMSTONE_1ST, ORIMS_INSTRUCTIONS)) {
-                        htmltext = "30476-04.htm";
-                    }
-                    break;
-                }
-                case WARDEN_RODERIK: {
-                    if (hasQuestItems(player, ALEXANDRIAS_BOOK)
-                            && hasAtLeastOneQuestItem(player, LARAS_MEMO, AKLANTOTH_3RD_GEM)) {
-                        htmltext = "30631-01.htm";
-                    }
-                    break;
-                }
-                case WARDEN_ENDRIGO: {
-                    if (hasQuestItems(player, ALEXANDRIAS_BOOK)
-                            && hasAtLeastOneQuestItem(player, LARAS_MEMO, AKLANTOTH_3RD_GEM)) {
-                        htmltext = "30632-01.htm";
-                    }
-                    break;
-                }
-                case FISHER_EVERT: {
-                    if (hasQuestItems(player, ORIMS_INSTRUCTIONS)) {
-                        if (hasQuestItems(player, SOULTRAP_CRYSTAL, SWORD_OF_BINDING)
-                                && !hasQuestItems(player, BRIMSTONE_2ND)) {
-                            htmltext = "30633-01.htm";
-                        } else if (hasQuestItems(player, SOULTRAP_CRYSTAL, BRIMSTONE_2ND)
-                                && !hasQuestItems(player, ZERUEL_BIND_CRYSTAL)) {
-                            if (npc.getSummonedNpcCount() < 1) {
-                                addSpawn(npc, DREVANUL_PRINCE_ZERUEL, DREVANUL_PRINCE_ZERUEL_SPAWN, false, 0);
-                            }
-
-                            htmltext = "30633-02.htm";
-                        } else if (hasQuestItems(player, ZERUEL_BIND_CRYSTAL)
-                                && !hasAtLeastOneQuestItem(player, SOULTRAP_CRYSTAL, BRIMSTONE_2ND)) {
-                            htmltext = "30633-03.htm";
-                        }
-                    }
-                    break;
-                }
-            }
-        } else if (qs.isCompleted()) {
-            if (npc.getId() == SHADOW_ORIM) {
-                htmltext = getAlreadyCompletedMsg(player);
-            }
+    private void promiseToGatherMaterials(QuestClick click) {
+        if (hasAny(click.player(), IKERS_LIST, AKLANTOTH_1ST_GEM)) {
+            click.openNothingHere();
+            return;
         }
 
-        return htmltext;
+        items.give(click.player(), IKERS_LIST, 1);
+        click.open("30110-03.htm");
     }
 
-    private boolean checkWeapon(Player player) {
-        final Item weapon = player.getActiveWeaponInstance();
-        return ((weapon != null) && (weapon.getId() == SWORD_OF_BINDING));
+    private void takeTheGemOfKaira(QuestClick click) {
+        if (items.has(click.player(), AKLANTOTH_2ND_GEM)) {
+            click.openNothingHere();
+            return;
+        }
+
+        gainAGem(click.player(), click.progress(), AKLANTOTH_2ND_GEM);
+        click.open("30476-02.htm");
+    }
+
+    private void askLaraForTheGem(QuestTalk talk) {
+        if (items.has(talk.player(), AKLANTOTH_3RD_GEM)) {
+            talk.open("30063-04.htm");
+        } else {
+            talk.open(items.has(talk.player(), LARAS_MEMO) ? "30063-03.htm" : "30063-01.htm");
+        }
+    }
+
+    private void hearOfIsmael(QuestClick click) {
+        if (hasAny(click.player(), LARAS_MEMO, AKLANTOTH_3RD_GEM)) {
+            click.openNothingHere();
+            return;
+        }
+
+        items.give(click.player(), LARAS_MEMO, 1);
+        click.open("30063-02.htm");
+    }
+
+    private void askAWarden(QuestTalk talk, String page) {
+        if (hasAny(talk.player(), LARAS_MEMO, AKLANTOTH_3RD_GEM)) {
+            talk.open(page);
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void takeTheGemOfIsmael(QuestKill kill) {
+        final Player player = kill.player();
+        if (items.take(player, LARAS_MEMO, 1) && !gainAGem(player, kill.progress(), AKLANTOTH_3RD_GEM)) {
+            quests.playFound(player);
+        }
+    }
+
+    private void askNestleForGems(QuestTalk talk) {
+        final Player player = talk.player();
+        if (items.has(player, NESTLES_MEMO)) {
+            talk.open("30314-03.htm");
+        } else {
+            talk.open(knowsTheMurderers(player) ? "30314-04.htm" : "30314-01.htm");
+        }
+    }
+
+    private void hearOfLeopold(QuestClick click) {
+        final Player player = click.player();
+        if (items.has(player, NESTLES_MEMO) || knowsTheMurderers(player)) {
+            click.openNothingHere();
+            return;
+        }
+
+        items.give(player, NESTLES_MEMO, 1);
+        click.open("30314-02.htm");
+    }
+
+    private void askLeopoldForGems(QuestTalk talk) {
+        final Player player = talk.player();
+        if (items.has(player, NESTLES_MEMO)) {
+            talk.open("30435-01.htm");
+        } else if (items.hasAll(player, GEMS_OF_THE_MERCENARIES)) {
+            talk.open("30435-04.htm");
+        } else if (knowsTheMurderers(player)) {
+            // Without the journal a lost gem could not be found again.
+            if (!items.has(player, LEOPOLDS_JOURNAL)) {
+                items.give(player, LEOPOLDS_JOURNAL, 1);
+            }
+            talk.open("30435-03.htm");
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void hearOfTheMurderers(QuestClick click) {
+        if (!items.take(click.player(), NESTLES_MEMO, 1)) {
+            click.openNothingHere();
+            return;
+        }
+
+        items.give(click.player(), LEOPOLDS_JOURNAL, 1);
+        click.open("30435-02.htm");
+    }
+
+    private boolean knowsTheMurderers(Player player) {
+        return items.has(player, LEOPOLDS_JOURNAL) || hasAny(player, GEMS_OF_THE_MERCENARIES);
+    }
+
+    private void takeAGemOfTheMercenaries(QuestKill kill) {
+        final Player player = kill.player();
+        if (!items.has(player, LEOPOLDS_JOURNAL)) {
+            return;
+        }
+
+        Arrays.stream(GEMS_OF_THE_MERCENARIES)
+                .filter(gem -> !items.has(player, gem))
+                .findFirst()
+                .ifPresent(gem -> {
+                    if (!gainAGem(player, kill.progress(), gem)) {
+                        quests.playFound(player);
+                    }
+                });
+        if (items.hasAll(player, GEMS_OF_THE_MERCENARIES)) {
+            items.takeAll(player, LEOPOLDS_JOURNAL);
+        }
+    }
+
+    private void openTheBox(QuestClick click) {
+        final Player player = click.player();
+        final List<ItemHolder> gems =
+                Arrays.stream(GEMS).mapToObj(gem -> Items.item(gem, 1)).toList();
+        if (!items.take(player, gems)) {
+            click.openNothingHere();
+            return;
+        }
+
+        items.takeAll(player, ALEXANDRIAS_BOOK);
+        items.give(player, BRIMSTONE_1ST, 1);
+        click.progress().advanceTo(FIGHT_THE_DEMON);
+        final Npc zeruel = spawns.spawnNear(DREVANUL_PRINCE_ZERUEL, click.npc().getLocation());
+        belongTo(player, zeruel);
+        click.open("30630-14.htm");
+    }
+
+    private void promiseToSealTheDemon(QuestClick click) {
+        final Player player = click.player();
+        items.takeAll(player, BRIMSTONE_1ST);
+        items.give(player, ORIMS_INSTRUCTIONS, 1);
+        items.give(player, ORIMS_1ST_LETTER, 1);
+        items.give(player, ORIMS_2ND_LETTER, 1);
+        click.progress().advanceTo(BORROW_SWORD_AND_CRYSTAL);
+        click.open("30630-16.htm");
+    }
+
+    private void borrowTheCrystal(QuestClick click) {
+        final Player player = click.player();
+        if (!items.take(player, ORIMS_2ND_LETTER, 1)) {
+            click.openNothingHere();
+            return;
+        }
+
+        items.give(player, IKERS_AMULET, 1);
+        items.give(player, SOULTRAP_CRYSTAL, 1);
+        click.progress().set(CRYSTAL_BORROWED, 1);
+        if (click.progress().get(WAY_TO_THE_SWORD) == SWORD_BORROWED) {
+            click.progress().advanceTo(LEARN_TO_SEAL);
+        }
+        click.open("30110-08.htm");
+    }
+
+    private void askVasperForTheSword(QuestTalk talk) {
+        switch (talk.progress().get(WAY_TO_THE_SWORD)) {
+            case ASK_VASPER -> talk.open("30417-01.htm");
+            case ASK_VADIN, PUNISH_THE_ORCS -> talk.open("30417-04.htm");
+            case SHOW_THE_SANCTIONS -> borrowTheSword(talk);
+            default -> lookAfterTheSword(talk);
+        }
+    }
+
+    private void showTheLetterToVasper(QuestClick click) {
+        if (!items.take(click.player(), ORIMS_1ST_LETTER, 1)) {
+            click.openNothingHere();
+            return;
+        }
+
+        items.give(click.player(), SIR_VASPERS_LETTER, 1);
+        click.progress().set(WAY_TO_THE_SWORD, ASK_VADIN);
+        click.open("30417-03.htm");
+    }
+
+    private void borrowTheSword(QuestTalk talk) {
+        if (!items.take(talk.player(), VADINS_SANCTIONS, 1)) {
+            talk.openNothingHere();
+            return;
+        }
+
+        items.give(talk.player(), SWORD_OF_BINDING, 1);
+        talk.progress().set(WAY_TO_THE_SWORD, SWORD_BORROWED);
+        if (talk.progress().get(CRYSTAL_BORROWED) == 1) {
+            talk.progress().advanceTo(LEARN_TO_SEAL);
+        }
+        talk.open("30417-05.htm");
+    }
+
+    /** No quest item in the data, so {@code giveAgain} refuses it; it can be neither sold nor traded all the same. */
+    private void lookAfterTheSword(QuestTalk talk) {
+        if (!items.owns(talk.player(), SWORD_OF_BINDING)) {
+            items.give(talk.player(), SWORD_OF_BINDING, 1);
+        }
+        talk.open("30417-06.htm");
+    }
+
+    private void askVadinForPermission(QuestTalk talk) {
+        switch (talk.progress().get(WAY_TO_THE_SWORD)) {
+            case ASK_VADIN -> acceptTheTrial(talk);
+            case PUNISH_THE_ORCS -> bringTheAmulets(talk);
+            case SHOW_THE_SANCTIONS -> talk.open("30188-04.htm");
+            case SWORD_BORROWED -> talk.open("30188-05.htm");
+            default -> talk.openNothingHere();
+        }
+    }
+
+    private void acceptTheTrial(QuestTalk talk) {
+        if (!items.take(talk.player(), SIR_VASPERS_LETTER, 1)) {
+            talk.openNothingHere();
+            return;
+        }
+
+        items.give(talk.player(), VADINS_CRUCIFIX, 1);
+        talk.progress().set(WAY_TO_THE_SWORD, PUNISH_THE_ORCS);
+        talk.open("30188-01.htm");
+    }
+
+    private void bringTheAmulets(QuestTalk talk) {
+        if (!items.take(talk.player(), TAMLIN_ORC_AMULET, AMULETS)) {
+            talk.open("30188-02.htm");
+            return;
+        }
+
+        items.takeAll(talk.player(), VADINS_CRUCIFIX);
+        items.give(talk.player(), VADINS_SANCTIONS, 1);
+        talk.progress().set(WAY_TO_THE_SWORD, SHOW_THE_SANCTIONS);
+        talk.open("30188-03.htm");
+    }
+
+    private void meetEvert(QuestTalk talk) {
+        if (hasSwordAndCrystal(talk.player())) {
+            talk.open("30633-01.htm");
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void drawTheSword(QuestClick click) {
+        if (!hasSwordAndCrystal(click.player())) {
+            click.openNothingHere();
+            return;
+        }
+
+        items.give(click.player(), BRIMSTONE_2ND, 1);
+        click.progress().advanceTo(DEFEAT_ZERUEL);
+        callZeruel(click.player());
+        click.open("30633-02.htm");
+    }
+
+    private void callZeruel(Player player) {
+        final CalledNpc called = calls.of(player);
+        if (!called.isThere()) {
+            final Npc zeruel = spawns.spawn(DREVANUL_PRINCE_ZERUEL, DREVANUL_PRINCE_ZERUEL_SPAWN);
+            called.set(zeruel, player);
+            belongTo(player, zeruel);
+        }
+    }
+
+    private void belongTo(Player player, Npc zeruel) {
+        calls.of(zeruel).set(zeruel, player);
+        timers.with(zeruel).after(STAY_OF_ZERUEL, () -> {
+            // The kill is told a while after the death.
+            if (!zeruel.isDead()) {
+                spawns.despawn(zeruel);
+            }
+        });
+    }
+
+    private void strikeZeruel(Attack hit) {
+        final Player player = hit.player();
+        final Npc zeruel = hit.npc();
+        final QuestProgress progress = quests.of(player, getClass());
+        if (progress.isAtStep(FIGHT_THE_DEMON) && calls.of(zeruel).isCalledBy(player)) {
+            speech.say(zeruel, NpcStringId.I_LL_TAKE_YOUR_LIVES_LATER);
+            spawns.despawn(zeruel);
+            progress.advanceTo(RETURN_TO_ORIM);
+        } else if (progress.isAtStep(DEFEAT_ZERUEL)
+                && (player.getActiveWeaponItem() != null)
+                && (player.getActiveWeaponItem().getId() == SWORD_OF_BINDING)) {
+            cryOut(zeruel, NpcStringId.THAT_SWORD_IS_REALLY);
+        }
+    }
+
+    private void sealZeruel(QuestKill kill) {
+        final Player player = kill.player();
+        final Npc zeruel = kill.npc();
+        if (!calls.of(zeruel).isCalledBy(player)
+                || (zeruel.getKillingBlowWeapon() != SWORD_OF_BINDING)
+                || !items.take(player, SOULTRAP_CRYSTAL, 1)) {
+            return;
+        }
+
+        speech.say(zeruel, NpcStringId.NO_I_HAVEN_T_COMPLETELY_FINISHED_THE_COMMAND_FOR_DESTRUCTION_AND_SLAUGHTER_YET);
+        items.takeAll(player, BRIMSTONE_2ND);
+        items.give(player, PURGATORY_KEY, 1);
+        items.give(player, ZERUEL_BIND_CRYSTAL, 1);
+        quests.playFound(player);
+        kill.progress().advanceQuietlyTo(SEAL_THE_EVIL);
+    }
+
+    private void reward(QuestClick click) {
+        final Player player = click.player();
+        items.rewardAdena(player, 372_154);
+        items.give(player, MARK_OF_WITCHCRAFT, 1);
+        quests.rewardExperience(player, 2_058_244, 141_240);
+        click.progress().finish();
+        quests.celebrate(player);
+        click.open("30630-22.htm");
+    }
+
+    private void cryOut(Npc monster, NpcStringId line) {
+        final Voice voice = voices.of(monster);
+        if (!voice.used) {
+            voice.used = true;
+            speech.say(monster, line);
+        }
+    }
+
+    private boolean isLookingForGems(Player player) {
+        return quests.of(player, getClass()).isAtStep(FIND_THE_GEMS, BRING_THE_GEMS);
+    }
+
+    private boolean hasSwordAndCrystal(Player player) {
+        return items.hasAll(player, SWORD_OF_BINDING, SOULTRAP_CRYSTAL);
+    }
+
+    private boolean hasAny(Player player, int... itemIds) {
+        return Arrays.stream(itemIds).anyMatch(itemId -> items.has(player, itemId));
     }
 }

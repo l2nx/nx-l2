@@ -19,26 +19,43 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00220_TestimonyOfGlory;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.data.enums.CategoryType;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.message.Radar;
-import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.CalledNpc;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Timers;
 import app.l2nx.highfive.scripts.quests.SecondClassDiamonds;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Testimony Of Glory (220)
  * @author ivantotov
  */
-public class Q00220_TestimonyOfGlory extends Quest {
+@RequiredArgsConstructor
+public final class Q00220_TestimonyOfGlory implements Script {
     // NPCs
     private static final int PREFECT_KASMAN = 30501;
     private static final int PREFECT_VOKIAN = 30514;
@@ -118,813 +135,691 @@ public class Q00220_TestimonyOfGlory extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 37;
+    private static final int PROOFS = 10;
+    private static final int HEADS = 20;
+    private static final int NOBODY = 0;
+    private static final Duration STAY_OF_THE_CALLED = Duration.ofSeconds(200);
 
-    public Q00220_TestimonyOfGlory() {
-        super(220);
-        addStartNpc(PREFECT_VOKIAN);
-        addTalkId(
-                PREFECT_VOKIAN,
-                PREFECT_KASMAN,
-                SEER_MANAKIA,
-                FLAME_LORD_KAKAI,
-                SEER_TANAPI,
-                BREKA_CHIEF_VOLTAR,
-                ENKU_CHIEF_KEPRA,
-                TUREK_CHIEF_BURAI,
-                LEUNT_CHIEF_HARAK,
-                VUKU_CHIEF_DRIKO,
-                GANDI_CHIEF_CHIANTA);
-        addKillId(
-                TYRANT,
-                TYRANT_KINGPIN,
-                MARSH_STAKATO_DRONE,
-                GUARDIAN_BASILISK,
-                MANASHEN_GARGOYLE,
+    private static final int TRIAL_OF_VOKIAN = 1;
+    private static final int RETURN_TO_VOKIAN = 2;
+    private static final int MEET_CHIANTA = 3;
+    private static final int RECOVER_THE_SCEPTERS = 4;
+    private static final int RETURN_TO_CHIANTA = 5;
+    private static final int PUNISH_THE_BETRAYERS = 6;
+    private static final int BRING_THE_HEADS = 7;
+    private static final int MEET_TANAPI = 8;
+    private static final int FIND_THE_SCEPTER_OF_TANTOS = 9;
+    private static final int RETURN_TO_TANAPI = 10;
+    private static final int MEET_KAKAI = 11;
+
+    private static final Tribe BREKA = Tribe.builder()
+            .envoy(SEER_MANAKIA)
+            .question("30515-04.html")
+            .errand("30515-03.html")
+            .reminder("30515-04.html")
+            .praise("30515-02.html")
+            .chief(BREKA_CHIEF_VOLTAR)
+            .place(new Location(80100, 119991, -2264))
+            .letter(MANAKIA_1ST_LETTER)
+            .pledge(GLOVE_OF_VOLTAR)
+            .trophies(List.of(
+                    Trophy.builder()
+                            .item(PASHIKAS_HEAD)
+                            .count(1)
+                            .fighter(PASHIKA_SON_OF_VOLTAR)
+                            .build(),
+                    Trophy.builder()
+                            .item(VULTUS_HEAD)
+                            .count(1)
+                            .fighter(VULTUS_SON_OF_VOLTAR)
+                            .build()))
+            .scepter(SCEPTER_OF_BREKA)
+            .challenge("30615-04.html")
+            .unbroken("30615-05.html")
+            .defeated("30615-06.html")
+            .settled("30615-07.html")
+            .later("30615-08.html")
+            .build();
+    private static final Tribe ENKU = Tribe.builder()
+            .envoy(SEER_MANAKIA)
+            .question("30515-05.html")
+            .errand("30515-06.html")
+            .reminder("30515-07.html")
+            .praise("30515-05.html")
+            .chief(ENKU_CHIEF_KEPRA)
+            .place(new Location(19815, 189703, -3032))
+            .letter(MANAKIA_2ND_LETTER)
+            .pledge(GLOVE_OF_KEPRA)
+            .trophies(List.of(Trophy.builder()
+                    .item(ENKU_OVERLORD_HEAD)
+                    .count(4)
+                    .fighter(ENKU_ORC_OVERLORD)
+                    .build()))
+            .scepter(SCEPTER_OF_ENKU)
+            .challenge("30616-04.html")
+            .unbroken("30616-05.html")
+            .defeated("30616-06.html")
+            .settled("30616-07.html")
+            .later("30616-08.html")
+            .build();
+    private static final Tribe TUREK = Tribe.builder()
+            .envoy(PREFECT_KASMAN)
+            .question("30501-05.html")
+            .errand("30501-06.html")
+            .reminder("30501-07.html")
+            .praise("30501-05.html")
+            .chief(TUREK_CHIEF_BURAI)
+            .place(new Location(-94294, 110818, -3563))
+            .letter(KASMANS_2ND_LETTER)
+            .pledge(GLOVE_OF_BURAI)
+            .trophies(List.of(Trophy.builder()
+                    .item(MAKUM_BUGBEAR_HEAD)
+                    .count(2)
+                    .fighter(MAKUM_BUGBEAR_THUG)
+                    .build()))
+            .scepter(SCEPTER_OF_TUREK)
+            .challenge("30617-03.html")
+            .unbroken("30617-04.html")
+            .defeated("30617-05.html")
+            .settled("30617-06.html")
+            .later("30617-07.html")
+            .build();
+    private static final Tribe VUKU = Tribe.builder()
+            .envoy(PREFECT_KASMAN)
+            .question("30501-02.html")
+            .errand("30501-03.html")
+            .reminder("30501-04.html")
+            .praise("30501-02.html")
+            .chief(VUKU_CHIEF_DRIKO)
+            .place(new Location(-2150, 124443, -3724))
+            .letter(KASMANS_1ST_LETTER)
+            .pledge(DRIKOS_CONTRACT)
+            .trophies(List.of(Trophy.builder()
+                    .item(STAKATO_DRONE_HUSK)
+                    .count(30)
+                    .fighter(NOBODY)
+                    .build()))
+            .scepter(SCEPTER_OF_VUKU)
+            .challenge("30619-03.html")
+            .unbroken("30619-04.html")
+            .defeated("30619-05.html")
+            .settled("30619-06.html")
+            .later("30619-07.html")
+            .build();
+    /** They have waited for the messenger: the letter is enough, without a pledge or a fight. */
+    private static final Tribe TUNATH = Tribe.builder()
+            .envoy(PREFECT_KASMAN)
+            .question("30501-08.html")
+            .errand("30501-09.html")
+            .reminder("30501-10.html")
+            .praise("30501-08.html")
+            .chief(LEUNT_CHIEF_HARAK)
+            .place(new Location(-55217, 200628, -3724))
+            .letter(KASMANS_3RD_LETTER)
+            .trophies(List.of())
+            .scepter(SCEPTER_OF_TUNATH)
+            .challenge("30618-03.html")
+            .settled("30618-04.html")
+            .later("30618-05.html")
+            .build();
+
+    private static final List<Tribe> TRIBES = List.of(BREKA, ENKU, TUREK, VUKU, TUNATH);
+    private static final int[] SCEPTERS =
+            TRIBES.stream().mapToInt(Tribe::scepter).toArray();
+
+    private final Quests quests;
+    private final Items items;
+    private final Spawns spawns;
+    private final NpcAi ai;
+    private final Timers timers;
+    private final Speech speech;
+
+    /** Who has called a fighter or the revenant. */
+    private final ScriptState<CalledNpc> calls = ScriptState.of(CalledNpc.class, CalledNpc::new);
+
+    private final ScriptState<Fighters> fighters = ScriptState.of(Fighters.class, Fighters::new);
+    private final ScriptState<Spoken> spoken = ScriptState.of(Spoken.class, Spoken::new);
+
+    /**
+     * An apostate tribe with its scepter.
+     *
+     * @param envoy who writes the letter to the chief
+     * @param question the link at the envoy, the next three are their answers
+     * @param pledge what shows that the chief has read the letter; 0 for the tribe that asks for nothing
+     * @param challenge the link at the chief that hands the letter over, the others are the answers of the chief
+     */
+    @Builder(toBuilder = true)
+    private record Tribe(
+            int envoy,
+            String question,
+            String errand,
+            String reminder,
+            String praise,
+            int chief,
+            Location place,
+            int letter,
+            int pledge,
+            List<Trophy> trophies,
+            int scepter,
+            String challenge,
+            String unbroken,
+            String defeated,
+            String settled,
+            String later) {}
+
+    /** @param fighter whom the chief sends for each, {@code NOBODY} when the player hunts for it in the open */
+    @Builder(toBuilder = true)
+    private record Trophy(int item, int count, int fighter) {}
+
+    /** Those a chief has sent. */
+    private static final class Fighters {
+        private final List<CalledNpc> sent = new ArrayList<>();
+    }
+
+    private static final class Spoken {
+        private int lines;
+    }
+
+    @Override
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 220)
+                .items(
+                        VOKIANS_ORDER,
+                        MANASHEN_SHARD,
+                        TYRANT_TALON,
+                        GUARDIAN_BASILISK_FANG,
+                        VOKIANS_ORDER2,
+                        NECKLACE_OF_AUTHORITY,
+                        CHIANTA_1ST_ORDER,
+                        SCEPTER_OF_BREKA,
+                        SCEPTER_OF_ENKU,
+                        SCEPTER_OF_VUKU,
+                        SCEPTER_OF_TUREK,
+                        SCEPTER_OF_TUNATH,
+                        CHIANTA_2ND_ORDER,
+                        CHIANTA_3RD_ORDER,
+                        TAMLIN_ORC_SKULL,
+                        TIMAK_ORC_HEAD,
+                        SCEPTER_BOX,
+                        PASHIKAS_HEAD,
+                        VULTUS_HEAD,
+                        GLOVE_OF_VOLTAR,
+                        ENKU_OVERLORD_HEAD,
+                        GLOVE_OF_KEPRA,
+                        MAKUM_BUGBEAR_HEAD,
+                        GLOVE_OF_BURAI,
+                        MANAKIA_1ST_LETTER,
+                        MANAKIA_2ND_LETTER,
+                        KASMANS_1ST_LETTER,
+                        KASMANS_2ND_LETTER,
+                        KASMANS_3RD_LETTER,
+                        DRIKOS_CONTRACT,
+                        STAKATO_DRONE_HUSK,
+                        TANAPIS_ORDER,
+                        SCEPTER_OF_TANTOS,
+                        RITUAL_BOX);
+
+        registerVokian(quest);
+        registerChianta(quest);
+        registerTheEnvoys(quest);
+        registerTheTribes(quest);
+        registerTheBetrayers(quest);
+        registerTantos(on, quest);
+    }
+
+    private void registerVokian(QuestRegistration quest) {
+        quest.start(PREFECT_VOKIAN)
+                .requires(player -> player.getRace() == Race.ORC, "30514-01.html")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30514-02.html")
+                .requires(player -> player.isInCategory(CategoryType.ORC_2ND_GROUP), "30514-01a.html")
+                .offer("30514-03.htm")
+                .pages("30514-04.htm")
+                .accept("ACCEPT", this::begin);
+        quest.talk(PREFECT_VOKIAN).atStep(TRIAL_OF_VOKIAN, RETURN_TO_VOKIAN).run(this::showTheProofs);
+        quest.link(PREFECT_VOKIAN, "30514-07.html")
+                .atStep(TRIAL_OF_VOKIAN, RETURN_TO_VOKIAN)
+                .open();
+        quest.talk(PREFECT_VOKIAN).atStep(MEET_CHIANTA).open("30514-09.html");
+        quest.giveAgain(items, PREFECT_VOKIAN, VOKIANS_ORDER2, MEET_CHIANTA);
+        quest.talk(PREFECT_VOKIAN).atStep(MEET_TANAPI).open("30514-10.html");
+
+        registerAProof(quest, MANASHEN_SHARD, MANASHEN_GARGOYLE);
+        registerAProof(quest, TYRANT_TALON, TYRANT, TYRANT_KINGPIN);
+        registerAProof(quest, GUARDIAN_BASILISK_FANG, GUARDIAN_BASILISK);
+    }
+
+    /** Trophies the player has destroyed can be hunted for again, so each hunt goes on until they are handed over. */
+    private void registerAProof(QuestRegistration quest, int proof, int... prey) {
+        quest.kill(prey).atStep(TRIAL_OF_VOKIAN, RETURN_TO_VOKIAN).byKiller().run(kill -> {
+            if (items.collect(kill.player(), kill.npc(), proof, 1, PROOFS) && hasTheProofs(kill.player())) {
+                kill.progress().advanceQuietlyTo(RETURN_TO_VOKIAN);
+            }
+        });
+    }
+
+    private void registerChianta(QuestRegistration quest) {
+        quest.talk(GANDI_CHIEF_CHIANTA).atStep(MEET_CHIANTA).open("30642-01.html");
+        quest.link(GANDI_CHIEF_CHIANTA, "30642-02.html").atStep(MEET_CHIANTA).open();
+        quest.link(GANDI_CHIEF_CHIANTA, "30642-03.html").atStep(MEET_CHIANTA).run(this::setOutForTheScepters);
+        quest.talk(GANDI_CHIEF_CHIANTA)
+                .atStep(RECOVER_THE_SCEPTERS, RETURN_TO_CHIANTA)
+                .run(talk -> talk.open(items.hasAll(talk.player(), SCEPTERS) ? "30642-05.html" : "30642-04.html"));
+        quest.link(GANDI_CHIEF_CHIANTA, "30642-07.html")
+                .atStep(RECOVER_THE_SCEPTERS, RETURN_TO_CHIANTA)
+                .run(this::handOverTheScepters);
+        quest.talk(GANDI_CHIEF_CHIANTA)
+                .atStep(PUNISH_THE_BETRAYERS, BRING_THE_HEADS)
+                .run(this::bringTheHeads);
+        quest.talk(GANDI_CHIEF_CHIANTA).atStep(MEET_TANAPI).open("30642-12.html");
+        quest.giveAgain(items, GANDI_CHIEF_CHIANTA, SCEPTER_BOX, MEET_TANAPI);
+        quest.talk(GANDI_CHIEF_CHIANTA)
+                .atStep(FIND_THE_SCEPTER_OF_TANTOS, RETURN_TO_TANAPI, MEET_KAKAI)
+                .open("30642-13.html");
+    }
+
+    private void registerTheEnvoys(QuestRegistration quest) {
+        quest.talk(PREFECT_KASMAN)
+                .atStep(RECOVER_THE_SCEPTERS, RETURN_TO_CHIANTA)
+                .open("30501-01.html");
+        quest.talk(PREFECT_KASMAN)
+                .atStep(PUNISH_THE_BETRAYERS, BRING_THE_HEADS, MEET_TANAPI)
+                .open("30501-11.html");
+        quest.talk(SEER_MANAKIA).atStep(RECOVER_THE_SCEPTERS, RETURN_TO_CHIANTA).open("30515-01.html");
+        quest.talk(SEER_MANAKIA)
+                .atStep(PUNISH_THE_BETRAYERS, BRING_THE_HEADS, MEET_TANAPI)
+                .open("30515-08.html");
+    }
+
+    /** A scepter the player has destroyed can be won again until all are handed over. */
+    private void registerTheTribes(QuestRegistration quest) {
+        for (Tribe tribe : TRIBES) {
+            quest.link(tribe.envoy(), tribe.question())
+                    .atStep(RECOVER_THE_SCEPTERS, RETURN_TO_CHIANTA)
+                    .run(click -> askAbout(click, tribe));
+            quest.talk(tribe.chief())
+                    .atStep(RECOVER_THE_SCEPTERS, RETURN_TO_CHIANTA)
+                    .run(talk -> negotiate(talk, tribe));
+            quest.link(tribe.chief(), tribe.challenge())
+                    .atStep(RECOVER_THE_SCEPTERS, RETURN_TO_CHIANTA)
+                    .run(click -> showTheLetter(click, tribe));
+            quest.talk(tribe.chief())
+                    .atStep(PUNISH_THE_BETRAYERS, BRING_THE_HEADS, MEET_TANAPI)
+                    .open(tribe.later());
+        }
+        quest.link(BREKA_CHIEF_VOLTAR, "30615-03.html")
+                .atStep(RECOVER_THE_SCEPTERS, RETURN_TO_CHIANTA)
+                .open();
+        quest.link(ENKU_CHIEF_KEPRA, "30616-03.html")
+                .atStep(RECOVER_THE_SCEPTERS, RETURN_TO_CHIANTA)
+                .open();
+        quest.link(TUREK_CHIEF_BURAI, "30617-04.html")
+                .atStep(RECOVER_THE_SCEPTERS, RETURN_TO_CHIANTA)
+                .open();
+
+        quest.kill(PASHIKA_SON_OF_VOLTAR)
+                .atStep(RECOVER_THE_SCEPTERS, RETURN_TO_CHIANTA)
+                .byEveryMember()
+                .run(kill -> defeatASon(kill, PASHIKAS_HEAD));
+        quest.kill(VULTUS_SON_OF_VOLTAR)
+                .atStep(RECOVER_THE_SCEPTERS, RETURN_TO_CHIANTA)
+                .byEveryMember()
+                .run(kill -> defeatASon(kill, VULTUS_HEAD));
+        quest.kill(ENKU_ORC_OVERLORD)
+                .atStep(RECOVER_THE_SCEPTERS, RETURN_TO_CHIANTA)
+                .byEveryMember()
+                .run(kill -> defeatAGuard(kill, ENKU));
+        quest.kill(MAKUM_BUGBEAR_THUG)
+                .atStep(RECOVER_THE_SCEPTERS, RETURN_TO_CHIANTA)
+                .byEveryMember()
+                .run(kill -> defeatAGuard(kill, TUREK));
+        quest.kill(MARSH_STAKATO_DRONE)
+                .atStep(RECOVER_THE_SCEPTERS, RETURN_TO_CHIANTA)
+                .byKiller()
+                .run(this::collectAHusk);
+    }
+
+    private void registerTheBetrayers(QuestRegistration quest) {
+        registerABetrayer(
+                quest,
+                TIMAK_ORC_HEAD,
                 TIMAK_ORC,
                 TIMAK_ORC_ARCHER,
                 TIMAK_ORC_SOLDIER,
                 TIMAK_ORC_WARRIOR,
                 TIMAK_ORC_SHAMAN,
-                TIMAK_ORC_OVERLORD,
-                TAMLIN_ORC,
-                TAMLIN_ORC_ARCHER,
-                RAGNA_ORC_OVERLORD,
-                RAGNA_ORC_SEER,
-                PASHIKA_SON_OF_VOLTAR,
-                VULTUS_SON_OF_VOLTAR,
-                ENKU_ORC_OVERLORD,
-                MAKUM_BUGBEAR_THUG,
-                REVENANT_OF_TANTOS_CHIEF);
-        addAttackId(RAGNA_ORC_OVERLORD, RAGNA_ORC_SEER, REVENANT_OF_TANTOS_CHIEF);
-        registerQuestItems(
-                VOKIANS_ORDER,
-                MANASHEN_SHARD,
-                TYRANT_TALON,
-                GUARDIAN_BASILISK_FANG,
-                VOKIANS_ORDER2,
-                NECKLACE_OF_AUTHORITY,
-                CHIANTA_1ST_ORDER,
-                SCEPTER_OF_BREKA,
-                SCEPTER_OF_ENKU,
-                SCEPTER_OF_VUKU,
-                SCEPTER_OF_TUREK,
-                SCEPTER_OF_TUNATH,
-                CHIANTA_2ND_ORDER,
-                CHIANTA_3RD_ORDER,
-                TAMLIN_ORC_SKULL,
-                TIMAK_ORC_HEAD,
-                SCEPTER_BOX,
-                PASHIKAS_HEAD,
-                VULTUS_HEAD,
-                GLOVE_OF_VOLTAR,
-                ENKU_OVERLORD_HEAD,
-                GLOVE_OF_KEPRA,
-                MAKUM_BUGBEAR_HEAD,
-                GLOVE_OF_BURAI,
-                MANAKIA_1ST_LETTER,
-                MANAKIA_2ND_LETTER,
-                KASMANS_1ST_LETTER,
-                KASMANS_2ND_LETTER,
-                KASMANS_3RD_LETTER,
-                DRIKOS_CONTRACT,
-                STAKATO_DRONE_HUSK,
-                TANAPIS_ORDER,
-                SCEPTER_OF_TANTOS,
-                RITUAL_BOX);
+                TIMAK_ORC_OVERLORD);
+        registerABetrayer(quest, TAMLIN_ORC_SKULL, TAMLIN_ORC, TAMLIN_ORC_ARCHER);
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = null;
-        switch (event) {
-            case "ACCEPT": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                    giveItems(player, VOKIANS_ORDER, 1);
-                    if (SecondClassDiamonds.areDueTo(player)) {
-                        giveItems(player, DIMENSIONAL_DIAMOND, 109);
-                        SecondClassDiamonds.given(player);
-                        htmltext = "30514-05a.htm";
-                    } else {
-                        htmltext = "30514-05.htm";
+    private void registerABetrayer(QuestRegistration quest, int head, int... prey) {
+        quest.kill(prey)
+                .atStep(PUNISH_THE_BETRAYERS, BRING_THE_HEADS)
+                .byKiller()
+                .run(kill -> {
+                    if (items.collect(kill.player(), kill.npc(), head, 1, HEADS) && hasTheHeads(kill.player())) {
+                        kill.progress().advanceQuietlyTo(BRING_THE_HEADS);
                     }
-                }
-                break;
-            }
-            case "30514-04.htm":
-            case "30514-07.html":
-            case "30571-02.html":
-            case "30615-03.html":
-            case "30616-03.html":
-            case "30642-02.html":
-            case "30642-06.html":
-            case "30642-08.html": {
-                htmltext = event;
-                break;
-            }
-            case "30501-02.html": {
-                if (hasQuestItems(player, SCEPTER_OF_VUKU)) {
-                    htmltext = event;
-                } else if (!hasAtLeastOneQuestItem(player, SCEPTER_OF_VUKU, KASMANS_1ST_LETTER)) {
-                    giveItems(player, KASMANS_1ST_LETTER, 1);
-                    Radar.mark(player, -2150, 124443, -3724);
-                    htmltext = "30501-03.html";
-                } else if (!hasQuestItems(player, SCEPTER_OF_VUKU)
-                        && hasAtLeastOneQuestItem(player, KASMANS_1ST_LETTER, DRIKOS_CONTRACT)) {
-                    Radar.mark(player, -2150, 124443, -3724);
-                    htmltext = "30501-04.html";
-                }
-                break;
-            }
-            case "30501-05.html": {
-                if (hasQuestItems(player, SCEPTER_OF_TUREK)) {
-                    htmltext = event;
-                } else if (!hasAtLeastOneQuestItem(player, SCEPTER_OF_TUREK, KASMANS_2ND_LETTER)) {
-                    giveItems(player, KASMANS_2ND_LETTER, 1);
-                    Radar.mark(player, -94294, 110818, -3563);
-                    htmltext = "30501-06.html";
-                } else if (!hasQuestItems(player, SCEPTER_OF_TUREK) && hasQuestItems(player, KASMANS_2ND_LETTER)) {
-                    Radar.mark(player, -94294, 110818, -3563);
-                    htmltext = "30501-07.html";
-                }
-                break;
-            }
-            case "30501-08.html": {
-                if (hasQuestItems(player, SCEPTER_OF_TUNATH)) {
-                    htmltext = event;
-                } else if (!hasAtLeastOneQuestItem(player, SCEPTER_OF_TUNATH, KASMANS_3RD_LETTER)) {
-                    giveItems(player, KASMANS_3RD_LETTER, 1);
-                    Radar.mark(player, -55217, 200628, -3724);
-                    htmltext = "30501-09.html";
-                } else if (!hasQuestItems(player, SCEPTER_OF_TUNATH) && hasQuestItems(player, KASMANS_3RD_LETTER)) {
-                    Radar.mark(player, -55217, 200628, -3724);
-                    htmltext = "30501-10.html";
-                }
-                break;
-            }
-            case "30515-04.html": {
-                if (!hasQuestItems(player, SCEPTER_OF_BREKA) && hasQuestItems(player, MANAKIA_1ST_LETTER)) {
-                    Radar.mark(player, 80100, 119991, -2264);
-                    htmltext = event;
-                } else if (hasQuestItems(player, SCEPTER_OF_BREKA)) {
-                    htmltext = "30515-02.html";
-                } else if (!hasAtLeastOneQuestItem(player, SCEPTER_OF_BREKA, MANAKIA_1ST_LETTER)) {
-                    giveItems(player, MANAKIA_1ST_LETTER, 1);
-                    Radar.mark(player, 80100, 119991, -2264);
-                    htmltext = "30515-03.html";
-                }
-                break;
-            }
-            case "30515-05.html": {
-                if (hasQuestItems(player, SCEPTER_OF_ENKU)) {
-                    htmltext = event;
-                } else if (!hasAtLeastOneQuestItem(player, SCEPTER_OF_ENKU, MANAKIA_2ND_LETTER)) {
-                    giveItems(player, MANAKIA_2ND_LETTER, 1);
-                    Radar.mark(player, 12805, 189249, -3616);
-                    htmltext = "30515-06.html";
-                } else if (!hasQuestItems(player, SCEPTER_OF_ENKU) && hasQuestItems(player, MANAKIA_2ND_LETTER)) {
-                    Radar.mark(player, 12805, 189249, -3616);
-                    htmltext = "30515-07.html";
-                }
-                break;
-            }
-            case "30571-03.html": {
-                if (hasQuestItems(player, SCEPTER_BOX)) {
-                    takeItems(player, SCEPTER_BOX, 1);
-                    giveItems(player, TANAPIS_ORDER, 1);
-                    qs.setCond(9, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30615-04.html": {
-                if (hasQuestItems(player, MANAKIA_1ST_LETTER)) {
-                    giveItems(player, GLOVE_OF_VOLTAR, 1);
-                    takeItems(player, MANAKIA_1ST_LETTER, 1);
-                    addAttackDesire(addSpawn(npc, PASHIKA_SON_OF_VOLTAR, npc, true, 200000), player);
-                    addAttackDesire(addSpawn(npc, VULTUS_SON_OF_VOLTAR, npc, true, 200000), player);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30616-04.html": {
-                if (hasQuestItems(player, MANAKIA_2ND_LETTER)) {
-                    giveItems(player, GLOVE_OF_KEPRA, 1);
-                    takeItems(player, MANAKIA_2ND_LETTER, 1);
-                    addAttackDesire(addSpawn(npc, ENKU_ORC_OVERLORD, npc, true, 200000), player);
-                    addAttackDesire(addSpawn(npc, ENKU_ORC_OVERLORD, npc, true, 200000), player);
-                    addAttackDesire(addSpawn(npc, ENKU_ORC_OVERLORD, npc, true, 200000), player);
-                    addAttackDesire(addSpawn(npc, ENKU_ORC_OVERLORD, npc, true, 200000), player);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30617-03.html": {
-                if (hasQuestItems(player, KASMANS_2ND_LETTER)) {
-                    giveItems(player, GLOVE_OF_BURAI, 1);
-                    takeItems(player, KASMANS_2ND_LETTER, 1);
-                    addAttackDesire(addSpawn(npc, MAKUM_BUGBEAR_THUG, npc, true, 200000), player);
-                    addAttackDesire(addSpawn(npc, MAKUM_BUGBEAR_THUG, npc, true, 200000), player);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30617-04.html": {
-                if (hasQuestItems(player, GLOVE_OF_BURAI)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30618-03.html": {
-                if (hasQuestItems(player, KASMANS_3RD_LETTER)) {
-                    giveItems(player, SCEPTER_OF_TUNATH, 1);
-                    takeItems(player, KASMANS_3RD_LETTER, 1);
-                    if (hasQuestItems(player, SCEPTER_OF_TUREK, SCEPTER_OF_ENKU, SCEPTER_OF_BREKA, SCEPTER_OF_VUKU)) {
-                        qs.setCond(5, true);
-                    }
-
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30619-03.html": {
-                if (hasQuestItems(player, KASMANS_1ST_LETTER)) {
-                    giveItems(player, DRIKOS_CONTRACT, 1);
-                    takeItems(player, KASMANS_1ST_LETTER, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30642-03.html": {
-                if (hasQuestItems(player, VOKIANS_ORDER2)) {
-                    takeItems(player, VOKIANS_ORDER2, 1);
-                    giveItems(player, CHIANTA_1ST_ORDER, 1);
-                    qs.setCond(4, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30642-07.html": {
-                if (hasQuestItems(
-                        player,
-                        CHIANTA_1ST_ORDER,
-                        SCEPTER_OF_BREKA,
-                        SCEPTER_OF_VUKU,
-                        SCEPTER_OF_TUREK,
-                        SCEPTER_OF_TUNATH,
-                        SCEPTER_OF_ENKU)) {
-                    takeItems(player, CHIANTA_1ST_ORDER, 1);
-                    takeItems(player, SCEPTER_OF_BREKA, 1);
-                    takeItems(player, SCEPTER_OF_ENKU, 1);
-                    takeItems(player, SCEPTER_OF_VUKU, 1);
-                    takeItems(player, SCEPTER_OF_TUREK, 1);
-                    takeItems(player, SCEPTER_OF_TUNATH, 1);
-                    takeItems(player, MANAKIA_1ST_LETTER, 1);
-                    takeItems(player, MANAKIA_2ND_LETTER, 1);
-                    takeItems(player, KASMANS_1ST_LETTER, 1);
-                    giveItems(player, CHIANTA_3RD_ORDER, 1);
-                    qs.setCond(6, true);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+                });
     }
 
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        final QuestState qs = getQuestState(attacker, false);
-        if ((qs != null) && qs.isStarted()) {
-            switch (npc.getId()) {
-                case RAGNA_ORC_OVERLORD:
-                case RAGNA_ORC_SEER: {
-                    switch (npc.getScriptValue()) {
-                        case 0: {
-                            npc.getVariables().set("lastAttacker", attacker.getObjectId());
-                            if (!hasQuestItems(attacker, SCEPTER_OF_TANTOS)) {
-                                npc.say(ChatType.NPC_GENERAL, NpcStringId.IS_IT_A_LACKEY_OF_KAKAI);
-                                npc.setScriptValue(1);
-                            }
-                            break;
-                        }
-                        case 1: {
-                            npc.setScriptValue(2);
-                            break;
-                        }
-                    }
-                    break;
-                }
-                case REVENANT_OF_TANTOS_CHIEF: {
-                    switch (npc.getScriptValue()) {
-                        case 0: {
-                            npc.getVariables().set("lastAttacker", attacker.getObjectId());
-                            if (!hasQuestItems(attacker, SCEPTER_OF_TANTOS)) {
-                                npc.say(ChatType.NPC_GENERAL, NpcStringId.HOW_REGRETFUL_UNJUST_DISHONOR);
-                                npc.setScriptValue(1);
-                            }
-                            break;
-                        }
-                        case 1: {
-                            if (!hasQuestItems(attacker, SCEPTER_OF_TANTOS)
-                                    && (npc.getCurrentHp() < (npc.getMaxHp() / 3))) {
-                                npc.say(ChatType.NPC_GENERAL, NpcStringId.INDIGNANT_AND_UNFAIR_DEATH);
-                                npc.setScriptValue(2);
-                            }
-                            break;
-                        }
-                    }
-                    break;
-                }
+    private void registerTantos(ScriptRegistration on, QuestRegistration quest) {
+        quest.talk(SEER_TANAPI).atStep(MEET_TANAPI).open("30571-01.html");
+        quest.link(SEER_TANAPI, "30571-02.html").atStep(MEET_TANAPI).open();
+        quest.link(SEER_TANAPI, "30571-03.html").atStep(MEET_TANAPI).run(this::promiseToFindTheScepter);
+        quest.talk(SEER_TANAPI)
+                .atStep(FIND_THE_SCEPTER_OF_TANTOS, RETURN_TO_TANAPI)
+                .run(this::bringTheScepterOfTantos);
+        quest.talk(SEER_TANAPI).atStep(MEET_KAKAI).open("30571-06.html");
+        quest.giveAgain(items, SEER_TANAPI, RITUAL_BOX, MEET_KAKAI);
+
+        quest.talk(FLAME_LORD_KAKAI)
+                .atStep(MEET_TANAPI, FIND_THE_SCEPTER_OF_TANTOS, RETURN_TO_TANAPI)
+                .open("30565-01.html");
+        quest.talk(FLAME_LORD_KAKAI).atStep(MEET_KAKAI).run(this::reward);
+
+        on.npc(RAGNA_ORC_OVERLORD, RAGNA_ORC_SEER).attack(this::suspectALackey);
+        quest.kill(RAGNA_ORC_OVERLORD, RAGNA_ORC_SEER)
+                .atStep(FIND_THE_SCEPTER_OF_TANTOS, RETURN_TO_TANAPI)
+                .byKiller()
+                .run(this::disturbTheCeremony);
+        on.npc(REVENANT_OF_TANTOS_CHIEF).attack(this::lament);
+        quest.kill(REVENANT_OF_TANTOS_CHIEF)
+                .atStep(FIND_THE_SCEPTER_OF_TANTOS, RETURN_TO_TANAPI)
+                .byEveryMember()
+                .run(this::takeTheScepterOfTantos);
+    }
+
+    private void begin(QuestClick click) {
+        final Player player = click.player();
+        quests.playMilestone(player);
+        items.give(player, VOKIANS_ORDER, 1);
+        if (SecondClassDiamonds.areDueTo(player)) {
+            items.give(player, DIMENSIONAL_DIAMOND, 109);
+            SecondClassDiamonds.given(player);
+            click.open("30514-05a.htm");
+        } else {
+            click.open("30514-05.htm");
+        }
+    }
+
+    private void showTheProofs(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!hasTheProofs(player)) {
+            talk.open("30514-06.html");
+            return;
+        }
+
+        items.takeAll(player, VOKIANS_ORDER, MANASHEN_SHARD, TYRANT_TALON, GUARDIAN_BASILISK_FANG);
+        items.give(player, VOKIANS_ORDER2, 1);
+        items.give(player, NECKLACE_OF_AUTHORITY, 1);
+        talk.progress().advanceTo(MEET_CHIANTA);
+        talk.open("30514-08.html");
+    }
+
+    private boolean hasTheProofs(Player player) {
+        return (items.count(player, MANASHEN_SHARD) >= PROOFS)
+                && (items.count(player, TYRANT_TALON) >= PROOFS)
+                && (items.count(player, GUARDIAN_BASILISK_FANG) >= PROOFS);
+    }
+
+    private void setOutForTheScepters(QuestClick click) {
+        if (!items.take(click.player(), VOKIANS_ORDER2, 1)) {
+            click.openNothingHere();
+            return;
+        }
+
+        items.give(click.player(), CHIANTA_1ST_ORDER, 1);
+        click.progress().advanceTo(RECOVER_THE_SCEPTERS);
+        click.open("30642-03.html");
+    }
+
+    /** Whatever the player has lost on the way, they get another letter and go to the chief once more. */
+    private void askAbout(QuestClick click, Tribe tribe) {
+        final Player player = click.player();
+        if (items.has(player, tribe.scepter())) {
+            click.open(tribe.praise());
+            return;
+        }
+
+        final boolean underWay =
+                items.has(player, tribe.letter()) || items.has(player, tribe.pledge()) || hasTheTrophies(player, tribe);
+        if (!underWay) {
+            items.give(player, tribe.letter(), 1);
+        }
+        final Location place = tribe.place();
+        Radar.mark(player, place.getX(), place.getY(), place.getZ());
+        click.open(underWay ? tribe.reminder() : tribe.errand());
+    }
+
+    private void negotiate(QuestTalk talk, Tribe tribe) {
+        final Player player = talk.player();
+        if (items.has(player, tribe.scepter())) {
+            talk.open(tribe.settled());
+        } else if (hasTheTrophies(player, tribe)) {
+            tribe.trophies().forEach(trophy -> items.takeAll(player, trophy.item()));
+            items.takeAll(player, tribe.pledge());
+            winTheScepter(player, talk.progress(), tribe);
+            talk.open(tribe.defeated());
+        } else if (items.has(player, tribe.pledge())) {
+            sendFighters(talk.npc(), player, tribe);
+            talk.open(tribe.unbroken());
+        } else if (items.has(player, tribe.letter())) {
+            final Location place = tribe.place();
+            Radar.unmark(player, place.getX(), place.getY(), place.getZ());
+            talk.open(tribe.chief() + "-02.html");
+        } else {
+            talk.open(tribe.chief() + "-01.html");
+        }
+    }
+
+    private void showTheLetter(QuestClick click, Tribe tribe) {
+        final Player player = click.player();
+        if (!items.take(player, tribe.letter(), 1)) {
+            click.openNothingHere();
+            return;
+        }
+
+        if (tribe.trophies().isEmpty()) {
+            winTheScepter(player, click.progress(), tribe);
+        } else {
+            items.give(player, tribe.pledge(), 1);
+            sendFighters(click.npc(), player, tribe);
+        }
+        click.open(tribe.challenge());
+    }
+
+    private void winTheScepter(Player player, QuestProgress progress, Tribe tribe) {
+        items.give(player, tribe.scepter(), 1);
+        if (items.hasAll(player, SCEPTERS)) {
+            progress.advanceTo(RETURN_TO_CHIANTA);
+        }
+    }
+
+    private boolean hasTheTrophies(Player player, Tribe tribe) {
+        return !tribe.trophies().isEmpty()
+                && tribe.trophies().stream().allMatch(trophy -> items.count(player, trophy.item()) >= trophy.count());
+    }
+
+    /** One for each head the player still needs, and no others while one of the last is there. */
+    private void sendFighters(Npc chief, Player player, Tribe tribe) {
+        final List<CalledNpc> sent = fighters.of(chief).sent;
+        sent.removeIf(fighter -> !fighter.isThere());
+        if (sent.stream().anyMatch(fighter -> fighter.isCalledBy(player))) {
+            return;
+        }
+
+        for (Trophy trophy : tribe.trophies()) {
+            final long missing = trophy.fighter() == NOBODY ? 0 : trophy.count() - items.count(player, trophy.item());
+            for (int i = 0; i < missing; i++) {
+                final Npc fighter = call(trophy.fighter(), chief, player);
+                sent.add(calls.of(fighter));
+                ai.attack(fighter, player);
             }
         }
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null)
-                && qs.isStarted()
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
-            switch (npc.getId()) {
-                case TYRANT:
-                case TYRANT_KINGPIN: {
-                    if (hasQuestItems(killer, VOKIANS_ORDER) && (getQuestItemsCount(killer, TYRANT_TALON) < 10)) {
-                        collectItems(killer, TYRANT_TALON, 1);
-                        if (getQuestItemsCount(killer, TYRANT_TALON) >= 10) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                            if ((getQuestItemsCount(killer, MANASHEN_SHARD) >= 10)
-                                    && (getQuestItemsCount(killer, GUARDIAN_BASILISK_FANG) >= 10)) {
-                                qs.setCond(2);
-                            }
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case MARSH_STAKATO_DRONE: {
-                    if (!hasQuestItems(killer, SCEPTER_OF_VUKU)
-                            && hasQuestItems(killer, NECKLACE_OF_AUTHORITY, CHIANTA_1ST_ORDER, DRIKOS_CONTRACT)
-                            && (getQuestItemsCount(killer, STAKATO_DRONE_HUSK) < 30)) {
-                        collectItems(killer, STAKATO_DRONE_HUSK, 1);
-                        if (getQuestItemsCount(killer, STAKATO_DRONE_HUSK) >= 30) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case GUARDIAN_BASILISK: {
-                    if (hasQuestItems(killer, VOKIANS_ORDER)
-                            && (getQuestItemsCount(killer, GUARDIAN_BASILISK_FANG) < 10)) {
-                        collectItems(killer, GUARDIAN_BASILISK_FANG, 1);
-                        if (getQuestItemsCount(killer, GUARDIAN_BASILISK_FANG) >= 10) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                            if ((getQuestItemsCount(killer, MANASHEN_SHARD) >= 10)
-                                    && (getQuestItemsCount(killer, TYRANT_TALON) >= 10)) {
-                                qs.setCond(2);
-                            }
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case MANASHEN_GARGOYLE: {
-                    if (hasQuestItems(killer, VOKIANS_ORDER) && (getQuestItemsCount(killer, MANASHEN_SHARD) < 10)) {
-                        collectItems(killer, MANASHEN_SHARD, 1);
-                        if (getQuestItemsCount(killer, MANASHEN_SHARD) >= 10) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                            if ((getQuestItemsCount(killer, TYRANT_TALON) >= 10)
-                                    && (getQuestItemsCount(killer, GUARDIAN_BASILISK_FANG) >= 10)) {
-                                qs.setCond(2);
-                            }
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case TIMAK_ORC:
-                case TIMAK_ORC_ARCHER:
-                case TIMAK_ORC_SOLDIER:
-                case TIMAK_ORC_WARRIOR:
-                case TIMAK_ORC_SHAMAN:
-                case TIMAK_ORC_OVERLORD: {
-                    if (hasQuestItems(killer, NECKLACE_OF_AUTHORITY, CHIANTA_3RD_ORDER)
-                            && (getQuestItemsCount(killer, TIMAK_ORC_HEAD) < 20)) {
-                        collectItems(killer, TIMAK_ORC_HEAD, 1);
-                        if (getQuestItemsCount(killer, TIMAK_ORC_HEAD) >= 20) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                            if (getQuestItemsCount(killer, TAMLIN_ORC_SKULL) >= 20) {
-                                qs.setCond(7);
-                            }
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case TAMLIN_ORC:
-                case TAMLIN_ORC_ARCHER: {
-                    if (hasQuestItems(killer, NECKLACE_OF_AUTHORITY, CHIANTA_3RD_ORDER)
-                            && (getQuestItemsCount(killer, TAMLIN_ORC_SKULL) < 20)) {
-                        collectItems(killer, TAMLIN_ORC_SKULL, 1);
-                        if (getQuestItemsCount(killer, TAMLIN_ORC_SKULL) >= 20) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                            if (getQuestItemsCount(killer, TIMAK_ORC_HEAD) >= 20) {
-                                qs.setCond(7);
-                            }
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case RAGNA_ORC_OVERLORD:
-                case RAGNA_ORC_SEER: {
-                    if (hasQuestItems(killer, TANAPIS_ORDER) && !hasQuestItems(killer, SCEPTER_OF_TANTOS)) {
-                        addSpawn(REVENANT_OF_TANTOS_CHIEF, npc, true, 200000);
-                        npc.say(ChatType.NPC_GENERAL, NpcStringId.TOO_LATE);
-                    }
-                    break;
-                }
-                case PASHIKA_SON_OF_VOLTAR: {
-                    if (hasQuestItems(killer, NECKLACE_OF_AUTHORITY, CHIANTA_1ST_ORDER, GLOVE_OF_VOLTAR)
-                            && !hasQuestItems(killer, PASHIKAS_HEAD)) {
-                        if (hasQuestItems(killer, VULTUS_HEAD)) {
-                            giveItems(killer, PASHIKAS_HEAD, 1);
-                            takeItems(killer, GLOVE_OF_VOLTAR, 1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            giveItems(killer, PASHIKAS_HEAD, 1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case VULTUS_SON_OF_VOLTAR: {
-                    if (hasQuestItems(killer, NECKLACE_OF_AUTHORITY, CHIANTA_1ST_ORDER, GLOVE_OF_VOLTAR)
-                            && !hasQuestItems(killer, VULTUS_HEAD)) {
-                        if (hasQuestItems(killer, PASHIKAS_HEAD)) {
-                            giveItems(killer, VULTUS_HEAD, 1);
-                            takeItems(killer, GLOVE_OF_VOLTAR, 1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            giveItems(killer, VULTUS_HEAD, 1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case ENKU_ORC_OVERLORD: {
-                    if (hasQuestItems(killer, NECKLACE_OF_AUTHORITY, CHIANTA_1ST_ORDER, GLOVE_OF_KEPRA)
-                            && (getQuestItemsCount(killer, ENKU_OVERLORD_HEAD) < 4)) {
-                        collectItems(killer, ENKU_OVERLORD_HEAD, 1);
-                        if (getQuestItemsCount(killer, ENKU_OVERLORD_HEAD) >= 4) {
-                            takeItems(killer, GLOVE_OF_KEPRA, 1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case MAKUM_BUGBEAR_THUG: {
-                    if (hasQuestItems(killer, NECKLACE_OF_AUTHORITY, CHIANTA_1ST_ORDER, GLOVE_OF_BURAI)
-                            && (getQuestItemsCount(killer, MAKUM_BUGBEAR_HEAD) < 2)) {
-                        collectItems(killer, MAKUM_BUGBEAR_HEAD, 1);
-                        if (getQuestItemsCount(killer, MAKUM_BUGBEAR_HEAD) >= 2) {
-                            takeItems(killer, GLOVE_OF_BURAI, 1);
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case REVENANT_OF_TANTOS_CHIEF: {
-                    if (hasQuestItems(killer, TANAPIS_ORDER) && !hasQuestItems(killer, SCEPTER_OF_TANTOS)) {
-                        giveItems(killer, SCEPTER_OF_TANTOS, 1);
-                        npc.say(ChatType.NPC_GENERAL, NpcStringId.I_LL_GET_REVENGE_SOMEDAY);
-                        qs.setCond(10, true);
-                    }
-                    break;
-                }
+    private Npc call(int npcId, Npc beside, Player caller) {
+        final Npc called = spawns.spawnNear(npcId, beside.getLocation());
+        calls.of(called).set(called, caller);
+        timers.with(called).after(STAY_OF_THE_CALLED, () -> {
+            // The kill is told a while after the death.
+            if (!called.isDead()) {
+                spawns.despawn(called);
             }
+        });
+        return called;
+    }
+
+    private void defeatASon(QuestKill kill, int head) {
+        final Player player = kill.player();
+        if (!isAnswerToTheChallenge(kill, BREKA) || items.has(player, head)) {
+            return;
+        }
+
+        items.give(player, head, 1);
+        if (hasTheTrophies(player, BREKA)) {
+            items.takeAll(player, BREKA.pledge());
+            quests.playMilestone(player);
+        } else {
+            quests.playFound(player);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            if (npc.getId() == PREFECT_VOKIAN) {
-                if (player.getRace() == Race.ORC) {
-                    if ((player.getLevel() >= MIN_LEVEL) && player.isInCategory(CategoryType.ORC_2ND_GROUP)) {
-                        htmltext = "30514-03.htm";
-                    } else if (player.getLevel() >= MIN_LEVEL) {
-                        htmltext = "30514-01a.html";
-                    } else {
-                        htmltext = "30514-02.html";
-                    }
-                } else {
-                    htmltext = "30514-01.html";
-                }
-            }
-        } else if (qs.isStarted()) {
-            switch (npc.getId()) {
-                case PREFECT_VOKIAN: {
-                    if (hasQuestItems(player, VOKIANS_ORDER)) {
-                        if ((getQuestItemsCount(player, MANASHEN_SHARD) >= 10)
-                                && (getQuestItemsCount(player, TYRANT_TALON) >= 10)
-                                && (getQuestItemsCount(player, GUARDIAN_BASILISK_FANG) >= 10)) {
-                            takeItems(player, VOKIANS_ORDER, 1);
-                            takeItems(player, MANASHEN_SHARD, -1);
-                            takeItems(player, TYRANT_TALON, -1);
-                            takeItems(player, GUARDIAN_BASILISK_FANG, -1);
-                            giveItems(player, VOKIANS_ORDER2, 1);
-                            giveItems(player, NECKLACE_OF_AUTHORITY, 1);
-                            qs.setCond(3, true);
-                            htmltext = "30514-08.html";
-                        } else {
-                            htmltext = "30514-06.html";
-                        }
-                    } else if (hasQuestItems(player, VOKIANS_ORDER2, NECKLACE_OF_AUTHORITY)) {
-                        htmltext = "30514-09.html";
-                    } else if (!hasQuestItems(player, NECKLACE_OF_AUTHORITY)
-                            && hasAtLeastOneQuestItem(player, VOKIANS_ORDER2, SCEPTER_BOX)) {
-                        htmltext = "30514-10.html";
-                    }
-                    break;
-                }
-                case PREFECT_KASMAN: {
-                    if (hasQuestItems(player, NECKLACE_OF_AUTHORITY, CHIANTA_1ST_ORDER)) {
-                        htmltext = "30501-01.html";
-                    } else if (hasAtLeastOneQuestItem(player, CHIANTA_2ND_ORDER, CHIANTA_3RD_ORDER, SCEPTER_BOX)) {
-                        htmltext = "30501-11.html";
-                    }
-                    break;
-                }
-                case SEER_MANAKIA: {
-                    if (hasQuestItems(player, NECKLACE_OF_AUTHORITY, CHIANTA_1ST_ORDER)) {
-                        htmltext = "30515-01.html";
-                    } else if (hasAtLeastOneQuestItem(player, CHIANTA_2ND_ORDER, CHIANTA_3RD_ORDER, SCEPTER_BOX)) {
-                        htmltext = "30515-08.html";
-                    }
-                    break;
-                }
-                case FLAME_LORD_KAKAI: {
-                    if (!hasQuestItems(player, RITUAL_BOX)
-                            && hasAtLeastOneQuestItem(player, SCEPTER_BOX, TANAPIS_ORDER)) {
-                        htmltext = "30565-01.html";
-                    } else if (hasQuestItems(player, RITUAL_BOX)) {
-                        giveAdena(player, 262720, true);
-                        giveItems(player, MARK_OF_GLORY, 1);
-                        addExpAndSp(player, 1448226, 96648);
-                        qs.exitQuest(false, true);
-                        player.tell(GestureShown.of(player, 3));
-                        htmltext = "30565-02.html";
-                    }
-                    break;
-                }
-                case SEER_TANAPI: {
-                    if (hasQuestItems(player, SCEPTER_BOX)) {
-                        htmltext = "30571-01.html";
-                    } else if (hasQuestItems(player, TANAPIS_ORDER)) {
-                        if (!hasQuestItems(player, SCEPTER_OF_TANTOS)) {
-                            htmltext = "30571-04.html";
-                        } else {
-                            takeItems(player, TANAPIS_ORDER, 1);
-                            takeItems(player, SCEPTER_OF_TANTOS, 1);
-                            giveItems(player, RITUAL_BOX, 1);
-                            qs.setCond(11, true);
-                            htmltext = "30571-05.html";
-                        }
-                    } else if (hasQuestItems(player, RITUAL_BOX)) {
-                        htmltext = "30571-06.html";
-                    }
-                    break;
-                }
-                case BREKA_CHIEF_VOLTAR: {
-                    if (hasQuestItems(player, NECKLACE_OF_AUTHORITY, CHIANTA_1ST_ORDER)) {
-                        if (!hasAtLeastOneQuestItem(
-                                player,
-                                SCEPTER_OF_BREKA,
-                                MANAKIA_1ST_LETTER,
-                                GLOVE_OF_VOLTAR,
-                                PASHIKAS_HEAD,
-                                VULTUS_HEAD)) {
-                            htmltext = "30615-01.html";
-                        } else if (hasQuestItems(player, MANAKIA_1ST_LETTER)) {
-                            htmltext = "30615-02.html";
-                            Radar.unmark(player, 80100, 119991, -2264);
-                        } else if (!hasQuestItems(player, SCEPTER_OF_BREKA)
-                                && hasQuestItems(player, GLOVE_OF_VOLTAR)
-                                && ((getQuestItemsCount(player, PASHIKAS_HEAD)
-                                                + getQuestItemsCount(player, VULTUS_HEAD))
-                                        < 2)) {
-                            if (npc.getSummonedNpcCount() < 2) {
-                                addAttackDesire(addSpawn(npc, PASHIKA_SON_OF_VOLTAR, npc, true, 200000), player);
-                                addAttackDesire(addSpawn(npc, VULTUS_SON_OF_VOLTAR, npc, true, 200000), player);
-                            }
+    private void defeatAGuard(QuestKill kill, Tribe tribe) {
+        final Trophy head = tribe.trophies().getFirst();
+        if (isAnswerToTheChallenge(kill, tribe)
+                && items.collect(kill.player(), kill.npc(), head.item(), 1, head.count())) {
+            items.takeAll(kill.player(), tribe.pledge());
+        }
+    }
 
-                            htmltext = "30615-05.html";
-                        } else if (hasQuestItems(player, PASHIKAS_HEAD, VULTUS_HEAD)) {
-                            giveItems(player, SCEPTER_OF_BREKA, 1);
-                            takeItems(player, PASHIKAS_HEAD, 1);
-                            takeItems(player, VULTUS_HEAD, 1);
-                            if (hasQuestItems(
-                                    player, SCEPTER_OF_ENKU, SCEPTER_OF_VUKU, SCEPTER_OF_TUREK, SCEPTER_OF_TUNATH)) {
-                                qs.setCond(5, true);
-                            }
+    private boolean isAnswerToTheChallenge(QuestKill kill, Tribe tribe) {
+        return calls.of(kill.npc()).isCalledBy(kill.player()) && items.has(kill.player(), tribe.pledge());
+    }
 
-                            htmltext = "30615-06.html";
-                        } else if (hasQuestItems(player, SCEPTER_OF_BREKA)) {
-                            htmltext = "30615-07.html";
-                        }
-                    } else if (hasAtLeastOneQuestItem(player, CHIANTA_2ND_ORDER, CHIANTA_3RD_ORDER, SCEPTER_BOX)) {
-                        htmltext = "30615-08.html";
-                    }
-                    break;
-                }
-                case ENKU_CHIEF_KEPRA: {
-                    if (hasQuestItems(player, NECKLACE_OF_AUTHORITY, CHIANTA_1ST_ORDER)) {
-                        if (!hasAtLeastOneQuestItem(player, SCEPTER_OF_ENKU, MANAKIA_2ND_LETTER, GLOVE_OF_KEPRA)
-                                && ((getQuestItemsCount(player, ENKU_OVERLORD_HEAD)) < 4)) {
-                            htmltext = "30616-01.html";
-                        } else if (hasQuestItems(player, MANAKIA_2ND_LETTER)) {
-                            Radar.unmark(player, 12805, 189249, -3616);
-                            htmltext = "30616-02.html";
-                        } else if (hasQuestItems(player, GLOVE_OF_KEPRA)
-                                && ((getQuestItemsCount(player, ENKU_OVERLORD_HEAD)) < 4)) {
-                            if (npc.getSummonedNpcCount() < 5) {
-                                addAttackDesire(addSpawn(npc, ENKU_ORC_OVERLORD, npc, true, 200000), player);
-                            }
+    private void collectAHusk(QuestKill kill) {
+        if (items.has(kill.player(), DRIKOS_CONTRACT)) {
+            final Trophy husk = VUKU.trophies().getFirst();
+            items.collect(kill.player(), kill.npc(), husk.item(), 1, husk.count());
+        }
+    }
 
-                            htmltext = "30616-05.html";
-                        } else if (getQuestItemsCount(player, ENKU_OVERLORD_HEAD) >= 4) {
-                            giveItems(player, SCEPTER_OF_ENKU, 1);
-                            takeItems(player, ENKU_OVERLORD_HEAD, -1);
-                            if (hasQuestItems(
-                                    player, SCEPTER_OF_BREKA, SCEPTER_OF_VUKU, SCEPTER_OF_TUREK, SCEPTER_OF_TUNATH)) {
-                                qs.setCond(5, true);
-                            }
-
-                            htmltext = "30616-06.html";
-                        } else if (hasQuestItems(player, SCEPTER_OF_ENKU)) {
-                            htmltext = "30616-07.html";
-                        }
-                    } else if (hasAtLeastOneQuestItem(player, CHIANTA_2ND_ORDER, CHIANTA_3RD_ORDER, SCEPTER_BOX)) {
-                        htmltext = "30616-08.html";
-                    }
-                    break;
-                }
-                case TUREK_CHIEF_BURAI: {
-                    if (hasQuestItems(player, NECKLACE_OF_AUTHORITY, CHIANTA_1ST_ORDER)) {
-                        if (!hasAtLeastOneQuestItem(
-                                player, SCEPTER_OF_TUREK, KASMANS_2ND_LETTER, GLOVE_OF_BURAI, MAKUM_BUGBEAR_HEAD)) {
-                            htmltext = "30617-01.html";
-                        } else if (hasQuestItems(player, KASMANS_2ND_LETTER)) {
-                            Radar.unmark(player, -94294, 110818, -3563);
-                            htmltext = "30617-02.html";
-                        } else if (hasQuestItems(player, GLOVE_OF_BURAI)) {
-                            if (npc.getSummonedNpcCount() < 3) {
-                                addAttackDesire(addSpawn(npc, MAKUM_BUGBEAR_THUG, npc, true, 200000), player);
-                                addAttackDesire(addSpawn(npc, MAKUM_BUGBEAR_THUG, npc, true, 200000), player);
-                            }
-
-                            htmltext = "30617-04.html";
-                        } else if (getQuestItemsCount(player, MAKUM_BUGBEAR_HEAD) >= 2) {
-                            giveItems(player, SCEPTER_OF_TUREK, 1);
-                            takeItems(player, MAKUM_BUGBEAR_HEAD, -1);
-                            if (hasQuestItems(
-                                    player, SCEPTER_OF_ENKU, SCEPTER_OF_BREKA, SCEPTER_OF_VUKU, SCEPTER_OF_TUNATH)) {
-                                qs.setCond(5, true);
-                            }
-
-                            htmltext = "30617-05.html";
-                        } else if (hasQuestItems(player, SCEPTER_OF_TUREK)) {
-                            htmltext = "30617-06.html";
-                        }
-                    } else if (hasQuestItems(player, NECKLACE_OF_AUTHORITY)
-                            && hasAtLeastOneQuestItem(player, CHIANTA_2ND_ORDER, CHIANTA_3RD_ORDER, SCEPTER_BOX)) {
-                        htmltext = "30617-07.html";
-                    }
-                    break;
-                }
-                case LEUNT_CHIEF_HARAK: {
-                    if (hasQuestItems(player, NECKLACE_OF_AUTHORITY, CHIANTA_1ST_ORDER)) {
-                        if (!hasAtLeastOneQuestItem(player, SCEPTER_OF_TUNATH, KASMANS_3RD_LETTER)) {
-                            htmltext = "30618-01.html";
-                        } else if (!hasQuestItems(player, SCEPTER_OF_TUNATH)
-                                && hasQuestItems(player, KASMANS_3RD_LETTER)) {
-                            Radar.unmark(player, -55217, 200628, -3724);
-                            htmltext = "30618-02.html";
-                        } else if (hasQuestItems(player, SCEPTER_OF_TUNATH)) {
-                            htmltext = "30618-04.html";
-                        }
-                    } else if (hasAtLeastOneQuestItem(player, CHIANTA_2ND_ORDER, CHIANTA_3RD_ORDER, SCEPTER_BOX)) {
-                        htmltext = "30618-05.html";
-                    }
-                    break;
-                }
-                case VUKU_CHIEF_DRIKO: {
-                    if (hasQuestItems(player, NECKLACE_OF_AUTHORITY, CHIANTA_1ST_ORDER)) {
-                        if (!hasAtLeastOneQuestItem(player, SCEPTER_OF_VUKU, KASMANS_1ST_LETTER, DRIKOS_CONTRACT)) {
-                            htmltext = "30619-01.html";
-                        } else if (!hasQuestItems(player, SCEPTER_OF_VUKU)
-                                && hasQuestItems(player, KASMANS_1ST_LETTER)) {
-                            Radar.unmark(player, -2150, 124443, -3724);
-                            htmltext = "30619-02.html";
-                        } else if (!hasQuestItems(player, SCEPTER_OF_VUKU) && hasQuestItems(player, DRIKOS_CONTRACT)) {
-                            if (getQuestItemsCount(player, STAKATO_DRONE_HUSK) < 30) {
-                                htmltext = "30619-04.html";
-                            } else {
-                                giveItems(player, SCEPTER_OF_VUKU, 1);
-                                takeItems(player, DRIKOS_CONTRACT, 1);
-                                takeItems(player, STAKATO_DRONE_HUSK, -1);
-                                if (hasQuestItems(
-                                        player,
-                                        SCEPTER_OF_TUREK,
-                                        SCEPTER_OF_ENKU,
-                                        SCEPTER_OF_BREKA,
-                                        SCEPTER_OF_TUNATH)) {
-                                    qs.setCond(5, true);
-                                }
-
-                                htmltext = "30619-05.html";
-                            }
-                        } else if (hasQuestItems(player, SCEPTER_OF_VUKU)) {
-                            htmltext = "30619-06.html";
-                        }
-                    } else if (hasQuestItems(player, NECKLACE_OF_AUTHORITY)
-                            && hasAtLeastOneQuestItem(player, CHIANTA_2ND_ORDER, CHIANTA_3RD_ORDER, SCEPTER_BOX)) {
-                        htmltext = "30619-07.html";
-                    }
-                    break;
-                }
-                case GANDI_CHIEF_CHIANTA: {
-                    if (hasQuestItems(player, NECKLACE_OF_AUTHORITY, VOKIANS_ORDER2)) {
-                        htmltext = "30642-01.html";
-                    } else if (hasQuestItems(player, NECKLACE_OF_AUTHORITY, CHIANTA_1ST_ORDER)) {
-                        if ((getQuestItemsCount(player, SCEPTER_OF_BREKA)
-                                        + getQuestItemsCount(player, SCEPTER_OF_VUKU)
-                                        + getQuestItemsCount(player, SCEPTER_OF_TUREK)
-                                        + getQuestItemsCount(player, SCEPTER_OF_TUNATH)
-                                        + getQuestItemsCount(player, SCEPTER_OF_ENKU))
-                                < 5) {
-                            htmltext = "30642-04.html";
-                        } else if (hasQuestItems(
-                                player,
-                                SCEPTER_OF_BREKA,
-                                SCEPTER_OF_VUKU,
-                                SCEPTER_OF_TUREK,
-                                SCEPTER_OF_TUNATH,
-                                SCEPTER_OF_ENKU)) {
-                            htmltext = "30642-05.html";
-                        }
-                    } else if (hasQuestItems(player, NECKLACE_OF_AUTHORITY, CHIANTA_2ND_ORDER)) {
-                        giveItems(player, CHIANTA_3RD_ORDER, 1);
-                        takeItems(player, CHIANTA_2ND_ORDER, 1);
-                        htmltext = "30642-09.html";
-                    } else if (hasQuestItems(player, NECKLACE_OF_AUTHORITY, CHIANTA_3RD_ORDER)) {
-                        if ((getQuestItemsCount(player, TAMLIN_ORC_SKULL) >= 20)
-                                && (getQuestItemsCount(player, TIMAK_ORC_HEAD) >= 20)) {
-                            takeItems(player, NECKLACE_OF_AUTHORITY, 1);
-                            takeItems(player, CHIANTA_3RD_ORDER, 1);
-                            takeItems(player, TAMLIN_ORC_SKULL, -1);
-                            takeItems(player, TIMAK_ORC_HEAD, -1);
-                            giveItems(player, SCEPTER_BOX, 1);
-                            qs.setCond(8, true);
-                            htmltext = "30642-11.html";
-                        } else {
-                            htmltext = "30642-10.html";
-                        }
-                    } else if (hasQuestItems(player, SCEPTER_BOX)) {
-                        htmltext = "30642-12.html";
-                    } else if (hasAtLeastOneQuestItem(player, TANAPIS_ORDER, RITUAL_BOX)) {
-                        htmltext = "30642-13.html";
-                    }
-                    break;
-                }
-            }
-        } else if (qs.isCompleted()) {
-            if (npc.getId() == PREFECT_VOKIAN) {
-                htmltext = getAlreadyCompletedMsg(player);
-            }
+    private void handOverTheScepters(QuestClick click) {
+        final Player player = click.player();
+        if (!items.take(
+                player,
+                Arrays.stream(SCEPTERS)
+                        .mapToObj(scepter -> Items.item(scepter, 1))
+                        .toList())) {
+            click.openNothingHere();
+            return;
         }
 
-        return htmltext;
+        items.takeAll(player, CHIANTA_1ST_ORDER);
+        items.give(player, CHIANTA_3RD_ORDER, 1);
+        click.progress().advanceTo(PUNISH_THE_BETRAYERS);
+        click.open("30642-07.html");
+    }
+
+    private void bringTheHeads(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!hasTheHeads(player)) {
+            talk.open("30642-10.html");
+            return;
+        }
+
+        items.takeAll(player, NECKLACE_OF_AUTHORITY, CHIANTA_3RD_ORDER, TAMLIN_ORC_SKULL, TIMAK_ORC_HEAD);
+        items.give(player, SCEPTER_BOX, 1);
+        talk.progress().advanceTo(MEET_TANAPI);
+        talk.open("30642-11.html");
+    }
+
+    private boolean hasTheHeads(Player player) {
+        return (items.count(player, TAMLIN_ORC_SKULL) >= HEADS) && (items.count(player, TIMAK_ORC_HEAD) >= HEADS);
+    }
+
+    private void promiseToFindTheScepter(QuestClick click) {
+        if (!items.take(click.player(), SCEPTER_BOX, 1)) {
+            click.openNothingHere();
+            return;
+        }
+
+        items.give(click.player(), TANAPIS_ORDER, 1);
+        click.progress().advanceTo(FIND_THE_SCEPTER_OF_TANTOS);
+        click.open("30571-03.html");
+    }
+
+    private void suspectALackey(Attack hit) {
+        final Spoken said = spoken.of(hit.npc());
+        if ((said.lines == 0) && isWithoutTheScepterOfTantos(hit.player())) {
+            said.lines = 1;
+            speech.say(hit.npc(), NpcStringId.IS_IT_A_LACKEY_OF_KAKAI);
+        }
+    }
+
+    private void disturbTheCeremony(QuestKill kill) {
+        if (!items.has(kill.player(), SCEPTER_OF_TANTOS)) {
+            call(REVENANT_OF_TANTOS_CHIEF, kill.npc(), kill.player());
+            speech.say(kill.npc(), NpcStringId.TOO_LATE);
+        }
+    }
+
+    private void lament(Attack hit) {
+        final Npc revenant = hit.npc();
+        final Spoken said = spoken.of(revenant);
+        if (!isWithoutTheScepterOfTantos(hit.player())) {
+            return;
+        }
+
+        if (said.lines == 0) {
+            said.lines = 1;
+            speech.say(revenant, NpcStringId.HOW_REGRETFUL_UNJUST_DISHONOR);
+        } else if ((said.lines == 1) && (revenant.getCurrentHp() < (revenant.getMaxHp() / 3))) {
+            said.lines = 2;
+            speech.say(revenant, NpcStringId.INDIGNANT_AND_UNFAIR_DEATH);
+        }
+    }
+
+    private boolean isWithoutTheScepterOfTantos(Player player) {
+        return quests.of(player, getClass()).isStarted() && !items.has(player, SCEPTER_OF_TANTOS);
+    }
+
+    private void takeTheScepterOfTantos(QuestKill kill) {
+        final Player player = kill.player();
+        if (!calls.of(kill.npc()).isCalledBy(player) || items.has(player, SCEPTER_OF_TANTOS)) {
+            return;
+        }
+
+        items.give(player, SCEPTER_OF_TANTOS, 1);
+        speech.say(kill.npc(), NpcStringId.I_LL_GET_REVENGE_SOMEDAY);
+        kill.progress().advanceTo(RETURN_TO_TANAPI);
+    }
+
+    private void bringTheScepterOfTantos(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.take(player, SCEPTER_OF_TANTOS, 1)) {
+            talk.open("30571-04.html");
+            return;
+        }
+
+        items.takeAll(player, TANAPIS_ORDER);
+        items.give(player, RITUAL_BOX, 1);
+        talk.progress().advanceTo(MEET_KAKAI);
+        talk.open("30571-05.html");
+    }
+
+    private void reward(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.has(player, RITUAL_BOX)) {
+            talk.openNothingHere();
+            return;
+        }
+
+        items.rewardAdena(player, 262_720);
+        items.give(player, MARK_OF_GLORY, 1);
+        quests.rewardExperience(player, 1_448_226, 96_648);
+        talk.progress().finish();
+        quests.celebrate(player);
+        talk.open("30565-02.html");
     }
 }

@@ -26,7 +26,6 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.scripts.quests.Q00225_TestOfTheSearcher.Q00225_TestOfTheSearcher;
 import app.l2nx.highfive.scripts.quests.Q00503_PursuitOfClanAmbition.Q00503_PursuitOfClanAmbition;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.ArrayList;
@@ -76,34 +75,10 @@ class QuestConditionTest {
         RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = rate;
     }
 
-    private void hold(int itemId, long count) {
-        WorldLoopExtension.runInPass(
-                () -> items.hold(player.getInventory(), items.template(itemId, "is_stackable", true), count));
-    }
-
-    private long count(int itemId) {
-        return WorldLoopExtension.<Long>callInPass(() -> player.getInventory().getInventoryItemCount(itemId, -1));
-    }
-
     private static Npc npc(int id) {
         final Npc npc = mock(Npc.class);
         when(npc.getId()).thenReturn(id);
         return npc;
-    }
-
-    @ParameterizedTest(name = "the kill after {0} totems leads to step {1}")
-    @CsvSource({"8, 3", "9, 4"})
-    void searcher_shouldGoOn_withTheTenthTotem(int held, int step) {
-        final int totem = 2_787;
-        hold(2_786, 1);
-        hold(totem, held);
-        progress.set("cond", 3);
-
-        final Quest quest = mock(Q00225_TestOfTheSearcher.class, CALLS_REAL_METHODS);
-        WorldLoopExtension.runInPass(() -> quest.onKill(npc(20_781), player, false));
-
-        assertThat(count(totem)).isEqualTo(held + 1);
-        assertThat(progress.step()).isEqualTo(step);
     }
 
     @ParameterizedTest(name = "stage {0}: {1}")

@@ -19,17 +19,27 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00060_GoodWorksReward;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.data.enums.CategoryType;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.item.Inventory;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.CalledNpc;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Timers;
 import app.l2nx.highfive.scripts.quests.Q00211_TrialOfTheChallenger.Q00211_TrialOfTheChallenger;
 import app.l2nx.highfive.scripts.quests.Q00212_TrialOfDuty.Q00212_TrialOfDuty;
 import app.l2nx.highfive.scripts.quests.Q00213_TrialOfTheSeeker.Q00213_TrialOfTheSeeker;
@@ -53,13 +63,19 @@ import app.l2nx.highfive.scripts.quests.Q00230_TestOfTheSummoner.Q00230_TestOfTh
 import app.l2nx.highfive.scripts.quests.Q00231_TestOfTheMaestro.Q00231_TestOfTheMaestro;
 import app.l2nx.highfive.scripts.quests.Q00232_TestOfTheLord.Q00232_TestOfTheLord;
 import app.l2nx.highfive.scripts.quests.Q00233_TestOfTheWarSpirit.Q00233_TestOfTheWarSpirit;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Good Work's Reward (60)
  * @author ivantotov
  */
-public class Q00060_GoodWorksReward extends Quest {
+@RequiredArgsConstructor
+public final class Q00060_GoodWorksReward implements Script {
     // NPCs
     private static final int GROCER_HELVERIA = 30081;
     private static final int BLACK_MARKETEER_OF_MAMMON = 31092;
@@ -100,1064 +116,403 @@ public class Q00060_GoodWorksReward extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 39;
-    private static final int ONE_MILLION = 1000000;
-    private static final int TWO_MILLION = 2000000;
-    private static final int THREE_MILLION = 3000000;
-
-    public Q00060_GoodWorksReward() {
-        super(60);
-        addStartNpc(BLUEPRINT_SELLER_DAEGER);
-        addTalkId(BLUEPRINT_SELLER_DAEGER, GROCER_HELVERIA, BLACK_MARKETEER_OF_MAMMON, MARK);
-        addKillId(PURSUER);
-        addSpawnId(PURSUER);
-        registerQuestItems(BLOODY_CLOTH_FRAGMENT, HELVETIAS_ANTIDOTE);
-    }
-
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if ("DESPAWN".equals(event)) {
-            npc.say(ChatType.NPC_GENERAL, NpcStringId.YOU_HAVE_GOOD_LUCK_I_SHALL_RETURN);
-            final Npc npc0 = npc.getVariables().getObject("npc0", Npc.class);
-            if (npc0 != null) {
-                npc0.getVariables().set("SPAWNED", false);
-            }
-
-            npc.deleteMe();
-            return super.onEvent(event, npc, player);
-        }
-
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = null;
-        switch (event) {
-            case "31435-07.htm": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    qs.setMemoState(1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31435-02.htm": {
-                htmltext = event;
-                break;
-            }
-            case "31435-10.html": {
-                if (qs.isMemoState(3)) {
-                    qs.setMemoState(4);
-                    qs.setCond(4, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31435-14.html": {
-                if (qs.isMemoState(8)) {
-                    qs.setMemoState(9);
-                    qs.setCond(9, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30081-02.html": {
-                if (qs.isMemoState(4)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30081-03.html": {
-                if (qs.isMemoState(4)) {
-                    takeItems(player, BLOODY_CLOTH_FRAGMENT, -1);
-                    qs.setMemoState(5);
-                    qs.setCond(5, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30081-05.html": {
-                final int memoState = qs.getMemoState();
-                if ((memoState >= 5) && (memoState <= 6)) {
-                    if (getQuestItemsCount(player, Inventory.ADENA_ID) >= THREE_MILLION) {
-                        giveItems(player, HELVETIAS_ANTIDOTE, 1);
-                        takeItems(player, Inventory.ADENA_ID, THREE_MILLION);
-                        qs.setMemoState(7);
-                        qs.setCond(7, true);
-                        htmltext = event;
-                    } else {
-                        qs.setMemoState(6);
-                        qs.setCond(6, true);
-                        htmltext = "30081-06.html";
-                    }
-                }
-                break;
-            }
-            case "30081-07.html": {
-                if (qs.isMemoState(5)) {
-                    qs.setMemoState(6);
-                    qs.setCond(6, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "REPLY_1": {
-                if (qs.isMemoState(10)) {
-                    final QuestState q211 = player.getQuestState(Q00211_TrialOfTheChallenger.class.getSimpleName());
-                    final QuestState q212 = player.getQuestState(Q00212_TrialOfDuty.class.getSimpleName());
-                    final QuestState q213 = player.getQuestState(Q00213_TrialOfTheSeeker.class.getSimpleName());
-                    final QuestState q214 = player.getQuestState(Q00214_TrialOfTheScholar.class.getSimpleName());
-                    final QuestState q215 = player.getQuestState(Q00215_TrialOfThePilgrim.class.getSimpleName());
-                    final QuestState q216 = player.getQuestState(Q00216_TrialOfTheGuildsman.class.getSimpleName());
-                    final QuestState q217 = player.getQuestState(Q00217_TestimonyOfTrust.class.getSimpleName());
-                    final QuestState q218 = player.getQuestState(Q00218_TestimonyOfLife.class.getSimpleName());
-                    final QuestState q219 = player.getQuestState(Q00219_TestimonyOfFate.class.getSimpleName());
-                    final QuestState q220 = player.getQuestState(Q00220_TestimonyOfGlory.class.getSimpleName());
-                    final QuestState q221 = player.getQuestState(Q00221_TestimonyOfProsperity.class.getSimpleName());
-                    final QuestState q222 = player.getQuestState(Q00222_TestOfTheDuelist.class.getSimpleName());
-                    final QuestState q223 = player.getQuestState(Q00223_TestOfTheChampion.class.getSimpleName());
-                    final QuestState q224 = player.getQuestState(Q00224_TestOfSagittarius.class.getSimpleName());
-                    final QuestState q225 = player.getQuestState(Q00225_TestOfTheSearcher.class.getSimpleName());
-                    final QuestState q226 = player.getQuestState(Q00226_TestOfTheHealer.class.getSimpleName());
-                    final QuestState q227 = player.getQuestState(Q00227_TestOfTheReformer.class.getSimpleName());
-                    final QuestState q228 = player.getQuestState(Q00228_TestOfMagus.class.getSimpleName());
-                    final QuestState q229 = player.getQuestState(Q00229_TestOfWitchcraft.class.getSimpleName());
-                    final QuestState q230 = player.getQuestState(Q00230_TestOfTheSummoner.class.getSimpleName());
-                    final QuestState q231 = player.getQuestState(Q00231_TestOfTheMaestro.class.getSimpleName());
-                    final QuestState q232 = player.getQuestState(Q00232_TestOfTheLord.class.getSimpleName());
-                    final QuestState q233 = player.getQuestState(Q00233_TestOfTheWarSpirit.class.getSimpleName());
-                    if (((q211 != null) && q211.isCompleted())
-                            || ((q212 != null) && q212.isCompleted())
-                            || ((q213 != null) && q213.isCompleted())
-                            || ((q214 != null) && q214.isCompleted())
-                            || ((q215 != null) && q215.isCompleted())
-                            || ((q216 != null) && q216.isCompleted())) {
-                        if (((q217 != null) && q217.isCompleted())
-                                || ((q218 != null) && q218.isCompleted())
-                                || ((q219 != null) && q219.isCompleted())
-                                || ((q220 != null) && q220.isCompleted())
-                                || ((q221 != null) && q221.isCompleted())) {
-                            if (((q222 != null) && q222.isCompleted())
-                                    || ((q223 != null) && q223.isCompleted())
-                                    || ((q224 != null) && q224.isCompleted())
-                                    || ((q225 != null) && q225.isCompleted())
-                                    || ((q226 != null) && q226.isCompleted())
-                                    || ((q227 != null) && q227.isCompleted())
-                                    || ((q228 != null) && q228.isCompleted())
-                                    || ((q229 != null) && q229.isCompleted())
-                                    || ((q230 != null) && q230.isCompleted())
-                                    || ((q231 != null) && q231.isCompleted())
-                                    || ((q232 != null) && q232.isCompleted())
-                                    || ((q233 != null) && q233.isCompleted())) {
-                                qs.setMemoStateEx(1, 3);
-                            } else {
-                                qs.setMemoStateEx(1, 2);
-                            }
-                        } else if (((q222 != null) && q222.isCompleted())
-                                || ((q223 != null) && q223.isCompleted())
-                                || ((q224 != null) && q224.isCompleted())
-                                || ((q225 != null) && q225.isCompleted())
-                                || ((q226 != null) && q226.isCompleted())
-                                || ((q227 != null) && q227.isCompleted())
-                                || ((q228 != null) && q228.isCompleted())
-                                || ((q229 != null) && q229.isCompleted())
-                                || ((q230 != null) && q230.isCompleted())
-                                || ((q231 != null) && q231.isCompleted())
-                                || ((q232 != null) && q232.isCompleted())
-                                || ((q233 != null) && q233.isCompleted())) {
-                            qs.setMemoStateEx(1, 2);
-                        } else {
-                            qs.setMemoStateEx(1, 1);
-                        }
-                    } else if (((q217 != null) && q217.isCompleted())
-                            || ((q218 != null) && q218.isCompleted())
-                            || ((q219 != null) && q219.isCompleted())
-                            || ((q220 != null) && q220.isCompleted())
-                            || ((q221 != null) && q221.isCompleted())) {
-                        if (((q222 != null) && q222.isCompleted())
-                                || ((q223 != null) && q223.isCompleted())
-                                || ((q224 != null) && q224.isCompleted())
-                                || ((q225 != null) && q225.isCompleted())
-                                || ((q226 != null) && q226.isCompleted())
-                                || ((q227 != null) && q227.isCompleted())
-                                || ((q228 != null) && q228.isCompleted())
-                                || ((q229 != null) && q229.isCompleted())
-                                || ((q230 != null) && q230.isCompleted())
-                                || ((q231 != null) && q231.isCompleted())
-                                || ((q232 != null) && q232.isCompleted())
-                                || ((q233 != null) && q233.isCompleted())) {
-                            qs.setMemoStateEx(1, 2);
-                        } else {
-                            qs.setMemoStateEx(1, 1);
-                        }
-                    } else if (((q222 != null) && q222.isCompleted())
-                            || ((q223 != null) && q223.isCompleted())
-                            || ((q224 != null) && q224.isCompleted())
-                            || ((q225 != null) && q225.isCompleted())
-                            || ((q226 != null) && q226.isCompleted())
-                            || ((q227 != null) && q227.isCompleted())
-                            || ((q228 != null) && q228.isCompleted())
-                            || ((q229 != null) && q229.isCompleted())
-                            || ((q230 != null) && q230.isCompleted())
-                            || ((q231 != null) && q231.isCompleted())
-                            || ((q232 != null) && q232.isCompleted())
-                            || ((q233 != null) && q233.isCompleted())) {
-                        qs.setMemoStateEx(1, 1);
-                    }
-
-                    htmltext = "31092-02.html";
-                }
-                break;
-            }
-            case "REPLY_2": {
-                if (qs.isMemoState(10)) {
-                    if (qs.getMemoStateEx(1) >= 3) {
-                        htmltext = "31092-03b.html";
-                    } else if (qs.getMemoStateEx(1) >= 1) {
-                        htmltext = "31092-03.html";
-                    } else {
-                        htmltext = "31092-03a.html";
-                    }
-                }
-                break;
-            }
-            case "REPLY_3": {
-                if (qs.isMemoState(10)) {
-                    if (qs.getMemoStateEx(1) >= 3) {
-                        giveItems(player, Inventory.ADENA_ID, THREE_MILLION);
-                        htmltext = "31092-04a.html";
-                    } else if (qs.getMemoStateEx(1) == 2) {
-                        giveItems(player, Inventory.ADENA_ID, TWO_MILLION);
-                        htmltext = "31092-04b.html";
-                    } else if (qs.getMemoStateEx(1) == 1) {
-                        giveItems(player, Inventory.ADENA_ID, ONE_MILLION);
-                        htmltext = "31092-04b.html";
-                    }
-
-                    qs.exitQuest(false, true);
-                }
-                break;
-            }
-            case "REPLY_4": {
-                if (qs.isMemoState(10)) {
-                    if ((player.getPlayerClass() == PlayerClass.WARRIOR)) {
-                        htmltext = "31092-05.html";
-                    } else if ((player.getPlayerClass() == PlayerClass.KNIGHT)) {
-                        htmltext = "31092-06.html";
-                    } else if ((player.getPlayerClass() == PlayerClass.ROGUE)) {
-                        htmltext = "31092-07.html";
-                    } else if ((player.getPlayerClass() == PlayerClass.WIZARD)) {
-                        htmltext = "31092-08.html";
-                    } else if ((player.getPlayerClass() == PlayerClass.CLERIC)) {
-                        htmltext = "31092-09.html";
-                    } else if ((player.getPlayerClass() == PlayerClass.ELVEN_KNIGHT)) {
-                        htmltext = "31092-10.html";
-                    } else if ((player.getPlayerClass() == PlayerClass.ELVEN_SCOUT)) {
-                        htmltext = "31092-11.html";
-                    } else if ((player.getPlayerClass() == PlayerClass.ELVEN_WIZARD)) {
-                        htmltext = "31092-12.html";
-                    } else if ((player.getPlayerClass() == PlayerClass.ORACLE)) {
-                        htmltext = "31092-13.html";
-                    } else if ((player.getPlayerClass() == PlayerClass.PALUS_KNIGHT)) {
-                        htmltext = "31092-14.html";
-                    } else if ((player.getPlayerClass() == PlayerClass.ASSASSIN)) {
-                        htmltext = "31092-15.html";
-                    } else if ((player.getPlayerClass() == PlayerClass.DARK_WIZARD)) {
-                        htmltext = "31092-16.html";
-                    } else if ((player.getPlayerClass() == PlayerClass.SHILLIEN_ORACLE)) {
-                        htmltext = "31092-17.html";
-                    } else if ((player.getPlayerClass() == PlayerClass.ORC_RAIDER)) {
-                        htmltext = "31092-18.html";
-                    } else if ((player.getPlayerClass() == PlayerClass.ORC_MONK)) {
-                        htmltext = "31092-19.html";
-                    } else if ((player.getPlayerClass() == PlayerClass.ORC_SHAMAN)) {
-                        htmltext = "31092-20.html";
-                    } else if ((player.getPlayerClass() == PlayerClass.SCAVENGER)) {
-                        htmltext = "31092-21.html";
-                    } else if ((player.getPlayerClass() == PlayerClass.ARTISAN)) {
-                        htmltext = "31092-22.html";
-                    }
-
-                    qs.exitQuest(false, true);
-                }
-                break; // Original script did not have this brake.
-            }
-            case "REPLY_5": {
-                if (player.isInCategory(CategoryType.SECOND_CLASS_GROUP)) {
-                    if ((player.getPlayerClass() == PlayerClass.WARRIOR)) {
-                        htmltext = "31092-05a.html";
-                    } else if ((player.getPlayerClass() == PlayerClass.KNIGHT)) {
-                        htmltext = "31092-06a.html";
-                    } else if ((player.getPlayerClass() == PlayerClass.ROGUE)) {
-                        htmltext = "31092-07a.html";
-                    } else if ((player.getPlayerClass() == PlayerClass.WIZARD)) {
-                        htmltext = "31092-08a.html";
-                    } else if ((player.getPlayerClass() == PlayerClass.CLERIC)) {
-                        htmltext = "31092-09a.html";
-                    } else if ((player.getPlayerClass() == PlayerClass.ELVEN_KNIGHT)) {
-                        htmltext = "31092-10a.html";
-                    } else if ((player.getPlayerClass() == PlayerClass.ELVEN_SCOUT)) {
-                        htmltext = "31092-11a.html";
-                    } else if ((player.getPlayerClass() == PlayerClass.ELVEN_WIZARD)) {
-                        htmltext = "31092-12a.html";
-                    } else if ((player.getPlayerClass() == PlayerClass.ORACLE)) {
-                        htmltext = "31092-13a.html";
-                    } else if ((player.getPlayerClass() == PlayerClass.PALUS_KNIGHT)) {
-                        htmltext = "31092-14a.html";
-                    } else if ((player.getPlayerClass() == PlayerClass.ASSASSIN)) {
-                        htmltext = "31092-15a.html";
-                    } else if ((player.getPlayerClass() == PlayerClass.DARK_WIZARD)) {
-                        htmltext = "31092-16a.html";
-                    } else if ((player.getPlayerClass() == PlayerClass.SHILLIEN_ORACLE)) {
-                        htmltext = "31092-17a.html";
-                    } else if ((player.getPlayerClass() == PlayerClass.ORC_RAIDER)) {
-                        htmltext = "31092-18a.html";
-                    } else if ((player.getPlayerClass() == PlayerClass.ORC_MONK)) {
-                        htmltext = "31092-19a.html";
-                    } else if ((player.getPlayerClass() == PlayerClass.ORC_SHAMAN)) {
-                        htmltext = "31092-20a.html";
-                    } else if ((player.getPlayerClass() == PlayerClass.SCAVENGER)) {
-                        htmltext = "31092-21a.html";
-                    } else if ((player.getPlayerClass() == PlayerClass.ARTISAN)) {
-                        htmltext = "31092-22a.html";
-                    }
-                }
-                break; // Original script did not have this brake.
-            }
-            case "REPLY_6": {
-                if ((player.getPlayerClass() == PlayerClass.WARRIOR)) {
-                    if (!hasQuestItems(player, MARK_OF_CHALLENGER)) {
-                        giveItems(player, MARK_OF_CHALLENGER, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_TRUST)) {
-                        giveItems(player, MARK_OF_TRUST, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_DUELIST)) {
-                        giveItems(player, MARK_OF_DUELIST, 1);
-                    }
-
-                    htmltext = "31092-25.html";
-                }
-                break;
-            }
-            case "REPLY_7": {
-                if ((player.getPlayerClass() == PlayerClass.WARRIOR)) {
-                    if (!hasQuestItems(player, MARK_OF_CHALLENGER)) {
-                        giveItems(player, MARK_OF_CHALLENGER, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_TRUST)) {
-                        giveItems(player, MARK_OF_TRUST, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_CHAMPION)) {
-                        giveItems(player, MARK_OF_CHAMPION, 1);
-                    }
-
-                    htmltext = "31092-25.html";
-                }
-                break;
-            }
-            case "REPLY_8": {
-                if ((player.getPlayerClass() == PlayerClass.KNIGHT)) {
-                    if (!hasQuestItems(player, MARK_OF_DUTY)) {
-                        giveItems(player, MARK_OF_DUTY, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_TRUST)) {
-                        giveItems(player, MARK_OF_TRUST, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_HEALER)) {
-                        giveItems(player, MARK_OF_HEALER, 1);
-                    }
-
-                    htmltext = "31092-25.html";
-                }
-                break;
-            }
-            case "REPLY_9": {
-                if ((player.getPlayerClass() == PlayerClass.KNIGHT)) {
-                    if (!hasQuestItems(player, MARK_OF_DUTY)) {
-                        giveItems(player, MARK_OF_DUTY, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_TRUST)) {
-                        giveItems(player, MARK_OF_TRUST, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_WITCHCRAFT)) {
-                        giveItems(player, MARK_OF_WITCHCRAFT, 1);
-                    }
-
-                    htmltext = "31092-25.html";
-                }
-                break;
-            }
-            case "REPLY_10": {
-                if ((player.getPlayerClass() == PlayerClass.ROGUE)) {
-                    if (!hasQuestItems(player, MARK_OF_SEEKER)) {
-                        giveItems(player, MARK_OF_SEEKER, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_TRUST)) {
-                        giveItems(player, MARK_OF_TRUST, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_SEARCHER)) {
-                        giveItems(player, MARK_OF_SEARCHER, 1);
-                    }
-
-                    htmltext = "31092-25.html";
-                }
-                break;
-            }
-            case "REPLY_11": {
-                if ((player.getPlayerClass() == PlayerClass.ROGUE)) {
-                    if (!hasQuestItems(player, MARK_OF_SEEKER)) {
-                        giveItems(player, MARK_OF_SEEKER, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_TRUST)) {
-                        giveItems(player, MARK_OF_TRUST, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_SAGITTARIUS)) {
-                        giveItems(player, MARK_OF_SAGITTARIUS, 1);
-                    }
-
-                    htmltext = "31092-25.html";
-                }
-                break;
-            }
-            case "REPLY_12": {
-                if ((player.getPlayerClass() == PlayerClass.WIZARD)) {
-                    if (!hasQuestItems(player, MARK_OF_SCHOLAR)) {
-                        giveItems(player, MARK_OF_SCHOLAR, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_TRUST)) {
-                        giveItems(player, MARK_OF_TRUST, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_MAGUS)) {
-                        giveItems(player, MARK_OF_MAGUS, 1);
-                    }
-
-                    htmltext = "31092-25.html";
-                }
-                break;
-            }
-            case "REPLY_13": {
-                if ((player.getPlayerClass() == PlayerClass.WIZARD)) {
-                    if (!hasQuestItems(player, MARK_OF_SCHOLAR)) {
-                        giveItems(player, MARK_OF_SCHOLAR, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_TRUST)) {
-                        giveItems(player, MARK_OF_TRUST, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_WITCHCRAFT)) {
-                        giveItems(player, MARK_OF_WITCHCRAFT, 1);
-                    }
-
-                    htmltext = "31092-25.html";
-                }
-                break;
-            }
-            case "REPLY_14": {
-                if ((player.getPlayerClass() == PlayerClass.WIZARD)) {
-                    if (!hasQuestItems(player, MARK_OF_SCHOLAR)) {
-                        giveItems(player, MARK_OF_SCHOLAR, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_TRUST)) {
-                        giveItems(player, MARK_OF_TRUST, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_SUMMONER)) {
-                        giveItems(player, MARK_OF_SUMMONER, 1);
-                    }
-
-                    htmltext = "31092-25.html";
-                }
-                break;
-            }
-            case "REPLY_15": {
-                if ((player.getPlayerClass() == PlayerClass.CLERIC)) {
-                    if (!hasQuestItems(player, MARK_OF_PILGRIM)) {
-                        giveItems(player, MARK_OF_PILGRIM, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_TRUST)) {
-                        giveItems(player, MARK_OF_TRUST, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_HEALER)) {
-                        giveItems(player, MARK_OF_HEALER, 1);
-                    }
-
-                    htmltext = "31092-25.html";
-                }
-                break;
-            }
-            case "REPLY_16": {
-                if ((player.getPlayerClass() == PlayerClass.CLERIC)) {
-                    if (!hasQuestItems(player, MARK_OF_PILGRIM)) {
-                        giveItems(player, MARK_OF_PILGRIM, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_TRUST)) {
-                        giveItems(player, MARK_OF_TRUST, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_REFORMER)) {
-                        giveItems(player, MARK_OF_REFORMER, 1);
-                    }
-
-                    htmltext = "31092-25.html";
-                }
-                break;
-            }
-            case "REPLY_17": {
-                if ((player.getPlayerClass() == PlayerClass.ELVEN_KNIGHT)) {
-                    if (!hasQuestItems(player, MARK_OF_DUTY)) {
-                        giveItems(player, MARK_OF_DUTY, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_LIFE)) {
-                        giveItems(player, MARK_OF_LIFE, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_HEALER)) {
-                        giveItems(player, MARK_OF_HEALER, 1);
-                    }
-
-                    htmltext = "31092-25.html";
-                }
-                break;
-            }
-            case "REPLY_18": {
-                if ((player.getPlayerClass() == PlayerClass.ELVEN_KNIGHT)) {
-                    if (!hasQuestItems(player, MARK_OF_CHALLENGER)) {
-                        giveItems(player, MARK_OF_CHALLENGER, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_LIFE)) {
-                        giveItems(player, MARK_OF_LIFE, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_DUELIST)) {
-                        giveItems(player, MARK_OF_DUELIST, 1);
-                    }
-
-                    htmltext = "31092-25.html";
-                }
-                break;
-            }
-            case "REPLY_19": {
-                if ((player.getPlayerClass() == PlayerClass.ELVEN_SCOUT)) {
-                    if (!hasQuestItems(player, MARK_OF_SEEKER)) {
-                        giveItems(player, MARK_OF_SEEKER, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_LIFE)) {
-                        giveItems(player, MARK_OF_LIFE, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_SEARCHER)) {
-                        giveItems(player, MARK_OF_SEARCHER, 1);
-                    }
-
-                    htmltext = "31092-25.html";
-                }
-                break;
-            }
-            case "REPLY_20": {
-                if ((player.getPlayerClass() == PlayerClass.ELVEN_SCOUT)) {
-                    if (!hasQuestItems(player, MARK_OF_SEEKER)) {
-                        giveItems(player, MARK_OF_SEEKER, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_LIFE)) {
-                        giveItems(player, MARK_OF_LIFE, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_SAGITTARIUS)) {
-                        giveItems(player, MARK_OF_SAGITTARIUS, 1);
-                    }
-
-                    htmltext = "31092-25.html";
-                }
-                break;
-            }
-            case "REPLY_21": {
-                if ((player.getPlayerClass() == PlayerClass.ELVEN_WIZARD)) {
-                    if (!hasQuestItems(player, MARK_OF_SCHOLAR)) {
-                        giveItems(player, MARK_OF_SCHOLAR, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_LIFE)) {
-                        giveItems(player, MARK_OF_LIFE, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_MAGUS)) {
-                        giveItems(player, MARK_OF_MAGUS, 1);
-                    }
-
-                    htmltext = "31092-25.html";
-                }
-                break;
-            }
-            case "REPLY_22": {
-                if ((player.getPlayerClass() == PlayerClass.ELVEN_WIZARD)) {
-                    if (!hasQuestItems(player, MARK_OF_SCHOLAR)) {
-                        giveItems(player, MARK_OF_SCHOLAR, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_LIFE)) {
-                        giveItems(player, MARK_OF_LIFE, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_SUMMONER)) {
-                        giveItems(player, MARK_OF_SUMMONER, 1);
-                    }
-
-                    htmltext = "31092-25.html";
-                }
-                break;
-            }
-            case "REPLY_23": {
-                if ((player.getPlayerClass() == PlayerClass.ORACLE)) {
-                    if (!hasQuestItems(player, MARK_OF_PILGRIM)) {
-                        giveItems(player, MARK_OF_PILGRIM, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_LIFE)) {
-                        giveItems(player, MARK_OF_LIFE, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_HEALER)) {
-                        giveItems(player, MARK_OF_HEALER, 1);
-                    }
-
-                    htmltext = "31092-25.html";
-                }
-                break;
-            }
-            case "REPLY_24": {
-                if ((player.getPlayerClass() == PlayerClass.PALUS_KNIGHT)) {
-                    if (!hasQuestItems(player, MARK_OF_DUTY)) {
-                        giveItems(player, MARK_OF_DUTY, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_FATE)) {
-                        giveItems(player, MARK_OF_FATE, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_WITCHCRAFT)) {
-                        giveItems(player, MARK_OF_WITCHCRAFT, 1);
-                    }
-
-                    htmltext = "31092-25.html";
-                }
-                break;
-            }
-            case "REPLY_25": {
-                if ((player.getPlayerClass() == PlayerClass.PALUS_KNIGHT)) {
-                    if (!hasQuestItems(player, MARK_OF_CHALLENGER)) {
-                        giveItems(player, MARK_OF_CHALLENGER, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_FATE)) {
-                        giveItems(player, MARK_OF_FATE, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_DUELIST)) {
-                        giveItems(player, MARK_OF_DUELIST, 1);
-                    }
-
-                    htmltext = "31092-25.html";
-                }
-                break;
-            }
-            case "REPLY_26": {
-                if ((player.getPlayerClass() == PlayerClass.ASSASSIN)) {
-                    if (!hasQuestItems(player, MARK_OF_SEEKER)) {
-                        giveItems(player, MARK_OF_SEEKER, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_FATE)) {
-                        giveItems(player, MARK_OF_FATE, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_SEARCHER)) {
-                        giveItems(player, MARK_OF_SEARCHER, 1);
-                    }
-
-                    htmltext = "31092-25.html";
-                }
-                break;
-            }
-            case "REPLY_27": {
-                if ((player.getPlayerClass() == PlayerClass.ASSASSIN)) {
-                    if (!hasQuestItems(player, MARK_OF_SEEKER)) {
-                        giveItems(player, MARK_OF_SEEKER, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_FATE)) {
-                        giveItems(player, MARK_OF_FATE, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_SAGITTARIUS)) {
-                        giveItems(player, MARK_OF_SAGITTARIUS, 1);
-                    }
-
-                    htmltext = "31092-25.html";
-                }
-                break;
-            }
-            case "REPLY_28": {
-                if ((player.getPlayerClass() == PlayerClass.DARK_WIZARD)) {
-                    if (!hasQuestItems(player, MARK_OF_SCHOLAR)) {
-                        giveItems(player, MARK_OF_SCHOLAR, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_FATE)) {
-                        giveItems(player, MARK_OF_FATE, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_MAGUS)) {
-                        giveItems(player, MARK_OF_MAGUS, 1);
-                    }
-
-                    htmltext = "31092-25.html";
-                }
-                break;
-            }
-            case "REPLY_29": {
-                if ((player.getPlayerClass() == PlayerClass.DARK_WIZARD)) {
-                    if (!hasQuestItems(player, MARK_OF_SCHOLAR)) {
-                        giveItems(player, MARK_OF_SCHOLAR, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_FATE)) {
-                        giveItems(player, MARK_OF_FATE, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_SUMMONER)) {
-                        giveItems(player, MARK_OF_SUMMONER, 1);
-                    }
-
-                    htmltext = "31092-25.html";
-                }
-                break;
-            }
-            case "REPLY_30": {
-                if ((player.getPlayerClass() == PlayerClass.SHILLIEN_ORACLE)) {
-                    if (!hasQuestItems(player, MARK_OF_PILGRIM)) {
-                        giveItems(player, MARK_OF_PILGRIM, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_FATE)) {
-                        giveItems(player, MARK_OF_FATE, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_REFORMER)) {
-                        giveItems(player, MARK_OF_REFORMER, 1);
-                    }
-
-                    htmltext = "31092-25.html";
-                }
-                break;
-            }
-            case "REPLY_31": {
-                if ((player.getPlayerClass() == PlayerClass.ORC_RAIDER)) {
-                    if (!hasQuestItems(player, MARK_OF_CHALLENGER)) {
-                        giveItems(player, MARK_OF_CHALLENGER, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_GLORY)) {
-                        giveItems(player, MARK_OF_GLORY, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_CHAMPION)) {
-                        giveItems(player, MARK_OF_CHAMPION, 1);
-                    }
-
-                    htmltext = "31092-25.html";
-                }
-                break;
-            }
-            case "REPLY_32": {
-                if ((player.getPlayerClass() == PlayerClass.ORC_MONK)) {
-                    if (!hasQuestItems(player, MARK_OF_CHALLENGER)) {
-                        giveItems(player, MARK_OF_CHALLENGER, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_GLORY)) {
-                        giveItems(player, MARK_OF_GLORY, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_DUELIST)) {
-                        giveItems(player, MARK_OF_DUELIST, 1);
-                    }
-
-                    htmltext = "31092-25.html";
-                }
-                break;
-            }
-            case "REPLY_33": {
-                if ((player.getPlayerClass() == PlayerClass.ORC_SHAMAN)) {
-                    if (!hasQuestItems(player, MARK_OF_PILGRIM)) {
-                        giveItems(player, MARK_OF_PILGRIM, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_GLORY)) {
-                        giveItems(player, MARK_OF_GLORY, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_LORD)) {
-                        giveItems(player, MARK_OF_LORD, 1);
-                    }
-
-                    htmltext = "31092-25.html";
-                }
-                break;
-            }
-            case "REPLY_34": {
-                if ((player.getPlayerClass() == PlayerClass.ORC_SHAMAN)) {
-                    if (!hasQuestItems(player, MARK_OF_PILGRIM)) {
-                        giveItems(player, MARK_OF_PILGRIM, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_GLORY)) {
-                        giveItems(player, MARK_OF_GLORY, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_WARSPIRIT)) {
-                        giveItems(player, MARK_OF_WARSPIRIT, 1);
-                    }
-
-                    htmltext = "31092-25.html";
-                }
-                break;
-            }
-            case "REPLY_35": {
-                if ((player.getPlayerClass() == PlayerClass.SCAVENGER)) {
-                    if (!hasQuestItems(player, MARK_OF_GUILDSMAN)) {
-                        giveItems(player, MARK_OF_GUILDSMAN, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_PROSPERITY)) {
-                        giveItems(player, MARK_OF_PROSPERITY, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_SEARCHER)) {
-                        giveItems(player, MARK_OF_SEARCHER, 1);
-                    }
-
-                    htmltext = "31092-25.html";
-                }
-                break;
-            }
-            case "REPLY_36": {
-                if ((player.getPlayerClass() == PlayerClass.ARTISAN)) {
-                    if (!hasQuestItems(player, MARK_OF_GUILDSMAN)) {
-                        giveItems(player, MARK_OF_GUILDSMAN, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_PROSPERITY)) {
-                        giveItems(player, MARK_OF_PROSPERITY, 1);
-                    }
-
-                    if (!hasQuestItems(player, MARK_OF_MAESTRO)) {
-                        giveItems(player, MARK_OF_MAESTRO, 1);
-                    }
-
-                    htmltext = "31092-25.html";
-                }
-                break;
-            }
-            case "32487-04.html": {
-                if (qs.isMemoState(1)) {
-                    if (!npc.getVariables().getBoolean("SPAWNED", false)) {
-                        npc.getVariables().set("SPAWNED", true);
-                        npc.getVariables().set("PLAYER_ID", player.getObjectId());
-                        final Npc pursuer =
-                                addSpawn(PURSUER, player.getX() + 50, player.getY() + 50, player.getZ(), 0, false, 0);
-                        pursuer.getVariables().set("PLAYER_ID", player.getObjectId());
-                        pursuer.getVariables().set("npc0", npc);
-                        pursuer.getVariables().set("player0", player);
-                        addAttackDesire(pursuer, player);
-                        htmltext = event;
-                    } else {
-                        htmltext = "32487-05.html";
-                    }
-                }
-                break;
-            }
-            case "32487-10.html": {
-                if (qs.isMemoState(7)) {
-                    takeItems(player, HELVETIAS_ANTIDOTE, 1);
-                    qs.setMemoState(8);
-                    qs.setCond(8, true);
-                    if (npc.getVariables().getBoolean("SPAWNED", true)) {
-                        npc.getVariables().set("SPAWNED", false);
-                    }
-
-                    htmltext = event;
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
-
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null)
-                && qs.isStarted()
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
-            if (qs.isMemoState(1) && killer.isPlayer()) {
-                if (killer.getObjectId() == npc.getVariables().getInt("PLAYER_ID", 0)) {
-                    qs.setMemoState(2);
-                    qs.setCond(2, true);
-                    npc.say(ChatType.NPC_GENERAL, NpcStringId.YOU_ARE_STRONG_THIS_WAS_A_MISTAKE);
-                } else {
-                    npc.say(ChatType.NPC_GENERAL, NpcStringId.WHO_ARE_YOU_TO_JOIN_IN_THE_BATTLE_HOW_UPSETTING);
-                }
-            }
-        }
-
-        // Always release Mark's lock when the pursuer dies, even if killed by someone without the quest.
-        final Npc npc0 = npc.getVariables().getObject("npc0", Npc.class);
-        if (npc0 != null) {
-            npc0.getVariables().set("SPAWNED", false);
+    private static final long PRICE_OF_THE_ANTIDOTE = 3_000_000;
+    private static final long REFUND_FOR_A_TEST = 1_000_000;
+    private static final int ALL_TESTS = 3;
+    private static final Duration STAY_OF_THE_PURSUER = Duration.ofMinutes(1);
+
+    private static final int LOOK_FOR_MARK = 1;
+    private static final int EXAMINE_MARK = 2;
+    private static final int ASK_DAEGER_FOR_HELP = 3;
+    private static final int ASK_HELVETIA_FOR_THE_ANTIDOTE = 4;
+    private static final int WAIT_FOR_HELVETIA = 5;
+    private static final int OBTAIN_MONEY = 6;
+    private static final int BRING_THE_ANTIDOTE = 7;
+    private static final int RETURN_TO_DAEGER = 8;
+    private static final int WAIT_FOR_MARK = 9;
+    private static final int MEET_THE_BLACK_MARKETEER = 10;
+
+    /** A second class takes one of each: a trial, a testimony and a test. */
+    private static final List<List<Class<?>>> TESTS_OF_A_CLASS = List.of(
+            List.of(
+                    Q00211_TrialOfTheChallenger.class,
+                    Q00212_TrialOfDuty.class,
+                    Q00213_TrialOfTheSeeker.class,
+                    Q00214_TrialOfTheScholar.class,
+                    Q00215_TrialOfThePilgrim.class,
+                    Q00216_TrialOfTheGuildsman.class),
+            List.of(
+                    Q00217_TestimonyOfTrust.class,
+                    Q00218_TestimonyOfLife.class,
+                    Q00219_TestimonyOfFate.class,
+                    Q00220_TestimonyOfGlory.class,
+                    Q00221_TestimonyOfProsperity.class),
+            List.of(
+                    Q00222_TestOfTheDuelist.class,
+                    Q00223_TestOfTheChampion.class,
+                    Q00224_TestOfSagittarius.class,
+                    Q00225_TestOfTheSearcher.class,
+                    Q00226_TestOfTheHealer.class,
+                    Q00227_TestOfTheReformer.class,
+                    Q00228_TestOfMagus.class,
+                    Q00229_TestOfWitchcraft.class,
+                    Q00230_TestOfTheSummoner.class,
+                    Q00231_TestOfTheMaestro.class,
+                    Q00232_TestOfTheLord.class,
+                    Q00233_TestOfTheWarSpirit.class));
+
+    /** The page that lists the second classes, without its ending: one instead of the money, one for who comes back. */
+    private static final Map<PlayerClass, String> CHOICES = Map.ofEntries(
+            Map.entry(PlayerClass.WARRIOR, "31092-05"),
+            Map.entry(PlayerClass.KNIGHT, "31092-06"),
+            Map.entry(PlayerClass.ROGUE, "31092-07"),
+            Map.entry(PlayerClass.WIZARD, "31092-08"),
+            Map.entry(PlayerClass.CLERIC, "31092-09"),
+            Map.entry(PlayerClass.ELVEN_KNIGHT, "31092-10"),
+            Map.entry(PlayerClass.ELVEN_SCOUT, "31092-11"),
+            Map.entry(PlayerClass.ELVEN_WIZARD, "31092-12"),
+            Map.entry(PlayerClass.ORACLE, "31092-13"),
+            Map.entry(PlayerClass.PALUS_KNIGHT, "31092-14"),
+            Map.entry(PlayerClass.ASSASSIN, "31092-15"),
+            Map.entry(PlayerClass.DARK_WIZARD, "31092-16"),
+            Map.entry(PlayerClass.SHILLIEN_ORACLE, "31092-17"),
+            Map.entry(PlayerClass.ORC_RAIDER, "31092-18"),
+            Map.entry(PlayerClass.ORC_MONK, "31092-19"),
+            Map.entry(PlayerClass.ORC_SHAMAN, "31092-20"),
+            Map.entry(PlayerClass.SCAVENGER, "31092-21"),
+            Map.entry(PlayerClass.ARTISAN, "31092-22"));
+
+    private final Quests quests;
+    private final Items items;
+    private final Spawns spawns;
+    private final Timers timers;
+    private final NpcAi ai;
+    private final Speech speech;
+
+    /** Of Mark, whom somebody helps already, and of the pursuer, who has come for one player. */
+    private final ScriptState<CalledNpc> pursuers = ScriptState.of(CalledNpc.class, CalledNpc::new);
+
+    /** The marks a second class takes. */
+    private enum SecondClass {
+        GLADIATOR("REPLY_6", PlayerClass.WARRIOR, MARK_OF_CHALLENGER, MARK_OF_TRUST, MARK_OF_DUELIST),
+        WARLORD("REPLY_7", PlayerClass.WARRIOR, MARK_OF_CHALLENGER, MARK_OF_TRUST, MARK_OF_CHAMPION),
+        PALADIN("REPLY_8", PlayerClass.KNIGHT, MARK_OF_DUTY, MARK_OF_TRUST, MARK_OF_HEALER),
+        DARK_AVENGER("REPLY_9", PlayerClass.KNIGHT, MARK_OF_DUTY, MARK_OF_TRUST, MARK_OF_WITCHCRAFT),
+        TREASURE_HUNTER("REPLY_10", PlayerClass.ROGUE, MARK_OF_SEEKER, MARK_OF_TRUST, MARK_OF_SEARCHER),
+        HAWKEYE("REPLY_11", PlayerClass.ROGUE, MARK_OF_SEEKER, MARK_OF_TRUST, MARK_OF_SAGITTARIUS),
+        SORCERER("REPLY_12", PlayerClass.WIZARD, MARK_OF_SCHOLAR, MARK_OF_TRUST, MARK_OF_MAGUS),
+        NECROMANCER("REPLY_13", PlayerClass.WIZARD, MARK_OF_SCHOLAR, MARK_OF_TRUST, MARK_OF_WITCHCRAFT),
+        WARLOCK("REPLY_14", PlayerClass.WIZARD, MARK_OF_SCHOLAR, MARK_OF_TRUST, MARK_OF_SUMMONER),
+        BISHOP("REPLY_15", PlayerClass.CLERIC, MARK_OF_PILGRIM, MARK_OF_TRUST, MARK_OF_HEALER),
+        PROPHET("REPLY_16", PlayerClass.CLERIC, MARK_OF_PILGRIM, MARK_OF_TRUST, MARK_OF_REFORMER),
+        TEMPLE_KNIGHT("REPLY_17", PlayerClass.ELVEN_KNIGHT, MARK_OF_DUTY, MARK_OF_LIFE, MARK_OF_HEALER),
+        SWORDSINGER("REPLY_18", PlayerClass.ELVEN_KNIGHT, MARK_OF_CHALLENGER, MARK_OF_LIFE, MARK_OF_DUELIST),
+        PLAINS_WALKER("REPLY_19", PlayerClass.ELVEN_SCOUT, MARK_OF_SEEKER, MARK_OF_LIFE, MARK_OF_SEARCHER),
+        SILVER_RANGER("REPLY_20", PlayerClass.ELVEN_SCOUT, MARK_OF_SEEKER, MARK_OF_LIFE, MARK_OF_SAGITTARIUS),
+        SPELLSINGER("REPLY_21", PlayerClass.ELVEN_WIZARD, MARK_OF_SCHOLAR, MARK_OF_LIFE, MARK_OF_MAGUS),
+        ELEMENTAL_SUMMONER("REPLY_22", PlayerClass.ELVEN_WIZARD, MARK_OF_SCHOLAR, MARK_OF_LIFE, MARK_OF_SUMMONER),
+        ELDER("REPLY_23", PlayerClass.ORACLE, MARK_OF_PILGRIM, MARK_OF_LIFE, MARK_OF_HEALER),
+        SHILLIEN_KNIGHT("REPLY_24", PlayerClass.PALUS_KNIGHT, MARK_OF_DUTY, MARK_OF_FATE, MARK_OF_WITCHCRAFT),
+        BLADEDANCER("REPLY_25", PlayerClass.PALUS_KNIGHT, MARK_OF_CHALLENGER, MARK_OF_FATE, MARK_OF_DUELIST),
+        ABYSS_WALKER("REPLY_26", PlayerClass.ASSASSIN, MARK_OF_SEEKER, MARK_OF_FATE, MARK_OF_SEARCHER),
+        PHANTOM_RANGER("REPLY_27", PlayerClass.ASSASSIN, MARK_OF_SEEKER, MARK_OF_FATE, MARK_OF_SAGITTARIUS),
+        SPELLHOWLER("REPLY_28", PlayerClass.DARK_WIZARD, MARK_OF_SCHOLAR, MARK_OF_FATE, MARK_OF_MAGUS),
+        PHANTOM_SUMMONER("REPLY_29", PlayerClass.DARK_WIZARD, MARK_OF_SCHOLAR, MARK_OF_FATE, MARK_OF_SUMMONER),
+        SHILLIEN_ELDER("REPLY_30", PlayerClass.SHILLIEN_ORACLE, MARK_OF_PILGRIM, MARK_OF_FATE, MARK_OF_REFORMER),
+        DESTROYER("REPLY_31", PlayerClass.ORC_RAIDER, MARK_OF_CHALLENGER, MARK_OF_GLORY, MARK_OF_CHAMPION),
+        TYRANT("REPLY_32", PlayerClass.ORC_MONK, MARK_OF_CHALLENGER, MARK_OF_GLORY, MARK_OF_DUELIST),
+        OVERLORD("REPLY_33", PlayerClass.ORC_SHAMAN, MARK_OF_PILGRIM, MARK_OF_GLORY, MARK_OF_LORD),
+        WARCRYER("REPLY_34", PlayerClass.ORC_SHAMAN, MARK_OF_PILGRIM, MARK_OF_GLORY, MARK_OF_WARSPIRIT),
+        BOUNTY_HUNTER("REPLY_35", PlayerClass.SCAVENGER, MARK_OF_GUILDSMAN, MARK_OF_PROSPERITY, MARK_OF_SEARCHER),
+        WARSMITH("REPLY_36", PlayerClass.ARTISAN, MARK_OF_GUILDSMAN, MARK_OF_PROSPERITY, MARK_OF_MAESTRO);
+
+        private final String link;
+        private final PlayerClass firstClass;
+        private final int[] marks;
+
+        SecondClass(String link, PlayerClass firstClass, int... marks) {
+            this.link = link;
+            this.firstClass = firstClass;
+            this.marks = marks;
         }
     }
 
     @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        final int memoState = qs.getMemoState();
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            if (npc.getId() == BLUEPRINT_SELLER_DAEGER) {
-                if (player.getRace() != Race.KAMAEL) {
-                    if (player.isInCategory(CategoryType.SECOND_CLASS_GROUP)) {
-                        htmltext = (player.getLevel() >= MIN_LEVEL) ? "31435-01.htm" : "31435-03.htm";
-                    } else {
-                        htmltext = "31435-04.htm";
-                    }
-                } else {
-                    htmltext = "31435-06.htm";
-                }
-            }
-        } else if (qs.isStarted()) {
-            switch (npc.getId()) {
-                case BLUEPRINT_SELLER_DAEGER: {
-                    if (memoState <= 2) {
-                        htmltext = "31435-08.html";
-                    } else if (memoState == 3) {
-                        htmltext = "31435-09.html";
-                    } else if (memoState == 4) {
-                        htmltext = "31435-11.html";
-                    } else if ((memoState > 4) && (memoState < 8)) {
-                        htmltext = "31435-12.html";
-                    } else if (memoState == 8) {
-                        htmltext = "31435-13.html";
-                    } else if (memoState == 9) {
-                        qs.setMemoState(10);
-                        qs.setCond(10, true);
-                        htmltext = "31435-15.html";
-                    } else if (memoState == 10) {
-                        htmltext = "31435-16.html";
-                    }
-                    break;
-                }
-                case GROCER_HELVERIA: {
-                    if (memoState == 4) {
-                        htmltext = "30081-01.html";
-                    } else if (memoState == 5) {
-                        htmltext = "30081-04.html";
-                    } else if (memoState == 6) {
-                        htmltext = "30081-08.html";
-                    } else if (memoState == 7) {
-                        if (!hasQuestItems(player, HELVETIAS_ANTIDOTE)) {
-                            giveItems(player, HELVETIAS_ANTIDOTE, 1);
-                            htmltext = "30081-09.html";
-                        } else {
-                            htmltext = "30081-10.html";
-                        }
-                    }
-                    break;
-                }
-                case BLACK_MARKETEER_OF_MAMMON: {
-                    if (memoState == 10) {
-                        if (player.isInCategory(CategoryType.SECOND_CLASS_GROUP)) {
-                            qs.setMemoStateEx(1, 0);
-                            htmltext = "31092-01.html";
-                        } else {
-                            giveItems(player, Inventory.ADENA_ID, THREE_MILLION);
-                            qs.exitQuest(false, true);
-                            htmltext = "31092-01a.html";
-                        }
-                    }
-                    break;
-                }
-                case MARK: {
-                    if (memoState == 1) {
-                        if (!npc.getVariables().getBoolean("SPAWNED", false)) {
-                            htmltext = "32487-01.html";
-                        } else if (npc.getVariables().getBoolean("SPAWNED", true)
-                                && (npc.getVariables().getInt("PLAYER_ID", 0) == player.getObjectId())) {
-                            htmltext = "32487-03.html";
-                        } else if (npc.getVariables().getBoolean("SPAWNED", true)) {
-                            htmltext = "32487-02.html";
-                        }
-                    } else if (memoState == 2) {
-                        giveItems(player, BLOODY_CLOTH_FRAGMENT, 1);
-                        qs.setMemoState(3);
-                        qs.setCond(3, true);
-                        htmltext = "32487-06.html";
-                    } else if ((memoState >= 3) && (memoState < 7)) {
-                        htmltext = "32487-07.html";
-                    } else if (memoState == 7) {
-                        htmltext = "32487-09.html";
-                    }
-                    break;
-                }
-            }
-        } else if (qs.isCompleted()) {
-            if (npc.getId() == BLUEPRINT_SELLER_DAEGER) {
-                htmltext = getAlreadyCompletedMsg(player);
-            } else if (npc.getId() == BLACK_MARKETEER_OF_MAMMON) {
-                if (player.isInCategory(CategoryType.SECOND_CLASS_GROUP)) {
-                    htmltext = "31092-23.html";
-                } else {
-                    htmltext = "31092-24.html";
-                }
-            }
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 60).items(BLOODY_CLOTH_FRAGMENT, HELVETIAS_ANTIDOTE);
 
-        return htmltext;
+        registerDaeger(quest);
+        registerMark(quest);
+        registerHelvetia(quest);
+        registerTheBlackMarketeer(on, quest);
     }
 
-    @Override
-    public void onSpawn(Npc npc) {
-        startQuestTimer("DESPAWN", 60000, npc, null);
-        final Player player = npc.getVariables().getObject("player0", Player.class);
-        if ((player != null) && player.isPlayer()) {
-            npc.say(
-                    ChatType.NPC_GENERAL,
-                    NpcStringId.S1_I_MUST_KILL_YOU_BLAME_YOUR_OWN_CURIOSITY,
-                    player.getAppearance().getVisibleName());
+    private void registerDaeger(QuestRegistration quest) {
+        quest.start(BLUEPRINT_SELLER_DAEGER)
+                .requires(player -> player.getRace() != Race.KAMAEL, "31435-06.htm")
+                .requires(Q00060_GoodWorksReward::waitsForASecondClass, "31435-04.htm")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "31435-03.htm")
+                .offer("31435-01.htm")
+                .pages("31435-02.htm")
+                .accept("31435-07.htm");
+        quest.talk(BLUEPRINT_SELLER_DAEGER).atStep(LOOK_FOR_MARK, EXAMINE_MARK).open("31435-08.html");
+        quest.talk(BLUEPRINT_SELLER_DAEGER).atStep(ASK_DAEGER_FOR_HELP).open("31435-09.html");
+        quest.link(BLUEPRINT_SELLER_DAEGER, "31435-10.html")
+                .atStep(ASK_DAEGER_FOR_HELP)
+                .run(click -> {
+                    click.progress().advanceTo(ASK_HELVETIA_FOR_THE_ANTIDOTE);
+                    click.open("31435-10.html");
+                });
+        quest.talk(BLUEPRINT_SELLER_DAEGER)
+                .atStep(ASK_HELVETIA_FOR_THE_ANTIDOTE)
+                .open("31435-11.html");
+        quest.talk(BLUEPRINT_SELLER_DAEGER)
+                .atStep(WAIT_FOR_HELVETIA, OBTAIN_MONEY, BRING_THE_ANTIDOTE)
+                .open("31435-12.html");
+        quest.talk(BLUEPRINT_SELLER_DAEGER).atStep(RETURN_TO_DAEGER).open("31435-13.html");
+        quest.link(BLUEPRINT_SELLER_DAEGER, "31435-14.html")
+                .atStep(RETURN_TO_DAEGER)
+                .run(click -> {
+                    click.progress().advanceTo(WAIT_FOR_MARK);
+                    click.open("31435-14.html");
+                });
+        quest.talk(BLUEPRINT_SELLER_DAEGER).atStep(WAIT_FOR_MARK).run(talk -> {
+            talk.progress().advanceTo(MEET_THE_BLACK_MARKETEER);
+            talk.open("31435-15.html");
+        });
+        quest.talk(BLUEPRINT_SELLER_DAEGER).atStep(MEET_THE_BLACK_MARKETEER).open("31435-16.html");
+    }
+
+    private void registerMark(QuestRegistration quest) {
+        quest.talk(MARK).atStep(LOOK_FOR_MARK).run(this::findMark);
+        quest.link(MARK, "32487-04.html").atStep(LOOK_FOR_MARK).run(this::wakeMark);
+        quest.kill(PURSUER).atStep(LOOK_FOR_MARK).byEveryMember().runTogether(this::defeatThePursuer);
+        quest.talk(MARK).atStep(EXAMINE_MARK).run(talk -> {
+            items.give(talk.player(), BLOODY_CLOTH_FRAGMENT, 1);
+            talk.progress().advanceTo(ASK_DAEGER_FOR_HELP);
+            talk.open("32487-06.html");
+        });
+        quest.talk(MARK)
+                .atStep(ASK_DAEGER_FOR_HELP, ASK_HELVETIA_FOR_THE_ANTIDOTE, WAIT_FOR_HELVETIA, OBTAIN_MONEY)
+                .open("32487-07.html");
+        quest.giveAgain(items, MARK, BLOODY_CLOTH_FRAGMENT, ASK_DAEGER_FOR_HELP, ASK_HELVETIA_FOR_THE_ANTIDOTE);
+        quest.talk(MARK).atStep(BRING_THE_ANTIDOTE).open("32487-09.html");
+        quest.link(MARK, "32487-10.html").atStep(BRING_THE_ANTIDOTE).run(this::healMark);
+    }
+
+    private void registerHelvetia(QuestRegistration quest) {
+        quest.talk(GROCER_HELVERIA).atStep(ASK_HELVETIA_FOR_THE_ANTIDOTE).open("30081-01.html");
+        quest.link(GROCER_HELVERIA, "30081-02.html")
+                .atStep(ASK_HELVETIA_FOR_THE_ANTIDOTE)
+                .open();
+        quest.link(GROCER_HELVERIA, "30081-03.html")
+                .atStep(ASK_HELVETIA_FOR_THE_ANTIDOTE)
+                .run(this::handOverTheCloth);
+        quest.talk(GROCER_HELVERIA).atStep(WAIT_FOR_HELVETIA).open("30081-04.html");
+        quest.talk(GROCER_HELVERIA).atStep(OBTAIN_MONEY).open("30081-08.html");
+        quest.link(GROCER_HELVERIA, "30081-05.html")
+                .atStep(WAIT_FOR_HELVETIA, OBTAIN_MONEY)
+                .run(this::buyTheAntidote);
+        quest.link(GROCER_HELVERIA, "30081-07.html").atStep(WAIT_FOR_HELVETIA).run(click -> {
+            click.progress().advanceTo(OBTAIN_MONEY);
+            click.open("30081-07.html");
+        });
+        quest.talk(GROCER_HELVERIA).atStep(BRING_THE_ANTIDOTE).run(this::replaceTheAntidote);
+    }
+
+    private void registerTheBlackMarketeer(ScriptRegistration on, QuestRegistration quest) {
+        quest.talk(BLACK_MARKETEER_OF_MAMMON).atStep(MEET_THE_BLACK_MARKETEER).run(this::hearOfTheReward);
+        quest.link(BLACK_MARKETEER_OF_MAMMON, "REPLY_1")
+                .atStep(MEET_THE_BLACK_MARKETEER)
+                .run(click -> click.open("31092-02.html"));
+        quest.link(BLACK_MARKETEER_OF_MAMMON, "REPLY_2")
+                .atStep(MEET_THE_BLACK_MARKETEER)
+                .run(this::askForTheMoney);
+        quest.link(BLACK_MARKETEER_OF_MAMMON, "REPLY_3")
+                .atStep(MEET_THE_BLACK_MARKETEER)
+                .run(this::takeTheMoney);
+        quest.link(BLACK_MARKETEER_OF_MAMMON, "REPLY_4")
+                .atStep(MEET_THE_BLACK_MARKETEER)
+                .run(this::takeMarksInsteadOfMoney);
+
+        // The marks are chosen when the quest is over, as late as the player likes.
+        quest.talkAfterwards(BLACK_MARKETEER_OF_MAMMON)
+                .run(talk -> talk.open(waitsForASecondClass(talk.player()) ? "31092-23.html" : "31092-24.html"));
+        on.npc(BLACK_MARKETEER_OF_MAMMON).link("REPLY_5", this::thinkOfAClass);
+        for (SecondClass wanted : SecondClass.values()) {
+            on.npc(BLACK_MARKETEER_OF_MAMMON).link(wanted.link, click -> chooseAClass(click, wanted));
         }
+    }
+
+    private void findMark(QuestTalk talk) {
+        final CalledNpc pursuer = pursuers.of(talk.npc());
+        if (!pursuer.isThere()) {
+            talk.open("32487-01.html");
+        } else {
+            talk.open(pursuer.isCalledBy(talk.player()) ? "32487-03.html" : "32487-02.html");
+        }
+    }
+
+    private void wakeMark(QuestClick click) {
+        final CalledNpc ofMark = pursuers.of(click.npc());
+        if (ofMark.isThere()) {
+            click.open("32487-05.html");
+            return;
+        }
+
+        final Player player = click.player();
+        final Npc pursuer = spawns.spawn(PURSUER, new Location(player.getX() + 50, player.getY() + 50, player.getZ()));
+        ofMark.set(pursuer, player);
+        pursuers.of(pursuer).set(pursuer, player);
+        timers.with(pursuer).after(STAY_OF_THE_PURSUER, () -> {
+            // The kill is told a while after the death.
+            if (!pursuer.isDead()) {
+                speech.say(pursuer, NpcStringId.YOU_HAVE_GOOD_LUCK_I_SHALL_RETURN);
+                spawns.despawn(pursuer);
+            }
+        });
+        speech.say(
+                pursuer,
+                NpcStringId.S1_I_MUST_KILL_YOU_BLAME_YOUR_OWN_CURIOSITY,
+                player.getAppearance().getVisibleName());
+        ai.attack(pursuer, player);
+        click.open("32487-04.html");
+    }
+
+    private void defeatThePursuer(List<QuestKill> kills) {
+        final Npc pursuer = kills.getFirst().npc();
+        kills.stream()
+                .filter(kill -> pursuers.of(pursuer).isCalledBy(kill.player()))
+                .findFirst()
+                .ifPresentOrElse(
+                        kill -> {
+                            kill.progress().advanceTo(EXAMINE_MARK);
+                            speech.say(pursuer, NpcStringId.YOU_ARE_STRONG_THIS_WAS_A_MISTAKE);
+                        },
+                        () -> speech.say(pursuer, NpcStringId.WHO_ARE_YOU_TO_JOIN_IN_THE_BATTLE_HOW_UPSETTING));
+    }
+
+    private void handOverTheCloth(QuestClick click) {
+        if (!items.take(click.player(), BLOODY_CLOTH_FRAGMENT, 1)) {
+            click.openNothingHere();
+            return;
+        }
+
+        click.progress().advanceTo(WAIT_FOR_HELVETIA);
+        click.open("30081-03.html");
+    }
+
+    private void buyTheAntidote(QuestClick click) {
+        if (items.take(click.player(), Inventory.ADENA_ID, PRICE_OF_THE_ANTIDOTE)) {
+            items.give(click.player(), HELVETIAS_ANTIDOTE, 1);
+            click.progress().advanceTo(BRING_THE_ANTIDOTE);
+            click.open("30081-05.html");
+        } else {
+            click.progress().advanceTo(OBTAIN_MONEY);
+            click.open("30081-06.html");
+        }
+    }
+
+    private void replaceTheAntidote(QuestTalk talk) {
+        if (items.owns(talk.player(), HELVETIAS_ANTIDOTE)) {
+            talk.open("30081-10.html");
+        } else {
+            items.give(talk.player(), HELVETIAS_ANTIDOTE, 1);
+            talk.open("30081-09.html");
+        }
+    }
+
+    private void healMark(QuestClick click) {
+        if (!items.take(click.player(), HELVETIAS_ANTIDOTE, 1)) {
+            click.openNothingHere();
+            return;
+        }
+
+        click.progress().advanceTo(RETURN_TO_DAEGER);
+        click.open("32487-10.html");
+    }
+
+    private void hearOfTheReward(QuestTalk talk) {
+        if (waitsForASecondClass(talk.player())) {
+            talk.open("31092-01.html");
+            return;
+        }
+
+        items.give(talk.player(), Inventory.ADENA_ID, PRICE_OF_THE_ANTIDOTE);
+        talk.progress().finish();
+        talk.open("31092-01a.html");
+    }
+
+    private void askForTheMoney(QuestClick click) {
+        final long passed = testsPassedBy(click.player());
+        if (passed == 0) {
+            click.open("31092-03a.html");
+        } else {
+            click.open(passed == ALL_TESTS ? "31092-03b.html" : "31092-03.html");
+        }
+    }
+
+    private void takeTheMoney(QuestClick click) {
+        final long passed = testsPassedBy(click.player());
+        if (passed == 0) {
+            click.openNothingHere();
+            return;
+        }
+
+        items.give(click.player(), Inventory.ADENA_ID, passed * REFUND_FOR_A_TEST);
+        click.progress().finish();
+        click.open(passed == ALL_TESTS ? "31092-04a.html" : "31092-04b.html");
+    }
+
+    private void takeMarksInsteadOfMoney(QuestClick click) {
+        final String page = CHOICES.get(click.player().getPlayerClass());
+        if (page == null) {
+            click.openNothingHere();
+            return;
+        }
+
+        click.progress().finish();
+        click.open(page + ".html");
+    }
+
+    private void thinkOfAClass(Click click) {
+        final String page = CHOICES.get(click.player().getPlayerClass());
+        if ((page == null) || !hasHelpedMark(click.player())) {
+            click.openNothingHere();
+            return;
+        }
+
+        click.open(page + "a.html");
+    }
+
+    private void chooseAClass(Click click, SecondClass wanted) {
+        final Player player = click.player();
+        if ((player.getPlayerClass() != wanted.firstClass) || !hasHelpedMark(player)) {
+            click.openNothingHere();
+            return;
+        }
+
+        for (int mark : wanted.marks) {
+            if (!items.has(player, mark)) {
+                items.give(player, mark, 1);
+            }
+        }
+        click.open("31092-25.html");
+    }
+
+    private boolean hasHelpedMark(Player player) {
+        return quests.of(player, getClass()).isCompleted();
+    }
+
+    /** @return how many of the three kinds the player has behind them */
+    private long testsPassedBy(Player player) {
+        return TESTS_OF_A_CLASS.stream()
+                .filter(kind ->
+                        kind.stream().anyMatch(test -> quests.of(player, test).isCompleted()))
+                .count();
+    }
+
+    private static boolean waitsForASecondClass(Player player) {
+        return player.isInCategory(CategoryType.SECOND_CLASS_GROUP);
     }
 }
