@@ -102,10 +102,6 @@ public class PetitionManager {
         sm = MessageShown.builder(MessageKey.STARTING_PETITION_CONSULTATION_WITH_C1);
         sm.text(currPetition.getPetitioner().getName());
         currPetition.tellResponder(sm.build());
-
-        currPetition
-                .getPetitioner()
-                .setLastPetitionGmId(currPetition.getResponder().getObjectId());
         return true;
     }
 
@@ -136,9 +132,6 @@ public class PetitionManager {
 
         for (Petition petition : allPending(p -> isPetitioner(p, petitioner))) {
             petition.setPetitioner(petitioner);
-            if (petition.getResponder() != null) {
-                petitioner.setLastPetitionGmId(petition.getResponder().getObjectId());
-            }
             for (ChatMessage message : petition.getLogMessages()) {
                 ChatService.getInstance().deliver(petitioner, message);
             }
@@ -275,7 +268,7 @@ public class PetitionManager {
         return null;
     }
 
-    /** {@code //force_peti} gives a player a second petition and a game master a second consultation. */
+    /** {@code //force_peti} gives a player a second petition. */
     private List<Petition> allPending(Predicate<Petition> filter) {
         return pendingPetitions.values().stream().filter(filter).toList();
     }
