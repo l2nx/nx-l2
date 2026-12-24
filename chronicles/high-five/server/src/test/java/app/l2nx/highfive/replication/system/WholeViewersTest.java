@@ -77,7 +77,9 @@ class WholeViewersTest {
     @Test
     void choose_shouldAddTheParty() {
         final Party party = mock(Party.class);
-        when(party.getMembers()).thenReturn(List.of(shown, far));
+        when(party.getMemberCount()).thenReturn(2);
+        when(party.getMember(0)).thenReturn(shown);
+        when(party.getMember(1)).thenReturn(far);
         when(shown.getParty()).thenReturn(party);
 
         assertThat(chosen()).containsExactlyInAnyOrder(near, far);
