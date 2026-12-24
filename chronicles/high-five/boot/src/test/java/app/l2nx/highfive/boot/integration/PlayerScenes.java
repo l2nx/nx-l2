@@ -51,6 +51,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
+import app.l2nx.highfive.entity.actor.instance.DungeonGatekeeper;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.actor.instance.Servitor;
 import app.l2nx.highfive.entity.actor.instance.TamedBeast;
@@ -565,6 +566,63 @@ abstract class PlayerScenes extends HighFiveServerTest {
                         assertThat(List.of(first, second)).allMatch(Creature::isDead);
                         after.accept(first, second);
                     })));
+        }
+    }
+
+    /** The server remembers over a logout who is in a dungeon of the Seven Signs, and lets nobody without a cabal wake up in it. */
+    @Nested
+    @Order(3)
+    class DungeonOfTheSevenSigns {
+        private static final int ZIGGURAT_AT_THE_GATE = 31_095;
+        private static final int ZIGGURAT_INSIDE = 31_103;
+
+        private void withAGuest(Consumer<RecordedFight> scene) {
+            onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                final boolean open = FeatureConfig.ALT_SEVENSIGNS_OPEN_NECROPOLIS;
+                FeatureConfig.ALT_SEVENSIGNS_OPEN_NECROPOLIS = true;
+                try {
+                    fight.act(() -> fight.player("guest", PlayerClass.WARRIOR, 1));
+                    fight.record();
+                    scene.accept(fight);
+                } finally {
+                    FeatureConfig.ALT_SEVENSIGNS_OPEN_NECROPOLIS = open;
+                }
+            }));
+        }
+
+        private static void ask(RecordedFight fight, int ziggurat, String command) {
+            fight.act(() -> {
+                final Player guest = fight.creature("guest");
+                new DungeonGatekeeper(NpcData.getInstance().getTemplate(ziggurat)).onBypassFeedback(guest, command);
+                guest.onTeleported();
+            });
+        }
+
+        private static boolean isSentToTownAtLogin(RecordedFight fight) {
+            fight.act(() -> {
+                fight.<Player>creature("guest").stopAllTasks();
+                fight.reenter("guest", StatScenario::saved).onPlayerEnter();
+            });
+            return fight.read("guest", "You have been teleported to the nearest town");
+        }
+
+        @Test
+        void guest_shouldBeSentToTown_whenTheyComeBackIntoTheDungeon() {
+            withAGuest(fight -> {
+                ask(fight, ZIGGURAT_AT_THE_GATE, "necro 0");
+
+                assertThat(isSentToTownAtLogin(fight)).isTrue();
+            });
+        }
+
+        @Test
+        void guest_shouldStay_whenTheyHaveLeftTheDungeonBefore() {
+            withAGuest(fight -> {
+                ask(fight, ZIGGURAT_AT_THE_GATE, "necro 0");
+                ask(fight, ZIGGURAT_INSIDE, "exit 0");
+
+                assertThat(isSentToTownAtLogin(fight)).isFalse();
+            });
         }
     }
 
