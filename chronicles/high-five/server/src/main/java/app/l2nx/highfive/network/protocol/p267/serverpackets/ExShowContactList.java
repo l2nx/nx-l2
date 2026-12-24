@@ -19,24 +19,21 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.mail.view.MailContactsShown;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.List;
 
 public class ExShowContactList extends ServerPacket {
-    private final List<String> contacts;
+    private final MailContactsShown event;
 
-    public ExShowContactList(Player player) {
-        contacts = player.getContactList().getAllContacts();
+    public ExShowContactList(MailContactsShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_RECEIVE_SHOW_POST_FRIEND.writeId(this, buffer);
-        buffer.writeInt(contacts.size());
-        for (String name : contacts) {
-            buffer.writeString(name);
-        }
+        buffer.writeInt(event.names().size());
+        event.names().forEach(buffer::writeString);
     }
 }

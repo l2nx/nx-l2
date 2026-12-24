@@ -26,6 +26,7 @@
  */
 package app.l2nx.highfive.managers;
 
+import app.l2nx.highfive.character.view.PcCafePointsShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.entity.ComponentKey;
@@ -35,7 +36,6 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPCCafePointInfo;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -108,7 +108,7 @@ public class PcCafePointsManager implements PlayerLifecycle {
         message.number(points);
         player.tell(message.build());
         player.setPcCafePoints(player.getPcCafePoints() + points);
-        player.sendPacket(new ExPCCafePointInfo(player.getPcCafePoints(), points, 1));
+        player.tell(new PcCafePointsShown(player.getPcCafePoints(), points, 1));
     }
 
     public static void givePcCafePoint(Player player, double exp) {
@@ -167,15 +167,14 @@ public class PcCafePointsManager implements PlayerLifecycle {
 
         message.number(points);
         player.tell(message.build());
-        player.setPcCafePoints(player.getPcCafePoints() + points);
-        player.sendPacket(new ExPCCafePointInfo(player.getPcCafePoints(), points, 0));
+        change(player, points);
     }
 
     /** Up to the maximum; the client shows the change. */
     public static void change(Player player, long change) {
         player.setPcCafePoints(
                 (int) Math.min(PremiumSystemConfig.PC_CAFE_MAX_POINTS, player.getPcCafePoints() + change));
-        player.sendPacket(new ExPCCafePointInfo(player.getPcCafePoints(), (int) change, 0));
+        player.tell(new PcCafePointsShown(player.getPcCafePoints(), (int) change, 0));
     }
 
     private record PcCafeTime(ScheduledFuture<?> task) {}

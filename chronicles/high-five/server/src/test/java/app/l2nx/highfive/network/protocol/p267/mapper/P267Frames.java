@@ -26,6 +26,7 @@ public final class P267Frames {
                     new QuestMappers(),
                     new ReplicationMappers(),
                     new ManorMappers(),
+                    new AccountMappers(),
                     new OlympiadMappers(),
                     new RecordMappers(),
                     new SecondaryPasswordMappers(),
