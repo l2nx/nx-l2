@@ -12,16 +12,21 @@ import app.l2nx.load.bot.model.Position;
 import app.l2nx.load.bot.model.Union;
 import app.l2nx.load.bot.observation.DoorSeen;
 import app.l2nx.load.bot.observation.ObjectSeen;
+import app.l2nx.load.bot.observation.PartyMemberShown;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 final class FakeBot implements LoadBotView {
     final Map<Integer, ObjectSeen> visible = new LinkedHashMap<>();
     final Map<Integer, DoorSeen> doors = new LinkedHashMap<>();
+    final List<PartyMemberShown> party = new ArrayList<>();
+    Union invitation;
     final Map<IntentKind, Long> failed = new EnumMap<>(IntentKind.class);
     final Set<IntentKind> waiting = EnumSet.noneOf(IntentKind.class);
     Position position;
@@ -87,7 +92,7 @@ final class FakeBot implements LoadBotView {
 
     @Override
     public Union invitation() {
-        return null;
+        return invitation;
     }
 
     @Override
@@ -103,6 +108,11 @@ final class FakeBot implements LoadBotView {
     @Override
     public ObjectSeen visibleObject(int objectId) {
         return visible.get(objectId);
+    }
+
+    @Override
+    public Collection<PartyMemberShown> party() {
+        return party;
     }
 
     @Override

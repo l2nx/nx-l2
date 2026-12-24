@@ -51,7 +51,11 @@ public class LoadApplication {
     SiegeLoadScenario siegeLoadScenario(LoadProperties properties) {
         final LoadProperties.Siege siege = properties.siege();
         return new SiegeLoadScenario(
-                siege.army(properties.bots()), siege.fightPercent(), siege.walkPercent(), siege.gatesStand());
+                siege.army(properties.bots()),
+                siege.fightPercent(),
+                siege.walkPercent(),
+                siege.gatesStand(),
+                properties.accounts().prefix());
     }
 
     @Bean

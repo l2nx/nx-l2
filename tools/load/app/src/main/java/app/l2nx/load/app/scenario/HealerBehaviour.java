@@ -12,6 +12,7 @@ import app.l2nx.load.bot.intent.UseItem;
 import app.l2nx.load.bot.intent.UseSkill;
 import app.l2nx.load.bot.model.Position;
 import app.l2nx.load.bot.observation.ObjectSeen;
+import app.l2nx.load.bot.observation.PartyMemberShown;
 import app.l2nx.load.scenario.LoadBehaviour;
 import app.l2nx.load.scenario.model.ActionSchedule;
 import java.util.Optional;
@@ -20,8 +21,8 @@ import java.util.random.RandomGenerator;
 import lombok.RequiredArgsConstructor;
 
 /**
- * Raises the nearest of its side who lies dead, and otherwise heals the nearest one. It does not ask who is hurt: a load bot
- * knows the health of nobody but itself, and to the server the cast is the same.
+ * Raises the nearest of its side who lies dead, and otherwise heals who is hurt most of its party: the client shows the
+ * health of nobody else.
  */
 @RequiredArgsConstructor
 final class HealerBehaviour implements LoadBehaviour {
@@ -37,6 +38,9 @@ final class HealerBehaviour implements LoadBehaviour {
     private static final int CAST_EVERY = 6;
 
     private static final int DRINK_EVERY = 4;
+
+    /** Of the full HP. Above it a heal would be wasted. */
+    private static final double HURT = 0.8;
 
     private final Ground ground;
     private final Predicate<ObjectSeen> friend;
@@ -73,15 +77,27 @@ final class HealerBehaviour implements LoadBehaviour {
             return null;
         }
         final ObjectSeen dead = nearest(bot, seen -> seen.dead() && seen.objectId() != lastRaised);
-        final ObjectSeen patient = dead == null ? nearest(bot, seen -> !seen.dead()) : dead;
-        if (patient == null) {
-            return null;
-        }
+        final Integer patient = dead == null ? mostHurt(bot) : Integer.valueOf(dead.objectId());
         castAt = slot + CAST_EVERY;
         // Whoever does not answer is not asked twice in a row, or others would lie there for nothing.
         lastRaised = dead == null ? 0 : dead.objectId();
-        return new UseSkill(
-                dead == null ? CharacterKit.GREATER_BATTLE_HEAL : CharacterKit.RESURRECTION, patient.objectId());
+        return patient == null
+                ? null
+                : new UseSkill(dead == null ? CharacterKit.GREATER_BATTLE_HEAL : CharacterKit.RESURRECTION, patient);
+    }
+
+    private static Integer mostHurt(LoadBotView bot) {
+        Integer patient = null;
+        double least = HURT;
+        for (PartyMemberShown member : bot.party()) {
+            final ObjectSeen seen = bot.visibleObject(member.objectId());
+            final double health = (double) member.hp() / member.maxHp();
+            if (seen != null && !seen.dead() && health < least) {
+                patient = member.objectId();
+                least = health;
+            }
+        }
+        return patient;
     }
 
     private ObjectSeen nearest(LoadBotView bot, Predicate<ObjectSeen> wanted) {

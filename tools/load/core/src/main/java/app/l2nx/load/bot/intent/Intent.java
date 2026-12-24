@@ -20,6 +20,7 @@ public sealed interface Intent
                 AcceptRaise,
                 UseItem,
                 Invite,
+                InviteToParty,
                 AcceptInvitation,
                 LeaveWorld,
                 AdminCommand,
