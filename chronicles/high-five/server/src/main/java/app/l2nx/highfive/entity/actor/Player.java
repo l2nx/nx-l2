@@ -164,6 +164,7 @@ import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.managers.Rebirths;
 import app.l2nx.highfive.managers.SellBuffsManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
+import app.l2nx.highfive.managers.Transmogs;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.effects.EffectFlag;
 import app.l2nx.highfive.mechanics.effects.EffectType;
@@ -227,7 +228,6 @@ import app.l2nx.highfive.replication.view.PlayerShown;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterItemReuse;
 import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
-import app.l2nx.highfive.repository.character.model.CharacterTransmog;
 import app.l2nx.highfive.repository.character.model.OnlineStatus;
 import app.l2nx.highfive.repository.pet.model.CharacterSummon;
 import app.l2nx.highfive.repository.pet.model.CharacterSummonSkillSave;
@@ -267,7 +267,6 @@ import app.l2nx.highfive.world.combat.Hostility;
 import app.l2nx.highfive.world.zone.Compass;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
-import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectSets;
 import java.time.Duration;
@@ -376,8 +375,6 @@ public class Player extends Playable {
     private StoredCharacter.WorldEntry storedWorldEntry;
 
     private final Map<Integer, CharacterSummon> storedServitors = new HashMap<>();
-
-    private final IntLinkedOpenHashSet transmogItemIds = new IntLinkedOpenHashSet();
 
     protected boolean inventoryDisabled = false;
 
@@ -1570,7 +1567,7 @@ public class Player extends Playable {
         player.addScript(WorldPartition.loadedGameAccounts().attach(player, character.accountId(), stored.account()));
         player.storedWorldEntry = stored.worldEntry();
         Premiums.setEnd(player, stored.worldEntry().premiumEndsAt());
-        player.transmogItemIds.addAll(stored.worldEntry().transmogItemIds());
+        Transmogs.load(player, stored.worldEntry().transmogItemIds());
         player.setName(character.name());
 
         final PlayerStat stat = player.getStat();
@@ -1757,19 +1754,6 @@ public class Player extends Playable {
         BlockLists.remove(this, handle);
         ContactList.of(this).forget(deletedId);
         accountChars.remove(handle);
-    }
-
-    public void unlockTransmog(int itemTemplateId) {
-        WorldPartition.assertOwner();
-        transmogItemIds.add(itemTemplateId);
-    }
-
-    public List<CharacterTransmog> transmogRows() {
-        WorldPartition.assertOwner();
-        final List<CharacterTransmog> rows = new ArrayList<>(transmogItemIds.size());
-        transmogItemIds.forEach((int itemTemplateId) ->
-                rows.add(new CharacterTransmog(new CharacterTransmog.Key(characterId, itemTemplateId))));
-        return rows;
     }
 
     public void forgetStoredServitors() {

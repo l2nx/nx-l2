@@ -21,6 +21,7 @@ import app.l2nx.highfive.item.PremiumItems;
 import app.l2nx.highfive.mail.ContactList;
 import app.l2nx.highfive.managers.Premiums;
 import app.l2nx.highfive.managers.Rebirths;
+import app.l2nx.highfive.managers.Transmogs;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
@@ -239,7 +240,7 @@ public class CharacterParts {
                             .map(itemTemplateId ->
                                     new CharacterTransmog(new CharacterTransmog.Key(characterId, itemTemplateId)))
                             .toList(),
-                    player::transmogRows,
+                    () -> Transmogs.rowsOf(player),
                     CharacterRows.of(
                             characterId,
                             transmogs::findAllByCharacterIds,
