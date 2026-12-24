@@ -43,6 +43,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -113,11 +114,13 @@ class ScenarioRunTest {
                 "--l2nx.load.ramp=5s",
                 "--l2nx.load.warm-up=0s",
                 "--l2nx.load.steady=90s",
-                "--l2nx.load.ramp-down=0s");
+                "--l2nx.load.ramp-down=0s",
+                "--l2nx.load.siege.castle=giran");
         stopServers();
 
         assertThat(seedExit).isZero();
         assertSeededCharacters();
+        assertSeededSiege();
         assertThat(harness("db-snapshot")).isZero();
 
         final Path roam = play(RoamLoadScenario.ID);
@@ -370,13 +373,48 @@ class ScenarioRunTest {
         return SpringApplication.exit(SpringApplication.run(LoadApplication.class, arguments.toArray(String[]::new)));
     }
 
-    private void assertSeededCharacters() throws SQLException {
+    /** Of 20 load bots five clans of four: an alliance of three that defends, the first of them the owner, and one of two. */
+    private void assertSeededSiege() throws SQLException {
+        try (Connection connection = connect();
+                Statement statement = connection.createStatement();
+                ResultSet row = statement.executeQuery("""
+                    SELECT leader.name, clan.clan_level, count(member.id), ally.name,
+                        CASE WHEN castle.castle_id IS NULL THEN siege.side ELSE 'OWNER' END
+                    FROM game.clans clan
+                    JOIN game.characters leader ON leader.id = clan.leader_character_id
+                    JOIN game.characters member ON member.clan_id = clan.id
+                    LEFT JOIN game.clans ally ON ally.id = clan.ally_clan_id
+                    LEFT JOIN game.castle_siege_clans siege ON siege.clan_id = clan.id
+                    LEFT JOIN game.castle_states castle ON castle.owner_clan_id = clan.id
+                    GROUP BY clan.name, leader.name, clan.clan_level, ally.name, siege.side, castle.castle_id
+                    ORDER BY clan.name
+                    """)) {
+            final List<String> clans = new ArrayList<>();
+            while (row.next()) {
+                clans.add(String.join(
+                        " ", row.getString(1), row.getString(2), row.getString(3), row.getString(4), row.getString(5)));
+            }
+            assertThat(clans)
+                    .containsExactly(
+                            "loads0 5 4 LoadClan0 OWNER",
+                            "loads4 5 4 LoadClan0 DEFENDER",
+                            "loads8 5 4 LoadClan0 DEFENDER",
+                            "loads12 5 4 LoadClan3 ATTACKER",
+                            "loads16 5 4 LoadClan3 ATTACKER");
+        }
+    }
+
+    private Connection connect() throws SQLException {
         final PGSimpleDataSource source = new PGSimpleDataSource();
         source.setUrl(database.adminUrl());
         source.setDatabaseName(database.name());
         source.setUser(database.user());
         source.setPassword(database.password());
-        try (Connection connection = source.getConnection();
+        return source.getConnection();
+    }
+
+    private void assertSeededCharacters() throws SQLException {
+        try (Connection connection = connect();
                 PreparedStatement statement = connection.prepareStatement("""
                     SELECT class_id, character_level, access_level, x, y
                     FROM game.characters

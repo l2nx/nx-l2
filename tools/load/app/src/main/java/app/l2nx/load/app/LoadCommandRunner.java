@@ -8,7 +8,9 @@ import app.l2nx.load.app.database.DatabaseCommands;
 import app.l2nx.load.app.prometheus.PrometheusClient;
 import app.l2nx.load.app.prometheus.PrometheusServerMeters;
 import app.l2nx.load.app.seed.SeedLoadScenario;
+import app.l2nx.load.app.seed.SiegeSeedScenario;
 import app.l2nx.load.app.seed.model.CharacterPlan;
+import app.l2nx.load.app.seed.model.SiegeArmy;
 import app.l2nx.load.bot.intent.IntentKind;
 import app.l2nx.load.bot.model.LoadBotState;
 import app.l2nx.load.gate.Gate;
@@ -33,6 +35,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.IntSupplier;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -129,26 +132,39 @@ public class LoadCommandRunner implements ApplicationRunner, ExitCodeGenerator {
             throw new IllegalArgumentException("Seeding takes no levels: seed l2nx.load.bots accounts, one more than"
                     + " the top level of the capacity run");
         }
+        final String prefix = properties.accounts().prefix();
+        final SiegeSeedScenario siege = siege(prefix);
         for (CharacterPlan plan : CharacterPlan.values()) {
-            seed(plan);
+            final SeedLoadScenario scenario = new SeedLoadScenario(plan, prefix, properties.bots());
+            seed(scenario, scenario::seeded);
+        }
+        if (siege != null) {
+            seed(siege, siege::seeded);
         }
         log.info("{} accounts seeded with the characters of {}", properties.bots(), List.of(CharacterPlan.values()));
     }
 
+    /** @return {@code null} when the snapshot is for no siege */
+    private SiegeSeedScenario siege(String prefix) {
+        final LoadProperties.Siege siege = properties.siege();
+        return siege == null || siege.castle() == null
+                ? null
+                : new SiegeSeedScenario(
+                        new SiegeArmy(siege.castle(), siege.defendingEvery(), properties.bots()), prefix);
+    }
+
     /** The login server creates an account on its first login, so the first plan's pass makes the accounts too. */
-    private void seed(CharacterPlan plan) throws InterruptedException {
-        final SeedLoadScenario scenario =
-                new SeedLoadScenario(plan, properties.accounts().prefix(), properties.bots());
+    private void seed(LoadScenario scenario, IntSupplier seeded) throws InterruptedException {
         final ClientProtocol protocol = protocol(SEED);
         // Seeding is not measured: the servers run with the profile load-seed.
         final RunSummary summary = loadRun.execute(
                 settings(scenario, protocol), scenario, protocol, identities(scenario), new LatencyRecorder(), null);
         System.out.print(reportWriter.consoleTable(summary));
-        final int failed = properties.bots() - Math.min(scenario.seeded(), summary.loggedOut());
+        final int failed = properties.bots() - Math.min(seeded.getAsInt(), summary.loggedOut());
         if (failed > 0) {
             throw new IllegalStateException(
                     failed + " of " + properties.bots() + " load bots were not seeded with "
-                            + plan + " (" + scenario.seeded() + " set up, " + summary.loggedOut()
+                            + scenario.id() + " (" + seeded.getAsInt() + " set up, " + summary.loggedOut()
                             + " logged out); are the servers up with the profiles load and load-seed, on an unseeded database?");
         }
     }

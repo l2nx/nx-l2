@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.assertj.core.api.Assertions.within;
 
+import app.l2nx.load.bot.intent.AcceptInvitation;
 import app.l2nx.load.bot.intent.Attack;
 import app.l2nx.load.bot.intent.CreateCharacter;
 import app.l2nx.load.bot.intent.EnterWorld;
@@ -23,9 +24,12 @@ import app.l2nx.load.bot.intent.UseSkill;
 import app.l2nx.load.bot.model.LoadBotIdentity;
 import app.l2nx.load.bot.model.LoadBotState;
 import app.l2nx.load.bot.model.Position;
+import app.l2nx.load.bot.model.Union;
 import app.l2nx.load.bot.observation.CastStarted;
+import app.l2nx.load.bot.observation.ClanShown;
 import app.l2nx.load.bot.observation.Died;
 import app.l2nx.load.bot.observation.Entered;
+import app.l2nx.load.bot.observation.Invited;
 import app.l2nx.load.bot.observation.ObjectGone;
 import app.l2nx.load.bot.observation.ObjectMoved;
 import app.l2nx.load.bot.observation.ObjectSeen;
@@ -1034,6 +1038,35 @@ class LoadBotTest {
             harness.session().emit(new Revived(2_000));
             harness.runFor(Duration.ofMillis(1));
             assertThat(bot.visibleObject(2_000).dead()).isFalse();
+        }
+    }
+
+    @Nested
+    class Clan {
+        @Test
+        void invitation_shouldStandUntilItIsAccepted() {
+            final Harness harness = new Harness();
+            final LoadBot bot = harness.start(new ScriptedScenario(new AcceptInvitation(Union.CLAN)));
+            harness.runFor(Duration.ofMillis(1));
+            assertThat(bot.invitation()).isNull();
+
+            harness.listener.observed(new Invited(Union.CLAN));
+            assertThat(bot.invitation()).isEqualTo(Union.CLAN);
+            harness.runFor(Duration.ofSeconds(2));
+
+            assertThat(bot.invitation()).isNull();
+        }
+
+        @Test
+        void inClan_shouldHold_onceTheServerShowsTheMembers() {
+            final Harness harness = new Harness();
+            final LoadBot bot = harness.start(new ScriptedScenario());
+            harness.runFor(Duration.ofMillis(1));
+            assertThat(bot.inClan()).isFalse();
+
+            harness.listener.observed(new ClanShown());
+
+            assertThat(bot.inClan()).isTrue();
         }
     }
 

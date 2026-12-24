@@ -18,6 +18,8 @@ public sealed interface Intent
                 ReviveAtRestartPoint,
                 ResurrectInPlace,
                 UseItem,
+                Invite,
+                AcceptInvitation,
                 LeaveWorld,
                 AdminCommand,
                 AdminTeleport,

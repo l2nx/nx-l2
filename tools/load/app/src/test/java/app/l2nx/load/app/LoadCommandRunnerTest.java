@@ -247,7 +247,7 @@ class LoadCommandRunnerTest {
                             "--l2nx.load.event-loop-threads=1",
                             "--l2nx.load.output-dir=" + root))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("2 of 2 load bots were not seeded with ARENA");
+                    .hasMessageContaining("2 of 2 load bots were not seeded with load-seed-arena");
         }
 
         @Test

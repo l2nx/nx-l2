@@ -6,12 +6,14 @@ package app.l2nx.load.protocol.p267.game;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.load.bot.intent.AcceptInvitation;
 import app.l2nx.load.bot.intent.AdminCommand;
 import app.l2nx.load.bot.intent.AdminTeleport;
 import app.l2nx.load.bot.intent.Attack;
 import app.l2nx.load.bot.intent.CreateCharacter;
 import app.l2nx.load.bot.intent.EnterWorld;
 import app.l2nx.load.bot.intent.Intent;
+import app.l2nx.load.bot.intent.Invite;
 import app.l2nx.load.bot.intent.LeaveWorld;
 import app.l2nx.load.bot.intent.Logout;
 import app.l2nx.load.bot.intent.MoveTo;
@@ -22,8 +24,11 @@ import app.l2nx.load.bot.intent.SelectCharacter;
 import app.l2nx.load.bot.intent.UseItem;
 import app.l2nx.load.bot.intent.UseSkill;
 import app.l2nx.load.bot.model.Position;
+import app.l2nx.load.bot.model.Union;
+import app.l2nx.load.bot.observation.ClanShown;
 import app.l2nx.load.bot.observation.Died;
 import app.l2nx.load.bot.observation.Entered;
+import app.l2nx.load.bot.observation.Invited;
 import app.l2nx.load.bot.observation.ObjectGone;
 import app.l2nx.load.bot.observation.ObjectMoved;
 import app.l2nx.load.bot.observation.ObjectSeen;
@@ -62,6 +67,7 @@ import app.l2nx.protocol.game.p267.serverpackets.SRevive;
 import app.l2nx.protocol.game.p267.serverpackets.SSay2;
 import app.l2nx.protocol.game.p267.serverpackets.SStatusUpdate;
 import app.l2nx.protocol.game.p267.serverpackets.SStopMove;
+import app.l2nx.protocol.game.p267.serverpackets.SSystemMsg;
 import app.l2nx.protocol.game.p267.serverpackets.STeleportToLocation;
 import app.l2nx.protocol.game.p267.serverpackets.SValidateLocation;
 import app.l2nx.protocol.game.p267.serverpackets.SVersionCheck;
@@ -515,6 +521,46 @@ class GameExchangeTest {
             frame.accept(GameExchangeTest.this);
 
             assertThat(listener.events()).last().isEqualTo("observed " + expected);
+        }
+
+        @Test
+        void clanInvitation_shouldGoOutAsTheTwoPacketsOfTheClient_andEndWithTheServersWord() {
+            inWorld();
+
+            exchange.send(new Invite(Union.CLAN, 77));
+            assertThat(sentHex()).isEqualTo("26" + d(77) + d(0));
+            assertThat(listener.events()).endsWith("ack INVITE");
+
+            deliverRaw(
+                    out -> out.writeByte(0x2C).writeIntLE(77).writeShortLE('C').writeShortLE(0));
+            assertThat(listener.events()).endsWith("observed " + new Invited(Union.CLAN));
+
+            exchange.send(new AcceptInvitation(Union.CLAN));
+            assertThat(sentHex()).isEqualTo("27" + d(1));
+            deliverRaw(out -> out.writeByte(0x2D).writeIntLE(5));
+            assertThat(listener.events()).endsWith("ack ACCEPT_INVITATION CLAN");
+
+            deliverRaw(out -> out.writeByte(0x5A).writeIntLE(0));
+            assertThat(listener.events()).endsWith("observed " + new ClanShown());
+        }
+
+        @Test
+        void allianceInvitation_shouldEndWithTheMessageThatItWasAccepted() {
+            inWorld();
+
+            exchange.send(new Invite(Union.ALLIANCE, 77));
+            assertThat(sentHex()).isEqualTo("8c" + d(77));
+
+            deliverRaw(
+                    out -> out.writeByte(0xBB).writeIntLE(77).writeShortLE('A').writeShortLE(0));
+            assertThat(listener.events()).endsWith("observed " + new Invited(Union.ALLIANCE));
+
+            exchange.send(new AcceptInvitation(Union.ALLIANCE));
+            assertThat(sentHex()).isEqualTo("8d" + d(1));
+            deliver(new SSystemMsg(518, List.of()));
+            assertThat(listener.events()).as("another message").endsWith("observed " + new Invited(Union.ALLIANCE));
+            deliver(new SSystemMsg(517, List.of()));
+            assertThat(listener.events()).endsWith("ack ACCEPT_INVITATION ALLIANCE");
         }
 
         @Test

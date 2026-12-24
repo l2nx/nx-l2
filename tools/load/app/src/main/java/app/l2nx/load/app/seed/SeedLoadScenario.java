@@ -38,7 +38,7 @@ public final class SeedLoadScenario implements LoadScenario {
 
     private static final Set<IntentKind> REQUIRES = Collections.unmodifiableSet(
             EnumSet.of(IntentKind.CREATE_CHARACTER, IntentKind.ADMIN_COMMAND, IntentKind.ADMIN_TELEPORT));
-    private static final ActionSchedule SCHEDULE = ActionSchedule.builder()
+    static final ActionSchedule SCHEDULE = ActionSchedule.builder()
             .interval(STEP_INTERVAL)
             .jitter(Duration.ZERO)
             .build();
