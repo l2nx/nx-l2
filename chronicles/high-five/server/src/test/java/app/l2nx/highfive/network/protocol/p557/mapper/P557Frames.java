@@ -19,6 +19,7 @@ public final class P557Frames {
             List.of(new KeyMappingLoadedMapper(), new ManorCastlesListedMapper(), new StartingClassesShownMapper()),
             List.of(
                     new AdminMappers(),
+                    new ChannelRoomMappers(),
                     new CharacterMappers(),
                     new CombatMappers(),
                     new FriendMappers(),

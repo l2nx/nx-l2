@@ -82,6 +82,25 @@ import app.l2nx.highfive.manor.view.ManorCastlesListed;
 import app.l2nx.highfive.manor.view.SeedPlanShown;
 import app.l2nx.highfive.manor.view.SeedProductionShown;
 import app.l2nx.highfive.manor.view.SeedTraits;
+import app.l2nx.highfive.matching.RoomSearch;
+import app.l2nx.highfive.matching.RoomSettings;
+import app.l2nx.highfive.matching.command.ChangeChannelRoom;
+import app.l2nx.highfive.matching.command.DismissChannelRoom;
+import app.l2nx.highfive.matching.command.EnterChannelRoom;
+import app.l2nx.highfive.matching.command.LeaveChannelRoom;
+import app.l2nx.highfive.matching.command.ListChannelLeaders;
+import app.l2nx.highfive.matching.command.ListChannelRooms;
+import app.l2nx.highfive.matching.command.OpenChannelRoom;
+import app.l2nx.highfive.matching.command.OustFromChannelRoom;
+import app.l2nx.highfive.matching.view.ChannelLeadersListed;
+import app.l2nx.highfive.matching.view.ChannelRoomClosed;
+import app.l2nx.highfive.matching.view.ChannelRoomMemberChanged;
+import app.l2nx.highfive.matching.view.ChannelRoomMembersShown;
+import app.l2nx.highfive.matching.view.ChannelRoomShown;
+import app.l2nx.highfive.matching.view.ChannelRoomStanding;
+import app.l2nx.highfive.matching.view.ChannelRoomsListed;
+import app.l2nx.highfive.matching.view.RoomEvents;
+import app.l2nx.highfive.matching.view.RoomMemberChanged.Change;
 import app.l2nx.highfive.mechanics.olympiad.CompetitionType;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadInfo;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
@@ -1039,6 +1058,35 @@ class BothClientsTest {
                         "fe 7000 02000000 0506",
                         "fe 7100 02000000 0506"),
                 row("no keys", new KeyMappingLoaded(null), "fe 7000 00000000", "fe 7100 00000000"),
+                row(
+                        "a room of a channel",
+                        new ChannelRoomShown(RoomEvents.SHOWN),
+                        "fe 9b00 07000000 09000000 02000000 03000000 01000000 05000000" + text("A"),
+                        "fe 9c00 07000000 09000000 02000000 03000000 01000000 05000000" + text("A")),
+                row(
+                        "the rooms of the channels",
+                        new ChannelRoomsListed(1, List.of(new ChannelRoomsListed.Row(RoomEvents.SHOWN, "B", 4))),
+                        "fe 9c00 01000000 01000000 07000000" + text("A") + text("B")
+                                + "02000000 03000000 04000000 09000000",
+                        "fe 9d00 01000000 01000000 07000000" + text("A") + text("B")
+                                + "02000000 03000000 04000000 09000000"),
+                row("the room of a channel closes", ChannelRoomClosed.INSTANCE, "fe 9d00", "fe 9e00"),
+                row(
+                        "a member of the room of a channel",
+                        new ChannelRoomMemberChanged(Change.LEFT, RoomEvents.GUEST_OF_CHANNEL),
+                        "fe 9e00 02000000 11000000" + text("B") + "55000000 58000000 05000000 06000000",
+                        "fe 9f00 02000000 11000000" + text("B") + "55000000 58000000 05000000 06000000"),
+                row(
+                        "everybody in the room of a channel",
+                        new ChannelRoomMembersShown(
+                                ChannelRoomStanding.CHANNEL_LEADER, List.of(RoomEvents.GUEST_OF_CHANNEL)),
+                        "fe 9f00 03000000 01000000 11000000" + text("B") + "55000000 58000000 05000000 06000000",
+                        "fe a000 03000000 01000000 11000000" + text("B") + "55000000 58000000 05000000 06000000"),
+                row(
+                        "the leaders of a channel",
+                        new ChannelLeadersListed(List.of("A", "B")),
+                        "fe a200 02000000" + text("A") + text("B"),
+                        "fe a300 02000000" + text("A") + text("B")),
                 row("the window of a servitor", new SummonWindowShown(false), "b1 01000000", "b1 01000000"),
                 row("the window of a pet", new SummonWindowShown(true), "b1 02000000", "b1 02000000"),
                 row(
@@ -1233,26 +1281,56 @@ class BothClientsTest {
                 Arguments.of(new ShowInventory(), "d0 7600", "d0 7600"),
                 Arguments.of(new ListStartingClasses(), "13", "13"),
                 Arguments.of(new ListManorCastles(), "d0 0100", "d0 0100"),
-                Arguments.of(ShowBookmarks.INSTANCE, "d0 5100" + " 00000000", "d0 4e00" + " 00000000"),
+                Arguments.of(ShowBookmarks.INSTANCE, "d0 5100  00000000", "d0 4e00  00000000"),
                 Arguments.of(
                         new SaveBookmark("Inn", 5, "I"),
-                        "d0 5100" + " 01000000" + text("Inn") + "05000000" + text("I"),
-                        "d0 4e00" + " 01000000" + text("Inn") + "05000000" + text("I")),
+                        "d0 5100  01000000" + text("Inn") + "05000000" + text("I"),
+                        "d0 4e00  01000000" + text("Inn") + "05000000" + text("I")),
                 Arguments.of(
                         new SaveBookmark("Inn", 5, null),
-                        "d0 5100" + " 01000000" + text("Inn") + "05000000" + text(""),
-                        "d0 4e00" + " 01000000" + text("Inn") + "05000000" + text("")),
+                        "d0 5100  01000000" + text("Inn") + "05000000" + text(""),
+                        "d0 4e00  01000000" + text("Inn") + "05000000" + text("")),
                 Arguments.of(
                         new ChangeBookmark(2, "Inn", 5, "I"),
-                        "d0 5100" + " 02000000 02000000" + text("Inn") + "05000000" + text("I"),
-                        "d0 4e00" + " 02000000 02000000" + text("Inn") + "05000000" + text("I")),
-                Arguments.of(new DeleteBookmark(2), "d0 5100" + " 03000000 02000000", "d0 4e00" + " 03000000 02000000"),
-                Arguments.of(
-                        new TeleportToBookmark(2), "d0 5100" + " 04000000 02000000", "d0 4e00" + " 04000000 02000000"),
+                        "d0 5100  02000000 02000000" + text("Inn") + "05000000" + text("I"),
+                        "d0 4e00  02000000 02000000" + text("Inn") + "05000000" + text("I")),
+                Arguments.of(new DeleteBookmark(2), "d0 5100  03000000 02000000", "d0 4e00  03000000 02000000"),
+                Arguments.of(new TeleportToBookmark(2), "d0 5100  04000000 02000000", "d0 4e00  04000000 02000000"),
                 Arguments.of(
                         new ShowEventRanking(20090801, 1),
                         "d0 7b00 b18f3201 01000000 00000000",
                         "d0 7b00 b18f3201 01000000 00000000"),
+                Arguments.of(
+                        new ListChannelRooms(2, new RoomSearch(5, false)),
+                        "d0 5d00 02000000 05000000 00000000",
+                        "d0 5a00 02000000 05000000 00000000"),
+                Arguments.of(
+                        new OpenChannelRoom(RoomSettings.builder()
+                                .title("A")
+                                .maxMembers(50)
+                                .minLevel(40)
+                                .maxLevel(60)
+                                .lootType(1)
+                                .build()),
+                        "d0 5e00 00000000 e8030000 28000000 3c000000 01000000" + text("A"),
+                        "d0 5b00 00000000 e8030000 28000000 3c000000 01000000" + text("A")),
+                Arguments.of(
+                        new ChangeChannelRoom(
+                                7,
+                                RoomSettings.builder()
+                                        .title("A")
+                                        .maxMembers(20)
+                                        .minLevel(40)
+                                        .maxLevel(60)
+                                        .lootType(1)
+                                        .build()),
+                        "d0 5e00 07000000 01000000 28000000 3c000000 01000000" + text("A"),
+                        "d0 5b00 07000000 01000000 28000000 3c000000 01000000" + text("A")),
+                Arguments.of(new EnterChannelRoom(7), "d0 5f00 07000000 00000000", "d0 5c00 07000000 00000000"),
+                Arguments.of(new OustFromChannelRoom(9), "d0 6000 09000000", "d0 5d00 09000000"),
+                Arguments.of(DismissChannelRoom.INSTANCE, "d0 6100", "d0 5e00"),
+                Arguments.of(LeaveChannelRoom.INSTANCE, "d0 6200", "d0 5f00"),
+                Arguments.of(ListChannelLeaders.INSTANCE, "d0 6400", "d0 6100"),
                 Arguments.of(new PressTutorialMark(7), "87 07000000", "87 07000000"),
                 Arguments.of(new ReportTutorialEvent(2), "88 02000000", "88 02000000"),
                 Arguments.of(

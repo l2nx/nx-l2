@@ -6,7 +6,6 @@ package app.l2nx.highfive.network.protocol.p557.mapper;
 
 import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
-import app.l2nx.highfive.matching.view.ChannelRoomsListed;
 import app.l2nx.highfive.matching.view.RoomClosed;
 import app.l2nx.highfive.matching.view.RoomInvited;
 import app.l2nx.highfive.matching.view.RoomMemberChanged;
@@ -19,7 +18,6 @@ import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.protocol.game.p557.wire.RoomMember;
 import app.l2nx.protocol.game.p557.wire.SExAskJoinPartyRoom;
 import app.l2nx.protocol.game.p557.wire.SExClosePartyRoom;
-import app.l2nx.protocol.game.p557.wire.SExListMpccWaiting;
 import app.l2nx.protocol.game.p557.wire.SExListPartyMatchingWaitingRoom;
 import app.l2nx.protocol.game.p557.wire.SExManagePartyRoomMember;
 import app.l2nx.protocol.game.p557.wire.SExPartyRoomMember;
@@ -62,8 +60,7 @@ final class MatchingMappers implements P557Table {
                                         event.players().stream()
                                                 .map(MatchingMappers::seeker)
                                                 .toList()))
-                        .sizeHint(4_096),
-                shared(ChannelRoomsListed.class, _ -> new SExListMpccWaiting()));
+                        .sizeHint(4_096));
     }
 
     private static SPartyRoomInfo room(RoomShown room) {

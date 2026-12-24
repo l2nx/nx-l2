@@ -25,6 +25,8 @@ public final class RoomEvents {
             .build();
     private static final RoomMembersShown.Member MEMBER =
             new RoomMembersShown.Member(0x11, PLAYER, RoomStanding.IN_PARTY_OF_OWNER);
+    public static final ChannelRoomMembersShown.Member GUEST_OF_CHANNEL =
+            new ChannelRoomMembersShown.Member(0x11, PLAYER, ChannelRoomStanding.GUEST);
     public static final RoomMembersShown MEMBERS = new RoomMembersShown(RoomStanding.OWNER, List.of(MEMBER));
     public static final RoomMemberChanged LEFT = new RoomMemberChanged(RoomMemberChanged.Change.LEFT, MEMBER);
     public static final RoomsListed LISTED =

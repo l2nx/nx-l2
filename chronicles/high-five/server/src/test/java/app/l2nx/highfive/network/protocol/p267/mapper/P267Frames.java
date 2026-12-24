@@ -19,6 +19,7 @@ public final class P267Frames {
             List.of(),
             List.of(
                     new AdminMappers(),
+                    new ChannelRoomMappers(),
                     new CharacterMappers(),
                     new CombatMappers(),
                     new FriendMappers(),
