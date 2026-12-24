@@ -85,12 +85,6 @@ public class InstanceManager implements IXmlReader {
     @Override
     public void load() {
         WorldPartition.assertOwner();
-        instances.put(-1, new Instance(-1));
-        log.info("Multiverse Instance created.");
-
-        instances.put(0, new Instance(0));
-        log.info("Universe Instance created.");
-
         loadingIdNames = new Int2ObjectLinkedOpenHashMap<>();
         parseDatapackFile("data/InstanceNames.xml");
         final InstanceTemplates read = new InstanceTemplates();
@@ -231,6 +225,7 @@ public class InstanceManager implements IXmlReader {
         return found != null && found.isPvP();
     }
 
+    /** @return {@code null} for the number 0 too, which stands for the open world */
     public Instance getInstance(int instanceid) {
         WorldPartition.assertOwner();
         return instances.get(instanceid);
@@ -241,21 +236,20 @@ public class InstanceManager implements IXmlReader {
         return Int2ObjectMaps.unmodifiable(new Int2ObjectLinkedOpenHashMap<>(instances));
     }
 
-    public int getPlayer(int objectId) {
+    /** @return {@code null} for a player in the open world */
+    public Instance findByPlayer(int objectId) {
         WorldPartition.assertOwner();
         for (Instance temp : instances.values()) {
             if (temp.containsPlayer(objectId)) {
-                return temp.getId();
+                return temp;
             }
         }
-
-        // Instance 0 is the open world.
-        return 0;
+        return null;
     }
 
     public boolean createInstanceFromTemplate(int id, int templateId) {
         WorldPartition.assertOwner();
-        if (instances.containsKey(id)) {
+        if ((id <= 0) || instances.containsKey(id)) {
             return false;
         }
 
