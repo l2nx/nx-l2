@@ -19,18 +19,27 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00061_LawEnforcement;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.subclass.ClassTransfers;
+import java.util.function.Predicate;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Law Enforcement (61)
  * @author Adry_85
  */
-public class Q00061_LawEnforcement extends Quest {
+@RequiredArgsConstructor
+public final class Q00061_LawEnforcement implements Script {
     // NPCs
     private static final int LIANE = 32222;
     private static final int KEKROPUS = 32138;
@@ -39,162 +48,131 @@ public class Q00061_LawEnforcement extends Quest {
     // Misc
     private static final int MIN_LEVEL = 76;
 
-    public Q00061_LawEnforcement() {
-        super(61);
-        addStartNpc(LIANE);
-        addTalkId(LIANE, KEKROPUS, EINDBURGH);
-    }
+    private static final int VISIT_KEKROPUS = 1;
+    private static final int FIND_THE_SUCCESSOR = 2;
+
+    // How far a talk has got within a step; the journal of the client does not tell it.
+    private static final QuestCounter ANSWER_TO_KEKROPUS = QuestCounter.named("answerToKekropus");
+    private static final int KNOWS_THE_ORIGINS = 1;
+    private static final int DOES_NOT_KNOW_THEM = 2;
+    private static final QuestCounter ASKED_BY_EINDBURGH = QuestCounter.named("askedByEindburgh");
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 61);
+
+        quest.start(LIANE)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "32222-05.htm")
+                .requires(player -> player.getPlayerClass() == PlayerClass.INSPECTOR, "32222-04.htm")
+                .offer("32222-01.htm")
+                .pages("32222-02.htm")
+                .accept("32222-03.htm");
+        quest.talk(LIANE).atStep(VISIT_KEKROPUS).run(talk -> openIf(talk, this::isUnanswered, "32222-06.html"));
+
+        quest.talk(KEKROPUS).atStep(VISIT_KEKROPUS).run(this::talkWithKekropus);
+        quest.talk(KEKROPUS).atStep(FIND_THE_SUCCESSOR).run(talk -> openIf(talk, this::isNotYetAsked, "32138-10.html"));
+        for (String page : new String[] {"32138-01.html", "32138-02.html"}) {
+            quest.link(KEKROPUS, page).atStep(VISIT_KEKROPUS).run(click -> openIf(click, this::isUnanswered, page));
         }
-
-        String htmltext = null;
-        switch (event) {
-            case "32222-02.htm": {
-                htmltext = event;
-                break;
-            }
-            case "32222-03.htm": {
-                qs.setMemoState(1);
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "32138-01.html":
-            case "32138-02.html": {
-                if (qs.isMemoState(1)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32138-03.html": {
-                if (qs.isMemoState(1)) {
-                    qs.setMemoState(2);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32138-04.html":
-            case "32138-05.html":
-            case "32138-06.html":
-            case "32138-07.html": {
-                if (qs.isMemoState(2) || qs.isMemoState(3)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32138-08.html": {
-                if (qs.isMemoState(2) || qs.isMemoState(3)) {
-                    qs.setMemoState(4);
-                    qs.setCond(2, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32138-09.html": {
-                if (qs.isMemoState(1)) {
-                    qs.setMemoState(3);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32469-02.html": {
-                if (qs.isMemoState(4)) {
-                    qs.setMemoState(5);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32469-03.html":
-            case "32469-04.html":
-            case "32469-05.html":
-            case "32469-06.html":
-            case "32469-07.html": {
-                if (qs.isMemoState(5)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32469-08.html":
-            case "32469-09.html": {
-                if (qs.isMemoState(5)) {
-                    ClassTransfers.transfer(player, 136);
-
-                    // SystemMessage and cast skill is done by setClassId
-                    player.broadcastUserInfo();
-                    giveAdena(player, 26000, true);
-                    qs.exitQuest(false, true);
-                    htmltext = event;
-                }
-                break;
-            }
+        quest.link(KEKROPUS, "32138-03.html")
+                .atStep(VISIT_KEKROPUS)
+                .run(click -> answer(click, KNOWS_THE_ORIGINS, "32138-03.html"));
+        quest.link(KEKROPUS, "32138-09.html")
+                .atStep(VISIT_KEKROPUS)
+                .run(click -> answer(click, DOES_NOT_KNOW_THEM, "32138-09.html"));
+        for (String page : new String[] {"32138-04.html", "32138-05.html", "32138-06.html", "32138-07.html"}) {
+            quest.link(KEKROPUS, page).atStep(VISIT_KEKROPUS).run(click -> openIf(click, this::isAnswered, page));
         }
+        quest.link(KEKROPUS, "32138-08.html").atStep(VISIT_KEKROPUS).run(this::sendToEindburgh);
 
-        return htmltext;
+        quest.talk(EINDBURGH)
+                .atStep(FIND_THE_SUCCESSOR)
+                .run(talk -> talk.open(isNotYetAsked(talk.progress()) ? "32469-01.html" : "32469-02.html"));
+        quest.link(EINDBURGH, "32469-02.html").atStep(FIND_THE_SUCCESSOR).run(this::hearEindburgh);
+        for (String page :
+                new String[] {"32469-03.html", "32469-04.html", "32469-05.html", "32469-06.html", "32469-07.html"}) {
+            quest.link(EINDBURGH, page)
+                    .atStep(FIND_THE_SUCCESSOR)
+                    .run(click -> openIf(click, progress -> !isNotYetAsked(progress), page));
+        }
+        for (String page : new String[] {"32469-08.html", "32469-09.html"}) {
+            quest.link(EINDBURGH, page).atStep(FIND_THE_SUCCESSOR).run(click -> becomeJudicator(click, page));
+        }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCompleted() && (npc.getId() == LIANE)) {
-            htmltext = getAlreadyCompletedMsg(player);
-        } else if (qs.isCreated()) {
-            if (player.getLevel() >= MIN_LEVEL) {
-                if (player.getPlayerClass() == PlayerClass.INSPECTOR) {
-                    return getHtm(player, "32222-01.htm").replace("%name%", player.getName());
-                }
+    private boolean isUnanswered(QuestProgress progress) {
+        return progress.get(ANSWER_TO_KEKROPUS) == 0;
+    }
 
-                htmltext = "32222-04.htm";
-            } else {
-                htmltext = "32222-05.htm";
-            }
-        } else if (qs.isStarted()) {
-            switch (npc.getId()) {
-                case LIANE: {
-                    if (qs.isMemoState(1)) {
-                        htmltext = "32222-06.html";
-                    }
-                    break;
-                }
-                case KEKROPUS: {
-                    switch (qs.getMemoState()) {
-                        case 1: {
-                            htmltext = "32138-01.html";
-                            break;
-                        }
-                        case 2: {
-                            htmltext = "32138-03.html";
-                            break;
-                        }
-                        case 3: {
-                            htmltext = "32138-10.html";
-                            break;
-                        }
-                        case 4: {
-                            htmltext = "32138-10.html";
-                            break;
-                        }
-                    }
-                    break;
-                }
-                case EINDBURGH: {
-                    if (qs.isMemoState(4)) {
-                        return getHtm(player, "32469-01.html").replace("%name%", player.getName());
-                    }
+    private boolean isAnswered(QuestProgress progress) {
+        return !isUnanswered(progress);
+    }
 
-                    if (qs.isMemoState(5)) {
-                        htmltext = "32469-02.html";
-                    }
-                    break;
-                }
-            }
+    private boolean isNotYetAsked(QuestProgress progress) {
+        return progress.get(ASKED_BY_EINDBURGH) == 0;
+    }
+
+    private static void openIf(QuestTalk talk, Predicate<QuestProgress> condition, String page) {
+        if (condition.test(talk.progress())) {
+            talk.open(page);
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private static void openIf(QuestClick click, Predicate<QuestProgress> condition, String page) {
+        if (condition.test(click.progress())) {
+            click.open(page);
+        }
+    }
+
+    private void talkWithKekropus(QuestTalk talk) {
+        talk.open(
+                switch (talk.progress().get(ANSWER_TO_KEKROPUS)) {
+                    case KNOWS_THE_ORIGINS -> "32138-03.html";
+                    case DOES_NOT_KNOW_THEM -> "32138-09.html";
+                    default -> "32138-01.html";
+                });
+    }
+
+    private void answer(QuestClick click, int answer, String page) {
+        if (isUnanswered(click.progress())) {
+            click.progress().set(ANSWER_TO_KEKROPUS, answer);
+            click.open(page);
+        }
+    }
+
+    private void sendToEindburgh(QuestClick click) {
+        if (isAnswered(click.progress())) {
+            click.progress().advanceTo(FIND_THE_SUCCESSOR);
+            click.open("32138-08.html");
+        }
+    }
+
+    private void hearEindburgh(QuestClick click) {
+        if (isNotYetAsked(click.progress())) {
+            click.progress().set(ASKED_BY_EINDBURGH, 1);
+            click.open("32469-02.html");
+        }
+    }
+
+    private void becomeJudicator(QuestClick click, String page) {
+        final Player player = click.player();
+        if (isNotYetAsked(click.progress())) {
+            return;
+        }
+        // The class may have been changed on the way.
+        if (player.getPlayerClass() != PlayerClass.INSPECTOR) {
+            click.openNothingHere();
+            return;
         }
 
-        return htmltext;
+        ClassTransfers.transfer(player, PlayerClass.JUDICATOR.getId());
+        items.rewardAdena(player, 26000);
+        click.progress().finish();
+        click.open(page);
     }
 }

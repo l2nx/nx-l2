@@ -137,6 +137,9 @@ Mistakes made with the first five scripts and with the trial of 2026-12-24:
 | two trophies of one kill with one sound | the second one by `items.collect(player, npc, item, min, max, limit, chance, false)` |
 | the same without the sound: the player gave up or failed | `progress().drop()`, `progress().fail()` |
 | `getNoQuestMsg` for a player who may not know of the quest yet | `.onlyFor(condition)` at the start |
+| `getHtm(player, page).replace("%count%", value)` | `.open(page, Map.of("count", value))`, in a talk and in a click |
+| an NPC who has handed an item over and leaves the player alone when it is lost | `quest.giveAgain(items, npc, item, STEP)` beside the talk of that NPC; only for a quest item |
+| `onTalk` that only says that the quest is over (`exitQuest` and a page) | `quest.start(npc).closed(page)` |
 | `startQuest` in `onTalk`: nobody is asked | `.startAtOnce(page)` instead of `offer` |
 | a condition asked only when the player says yes | `.requires(...)` after `offer` |
 | a page of its own in `case State.COMPLETED` | `quest.talkAfterwards(npc)`; only for some players, as who still holds the mark of a class: `quest.talkAfterwards(npc, player -> ...)` |

@@ -62,6 +62,7 @@ public final class ScriptPlay implements AutoCloseable {
     private final Scripts scripts = new Scripts(new ScriptGuard(meters));
     private final Map<Integer, NpcTemplate> templates = new HashMap<>();
     private final List<MockedStatic<?>> statics = new ArrayList<>();
+    private final Map<String, String> texts = new HashMap<>();
 
     public ScriptPlay(Script script) {
         this.script = script;
@@ -96,7 +97,10 @@ public final class ScriptPlay implements AutoCloseable {
         statics.add(itemData);
 
         final HtmCache pages = mock(HtmCache.class);
-        when(pages.getHtm(any(), anyString())).thenAnswer(call -> call.getArgument(1));
+        when(pages.getHtm(any(), anyString())).thenAnswer(call -> {
+            final String path = call.getArgument(1);
+            return texts.getOrDefault(path.substring(path.lastIndexOf('/') + 1), path);
+        });
         final MockedStatic<HtmCache> cache = mockStatic(HtmCache.class);
         cache.when(HtmCache::getInstance).thenReturn(pages);
         statics.add(cache);
@@ -105,6 +109,11 @@ public final class ScriptPlay implements AutoCloseable {
     private NpcTemplate templateOf(int npcId) {
         return templates.computeIfAbsent(
                 npcId, id -> new NpcTemplate(new StatSet(Map.of("id", id, "baseHpMax", 1_000))));
+    }
+
+    /** From now on the page shows this text in place of its name. */
+    public void write(String page, String text) {
+        texts.put(page, text);
     }
 
     /** A player whose quest progress is real; everything else is for the test to stub. */

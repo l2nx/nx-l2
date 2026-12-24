@@ -19,34 +19,24 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00352_HelpRoodRaiseANewPet;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.util.LocationUtil;
-import java.util.HashMap;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
-import lombok.Getter;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Help Rood Raise A New Pet! (352)
  * @author Adry_85
  */
-public class Q00352_HelpRoodRaiseANewPet extends Quest {
-    private static class DropInfo {
-        @Getter
-        public int firstChance;
-
-        @Getter
-        public int secondChance;
-
-        public DropInfo(int firstChance, int secondChance) {
-            this.firstChance = firstChance;
-            this.secondChance = secondChance;
-        }
-    }
-
+@RequiredArgsConstructor
+public final class Q00352_HelpRoodRaiseANewPet implements Script {
     // NPC
     private static final int ROOD = 31067;
 
@@ -56,99 +46,66 @@ public class Q00352_HelpRoodRaiseANewPet extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 39;
+    private static final int NO_LIMIT = 0;
 
-    private static final Map<Integer, DropInfo> MOBS = new HashMap<>();
+    /** One roll of 100: below the first bound a plain egg, from there to the second a red one. */
+    @Builder(toBuilder = true)
+    private record EggBounds(int plain, int red) {}
 
-    static {
-        MOBS.put(20786, new DropInfo(46, 48)); // lienrik
-        MOBS.put(21644, new DropInfo(46, 48)); // lienrik_a
-        MOBS.put(21645, new DropInfo(69, 71)); // lienrik_lad_a
-    }
+    private static final Map<Integer, EggBounds> MOBS = Map.of(
+            20786, EggBounds.builder().plain(46).red(48).build(), // lienrik
+            21644, EggBounds.builder().plain(46).red(48).build(), // lienrik_a
+            21645, EggBounds.builder().plain(69).red(71).build()); // lienrik_lad_a
 
-    public Q00352_HelpRoodRaiseANewPet() {
-        super(352);
-        addStartNpc(ROOD);
-        addTalkId(ROOD);
-        addKillId(MOBS.keySet());
-        registerQuestItems(LIENRIK_EGG1, LIENRIK_EGG2);
-    }
+    private static final int COLLECT = 1;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = null;
-        switch (event) {
-            case "31067-02.htm":
-            case "31067-03.htm":
-            case "31067-07.html":
-            case "31067-10.html": {
-                htmltext = event;
-                break;
-            }
-            case "31067-04.htm": {
-                qs.setMemoState(1);
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "31067-08.html": {
-                qs.exitQuest(true, true);
-                htmltext = event;
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs == null) || !LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
-            return;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 352).items(LIENRIK_EGG1, LIENRIK_EGG2);
 
-        final DropInfo info = MOBS.get(npc.getId());
-        final int random = getRandom(100);
-        if (random < info.getFirstChance()) {
-            giveItemRandomly(killer, npc, LIENRIK_EGG1, 1, 0, 1, true);
-        } else if (random < info.getSecondChance()) {
-            giveItemRandomly(killer, npc, LIENRIK_EGG2, 1, 0, 1, true);
+        quest.start(ROOD)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "31067-05.html")
+                .offer("31067-01.htm")
+                .pages("31067-02.htm", "31067-03.htm")
+                .accept("31067-04.htm");
+        quest.talk(ROOD).atStep(COLLECT).run(this::buyEggs);
+        quest.link(ROOD, "31067-07.html", "31067-10.html").atAnyStep().open();
+        quest.link(ROOD, "31067-08.html").atAnyStep().run(click -> {
+            click.progress().finishRepeatable();
+            click.open("31067-08.html");
+        });
+
+        MOBS.forEach((monster, bounds) ->
+                quest.kill(monster).atStep(COLLECT).byKiller().run(kill -> collect(kill, bounds)));
+    }
+
+    private void collect(QuestKill kill, EggBounds bounds) {
+        final int roll = ClockBridge.random().nextInt(100);
+        if (roll < bounds.plain()) {
+            items.collect(kill.player(), kill.npc(), LIENRIK_EGG1, 1, NO_LIMIT);
+        } else if (roll < bounds.red()) {
+            items.collect(kill.player(), kill.npc(), LIENRIK_EGG2, 1, NO_LIMIT);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            htmltext = (player.getLevel() >= MIN_LEVEL) ? "31067-01.htm" : "31067-05.html";
-        } else if (qs.isStarted()) {
-            final long lienrikEgg1Count = getQuestItemsCount(player, LIENRIK_EGG1);
-            final long lienrikEgg2Count = getQuestItemsCount(player, LIENRIK_EGG2);
-            if ((lienrikEgg1Count == 0) && (lienrikEgg2Count == 0)) {
-                htmltext = "31067-06.html";
-            } else if ((lienrikEgg1Count >= 1) && (lienrikEgg2Count == 0)) {
-                if (lienrikEgg1Count >= 10) {
-                    giveAdena(player, (lienrikEgg1Count * 34) + 4000, true);
-                } else {
-                    giveAdena(player, (lienrikEgg1Count * 34) + 2000, true);
-                }
-
-                takeItems(player, LIENRIK_EGG1, -1);
-                htmltext = "31067-10.html";
-            } else if (lienrikEgg1Count >= 1) {
-                giveAdena(player, 4000 + ((lienrikEgg1Count * 34) + (lienrikEgg2Count * 1025)), true);
-                takeItems(player, LIENRIK_EGG1, -1);
-                takeItems(player, LIENRIK_EGG2, -1);
-                htmltext = "31067-11.html";
-            }
+    private void buyEggs(QuestTalk talk) {
+        final long plain = items.count(talk.player(), LIENRIK_EGG1);
+        final long red = items.count(talk.player(), LIENRIK_EGG2);
+        if ((plain == 0) && (red == 0)) {
+            talk.open("31067-06.html");
+        } else if (plain == 0) {
+            talk.openNothingHere();
+        } else if (red == 0) {
+            items.rewardAdena(talk.player(), (plain * 34) + (plain >= 10 ? 4000 : 2000));
+            items.takeAll(talk.player(), LIENRIK_EGG1);
+            talk.open("31067-09.html");
+        } else {
+            items.rewardAdena(talk.player(), 4000 + (plain * 34) + (red * 1025));
+            items.takeAll(talk.player(), LIENRIK_EGG1, LIENRIK_EGG2);
+            talk.open("31067-11.html");
         }
-
-        return htmltext;
     }
 }
