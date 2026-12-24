@@ -53,14 +53,14 @@ final class AuctionScenes {
     private static final long FIRST_BID = 1_000;
     private static final long ADENA = 1_000_000_000;
     /** The advisory lock the test holds while the end of an auction has to wait at its commit. */
-    private static final int HELD_END = 32_322;
+    static final int HELD_END = 32_322;
 
     private static final Duration ENTRY_TIMEOUT = Duration.ofSeconds(60);
     private static final Duration PLAY = Duration.ofSeconds(25);
     /** Longer than the server takes to start and the bidders to enter. */
     private static final Duration UNTIL_THE_END = Duration.ofSeconds(80);
 
-    private static final Duration UNTIL_THE_HELD_END = UNTIL_THE_END.plusSeconds(15);
+    static final Duration UNTIL_THE_HELD_END = UNTIL_THE_END.plusSeconds(15);
     /** Longer than two save windows. */
     private static final Duration SAVES = Duration.ofSeconds(5);
 
@@ -186,9 +186,9 @@ final class AuctionScenes {
                 ended -> ended.containsAll(List.of(WON_AT_HOME, WON_FROM_AFAR)));
         takeEverythingBack(List.of(WON_AT_HOME, WON_FROM_AFAR));
         CrashRunTest.await(
-                "the end of the third auction waits at its commit",
+                "the end of the third auction and that of the clan hall wait at their commit",
                 () -> LateCommits.heldCommits(connection),
-                held -> held == 1);
+                held -> held == 2);
         takeEverythingBack(List.of(KILLED_AT_THE_END));
         TimeUnit.MILLISECONDS.sleep(SAVES.toMillis());
     }
