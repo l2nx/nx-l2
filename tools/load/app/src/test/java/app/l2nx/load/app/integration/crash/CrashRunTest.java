@@ -353,6 +353,8 @@ class CrashRunTest {
     private MallScenes mall;
     private ClanScenes growing;
     private CertificateScenes certifying;
+    private DeletionScenes deleting;
+    private int charactersDeleted;
     private CurseScenes cursing;
     private SiegeScenes siege;
     private WarScenes territories;
@@ -416,6 +418,7 @@ class CrashRunTest {
         servers.configureGame("General.ini", Map.of("AutoDestroyDroppedItemAfter", "0", "DefaultPunish", "NONE"));
         servers.configureGame("General.ini", LordScenes.hoursOfTheManor());
         MallScenes.configure(servers);
+        DeletionScenes.configure(servers);
         ClanScenes.configure(gameDistribution, servers);
         CurseScenes.configure(gameDistribution, servers);
         servers.configureGame(
@@ -716,9 +719,10 @@ class CrashRunTest {
         startGame(connection, LAST);
         final List<CrashBot> bots = enter(connection, loop, names);
         putSomethingAway(connection, loop, bots);
-        for (String shelf : List.of("WAREHOUSE", "CLANWH")) {
-            assertThat(storedCounts(connection, shelf)).as(shelf).isNotEmpty();
-        }
+        assertThat(storedCounts(connection, "WAREHOUSE").keySet())
+                .as("WAREHOUSE")
+                .containsAnyElementsOf(names);
+        assertThat(storedCounts(connection, "CLANWH")).as("CLANWH").isNotEmpty();
         assertShelvesShown(connection, bots, Window.WITHDRAW, "WAREHOUSE", CrashBot::account);
         assertShelvesShown(
                 connection, bots, Window.CLAN_WITHDRAW, "CLANWH", bot -> clanOf(names.indexOf(bot.account())));
@@ -754,6 +758,7 @@ class CrashRunTest {
             final MallClient customer = mall.enter(protocol(servers.loginPort(), servers.serverId()));
             final ClanClient leader = growing.enter(protocol(servers.loginPort(), servers.serverId()));
             final CertificateClient adept = certifying.enter(protocol(servers.loginPort(), servers.serverId()));
+            deleting.playTheRest(protocol(servers.loginPort(), servers.serverId()));
             for (DialogClient<?> client : List.of(castle.lord(), castle.grower(), customer, leader, adept)) {
                 await(
                         "deeds of " + client.account() + " after the last restart",
@@ -806,6 +811,9 @@ class CrashRunTest {
             assertThat(cancelledCertificates)
                     .as("cancellations of certificates")
                     .isPositive();
+            assertThat(charactersDeleted)
+                    .as("characters deleted, one of them over a kill")
+                    .isEqualTo(DeletionScenes.DOOMED.size());
         }
         if (rounds.contains(WAR_ENDS)) {
             assertThat(warsEnded).as("ends of one war over all servers").isOne();
@@ -886,6 +894,7 @@ class CrashRunTest {
         others.addAll(SiegeScenes.NAMES);
         others.addAll(WarScenes.NAMES);
         others.addAll(FortScenes.NAMES);
+        others.addAll(DeletionScenes.NAMES);
         final List<GameClient> first = new ArrayList<>();
         names.forEach(name -> first.add(newcomer(loop, name, name)));
         others.forEach(name -> first.add(newcomer(loop, name, name)));
@@ -961,6 +970,9 @@ class CrashRunTest {
         growing = new ClanScenes(loop, connection, random.split());
         growing.store();
         CommitStream.mark(connection, StreamMark.LEADER_STORED);
+        connection.commit();
+        deleting = new DeletionScenes(loop, connection, database.createConnection(""));
+        deleting.store();
         connection.commit();
         certifying = new CertificateScenes(loop, connection, random.split());
         certifying.store();
@@ -1305,6 +1317,7 @@ class CrashRunTest {
         cursing.enter(protocol(servers.loginPort(), servers.serverId()));
         cursing.play(CASTLE_PLAY);
         askForTheBadges(loop, fighter);
+        deleting.play(protocol(servers.loginPort(), servers.serverId()));
         // Whether they are stored before the kill is up to the seed; the fighter asks again after it.
         TimeUnit.MILLISECONDS.sleep(random.nextLong(LOSS_ALLOWANCE.toMillis()));
         castle.assertNotBroken();
@@ -1313,7 +1326,10 @@ class CrashRunTest {
             assertStillThere(client);
         }
         final long killedAtNanos = System.nanoTime();
-        killGame(connection);
+        servers.killGame();
+        deleting.letGo();
+        awaitNoBackend(connection);
+        deleting.assertHalfDone();
         final HeldCastle stored = castle.stored();
         final HeldHarvest harvest = castle.storedHarvest();
         assertOneToldIsStored(loop, castle.grower(), harvest, killedAtNanos);
@@ -2709,6 +2725,7 @@ class CrashRunTest {
 
     private static Map<String, Long> storedFreight(Connection connection) throws SQLException {
         return storedCounts(connection, "FREIGHT").entrySet().stream()
+                .filter(owned -> owned.getValue().containsKey(SeededItems.FREIGHT))
                 .collect(Collectors.toMap(
                         Map.Entry::getKey, owned -> owned.getValue().get(SeededItems.FREIGHT)));
     }
@@ -3495,10 +3512,13 @@ class CrashRunTest {
     }
 
     private static void assertMailShown(Connection connection, List<CrashBot> bots) throws Exception {
+        final String accounts = bots.stream().map(CrashBot::account).collect(Collectors.joining("', '"));
         final Map<String, List<Integer>> stored = new HashMap<>();
         try (Statement statement = connection.createStatement();
-                ResultSet row = statement.executeQuery(
-                        "SELECT receiver_name, subject FROM game.mails WHERE attachments = 'ATTACHED'")) {
+                ResultSet row = statement.executeQuery("""
+                    SELECT receiver_name, subject FROM game.mails
+                    WHERE attachments = 'ATTACHED' AND receiver_name IN ('%s')
+                    """.formatted(accounts))) {
             while (row.next()) {
                 stored.computeIfAbsent(row.getString(1), _ -> new ArrayList<>()).add(Integer.valueOf(row.getString(2)));
             }
@@ -3536,7 +3556,7 @@ class CrashRunTest {
         }
         TimeUnit.MILLISECONDS.sleep(SETTLE.toMillis());
         if (rounds.stream().anyMatch(CrashRunTest::sendsFreight)) {
-            assertThat(storedCounts(connection, "FREIGHT")).as("FREIGHT").isNotEmpty();
+            assertThat(storedFreight(connection)).as("FREIGHT").isNotEmpty();
         }
         assertShelvesShown(
                 connection, receivers, Window.FREIGHT_WITHDRAW, "FREIGHT", receiver -> receiverOf(receiver.account()));
@@ -3574,7 +3594,11 @@ class CrashRunTest {
 
     private void killGame(Connection connection) throws Exception {
         servers.killGame();
-        // A backend may still be at the last commit it was sent.
+        awaitNoBackend(connection);
+    }
+
+    /** One may still be at the last commit it was sent. */
+    private void awaitNoBackend(Connection connection) throws Exception {
         while (count(connection, """
             SELECT count(*) FROM pg_stat_activity WHERE application_name = 'game'
             """) > 0) {
@@ -3645,6 +3669,7 @@ class CrashRunTest {
         final MallLaws buying = new MallLaws();
         final ClanLaws growth = new ClanLaws();
         final CertificateLaws certificates = new CertificateLaws();
+        final DeletionLaws deletions = new DeletionLaws(DeletionScenes.DOOMED);
         final CurseLaws curse = new CurseLaws();
         final SiegeLaws besieging = new SiegeLaws(SiegeClient.CASTLE);
         final TerritoryLaws fighting = new TerritoryLaws();
@@ -3654,8 +3679,9 @@ class CrashRunTest {
             dying.accept(commit);
             war.accept(commit);
             loot.accept(commit);
-            laws.accept(certificates.accept(curse.accept(growth.accept(buying.accept(badges.accept(ruling.accept(
-                    sale.accept(bidding.accept(forging.accept(hennas.accept(shopping.accept(commit))))))))))));
+            laws.accept(certificates.accept(curse.accept(growth.accept(buying.accept(badges.accept(
+                    ruling.accept(sale.accept(bidding.accept(
+                            forging.accept(hennas.accept(shopping.accept(deletions.accept(commit)))))))))))));
             learning.accept(commit);
             classes.accept(commit);
             enchants.accept(commit);
@@ -3734,6 +3760,9 @@ class CrashRunTest {
                 .isTrue();
         assertThat(growth.violation()).as("the laws of a growing clan").isEmpty();
         log.info("A clan has grown {} levels", growth.growths());
+        assertThat(deletions.violation()).as("the laws of a deletion").isEmpty();
+        charactersDeleted = deletions.deleted();
+        log.info("{} characters are deleted", charactersDeleted);
         assertThat(certificates.hasBegun())
                 .as("the laws of certificates know the beginning")
                 .isTrue();
