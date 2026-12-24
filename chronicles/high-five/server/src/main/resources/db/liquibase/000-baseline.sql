@@ -388,6 +388,8 @@ CREATE TABLE clan_subpledges (
     pledge_type         integer NOT NULL CHECK (pledge_type IN (-1, 100, 200, 1001, 1002, 2001, 2002)),
     name                text NOT NULL CHECK (name <> ''),
     leader_character_id uuid,
+    -- Paid for with clan reputation: an order of knights then has room for 25 members instead of 10.
+    reinforced          boolean NOT NULL DEFAULT false CHECK (NOT reinforced OR pledge_type IN (1001, 1002, 2001, 2002)),
     PRIMARY KEY (clan_id, pledge_type)
 );
 

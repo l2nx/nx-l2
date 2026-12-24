@@ -524,6 +524,7 @@ class CrashRunTest {
         if (rounds.stream().anyMatch(round -> round.visitors() || round.lateCommits())) {
             final List<SkillLevel> learned = levels(storedSkills(connection, SKILLS));
             assertThat(classPrices.items(learned)).as("books paid for skills").isNotEmpty();
+            assertThat(reinforcedOrders(connection)).as("orders reinforced").isPositive();
         }
         leave(learner);
         shops.enter(protocol(servers.loginPort(), servers.serverId()));
@@ -695,7 +696,8 @@ class CrashRunTest {
             """)) {
             statement.setLong(1, classPrices.points());
             statement.setString(2, LearnClient.NAME);
-            statement.setLong(3, clanPrices.points());
+            statement.setLong(
+                    3, clanPrices.points() + LearningLaws.REINFORCEMENT * LearnClient.ORDERS_OF_KNIGHTS.size());
             statement.setInt(4, ALL_CLAN_PRIVILEGES);
             statement.executeUpdate();
         }
@@ -703,6 +705,12 @@ class CrashRunTest {
             UPDATE game.characters SET clan_id = clan.id, power_grade = 1
             FROM game.clans clan WHERE clan.leader_character_id = characters.id AND characters.name = '%s'\
             """.formatted(LearnClient.NAME));
+        for (int order : LearnClient.ORDERS_OF_KNIGHTS) {
+            execute(connection, """
+                INSERT INTO game.clan_subpledges (clan_id, pledge_type, name)
+                SELECT id, %d, 'crashorder%d' FROM game.clans WHERE name = 'crashlearnclan'\
+                """.formatted(order, order));
+        }
         final Map<Integer, Long> pieces = new HashMap<>(classPrices.items());
         clanPrices.items().forEach((template, count) -> pieces.merge(template, count, Long::sum));
         SeededItems.store(connection, LearnClient.NAME, pieces);
@@ -1561,6 +1569,14 @@ class CrashRunTest {
             throw new AssertionError(LearnClient.NAME + " was thrown out");
         }
         return loop.submit(learner::isRefusedWhatItHas).get();
+    }
+
+    private static int reinforcedOrders(Connection connection) throws SQLException {
+        try (Statement statement = connection.createStatement();
+                ResultSet row = statement.executeQuery("SELECT count(*) FROM game.clan_subpledges WHERE reinforced")) {
+            row.next();
+            return row.getInt(1);
+        }
     }
 
     private static List<SkillLevel> levels(Map<Integer, Integer> skills) {
