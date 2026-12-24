@@ -660,7 +660,8 @@ loop runs during play. Each manager moves by one of four routes, chosen by what 
   cancel joins its adena move. A new item auction takes its id from the database, so it is inserted by
   `BackgroundQueries` and enters its aggregate as saved; the end of an item auction stays a value transaction (§3),
   whose commit marks the finished row as saved, so a save neither reverts nor repeats it. A clan moves its single bid
-  between halls in one linked save, so `clan_hall_auction_bids`' unique clan is checked at commit.
+  between halls in one linked save, so `clan_hall_auction_bids`' unique clan is checked at commit. So is the unique
+  seller of `clan_hall_auctions`: a clan may sell its next hall before the end of its last sale is stored.
 - **A deleted character leaves every manager's memory:** the lobby's deletion calls each manager that holds rows of
   characters (`CharacterRowHolder`), or its rows would be saved again on every window and fail on their foreign key.
 - **A unique owner across aggregates is deferred:** a castle or a fort is saved in one transaction with the clan that
