@@ -33,6 +33,13 @@ the routing of events to the clients that know the object.
   instances already, so nothing passes between it and anybody else. The lists are emptied in pieces of `MassWork`. A
   death or a logout before that turn runs it first; the client's input waits (`Session.hold`), and what falls from the
   player lies in the instance it came from.
+- **Who leaves the game leaves the lists of its viewers in pieces** (`ClientView.close`,
+  [#706](https://github.com/l2nx/nx-l2/issues/706)): 500 at once, the rest by `MassWork`. One player in a crowd stands
+  in thousands of lists, each elsewhere in memory, and the wait for them held the world up to 44 ms. Its own view is
+  empty at once, so it is told nothing more, and nobody who asks for viewers finds it. The number of its view is given
+  back after the last list, or another client would get what was meant for it; a restart is answered then too. Among
+  2,500 with servitors the first exit after a start takes 21 to 24 ms, later ones 8, and with all at once no pass is
+  over 20 ms. The last one is gone 4 to 9 s later than before.
 - **A crowd fills a view in turns** (`ViewFilling`, capability `client-view-crowd`): a client over 100 new characters in
   50 ms waits in one queue for all clients, with a budget of its own. A turn asks the world for the nearest not in view,
   so there is no list of who is owed to whom, and nobody is forgotten. The turns of an interval are gathered by shown

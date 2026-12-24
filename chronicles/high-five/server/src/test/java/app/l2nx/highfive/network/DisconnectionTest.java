@@ -181,9 +181,8 @@ class DisconnectionTest {
         return meters.get("l2nx.character.logout.save.failures").counter().count();
     }
 
-    /** Its connection may go on with the list of characters. */
     @Test
-    void of_shouldTakeThePlayerOutOfTheViewers_soThatItsClientHearsNothingMoreOfTheWorld() {
+    void of_shouldCloseTheView_whenTheClientIsGone() {
         final ClientView view = mock(ClientView.class);
         when(player.clientView()).thenReturn(view);
 
@@ -191,7 +190,7 @@ class DisconnectionTest {
 
         final InOrder order = inOrder(player, view);
         order.verify(player).setClient(null);
-        order.verify(view).clear();
+        order.verify(view).close();
     }
 
     @Nested
