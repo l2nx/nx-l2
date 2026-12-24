@@ -35,9 +35,11 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.PlayerInventory;
+import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.siege.Castle;
+import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
@@ -295,6 +297,25 @@ class CastleChamberlainTest {
             verify(castle).openCloseDoor(lord, GATE, true);
             verify(castle).openCloseDoor(lord, OTHER_WING, true);
             verify(castle).banishForeigners();
+        }
+
+        @Test
+        void siegeFunctions_shouldShowTheUpgrades_inPeace() {
+            final int giran = 3;
+            final Fort contracted = mock(Fort.class);
+            when(contracted.getFortState()).thenReturn(2);
+            final FortManager forts = mock(FortManager.class);
+            when(forts.getFortById(anyInt())).thenReturn(contracted);
+            final SevenSigns results = mock(SevenSigns.class);
+            when(results.isCompResultsPeriod()).thenReturn(true);
+            sevenSigns.when(SevenSigns::getInstance).thenReturn(results);
+            when(castle.getResidenceId()).thenReturn(giran);
+
+            try (MockedStatic<FortManager> fortManager = mockStatic(FortManager.class)) {
+                fortManager.when(FortManager::getInstance).thenReturn(forts);
+
+                assertThat(say("siege_functions")).isEqualTo("chamberlain-12.html");
+            }
         }
 
         @ParameterizedTest
