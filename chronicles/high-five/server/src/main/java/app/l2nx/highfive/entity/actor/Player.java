@@ -85,7 +85,6 @@ import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.sql.SummonEffectTable;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.data.xml.EnchantSkillGroupsData;
-import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.PlayerTemplateData;
 import app.l2nx.highfive.data.xml.SkillData;
@@ -234,6 +233,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.penalty.GradePenalty;
 import app.l2nx.highfive.penalty.LoadPenalty;
 import app.l2nx.highfive.pet.PetInventory;
+import app.l2nx.highfive.playerclass.Fists;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.pvp.Kills;
 import app.l2nx.highfive.pvp.PvpFlag;
@@ -841,11 +841,6 @@ public class Player extends Playable {
         return fistsWeaponItem;
     }
 
-    public void setFistsWeaponItem(Weapon fistsWeaponItem) {
-        WorldPartition.assertOwner();
-        this.fistsWeaponItem = fistsWeaponItem;
-    }
-
     /** @return the other characters of the account by object id, in the order of the character list */
     public Map<Integer, String> getAccountChars() {
         WorldPartition.assertOwner();
@@ -1159,35 +1154,6 @@ public class Player extends Playable {
     public long getExp() {
         WorldPartition.assertOwner();
         return getStat().getExp();
-    }
-
-    public Weapon findFistsWeaponItem(int classId) {
-        WorldPartition.assertOwner();
-        final Weapon weaponItem;
-
-        if ((classId >= 0x00) && (classId <= 0x09)) {
-            weaponItem = (Weapon) ItemData.getInstance().getTemplate(246 /* Human Fighter Fist */);
-        } else if ((classId >= 0x0a) && (classId <= 0x11)) {
-            weaponItem = (Weapon) ItemData.getInstance().getTemplate(251 /* Human Mystic Fist */);
-        } else if ((classId >= 0x12) && (classId <= 0x18)) {
-            weaponItem = (Weapon) ItemData.getInstance().getTemplate(244 /* Elven Fighter Fist */);
-        } else if ((classId >= 0x19) && (classId <= 0x1e)) {
-            weaponItem = (Weapon) ItemData.getInstance().getTemplate(249 /* Elven Mystic Fist */);
-        } else if ((classId >= 0x1f) && (classId <= 0x25)) {
-            weaponItem = (Weapon) ItemData.getInstance().getTemplate(245 /* Dark Fighter Fist */);
-        } else if ((classId >= 0x26) && (classId <= 0x2b)) {
-            weaponItem = (Weapon) ItemData.getInstance().getTemplate(250 /* Dark Mystic Fist */);
-        } else if ((classId >= 0x2c) && (classId <= 0x30)) {
-            weaponItem = (Weapon) ItemData.getInstance().getTemplate(248 /* Orc Fighter Fist */);
-        } else if ((classId >= 0x31) && (classId <= 0x34)) {
-            weaponItem = (Weapon) ItemData.getInstance().getTemplate(252 /* Orc Shaman Fist */);
-        } else if ((classId >= 0x35) && (classId <= 0x39)) {
-            weaponItem = (Weapon) ItemData.getInstance().getTemplate(247 /* Dwarven Fighter Fist */);
-        } else {
-            weaponItem = (Weapon) ItemData.getInstance().getTemplate(246 /* Human Fighter Fist */);
-        }
-
-        return weaponItem;
     }
 
     public void rewardSkills() {
@@ -2189,7 +2155,7 @@ public class Player extends Playable {
             player.getAppearance().setTitleColor(titleColor);
         }
 
-        player.setFistsWeaponItem(player.findFistsWeaponItem(activeClassId));
+        player.fistsWeaponItem = Fists.of(activeClassId);
 
         final double currentHp = character.currentHp();
         final double currentCp = character.currentCp();
