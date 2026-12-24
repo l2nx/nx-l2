@@ -34,11 +34,19 @@ public final class NpcHooks {
 
     /** The player clicks the NPC: the script answers instead of the NPC's own page. */
     public NpcHooks firstTalk(Consumer<Talk> handler) {
-        return listen("first talk", EventType.ON_NPC_FIRST_TALK, OnNpcFirstTalk::npc, (OnNpcFirstTalk talk) -> {
-            handler.accept(on.talkOf(talk.player(), talk.npc()));
-            // The click is answered: until then the client waits, whatever page it shows.
-            talk.player().tell(ActionCancelled.INSTANCE);
-        });
+        for (int npcId : npcIds) {
+            on.listen(npcId, EventType.ON_NPC_FIRST_TALK, "first talk", (OnNpcFirstTalk talk) -> {
+                try {
+                    if (scope.test(talk.npc())) {
+                        handler.accept(on.talkOf(talk.player(), talk.npc()));
+                    }
+                } finally {
+                    // The click is answered: until then the client waits, whatever page it shows, or none.
+                    talk.player().tell(ActionCancelled.INSTANCE);
+                }
+            });
+        }
+        return this;
     }
 
     public NpcHooks firstTalk(String page) {
