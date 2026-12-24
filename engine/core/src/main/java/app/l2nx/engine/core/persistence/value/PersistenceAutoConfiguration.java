@@ -10,6 +10,7 @@ import app.l2nx.engine.core.persistence.aggregate.AggregateHolds;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.PersistenceProperties;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.engine.core.persistence.query.OwnerQueries;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Metrics;
 import java.util.concurrent.Executor;
@@ -82,6 +83,13 @@ public class PersistenceAutoConfiguration {
             @Qualifier(TaskExecutionAutoConfiguration.APPLICATION_TASK_EXECUTOR_BEAN_NAME) Executor executor,
             TaskScheduler scheduler) {
         return new BackgroundQueries(executor, scheduler);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    @ConditionalOnBean(BackgroundQueries.class)
+    public OwnerQueries ownerQueries(BackgroundQueries queries) {
+        return new OwnerQueries(queries);
     }
 
     @Bean

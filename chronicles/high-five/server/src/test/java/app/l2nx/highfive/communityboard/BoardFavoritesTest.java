@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.engine.core.persistence.query.OwnerQueries;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.communityboard.repository.BoardFavoriteRepository;
 import app.l2nx.highfive.entity.actor.Player;
@@ -35,8 +36,8 @@ class BoardFavoritesTest extends RepositoryTest {
     private static final SpringDataJdbc DATA = SpringDataJdbc.over(DATA_SOURCE);
 
     private final BoardFavoriteRepository rows = DATA.repository(BoardFavoriteRepository.class);
-    private final BoardFavorites favorites =
-            new BoardFavorites(rows, new OwnerQueries(new BackgroundQueries(Runnable::run, mock(TaskScheduler.class))));
+    private final BoardFavorites favorites = new BoardFavorites(
+            rows, new BoardQueries(new OwnerQueries(new BackgroundQueries(Runnable::run, mock(TaskScheduler.class)))));
     private final Player character = player();
     private final Player stranger = player();
 

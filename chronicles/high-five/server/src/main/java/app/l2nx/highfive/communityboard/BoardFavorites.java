@@ -24,9 +24,9 @@ public class BoardFavorites {
     private static BoardFavorites instance;
 
     private final BoardFavoriteRepository favorites;
-    private final OwnerQueries queries;
+    private final BoardQueries queries;
 
-    BoardFavorites(BoardFavoriteRepository favorites, OwnerQueries queries) {
+    BoardFavorites(BoardFavoriteRepository favorites, BoardQueries queries) {
         this.favorites = favorites;
         this.queries = queries;
         instance = this;
@@ -46,13 +46,13 @@ public class BoardFavorites {
     public void list(Player player, Consumer<List<BoardFavorite>> listed) {
         WorldPartition.assertOwner();
         final UUID characterId = player.getCharacterId();
-        queries.run(player, characterId, () -> favorites.findAllByCharacterId(characterId), listed);
+        queries.run(player, () -> favorites.findAllByCharacterId(characterId), listed);
     }
 
     public void count(Player player, Consumer<Integer> counted) {
         WorldPartition.assertOwner();
         final UUID characterId = player.getCharacterId();
-        queries.run(player, characterId, () -> favorites.countByCharacterId(characterId), counted);
+        queries.run(player, () -> favorites.countByCharacterId(characterId), counted);
     }
 
     /**
@@ -64,8 +64,7 @@ public class BoardFavorites {
         WorldPartition.assertOwner();
         final UUID characterId = player.getCharacterId();
         final Instant now = ClockBridge.wallClock().instant();
-        queries.run(
-                player, characterId, () -> favorites.save(characterId, title, bypass, now, MAX_PER_CHARACTER), added);
+        queries.run(player, () -> favorites.save(characterId, title, bypass, now, MAX_PER_CHARACTER), added);
     }
 
     /** @param listed what is left, newest first */
@@ -74,7 +73,6 @@ public class BoardFavorites {
         final UUID characterId = player.getCharacterId();
         queries.run(
                 player,
-                characterId,
                 () -> {
                     favorites.delete(id, characterId);
                     return favorites.findAllByCharacterId(characterId);

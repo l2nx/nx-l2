@@ -4,6 +4,7 @@
  */
 package app.l2nx.engine.mail.command;
 
+import app.l2nx.engine.core.persistence.query.OwnerQueries;
 import app.l2nx.engine.core.persistence.value.ValueTransactionSubmitter;
 import app.l2nx.engine.mail.fixture.MailWorld;
 
@@ -67,21 +68,28 @@ final class MailHandlers {
     }
 
     static ListReceivedMailHandler listReceived(MailWorld world) {
-        return new ListReceivedMailHandler(world.settings, world.participants, world.queries, world.mails);
+        return new ListReceivedMailHandler(
+                world.settings, world.participants, new OwnerQueries(world.queries), world.mails);
     }
 
     static ListSentMailHandler listSent(MailWorld world) {
-        return new ListSentMailHandler(world.settings, world.participants, world.queries, world.mails);
+        return new ListSentMailHandler(
+                world.settings, world.participants, new OwnerQueries(world.queries), world.mails);
     }
 
     static OpenReceivedMailHandler openReceived(MailWorld world) {
         return new OpenReceivedMailHandler(
-                world.settings, world.participants, world.queries, world.mails, world.attachments, world.clock);
+                world.settings,
+                world.participants,
+                new OwnerQueries(world.queries),
+                world.mails,
+                world.attachments,
+                world.clock);
     }
 
     static OpenSentMailHandler openSent(MailWorld world) {
         return new OpenSentMailHandler(
-                world.settings, world.participants, world.queries, world.mails, world.attachments);
+                world.settings, world.participants, new OwnerQueries(world.queries), world.mails, world.attachments);
     }
 
     static DeleteReceivedMailHandler deleteReceived(MailWorld world) {

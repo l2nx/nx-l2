@@ -4,7 +4,7 @@
  */
 package app.l2nx.engine.mail.command;
 
-import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.engine.core.persistence.query.OwnerQueries;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.engine.mail.MailAction;
@@ -25,7 +25,7 @@ import org.springframework.stereotype.Component;
 class OpenSentMailHandler implements ContextCommandHandler<MailActor, OpenSentMail> {
     private final MailSettings settings;
     private final MailParticipants participants;
-    private final BackgroundQueries queries;
+    private final OwnerQueries queries;
     private final MailRepository mails;
     private final MailAttachmentRepository attachments;
 
@@ -41,9 +41,11 @@ class OpenSentMailHandler implements ContextCommandHandler<MailActor, OpenSentMa
             return;
         }
         queries.run(
+                actor.characterId(),
                 () -> mails.findSent(command.mailId(), actor.characterId())
                         .map(row -> row.view(attachments.findByMail(row.id()), row.readAt() == null)),
                 participants.loop(),
-                opened -> opened.ifPresent(view -> actor.port().emit(new SentMailOpened(view))));
+                opened -> opened.ifPresent(view -> actor.port().emit(new SentMailOpened(view))),
+                () -> actor.port().emit(MailRefused.of(MailAction.READ, MailRefusal.FAILED)));
     }
 }

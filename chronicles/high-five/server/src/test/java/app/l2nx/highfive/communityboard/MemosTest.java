@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.engine.core.persistence.query.OwnerQueries;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.communityboard.Memos.MemoPage;
 import app.l2nx.highfive.communityboard.repository.MemoRepository;
@@ -39,7 +40,7 @@ class MemosTest extends RepositoryTest {
 
     private final Memos memos = new Memos(
             DATA.repository(MemoRepository.class),
-            new OwnerQueries(new BackgroundQueries(Runnable::run, mock(TaskScheduler.class))));
+            new BoardQueries(new OwnerQueries(new BackgroundQueries(Runnable::run, mock(TaskScheduler.class)))));
     private final Player account = player();
     private final Player stranger = player();
 

@@ -4,7 +4,7 @@
  */
 package app.l2nx.engine.mail.command;
 
-import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.engine.core.persistence.query.OwnerQueries;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.engine.mail.MailAction;
@@ -25,7 +25,7 @@ import org.springframework.stereotype.Component;
 class ListSentMailHandler implements ContextCommandHandler<MailActor, ListSentMail> {
     private final MailSettings settings;
     private final MailParticipants participants;
-    private final BackgroundQueries queries;
+    private final OwnerQueries queries;
     private final MailRepository mails;
 
     @Override
@@ -40,10 +40,12 @@ class ListSentMailHandler implements ContextCommandHandler<MailActor, ListSentMa
             return;
         }
         queries.run(
+                actor.characterId(),
                 () -> mails.listSent(actor.characterId(), settings.mailboxLimit()).stream()
                         .map(MailRow::sentSummary)
                         .toList(),
                 participants.loop(),
-                list -> actor.port().emit(new SentMailList(list)));
+                list -> actor.port().emit(new SentMailList(list)),
+                () -> actor.port().emit(MailRefused.of(MailAction.READ, MailRefusal.FAILED)));
     }
 }

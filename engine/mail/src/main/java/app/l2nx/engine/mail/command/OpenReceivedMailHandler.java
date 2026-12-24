@@ -5,7 +5,7 @@
 package app.l2nx.engine.mail.command;
 
 import app.l2nx.engine.core.clock.GameClock;
-import app.l2nx.engine.core.persistence.query.BackgroundQueries;
+import app.l2nx.engine.core.persistence.query.OwnerQueries;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.engine.mail.MailAction;
@@ -34,7 +34,7 @@ import org.springframework.stereotype.Component;
 class OpenReceivedMailHandler implements ContextCommandHandler<MailActor, OpenReceivedMail> {
     private final MailSettings settings;
     private final MailParticipants participants;
-    private final BackgroundQueries queries;
+    private final OwnerQueries queries;
     private final MailRepository mails;
     private final MailAttachmentRepository attachments;
     private final GameClock clock;
@@ -51,6 +51,7 @@ class OpenReceivedMailHandler implements ContextCommandHandler<MailActor, OpenRe
             return;
         }
         queries.run(
+                actor.characterId(),
                 () -> open(command.mailId(), actor.characterId()),
                 participants.loop(),
                 opened -> opened.ifPresent(mail -> {
@@ -60,7 +61,8 @@ class OpenReceivedMailHandler implements ContextCommandHandler<MailActor, OpenRe
                                 .emit(MailStateChanged.of(
                                         MailBox.RECEIVED, mail.view().mailId(), MailChangeType.READ));
                     }
-                }));
+                }),
+                () -> actor.port().emit(MailRefused.of(MailAction.READ, MailRefusal.FAILED)));
     }
 
     private Optional<Opened> open(UUID mailId, UUID receiverId) {

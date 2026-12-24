@@ -488,7 +488,7 @@ sealed interface ValueOutcome<R> permits Committed, Replayed, Refused, Failed, U
 `ValueTransactionSubmitter` submits a transaction and dispatches its outcome to a `ValueOutcomeHandler`
 (committed, replayed with the recorded subject (D26), refused, failed), resolving `Unknown` by lookup with spring-core
 `ExponentialBackOff` (D25); `BackgroundQueries` runs read-only
-queries off the loop and delivers them to it. Both are `engine/core` beans used by every slice. The runner executes `execute` in one `TransactionTemplate` on Boot's task executor, records the transaction and its
+queries off the loop and delivers them to it; the lists and letters a player opens go through `OwnerQueries`, one of a player at a time. All are `engine/core` beans used by every slice. The runner executes `execute` in one `TransactionTemplate` on Boot's task executor, records the transaction and its
 ledger rows, and offers the outcome to `resultLoop`; semantics in
 [persistence.md §3](../003-engine-core/persistence.md#3-value-transactions).
 

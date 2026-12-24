@@ -30,9 +30,9 @@ public class Memos {
     private static Memos instance;
 
     private final MemoRepository memos;
-    private final OwnerQueries queries;
+    private final BoardQueries queries;
 
-    Memos(MemoRepository memos, OwnerQueries queries) {
+    Memos(MemoRepository memos, BoardQueries queries) {
         this.memos = memos;
         this.queries = queries;
         instance = this;
@@ -52,14 +52,14 @@ public class Memos {
     public void list(Player player, int page, Consumer<MemoPage> shown) {
         WorldPartition.assertOwner();
         final UUID accountId = player.getAccountId();
-        queries.run(player, accountId, () -> page(accountId, page), shown);
+        queries.run(player, () -> page(accountId, page), shown);
     }
 
     /** @param found empty when the account has no such memo */
     public void find(Player player, int id, Consumer<Optional<Memo>> found) {
         WorldPartition.assertOwner();
         final UUID accountId = player.getAccountId();
-        queries.run(player, accountId, () -> memos.findByIdAndAccountId(id, accountId), found);
+        queries.run(player, () -> memos.findByIdAndAccountId(id, accountId), found);
     }
 
     /**
@@ -72,11 +72,7 @@ public class Memos {
         final String storedTitle = StringUtils.truncate(title.strip(), MAX_TITLE_LENGTH);
         final String storedContent = storedContent(content);
         final Instant now = ClockBridge.wallClock().instant();
-        queries.run(
-                player,
-                accountId,
-                () -> memos.insert(accountId, storedTitle, storedContent, now, MAX_PER_ACCOUNT),
-                created);
+        queries.run(player, () -> memos.insert(accountId, storedTitle, storedContent, now, MAX_PER_ACCOUNT), created);
     }
 
     /** @param edited the memo as it is stored now, empty when the account has no such memo */
@@ -86,7 +82,6 @@ public class Memos {
         final String storedContent = storedContent(content);
         queries.run(
                 player,
-                accountId,
                 () -> {
                     memos.updateContent(id, accountId, storedContent);
                     return memos.findByIdAndAccountId(id, accountId);
@@ -100,7 +95,6 @@ public class Memos {
         final UUID accountId = player.getAccountId();
         queries.run(
                 player,
-                accountId,
                 () -> {
                     memos.delete(id, accountId);
                     return page(accountId, 1);
