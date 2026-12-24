@@ -231,7 +231,7 @@ public class SubclassCertification extends Script {
                 return null;
             }
 
-            player.getVariables().set(var, item.getPersistentId().toString());
+            app.l2nx.highfive.partition.WorldPartition.loop().schedule(() -> player.getVariables().set(var, item.getPersistentId().toString()), 3000, java.util.concurrent.TimeUnit.MILLISECONDS);
             htmltext = "GetAbility.html";
         }
 
