@@ -27,6 +27,7 @@ import app.l2nx.engine.mail.Reservation;
 import app.l2nx.engine.mail.ReserveResult;
 import app.l2nx.engine.mail.view.AttachmentSnapshot;
 import app.l2nx.highfive.character.repository.ItemsPart;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.EnchantItemOptionsData;
 import app.l2nx.highfive.data.xml.ItemData;
@@ -57,6 +58,7 @@ import app.l2nx.highfive.repository.item.model.ItemColumns;
 import app.l2nx.highfive.repository.item.model.ItemElemental;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.repository.item.model.ItemRow;
+import app.l2nx.highfive.taskmanagers.ItemLifeTimeTaskManager;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.logging.RecordedLogs;
 import ch.qos.logback.classic.Level;
@@ -64,6 +66,7 @@ import it.unimi.dsi.fastutil.ints.IntList;
 import java.lang.reflect.Field;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -96,6 +99,7 @@ class WorldMailItemsTest {
     private static final int QUEST_ID = 20_000_052;
     private static final int BOUND_ID = 20_000_053;
     private static final int HEAVY_ID = 20_000_054;
+    private static final int RING_FOR_A_WEEK_ID = 20_000_055;
 
     private final IdentityRegistry registry =
             new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
@@ -118,7 +122,9 @@ class WorldMailItemsTest {
             BOUND_ID,
             template(BOUND_ID, Map.of("is_tradable", false)),
             HEAVY_ID,
-            template(HEAVY_ID, Map.of("weight", 50)));
+            template(HEAVY_ID, Map.of("weight", 50)),
+            RING_FOR_A_WEEK_ID,
+            template(RING_FOR_A_WEEK_ID, Map.of("time", 7 * 24 * 60)));
     private MockedStatic<World> world;
     private MockedStatic<ItemData> itemData;
     private MockedStatic<EnchantItemOptionsData> enchantOptions;
@@ -613,6 +619,38 @@ class WorldMailItemsTest {
             });
 
             assertThat(actual).containsExactly(5, 2);
+        }
+
+        /** The rest of its week, and no new one. */
+        @Test
+        void applyIncoming_shouldBringAnItemWhoseTimeRunsOn() {
+            final UUID itemId = EntityIds.next();
+            final Duration left = Duration.ofMinutes(10);
+            WorldLoopExtension.runInPass(() -> mailItems.applyIncoming(
+                    noTargets(),
+                    List.of(CommittedItem.builder()
+                            .itemId(itemId)
+                            .ownerId(characterId)
+                            .location(ItemLocation.INVENTORY)
+                            .locationSlot(0)
+                            .itemTemplateId(RING_FOR_A_WEEK_ID)
+                            .count(1)
+                            .expiresAt(Instant.ofEpochMilli(ClockBridge.wallMillis())
+                                    .plus(left))
+                            .elementals(List.of())
+                            .arrived(1L)
+                            .version(1)
+                            .build())));
+            final Item ring =
+                    WorldLoopExtension.callInPass(() -> inventory.getItemByObjectId(registry.handleOf(itemId)));
+            assertThat(ring).isNotNull();
+
+            WorldLoopExtension.passAfter(left.plusSeconds(1));
+            WorldLoopExtension.runInPass(
+                    () -> ItemLifeTimeTaskManager.getInstance().run());
+
+            assertThat(WorldLoopExtension.callInPass(() -> LiveItems.find(ring.getObjectId())))
+                    .isNull();
         }
 
         @Test
