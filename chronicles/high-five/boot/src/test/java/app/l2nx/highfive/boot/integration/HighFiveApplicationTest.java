@@ -1516,6 +1516,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
         private static final String LEVEL_40 = "3";
         private static final int TEMPLATE = 49;
         private static final int KANABION = 22_461;
+        private static final int DOPPLER = 22_462;
         private static final int ESSENCE = 13_002;
 
         @Test
@@ -1561,6 +1562,42 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     fight.act(() -> InstanceManager.getInstance().destroyInstance(run[0].getInstanceId()));
                     fight.act(() -> ask(hero(fight), World.getNpc(PATHFINDER), LEVEL_40));
                     fight.require("no second run on this day", () -> hero(fight).getInstanceId() == 0);
+                } finally {
+                    fight.act(() -> {
+                        InstanceManager.getInstance().destroyInstance(run[0].getInstanceId());
+                        InstanceManager.getInstance().deleteInstanceTime(hero(fight), TEMPLATE);
+                    });
+                }
+            }));
+        }
+
+        /** #681: five times in a hundred, so many of them are struck. */
+        @Test
+        void strongFirstBlow_shouldCallADoppler() {
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final InstanceWorld[] run = new InstanceWorld[1];
+                final boolean[] called = new boolean[1];
+                fight.act(() -> {
+                    final Player hero = fight.player("hero", PlayerClass.WARRIOR, 0);
+                    hero.setInvul(true);
+                    ask(hero, World.getNpc(PATHFINDER), LEVEL_40);
+                    run[0] = InstanceManager.getInstance().getWorld(hero);
+                });
+                try {
+                    for (int round = 0; (round < 30) && !called[0]; round++) {
+                        fight.play(Duration.ofSeconds(2));
+                        fight.act(() -> run[0].getAliveNpcs(KANABION).stream()
+                                .filter(Npc::isSpawned)
+                                .forEach(npc -> npc.reduceCurrentHp(npc.getMaxHp() / 2.0, hero(fight), null)));
+                        fight.play(Duration.ofSeconds(1));
+                        fight.act(() -> {
+                            called[0] = alive(run[0], DOPPLER) > 0;
+                            // Nobody gets the credit, so their deaths call nobody.
+                            run[0].getAliveNpcs(KANABION).forEach(npc -> npc.doDie(null));
+                        });
+                        fight.play(Duration.ofSeconds(35));
+                    }
+                    fight.require("a Doppler has come", () -> called[0]);
                 } finally {
                     fight.act(() -> {
                         InstanceManager.getInstance().destroyInstance(run[0].getInstanceId());
