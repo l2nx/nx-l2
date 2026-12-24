@@ -351,18 +351,18 @@ replays a session.
 - **Cross-partition messages take one pass.** A command from the world to a global service is handled in that service's
   next pass, and its result in the world's next pass after that. The order is deterministic, but it is not
   simultaneous.
-- **An overloaded pass slows its own partition.** A partition is one thread, so a heavy pass delays everything in it.
-  One thread per partition has a big margin: a pass with 100 000 live timers takes about 170 µs against a 50 ms
-  budget, and EVE Online runs one thread per solar system. If a siege needs more, these steps are taken in order and
-  only on measurements:
+- **A heavy pass delays its own partition.** A partition is one thread, so everything in it waits for the pass to end.
+  Work that is too big for one pass therefore goes in portions: what thousands do or suffer at once, such as an arrival
+  at a siege, gets a few milliseconds at a time, and fights and timers run in between. Game time is never slowed down
+  for a crowd: whoever stands in it waits longer for its own turn, and the world goes on. One thread per partition has a
+  big margin: a pass with 100 000 live timers takes about 170 µs against a 50 ms budget, and EVE Online runs one thread
+  per solar system. If a siege needs more, these steps are taken in order and only on measurements:
   1. Move everything that does not change state off the world thread: the persistence executor, the flush on Netty
      threads, replication and the client wire into a separate edge gateway process
      ([#4](https://github.com/l2nx/nx-l2/issues/4)).
   2. Parallel pure computation inside a phase: pathfinding, line of sight and visibility diffs on worker threads,
      while writes stay on one thread ([#21](https://github.com/l2nx/nx-l2/issues/21)).
-  3. Time dilation, like EVE's TiDi: an over-budget partition slows its game time instead of falling out of sync
-     ([#20](https://github.com/l2nx/nx-l2/issues/20)).
-  4. As a last resort, regions of the open world, each with its own writer, as in Folia
+  3. As a last resort, regions of the open world, each with its own writer, as in Folia
      ([#21](https://github.com/l2nx/nx-l2/issues/21)). Borders are where dupes were born in other projects and where
      Lineage 2 concentrates load: sieges.
 
