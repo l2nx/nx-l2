@@ -103,6 +103,11 @@ public class Spawns {
         return random.nextBoolean() ? -steps : steps;
     }
 
+    /** Where it appears from now on; it stays where it stands. */
+    public void moveSpawnPoint(Npc npc, Location place) {
+        npc.getSpawn().setLocation(place);
+    }
+
     /** Does nothing for an NPC that is gone already. */
     public void despawn(Npc npc) {
         if (!npc.isDecayed()) {

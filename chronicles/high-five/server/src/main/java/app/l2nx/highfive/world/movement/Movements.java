@@ -78,4 +78,13 @@ public class Movements {
     public void walk(Npc npc) {
         npc.setWalking();
     }
+
+    public void run(Npc npc) {
+        npc.setRunning();
+    }
+
+    /** How far the NPC gets on a straight way towards the place, from the height it stands at. */
+    public Location reachable(Npc npc, int x, int y) {
+        return Geo.reachable(npc, x, y, npc.getZ());
+    }
 }
