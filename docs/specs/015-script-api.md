@@ -43,7 +43,7 @@ public interface Script {
 ```
 
 `on.npc(ids...)` names the NPCs, and the calls after it what the script reacts to at them: `firstTalk`, `talk`, `link`,
-`pages`, `spawn`, `attack`, `kill`, `castFinished`, `aggroRange`, `moveFinished`, `hears`. `on.whenLoaded(code)` runs once every
+`pages`, `spawn`, `attack`, `kill`, `castFinished`, `aggroRange`, `moveFinished`, `hears`; `on.happened` for a change of the whole world. `on.whenLoaded(code)` runs once every
 script reacts already: the place for the first spawns.
 
 Three scopes narrow a registration. They replace the base classes `Quest`, `InstanceScript`, `Event` and
@@ -215,6 +215,11 @@ service of its module, so `script` knows none of them and a boss does not depend
   - Events are heard in the order they were sent, each by the handles of the listeners. A type nobody listens to looks for no neighbours.
   - An event sent while one is heard comes with the next step of the NPCs (`l2nx.movement.npc-cadence`): so two NPCs that answer
     each other for ever cost the world a few calls a second by themselves, not whatever a budget leaves them.
+
+- **D17. A script hears of a change of the whole world as a fact.** `on.happened(SeedOfInfinityStageBegan.class, this::show)` takes any
+  `WorldFact`: a `DomainEvent` of a slice that scripts live by. One method serves all of them, so a new fact adds nothing to the
+  registration. It runs in the pass the fact happens in, for one script after another in the order of D12, and one that fails does not stop
+  the others. Whoever moves hundreds of NPCs for a fact brings and sends them away in turns.
 
 ## 4. Before and after
 
