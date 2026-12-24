@@ -76,6 +76,7 @@ import app.l2nx.highfive.mechanics.stats.Modifier;
 import app.l2nx.highfive.mechanics.stats.Modifier.Op;
 import app.l2nx.highfive.mechanics.stats.ModifierTemplate;
 import app.l2nx.highfive.mechanics.stats.Stat;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.shortcut.Shortcut;
@@ -1315,14 +1316,8 @@ abstract class CombatScenes extends HighFiveServerTest {
                         final Player rival = fight.player("rival", PlayerClass.DUELIST, 40);
                         nobles.add(noble(hero));
                         nobles.add(noble(rival));
-                        final Participant[] opponents = {new Participant(hero, 1), new Participant(rival, 2)};
-                        task().attachGame(gameOf(opponents));
                     });
-                    fight.playUntil(() -> fight.<Player>creature("rival").isTeleporting());
-                    fight.act(() -> {
-                        fight.<Player>creature("hero").onTeleported();
-                        fight.<Player>creature("rival").onTeleported();
-                    });
+                    toTheArena(fight);
                     scene.accept(fight, nobles);
                     fight.play(Duration.ofSeconds(45));
                     fight.require("the stadium is free", () -> !task().isRunning());
@@ -1336,6 +1331,40 @@ abstract class CombatScenes extends HighFiveServerTest {
             } finally {
                 OlympiadConfig.OLYMPIAD_WAIT_TIME = wait;
             }
+        }
+
+        private static void toTheArena(RecordedFight fight) {
+            fight.act(() -> {
+                final Participant[] opponents = {
+                    new Participant(fight.creature("hero"), 1), new Participant(fight.creature("rival"), 2)
+                };
+                task().attachGame(gameOf(opponents));
+            });
+            arrive(fight);
+        }
+
+        /** Both are sent somewhere, and their clients say that they are there. */
+        private static void arrive(RecordedFight fight) {
+            fight.playUntil(() -> fight.<Player>creature("rival").isTeleporting());
+            fight.act(() -> {
+                fight.<Player>creature("hero").onTeleported();
+                fight.<Player>creature("rival").onTeleported();
+            });
+        }
+
+        private static void strikeTheRivalDown(RecordedFight fight) {
+            fight.act(() -> {
+                final Player rival = fight.creature("rival");
+                Health.setCp(rival, 0);
+                Damage.strike(rival, rival.getMaxHp() + 1, fight.<Player>creature("hero"), null);
+            });
+            fight.play(Duration.ofSeconds(3));
+        }
+
+        private static int buffsLeft(RecordedFight fight) {
+            final int[] left = new int[1];
+            fight.act(() -> left[0] = OlympiadMatches.buffsLeft(fight.creature("hero")));
+            return left[0];
         }
 
         private static OlympiadGameTask task() {
@@ -1376,12 +1405,7 @@ abstract class CombatScenes extends HighFiveServerTest {
                 fight.play(Duration.ofSeconds(80));
                 assertThat(mayStrike(fight)).as("after the start").isTrue();
 
-                fight.act(() -> {
-                    final Player rival = fight.creature("rival");
-                    Health.setCp(rival, 0);
-                    Damage.strike(rival, rival.getMaxHp() + 1, fight.<Player>creature("hero"), null);
-                });
-                fight.play(Duration.ofSeconds(3));
+                strikeTheRivalDown(fight);
             });
 
             assertThat(modes(lines, "hero")).containsExactly(FIGHTS, OUTSIDE);
@@ -1390,6 +1414,27 @@ abstract class CombatScenes extends HighFiveServerTest {
             assertThat(results.getLast().getInt(LOST)).isEqualTo(1);
             assertThat(results.getFirst().getInt(POINTS)).isGreaterThan(30);
             assertThat(results.getLast().getInt(POINTS)).isLessThan(30);
+        }
+
+        @Test
+        void nextMatch_shouldGiveAllBuffsAgain() {
+            match((fight, _) -> {
+                final int all = OlympiadConfig.OLYMPIAD_MAX_BUFFS;
+                assertThat(buffsLeft(fight)).isEqualTo(all);
+                fight.act(() -> OlympiadMatches.useBuff(fight.creature("hero")));
+                assertThat(buffsLeft(fight)).isEqualTo(all - 1);
+                fight.play(Duration.ofSeconds(80));
+                strikeTheRivalDown(fight);
+                arrive(fight);
+                fight.play(Duration.ofSeconds(2));
+                assertThat(buffsLeft(fight)).isZero();
+
+                toTheArena(fight);
+
+                assertThat(buffsLeft(fight)).isEqualTo(all);
+                fight.play(Duration.ofSeconds(80));
+                strikeTheRivalDown(fight);
+            });
         }
 
         @Test
