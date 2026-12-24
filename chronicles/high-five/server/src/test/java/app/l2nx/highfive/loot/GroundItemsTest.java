@@ -46,6 +46,9 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.pet.PetInventory;
 import app.l2nx.highfive.repository.siege.FortSiegeClanRepository;
+import app.l2nx.highfive.repository.siege.FortSiegeCourseRepository;
+import app.l2nx.highfive.repository.siege.FortSiegeHeadquartersRepository;
+import app.l2nx.highfive.repository.siege.FortSiegeRuinRepository;
 import app.l2nx.highfive.util.StatSet;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
 import java.time.Duration;
@@ -159,8 +162,12 @@ class GroundItemsTest {
             when(forts.getFort(player)).thenReturn(fort);
             scene.bind(FortManager.class, FortManager::getInstance, forts);
 
-            final FortSiegeManager sieges =
-                    new FortSiegeManager(mock(FortSiegeClanRepository.class), mock(JdbcAggregateOperations.class));
+            final FortSiegeManager sieges = new FortSiegeManager(
+                    mock(FortSiegeClanRepository.class),
+                    mock(FortSiegeCourseRepository.class),
+                    mock(FortSiegeRuinRepository.class),
+                    mock(FortSiegeHeadquartersRepository.class),
+                    mock(JdbcAggregateOperations.class));
             LootScene.set(FortSiegeManager.class, "flagList", sieges, Int2ObjectMaps.singleton(FORT_ID, List.of(flag)));
             LootScene.usePickUpRules(sieges);
         }

@@ -27,12 +27,14 @@
 package app.l2nx.highfive.mechanics.siege;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.door.Doors;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.Parting;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.WorldObject;
@@ -41,6 +43,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.actor.instance.FortCommander;
+import app.l2nx.highfive.entity.actor.instance.SiegeFlag;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.spawns.Spawn;
@@ -48,8 +51,10 @@ import app.l2nx.highfive.entity.zone.type.SiegeZone;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.FortManager;
+import app.l2nx.highfive.managers.FortSiegeAggregate;
 import app.l2nx.highfive.managers.FortSiegeGuardManager;
 import app.l2nx.highfive.managers.FortSiegeManager;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
@@ -57,21 +62,30 @@ import app.l2nx.highfive.mechanics.events.holders.sieges.fort.OnFortSiegeFinish;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.repository.siege.model.FortSiegeCourse;
+import app.l2nx.highfive.repository.siege.model.FortSiegeHeadquarters;
+import app.l2nx.highfive.repository.siege.model.FortSiegeRuin;
+import app.l2nx.highfive.siege.SiegeNews;
 import app.l2nx.highfive.siege.SiegeSides;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -154,6 +168,8 @@ public class FortSiege implements Siegable {
     private boolean ending;
 
     private FortSiegeGuardManager siegeGuardManager;
+    // The end is counted from it, null while no siege is under way.
+    private Instant beganAt;
     ScheduledFuture<?> siegeEnd = null;
     ScheduledFuture<?> siegeRestore = null;
     ScheduledFuture<?> siegeStartTask = null;
@@ -180,6 +196,8 @@ public class FortSiege implements Siegable {
 
         inProgress = false; // Flag so that siege instance can be started.
         ending = true;
+        // With the new owner, if there is one: a siege that has been won does not go on after a restart.
+        WorldPartition.writeBehind().join(AggregateIds.named(FortSiegeAggregate.TYPE, fort.getResidenceId()));
         removeFlags(); // Removes all flags. Note: Remove flag before teleporting players.
         unSpawnFlags();
 
@@ -251,12 +269,19 @@ public class FortSiege implements Siegable {
         }
 
         siegeStartTask = null;
+        final InterruptedFortSiege interrupted = FortSiegeManager.getInstance().getInterrupted(fort.getResidenceId());
         if (attackers.isEmpty()) {
+            if (interrupted != null) {
+                endMissed();
+            }
             return;
         }
 
         inProgress = true; // Flag so that same siege instance cannot be started again.
         beginning = true;
+        beganAt = interrupted == null
+                ? Instant.ofEpochMilli(ClockBridge.wallMillis())
+                : interrupted.course().beganAt();
         calledAt = ClockBridge.gameMillis();
         sentAway = 0;
         loadSiegeClan();
@@ -277,12 +302,125 @@ public class FortSiege implements Siegable {
         }
     }
 
+    private static Instant endOf(Instant begin) {
+        return begin.plus(Duration.ofMinutes(FortSiegeManager.getInstance().getSiegeLength()));
+    }
+
+    /** What the server went down in goes on until its usual end; when that has passed meanwhile, it ends now. */
+    private void takeUp(InterruptedFortSiege interrupted) {
+        loadSiegeClan();
+        final Instant began = interrupted.course().beganAt();
+        final boolean goesOn = endOf(began).toEpochMilli() > ClockBridge.wallMillis();
+        log.info(
+                "Siege of {} fort: began at {} before the restart, {}.",
+                fort.getName(),
+                began,
+                goesOn ? "goes on" : "is over by now");
+        siegeStartTask = WorldPartition.loop()
+                .schedule(goesOn ? this::startSiege : this::endMissed, 1000, TimeUnit.MILLISECONDS);
+    }
+
+    private void endMissed() {
+        siegeStartTask = null;
+        final int fortId = fort.getResidenceId();
+        FortSiegeManager.getInstance().takeUpInterrupted(fortId);
+        final List<Integer> clans = new ArrayList<>(attackers.keySet());
+        final Clan owner = fort.getOwnerClan();
+        final List<MessageShown> messages = new ArrayList<>();
+        messages.add(MessageShown.builder(MessageKey.THE_FORTRESS_BATTLE_OF_S1_HAS_FINISHED)
+                .residence(fortId)
+                .build());
+        if (owner != null) {
+            clans.add(owner.getId());
+            messages.add(MessageShown.builder(MessageKey.S1_IS_VICTORIOUS_IN_THE_FORTRESS_BATTLE_OF_S2)
+                    .text(owner.getName())
+                    .residence(fortId)
+                    .build());
+        }
+        inProgress = true;
+        endSiege();
+        DomainEvents.publish(
+                SiegeNews.builder().clanIds(clans).messages(messages).build());
+    }
+
+    /** The gates that had fallen fall again, the headquarters stand; the commanders and what was only damaged are whole. */
+    private void restoreInterrupted() {
+        final int fortId = fort.getResidenceId();
+        final InterruptedFortSiege interrupted = FortSiegeManager.getInstance().getInterrupted(fortId);
+        if (interrupted == null) {
+            return;
+        }
+        FortSiegeManager.getInstance().takeUpInterrupted(fortId);
+        final Set<Integer> fallen =
+                interrupted.ruins().stream().map(ruin -> ruin.id().doorId()).collect(Collectors.toSet());
+        fort.getDoors().stream().filter(door -> fallen.contains(door.getId())).forEach(Door::destroy);
+        for (FortSiegeHeadquarters headquarters : interrupted.headquarters()) {
+            final FortSiegeHeadquarters.Key at = headquarters.id();
+            final int clanId = IdManager.getInstance().handleOf(at.clanId());
+            if (attackers.containsKey(clanId)) {
+                SiegeFlag.stand(
+                        this,
+                        ClanTable.getInstance().getClan(clanId),
+                        new Location(at.x(), at.y(), at.z(), headquarters.heading()),
+                        headquarters.advanced());
+            }
+        }
+    }
+
+    /** Empty while none is under way. */
+    public Optional<FortSiegeCourse> courseRow() {
+        WorldPartition.assertOwner();
+        return inProgress
+                ? Optional.of(FortSiegeCourse.builder()
+                        .fortId(fort.getResidenceId())
+                        .beganAt(beganAt)
+                        .build())
+                : Optional.empty();
+    }
+
+    public List<FortSiegeRuin> ruinRows() {
+        WorldPartition.assertOwner();
+        return inProgress
+                ? fort.getDoors().stream()
+                        .filter(Door::isDead)
+                        .map(door -> FortSiegeRuin.builder()
+                                .id(new FortSiegeRuin.Key(fort.getResidenceId(), door.getId()))
+                                .build())
+                        .toList()
+                : List.of();
+    }
+
+    public List<FortSiegeHeadquarters> headquartersRows() {
+        WorldPartition.assertOwner();
+        if (!inProgress) {
+            return List.of();
+        }
+        final List<FortSiegeHeadquarters> rows = new ArrayList<>();
+        for (SiegeClan attacker : attackers.values()) {
+            ClanTable.getInstance()
+                    .findPersistentId(attacker.getClanId())
+                    .ifPresent(clanId -> attacker.getFlag().stream()
+                            .filter(SiegeFlag.class::isInstance)
+                            .map(SiegeFlag.class::cast)
+                            .filter(flag -> !flag.isDead())
+                            .map(flag -> FortSiegeHeadquarters.builder()
+                                    .id(new FortSiegeHeadquarters.Key(
+                                            fort.getResidenceId(), clanId, flag.getX(), flag.getY(), flag.getZ()))
+                                    .heading(flag.getHeading())
+                                    .advanced(flag.isAdvanced())
+                                    .build())
+                            .forEach(rows::add));
+        }
+        return rows;
+    }
+
     private void begin() {
         beginning = false;
         fort.despawnNpcCommanders(); // Despawn NPC commanders
         spawnCommanders(); // Spawn commanders
         fort.resetDoors(); // Spawn door
         spawnSiegeGuard(); // Spawn siege guard
+        restoreInterrupted();
         fort.setVisibleFlag(false);
         fort.getZone().setSiegeInstance(this);
         fort.getZone().setActive(true);
@@ -292,7 +430,7 @@ public class FortSiege implements Siegable {
         siegeEnd = WorldPartition.loop()
                 .schedule(
                         new ScheduleEndSiegeTask(),
-                        FortSiegeManager.getInstance().getSiegeLength() * 60 * 1000,
+                        Math.max(0, endOf(beganAt).toEpochMilli() - ClockBridge.wallMillis()),
                         TimeUnit.MILLISECONDS); // Prepare auto end task.
 
         final MessageShownBuilder sm = MessageShown.builder(MessageKey.THE_FORTRESS_BATTLE_S1_HAS_BEGUN);
@@ -696,11 +834,17 @@ public class FortSiege implements Siegable {
             return;
         }
 
+        final InterruptedFortSiege interrupted = FortSiegeManager.getInstance().getInterrupted(fort.getResidenceId());
+        if (interrupted != null) {
+            takeUp(interrupted);
+            return;
+        }
+
         loadSiegeClan();
         final long now = ClockBridge.wallMillis();
         long date = fort.getSiegeDate().getTimeInMillis();
         if (date == 0) {
-            // The siege had begun: its clans are not saved together with every step of its end.
+            // The siege has ended: its clans are not saved together with every step of its end.
             FortSiegeManager.getInstance().deleteSiegeClans(fort.getResidenceId());
             attackers.clear();
         } else if ((date < now) && !attackers.isEmpty()) {
