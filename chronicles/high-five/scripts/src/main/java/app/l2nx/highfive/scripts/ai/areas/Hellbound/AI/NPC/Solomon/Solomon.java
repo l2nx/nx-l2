@@ -19,33 +19,34 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Solomon;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.hellbound.Hellbound;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Talk;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Solomon AI.
+ * Solomon has his own words from the fifth level of the island on.
+ *
  * @author DS
  */
-public class Solomon extends Script {
-    private static final Hellbound HELLBOUND = new Hellbound();
-
-    // NPCs
+@RequiredArgsConstructor
+public final class Solomon implements Script {
     private static final int SOLOMON = 32355;
 
-    public Solomon() {
-        addFirstTalkId(SOLOMON);
-    }
+    private final Hellbound hellbound;
 
     @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        if (HELLBOUND.level() == 5) {
-            return "32355-01.htm";
-        } else if (HELLBOUND.level() > 5) {
-            return "32355-01a.htm";
-        }
+    public void register(ScriptRegistration on) {
+        on.npc(SOLOMON).firstTalk(this::greet);
+    }
 
-        return super.onFirstTalk(npc, player);
+    private void greet(Talk talk) {
+        final int level = hellbound.level();
+        if (level < 5) {
+            talk.open("32355.htm");
+        } else {
+            talk.open(level == 5 ? "32355-01.htm" : "32355-01a.htm");
+        }
     }
 }

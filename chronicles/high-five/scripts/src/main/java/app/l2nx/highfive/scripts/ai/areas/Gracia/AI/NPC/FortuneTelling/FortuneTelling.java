@@ -19,38 +19,41 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.FortuneTelling;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.item.Inventory;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Talk;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Fortune Telling AI.<br>
- * Original Jython script by Kerberos.
+ * The mine of fortune sells a fortune for 1,000 adena.
+ *
  * @author Nyaran
  */
-public class FortuneTelling extends Script {
-    // NPC
+@RequiredArgsConstructor
+public final class FortuneTelling implements Script {
     private static final int MINE = 32616;
+    private static final int PRICE = 1_000;
+    // Lines of the text files of the client.
+    private static final int FIRST_FORTUNE = 1_800_309;
+    private static final int LAST_FORTUNE = 1_800_695;
 
-    // Misc
-    private static final int COST = 1000;
-
-    public FortuneTelling() {
-        addStartNpc(MINE);
-        addTalkId(MINE);
-    }
+    private final Items items;
 
     @Override
-    public String onTalk(Npc npc, Player player) {
-        String htmltext;
-        if (player.getAdena() < COST) {
-            htmltext = "lowadena.htm";
-        } else {
-            takeItems(player, Inventory.ADENA_ID, COST);
-            htmltext = getHtm(player, "fortune.htm").replace("%fortune%", String.valueOf(getRandom(1800309, 1800695)));
-        }
+    public void register(ScriptRegistration on) {
+        on.npc(MINE).talk(this::tell);
+    }
 
-        return htmltext;
+    private void tell(Talk talk) {
+        if (!items.take(talk.player(), Inventory.ADENA_ID, PRICE)) {
+            talk.open("lowadena.htm");
+            return;
+        }
+        final int fortune = ClockBridge.random().nextInt(FIRST_FORTUNE, LAST_FORTUNE + 1);
+        talk.open("fortune.htm", Map.of("fortune", Integer.toString(fortune)));
     }
 }

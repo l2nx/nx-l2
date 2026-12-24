@@ -19,61 +19,53 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Falk;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.item.Items.Exchanged;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Falk AI.
+ * Falk sells the first certificate of the caravan for badges of Darion.
+ *
  * @author DS
  */
-public class Falk extends Script {
-    // NPCs
+@RequiredArgsConstructor
+public final class Falk implements Script {
     private static final int FALK = 32297;
+    private static final int DARIONS_BADGE = 9674;
+    private static final int PRICE = 20;
+    private static final int BASIC_CERTIFICATE = 9850;
+    private static final int STANDARD_CERTIFICATE = 9851;
+    private static final int PREMIUM_CERTIFICATE = 9852;
 
-    // Items
-    private static final int DARION_BADGE = 9674;
-    private static final int BASIC_CERT = 9850; // Basic Caravan Certificate
-    private static final int STANDART_CERT = 9851; // Standard Caravan Certificate
-    private static final int PREMIUM_CERT = 9852; // Premium Caravan Certificate
-
-    public Falk() {
-        addFirstTalkId(FALK);
-        addStartNpc(FALK);
-        addTalkId(FALK);
-    }
+    private final Items items;
 
     @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        if (hasAtLeastOneQuestItem(player, BASIC_CERT, STANDART_CERT, PREMIUM_CERT)) {
-            return "32297-01a.htm";
-        }
-
-        return "32297-01.htm";
+    public void register(ScriptRegistration on) {
+        on.npc(FALK)
+                .firstTalk(talk -> talk.open(isCertified(talk.player()) ? "32297-01a.htm" : "32297-01.htm"))
+                .talk(talk -> talk.open(isCertified(talk.player()) ? "32297-01a.htm" : "32297-02.htm"))
+                .pages("32297-02.htm")
+                .link("badges", this::sellACertificate);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        if (hasAtLeastOneQuestItem(player, BASIC_CERT, STANDART_CERT, PREMIUM_CERT)) {
-            return "32297-01a.htm";
-        }
-
-        return "32297-02.htm";
+    private boolean isCertified(Player player) {
+        return items.has(player, BASIC_CERTIFICATE)
+                || items.has(player, STANDARD_CERTIFICATE)
+                || items.has(player, PREMIUM_CERTIFICATE);
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (event.equalsIgnoreCase("badges")
-                && !hasAtLeastOneQuestItem(player, BASIC_CERT, STANDART_CERT, PREMIUM_CERT)) {
-            if (getQuestItemsCount(player, DARION_BADGE) >= 20) {
-                takeItems(player, DARION_BADGE, 20);
-                giveItems(player, BASIC_CERT, 1);
-                return "32297-02a.htm";
-            }
-
-            return "32297-02b.htm";
+    private void sellACertificate(Click click) {
+        if (isCertified(click.player())) {
+            return;
         }
-
-        return super.onEvent(event, npc, player);
+        final Exchanged outcome =
+                items.exchange(click.player(), Items.item(DARIONS_BADGE, PRICE), Items.item(BASIC_CERTIFICATE, 1));
+        if (outcome != Exchanged.REFUSED) {
+            click.open(outcome.isDone() ? "32297-02a.htm" : "32297-02b.htm");
+        }
     }
 }
