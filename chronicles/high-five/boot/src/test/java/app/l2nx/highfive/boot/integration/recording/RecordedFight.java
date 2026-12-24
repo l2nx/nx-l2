@@ -49,6 +49,7 @@ import app.l2nx.highfive.replication.system.ReplicationProperties;
 import app.l2nx.highfive.replication.system.ReplicationWorldSystem;
 import app.l2nx.highfive.replication.system.StateReplication;
 import app.l2nx.highfive.replication.system.ViewFilling;
+import app.l2nx.highfive.skill.SkillList;
 import app.l2nx.highfive.skill.view.CooldownsShown;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.taskmanagers.CreatureFollowTaskManager;
@@ -397,7 +398,7 @@ public final class RecordedFight {
         loaded.updateEffectIcons();
         loaded.restoreEffects();
         loaded.getInventory().settleWithRunes();
-        loaded.sendSkillList();
+        SkillList.showSoon(loaded);
         loaded.tell(CooldownsShown.of(loaded));
         loaded.getInventory().getItems().stream()
                 .filter(item -> item.isShadowItem() && item.isEquipped())

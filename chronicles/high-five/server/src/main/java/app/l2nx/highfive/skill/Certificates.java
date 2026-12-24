@@ -85,7 +85,7 @@ public class Certificates implements PlayerLifecycle {
         }
         cancelAll(player);
         takeUnrecordedBooks(player, npc);
-        player.sendSkillList();
+        SkillList.showSoon(player);
     }
 
     private static void takeBack(Player player, CertificateProof.Book book, Npc npc) {
