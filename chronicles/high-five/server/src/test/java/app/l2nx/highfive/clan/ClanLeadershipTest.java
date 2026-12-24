@@ -282,6 +282,17 @@ class ClanLeadershipTest {
                                     .build());
         }
 
+        @Test
+        void change_shouldGiveALeader_toAClanRestoredWithoutOne() {
+            when(clan.getLeaderId()).thenReturn(0);
+            when(clan.getLeaderPlayer()).thenReturn(null);
+
+            change();
+
+            verify(clan).setLeader(bobsMembership);
+            verify(clan).broadcastClanStatus();
+        }
+
         /** The skills of a siege go by the one who leads the clan at that moment. */
         @Test
         void change_shouldMoveTheSkillsOfASiege_aroundTheChange() {
