@@ -4004,7 +4004,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 halls[0] = CHSiegeManager.getInstance();
                 rows[0] = StoredSiegableHall.builder()
                         .functions(List.of())
-                        .attackers(siege().attackerRows())
+                        .attackers(siege().registrations().rows().attackers())
                         .flagWarAttackers(List.of())
                         .flagWarMembers(List.of())
                         .rainbowSpringsAttackers(List.of())
@@ -4208,15 +4208,16 @@ class HighFiveApplicationTest extends BootSmokeTest {
             final CHSiegeManager halls = CHSiegeManager.getInstance();
             final StoredSiegableHall rows = StoredSiegableHall.builder()
                     .functions(List.of())
-                    .attackers(siege().attackerRows())
-                    .flagWarAttackers(siege().flagWarAttackerRows())
-                    .flagWarMembers(siege().flagWarMemberRows())
+                    .attackers(siege().registrations().rows().attackers())
+                    .flagWarAttackers(siege().registrations().rows().flagWarAttackers())
+                    .flagWarMembers(siege().registrations().rows().flagWarMembers())
                     .rainbowSpringsAttackers(List.of())
                     .build();
             final ClanHallSiege<?> siege = siege();
             siege.cancelSiegeTask();
             warriors().forEach(Npc::deleteMe);
             siege.clearAttackers();
+            ReflectionTestUtils.setField(siege, "battle", null);
             hall().updateSiegeZone(false);
             hall().updateSiegeStatus(SiegeStatus.REGISTERING);
             final Map<Integer, StoredSiegableHall> stored =
