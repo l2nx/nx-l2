@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -16,6 +17,7 @@ import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.RowChanges;
+import app.l2nx.highfive.character.OfflinePlays;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
@@ -93,6 +95,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.MockedStatic;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -115,6 +118,7 @@ class CharacterPartsTest {
     private static final PlayerTable<Integer, String> TABLE = table();
 
     private final Player player = mock(Player.class);
+    private final MockedStatic<OfflinePlays> offline = mockStatic(OfflinePlays.class);
     private final CharacterParts parts = new CharacterParts(
             mock(JdbcAggregateOperations.class),
             mock(CharacterRepository.class),
@@ -150,6 +154,7 @@ class CharacterPartsTest {
 
     @AfterEach
     void restoreOfflineTrade() {
+        offline.close();
         OfflineTradeConfig.OFFLINE_TRADE_ENABLE = offlineTradeEnabled;
     }
 
@@ -671,7 +676,7 @@ class CharacterPartsTest {
         void changes_shouldDeleteTheSavedRowWithoutTarget_whenMemoryDroppedIt() {
             final CharacterOfflinePlaySetting soulshot = setting(OfflinePlayEntryType.ACTIVE_SOULSHOT, 1835);
             final CharacterOfflinePlaySetting potions = setting(OfflinePlayEntryType.CUSTOM_AUTO_POTION_SYSTEM, null);
-            when(player.offlinePlaySettingRows()).thenReturn(List.of(soulshot));
+            offline.when(() -> OfflinePlays.settingRowsOf(player)).thenReturn(List.of(soulshot));
 
             final RowChanges<?, ?> actual = changes(
                     stored().offlinePlaySettings(List.of(soulshot, potions)).build(),
@@ -701,7 +706,7 @@ class CharacterPartsTest {
 
         @Test
         void changes_shouldInsertTheRow_whenTheCharacterJoinedAnOfflineGroup() {
-            when(player.offlinePlayPartyMemberRow()).thenReturn(Optional.of(row));
+            offline.when(() -> OfflinePlays.partyRowOf(player)).thenReturn(Optional.of(row));
 
             final RowChanges<?, ?> actual = changes(stored().build(), "character_offline_play_party_members");
 
@@ -710,7 +715,7 @@ class CharacterPartsTest {
 
         @Test
         void changes_shouldBeEmpty_whenTheRestoredGroupIsAsLoaded() {
-            when(player.offlinePlayPartyMemberRow()).thenReturn(Optional.of(row));
+            offline.when(() -> OfflinePlays.partyRowOf(player)).thenReturn(Optional.of(row));
 
             final RowChanges<?, ?> actual =
                     changes(stored().offlinePlayPartyMember(row).build(), "character_offline_play_party_members");

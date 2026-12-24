@@ -26,6 +26,7 @@ package app.l2nx.highfive.skill;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.ai.PlayerAI;
+import app.l2nx.highfive.autoplay.AutoPlayers;
 import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.WorldObject;
@@ -535,7 +536,7 @@ public final class Casts {
                 && (target != caster)
                 && (caster.getTarget() == target)
                 && Hostility.mayAttack(target)
-                && !((caster instanceof Player player) && player.isAutoPlaying());
+                && !((caster instanceof Player player) && AutoPlayers.isPlaying(player));
     }
 
     private static void finish(Cast cast, WorldObject target) {

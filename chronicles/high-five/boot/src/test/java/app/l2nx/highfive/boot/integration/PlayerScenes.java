@@ -22,11 +22,13 @@ import app.l2nx.engine.core.loop.timer.TimeBase;
 import app.l2nx.engine.core.session.command.Command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.highfive.autoplay.AutoPlayChoices;
+import app.l2nx.highfive.autoplay.AutoPlayers;
 import app.l2nx.highfive.boot.integration.recording.Ground;
 import app.l2nx.highfive.boot.integration.recording.KarmaDeath;
 import app.l2nx.highfive.boot.integration.recording.RecordedFight;
 import app.l2nx.highfive.character.CharacterLoader;
 import app.l2nx.highfive.character.ExperienceSwitch;
+import app.l2nx.highfive.character.OfflinePlays;
 import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.character.command.EndMovie;
@@ -1418,7 +1420,7 @@ abstract class PlayerScenes extends HighFiveServerTest {
                         final Player hero = fight.creature("hero");
                         AutoPlayChoices.useOf(hero).addAutoAction(ATTACK);
                         AutoPlayTaskManager.getInstance().startAutoPlay(hero);
-                        assertThat(hero.isAutoPlaying()).isTrue();
+                        assertThat(AutoPlayers.isPlaying(hero)).isTrue();
                     });
 
                     fight.playUntil(() -> aimsAtTheMonster(fight)
@@ -1427,7 +1429,7 @@ abstract class PlayerScenes extends HighFiveServerTest {
                     fight.act(() -> {
                         final Player hero = fight.creature("hero");
                         AutoPlayTaskManager.getInstance().stopAutoPlay(hero);
-                        assertThat(hero.isAutoPlaying()).isFalse();
+                        assertThat(AutoPlayers.isPlaying(hero)).isFalse();
                         hero.setTarget(null);
                         hero.getAI().setIntentionIdle();
                     });
@@ -1437,21 +1439,21 @@ abstract class PlayerScenes extends HighFiveServerTest {
                     fight.act(() -> {
                         final Player hero = fight.creature("hero");
                         AutoPlayTaskManager.getInstance().startAutoPlay(hero);
-                        assertThat(hero.offlinePlaySettingRows()).isEmpty();
-                        hero.startOfflinePlay();
+                        assertThat(OfflinePlays.settingRowsOf(hero)).isEmpty();
+                        OfflinePlays.leave(hero);
                         assertThat(hero.isInOfflineMode()).isTrue();
-                        assertThat(hero.offlinePlaySettingRows()).hasSize(1);
+                        assertThat(OfflinePlays.settingRowsOf(hero)).hasSize(1);
                     });
                     fight.playUntil(() -> aimsAtTheMonster(fight)
                             && fight.<Player>creature("hero").isAttackingNow());
 
                     // As its owner does who selects it again.
-                    fight.act(() -> fight.<Player>creature("hero").setOfflinePlay(false));
+                    fight.act(() -> OfflinePlays.end(fight.<Player>creature("hero")));
                     fight.play(Duration.ofSeconds(1));
                     fight.act(() -> {
                         final Player hero = fight.creature("hero");
-                        assertThat(hero.isAutoPlaying()).isFalse();
-                        assertThat(hero.offlinePlaySettingRows()).isEmpty();
+                        assertThat(AutoPlayers.isPlaying(hero)).isFalse();
+                        assertThat(OfflinePlays.settingRowsOf(hero)).isEmpty();
                     });
                 }));
             } finally {

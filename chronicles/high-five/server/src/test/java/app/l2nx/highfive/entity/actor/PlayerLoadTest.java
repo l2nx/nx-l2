@@ -29,8 +29,10 @@ import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.highfive.ai.PlayerAI;
+import app.l2nx.highfive.autoplay.AutoPlayers;
 import app.l2nx.highfive.autoshot.AutoShots;
 import app.l2nx.highfive.block.BlockLists;
+import app.l2nx.highfive.character.OfflinePlays;
 import app.l2nx.highfive.character.OfflineStores;
 import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.character.StoredCharacter;
@@ -1821,12 +1823,12 @@ class PlayerLoadTest {
 
             final List<List<CharacterOfflinePlaySetting>> actual = inWorld(() -> {
                 final Player player = Player.load(stored(null));
-                player.setAutoPlaying(true);
+                AutoPlayers.begin(player);
                 AutoShots.turnOn(player, 1835);
-                player.setOfflinePlay(true);
-                final List<CharacterOfflinePlaySetting> offline = player.offlinePlaySettingRows();
-                player.setOfflinePlay(false);
-                return List.of(offline, player.offlinePlaySettingRows());
+                OfflinePlays.begin(player);
+                final List<CharacterOfflinePlaySetting> offline = OfflinePlays.settingRowsOf(player);
+                OfflinePlays.end(player);
+                return List.of(offline, OfflinePlays.settingRowsOf(player));
             });
 
             assertThat(actual)
@@ -1863,7 +1865,7 @@ class PlayerLoadTest {
             AutoPlayConfig.ENABLE_AUTO_ASSIST = true;
             final UUID leaderId = EntityIds.next();
             final Player leader = mock(Player.class);
-            when(leader.isAutoPlaying()).thenReturn(true);
+            WorldLoopExtension.runInPass(() -> AutoPlayers.begin(leader));
             when(leader.getCharacterId()).thenReturn(leaderId);
             final Party party = mock(Party.class);
             when(party.getLeader()).thenReturn(leader);
@@ -1871,11 +1873,11 @@ class PlayerLoadTest {
 
             final List<Optional<CharacterOfflinePlayPartyMember>> actual = inWorld(() -> {
                 final Player player = Player.load(stored(null));
-                player.setAutoPlaying(true);
+                AutoPlayers.begin(player);
                 player.setParty(party);
-                final Optional<CharacterOfflinePlayPartyMember> inGroup = player.offlinePlayPartyMemberRow();
+                final Optional<CharacterOfflinePlayPartyMember> inGroup = OfflinePlays.partyRowOf(player);
                 player.setParty(null);
-                return List.of(inGroup, player.offlinePlayPartyMemberRow());
+                return List.of(inGroup, OfflinePlays.partyRowOf(player));
             });
 
             assertThat(actual)
