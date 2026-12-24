@@ -1,6 +1,7 @@
 account_variables | CHECK ((content <> ''::text)) | server
 account_variables | CHECK ((name <> ''::text)) | server
 buffer_schemes | CHECK ((name <> ''::text)) | client app.l2nx.highfive.entity.actor.instance.SchemeBufferTest#isSchemeName_shouldRefuseEverythingElse
+castle_siege_ruins | CHECK ((structure = ANY (ARRAY['DOOR'::text, 'CONTROL_TOWER'::text, 'FLAME_TOWER'::text]))) | enum app.l2nx.highfive.repository.siege.model.CastleSiegeRuin$Structure
 character_hennas | CHECK (((slot >= 1) AND (slot <= 3))) | server
 character_hennas | CHECK ((class_index >= 0)) | server
 character_item_reuse_saves | CHECK ((reuse_delay_ms >= 0)) | server

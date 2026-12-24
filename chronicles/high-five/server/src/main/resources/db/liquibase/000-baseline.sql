@@ -498,6 +498,39 @@ CREATE TABLE castle_siege_clans (
 
 CREATE INDEX castle_siege_clans_clan_id_idx ON castle_siege_clans (clan_id);
 
+-- A siege under way: the row goes in the transaction that gives the reward of its end.
+CREATE TABLE castle_sieges (
+    castle_id           integer PRIMARY KEY,
+    began_at            timestamptz NOT NULL,
+    -- NULL: nobody held the castle at its begin, or that clan is gone.
+    first_owner_clan_id uuid REFERENCES clans (id) ON DELETE SET NULL
+);
+
+CREATE INDEX castle_sieges_first_owner_clan_id_idx ON castle_sieges (first_owner_clan_id);
+
+-- What has fallen in a siege under way and does not stand again after a restart.
+CREATE TABLE castle_siege_ruins (
+    castle_id    integer NOT NULL,
+    structure    text NOT NULL CHECK (structure IN ('DOOR', 'CONTROL_TOWER', 'FLAME_TOWER')),
+    -- The id of a door; the number of a tower in the settings of the sieges, from 0.
+    structure_id integer NOT NULL,
+    PRIMARY KEY (castle_id, structure, structure_id)
+);
+
+-- The headquarters of the attackers in a siege under way.
+CREATE TABLE castle_siege_headquarters (
+    castle_id integer NOT NULL,
+    clan_id   uuid NOT NULL REFERENCES clans (id) ON DELETE CASCADE,
+    x         integer NOT NULL,
+    y         integer NOT NULL,
+    z         integer NOT NULL,
+    heading   integer NOT NULL,
+    advanced  boolean NOT NULL,
+    PRIMARY KEY (castle_id, clan_id, x, y, z)
+);
+
+CREATE INDEX castle_siege_headquarters_clan_id_idx ON castle_siege_headquarters (clan_id);
+
 CREATE TABLE fort_states (
     fort_id              integer PRIMARY KEY,
     owner_clan_id        uuid REFERENCES clans (id) ON DELETE SET NULL,

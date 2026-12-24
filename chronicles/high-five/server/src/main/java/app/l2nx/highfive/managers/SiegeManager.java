@@ -40,6 +40,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.mechanics.siege.Castle;
+import app.l2nx.highfive.mechanics.siege.InterruptedSiege;
 import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
 import app.l2nx.highfive.mechanics.siege.TowerSpawn;
@@ -47,7 +48,13 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.CastleTrapUpgradeRepository;
 import app.l2nx.highfive.repository.residence.model.CastleTrapUpgrade;
 import app.l2nx.highfive.repository.siege.CastleSiegeClanRepository;
+import app.l2nx.highfive.repository.siege.CastleSiegeHeadquartersRepository;
+import app.l2nx.highfive.repository.siege.CastleSiegeRepository;
+import app.l2nx.highfive.repository.siege.CastleSiegeRuinRepository;
+import app.l2nx.highfive.repository.siege.model.CastleSiege;
 import app.l2nx.highfive.repository.siege.model.CastleSiegeClan;
+import app.l2nx.highfive.repository.siege.model.CastleSiegeHeadquarters;
+import app.l2nx.highfive.repository.siege.model.CastleSiegeRuin;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
@@ -61,6 +68,7 @@ import java.util.StringTokenizer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.stereotype.Component;
@@ -97,16 +105,28 @@ public class SiegeManager {
     // for has no entry.
     private final Int2ObjectMap<Map<Integer, SiegeClanType>> siegeClans = new Int2ObjectLinkedOpenHashMap<>();
 
+    // By castle; taken out when the siege stands again.
+    private final Int2ObjectMap<InterruptedSiege> interrupted = new Int2ObjectLinkedOpenHashMap<>();
+
     private final CastleSiegeClanRepository siegeClanRepository;
     private final CastleTrapUpgradeRepository trapUpgradeRepository;
+    private final CastleSiegeRepository courseRepository;
+    private final CastleSiegeRuinRepository ruinRepository;
+    private final CastleSiegeHeadquartersRepository headquartersRepository;
     private final JdbcAggregateOperations template;
 
     public SiegeManager(
             CastleSiegeClanRepository siegeClanRepository,
             CastleTrapUpgradeRepository trapUpgradeRepository,
+            CastleSiegeRepository courseRepository,
+            CastleSiegeRuinRepository ruinRepository,
+            CastleSiegeHeadquartersRepository headquartersRepository,
             JdbcAggregateOperations template) {
         this.siegeClanRepository = siegeClanRepository;
         this.trapUpgradeRepository = trapUpgradeRepository;
+        this.courseRepository = courseRepository;
+        this.ruinRepository = ruinRepository;
+        this.headquartersRepository = headquartersRepository;
         this.template = template;
         instance = this;
     }
@@ -151,6 +171,21 @@ public class SiegeManager {
                 registrations(row.id().castleId())
                         .put(IdManager.getInstance().handleOf(row.id().clanId()), row.side());
             }
+        }
+
+        final Map<Integer, List<CastleSiegeRuin>> storedRuins = ruinRepository.findAll().stream()
+                .collect(Collectors.groupingBy(row -> row.id().castleId()));
+        final Map<Integer, List<CastleSiegeHeadquarters>> storedHeadquarters = headquartersRepository.findAll().stream()
+                .collect(Collectors.groupingBy(row -> row.id().castleId()));
+        interrupted.clear();
+        for (CastleSiege course : courseRepository.findAll()) {
+            interrupted.put(
+                    course.castleId(),
+                    InterruptedSiege.builder()
+                            .course(course)
+                            .ruins(storedRuins.getOrDefault(course.castleId(), List.of()))
+                            .headquarters(storedHeadquarters.getOrDefault(course.castleId(), List.of()))
+                            .build());
         }
 
         final ConfigReader siegeConfig = new ConfigReader(SIEGE_CONFIG_FILE);
@@ -248,7 +283,28 @@ public class SiegeManager {
                                             storedTraps.getOrDefault(castleId, List.of()),
                                             () -> trapUpgradeRows(castleId),
                                             CastleTrapUpgrade::id,
-                                            () -> trapUpgradeRepository.findAllByCastleId(castleId)))));
+                                            () -> trapUpgradeRepository.findAllByCastleId(castleId)),
+                                    part(
+                                            "castle_sieges",
+                                            Stream.ofNullable(interrupted.get(castleId))
+                                                    .map(InterruptedSiege::course)
+                                                    .toList(),
+                                            () -> courseRows(castle),
+                                            CastleSiege::castleId,
+                                            () -> courseRepository.findById(castleId).stream()
+                                                    .toList()),
+                                    part(
+                                            "castle_siege_ruins",
+                                            storedRuins.getOrDefault(castleId, List.of()),
+                                            () -> ruinRows(castle),
+                                            CastleSiegeRuin::id,
+                                            () -> ruinRepository.findAllByCastleId(castleId)),
+                                    part(
+                                            "castle_siege_headquarters",
+                                            storedHeadquarters.getOrDefault(castleId, List.of()),
+                                            () -> headquartersRows(castle),
+                                            CastleSiegeHeadquarters::id,
+                                            () -> headquartersRepository.findAllByCastleId(castleId)))));
         }
     }
 
@@ -367,6 +423,38 @@ public class SiegeManager {
         }
 
         return rows;
+    }
+
+    /** The siege the server went down in, {@code null} when there was none or it stands again. */
+    public InterruptedSiege getInterrupted(int castleId) {
+        WorldPartition.assertOwner();
+        return interrupted.get(castleId);
+    }
+
+    /** It stands again, or is over: from now on the siege itself tells what is stored of it. */
+    public void takeUpInterrupted(int castleId) {
+        WorldPartition.assertOwner();
+        interrupted.remove(castleId);
+    }
+
+    public List<CastleSiege> courseRows(Castle castle) {
+        WorldPartition.assertOwner();
+        final InterruptedSiege stored = interrupted.get(castle.getResidenceId());
+        return stored != null
+                ? List.of(stored.course())
+                : castle.getSiege().courseRow().stream().toList();
+    }
+
+    public List<CastleSiegeRuin> ruinRows(Castle castle) {
+        WorldPartition.assertOwner();
+        final InterruptedSiege stored = interrupted.get(castle.getResidenceId());
+        return stored != null ? stored.ruins() : castle.getSiege().ruinRows();
+    }
+
+    public List<CastleSiegeHeadquarters> headquartersRows(Castle castle) {
+        WorldPartition.assertOwner();
+        final InterruptedSiege stored = interrupted.get(castle.getResidenceId());
+        return stored != null ? stored.headquarters() : castle.getSiege().headquartersRows();
     }
 
     /** @return the side of every registered clan by clan handle, in registration order */
