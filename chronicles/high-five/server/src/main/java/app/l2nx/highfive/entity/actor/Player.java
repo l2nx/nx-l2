@@ -2782,6 +2782,7 @@ public class Player extends Playable {
     @Override
     public void onTeleported() {
         WorldPartition.assertOwner();
+        org.slf4j.LoggerFactory.getLogger("PROBE").warn("ARRIVED {} teleporting {} at {}", this, isTeleporting(), getLocation());
         super.onTeleported();
         NpcServices.closeAll(this);
 

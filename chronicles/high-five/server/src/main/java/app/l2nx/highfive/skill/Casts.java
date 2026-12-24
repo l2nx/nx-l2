@@ -190,6 +190,9 @@ public final class Casts {
         final Creature caster = cast.caster;
         final Skill skill = cast.skill;
         final int cooldown = CastPrice.startCooldown(caster, skill);
+        if (caster instanceof Player) {
+            org.slf4j.LoggerFactory.getLogger("PROBE").warn("BEGIN {} {} at {} spawned {}", caster, skill.getId(), caster.getLocation(), caster.isSpawned());
+        }
         turn(caster, skill, target);
         if (!CastPrice.pay(caster, skill)) {
             end(cast, Outcome.BROKEN_OFF);
@@ -451,6 +454,9 @@ public final class Casts {
             return;
         }
         cast.ended = true;
+        if (cast.caster instanceof Player && cast.skill != null) {
+            org.slf4j.LoggerFactory.getLogger("PROBE").warn("END {} {} {} worked {}", cast.caster, cast.skill.getId(), outcome, cast.worked, new RuntimeException("PROBE"));
+        }
         if (cast.timer != null) {
             cast.timer.cancel(false);
         }

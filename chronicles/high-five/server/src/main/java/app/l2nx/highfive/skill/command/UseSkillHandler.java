@@ -61,6 +61,7 @@ class UseSkillHandler implements ContextCommandHandler<Player, UseSkill> {
 
     private static void use(Player player, UseSkill command) {
         final Skill skill = skillOf(player, command.skillId());
+        org.slf4j.LoggerFactory.getLogger("PROBE").warn("ASKED {} {} known {} teleporting {}", player, command.skillId(), skill, player.isTeleporting());
         if (skill == null) {
             player.tell(ActionCancelled.INSTANCE);
             return;

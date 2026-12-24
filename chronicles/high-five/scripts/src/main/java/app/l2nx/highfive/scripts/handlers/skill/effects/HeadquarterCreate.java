@@ -49,6 +49,7 @@ public class HeadquarterCreate extends AbstractEffect {
     @Override
     public void onStart(Creature effector, Creature effected, Skill skill) {
         final Player player = effector.asPlayer();
+        org.slf4j.LoggerFactory.getLogger("PROBE").warn("EFFECT of {} leader {}", player, player.isClanLeader());
         if (!player.isClanLeader()) {
             return;
         }
