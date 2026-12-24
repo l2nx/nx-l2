@@ -56,8 +56,6 @@ public class WalkInfo {
 
     private int step;
 
-    private long lastAction;
-
     public WalkInfo(String routeName) {
         this.routeName = routeName;
         walkCheckTask = null;
@@ -65,8 +63,6 @@ public class WalkInfo {
         stateFlags = 0;
         currentNodeId = NODE_FIRST;
         step = STEP_FORWARD;
-
-        lastAction = 0L;
     }
 
     public ScheduledFuture<?> getWalkCheckTask() {
@@ -82,16 +78,6 @@ public class WalkInfo {
     public int getCurrentNodeId() {
         WorldPartition.assertOwner();
         return currentNodeId;
-    }
-
-    public long getLastAction() {
-        WorldPartition.assertOwner();
-        return lastAction;
-    }
-
-    public void setLastAction(long lastAction) {
-        WorldPartition.assertOwner();
-        this.lastAction = lastAction;
     }
 
     public boolean isBlocked() {
@@ -259,8 +245,6 @@ public class WalkInfo {
         sb.append((stateFlags & FLAG_SUSPENDED) != 0);
         sb.append(", stoppedByAttack=");
         sb.append((stateFlags & FLAG_STOPPED_BY_ATTACK) != 0);
-        sb.append(", lastActionTime=");
-        sb.append(lastAction);
         sb.append(']');
         return sb.toString();
     }

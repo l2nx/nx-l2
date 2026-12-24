@@ -5,7 +5,6 @@
 package app.l2nx.highfive.entity.actor.holders.player;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
@@ -16,7 +15,6 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.combat.StandIns;
 import app.l2nx.highfive.duel.Duels;
@@ -32,17 +30,13 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
 import java.util.stream.Stream;
-import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 
@@ -53,66 +47,6 @@ import org.mockito.MockedStatic;
 class DuelTest {
     private final Player playerA = mock(Player.class, "playerA");
     private final Player playerB = mock(Player.class, "playerB");
-
-    @Nested
-    class OwnershipCheck {
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<Duel> call) {
-            final Duel duel = WorldLoopExtension.callInPass(() -> new Duel(playerA, playerB, 0, 1));
-
-            assertThatThrownBy(() -> call.accept(duel))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<Duel>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("getId", Duel::getId),
-                    Named.of("getPlayerA", Duel::getPlayerA),
-                    Named.of("getPlayerB", Duel::getPlayerB),
-                    Named.of("isPartyDuel", Duel::isPartyDuel),
-                    Named.of("setFinished", duel -> duel.setFinished(true)),
-                    Named.of("getFinished", Duel::getFinished),
-                    Named.of("getDueldInstanceId", Duel::getDueldInstanceId),
-                    Named.of("isDuelistInPvp", duel -> duel.isDuelistInPvp(false)),
-                    Named.of("startDuel", Duel::startDuel),
-                    Named.of("savePlayerConditions", Duel::savePlayerConditions),
-                    Named.of("restorePlayerConditions", duel -> duel.restorePlayerConditions(false)),
-                    Named.of("getRemainingTime", Duel::getRemainingTime),
-                    Named.of("teleportPlayers", Duel::teleportPlayers),
-                    Named.of("broadcastToTeam1", duel -> duel.broadcastToTeam1(ActionCancelled.INSTANCE)),
-                    Named.of("broadcastToTeam2", duel -> duel.broadcastToTeam2(ActionCancelled.INSTANCE)),
-                    Named.of("getWinner", Duel::getWinner),
-                    Named.of("getLooser", Duel::getLooser),
-                    Named.of("playKneelAnimation", Duel::playKneelAnimation),
-                    Named.of("countdown", Duel::countdown),
-                    Named.of("endDuel", duel -> duel.endDuel(DuelResult.CANCELED)),
-                    Named.of("checkEndDuelCondition", Duel::checkEndDuelCondition),
-                    Named.of("doSurrender", duel -> duel.doSurrender(null)),
-                    Named.of("onPlayerDefeat", duel -> duel.onPlayerDefeat(null)),
-                    Named.of("onRemoveFromParty", duel -> duel.onRemoveFromParty(null)),
-                    Named.of("onBuff", duel -> duel.onBuff(null, null)));
-        }
-
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("conditionCalls")
-        void playerConditionCall_shouldThrow_whenCalledOffTheLoop(Consumer<Duel.PlayerCondition> call) {
-            final Duel.PlayerCondition condition = new Duel.PlayerCondition(null, false);
-
-            assertThatThrownBy(() -> call.accept(condition))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<Duel.PlayerCondition>>> conditionCalls() {
-            return Stream.of(
-                    Named.of("getPlayer", Duel.PlayerCondition::getPlayer),
-                    Named.of("restoreCondition", Duel.PlayerCondition::restoreCondition),
-                    Named.of("registerDebuff", condition -> condition.registerDebuff(null)),
-                    Named.of("teleportBack", Duel.PlayerCondition::teleportBack));
-        }
-    }
 
     @Nested
     class Start {

@@ -108,13 +108,6 @@ public class Transform {
     }
 
     /**
-     * @return {@code true} if transform type is non combat, {@code false} otherwise
-     */
-    public boolean isNonCombat() {
-        return type == TransformType.NON_COMBAT;
-    }
-
-    /**
      * @return {@code true} if transform type is flying, {@code false} otherwise
      */
     public boolean isFlying() {
@@ -133,13 +126,6 @@ public class Transform {
      */
     public boolean isRiding() {
         return type == TransformType.RIDING_MODE;
-    }
-
-    /**
-     * @return {@code true} if transform type is pure stat, {@code false} otherwise
-     */
-    public boolean isPureStats() {
-        return type == TransformType.PURE_STAT;
     }
 
     /**

@@ -11,9 +11,7 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.StatSet;
 import java.time.Duration;
 import java.util.Map;
-import java.util.function.Consumer;
 import java.util.function.Supplier;
-import org.junit.jupiter.api.Named;
 
 final class TestNpcs {
     static final int NPC_ID = 20_545;
@@ -40,17 +38,5 @@ final class TestNpcs {
         final T built = WorldLoopExtension.callInPass(factory);
         assertThat(built).as("npc built on the loop").isNotNull();
         return built;
-    }
-
-    static <T> Named<OffLoopCall> call(String name, Supplier<T> factory, Consumer<T> call) {
-        return Named.of(name, () -> {
-            final T npc = builtOnTheLoop(factory);
-            return () -> call.accept(npc);
-        });
-    }
-
-    @FunctionalInterface
-    interface OffLoopCall {
-        Runnable prepare();
     }
 }

@@ -28,7 +28,6 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.SkillData;
-import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
@@ -53,7 +52,6 @@ import java.util.concurrent.TimeUnit;
 public class TamedBeast extends FeedableBeast {
     private int foodType;
 
-    private static final int MAX_DISTANCE_FROM_HOME = 30000;
     private static final int MAX_DISTANCE_FROM_OWNER = 2000;
     private static final int MAX_DURATION = 1200000;
     private static final int DURATION_CHECK_INTERVAL = 60000;
@@ -61,10 +59,6 @@ public class TamedBeast extends FeedableBeast {
     private static final int BUFF_INTERVAL = 5000;
 
     private int remainingTime = MAX_DURATION;
-
-    private int homeX;
-    private int homeY;
-    private int homeZ;
 
     protected Player owner;
 
@@ -78,7 +72,6 @@ public class TamedBeast extends FeedableBeast {
     public TamedBeast(int npcTemplateId) {
         super(NpcData.getInstance().getTemplate(npcTemplateId));
         setInstanceType(InstanceType.TamedBeast);
-        setHome(this);
     }
 
     public TamedBeast(int npcTemplateId, Player owner, int foodSkillId, int x, int y, int z) {
@@ -88,7 +81,6 @@ public class TamedBeast extends FeedableBeast {
         Health.fill(this);
         setOwner(owner);
         setFoodType(foodSkillId);
-        setHome(x, y, z);
         spawnMe(x, y, z);
     }
 
@@ -98,7 +90,6 @@ public class TamedBeast extends FeedableBeast {
         setInstanceType(InstanceType.TamedBeast);
         Health.fill(this);
         setFoodType(food);
-        setHome(x, y, z);
         spawnMe(x, y, z);
         setOwner(owner);
         if (isFreyaBeast) {
@@ -137,23 +128,6 @@ public class TamedBeast extends FeedableBeast {
         if (remainingTime > MAX_DURATION) {
             remainingTime = MAX_DURATION;
         }
-    }
-
-    public Location getHome() {
-        WorldPartition.assertOwner();
-        return new Location(homeX, homeY, homeZ);
-    }
-
-    public void setHome(int x, int y, int z) {
-        WorldPartition.assertOwner();
-        homeX = x;
-        homeY = y;
-        homeZ = z;
-    }
-
-    public void setHome(Creature c) {
-        WorldPartition.assertOwner();
-        setHome(c.getX(), c.getY(), c.getZ());
     }
 
     public void setFoodType(int foodItemId) {
@@ -212,21 +186,6 @@ public class TamedBeast extends FeedableBeast {
         beastSkills.add(skill);
     }
 
-    public void castBeastSkills() {
-        WorldPartition.assertOwner();
-        if ((owner == null) || (beastSkills == null)) {
-            return;
-        }
-
-        int delay = 100;
-        for (Skill skill : beastSkills) {
-            WorldPartition.loop().schedule(new buffCast(skill), delay, TimeUnit.MILLISECONDS);
-            delay += (100 + skill.getHitTime());
-        }
-
-        WorldPartition.loop().schedule(new buffCast(null), delay, TimeUnit.MILLISECONDS);
-    }
-
     private class buffCast implements Runnable {
         private final Skill skill;
 
@@ -277,11 +236,6 @@ public class TamedBeast extends FeedableBeast {
         } else {
             deleteMe();
         }
-    }
-
-    public boolean isTooFarFromHome() {
-        WorldPartition.assertOwner();
-        return !isInsideRadius3D(homeX, homeY, homeZ, MAX_DISTANCE_FROM_HOME);
     }
 
     @Override

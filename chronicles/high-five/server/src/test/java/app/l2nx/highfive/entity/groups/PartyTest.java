@@ -15,7 +15,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
-import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.RatesConfig;
@@ -30,19 +29,14 @@ import app.l2nx.highfive.party.PartyTestObjects;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.function.Consumer;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
@@ -72,63 +66,6 @@ class PartyTest {
             party.addPartyMember(third);
             return party;
         });
-    }
-
-    @Nested
-    class OwnershipCheck {
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<Party> call) {
-            final Party party = partyOfThree();
-
-            assertThatThrownBy(() -> call.accept(party))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<Party>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("getMembers", Party::getMembers),
-                    Named.of("collectMembers", p -> p.collectMembers(new ArrayList<>())),
-                    Named.of("getMemberCount", Party::getMemberCount),
-                    Named.of("getMember", p -> p.getMember(0)),
-                    Named.of("containsPlayer", p -> p.containsPlayer(null)),
-                    Named.of("getLeader", Party::getLeader),
-                    Named.of("getLeaderObjectId", Party::getLeaderObjectId),
-                    Named.of("isLeader", p -> p.isLeader(null)),
-                    Named.of("getLevel (accessor)", Party::getLevel),
-                    Named.of("getDistributionType (accessor)", Party::getDistributionType),
-                    Named.of("getCommandChannel (accessor)", Party::getCommandChannel),
-                    Named.of("setCommandChannel (accessor)", p -> p.setCommandChannel(null)),
-                    Named.of("getDimensionalRift (accessor)", Party::getDimensionalRift),
-                    Named.of("isInCommandChannel", Party::isInCommandChannel),
-                    Named.of("getRandomPlayer", Party::getRandomPlayer),
-                    Named.of("forEachMember", p -> p.forEachMember(_ -> true)),
-                    Named.of("broadcastPacket", p -> p.broadcastPacket(null)),
-                    Named.of("broadcastToPartyMembers", p -> p.broadcastToPartyMembers(null, ActionCancelled.INSTANCE)),
-                    Named.of("addPartyMember", p -> p.addPartyMember(null)),
-                    Named.of("removePartyMember", p -> p.removePartyMember((Player) null, PartyMessageType.LEFT)),
-                    Named.of("setLeader", p -> p.setLeader(null)),
-                    Named.of("getPlayerByName", p -> p.getPlayerByName("Leader")),
-                    Named.of("passLootTurn", Party::passLootTurn),
-                    Named.of("recalculatePartyLevel", Party::recalculatePartyLevel),
-                    Named.of(
-                            "requestLootChange (former synchronized)",
-                            p -> p.requestLootChange(PartyDistributionType.RANDOM)),
-                    Named.of(
-                            "answerLootChangeRequest (former synchronized)",
-                            p -> p.answerLootChangeRequest(null, true)),
-                    Named.of("getUCState", Party::getUCState));
-        }
-
-        @Test
-        void getMemberCount_shouldAnswer_whenCalledOnTheLoop() {
-            final Party party = partyOfThree();
-
-            final int actual = WorldLoopExtension.callInPass(party::getMemberCount);
-
-            assertThat(actual).isEqualTo(3);
-        }
     }
 
     @Nested

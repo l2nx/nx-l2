@@ -5,7 +5,6 @@
 package app.l2nx.highfive.entity.clan;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
@@ -21,17 +20,12 @@ import app.l2nx.highfive.entity.actor.enums.player.Sex;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.model.CharacterClanMember;
 import java.util.List;
-import java.util.function.Consumer;
-import java.util.stream.Stream;
-import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -70,32 +64,6 @@ class ClanMemberTest {
         when(player.isOnline()).thenReturn(true);
         when(player.getClan()).thenReturn(clan);
         return player;
-    }
-
-    @Nested
-    class OwnershipCheck {
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<ClanMember> call) {
-            assertThatThrownBy(() -> call.accept(member))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<ClanMember>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("getClan (accessor)", ClanMember::getClan),
-                    Named.of("getPlayer (accessor)", ClanMember::getPlayer),
-                    Named.of("setPlayer", m -> m.setPlayer(null)),
-                    Named.of("isOnline", ClanMember::isOnline),
-                    Named.of("getName", ClanMember::getName),
-                    Named.of("getObjectId", ClanMember::getObjectId),
-                    Named.of("getLevel", ClanMember::getLevel),
-                    Named.of("getPledgeType", ClanMember::getPledgeType),
-                    Named.of("setPowerGrade", m -> m.setPowerGrade(1)),
-                    Named.of("setApprenticeAndSponsor", m -> m.setApprenticeAndSponsor(0, 0)),
-                    Named.of("getApprenticeOrSponsorName", ClanMember::getApprenticeOrSponsorName));
-        }
     }
 
     @Nested

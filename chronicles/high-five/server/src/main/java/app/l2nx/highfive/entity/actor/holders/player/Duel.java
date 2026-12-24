@@ -586,11 +586,6 @@ public class Duel {
         return (int) (duelEndTime - ClockBridge.gameMillis());
     }
 
-    public boolean getFinished() {
-        WorldPartition.assertOwner();
-        return finished;
-    }
-
     public void teleportPlayers() {
         WorldPartition.assertOwner();
         if (!partyDuel) {

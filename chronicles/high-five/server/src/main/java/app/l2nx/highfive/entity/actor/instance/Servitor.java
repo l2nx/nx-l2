@@ -87,11 +87,6 @@ public class Servitor extends Summon implements Runnable {
         this.expMultiplier = expMultiplier;
     }
 
-    public ItemHolder getItemConsume() {
-        WorldPartition.assertOwner();
-        return itemConsume;
-    }
-
     public void setItemConsume(ItemHolder itemConsume) {
         WorldPartition.assertOwner();
         this.itemConsume = itemConsume;
@@ -110,11 +105,6 @@ public class Servitor extends Summon implements Runnable {
     public void setLifeTimeRemaining(int lifeTimeRemaining) {
         WorldPartition.assertOwner();
         this.lifeTimeRemaining = lifeTimeRemaining;
-    }
-
-    public int getItemConsumeInterval() {
-        WorldPartition.assertOwner();
-        return itemConsumeInterval;
     }
 
     public int getReferenceSkill() {

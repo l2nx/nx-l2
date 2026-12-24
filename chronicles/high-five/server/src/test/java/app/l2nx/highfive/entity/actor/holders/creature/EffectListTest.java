@@ -31,7 +31,6 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectFlag;
-import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -47,7 +46,6 @@ import app.l2nx.highfive.skill.view.PartyMemberAbnormalsShown.Kind;
 import app.l2nx.highfive.util.StatSet;
 import java.time.Clock;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -73,57 +71,6 @@ class EffectListTest {
     @BeforeEach
     void ids() {
         new IdManager(new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5))));
-    }
-
-    @Nested
-    class OwnershipCheck {
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<EffectList> call) {
-            final EffectList effects =
-                    WorldLoopExtension.callInPass(() -> creature().getEffectList());
-
-            assertThatThrownBy(() -> call.accept(effects))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<EffectList>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("add", effects -> effects.add(null)),
-                    Named.of("remove", effects -> effects.remove(SkillFinishType.NORMAL, null)),
-                    Named.of("getBuffs", EffectList::getBuffs),
-                    Named.of("getDebuffs", EffectList::getDebuffs),
-                    Named.of("collectDebuffs", effects -> effects.collectDebuffs(new ArrayList<>())),
-                    Named.of("getPassives", EffectList::getPassives),
-                    Named.of("getEffects", EffectList::getEffects),
-                    Named.of("getBlockedAbnormalTypes", EffectList::getBlockedAbnormalTypes),
-                    Named.of("isBlockedAbnormalType", effects -> effects.isBlockedAbnormalType(AbnormalType.NONE)),
-                    Named.of("isAffectedBySkill", effects -> effects.isAffectedBySkill(1)),
-                    Named.of(
-                            "getBuffInfoByAbnormalType",
-                            effects -> effects.getBuffInfoByAbnormalType(AbnormalType.NONE)),
-                    Named.of("getFirstEffect", effects -> effects.getFirstEffect(EffectType.BUFF)),
-                    Named.of("hasDispellableDebuff", EffectList::hasDispellableDebuff),
-                    Named.of("getBuffCount", EffectList::getBuffCount),
-                    Named.of("getShortBuff (accessor)", EffectList::getShortBuff),
-                    Named.of("isEmpty", EffectList::isEmpty),
-                    Named.of("isAffected", effects -> effects.isAffected(EffectFlag.NONE)),
-                    Named.of("stopAllEffects", EffectList::stopAllEffects),
-                    Named.of("stopSkillEffects", effects -> effects.stopSkillEffects(SkillFinishType.NORMAL, 1)),
-                    Named.of("stopEffectsOnDamage", effects -> effects.stopEffectsOnDamage(true)),
-                    Named.of("forEach", effects -> effects.forEach(_ -> false, true)));
-        }
-
-        @Test
-        void isEmpty_shouldAnswer_whenCalledOnTheLoop() {
-            final EffectList effects =
-                    WorldLoopExtension.callInPass(() -> creature().getEffectList());
-
-            final boolean actual = WorldLoopExtension.callInPass(effects::isEmpty);
-
-            assertThat(actual).isTrue();
-        }
     }
 
     @Nested

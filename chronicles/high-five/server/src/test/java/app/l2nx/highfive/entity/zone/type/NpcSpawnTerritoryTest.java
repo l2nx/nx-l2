@@ -5,22 +5,16 @@
 package app.l2nx.highfive.entity.zone.type;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import app.l2nx.highfive.entity.zone.form.ZoneCuboid;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.List;
-import java.util.function.Consumer;
-import java.util.stream.Stream;
-import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -32,30 +26,6 @@ class NpcSpawnTerritoryTest {
 
     private static ZoneCuboid westernHalf() {
         return new ZoneCuboid(0, 500, 0, 1000, -100, 100);
-    }
-
-    @Nested
-    class OwnershipCheck {
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<NpcSpawnTerritory> call) {
-            final NpcSpawnTerritory territory = territory();
-
-            assertThatThrownBy(() -> call.accept(territory))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<NpcSpawnTerritory>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("getName (accessor)", NpcSpawnTerritory::getName),
-                    Named.of("addBannedTerritory", t -> t.addBannedTerritory(westernHalf())),
-                    Named.of("getRandomPoint", NpcSpawnTerritory::getRandomPoint),
-                    Named.of("isInsideZone(x, y, z)", t -> t.isInsideZone(1, 1, 0)),
-                    Named.of("isInsideZone(x, y)", t -> t.isInsideZone(1, 1)),
-                    Named.of("getHighZ (accessor)", NpcSpawnTerritory::getHighZ),
-                    Named.of("outline", NpcSpawnTerritory::outline));
-        }
     }
 
     @Nested

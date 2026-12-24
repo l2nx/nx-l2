@@ -44,21 +44,6 @@ public class NoRestartZone extends ZoneType {
         super(id);
     }
 
-    public int getRestartAllowedTime() {
-        WorldPartition.assertOwner();
-        return restartAllowedTime;
-    }
-
-    public void setRestartAllowedTime(int restartAllowedTime) {
-        WorldPartition.assertOwner();
-        this.restartAllowedTime = restartAllowedTime;
-    }
-
-    public int getRestartTime() {
-        WorldPartition.assertOwner();
-        return restartTime;
-    }
-
     public void setRestartTime(int restartTime) {
         WorldPartition.assertOwner();
         this.restartTime = restartTime;

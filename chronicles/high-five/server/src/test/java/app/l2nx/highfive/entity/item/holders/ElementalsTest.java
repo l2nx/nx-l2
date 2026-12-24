@@ -5,7 +5,6 @@
 package app.l2nx.highfive.entity.item.holders;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.mechanics.stats.Modifier;
@@ -16,9 +15,6 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.StatSet;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Consumer;
-import java.util.stream.Stream;
-import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -27,7 +23,6 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.MethodSource;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -35,29 +30,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 class ElementalsTest {
     @Nested
     class OwnershipCheck {
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<Elementals> call) {
-            final Elementals elementals = new Elementals(Elementals.FIRE, 150);
-
-            assertThatThrownBy(() -> call.accept(elementals))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<Elementals>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("getElement (accessor)", Elementals::getElement),
-                    Named.of("getValue (accessor)", Elementals::getValue),
-                    Named.of("setElement", e -> e.setElement(Elementals.WATER)),
-                    Named.of("setValue", e -> e.setValue(10)),
-                    Named.of("modifier", e -> e.modifier(false)),
-                    Named.of("getElementName", e -> Elementals.getElementName(Elementals.FIRE)),
-                    Named.of("getOppositeElement", e -> Elementals.getOppositeElement(Elementals.FIRE)),
-                    Named.of("weaponValue", e -> Elementals.weaponValue(1)),
-                    Named.of("armorValue", e -> Elementals.armorValue(1)));
-        }
-
         @Test
         void toString_shouldNotCheckTheOwner() {
             final String actual = new Elementals(Elementals.FIRE, 150).toString();

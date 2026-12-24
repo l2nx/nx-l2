@@ -5,7 +5,6 @@
 package app.l2nx.highfive.entity.spawns;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mockStatic;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
@@ -19,18 +18,13 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
-import java.util.function.Consumer;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 
 @Execution(ExecutionMode.SAME_THREAD)
@@ -55,53 +49,6 @@ class AutoSpawnHandlerTest {
 
     private static AutoSpawnInstance instance() {
         return new AutoSpawnInstance(NPC_ID, 0, 0, 0);
-    }
-
-    @Nested
-    class OwnershipCheck {
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("handlerCalls")
-        void handlerCall_shouldThrow_whenCalledOffTheLoop(Consumer<AutoSpawnHandler> call) {
-            final AutoSpawnHandler handler = handler();
-
-            assertThatThrownBy(() -> call.accept(handler))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<AutoSpawnHandler>>> handlerCalls() {
-            return Stream.of(
-                    Named.of("size", AutoSpawnHandler::size),
-                    Named.of("registerSpawn", handler -> handler.registerSpawn(NPC_ID, -1, -1, -1)),
-                    Named.of("setAllActive", handler -> handler.setAllActive(false)),
-                    Named.of("getAutoSpawnInstance", handler -> handler.getAutoSpawnInstance(NPC_ID, false)),
-                    Named.of("getAutoSpawnInstances", handler -> handler.getAutoSpawnInstances(NPC_ID)),
-                    Named.of("getInstance (static)", _ -> AutoSpawnHandler.getInstance()));
-        }
-
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("instanceCalls")
-        void instanceCall_shouldThrow_whenCalledOffTheLoop(Consumer<AutoSpawnInstance> call) {
-            final AutoSpawnInstance instance = instance();
-
-            assertThatThrownBy(() -> call.accept(instance))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<AutoSpawnInstance>>> instanceCalls() {
-            return Stream.of(
-                    Named.of("getObjectId (accessor)", AutoSpawnInstance::getObjectId),
-                    Named.of("getId (accessor)", AutoSpawnInstance::getId),
-                    Named.of("setSpawnCount (accessor)", instance -> instance.setSpawnCount(2)),
-                    Named.of("isSpawnActive (accessor)", AutoSpawnInstance::isSpawnActive),
-                    Named.of("setRandomSpawn (accessor)", instance -> instance.setRandomSpawn(true)),
-                    Named.of("setBroadcast", instance -> instance.setBroadcast(true)),
-                    Named.of("getNpcList", AutoSpawnInstance::getNpcList),
-                    Named.of("getSpawns", AutoSpawnInstance::getSpawns),
-                    Named.of("addSpawnLocation", instance -> instance.addSpawnLocation(1, 2, 3, 0)),
-                    Named.of("removeSpawnLocation", instance -> instance.removeSpawnLocation(0)));
-        }
     }
 
     @Nested

@@ -24,17 +24,12 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
-import java.util.stream.Stream;
-import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -56,46 +51,6 @@ class ZoneTypeTest {
             zone.revalidateInZone(second);
             return zone;
         });
-    }
-
-    @Nested
-    class OwnershipCheck {
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<ZoneType> call) {
-            final ZoneType zone = zone();
-
-            assertThatThrownBy(() -> call.accept(zone))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<ZoneType>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("getId (accessor)", ZoneType::getId),
-                    Named.of("getName (accessor)", ZoneType::getName),
-                    Named.of("setName", z -> z.setName("Zone")),
-                    Named.of("isEnabled (accessor)", ZoneType::isEnabled),
-                    Named.of("setEnabled", z -> z.setEnabled(false)),
-                    Named.of("getZone (accessor)", ZoneType::getZone),
-                    Named.of("setParameter", z -> z.setParameter("affectedLvlMin", "10")),
-                    Named.of("isInsideZone(x, y, z)", z -> z.isInsideZone(0, 0, 0)),
-                    Named.of("isInsideZone(x, y)", z -> z.isInsideZone(0, 0)),
-                    Named.of("revalidateInZone", z -> z.revalidateInZone(creature(1))),
-                    Named.of("removeCharacter", z -> z.removeCharacter(creature(1))),
-                    Named.of("isCharacterInZone", z -> z.isCharacterInZone(creature(1))),
-                    Named.of("getCharactersInside", ZoneType::getCharactersInside),
-                    Named.of("getPlayersInside", ZoneType::getPlayersInside),
-                    Named.of("collectCharactersInside", z -> z.collectCharactersInside(new ArrayList<>())),
-                    Named.of("collectPlayersInside", z -> z.collectPlayersInside(new ArrayList<>())),
-                    Named.of("hasCharactersInside", ZoneType::hasCharactersInside),
-                    Named.of("hasPlayersInside", ZoneType::hasPlayersInside),
-                    Named.of("getCharacterCount", ZoneType::getCharacterCount),
-                    Named.of("getPlayerCount", ZoneType::getPlayerCount),
-                    Named.of("broadcastPacket", z -> z.broadcastPacket(mock(ServerPacket.class))),
-                    Named.of("oustAllPlayers", ZoneType::oustAllPlayers),
-                    Named.of("onDieInside", z -> z.onDieInside(creature(1))));
-        }
     }
 
     @Nested

@@ -330,11 +330,6 @@ public class Spawn extends Location {
         SPAWN_LISTENERS.add(listener);
     }
 
-    public static void removeSpawnListener(SevenSignsFestival listener) {
-        WorldPartition.assertOwner();
-        SPAWN_LISTENERS.remove(listener);
-    }
-
     private static void notifyNpcSpawned(Npc npc) {
         if (SPAWN_LISTENERS.isEmpty()) {
             return;
@@ -400,11 +395,6 @@ public class Spawn extends Location {
         }
     }
 
-    public boolean getRandomWalking() {
-        WorldPartition.assertOwner();
-        return randomWalking;
-    }
-
     public void setSpawnTemplateId(int npcSpawnTemplateId) {
         WorldPartition.assertOwner();
         this.npcSpawnTemplateId = npcSpawnTemplateId;
@@ -438,11 +428,6 @@ public class Spawn extends Location {
     public void setAmount(int amount) {
         WorldPartition.assertOwner();
         this.amount = amount;
-    }
-
-    public int getLocationId() {
-        WorldPartition.assertOwner();
-        return locationId;
     }
 
     public void setLocationId(int locationId) {
