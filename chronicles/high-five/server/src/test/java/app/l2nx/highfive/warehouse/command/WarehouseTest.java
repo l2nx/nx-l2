@@ -54,6 +54,7 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.util.FloodProtectors;
+import app.l2nx.highfive.util.PacketLimit;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.warehouse.ItemAmount;
 import app.l2nx.highfive.warehouse.WarehouseKind;
@@ -145,7 +146,7 @@ class WarehouseTest {
         final ClientPort port = mock(ClientPort.class);
         final AccessLevel level = mock(AccessLevel.class);
         when(client.getFloodProtectors()).thenReturn(limits);
-        when(limits.canPerformTransaction()).thenReturn(true);
+        when(limits.admits(PacketLimit.TRANSACTION)).thenReturn(true);
         doAnswer(call -> shown.add(call.getArgument(0))).when(port).emit(any());
         when(level.allowTransaction()).thenReturn(true);
         when(keeper.isWarehouse()).thenReturn(true);
@@ -625,7 +626,7 @@ class WarehouseTest {
         @Test
         void withdraw_shouldBeIgnored_whenThePlayerAsksTooOften() {
             assertNothingLeavesTheClan(
-                    () -> when(player.getClient().getFloodProtectors().canPerformTransaction())
+                    () -> when(player.getClient().getFloodProtectors().admits(PacketLimit.TRANSACTION))
                             .thenReturn(false));
         }
 

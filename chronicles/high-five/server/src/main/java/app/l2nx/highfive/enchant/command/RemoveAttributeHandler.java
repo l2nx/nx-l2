@@ -13,6 +13,7 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.highfive.util.PacketLimit;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -24,7 +25,7 @@ class RemoveAttributeHandler implements ContextCommandHandler<Player, RemoveAttr
 
     @Override
     public void handle(Player player, RemoveAttribute command) {
-        if (!player.getClient().getFloodProtectors().canPerformTransaction()) {
+        if (!player.getClient().getFloodProtectors().admits(PacketLimit.TRANSACTION)) {
             player.tell(ServerText.DOING_THAT_TOO_FAST);
             player.tell(ActionCancelled.INSTANCE);
             return;

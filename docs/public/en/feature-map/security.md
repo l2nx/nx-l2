@@ -12,7 +12,7 @@ Paths: `<build-key>:<path>` — `<path>` is relative to the root of the build th
 
 ID: `security.flood-protector` · Shared: **engine**
 
-Per-action rate limits (use item, chat, bypass, multisell, drop, enchant, subclass, ...): an action repeated inside the configured interval is dropped, optionally logged and punished.
+Per-action rate limits (use item, chat, bypass, multisell, drop, enchant, subclass, ...): an action repeated inside the configured interval is dropped, in Mobius optionally logged and punished.
 Sub-features: per-action interval · log flooding · punishment type/limit/time.
 
 | Chronicle | Present | Builds (evidence)                                     | Difference |
@@ -23,7 +23,7 @@ Sub-features: per-action interval · log flooding · punishment type/limit/time.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/util/{FloodProtectors.java,FloodProtectorAction.java,FloodProtectorSettings.java}`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/FloodProtectorConfig.java`, `nx-l2:chronicles/high-five/datapack/config/FloodProtector.ini`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/util/{FloodProtectors.java,PacketLimit.java}`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/FloodProtectorConfig.java`, `nx-l2:chronicles/high-five/datapack/config/FloodProtector.ini`
 - `mobius-il:java/org/l2jmobius/gameserver/util/FloodProtectors.java`, `mobius-il:dist/game/config/FloodProtector.ini`
 
 Packets
@@ -34,7 +34,7 @@ Packets
 | High Five | `RequestBypassToServer` `23`, `UseItem` `19`, `Say2` `49`, `MultiSellChoose` `B0`, `RequestDropItem` `17`, `RequestEnchantItem` `5F` | —               |
 | Essence   | `RequestBypassToServer` `23`, `UseItem` `19`, `Say2` `49`, `MultiSellChoose` `B0`, `RequestDropItem` `17`, `RequestEnchantItem` `5F` | —               |
 
-Notes: the config schema repeats `<Action>Interval / LogFlooding / PunishmentLimit / PunishmentType / PunishmentTime` per action. The file layout is the same in all three Mobius trees.
+Notes: the config schema repeats `<Action>Interval / LogFlooding / PunishmentLimit / PunishmentType / PunishmentTime` per action. The file layout is the same in all three Mobius trees. nx-l2 keeps the intervals only: going over one costs that action, a flood of packets is closed by the network.
 
 Known fixes: `l2j-server@a535fa89e3` (2008-01-23, crash-npe) — floodprotector npe (wasn't harmful); `l2jfrozen@2adda58026` (2011-03-04, other) — Some floodprotector changes,Chat message,and player remove from world fix.I hope now lees errors will be shown in console.
 

@@ -27,6 +27,7 @@ import app.l2nx.highfive.html.UntypedLinks;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.FloodProtectors;
+import app.l2nx.highfive.util.PacketLimit;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -64,7 +65,7 @@ class FollowLinkHandlerTest {
     void showThePageOfAnNpcInReach() {
         final GameClient client = mock(GameClient.class);
         when(client.getFloodProtectors()).thenReturn(flood);
-        when(flood.canUseServerBypass()).thenReturn(true);
+        when(flood.admits(PacketLimit.FOLLOW_LINK)).thenReturn(true);
         when(player.getClient()).thenReturn(client);
         when(player.getPort()).thenReturn(port);
         when(npc.isNpc()).thenReturn(true);
@@ -106,7 +107,7 @@ class FollowLinkHandlerTest {
 
     @Test
     void handle_shouldRefuse_whenTheClientFloods() {
-        when(flood.canUseServerBypass()).thenReturn(false);
+        when(flood.admits(PacketLimit.FOLLOW_LINK)).thenReturn(false);
 
         follow(UNTYPED);
 

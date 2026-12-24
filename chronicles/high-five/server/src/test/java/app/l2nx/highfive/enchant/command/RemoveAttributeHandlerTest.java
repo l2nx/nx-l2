@@ -17,6 +17,7 @@ import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.FloodProtectors;
+import app.l2nx.highfive.util.PacketLimit;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -35,7 +36,7 @@ class RemoveAttributeHandlerTest {
         final Player player = WorldTestObjects.player(1);
         final GameClient client = mock(GameClient.class);
         final FloodProtectors flood = mock(FloodProtectors.class);
-        when(flood.canPerformTransaction()).thenReturn(true);
+        when(flood.admits(PacketLimit.TRANSACTION)).thenReturn(true);
         when(client.getFloodProtectors()).thenReturn(flood);
         when(player.getClient()).thenReturn(client);
 

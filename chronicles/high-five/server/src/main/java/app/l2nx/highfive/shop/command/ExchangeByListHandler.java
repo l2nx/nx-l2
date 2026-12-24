@@ -35,6 +35,7 @@ import app.l2nx.highfive.shop.Multisells;
 import app.l2nx.highfive.shop.ShopRefusal;
 import app.l2nx.highfive.shop.Shops;
 import app.l2nx.highfive.shop.model.MultisellWindow;
+import app.l2nx.highfive.util.PacketLimit;
 import it.unimi.dsi.fastutil.objects.Reference2LongLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2LongMap;
 import java.util.ArrayList;
@@ -64,7 +65,7 @@ class ExchangeByListHandler implements ContextCommandHandler<Player, ExchangeByL
     @Override
     public void handle(Player player, ExchangeByList command) {
         // Only the click is ignored, the window stays good for the next one.
-        if (!player.getClient().getFloodProtectors().canUseMultiSell()) {
+        if (!player.getClient().getFloodProtectors().admits(PacketLimit.MULTISELL)) {
             player.tell(ServerText.BUYING_TOO_FAST);
             return;
         }

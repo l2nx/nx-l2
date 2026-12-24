@@ -91,9 +91,9 @@ class RefusalsTest {
         final GameClient client = mock(GameClient.class);
         when(client.getFloodProtectors()).thenReturn(limits);
         when(limits.admits(any())).thenReturn(true);
-        when(limits.canDropItem()).thenReturn(true);
-        when(limits.canUseItem()).thenReturn(true);
-        when(limits.canPerformTransaction()).thenReturn(true);
+        when(limits.admits(PacketLimit.DROP_ITEM)).thenReturn(true);
+        when(limits.admits(PacketLimit.USE_ITEM)).thenReturn(true);
+        when(limits.admits(PacketLimit.TRANSACTION)).thenReturn(true);
         final AccessLevel access = mock(AccessLevel.class);
         when(access.allowTransaction()).thenReturn(true);
         when(player.getClient()).thenReturn(client);
@@ -199,7 +199,8 @@ class RefusalsTest {
                 Stream.of(
                         refusal(
                                 "too fast",
-                                it -> when(it.limits.canPerformTransaction()).thenReturn(false)),
+                                it -> when(it.limits.admits(PacketLimit.TRANSACTION))
+                                        .thenReturn(false)),
                         refusal(
                                 "in an enchant window",
                                 it -> it.windows
@@ -226,7 +227,10 @@ class RefusalsTest {
                 either(),
                 Stream.of(
                         refusal("dead", it -> when(it.player.isDead()).thenReturn(true)),
-                        refusal("too fast", it -> when(it.limits.canDropItem()).thenReturn(false)),
+                        refusal(
+                                "too fast",
+                                it -> when(it.limits.admits(PacketLimit.DROP_ITEM))
+                                        .thenReturn(false)),
                         refusal(
                                 "a quest item",
                                 it -> when(it.item.isQuestItem()).thenReturn(true)),
@@ -279,7 +283,9 @@ class RefusalsTest {
 
     static Stream<Named<Consumer<RefusalsTest>>> use() {
         return Stream.of(
-                refusal("too fast", it -> when(it.limits.canUseItem()).thenReturn(false)),
+                refusal(
+                        "too fast",
+                        it -> when(it.limits.admits(PacketLimit.USE_ITEM)).thenReturn(false)),
                 refusal(
                         "in jail",
                         it -> when(it.player.isInsideZone(ZoneId.JAIL)).thenReturn(true)),

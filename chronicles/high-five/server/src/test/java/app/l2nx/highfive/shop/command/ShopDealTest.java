@@ -59,6 +59,7 @@ import app.l2nx.highfive.shop.model.ShopWindow;
 import app.l2nx.highfive.shop.view.ShopOffersShown;
 import app.l2nx.highfive.shop.view.ShopSellListShown;
 import app.l2nx.highfive.util.FloodProtectors;
+import app.l2nx.highfive.util.PacketLimit;
 import it.unimi.dsi.fastutil.ints.IntList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
@@ -129,7 +130,7 @@ class ShopDealTest {
         GeneralConfig.ONLY_GM_ITEMS_FREE = true;
 
         final FloodProtectors floodProtectors = mock(FloodProtectors.class);
-        when(floodProtectors.canPerformTransaction()).thenReturn(true);
+        when(floodProtectors.admits(PacketLimit.TRANSACTION)).thenReturn(true);
         final GameClient client = mock(GameClient.class);
         when(client.getFloodProtectors()).thenReturn(floodProtectors);
         when(player.getClient()).thenReturn(client);
@@ -185,7 +186,7 @@ class ShopDealTest {
     class Right {
         @Test
         void everyDeal_shouldCloseTheWindow_whenThePlayerIsTooFast() {
-            when(player.getClient().getFloodProtectors().canPerformTransaction())
+            when(player.getClient().getFloodProtectors().admits(PacketLimit.TRANSACTION))
                     .thenReturn(false);
             WorldLoopExtension.runInPass(() -> {
                 buy(arrows(1));

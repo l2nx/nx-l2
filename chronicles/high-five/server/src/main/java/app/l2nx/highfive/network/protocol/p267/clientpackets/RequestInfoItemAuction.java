@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.item.auction.ItemAuction;
 import app.l2nx.highfive.entity.item.auction.ItemAuctionInstance;
 import app.l2nx.highfive.managers.ItemAuctionManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExItemAuctionInfoPacket;
+import app.l2nx.highfive.util.PacketLimit;
 
 /**
  * @author Forsaiken
@@ -43,7 +44,7 @@ public class RequestInfoItemAuction extends ClientPacket {
             return;
         }
 
-        if (!getClient().getFloodProtectors().canUseItemAuction()) {
+        if (!getClient().getFloodProtectors().admits(PacketLimit.ITEM_AUCTION)) {
             return;
         }
 

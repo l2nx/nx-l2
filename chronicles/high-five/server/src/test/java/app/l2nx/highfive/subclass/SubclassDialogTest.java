@@ -31,6 +31,7 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.playerclass.Subclass;
+import app.l2nx.highfive.util.PacketLimit;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -70,7 +71,8 @@ class SubclassDialogTest {
     void playerFacesTheTrainer() {
         when(player.getTransformation()).thenReturn(null);
         when(player.isInventoryUnder90(true)).thenReturn(true);
-        when(player.getClient().getFloodProtectors().canChangeSubclass()).thenReturn(true);
+        when(player.getClient().getFloodProtectors().admits(PacketLimit.SUBCLASS))
+                .thenReturn(true);
         WorldLoopExtension.runInPass(
                 () -> PlayerClasses.put(player, new Subclass(PlayerClass.KNIGHT.getId(), 0, 0, (byte) 40, 1)));
         when(player.getRace()).thenReturn(Race.HUMAN);
@@ -216,7 +218,8 @@ class SubclassDialogTest {
         @ParameterizedTest
         @ValueSource(strings = {"Subclass 4 5", "Subclass 5 1", "Subclass 7 1 5"})
         void answer_shouldChangeNothing_whenTheClicksComeTooFast(String command) {
-            when(player.getClient().getFloodProtectors().canChangeSubclass()).thenReturn(false);
+            when(player.getClient().getFloodProtectors().admits(PacketLimit.SUBCLASS))
+                    .thenReturn(false);
             rules.when(() -> SubclassRules.mayAdd(player, trainer)).thenReturn(true);
             rules.when(() -> SubclassRules.isAvailable(player, trainer, PALADIN))
                     .thenReturn(true);

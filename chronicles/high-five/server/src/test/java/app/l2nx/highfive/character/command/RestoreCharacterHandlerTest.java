@@ -18,6 +18,7 @@ import app.l2nx.highfive.character.CharacterService;
 import app.l2nx.highfive.data.xml.SecondaryAuthData;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.security.SecondaryPasswordAuth;
+import app.l2nx.highfive.util.PacketLimit;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
@@ -30,7 +31,7 @@ class RestoreCharacterHandlerTest {
 
     @Test
     void handle_shouldRestoreNothing_whileTheSecondaryPasswordIsMissing() {
-        when(client.getFloodProtectors().canSelectCharacter()).thenReturn(true);
+        when(client.getFloodProtectors().admits(PacketLimit.CHARACTER_SELECT)).thenReturn(true);
         when(client.getSecondaryAuth()).thenReturn(password);
         try (MockedStatic<SecondaryAuthData> settings = mockStatic(SecondaryAuthData.class)) {
             final SecondaryAuthData enabled = mock(SecondaryAuthData.class);
