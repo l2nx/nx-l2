@@ -40,7 +40,6 @@ import app.l2nx.highfive.entity.zone.type.ScriptZone;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.vehicle.repository.AirshipLicense;
 import app.l2nx.highfive.vehicle.repository.AirshipLicensesAggregate;
 import app.l2nx.highfive.vehicle.repository.AirshipRepository;
@@ -95,7 +94,8 @@ public class AirShipManager {
         }
     }
 
-    private final Int2ObjectMap<StatSet> airShipsInfo = new Int2ObjectLinkedOpenHashMap<>();
+    // Of each clan with a licence; the fuel in the tank is the fuel of the licence.
+    private final Int2ObjectMap<Helm> licences = new Int2ObjectLinkedOpenHashMap<>();
     private final Int2ObjectMap<Vehicle> airShips = new Int2ObjectLinkedOpenHashMap<>();
     private final Int2ObjectMap<DockKeeper> docks = new Int2ObjectLinkedOpenHashMap<>();
     // Of the airships of clans that are in the world.
@@ -111,11 +111,6 @@ public class AirShipManager {
         instance = this;
     }
 
-    public void load() {
-        WorldPartition.assertOwner();
-        loadLicenses();
-    }
-
     public Vehicle getNewAirShip(int x, int y, int z, int heading) {
         WorldPartition.assertOwner();
         return launch(new Vehicle(VehicleKind.AIRSHIP), x, y, z, heading);
@@ -124,8 +119,8 @@ public class AirShipManager {
     /** @return {@code null} for a clan without a licence */
     public Vehicle getNewAirShip(int x, int y, int z, int heading, int clanId) {
         WorldPartition.assertOwner();
-        final StatSet info = airShipsInfo.get(clanId);
-        if (info == null) {
+        final Helm helm = licences.get(clanId);
+        if (helm == null) {
             return null;
         }
 
@@ -133,8 +128,7 @@ public class AirShipManager {
         if (airship != null) {
             airship.refreshId();
         } else {
-            airship = new Vehicle(VehicleKind.AIRSHIP, new Helm(clanId));
-            airship.helm().setFuel(info.getInt("fuel"));
+            airship = new Vehicle(VehicleKind.AIRSHIP, helm);
             airShips.put(clanId, airship);
         }
 
@@ -186,13 +180,7 @@ public class AirShipManager {
         }
 
         watch.cancel(false);
-        Voyages.end(airship, () -> {
-            leaveDock(airship);
-            final StatSet info = airShipsInfo.get(airship.helm().clanId());
-            if (info != null) {
-                info.set("fuel", airship.helm().fuel());
-            }
-        });
+        Voyages.end(airship, () -> leaveDock(airship));
     }
 
     /** @param zoneId a {@code ScriptZone}: an airship lies in the dock while it is inside */
@@ -229,19 +217,17 @@ public class AirShipManager {
 
     public boolean hasAirShipLicense(int ownerId) {
         WorldPartition.assertOwner();
-        return airShipsInfo.containsKey(ownerId);
+        return licences.containsKey(ownerId);
     }
 
     /** Commits with the licence the move takes for it. */
     public void registerLicense(int ownerId) {
         WorldPartition.assertOwner();
-        if (airShipsInfo.containsKey(ownerId)) {
+        if (licences.containsKey(ownerId)) {
             return;
         }
 
-        final StatSet info = new StatSet();
-        info.set("fuel", 600);
-        airShipsInfo.put(ownerId, info);
+        grant(ownerId, Helm.MAX_FUEL);
         WorldPartition.writeBehind().join(AGGREGATE_ID);
     }
 
@@ -250,14 +236,14 @@ public class AirShipManager {
      */
     public void releaseClan(int clanId) {
         WorldPartition.assertOwner();
-        airShipsInfo.remove(clanId);
+        licences.remove(clanId);
         airShips.remove(clanId);
     }
 
     public boolean hasAirShip(int ownerId) {
         WorldPartition.assertOwner();
         final Vehicle ship = airShips.get(ownerId);
-        return (ship != null) && (ship.isSpawned() || ship.isTeleporting());
+        return (ship != null) && ship.isSpawned();
     }
 
     public void registerAirShipTeleportList(
@@ -272,21 +258,16 @@ public class AirShipManager {
 
     public void sendAirShipTeleportList(Player player) {
         WorldPartition.assertOwner();
-        if ((player == null) || !Vehicle.isOnAirship(player)) {
-            return;
-        }
-
         final Vehicle ship = Vehicle.of(player);
         if (!Helm.isHeldBy(player) || !ship.isInDock() || ship.isMoving()) {
             return;
         }
 
-        final int dockId = ship.getDockId();
-        if (!teleports.containsKey(dockId)) {
+        final AirShipTeleportList all = teleports.get(ship.getDockId());
+        if (all == null) {
             return;
         }
 
-        final AirShipTeleportList all = teleports.get(dockId);
         final List<Destination> destinations = new ArrayList<>(all.getRoute().length);
         for (int i = 0; i < all.getRoute().length; i++) {
             final VehiclePathPoint end = all.getRoute()[i][all.getRoute()[i].length - 1];
@@ -304,34 +285,39 @@ public class AirShipManager {
     public VehiclePathPoint[] getTeleportDestination(int dockId, int index) {
         WorldPartition.assertOwner();
         final AirShipTeleportList all = teleports.get(dockId);
-        return (all == null) || (index < -1) || (index >= all.getRoute().length) ? null : all.getRoute()[index + 1];
+        return (all == null) || (index < -1) || (index >= all.getRoute().length - 1) ? null : all.getRoute()[index + 1];
     }
 
     public int getFuelConsumption(int dockId, int index) {
         WorldPartition.assertOwner();
         final AirShipTeleportList all = teleports.get(dockId);
-        return (all == null) || (index < -1) || (index >= all.getFuel().length) ? 0 : all.getFuel()[index + 1];
+        return (all == null) || (index < -1) || (index >= all.getFuel().length - 1) ? 0 : all.getFuel()[index + 1];
     }
 
     public List<AirshipLicense> licenseRows() {
         WorldPartition.assertOwner();
-        final List<AirshipLicense> rows = new ArrayList<>(airShipsInfo.size());
-        airShipsInfo.forEach((clanId, info) -> {
+        final List<AirshipLicense> rows = new ArrayList<>(licences.size());
+        licences.forEach((clanId, helm) -> {
             final Clan clan = ClanTable.getInstance().getClan(clanId);
             if (clan != null) {
-                rows.add(new AirshipLicense(clan.getPersistentId(), info.getInt("fuel")));
+                rows.add(new AirshipLicense(clan.getPersistentId(), helm.fuel()));
             }
         });
         return rows;
     }
 
+    private void grant(int clanId, int fuel) {
+        final Helm helm = new Helm(clanId);
+        helm.setFuel(fuel);
+        licences.put(clanId, helm);
+    }
+
     @StartupPass
-    private void loadLicenses() {
+    public void load() {
+        WorldPartition.assertOwner();
         final List<AirshipLicense> stored = airshipRepository.findAll();
         for (AirshipLicense license : stored) {
-            final StatSet info = new StatSet();
-            info.set("fuel", license.fuel());
-            airShipsInfo.put(IdManager.getInstance().handleOf(license.clanId()), info);
+            grant(IdManager.getInstance().handleOf(license.clanId()), license.fuel());
         }
 
         WorldPartition.writeBehind()
@@ -344,7 +330,7 @@ public class AirShipManager {
                                 AirshipLicense::clanId,
                                 new TemplatePartWriter<>(template),
                                 airshipRepository::findAll))));
-        log.info("Loaded {} private airships", airShipsInfo.size());
+        log.info("Loaded {} private airships", licences.size());
     }
 
     // TODO: callers receive the bean through their constructor (#41).
