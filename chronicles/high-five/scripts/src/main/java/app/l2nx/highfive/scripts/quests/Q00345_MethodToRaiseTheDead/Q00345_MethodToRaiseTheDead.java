@@ -32,6 +32,7 @@ import app.l2nx.highfive.mechanics.script.QuestState;
  */
 public class Q00345_MethodToRaiseTheDead extends Quest {
     // NPCs
+    private static final int ROMAN = 30897;
     private static final int XENOVIA = 30912;
     private static final int DOROTHY = 30970;
     private static final int ORPHEUS = 30971;
@@ -58,7 +59,7 @@ public class Q00345_MethodToRaiseTheDead extends Quest {
     public Q00345_MethodToRaiseTheDead() {
         super(345);
         addStartNpc(DOROTHY);
-        addTalkId(DOROTHY, ORPHEUS, MEDIUM_JAR, XENOVIA);
+        addTalkId(DOROTHY, ORPHEUS, MEDIUM_JAR, XENOVIA, ROMAN);
         addKillId(CROKIAN, CROKIAN_WARRIOR);
         registerQuestItems(
                 VICTIMS_ARM_BONE,
@@ -230,7 +231,9 @@ public class Q00345_MethodToRaiseTheDead extends Quest {
         final QuestState qs = getQuestState(player, true);
         String htmltext = getNoQuestMsg(player);
         if (qs.isCreated()) {
-            htmltext = (player.getLevel() >= MIN_LEVEL) ? "30970-01.htm" : "30970-04.htm";
+            if (npc.getId() == DOROTHY) {
+                htmltext = (player.getLevel() >= MIN_LEVEL) ? "30970-01.htm" : "30970-04.htm";
+            }
         } else if (qs.isStarted()) {
             switch (npc.getId()) {
                 case DOROTHY: {
@@ -286,6 +289,10 @@ public class Q00345_MethodToRaiseTheDead extends Quest {
                             break;
                         }
                     }
+                    break;
+                }
+                case ROMAN: {
+                    htmltext = hasQuestItems(player, BILL_OF_IASON_HEINE) ? "30897-01.html" : "30897-02.html";
                     break;
                 }
                 case ORPHEUS: {

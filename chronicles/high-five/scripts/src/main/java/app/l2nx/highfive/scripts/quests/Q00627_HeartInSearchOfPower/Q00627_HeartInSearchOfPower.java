@@ -19,20 +19,24 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00627_HeartInSearchOfPower;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import java.util.HashMap;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Heart in Search of Power (627)
  * @author Citizen
  */
-public class Q00627_HeartInSearchOfPower extends Quest {
+@RequiredArgsConstructor
+public final class Q00627_HeartInSearchOfPower implements Script {
     // NPCs
     private static final int MYSTERIOUS_NECROMANCER = 31518;
     private static final int ENFEUX = 31519;
@@ -43,194 +47,129 @@ public class Q00627_HeartInSearchOfPower extends Quest {
     private static final int GEM_OF_SAINTS = 7172;
 
     // Monsters
-    private static final Map<Integer, Integer> MONSTERS = new HashMap<>();
-
-    static {
-        MONSTERS.put(21520, 661); // Eye of Splendor
-        MONSTERS.put(21523, 668); // Flash of Splendor
-        MONSTERS.put(21524, 714); // Blade of Splendor
-        MONSTERS.put(21525, 714); // Blade of Splendor
-        MONSTERS.put(21526, 796); // Wisdom of Splendor
-        MONSTERS.put(21529, 659); // Soul of Splendor
-        MONSTERS.put(21530, 704); // Victory of Splendor
-        MONSTERS.put(21531, 791); // Punishment of Splendor
-        MONSTERS.put(21532, 820); // Shout of Splendor
-        MONSTERS.put(21535, 827); // Signet of Splendor
-        MONSTERS.put(21536, 798); // Crown of Splendor
-        MONSTERS.put(21539, 875); // Wailing of Splendor
-        MONSTERS.put(21540, 875); // Wailing of Splendor
-        MONSTERS.put(21658, 791); // Punishment of Splendor
-    }
+    private static final Map<Integer, Double> CHANCES_OF_A_BEAD = Map.ofEntries(
+            Map.entry(21520, 0.661), // Eye of Splendor
+            Map.entry(21523, 0.668), // Flash of Splendor
+            Map.entry(21524, 0.714), // Blade of Splendor
+            Map.entry(21525, 0.714), // Blade of Splendor
+            Map.entry(21526, 0.796), // Wisdom of Splendor
+            Map.entry(21529, 0.659), // Soul of Splendor
+            Map.entry(21530, 0.704), // Victory of Splendor
+            Map.entry(21531, 0.791), // Punishment of Splendor
+            Map.entry(21532, 0.82), // Shout of Splendor
+            Map.entry(21535, 0.827), // Signet of Splendor
+            Map.entry(21536, 0.798), // Crown of Splendor
+            Map.entry(21539, 0.875), // Wailing of Splendor
+            Map.entry(21540, 0.875), // Wailing of Splendor
+            Map.entry(21658, 0.791)); // Punishment of Splendor
 
     // Misc
-    private static final int MIN_LEVEL_REQUIRED = 60;
-    private static final int BEAD_OF_OBEDIENCE_COUNT_REQUIRED = 300;
+    private static final int MIN_LEVEL = 60;
+    private static final int BEADS = 300;
 
-    // Rewards ID's
+    // Rewards
+    private static final int ENRIA = 4042;
     private static final int ASOFE = 4043;
     private static final int THONS = 4044;
-    private static final int ENRIA = 4042;
     private static final int MOLD_HARDENER = 4041;
+    private static final Reward ADENA_ONLY = Reward.builder().adena(100_000).build();
+    /** By the link that chooses it. */
+    private static final Map<String, Reward> INGREDIENTS = Map.of(
+            "Asofes",
+            Reward.builder().ingredient(Items.item(ASOFE, 13)).adena(6400).build(),
+            "Thons",
+            Reward.builder().ingredient(Items.item(THONS, 13)).adena(6400).build(),
+            "Enrias",
+            Reward.builder().ingredient(Items.item(ENRIA, 6)).adena(13_600).build(),
+            "Mold_Hardener",
+            Reward.builder()
+                    .ingredient(Items.item(MOLD_HARDENER, 3))
+                    .adena(17_200)
+                    .build());
 
-    public Q00627_HeartInSearchOfPower() {
-        super(627);
-        addStartNpc(MYSTERIOUS_NECROMANCER);
-        addTalkId(MYSTERIOUS_NECROMANCER, ENFEUX);
-        addKillId(MONSTERS.keySet());
-        registerQuestItems(SEAL_OF_LIGHT, BEAD_OF_OBEDIENCE, GEM_OF_SAINTS);
-    }
+    private static final int COLLECT_BEADS = 1;
+    private static final int BRING_BEADS = 2;
+    private static final int FIND_ENFEUX = 3;
+    private static final int BRING_THE_REMAINS = 4;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    /** @param ingredient {@code null} for a reward in adena alone */
+    @Builder(toBuilder = true)
+    private record Reward(ItemHolder ingredient, long adena) {}
 
-        String htmltext = event;
-        switch (event) {
-            case "31518-02.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "31518-06.html": {
-                if (getQuestItemsCount(player, BEAD_OF_OBEDIENCE) < BEAD_OF_OBEDIENCE_COUNT_REQUIRED) {
-                    return "31518-05.html";
-                }
-
-                giveItems(player, SEAL_OF_LIGHT, 1);
-                takeItems(player, BEAD_OF_OBEDIENCE, -1);
-                qs.setCond(3);
-                break;
-            }
-            case "Adena":
-            case "Asofes":
-            case "Thons":
-            case "Enrias":
-            case "Mold_Hardener": {
-                if (!hasQuestItems(player, GEM_OF_SAINTS)) {
-                    return "31518-11.html";
-                }
-
-                switch (event) {
-                    case "Adena": {
-                        giveAdena(player, 100000, true);
-                        break;
-                    }
-                    case "Asofes": {
-                        rewardItems(player, ASOFE, 13);
-                        giveAdena(player, 6400, true);
-                        break;
-                    }
-                    case "Thons": {
-                        rewardItems(player, THONS, 13);
-                        giveAdena(player, 6400, true);
-                        break;
-                    }
-                    case "Enrias": {
-                        rewardItems(player, ENRIA, 6);
-                        giveAdena(player, 13600, true);
-                        break;
-                    }
-                    case "Mold_Hardener": {
-                        rewardItems(player, MOLD_HARDENER, 3);
-                        giveAdena(player, 17200, true);
-                        break;
-                    }
-                }
-
-                htmltext = "31518-10.html";
-                qs.exitQuest(true);
-                break;
-            }
-            case "31519-02.html": {
-                if (hasQuestItems(player, SEAL_OF_LIGHT) && qs.isCond(3)) {
-                    giveItems(player, GEM_OF_SAINTS, 1);
-                    takeItems(player, SEAL_OF_LIGHT, -1);
-                    qs.setCond(4);
-                } else {
-                    htmltext = getNoQuestMsg(player);
-                }
-                break;
-            }
-            case "31518-09.html": {
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, 1, npc);
-        if ((qs != null) && (getRandom(1000) < MONSTERS.get(npc.getId()))) {
-            final Player partyMember = qs.getPlayer();
-            collectItems(partyMember, BEAD_OF_OBEDIENCE, 1);
-            if (getQuestItemsCount(partyMember, BEAD_OF_OBEDIENCE) < BEAD_OF_OBEDIENCE_COUNT_REQUIRED) {
-                playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            } else {
-                qs.setCond(2, true);
-            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 627).items(SEAL_OF_LIGHT, BEAD_OF_OBEDIENCE, GEM_OF_SAINTS);
+
+        quest.start(MYSTERIOUS_NECROMANCER)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "31518-00.htm")
+                .offer("31518-01.htm")
+                .accept("31518-02.htm");
+        quest.talk(MYSTERIOUS_NECROMANCER).atStep(COLLECT_BEADS).open("31518-03.html");
+        quest.talk(MYSTERIOUS_NECROMANCER).atStep(BRING_BEADS).open("31518-04.html");
+        quest.talk(MYSTERIOUS_NECROMANCER).atStep(FIND_ENFEUX).open("31518-07.html");
+        quest.talk(MYSTERIOUS_NECROMANCER).atStep(BRING_THE_REMAINS).open("31518-08.html");
+        quest.link(MYSTERIOUS_NECROMANCER, "31518-06.html").atStep(BRING_BEADS).run(this::makeTheSeal);
+        quest.link(MYSTERIOUS_NECROMANCER, "31518-09.html")
+                .atStep(BRING_THE_REMAINS)
+                .open();
+        quest.link(MYSTERIOUS_NECROMANCER, "Adena").atStep(BRING_THE_REMAINS).run(click -> reward(click, ADENA_ONLY));
+        INGREDIENTS.forEach((link, reward) -> quest.link(MYSTERIOUS_NECROMANCER, link)
+                .atStep(BRING_THE_REMAINS)
+                .run(click -> reward(click, reward)));
+
+        quest.talk(ENFEUX).atStep(FIND_ENFEUX).open("31519-01.html");
+        quest.talk(ENFEUX).atStep(BRING_THE_REMAINS).open("31519-03.html");
+        quest.link(ENFEUX, "31519-02.html").atStep(FIND_ENFEUX).run(this::insertTheSeal);
+
+        CHANCES_OF_A_BEAD.forEach((monster, chance) ->
+                quest.kill(monster).atStep(COLLECT_BEADS).byRandomMember().run(kill -> collect(kill, chance)));
+    }
+
+    private void collect(QuestKill kill, double chance) {
+        if (items.collect(kill.player(), kill.npc(), BEAD_OF_OBEDIENCE, 1, BEADS, chance)) {
+            kill.progress().advanceQuietlyTo(BRING_BEADS);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                if (npc.getId() == MYSTERIOUS_NECROMANCER) {
-                    htmltext = (player.getLevel() >= MIN_LEVEL_REQUIRED) ? "31518-01.htm" : "31518-00.htm";
-                }
-                break;
-            }
-            case State.STARTED: {
-                switch (npc.getId()) {
-                    case MYSTERIOUS_NECROMANCER: {
-                        switch (qs.getCond()) {
-                            case 1: {
-                                htmltext = "31518-03.html";
-                                break;
-                            }
-                            case 2: {
-                                htmltext = "31518-04.html";
-                                break;
-                            }
-                            case 3: {
-                                htmltext = "31518-07.html";
-                                break;
-                            }
-                            case 4: {
-                                htmltext = "31518-08.html";
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case ENFEUX: {
-                        switch (qs.getCond()) {
-                            case 3: {
-                                htmltext = "31519-01.html";
-                                break;
-                            }
-                            case 4: {
-                                htmltext = "31519-03.html";
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
+    private void makeTheSeal(QuestClick click) {
+        if (items.count(click.player(), BEAD_OF_OBEDIENCE) < BEADS) {
+            click.open("31518-05.html");
+            return;
         }
 
-        return htmltext;
+        items.give(click.player(), SEAL_OF_LIGHT, 1);
+        items.takeAll(click.player(), BEAD_OF_OBEDIENCE);
+        click.progress().advanceQuietlyTo(FIND_ENFEUX);
+        click.open("31518-06.html");
+    }
+
+    private void insertTheSeal(QuestClick click) {
+        if (!items.has(click.player(), SEAL_OF_LIGHT)) {
+            click.openNothingHere();
+            return;
+        }
+
+        items.give(click.player(), GEM_OF_SAINTS, 1);
+        items.takeAll(click.player(), SEAL_OF_LIGHT);
+        click.progress().advanceQuietlyTo(BRING_THE_REMAINS);
+        click.open("31519-02.html");
+    }
+
+    private void reward(QuestClick click, Reward reward) {
+        if (!items.has(click.player(), GEM_OF_SAINTS)) {
+            click.open("31518-11.html");
+            return;
+        }
+
+        final ItemHolder ingredient = reward.ingredient();
+        if (ingredient != null) {
+            items.reward(click.player(), ingredient.getId(), ingredient.getCount());
+        }
+        items.rewardAdena(click.player(), reward.adena());
+        click.progress().finishRepeatable();
+        click.open("31518-10.html");
     }
 }

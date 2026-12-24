@@ -19,222 +19,139 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00299_GatherIngredientsForPie;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.holders.ItemChanceHolder;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import java.util.NavigableMap;
+import java.util.TreeMap;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Gather Ingredients for Pie (299)
  * @author xban1x
  */
-public class Q00299_GatherIngredientsForPie extends Quest {
+@RequiredArgsConstructor
+public final class Q00299_GatherIngredientsForPie implements Script {
     // NPCs
     private static final int LARS = 30063;
     private static final int BRIGHT = 30466;
     private static final int EMILLY = 30620;
 
     // Monsters
-    private static final Map<Integer, Integer> MONSTERS_CHANCES = new HashMap<>(2);
+    private static final Map<Integer, Double> CHANCES_OF_A_POUCH = Map.of(
+            20934, 0.7, // Wasp Worker
+            20935, 0.77); // Wasp Leader
 
     // Items
     private static final int FRUIT_BASKET = 7136;
     private static final int AVELLAN_SPICE = 7137;
     private static final int HONEY_POUCH = 7138;
 
-    // Rewards
-    private static final List<ItemChanceHolder> REWARDS = new ArrayList<>(5);
+    // Rewards, each below its bound out of 1000
+    private static final NavigableMap<Integer, ItemHolder> REWARDS = new TreeMap<>(Map.of(
+            400, Items.adena(2500),
+            550, Items.item(1865, 50), // Varnish
+            700, Items.item(1870, 50), // Coal
+            850, Items.item(1869, 50), // Iron Ore
+            1000, Items.item(1871, 50))); // Charcoal
 
     // Misc
     private static final int MIN_LEVEL = 34;
+    private static final int POUCHES = 100;
 
-    static {
-        MONSTERS_CHANCES.put(20934, 700); // Wasp Worker
-        MONSTERS_CHANCES.put(20935, 770); // Wasp Leader
-        REWARDS.add(new ItemChanceHolder(57, 400, 2500)); // Adena
-        REWARDS.add(new ItemChanceHolder(1865, 550, 50)); // Varnish
-        REWARDS.add(new ItemChanceHolder(1870, 700, 50)); // Coal
-        REWARDS.add(new ItemChanceHolder(1869, 850, 50)); // Iron Ore
-        REWARDS.add(new ItemChanceHolder(1871, 1000, 50)); // Charcoal
-    }
+    private static final int COLLECTING_HONEY = 1;
+    private static final int HONEY_COLLECTED = 2;
+    private static final int FETCH_THE_SPICES = 3;
+    private static final int DELIVER_THE_SPICES = 4;
+    private static final int FETCH_THE_FRUIT_BASKET = 5;
+    private static final int DELIVER_THE_FRUIT_BASKET = 6;
 
-    public Q00299_GatherIngredientsForPie() {
-        super(299);
-        addStartNpc(EMILLY);
-        addTalkId(LARS, BRIGHT, EMILLY);
-        addKillId(MONSTERS_CHANCES.keySet());
-        registerQuestItems(FRUIT_BASKET, HONEY_POUCH, AVELLAN_SPICE);
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String html = null;
-        if (qs == null) {
-            return html;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 299).items(FRUIT_BASKET, HONEY_POUCH, AVELLAN_SPICE);
 
-        switch (event) {
-            case "30063-02.html": {
-                if (qs.isCond(3)) {
-                    giveItems(player, AVELLAN_SPICE, 1);
-                    qs.setCond(4, true);
-                    html = event;
-                }
-                break;
-            }
-            case "30466-02.html": {
-                if (qs.isCond(5)) {
-                    giveItems(player, FRUIT_BASKET, 1);
-                    qs.setCond(6, true);
-                    html = event;
-                }
-                break;
-            }
-            case "30620-03.htm": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    html = event;
-                }
-                break;
-            }
-            case "30620-06.html": {
-                if (qs.isCond(2) && (getQuestItemsCount(player, HONEY_POUCH) >= 100)) {
-                    takeItems(player, HONEY_POUCH, -1);
-                    qs.setCond(3, true);
-                    html = event;
-                } else {
-                    html = "30620-07.html";
-                }
-                break;
-            }
-            case "30620-10.html": {
-                if (qs.isCond(4) && hasQuestItems(player, AVELLAN_SPICE)) {
-                    takeItems(player, AVELLAN_SPICE, -1);
-                    qs.setCond(5, true);
-                    html = event;
-                } else {
-                    html = "30620-11.html";
-                }
-                break;
-            }
-            case "30620-14.html": {
-                if (qs.isCond(6) && hasQuestItems(player, FRUIT_BASKET)) {
-                    takeItems(player, FRUIT_BASKET, -1);
-                    final int chance = getRandom(1000);
-                    for (ItemChanceHolder holder : REWARDS) {
-                        if (holder.getChance() > chance) {
-                            rewardItems(player, holder);
-                            break;
-                        }
-                    }
+        quest.start(EMILLY)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30620-02.htm")
+                .offer("30620-01.htm")
+                .accept("30620-03.htm");
 
-                    qs.exitQuest(true, true);
-                    html = event;
-                } else {
-                    html = "30620-15.html";
-                }
-                break;
-            }
-        }
+        quest.talk(EMILLY).atStep(COLLECTING_HONEY).open("30620-05.html");
+        quest.talk(EMILLY).atStep(HONEY_COLLECTED).open("30620-04.html");
+        quest.talk(EMILLY).atStep(FETCH_THE_SPICES).open("30620-08.html");
+        quest.talk(EMILLY).atStep(DELIVER_THE_SPICES).open("30620-09.html");
+        quest.talk(EMILLY).atStep(FETCH_THE_FRUIT_BASKET).open("30620-12.html");
+        quest.talk(EMILLY).atStep(DELIVER_THE_FRUIT_BASKET).open("30620-13.html");
+        quest.talk(LARS).atStep(FETCH_THE_SPICES).open("30063-01.html");
+        quest.talk(LARS).atStep(DELIVER_THE_SPICES).open("30063-03.html");
+        quest.talk(BRIGHT).atStep(FETCH_THE_FRUIT_BASKET).open("30466-01.html");
+        quest.talk(BRIGHT).atStep(DELIVER_THE_FRUIT_BASKET).open("30466-03.html");
 
-        return html;
+        quest.link(LARS, "30063-02.html").atStep(FETCH_THE_SPICES).run(click -> {
+            items.give(click.player(), AVELLAN_SPICE, 1);
+            click.progress().advanceTo(DELIVER_THE_SPICES);
+            click.open("30063-02.html");
+        });
+        quest.link(BRIGHT, "30466-02.html").atStep(FETCH_THE_FRUIT_BASKET).run(click -> {
+            items.give(click.player(), FRUIT_BASKET, 1);
+            click.progress().advanceTo(DELIVER_THE_FRUIT_BASKET);
+            click.open("30466-02.html");
+        });
+        quest.link(EMILLY, "30620-06.html").atStep(HONEY_COLLECTED).run(this::takeHoney);
+        quest.link(EMILLY, "30620-10.html").atStep(DELIVER_THE_SPICES).run(this::takeSpice);
+        quest.link(EMILLY, "30620-14.html").atStep(DELIVER_THE_FRUIT_BASKET).run(this::reward);
+
+        CHANCES_OF_A_POUCH.forEach((monster, chance) ->
+                quest.kill(monster).atStep(COLLECTING_HONEY).byRandomMember().run(kill -> collect(kill, chance)));
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, 1, 3, npc);
-        if ((qs != null)
-                && (getRandom(1000) < MONSTERS_CHANCES.get(npc.getId()))
-                && (getQuestItemsCount(qs.getPlayer(), HONEY_POUCH) < 100)
-                && giveItemRandomly(qs.getPlayer(), npc, HONEY_POUCH, 1, 2, 100, 1, true)) {
-            qs.setCond(2);
+    private void collect(QuestKill kill, double chance) {
+        if (items.collect(kill.player(), kill.npc(), HONEY_POUCH, 1, 2, POUCHES, chance, true)) {
+            kill.progress().advanceQuietlyTo(HONEY_COLLECTED);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player talker) {
-        final QuestState qs = getQuestState(talker, true);
-        String html = getNoQuestMsg(talker);
-        switch (npc.getId()) {
-            case LARS: {
-                switch (qs.getCond()) {
-                    case 3: {
-                        html = "30063-01.html";
-                        break;
-                    }
-                    case 4: {
-                        html = "30063-03.html";
-                        break;
-                    }
-                }
-                break;
-            }
-            case BRIGHT: {
-                switch (qs.getCond()) {
-                    case 5: {
-                        html = "30466-01.html";
-                        break;
-                    }
-                    case 6: {
-                        html = "30466-03.html";
-                        break;
-                    }
-                }
-                break;
-            }
-            case EMILLY: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        html = (talker.getLevel() >= MIN_LEVEL) ? "30620-01.htm" : "30620-02.htm";
-                        break;
-                    }
-                    case State.STARTED: {
-                        switch (qs.getCond()) {
-                            case 1: {
-                                html = "30620-05.html";
-                                break;
-                            }
-                            case 2: {
-                                if (getQuestItemsCount(talker, HONEY_POUCH) >= 100) {
-                                    html = "30620-04.html";
-                                }
-                                break;
-                            }
-                            case 3: {
-                                html = "30620-08.html";
-                                break;
-                            }
-                            case 4: {
-                                if (hasQuestItems(talker, AVELLAN_SPICE)) {
-                                    html = "30620-09.html";
-                                }
-                                break;
-                            }
-                            case 5: {
-                                html = "30620-12.html";
-                                break;
-                            }
-                            case 6: {
-                                if (hasQuestItems(talker, FRUIT_BASKET)) {
-                                    html = "30620-13.html";
-                                }
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
+    private void takeHoney(QuestClick click) {
+        if (items.count(click.player(), HONEY_POUCH) < POUCHES) {
+            click.open("30620-07.html");
+            return;
         }
 
-        return html;
+        items.takeAll(click.player(), HONEY_POUCH);
+        click.progress().advanceTo(FETCH_THE_SPICES);
+        click.open("30620-06.html");
+    }
+
+    private void takeSpice(QuestClick click) {
+        if (!items.has(click.player(), AVELLAN_SPICE)) {
+            click.open("30620-11.html");
+            return;
+        }
+
+        items.takeAll(click.player(), AVELLAN_SPICE);
+        click.progress().advanceTo(FETCH_THE_FRUIT_BASKET);
+        click.open("30620-10.html");
+    }
+
+    private void reward(QuestClick click) {
+        if (!items.has(click.player(), FRUIT_BASKET)) {
+            click.open("30620-15.html");
+            return;
+        }
+
+        final ItemHolder reward =
+                REWARDS.higherEntry(ClockBridge.random().nextInt(1000)).getValue();
+        items.reward(click.player(), reward.getId(), reward.getCount());
+        click.progress().finishRepeatable();
+        click.open("30620-14.html");
     }
 }

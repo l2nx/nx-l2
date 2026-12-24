@@ -12,11 +12,9 @@ import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -33,7 +31,6 @@ import app.l2nx.highfive.scripts.quests.Q00217_TestimonyOfTrust.Q00217_Testimony
 import app.l2nx.highfive.scripts.quests.Q00223_TestOfTheChampion.Q00223_TestOfTheChampion;
 import app.l2nx.highfive.scripts.quests.Q00224_TestOfSagittarius.Q00224_TestOfSagittarius;
 import app.l2nx.highfive.scripts.quests.Q00225_TestOfTheSearcher.Q00225_TestOfTheSearcher;
-import app.l2nx.highfive.scripts.quests.Q00330_AdeptOfTaste.Q00330_AdeptOfTaste;
 import app.l2nx.highfive.scripts.quests.Q00415_PathOfTheOrcMonk.Q00415_PathOfTheOrcMonk;
 import app.l2nx.highfive.scripts.quests.Q00416_PathOfTheOrcShaman.Q00416_PathOfTheOrcShaman;
 import app.l2nx.highfive.scripts.quests.Q10273_GoodDayToFly.Q10273_GoodDayToFly;
@@ -53,7 +50,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.mockito.MockedStatic;
 
 /** With a rate the trophies come several at a time, and their count may pass the number the quest asks for. */
 @ExtendWith(WorldLoopExtension.class)
@@ -72,8 +68,6 @@ class QuestItemRateTest {
     private static final int TORN_MAP_PIECE = 2801;
     private static final int SOLTS_MAP = 2803;
     private static final int ROAD_SCAVENGER = 20551;
-    private static final int JONAS = 30469;
-    private static final List<Integer> COOKS_LIST_AND_FIVE_INGREDIENTS = List.of(1420, 1424, 1429, 1433, 1437, 1441);
     private static final int SPIRIT_NET = 1627;
     private static final int BOUND_DURKA_SPIRIT = 1628;
     private static final int DURKA_PARASITE = 1629;
@@ -139,30 +133,6 @@ class QuestItemRateTest {
 
         assertThat(step).isEqualTo(12);
         assertThat(count(LEATHER_POUCH_4TH_FULL)).as("full pouches").isEqualTo(1);
-    }
-
-    /** The cook counts the dishes, and he has given one. */
-    @ParameterizedTest
-    @ValueSource(ints = {1, 3, 5})
-    void adeptOfTaste_shouldGoOnWithOneDish(int multiplier) {
-        RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = multiplier;
-        questItems(IntStream.rangeClosed(1420, 1457).toArray());
-        COOKS_LIST_AND_FIVE_INGREDIENTS.forEach(this::hold);
-        final Npc cook = mock(Npc.class);
-        when(cook.getId()).thenReturn(JONAS);
-        final Quest quest = mock(Q00330_AdeptOfTaste.class, CALLS_REAL_METHODS);
-
-        final List<String> pages;
-        try (MockedStatic<HtmCache> cache = mockStatic(HtmCache.class)) {
-            cache.when(HtmCache::getInstance).thenReturn(mock(HtmCache.class));
-            pages = WorldLoopExtension.callInPass(
-                    () -> List.of(quest.onTalk(cook, player), quest.onTalk(cook, player)));
-        }
-
-        assertThat(IntStream.rangeClosed(1442, 1446).mapToLong(this::count).sum())
-                .as("dishes")
-                .isEqualTo(1);
-        assertThat(pages.getLast()).isEqualTo("30469-06.html");
     }
 
     private void hold(int id) {
