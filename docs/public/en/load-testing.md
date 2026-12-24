@@ -337,8 +337,8 @@ async-profiler uses `docker/compose.profiling.yaml`. The full runbook, with thes
 - **A capacity run is one run,** not a median of five, and it is never gated.
 - **Load bots do not replace players.** They give a repeatable regression gate; real dynamics come from play tests.
   Replaying recorded sessions ([#71](https://github.com/l2nx/nx-l2/issues/71)) is planned. The siege of a castle,
-  `load-siege` ([#72](https://github.com/l2nx/nx-l2/issues/72)), is new: two sides meet between the walls, without
-  healers and without blows at the gate, and there are no numbers of it yet.
+  `load-siege` ([#72](https://github.com/l2nx/nx-l2/issues/72)), is new: two sides meet between the walls,
+  without blows at the gate, and there are no numbers of it yet.
 - **One protocol.** The load bots speak the High Five client protocol only.
 
 ### Detailed comparison

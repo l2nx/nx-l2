@@ -11,6 +11,7 @@ import app.l2nx.load.bot.LoadBotView;
 import app.l2nx.load.bot.intent.AdminCommand;
 import app.l2nx.load.bot.intent.Intent;
 import app.l2nx.load.bot.intent.IntentKind;
+import app.l2nx.load.bot.intent.UseSkill;
 import app.l2nx.load.bot.observation.ObjectSeen;
 import app.l2nx.load.scenario.LoadBehaviour;
 import app.l2nx.load.scenario.LoadScenario;
@@ -32,10 +33,8 @@ import java.util.stream.Stream;
 public final class SiegeLoadScenario implements LoadScenario {
     public static final String ID = "load-siege";
 
-    private static final int PERCENT = 100;
-
-    /** Prime to 100, so that no part falls on one kit, one clan or one side. */
-    private static final int SPREAD = 37;
+    /** Of the leader of an attacking clan, once the siege has begun. */
+    private static final int BUILD_HEADQUARTERS = 247;
 
     private static final Duration WALK_EVERY = Duration.ofSeconds(4);
 
@@ -45,6 +44,8 @@ public final class SiegeLoadScenario implements LoadScenario {
             IntentKind.USE_SKILL,
             IntentKind.USE_ITEM,
             IntentKind.RESURRECT_IN_PLACE,
+            IntentKind.ACCEPT_RAISE,
+            IntentKind.REVIVE_AT_RESTART_POINT,
             IntentKind.MOVE_TO));
 
     private final SiegeArmy army;
@@ -100,24 +101,34 @@ public final class SiegeLoadScenario implements LoadScenario {
         }
         final SiegePlaces places = army.places();
         final LoadBehaviour part = part(index, Ground.of(places.inside()));
-        return new MarchBehaviour(
-                army.defends(army.clanOf(index))
-                        ? List.of()
-                        : List.of(
-                                army.among(places.front(), index),
-                                places.entrance(),
-                                army.among(places.inside(), index)),
+        final int clan = army.clanOf(index);
+        if (army.defends(clan)) {
+            return MarchBehaviour.defender(part);
+        }
+        return MarchBehaviour.attacker(
+                List.of(army.among(places.front(), index), places.entrance(), army.among(places.inside(), index)),
+                army.leads(index) ? new UseSkill(BUILD_HEADQUARTERS) : null,
                 () -> gatesOpen,
                 part);
     }
 
     private LoadBehaviour part(int index, Ground ground) {
-        final int place = index % PERCENT * SPREAD % PERCENT;
+        if (army.heals(index)) {
+            return new HealerBehaviour(ground, seen -> isFriend(index, seen));
+        }
+        final int place = SiegeArmy.placeOf(index);
         if (place < fightPercent) {
             return new BattleBehaviour(
                     ground, CharacterKit.of(index), BattleRates.NORMAL, seen -> isEnemy(index, seen));
         }
         return place < fightPercent + walkPercent ? new WalkBehaviour(ground, WALK_EVERY) : LoadBehaviour.idle();
+    }
+
+    private boolean isFriend(int index, ObjectSeen seen) {
+        return seen.kind() == ObjectSeen.Kind.CHARACTER
+                && seen.loadBot() != null
+                && seen.loadBot() != SiegeArmy.MARSHAL
+                && !army.areEnemies(index, seen.loadBot());
     }
 
     private boolean isEnemy(int index, ObjectSeen seen) {

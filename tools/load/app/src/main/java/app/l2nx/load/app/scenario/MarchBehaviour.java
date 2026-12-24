@@ -5,10 +5,12 @@
 package app.l2nx.load.app.scenario;
 
 import app.l2nx.load.bot.LoadBotView;
+import app.l2nx.load.bot.intent.AcceptRaise;
 import app.l2nx.load.bot.intent.Intent;
 import app.l2nx.load.bot.intent.IntentKind;
 import app.l2nx.load.bot.intent.MoveTo;
 import app.l2nx.load.bot.intent.ResurrectInPlace;
+import app.l2nx.load.bot.intent.ReviveAtRestartPoint;
 import app.l2nx.load.bot.model.Position;
 import app.l2nx.load.scenario.LoadBehaviour;
 import app.l2nx.load.scenario.model.ActionSchedule;
@@ -19,7 +21,9 @@ import java.util.function.BooleanSupplier;
 import java.util.random.RandomGenerator;
 
 /**
- * Walks from stop to stop and then plays its part. Whoever dies gets up where it lies and goes on.
+ * Walks from stop to stop and then plays its part. Whoever dies lies there for a while. A healer may raise it on the spot;
+ * otherwise an attacker gets up at the headquarters of its clan and walks up again, and a defender where it lies: it would
+ * get up in the hall of the castle, which only a gatekeeper leads out of.
  *
  * <p>A load bot is told where a walk leads, not where it is on the way, so a stop counts as reached when the time for it is
  * over.
@@ -28,9 +32,18 @@ final class MarchBehaviour implements LoadBehaviour {
     /** The path search of the server spans no more than 3,488 on an axis. Every place in a castle lies within one leg. */
     static final int LEG = 3_120;
 
+    private static final long NOT_DEAD = -1;
     private static final double SECOND = Duration.ofSeconds(1).toNanos();
 
+    /** Nobody goes at once: the window of the client is read first, and a healer may be near. */
+    private static final Duration LEAST_REST = Duration.ofSeconds(10);
+
+    private static final Duration LONGEST_REST = Duration.ofSeconds(40);
+
+    private static final int FRONT = 1;
+
     private final List<Position> stops;
+    private final Intent errand;
     private final BooleanSupplier wayOpen;
     private final LoadBehaviour part;
     private final ActionSchedule schedule;
@@ -39,10 +52,14 @@ final class MarchBehaviour implements LoadBehaviour {
     private long legNanos;
     private long walkedNanos;
     private long failedWalks;
+    private boolean errandDone;
+    private long restNanos = NOT_DEAD;
+    private long failedReturns;
+    private boolean returning;
 
-    /** @param wayOpen nobody goes on from the first stop before */
-    MarchBehaviour(List<Position> stops, BooleanSupplier wayOpen, LoadBehaviour part) {
+    private MarchBehaviour(List<Position> stops, Intent errand, BooleanSupplier wayOpen, LoadBehaviour part) {
         this.stops = stops;
+        this.errand = errand;
         this.wayOpen = wayOpen;
         this.part = part;
         // Whoever only stands has to march there all the same.
@@ -53,6 +70,19 @@ final class MarchBehaviour implements LoadBehaviour {
                         .build());
     }
 
+    /**
+     * @param stops the front first
+     * @param errand done once at the front; {@code null} for none
+     * @param wayOpen nobody goes on from the front before
+     */
+    static MarchBehaviour attacker(List<Position> stops, Intent errand, BooleanSupplier wayOpen, LoadBehaviour part) {
+        return new MarchBehaviour(stops, errand, wayOpen, part);
+    }
+
+    static MarchBehaviour defender(LoadBehaviour part) {
+        return new MarchBehaviour(List.of(), null, () -> true, part);
+    }
+
     @Override
     public Optional<ActionSchedule> schedule() {
         return Optional.of(schedule);
@@ -61,8 +91,12 @@ final class MarchBehaviour implements LoadBehaviour {
     @Override
     public Intent next(LoadBotView bot, RandomGenerator random) {
         if (bot.dead()) {
-            leg = null;
-            return bot.waiting(IntentKind.RESURRECT_IN_PLACE) ? null : new ResurrectInPlace();
+            return rest(bot, random);
+        }
+        restNanos = NOT_DEAD;
+        if (returning) {
+            returning = false;
+            reached = FRONT;
         }
         if (reached == stops.size()) {
             // Whoever only stands has no steps of its own.
@@ -82,12 +116,41 @@ final class MarchBehaviour implements LoadBehaviour {
             leg = null;
             return next(bot, random);
         }
-        if (reached == 1 && !wayOpen.getAsBoolean()) {
-            return null;
+        if (reached == FRONT) {
+            if (errand != null && !errandDone) {
+                errandDone = true;
+                return errand;
+            }
+            if (bot.casting() || !wayOpen.getAsBoolean()) {
+                return null;
+            }
         }
         final Position from = leg == null ? bot.position() : leg;
         leg = towards(from, stops.get(reached));
         return walk(bot, from);
+    }
+
+    private Intent rest(LoadBotView bot, RandomGenerator random) {
+        leg = null;
+        if (restNanos == NOT_DEAD) {
+            restNanos = random.nextLong(LEAST_REST.toNanos(), LONGEST_REST.toNanos());
+            failedReturns = bot.failedIntents(IntentKind.REVIVE_AT_RESTART_POINT);
+        }
+        if (bot.waiting(IntentKind.ACCEPT_RAISE)
+                || bot.waiting(IntentKind.REVIVE_AT_RESTART_POINT)
+                || bot.waiting(IntentKind.RESURRECT_IN_PLACE)) {
+            return null;
+        }
+        if (bot.raiseOffered()) {
+            return new AcceptRaise();
+        }
+        restNanos = Math.max(0, restNanos - schedule.interval().toNanos());
+        if (restNanos > 0) {
+            return null;
+        }
+        // Without headquarters, or once they are destroyed, the server lets nobody go there.
+        returning = !stops.isEmpty() && bot.failedIntents(IntentKind.REVIVE_AT_RESTART_POINT) == failedReturns;
+        return returning ? new ReviveAtRestartPoint(ReviveAtRestartPoint.Point.HEADQUARTERS) : new ResurrectInPlace();
     }
 
     private Intent walk(LoadBotView bot, Position from) {
