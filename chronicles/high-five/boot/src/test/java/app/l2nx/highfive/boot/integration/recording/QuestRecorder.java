@@ -54,7 +54,6 @@ import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.Scripts;
 import app.l2nx.highfive.skill.Casts;
 import app.l2nx.highfive.skill.LastSkill;
-import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.nio.file.Path;
@@ -705,9 +704,9 @@ final class QuestRecorder {
     }
 
     private void failOnANewFailure(String script) {
-        final Counter counter =
-                meters.find("l2nx.script.failures").tag("script", script).counter();
-        final double count = counter == null ? 0 : counter.count();
+        // Asked after every move, and a search goes through all meters of the server.
+        final double count =
+                meters.counter("l2nx.script.failures", "script", script).count();
         if (count > failures.getOrDefault(script, 0.0)) {
             failures.put(script, count);
             throw new IllegalStateException("the script failed, see the log");
