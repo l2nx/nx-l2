@@ -27,8 +27,10 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Event;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.partition.InTurns;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -56,6 +58,7 @@ public class Rabbits extends Event {
     private static final int TOTAL_CHEST_COUNT = 75;
     private static final int TRANSFORMATION_ID = 105;
     private final Set<Npc> npcs = new LinkedHashSet<>(TOTAL_CHEST_COUNT + 1);
+    private final InTurns turns = new InTurns();
     private final List<Player> players = new ArrayList<>();
     private boolean active = false;
 
@@ -121,17 +124,17 @@ public class Rabbits extends Event {
         recordSpawn(npcs, NPC_MANAGER, -59227, -56939, -2039, 64106, false, 0);
 
         // Spawn Chests
-        for (int i = 0; i <= TOTAL_CHEST_COUNT; i++) {
-            recordSpawn(
-                    npcs,
-                    CHEST,
-                    getRandom(-60653, -58772),
-                    getRandom(-55830, -58146),
-                    -2030,
-                    0,
-                    false,
-                    EVENT_TIME * 60000);
-        }
+        turns.bring(
+                Collections.nCopies(TOTAL_CHEST_COUNT + 1, CHEST),
+                chest -> recordSpawn(
+                        npcs,
+                        chest,
+                        getRandom(-60653, -58772),
+                        getRandom(-55830, -58146),
+                        -2030,
+                        0,
+                        false,
+                        EVENT_TIME * 60000));
 
         // Announce event start
         World.broadcastToAllOnlinePlayers("Rabbits Event: Chests spawned!");
@@ -158,10 +161,7 @@ public class Rabbits extends Event {
         cancelQuestTimers("END_RABBITS_EVENT");
 
         // Despawn NPCs
-        for (Npc npc : npcs) {
-            npc.deleteMe();
-        }
-
+        turns.sendAway(npcs, Npc::deleteMe);
         npcs.clear();
 
         for (Player player : players) {

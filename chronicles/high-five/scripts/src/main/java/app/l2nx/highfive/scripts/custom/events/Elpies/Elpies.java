@@ -28,8 +28,10 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.EventMonster;
 import app.l2nx.highfive.mechanics.script.Event;
+import app.l2nx.highfive.partition.InTurns;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.StatSet;
+import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.concurrent.ScheduledFuture;
@@ -74,6 +76,7 @@ public class Elpies extends Event {
     private static boolean EVENT_ACTIVE = false;
     private ScheduledFuture<?> eventTask = null;
     private final Set<Npc> elpies = new LinkedHashSet<>(ELPY_AMOUNT);
+    private final InTurns turns = new InTurns();
 
     private Elpies() {
         addSpawnId(ELPY);
@@ -115,10 +118,10 @@ public class Elpies extends Event {
 
         final EventLocation randomLoc = getRandomEntry(EventLocation.values());
         final long despawnDelay = EVENT_DURATION_MINUTES * 60000;
-        for (int i = 0; i < ELPY_AMOUNT; i++) {
-            elpies.add(addSpawn(
-                    ELPY, randomLoc.getRandomX(), randomLoc.getRandomY(), randomLoc.getZ(), 0, true, despawnDelay));
-        }
+        turns.bring(
+                Collections.nCopies(ELPY_AMOUNT, randomLoc),
+                place -> elpies.add(
+                        addSpawn(ELPY, place.getRandomX(), place.getRandomY(), place.getZ(), 0, true, despawnDelay)));
 
         World.broadcastToAllOnlinePlayers("*Squeak Squeak*");
         World.broadcastToAllOnlinePlayers("Elpy invasion in " + randomLoc.getName());
@@ -147,10 +150,7 @@ public class Elpies extends Event {
             eventTask = null;
         }
 
-        for (Npc npc : elpies) {
-            npc.deleteMe();
-        }
-
+        turns.sendAway(elpies, Npc::deleteMe);
         elpies.clear();
 
         World.broadcastToAllOnlinePlayers("*Squeak Squeak*");
@@ -165,7 +165,7 @@ public class Elpies extends Event {
 
             dropItem(npc, killer, DROPLIST_CONSUMABLES);
             dropItem(npc, killer, DROPLIST_CRYSTALS);
-            if (elpies.isEmpty()) {
+            if (elpies.isEmpty() && !turns.isBringing()) {
                 World.broadcastToAllOnlinePlayers("All elpies have been killed!");
                 eventStop();
             }

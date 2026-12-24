@@ -243,7 +243,7 @@ public final class GroundItems {
             player.getPort().emit(MovementStopped.of(player));
         }
 
-        if (!ground.isSpawned()) {
+        if (!ground.isSpawned() || MercTicketManager.getInstance().isSpent(ground)) {
             player.getPort().emit(ActionCancelled.INSTANCE);
             return;
         }

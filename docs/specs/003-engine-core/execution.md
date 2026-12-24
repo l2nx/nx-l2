@@ -330,7 +330,7 @@ since a read-only table needs none; managers as slice services in the same step,
     connected then and are sent off 2 to 3 s after the signal. A client bears that silence: a real one that stood
     still kept its connection through 10 s and walked on.
 - **What thousands do or suffer at once goes through `MassWork`:** characters built after a restart, arrivals, logouts,
-  a castle that is emptied, the guards of a siege, changed PvP flags, day and night, a skill that hits more than 20, the
+  a castle that is emptied, the NPCs of a siege or an event, changed PvP flags, day and night, a skill that hits more than 20, the
   items of an event.
   - It has 5 ms of every 10 (of 25 while timers are late), so a single player notices nothing. Not more, since the
     timers of a pass have 25 ms and replication comes on top.
@@ -338,6 +338,10 @@ since a read-only table needs none; managers as slice services in the same step,
     has to follow a crowd is a piece behind it, so a siege opens when the last enemy is out.
   - Each piece asks again when its turn comes, since the player may have left. A stopping server does all of it before
     the last saves. A piece that belongs to a player is done before the player leaves, so nothing it was owed is lost.
+  - Whoever brings or takes away a list of NPCs, flags or items does it through `InTurns`, one for each list
+    ([#710](https://github.com/l2nx/nx-l2/issues/710)): one NPC shown to 2,500 players costs over 1 ms, so 40 in one
+    pass are too many. A new change drops who has not come yet, never who has still to go. No test can find a loop over
+    spawns, so this sentence is the rule.
   - `l2nx.mass.work.waiting{kind}` counts what waits; over a second is a warning.
   - Rejected: a queue inside every teleport, since callers rely on where the player stands afterwards. A time budget for
     all inbox messages, since the next cast of a player would wait behind a crowd of logins, and input would overtake

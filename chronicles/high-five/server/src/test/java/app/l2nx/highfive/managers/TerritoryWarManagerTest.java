@@ -6,10 +6,13 @@ package app.l2nx.highfive.managers;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -17,6 +20,7 @@ import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.instance.SiegeFlag;
@@ -25,6 +29,7 @@ import app.l2nx.highfive.managers.TerritoryWarManager.Territory;
 import app.l2nx.highfive.managers.TerritoryWarManager.TerritoryNPCSpawn;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
+import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.territory.TerritoryRegistrationRepository;
 import app.l2nx.highfive.repository.territory.TerritoryStateRepository;
@@ -39,6 +44,7 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
@@ -75,6 +81,54 @@ class TerritoryWarManagerTest {
                 mock(TerritoryWarRuinRepository.class),
                 mock(TerritoryWarHeadquartersRepository.class),
                 mock(JdbcAggregateOperations.class));
+    }
+
+    @Nested
+    class NpcsOfATerritory {
+        private static final int CAPTAIN = 36_481;
+        private static final int GUARD_OF_THE_FORT = 36_511;
+        private static final int GUARD_OF_THE_CASTLE = 36_521;
+
+        private final List<Integer> standing = new ArrayList<>();
+        private Territory territory;
+
+        @BeforeEach
+        void placeThem() {
+            manager = spy(manager);
+            doAnswer(call -> {
+                        final Integer id = call.getArgument(0);
+                        final Npc npc = mock(Npc.class);
+                        standing.add(id);
+                        when(npc.deleteMe()).thenAnswer(_ -> standing.remove(id));
+                        return npc;
+                    })
+                    .when(manager)
+                    .spawnNPC(anyInt(), any());
+            territory = WorldLoopExtension.callInPass(() -> {
+                final Territory own = manager.new Territory(CASTLE_ID);
+                own.getSpawnList().add(new TerritoryNPCSpawn(CASTLE_ID, null, CAPTAIN, 0, null));
+                own.getSpawnList().add(new TerritoryNPCSpawn(CASTLE_ID, null, GUARD_OF_THE_FORT, 1, null));
+                own.getSpawnList().add(new TerritoryNPCSpawn(CASTLE_ID, null, GUARD_OF_THE_CASTLE, 2, null));
+                return own;
+            });
+        }
+
+        /** The catapult of a castle may fall while the guards of the fort still come. */
+        @Test
+        void sendNpcsAway_shouldLeaveThoseOfTheFortTheirTurn_whenTheCastleLosesItsOwn() {
+            try (BusyMassWork work = new BusyMassWork()) {
+                WorldLoopExtension.runInPass(() -> {
+                    territory.bringNpcs(2);
+                    territory.bringNpcs(1);
+                    territory.sendNpcsAway(2);
+                });
+                assertThat(standing).isEmpty();
+
+                work.end();
+            }
+
+            assertThat(standing).containsExactly(GUARD_OF_THE_FORT);
+        }
     }
 
     @Nested

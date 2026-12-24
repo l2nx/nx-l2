@@ -33,8 +33,12 @@ import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.handler.VoicedCommandHandler;
 import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.partition.InTurns;
 import app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminHellbound;
 import app.l2nx.highfive.scripts.handlers.chat.commands.voiced.Hellbound;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
@@ -73,6 +77,8 @@ public class HellboundEngine extends Script {
     @Getter
     private int minTrust = 0;
 
+    private final InTurns turns = new InTurns();
+
     private static HellboundEngine instance;
 
     public HellboundEngine() {
@@ -110,54 +116,48 @@ public class HellboundEngine extends Script {
         return super.onEvent(event, npc, player);
     }
 
-    /**
-     * Adds and removes spawns for Hellbound given the conditions for spawn.
-     */
     private void doSpawn() {
-        int added = 0;
-        int deleted = 0;
         final HellboundSpawns hellboundSpawns = HellboundSpawns.getInstance();
-        for (Spawn spawn : hellboundSpawns.getSpawns()) {
-            final Npc npc = spawn.getLastSpawn();
-            if ((getLevel() < hellboundSpawns.getSpawnMinLevel(spawn))
-                    || (getLevel() > hellboundSpawns.getSpawnMaxLevel(spawn))) {
-                spawn.stopRespawn();
+        final int level = getLevel();
+        final Map<Boolean, List<Spawn>> ofThisLevel = hellboundSpawns.getSpawns().stream()
+                .collect(Collectors.partitioningBy(spawn -> level >= hellboundSpawns.getSpawnMinLevel(spawn)
+                        && level <= hellboundSpawns.getSpawnMaxLevel(spawn)));
 
-                if ((npc != null) && npc.isSpawned()) {
-                    npc.deleteMe();
-                    deleted++;
-                }
-            } else {
-                spawn.startRespawn();
-                if (npc == null) {
-                    spawn.doSpawn();
-                    added++;
-                } else {
-                    if (npc.isDecayed()) {
-                        npc.setDecayed(false);
-                    }
-
-                    if (npc.isDead()) {
-                        npc.doRevive();
-                    }
-
-                    if (!npc.isSpawned()) {
-                        npc.spawnMe();
-                        added++;
-                    }
-
-                    Health.fillHpMp(npc);
-                }
+        turns.sendAwaySpawned(ofThisLevel.get(false), npc -> {
+            if (npc.isSpawned()) {
+                npc.deleteMe();
             }
+        });
+        turns.bring(ofThisLevel.get(true), HellboundEngine::bring);
+
+        log.info(
+                "Level {} has {} spawns, {} others do not belong to it.",
+                level,
+                ofThisLevel.get(true).size(),
+                ofThisLevel.get(false).size());
+    }
+
+    private static void bring(Spawn spawn) {
+        spawn.startRespawn();
+        final Npc npc = spawn.getLastSpawn();
+        if (npc == null) {
+            spawn.doSpawn();
+            return;
         }
 
-        if (added > 0) {
-            log.info("Spawned {} NPCs.", added);
+        if (npc.isDecayed()) {
+            npc.setDecayed(false);
         }
 
-        if (deleted > 0) {
-            log.info("Removed {} NPCs.", deleted);
+        if (npc.isDead()) {
+            npc.doRevive();
         }
+
+        if (!npc.isSpawned()) {
+            npc.spawnMe();
+        }
+
+        Health.fillHpMp(npc);
     }
 
     /**

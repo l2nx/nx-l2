@@ -41,10 +41,10 @@ import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
-import app.l2nx.highfive.mechanics.siege.SiegeGuards;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.partition.InTurns;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.siege.model.ClanHallSiegeAttacker;
 import app.l2nx.highfive.repository.siege.model.FlagWarAttacker;
@@ -79,7 +79,7 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
     private final Map<Integer, SiegeClan> attackers = new LinkedHashMap<>();
 
     private List<Spawn> guards;
-    private final SiegeGuards turnsOfGuards = new SiegeGuards();
+    private final InTurns turnsOfGuards = new InTurns();
 
     protected final SiegableHall hall;
     private ScheduledFuture<?> siegeTask;
@@ -199,7 +199,7 @@ public abstract class ClanHallSiegeEngine extends Script implements Siegable {
 
     private void unSpawnSiegeGuards() {
         if (guards != null) {
-            turnsOfGuards.sendAway(guards, Npc::deleteMe);
+            turnsOfGuards.sendAwaySpawned(guards, Npc::deleteMe);
         }
     }
 

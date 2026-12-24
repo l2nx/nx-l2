@@ -27,7 +27,10 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.partition.InTurns;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -100,6 +103,7 @@ public class Keltas extends Script {
     // Misc
     private Monster spawnedKeltas = null;
     private final Set<Spawn> spawnedMonsters = new LinkedHashSet<>();
+    private final InTurns minions = new InTurns();
 
     public Keltas() {
         addKillId(KELTAS);
@@ -107,38 +111,32 @@ public class Keltas extends Script {
     }
 
     private void spawnMinions() {
+        final List<Runnable> all = new ArrayList<>();
         for (Location loc : ENFORCER_SPAWN_POINTS) {
-            final Monster minion = addSpawn(ENFORCER, loc, false, 0, false).asMonster();
-            final Spawn spawn = minion.getSpawn();
-            spawn.setRespawnDelay(60);
-            spawn.setAmount(1);
-            spawn.startRespawn();
-            spawnedMonsters.add(spawn);
+            all.add(() -> spawnMinion(ENFORCER, loc, 60));
         }
 
         for (Location loc : EXECUTIONER_SPAWN_POINTS) {
-            final Monster minion = addSpawn(EXECUTIONER, loc, false, 0, false).asMonster();
-            final Spawn spawn = minion.getSpawn();
-            spawn.setRespawnDelay(80);
-            spawn.setAmount(1);
-            spawn.startRespawn();
-            spawnedMonsters.add(spawn);
+            all.add(() -> spawnMinion(EXECUTIONER, loc, 80));
         }
+
+        minions.bring(all, Runnable::run);
+    }
+
+    private void spawnMinion(int npcId, Location loc, int respawnDelay) {
+        final Spawn spawn = addSpawn(npcId, loc, false, 0, false).getSpawn();
+        spawn.setRespawnDelay(respawnDelay);
+        spawn.setAmount(1);
+        spawn.startRespawn();
+        spawnedMonsters.add(spawn);
     }
 
     private void despawnMinions() {
-        if (spawnedMonsters.isEmpty()) {
-            return;
-        }
-
-        for (Spawn spawn : spawnedMonsters) {
-            spawn.stopRespawn();
-            final Npc minion = spawn.getLastSpawn();
-            if ((minion != null) && !minion.isDead()) {
+        minions.sendAwaySpawned(spawnedMonsters, minion -> {
+            if (!minion.isDead()) {
                 minion.deleteMe();
             }
-        }
-
+        });
         spawnedMonsters.clear();
     }
 
