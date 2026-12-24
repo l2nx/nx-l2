@@ -276,8 +276,10 @@ public final class VoyageScenes {
                 fight.require("it is in the air", () -> !airship.isInDock());
                 fight.require("with its crew", () -> Vehicle.isAboard(fight.creature("crew")));
                 fight.act(() -> {
-                    final CharacterEntity stored =
-                            fight.<Player>creature("crew").characterRow();
+                    final Player crew = fight.creature("crew");
+                    // Airships sail in the open world alone; the instance of the stage has a place outside of its own.
+                    crew.setInstanceId(0);
+                    final CharacterEntity stored = crew.characterRow();
                     fight.note("- crew is found at %d %d %d next time".formatted(stored.x(), stored.y(), stored.z()));
                 });
             });

@@ -253,6 +253,15 @@ public class InstanceManager implements IXmlReader {
         return 0;
     }
 
+    /** The player is away and does not come back to the instance it has left the game in. */
+    public void forgetPlayer(int objectId) {
+        WorldPartition.assertOwner();
+        final int instanceId = getPlayer(objectId);
+        if (instanceId > 0) {
+            getInstance(instanceId).removePlayer(objectId);
+        }
+    }
+
     public boolean createInstanceFromTemplate(int id, int templateId) {
         WorldPartition.assertOwner();
         if (instances.containsKey(id)) {

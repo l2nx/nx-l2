@@ -7,6 +7,7 @@ package app.l2nx.highfive.boot.integration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
+import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
@@ -68,6 +69,7 @@ import app.l2nx.highfive.entity.actor.instance.Trainer;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
+import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.item.auction.ItemAuction;
 import app.l2nx.highfive.entity.item.auction.ItemAuctionInstance;
 import app.l2nx.highfive.entity.item.auction.ItemAuctionState;
@@ -91,6 +93,7 @@ import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.handler.ActionClickHandler;
 import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.handler.BypassHandler;
+import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.ItemViews;
 import app.l2nx.highfive.item.Items;
@@ -178,6 +181,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.IntStream;
@@ -841,6 +845,8 @@ abstract class PlayerScenes extends HighFiveServerTest {
         private static final int GIRAN = 3;
         private static final int SEED_OF_DESTRUCTION = 60_009;
         private static final int SEED_OF_INFINITY = 60_010;
+        /** The template of the Last Imperial Tomb. */
+        private static final int TOMB = 136;
 
         @Test
         void town_shouldLieOutsideEveryResidence_forWhoeverIsSentOutOfOne() {
@@ -918,6 +924,74 @@ abstract class PlayerScenes extends HighFiveServerTest {
             assertThat(closed)
                     .as("kinds of places that were closed")
                     .contains("NoRestartZone", "BossZone", "JailZone", "rift");
+        }
+
+        /** Left alive, closed meanwhile, and gone with the server: only the first one is there to come back to. */
+        @Test
+        void entry_shouldBringThePlayerBack_onlyIntoAnInstanceThatLives() {
+            final Location inside = new Location(-87_780, -147_400, -9_100);
+            final List<Supplier<Player>> saves = new ArrayList<>();
+            final Instance instance = onLoop(() -> {
+                final Instance made = InstanceManager.getInstance().createDynamicInstance(TOMB);
+                final Player player = StatScenario.player("diver", PlayerClass.DUELIST, 80);
+                player.setInstanceId(made.getId());
+                player.setXYZ(inside.getX(), inside.getY(), inside.getZ());
+                player.setOnline(true);
+                saves.add(StatScenario.saved(player));
+                player.leaveWorld();
+                saves.add(StatScenario.saved(player));
+
+                final Player back = saves.getLast().get();
+                assertThat(placeOf(back)).as("stored").isEqualTo(placeOf(made.getExitLoc()));
+                EntryPlace.settle(back);
+                assertThat(placeOf(back)).as("back inside").isEqualTo(placeOf(inside));
+                final CharacterEntity row = back.characterRow();
+                assertThat(List.of(row.x(), row.y(), row.z()))
+                        .as("stored while the client loads")
+                        .isEqualTo(placeOf(made.getExitLoc()));
+                InstanceManager.getInstance().destroyInstance(made.getId());
+                return made;
+            });
+            await().until(() -> onLoop(() -> InstanceManager.getInstance().getInstance(instance.getId()) == null));
+
+            for (Supplier<Player> save : saves) {
+                onLoop(() -> {
+                    final Player late = save.get();
+                    EntryPlace.settle(late);
+                    assertThat(placeOf(late)).isEqualTo(placeOf(instance.getExitLoc()));
+                    return null;
+                });
+            }
+        }
+
+        /** A game master has called it while it was away: what is stored counts, not the place it left. */
+        @Test
+        void entry_shouldLeaveThePlayerWhereItWasCalledTo_whenItsInstanceHasForgottenIt() {
+            onLoop(() -> {
+                final Instance made = InstanceManager.getInstance().createDynamicInstance(TOMB);
+                final Player player = StatScenario.player("called", PlayerClass.DUELIST, 80);
+                player.setInstanceId(made.getId());
+                player.setOnline(true);
+                player.setXYZ(-87_780, -147_400, -9_100);
+                player.leaveWorld();
+                final Player back = StatScenario.saved(player).get();
+                final Location called = new Location(83_400, 148_600, -3_400);
+                back.setXYZ(called.getX(), called.getY(), called.getZ());
+
+                InstanceManager.getInstance().forgetPlayer(player.getObjectId());
+                EntryPlace.settle(back);
+
+                assertThat(placeOf(back)).isEqualTo(placeOf(called));
+                assertThat(InstanceManager.getInstance().getPlayer(player.getObjectId()))
+                        .as("the instance it enters")
+                        .isZero();
+                InstanceManager.getInstance().destroyInstance(made.getId());
+                return null;
+            });
+        }
+
+        private static List<Integer> placeOf(ILocational place) {
+            return List.of(place.getX(), place.getY(), place.getZ());
         }
 
         /** The one place where a logout and a crash could differ: what is saved is where the player stands. */

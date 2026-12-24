@@ -29,6 +29,7 @@ import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.script.CharacterValue;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.Instances.UrbanArea.UrbanArea;
@@ -146,6 +147,21 @@ class WayOutOfARunTest {
         isOutOfTheRun(leader);
         isOutOfTheRun(member);
         isLeftAlone();
+    }
+
+    @Test
+    void chamber_shouldLeaveTheExitOfTheInstanceAlone_whenAPlayerGoesBackToWhereItCameFrom() {
+        final Chamber chamber = mock(Chamber.class, CALLS_REAL_METHODS);
+        WorldLoopExtension.runInPass(() -> {
+            CharacterValue.named("ChambersOfDelusion", "returnX").set(leader, 100);
+            CharacterValue.named("ChambersOfDelusion", "returnY").set(leader, 200);
+            CharacterValue.named("ChambersOfDelusion", "returnZ").set(leader, 300);
+        });
+
+        WorldLoopExtension.runInPass(() -> chamber.onEvent("go_out", npc, leader));
+
+        verify(leader).teleToLocation(eq(new Location(100, 200, 300)), eq(0), anyInt());
+        assertThat(instance.getExitLoc()).isEqualTo(new Location(1, 2, 3));
     }
 
     /** The end of the instance puts out the dead. */

@@ -129,6 +129,7 @@ import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyMessageType;
 import app.l2nx.highfive.entity.instancezone.Instance;
+import app.l2nx.highfive.entity.instancezone.InstancePlaces;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
@@ -1738,7 +1739,8 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         final long savedAt = saveTime();
 
-        final ILocational place = ReturnPlace.toSave(this, observerMode ? lastLocation : Passengers.toSave(this));
+        final ILocational place = ReturnPlace.toSave(
+                this, InstancePlaces.toSave(this, observerMode ? lastLocation : Passengers.toSave(this)));
         return CharacterEntity.builder()
                 .id(characterId)
                 .accountId(accountId)
@@ -3017,7 +3019,9 @@ public class Player extends Playable {
         });
         PlayerLifecycles.guarded("instance", this, () -> {
             final int instanceId = getInstanceId();
-            if ((instanceId != 0) && !GeneralConfig.RESTORE_PLAYER_INSTANCE) {
+            if (GeneralConfig.RESTORE_PLAYER_INSTANCE) {
+                InstancePlaces.leave(this, observerMode ? lastLocation : this);
+            } else if (instanceId != 0) {
                 final Instance inst = InstanceManager.getInstance().getInstance(instanceId);
                 if (inst != null) {
                     inst.removePlayer(getObjectId());

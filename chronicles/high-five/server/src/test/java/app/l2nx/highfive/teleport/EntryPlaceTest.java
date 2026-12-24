@@ -22,6 +22,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.instancezone.Instance;
+import app.l2nx.highfive.entity.instancezone.InstancePlaces;
 import app.l2nx.highfive.entity.residences.ClanHall;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.entity.zone.type.BossZone;
@@ -82,6 +83,7 @@ class EntryPlaceTest {
     private final Siege siege = mock(Siege.class);
     private final Clan clan = mock(Clan.class);
     private final Player player = mock(Player.class);
+    private MockedStatic<InstancePlaces> places;
     private boolean restoresInstances;
 
     enum Residence {
@@ -116,6 +118,8 @@ class EntryPlaceTest {
         bind(InstanceManager.class, instances);
         bind(SevenSigns.class, signs);
         bind(DimensionalRiftManager.class, rift);
+        places = mockStatic(InstancePlaces.class);
+        bound.add(places);
         when(player.getClan()).thenReturn(clan);
         when(player.getClanId()).thenReturn(OTHERS);
         when(player.changedState(any())).thenReturn(new ChangedState());
@@ -404,6 +408,15 @@ class EntryPlaceTest {
         verify(player).teleToLocation(TOWN);
     }
 
+    @Test
+    void leaveWhatHasClosedSince_shouldTeleportThePlayerOut_whenItsInstanceClosedWhileItsClientLoaded() {
+        places.when(() -> InstancePlaces.closedSince(player)).thenReturn(PLACE_BEFORE);
+
+        WorldLoopExtension.runInPass(() -> EntryPlace.leaveWhatHasClosedSince(player));
+
+        verify(player).teleToLocation(PLACE_BEFORE);
+    }
+
     private EntryPlace.Reason reason() {
         return WorldLoopExtension.callInPass(() -> EntryPlace.reasonOf(player));
     }
@@ -411,6 +424,7 @@ class EntryPlaceTest {
     private void comesBackToItsInstance() {
         when(instances.getPlayer(anyInt())).thenReturn(300_001);
         when(instances.getInstance(300_001)).thenReturn(instance);
+        places.when(() -> InstancePlaces.comeBack(player, instance)).thenReturn(true);
     }
 
     private ZoneType closed(ZoneType zone) {

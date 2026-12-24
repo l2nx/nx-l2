@@ -245,6 +245,9 @@ class BookmarksTest {
                                     player -> WorldLoopExtension.runInPass(
                                             () -> SevenSignsDungeon.setInside(player, true)),
                                     MessageKey.BOOKMARK_NO_SAVING_HERE),
+                            obstacle(
+                                    player -> when(player.isInInstance()).thenReturn(true),
+                                    MessageKey.BOOKMARK_IN_AN_INSTANT_ZONE),
                             zone(ZoneId.JAIL, MessageKey.BOOKMARK_NO_SAVING_HERE),
                             zone(ZoneId.NO_BOOKMARK, MessageKey.BOOKMARK_NO_SAVING_HERE)));
         }

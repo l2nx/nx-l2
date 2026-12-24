@@ -11,6 +11,7 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.instancezone.Instance;
+import app.l2nx.highfive.entity.instancezone.InstancePlaces;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.entity.zone.type.JailZone;
 import app.l2nx.highfive.entity.zone.type.NoRestartZone;
@@ -50,13 +51,15 @@ public final class EntryPlace {
     /** Before the client learns the place. */
     public static void settle(Player player) {
         WorldPartition.assertOwner();
-        final Instance instance = instanceOf(player);
+        final Instance left = instanceOf(player);
+        final Instance instance = (left != null) && InstancePlaces.comeBack(player, left) ? left : null;
         final WayOut out = wayOut(player, instance);
         if (out == null) {
             return;
         }
         if (instance != null) {
             instance.removePlayer(player.getObjectId());
+            InstancePlaces.stayOutside(player);
         }
         remember(player, out);
         player.setXYZ(out.place().getX(), out.place().getY(), out.place().getZ());
@@ -68,7 +71,9 @@ public final class EntryPlace {
      */
     public static void leaveWhatHasClosedSince(Player player) {
         WorldPartition.assertOwner();
-        final WayOut out = wayOut(player, instanceOf(player));
+        final Location outside = InstancePlaces.closedSince(player);
+        final WayOut out =
+                outside == null ? wayOut(player, instanceOf(player)) : new WayOut(outside, Reason.CLOSED, null);
         if (out != null) {
             remember(player, out);
             player.teleToLocation(out.place());

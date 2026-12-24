@@ -4,38 +4,60 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.ai.CreatureAI;
+import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.managers.AdminCharacterManager;
+import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.MockedStatic;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class AdminTeleportTest {
-    @ParameterizedTest(name = "instance {0}")
-    @ValueSource(ints = {0, 300_001})
-    void teleportToCharacter_shouldLeadIntoTheInstanceOfThePlayer(int instance) {
-        final Location place = new Location(1_000, 2_000, -300, 0, instance);
-        final Player player = mock(Player.class);
-        when(player.isPlayer()).thenReturn(true);
-        when(player.asPlayer()).thenReturn(player);
-        when(player.getObjectId()).thenReturn(1);
-        when(player.getLocation()).thenReturn(place);
-        final Player master = mock(Player.class);
-        when(master.getObjectId()).thenReturn(2);
-        when(master.getAI()).thenReturn(mock(CreatureAI.class));
-        when(master.getTarget()).thenReturn(player);
+    private static final String NAME = "Called";
+    private static final int HANDLE = 0x7ffe_2001;
 
-        WorldLoopExtension.runInPass(() -> new AdminTeleport().onCommand("admin_teleport_to_character", master));
+    /** It would come back into the instance it has left the game in, and not to who called it. */
+    @Test
+    void recall_shouldHaveTheInstanceForgetThePlayer_whoIsAway() {
+        final AdminCharacterManager characters = mock(AdminCharacterManager.class);
+        when(characters.moveCharacter(eq(NAME), anyInt(), anyInt(), anyInt(), any()))
+                .thenReturn(true);
+        final CharInfoTable names = mock(CharInfoTable.class);
+        when(names.getIdByName(NAME)).thenReturn(HANDLE);
+        final InstanceManager instances = mock(InstanceManager.class);
 
-        verify(master).teleToLocation(place, true);
+        WorldLoopExtension.runInPass(() -> {
+            try (MockedStatic<AdminCharacterManager> manager = mockStatic(AdminCharacterManager.class);
+                    MockedStatic<CharInfoTable> table = mockStatic(CharInfoTable.class);
+                    MockedStatic<InstanceManager> instanceManager = mockStatic(InstanceManager.class);
+                    MockedStatic<World> world = mockStatic(World.class)) {
+                manager.when(AdminCharacterManager::getInstance).thenReturn(characters);
+                table.when(CharInfoTable::getInstance).thenReturn(names);
+                instanceManager.when(InstanceManager::getInstance).thenReturn(instances);
+
+                ReflectionTestUtils.invokeMethod(
+                        new AdminTeleport(), "recall", (Object) null, new Location(1, 2, 3), NAME);
+            }
+        });
+
+        verify(characters).moveCharacter(eq(NAME), eq(1), eq(2), eq(3), any());
+        verify(instances).forgetPlayer(HANDLE);
     }
 }

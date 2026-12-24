@@ -240,6 +240,9 @@ public class Bookmarks implements PlayerLifecycle {
         if (refusal != null) {
             return refusal;
         }
+        if (player.isInInstance()) {
+            return MessageKey.BOOKMARK_IN_AN_INSTANT_ZONE;
+        }
         final Party party = player.getParty();
         if (SevenSignsDungeon.holds(player) || ((party != null) && party.isInDimensionalRift())) {
             return MessageKey.BOOKMARK_NO_SAVING_HERE;

@@ -26,6 +26,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.MapRegionData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
@@ -34,6 +35,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.AdminCharacterManager;
+import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.sevensigns.SevenSignsDungeon;
@@ -396,6 +398,7 @@ public class AdminTeleport implements IAdminCommandHandler {
         final int z = destination.getZ();
         final boolean moved = AdminCharacterManager.getInstance()
                 .moveCharacter(name, x, y, z, player -> teleportCharacter(player, destination, gm));
+        InstanceManager.getInstance().forgetPlayer(CharInfoTable.getInstance().getIdByName(name));
         if (gm == null) {
             return;
         }

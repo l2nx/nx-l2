@@ -167,6 +167,7 @@ public final class P267Messages {
             case BOOKMARK_WHILE_PARALYZED -> 2_353;
             case BOOKMARK_WHILE_DEAD -> 2_354;
             case BOOKMARK_UNDER_WATER -> 2_356;
+            case BOOKMARK_IN_AN_INSTANT_ZONE -> 2_357;
             case BOOKMARK_NO_TELEPORT_FROM_HERE -> 2_355;
             case BOOKMARK_NO_SAVING_HERE -> 2_410;
             case BOOKMARKS_FULL -> 2_358;

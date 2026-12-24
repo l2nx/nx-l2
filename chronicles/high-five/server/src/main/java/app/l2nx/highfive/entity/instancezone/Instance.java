@@ -26,6 +26,7 @@ import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.holders.InstanceReenterTimeHolder;
 import app.l2nx.highfive.data.xml.DoorData;
+import app.l2nx.highfive.data.xml.MapRegionData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.IntSnapshot;
@@ -39,6 +40,7 @@ import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.actor.templates.DoorTemplate;
 import app.l2nx.highfive.entity.instancezone.InstanceTemplate.InstanceNpc;
 import app.l2nx.highfive.entity.spawns.Spawn;
+import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -88,6 +90,12 @@ public class Instance {
     private final Int2ObjectLinkedOpenHashMap<Door> doors = new Int2ObjectLinkedOpenHashMap<>();
 
     private final List<Location> enterLocs = new ObjectArrayList<>();
+
+    // Of those who have left the game inside, by handle.
+    private final Int2ObjectOpenHashMap<Location> rememberedPlaces = new Int2ObjectOpenHashMap<>();
+
+    // Of those inside, by handle: a town has many places, and what is stored must not change with each question.
+    private final Int2ObjectOpenHashMap<Location> towns = new Int2ObjectOpenHashMap<>();
 
     private Location exitLoc = null;
 
@@ -260,12 +268,30 @@ public class Instance {
     public void removePlayer(int objectId) {
         WorldPartition.assertOwner();
         players.remove(objectId);
+        rememberedPlaces.remove(objectId);
+        towns.remove(objectId);
         if (!players.isEmpty() || (emptyDestroyTime < 0)) {
             return;
         }
 
         lastLeft = ClockBridge.gameMillis();
         setDuration((int) (instanceEndTime - ClockBridge.gameMillis() - 500));
+    }
+
+    void rememberPlace(int objectId, ILocational place) {
+        rememberedPlaces.put(objectId, new Location(place.getX(), place.getY(), place.getZ()));
+    }
+
+    Location rememberedPlace(int objectId) {
+        return rememberedPlaces.get(objectId);
+    }
+
+    /** The exit, or the town the player is sent to from an instance without one. */
+    Location placeOutside(Player player) {
+        return exitLoc != null
+                ? exitLoc
+                : towns.computeIfAbsent(
+                        player.getObjectId(), _ -> MapRegionData.getInstance().getNearestTownRespawn(player));
     }
 
     public int getPlayerCount() {
