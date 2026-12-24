@@ -48,6 +48,7 @@ public class ExperienceData implements IXmlReader {
     private static ExperienceData instance;
 
     private long[] expTable;
+    private int lastLevel;
 
     @Getter
     private byte maxLevel;
@@ -62,6 +63,11 @@ public class ExperienceData implements IXmlReader {
     @Override
     public void load() {
         parseDatapackFile("data/stats/players/experience.xml");
+        final int wanted = PlayerConfig.PLAYER_MAXIMUM_LEVEL - 1;
+        if (wanted > lastLevel) {
+            throw new IllegalStateException(
+                    "MaximumPlayerLevel is " + wanted + ", but experience.xml ends at level " + lastLevel);
+        }
         log.info("Loaded {} levels.", (expTable.length - 1));
         log.info("Max Player Level is {}.", (maxLevel - 1));
         log.info("Max Pet Level is {}.", (maxPetLevel - 1));
@@ -71,7 +77,8 @@ public class ExperienceData implements IXmlReader {
     public void parseDocument(Document document, File file) {
         forEach(document, tableNode -> {
             final NamedNodeMap tableAttr = tableNode.getAttributes();
-            maxLevel = (byte) (Byte.parseByte(tableAttr.getNamedItem("maxLevel").getNodeValue()) + 1);
+            lastLevel = Byte.parseByte(tableAttr.getNamedItem("maxLevel").getNodeValue());
+            maxLevel = (byte) (lastLevel + 1);
             maxPetLevel =
                     (byte) (Byte.parseByte(tableAttr.getNamedItem("maxPetLevel").getNodeValue()) + 1);
             if (maxLevel > PlayerConfig.PLAYER_MAXIMUM_LEVEL) {
