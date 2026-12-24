@@ -19,21 +19,27 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00313_CollectSpores;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Collect Spores (313)
  * @author ivantotov
  */
-public class Q00313_CollectSpores extends Quest {
+@RequiredArgsConstructor
+public final class Q00313_CollectSpores implements Script {
     // NPC
     private static final int HERBIEL = 30150;
+
+    // Monster
+    private static final int SPORE_FUNGUS = 20509;
+    private static final double CHANCE = 0.4;
 
     // Item
     private static final int SPORE_SAC = 1118;
@@ -42,83 +48,49 @@ public class Q00313_CollectSpores extends Quest {
     private static final int MIN_LEVEL = 8;
     private static final int REQUIRED_SAC_COUNT = 10;
 
-    // Monster
-    private static final int SPORE_FUNGUS = 20509;
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
 
-    public Q00313_CollectSpores() {
-        super(313);
-        addStartNpc(HERBIEL);
-        addTalkId(HERBIEL);
-        addKillId(SPORE_FUNGUS);
-        registerQuestItems(SPORE_SAC);
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 313).items(SPORE_SAC);
 
-        String htmltext = null;
-        switch (event) {
-            case "30150-05.htm": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30150-04.htm": {
-                htmltext = event;
-                break;
-            }
-        }
+        quest.start(HERBIEL)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30150-02.htm")
+                .offer("30150-03.htm")
+                .pages("30150-04.htm")
+                .accept("30150-05.htm");
+        quest.talk(HERBIEL).atStep(COLLECT).run(this::remind);
+        quest.talk(HERBIEL).atStep(RETURN).run(this::reward);
 
-        return htmltext;
+        quest.kill(SPORE_FUNGUS).atStep(COLLECT).byKiller().run(this::collect);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null)
-                && qs.isCond(1)
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, false)
-                && giveItemRandomly(killer, npc, SPORE_SAC, 1, REQUIRED_SAC_COUNT, 0.4, true)) {
-            qs.setCond(2);
+    private void collect(QuestKill kill) {
+        if (items.collect(kill.player(), kill.npc(), SPORE_SAC, 1, REQUIRED_SAC_COUNT, CHANCE)) {
+            kill.progress().advanceQuietlyTo(RETURN);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = player.getLevel() >= MIN_LEVEL ? "30150-03.htm" : "30150-02.htm";
-                break;
-            }
-            case State.STARTED: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        if (getQuestItemsCount(player, SPORE_SAC) < REQUIRED_SAC_COUNT) {
-                            htmltext = "30150-06.html";
-                        }
-                        break;
-                    }
-                    case 2: {
-                        if (getQuestItemsCount(player, SPORE_SAC) >= REQUIRED_SAC_COUNT) {
-                            giveAdena(player, 3500, true);
-                            qs.exitQuest(true, true);
-                            htmltext = "30150-07.html";
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
+    private void remind(QuestTalk talk) {
+        if (items.count(talk.player(), SPORE_SAC) < REQUIRED_SAC_COUNT) {
+            talk.open("30150-06.html");
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void reward(QuestTalk talk) {
+        if (items.count(talk.player(), SPORE_SAC) < REQUIRED_SAC_COUNT) {
+            talk.openNothingHere();
+            return;
         }
 
-        return htmltext;
+        items.rewardAdena(talk.player(), 3500);
+        talk.progress().finishRepeatable();
+        talk.open("30150-07.html");
     }
 }
