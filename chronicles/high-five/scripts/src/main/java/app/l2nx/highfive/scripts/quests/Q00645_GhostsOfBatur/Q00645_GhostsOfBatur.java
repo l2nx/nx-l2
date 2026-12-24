@@ -71,20 +71,28 @@ public final class Q00645_GhostsOfBatur implements Script {
                 .offer("32017-01.htm")
                 .accept("32017-03.htm");
         quest.talk(KARUDA).atAnyStep().run(this::showProgress);
-        openWhileStrongEnough(quest, "32017-06.html");
-        openWhileStrongEnough(quest, "32017-08.html");
+        quest.link(KARUDA, "32017-06.html").atAnyStep().run(click -> {
+            if (isStrongEnough(click.player())) {
+                click.open("32017-06.html");
+            }
+        });
+        quest.link(KARUDA, "32017-08.html").atAnyStep().run(this::continueHunting);
         quest.link(KARUDA, "32017-09.html").atAnyStep().run(this::quit);
 
         CHANCES_OF_AN_ITEM.forEach((monster, chance) ->
                 quest.kill(monster).atStep(COLLECT).byRandomMember().run(kill -> collect(kill, chance)));
     }
 
-    private void openWhileStrongEnough(QuestRegistration quest, String page) {
-        quest.link(KARUDA, page).atAnyStep().run(click -> {
-            if (isStrongEnough(click.player())) {
-                click.open(page);
-            }
-        });
+    private void continueHunting(QuestClick click) {
+        if (!isStrongEnough(click.player())) {
+            return;
+        }
+
+        // The items are paid out by an exchange of the NPC, which knows nothing of the quest.
+        if (click.progress().isAtStep(RETURN) && (items.count(click.player(), CURSED_BURIAL_ITEMS) < BURIAL_ITEMS)) {
+            click.progress().advanceQuietlyTo(COLLECT);
+        }
+        click.open("32017-08.html");
     }
 
     private void showProgress(QuestTalk talk) {
