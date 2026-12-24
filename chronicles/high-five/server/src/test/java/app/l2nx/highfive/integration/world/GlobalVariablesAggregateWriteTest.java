@@ -71,6 +71,7 @@ class GlobalVariablesAggregateWriteTest extends RepositoryTest {
                 manager.remove("HBTrust");
                 manager.set("fishChampionshipEnd", 1_700_000_000_000L);
                 manager.set("cleared", "");
+                manager.set("blank", " ");
             });
 
             save();

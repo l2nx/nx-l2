@@ -136,7 +136,7 @@ later, together with the module that owns them.
   `fillfactor = 80` and `autovacuum_vacuum_scale_factor = 0.05`: room for updates in place, and vacuum keeps up with
   the steady stream of small updates.
 - **Constraints:** foreign keys inside a schema, each with an index on the referencing column; `CHECK` on value
-  ranges; a missing value is `NULL` with `CHECK (col <> '')` on text columns. Every imported `DEFAULT ''` becomes a
+  ranges; a missing value is `NULL` with `CHECK (btrim(col) <> '')` on text columns, so spaces alone are no value either. Every imported `DEFAULT ''` becomes a
   nullable column or a required one; `gameservers.host` is dropped, nothing reads it.
 - **Account passwords** are the output of Spring Security's `DelegatingPasswordEncoder`: an Argon2id hash with its
   `{argon2}` id, never a bare digest; `CHECK (password LIKE '{%}_%')` keeps any value without an encoder id out
