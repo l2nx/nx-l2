@@ -22,7 +22,6 @@ import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.RecordingPort;
 import app.l2nx.engine.geo.GeoEngine;
 import app.l2nx.engine.geo.GeoPoint;
-import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.entity.zone.ZoneId;
@@ -31,6 +30,7 @@ import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.movement.Falls;
+import app.l2nx.highfive.movement.LastPlace;
 import app.l2nx.highfive.movement.Perils;
 import app.l2nx.highfive.movement.ReportedPlaces;
 import app.l2nx.highfive.movement.WaysOnBoard;
@@ -76,7 +76,10 @@ class ReportPositionHandlerTest {
         when(stat.getMoveSpeed()).thenReturn(200.0);
         when(player.getStat()).thenReturn(stat);
         when(geo.covers(anyInt(), anyInt())).thenReturn(true);
-        WorldLoopExtension.runInPass(() -> Geo.bind(geo, null));
+        WorldLoopExtension.runInPass(() -> {
+            Geo.bind(geo, null);
+            LastPlace.keep(player, new GeoPoint(0, 0, 0));
+        });
     }
 
     @AfterEach
@@ -148,6 +151,8 @@ class ReportPositionHandlerTest {
             // Asked four times until the handler has put it on the ground.
             when(player.getZ()).thenReturn(1_000, 1_000, 1_000, 1_000, 1_300);
             when(geo.height(REAL_X, 0, 1_000)).thenReturn(1_300);
+            // No way leads here from the last place.
+            when(geo.reachable(0, 0, 0, REAL_X, 0, 1_310, 0)).thenReturn(new GeoPoint(0, 0, 0));
 
             WorldLoopExtension.runInPass(
                     () -> handle(ReportPosition.builder().x(REAL_X).z(1_310).build()));
@@ -160,7 +165,7 @@ class ReportPositionHandlerTest {
         @Test
         void handle_shouldTakeTheFloorTheGroundLeadsTo_notTheNearestOne() {
             when(player.getZ()).thenReturn(1_000, 1_000, 1_000, 1_000, 1_250);
-            when(player.getLastServerPosition()).thenReturn(new Location(REAL_X - 50, 0, 1_240));
+            WorldLoopExtension.runInPass(() -> LastPlace.keep(player, new GeoPoint(REAL_X - 50, 0, 1_240)));
             when(geo.height(anyInt(), anyInt(), anyInt())).thenReturn(700);
             when(geo.reachable(REAL_X - 50, 0, 1_240, REAL_X, 0, 1_260, 0)).thenReturn(new GeoPoint(REAL_X, 0, 1_250));
 
@@ -174,7 +179,6 @@ class ReportPositionHandlerTest {
         @ParameterizedTest(name = "z {0}")
         @ValueSource(ints = {-20_001, 30_000})
         void handle_shouldOnlyCorrectTheClient_whenTheHeightIsImpossible(int z) {
-            when(player.getLastServerPosition()).thenReturn(new Location(5, 6, 7));
 
             try (MockedStatic<Falls> falls = mockStatic(Falls.class)) {
                 WorldLoopExtension.runInPass(
