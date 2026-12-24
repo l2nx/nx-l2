@@ -69,7 +69,7 @@ public class ServerConfig {
     private static final String IPCONFIG_FILE = "./config/ipconfig.xml";
     private static final String CHAT_FILTER_FILE = "./config/chatfilter.txt";
     private static final String HEXID_FILE = "./config/hexid.txt";
-    private static final URI EXTERNAL_ADDRESS_SITE = URI.create("http://checkip.amazonaws.com");
+    private static final URI EXTERNAL_ADDRESS_SITE = URI.create("https://checkip.amazonaws.com");
     private static final int EXTERNAL_ADDRESS_TIMEOUT_MILLIS = 3_000;
 
     public static String GAMESERVER_HOSTNAME;
