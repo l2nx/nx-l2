@@ -5,6 +5,7 @@
 package app.l2nx.load.app.integration.server;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -15,10 +16,12 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
+import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 public final class LocalServers implements AutoCloseable {
@@ -49,6 +52,8 @@ public final class LocalServers implements AutoCloseable {
     private Duration longestStart = Duration.ZERO;
     private final List<String> gameJvmOptions = new ArrayList<>();
     private Path gameClasses;
+    /** What the test adds to the game server, each with the line by which that says it is in force. */
+    private final Map<Class<?>, Pattern> additions = new LinkedHashMap<>();
 
     /** @param database one that no login server has registered a game server in */
     public LocalServers(PostgreSQLContainer container, String database, Path logs) throws IOException {
@@ -108,9 +113,27 @@ public final class LocalServers implements AutoCloseable {
 
     /** Some of the work off the world loop begins late, see {@link LateTasks}. Takes effect at the next start. */
     public void delayTasks(long seed) throws IOException {
-        gameClasses = logs.resolve("late-tasks");
-        LateTasks.installInto(gameClasses);
+        addToTheGame(LateTasks.class, LateTasks.IN_FORCE);
         gameJvmOptions.add("-D" + LateTasks.SEED + "=" + seed);
+    }
+
+    /** The server is as busy with a handful of characters as with thousands, see {@link OnePieceAtATime}. Takes effect at the next start. */
+    public void slowDownMassWork() throws IOException {
+        addToTheGame(OnePieceAtATime.class, OnePieceAtATime.IN_FORCE);
+    }
+
+    /** This class alone, so that nothing else of the test gets into the server. */
+    private void addToTheGame(Class<?> configuration, Pattern inForce) throws IOException {
+        additions.put(configuration, inForce);
+        gameClasses = logs.resolve("game-additions");
+        final Path file = gameClasses.resolve(configuration.getName().replace('.', '/') + ".class");
+        Files.createDirectories(file.getParent());
+        try (InputStream compiled = configuration.getResourceAsStream(configuration.getSimpleName() + ".class")) {
+            Files.write(file, compiled.readAllBytes());
+        }
+        final Path imports = gameClasses.resolve("META-INF/spring/" + AutoConfiguration.class.getName() + ".imports");
+        Files.createDirectories(imports.getParent());
+        Files.write(imports, additions.keySet().stream().map(Class::getName).toList());
     }
 
     /** A command of a game master that asks whether it is meant would wait for an answer of the bot. */
@@ -173,8 +196,8 @@ public final class LocalServers implements AutoCloseable {
                 "app.l2nx.highfive.boot.HighFiveApplication",
                 logs.resolve("game-" + phase + ".log"),
                 arguments);
-        if (gameClasses != null) {
-            game.awaitLog(LateTasks.IN_FORCE, START_TIMEOUT);
+        for (Pattern inForce : additions.values()) {
+            game.awaitLog(inForce, START_TIMEOUT);
         }
         serverId = Integer.parseInt(game.awaitLog(GAME_REGISTERED, START_TIMEOUT));
         gameManagementPort = Integer.parseInt(game.awaitLog(MANAGEMENT_PORT, START_TIMEOUT));
@@ -207,6 +230,11 @@ public final class LocalServers implements AutoCloseable {
             login.close();
             login = null;
         }
+    }
+
+    /** Of the game server that runs now. */
+    public void awaitGameLog(Pattern line, Duration timeout) throws IOException, InterruptedException {
+        game.awaitLog(line, timeout);
     }
 
     public int loginPort() {
