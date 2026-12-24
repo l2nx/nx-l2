@@ -27,8 +27,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IBypassHandler;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.network.enums.WarehouseListType;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SortedWareHouseWithdrawalList;
+import app.l2nx.highfive.warehouse.SortedWarehouses;
 import app.l2nx.highfive.warehouse.WarehouseKind;
 import app.l2nx.highfive.warehouse.Warehouses;
 import lombok.extern.slf4j.Slf4j;
@@ -52,24 +51,13 @@ public class PrivateWarehouse implements IBypassHandler {
                     msg.replace("%objectId%", String.valueOf(target.asNpc().getObjectId()));
                     player.showHtml(msg);
                 } else {
-                    showWithdrawWindow(player, null, (byte) 0);
+                    Warehouses.showWithdrawal(player, WarehouseKind.OWN);
                 }
 
                 return true;
             } else if (command.toLowerCase().startsWith(COMMANDS[1])) // WithdrawSortedP
             {
-                final String[] param = command.split(" ");
-                if (param.length > 2) {
-                    showWithdrawWindow(
-                            player,
-                            WarehouseListType.valueOf(param[1]),
-                            SortedWareHouseWithdrawalList.getOrder(param[2]));
-                } else if (param.length > 1) {
-                    showWithdrawWindow(player, WarehouseListType.valueOf(param[1]), SortedWareHouseWithdrawalList.A2Z);
-                } else {
-                    showWithdrawWindow(player, WarehouseListType.ALL, SortedWareHouseWithdrawalList.A2Z);
-                }
-
+                SortedWarehouses.show(player, WarehouseKind.OWN, command);
                 return true;
             } else if (command.toLowerCase().startsWith(COMMANDS[2])) // DepositP
             {
@@ -83,14 +71,6 @@ public class PrivateWarehouse implements IBypassHandler {
         }
 
         return false;
-    }
-
-    private static void showWithdrawWindow(Player player, WarehouseListType itemtype, byte sortorder) {
-        if (itemtype == null) {
-            Warehouses.showWithdrawal(player, WarehouseKind.OWN);
-        } else if (Warehouses.openForWithdrawal(player, WarehouseKind.OWN)) {
-            player.sendPacket(new SortedWareHouseWithdrawalList(player, WarehouseKind.OWN, itemtype, sortorder));
-        }
     }
 
     @Override

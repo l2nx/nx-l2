@@ -24,14 +24,11 @@ import java.util.stream.Stream;
  * LegacyRouteRules}.
  *
  * <p>A window an NPC opens is answered by packets that name no NPC. What answers it asks for the service the NPC opened
- * ({@link NpcServices}); the old packets left are listed here with what guards them instead.
+ * ({@link NpcServices}); the old packets left are those listed here.
  */
 @AnalyzeClasses(packages = "app.l2nx.highfive", importOptions = ImportOption.DoNotIncludeTests.class)
 class NpcServiceArchitectureTest {
     private static final String PACKETS = "app.l2nx.highfive.network.protocol.p267.serverpackets";
-
-    /** Their answers check the NPC by themselves; the set only gets smaller. */
-    private static final Set<String> NOT_YET_SERVICES = Set.of("SortedWareHouseWithdrawalList");
 
     /** They only show something, or what answers them belongs to no NPC. */
     private static final Set<String> NO_SERVICES = Set.of(
@@ -55,11 +52,9 @@ class NpcServiceArchitectureTest {
                 .map(target -> target.getSimpleName())
                 .collect(Collectors.toCollection(TreeSet::new));
 
-        final Set<String> listed = new TreeSet<>(NOT_YET_SERVICES);
-        listed.addAll(NO_SERVICES);
         assertThat(sent)
                 .as("a new window of an NPC is a view event, and what answers it needs an NpcService")
-                .isSubsetOf(listed);
+                .isSubsetOf(NO_SERVICES);
     }
 
     @ArchTest

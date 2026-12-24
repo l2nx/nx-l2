@@ -25,6 +25,7 @@ import app.l2nx.highfive.cursedweapon.command.ListCursedWeapons;
 import app.l2nx.highfive.cursedweapon.command.LocateCursedWeapons;
 import app.l2nx.highfive.inventory.command.ShowInventory;
 import app.l2nx.highfive.login.command.Authenticate;
+import app.l2nx.highfive.manor.command.ListManorCastles;
 import app.l2nx.highfive.network.protocol.OpcodeTable.Route;
 import app.l2nx.highfive.network.protocol.OpcodeTable.RouteKind;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.ClientPackets;
@@ -111,7 +112,12 @@ class P267InboundRoutesTest {
                     pinned("SEED_PHASE", P267Inbound.EX_PREFIX, 0x63, RouteKind.COMMAND, ShowSeeds.class),
                     pinned("SAY2", 0x49, Route.NO_EX_OPCODE, RouteKind.COMMAND, SendChat.class),
                     pinned("NET_PING answer", NET_PING_ANSWER, Route.NO_EX_OPCODE, RouteKind.CONNECTION, null),
-                    pinned("REQUEST_MANOR_LIST", P267Inbound.EX_PREFIX, 0x01, RouteKind.LEGACY, null),
+                    pinned(
+                            "REQUEST_MANOR_LIST",
+                            P267Inbound.EX_PREFIX,
+                            0x01,
+                            RouteKind.COMMAND,
+                            ListManorCastles.class),
                     pinned("REQUEST_GOTO_LOBBY", P267Inbound.EX_PREFIX, 0x36, RouteKind.COMMAND, ListCharacters.class),
                     pinned("REQUEST_SERVER_LOGIN", P267Inbound.EX_PREFIX, 0x1A, RouteKind.IGNORE, null),
                     pinned("EX_BOOKMARK_PACKET", P267Inbound.EX_PREFIX, 0x51, RouteKind.LEGACY, null),
@@ -264,9 +270,7 @@ class P267InboundRoutesTest {
             assertThat(actual)
                     .containsExactlyInAnyOrderEntriesOf(Map.ofEntries(
                             Map.entry("REQUEST_HARDWARE_INFO", GameContext.ACCOUNT),
-                            Map.entry("NEW_CHARACTER", GameContext.LOBBY),
-                            Map.entry("REQUEST_KEY_MAPPING", GameContext.CHARACTER),
-                            Map.entry("REQUEST_MANOR_LIST", GameContext.CHARACTER)));
+                            Map.entry("REQUEST_KEY_MAPPING", GameContext.CHARACTER)));
         }
     }
 

@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.admin.Drawing;
 import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.World;
@@ -31,7 +32,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExServerPrimitive;
 import java.awt.Color;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -122,8 +122,7 @@ public class AdminDoorControl implements IAdminCommandHandler {
                     }
 
                     for (int doorId : doorIds) {
-                        final ExServerPrimitive exsp =
-                                new ExServerPrimitive("Door" + doorId, activeChar.getX(), activeChar.getY(), -16000);
+                        final Drawing exsp = new Drawing("Door" + doorId, activeChar.getX(), activeChar.getY(), -16000);
                         exsp.addLine(
                                 Color.BLACK,
                                 activeChar.getX(),
@@ -132,7 +131,7 @@ public class AdminDoorControl implements IAdminCommandHandler {
                                 activeChar.getX(),
                                 activeChar.getY(),
                                 -16000);
-                        activeChar.sendPacket(exsp);
+                        activeChar.tell(exsp.shown());
                     }
 
                     doorIds.clear();
@@ -147,8 +146,8 @@ public class AdminDoorControl implements IAdminCommandHandler {
 
                         doorIds.add(door.getId());
 
-                        final ExServerPrimitive packet = new ExServerPrimitive(
-                                "Door" + door.getId(), activeChar.getX(), activeChar.getY(), -16000);
+                        final Drawing packet =
+                                new Drawing("Door" + door.getId(), activeChar.getX(), activeChar.getY(), -16000);
                         final Color color = door.isOpen() ? Color.GREEN : Color.RED;
 
                         // box 1
@@ -252,7 +251,7 @@ public class AdminDoorControl implements IAdminCommandHandler {
                                 door.getX(3),
                                 door.getY(3),
                                 door.getZMin());
-                        activeChar.sendPacket(packet);
+                        activeChar.tell(packet.shown());
 
                         // send message
                         activeChar.sendSysMessage("Found door " + door.getId());

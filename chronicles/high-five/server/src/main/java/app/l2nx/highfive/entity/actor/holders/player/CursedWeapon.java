@@ -50,7 +50,7 @@ import app.l2nx.highfive.message.view.EarthquakeFelt;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExRedSky;
+import app.l2nx.highfive.message.view.RedSkyShown;
 import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
@@ -350,8 +350,7 @@ public class CursedWeapon {
             lying = attackable.dropItem(player, itemId, 1);
             lying.neverAutoDestroy();
 
-            final ExRedSky rs = new ExRedSky(10);
-            World.broadcastToAllOnlinePlayers(rs);
+            World.broadcastToAllOnlinePlayers(new RedSkyShown(Duration.ofSeconds(10)));
             World.broadcastToAllOnlinePlayers(EarthquakeFelt.at(player, 14, Duration.ofSeconds(3)));
         } else {
             final Item held = this.player.getInventory().getItemByItemId(itemId);

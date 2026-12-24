@@ -11,12 +11,10 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.augmentation.view.AugmentationApplied;
 import app.l2nx.highfive.block.view.BlockedShown;
 import app.l2nx.highfive.character.view.CharacterNameChecked;
-import app.l2nx.highfive.character.view.StartingClassesShown;
 import app.l2nx.highfive.character.view.WorldEntered;
 import app.l2nx.highfive.enchant.view.EnchantScrollPlaced;
 import app.l2nx.highfive.enchant.view.EnchantSupportTakenOut;
 import app.l2nx.highfive.login.view.Authenticated;
-import app.l2nx.highfive.manor.view.ManorCastlesListed;
 import app.l2nx.highfive.matching.view.ChannelRoomsListed;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.ViewMapping;
@@ -44,7 +42,7 @@ import org.springframework.stereotype.Component;
 public final class P267Mappers {
     // The High Five client does not know these, or gets them from legacy packets: the window of the blocked, the list
     // of
-    // the own classes, key mapping, manor list, starting classes.
+    // the own classes, key mapping.
     private static final Set<Class<? extends ViewEvent>> DROPPED = Set.of(
             AugmentationApplied.class,
             Authenticated.class,
@@ -54,9 +52,7 @@ public final class P267Mappers {
             ClassesShown.class,
             EnchantScrollPlaced.class,
             EnchantSupportTakenOut.class,
-            StartingClassesShown.class,
             KeyMappingLoaded.class,
-            ManorCastlesListed.class,
             ReentryLocksShown.class,
             WorldEntered.class);
 

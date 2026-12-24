@@ -22,37 +22,29 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.holders.ItemInfo;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.Collection;
+import java.util.List;
 
 public class GMViewWarehouseWithdrawList extends AbstractItemPacket {
-    private final Collection<Item> items;
-    private final String playerName;
-    private final long money;
+    private final String ownerName;
+    private final long adena;
+    private final List<ItemInfo> items;
 
-    public GMViewWarehouseWithdrawList(Player player) {
-        items = player.getWarehouse().getItems();
-        playerName = player.getName();
-        money = player.getWarehouse().getAdena();
-    }
-
-    public GMViewWarehouseWithdrawList(Clan clan) {
-        playerName = clan.getLeaderName();
-        items = clan.getWarehouse().getItems();
-        money = clan.getWarehouse().getAdena();
+    public GMViewWarehouseWithdrawList(String ownerName, long adena, List<ItemInfo> items) {
+        this.ownerName = ownerName;
+        this.adena = adena;
+        this.items = items;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.GM_VIEW_WAREHOUSE_WITHDRAW_LIST.writeId(this, buffer);
-        buffer.writeString(playerName);
-        buffer.writeLong(money);
+        buffer.writeString(ownerName);
+        buffer.writeLong(adena);
         buffer.writeShort(items.size());
-        for (Item item : items) {
+        for (ItemInfo item : items) {
             writeItem(item, buffer);
             buffer.writeInt(item.getObjectId());
         }
