@@ -53,9 +53,9 @@ final class MallScenes {
             """.formatted(MallClient.NAME));
         SeededItems.store(connection, MallClient.NAME, Map.of(SeededItems.ADENA, ADENA, MallLaws.COIN, COINS));
         execute("""
-            INSERT INTO game.account_variables (account_id, name, content)
-            SELECT account_id, '%s', '%d' FROM game.characters WHERE name = '%s'
-            """.formatted(MallLaws.POINTS, POINTS, MallClient.NAME));
+            INSERT INTO game.account_prime_points (account_id, points)
+            SELECT account_id, %d FROM game.characters WHERE name = '%s'
+            """.formatted(POINTS, MallClient.NAME));
         execute("""
             INSERT INTO game.account_premiums (account_id, ends_at)
             SELECT account_id, '%s' FROM game.characters WHERE name = '%s'
@@ -82,9 +82,9 @@ final class MallScenes {
 
     HeldPurchases stored() throws SQLException {
         return HeldPurchases.builder()
-                .points(count("SELECT v.content::bigint FROM game.account_variables v JOIN game.characters c"
-                        + " ON c.account_id = v.account_id WHERE c.name = '%s' AND v.name = '%s'"
-                                .formatted(MallClient.NAME, MallLaws.POINTS)))
+                .points(count("SELECT coalesce(sum(p.points), 0) FROM game.account_prime_points p"
+                        + " JOIN game.characters c ON c.account_id = p.account_id WHERE c.name = '%s'"
+                                .formatted(MallClient.NAME)))
                 .coins(countOf(MallLaws.COIN))
                 .adena(countOf(SeededItems.ADENA))
                 .pieces(countOf(MallLaws.PIECE))

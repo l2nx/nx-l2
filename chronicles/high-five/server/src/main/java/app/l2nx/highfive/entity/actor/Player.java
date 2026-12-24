@@ -216,7 +216,6 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.mechanics.skill.holders.SkillUseHolder;
 import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.Stat;
-import app.l2nx.highfive.mechanics.variables.AccountVariables;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.ServerText;
@@ -238,6 +237,7 @@ import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.npcservice.RefusalLog;
 import app.l2nx.highfive.olympiad.view.OlympiadModeChanged;
 import app.l2nx.highfive.olympiad.view.OlympiadModeChanged.Mode;
+import app.l2nx.highfive.partition.AccountState;
 import app.l2nx.highfive.partition.LoadedGameAccounts;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -1071,8 +1071,6 @@ public class Player extends Playable {
         stopPvpRegTask();
         updatePvPFlag(0);
     }
-
-    private static final String GAME_POINTS_VAR = "PRIME_POINTS"; // Keep compatibility with later clients.
 
     // The GM who answered the last petition, for the petition feedback; 0 for none.
     private int lastPetitionGmId = 0;
@@ -2678,8 +2676,7 @@ public class Player extends Playable {
         player.characterId = character.id();
         final int activeClassId = character.classId();
         // Before anything asks for them: the lazy getters would read.
-        player.addScript(
-                WorldPartition.loadedGameAccounts().attach(player, character.accountId(), stored.accountVariables()));
+        player.addScript(WorldPartition.loadedGameAccounts().attach(player, character.accountId(), stored.account()));
         player.storedWorldEntry = stored.worldEntry();
         player.premiumEndsAt = stored.worldEntry().premiumEndsAt();
         player.transmogItemIds.addAll(stored.worldEntry().transmogItemIds());
@@ -4695,13 +4692,13 @@ public class Player extends Playable {
     }
 
     /** Attached by the load from {@link LoadedGameAccounts}; a created character never loaded has none. */
-    public AccountVariables getAccountVariables() {
+    public AccountState getAccountState() {
         WorldPartition.assertOwner();
-        final AccountVariables vars = getScript(AccountVariables.class);
-        if (vars == null) {
-            throw new IllegalStateException("Account variables of " + this + " are attached by its load");
+        final AccountState state = getScript(AccountState.class);
+        if (state == null) {
+            throw new IllegalStateException("The account of " + this + " is attached by its load");
         }
-        return vars;
+        return state;
     }
 
     @Override
@@ -4783,13 +4780,12 @@ public class Player extends Playable {
 
     public long getGamePoints() {
         WorldPartition.assertOwner();
-        return getAccountVariables().getLong(GAME_POINTS_VAR, 0);
+        return getAccountState().getPrimePoints();
     }
 
     public void setGamePoints(long points) {
         WorldPartition.assertOwner();
-        final AccountVariables vars = getAccountVariables();
-        vars.set(GAME_POINTS_VAR, Math.max(points, 0));
+        getAccountState().setPrimePoints(Math.max(points, 0));
         WorldPartition.writeBehind().join(getAccountId());
     }
 

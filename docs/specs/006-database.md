@@ -29,6 +29,10 @@ servers from MariaDB.
   server that sent it, since the player acts for itself there; an access-level change or a temporary ban applies to
   any account, online or not, since the game server resolved it from its own characters, and is logged with the game
   server's id. Every refusal is logged; none is ignored silently ([spec 008 §10](008-network.md#10-gs-link)).
+- **What a game server keeps of an account stays in its own schema:** the points of the item mall, the premium, the
+  hardware its client has reported and the secondary password. The password guards the characters of this server, and
+  the ban after its last attempt is stored with the count of the attempts in one transaction. In the schema of the
+  login server it would be one for all game servers, but the count and the ban would commit apart.
 - **A role per server** (`l2nx_login`, `l2nx_game_1`, ...) owns only its schema. A local development setup may use
   one role.
 - **The operator creates the roles and schemas,** not the server: creating them is a DBA operation, and a server role

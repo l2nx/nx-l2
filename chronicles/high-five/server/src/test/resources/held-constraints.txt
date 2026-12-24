@@ -1,7 +1,10 @@
+account_hardware | CHECK ((cpu_name <> ''::text)) | client app.l2nx.highfive.network.protocol.p267.clientpackets.RequestHardWareInfoTest#run_shouldKnowNoName_whenTheClientSendsABlankOne
+account_hardware | CHECK ((mac_address ~ '^[0-9A-Za-z:-]{1,32}$'::text)) | client app.l2nx.highfive.network.protocol.p267.clientpackets.RequestHardWareInfoTest#run_shouldKeepTheHardware_onlyWhenItsMacAddressIsOneWord
+account_hardware | CHECK ((vga_driver_version <> ''::text)) | client app.l2nx.highfive.network.protocol.p267.clientpackets.RequestHardWareInfoTest#run_shouldKnowNoName_whenTheClientSendsABlankOne
+account_hardware | CHECK ((vga_name <> ''::text)) | client app.l2nx.highfive.network.protocol.p267.clientpackets.RequestHardWareInfoTest#run_shouldKnowNoName_whenTheClientSendsABlankOne
+account_prime_points | CHECK ((points > 0)) | server
 account_secondary_passwords | CHECK ((password_hash <> ''::text)) | server
 account_secondary_passwords | CHECK ((wrong_attempts >= 0)) | server
-account_variables | CHECK ((content <> ''::text)) | server
-account_variables | CHECK ((name <> ''::text)) | server
 buffer_schemes | CHECK ((name <> ''::text)) | client app.l2nx.highfive.entity.actor.instance.SchemeBufferTest#isSchemeName_shouldRefuseEverythingElse
 castle_siege_ruins | CHECK ((structure = ANY (ARRAY['DOOR'::text, 'CONTROL_TOWER'::text, 'FLAME_TOWER'::text]))) | enum app.l2nx.highfive.repository.siege.model.CastleSiegeRuin$Structure
 character_auto_play_settings | CHECK (((next_target_mode >= 0) AND (next_target_mode <= 3))) | server
