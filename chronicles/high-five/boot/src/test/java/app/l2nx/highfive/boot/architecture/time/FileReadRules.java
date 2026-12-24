@@ -56,9 +56,9 @@ public final class FileReadRules {
             "app.l2nx.highfive.config.ServerConfig#saveHexid",
             "once, when the login server has registered a new game server",
             "app.l2nx.highfive.managers.ZoneBuildManager#buildZone",
-            "a game master saves a zone",
-            "app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminGeodata#onCommand",
-            "a game master saves geodata");
+            "a game master saves a zone, in the background",
+            "app.l2nx.highfive.geo.TileSaves#save",
+            "a game master saves geodata, in the background");
 
     static final ArchRule NO_FILE_WHILE_THE_WORLD_RUNS =
             noFileWhileTheWorldRuns("app.l2nx.highfive", WHILE_THE_WORLD_RUNS);
