@@ -10,6 +10,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.WalkingManager;
+import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.util.LocationUtil;
 import org.springframework.stereotype.Component;
 
@@ -62,9 +63,16 @@ public class Movements {
         runTo(npc, Geo.reachable(npc, x, y, npc.getZ()));
     }
 
-    /** It turns, fights and casts, but never leaves its place. */
+    /** It turns, fights and casts, but does not leave its place until {@link #letGo} or its next life. */
     public void immobilize(Npc npc) {
-        npc.setImmobilized(true);
+        if (!npc.isImmobilized()) {
+            npc.setImmobilized(true);
+            Lives.whenOver(npc, () -> letGo(npc));
+        }
+    }
+
+    public void letGo(Npc npc) {
+        npc.setImmobilized(false);
     }
 
     public void walk(Npc npc) {

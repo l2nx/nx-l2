@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -18,12 +19,19 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.script.Lives;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 
+@ExtendWith(WorldLoopExtension.class)
+@ResourceLock(WorldLoopExtension.LOCK)
 class MovementsTest {
     private final Movements movements = new Movements();
     private final Npc npc = mock(Npc.class);
@@ -64,10 +72,24 @@ class MovementsTest {
         verify(player).teleToLocation(gate, true);
     }
 
-    @Test
-    void immobilize_shouldKeepItInItsPlace() {
-        movements.immobilize(npc);
-
+    @ParameterizedTest(name = "let go by the script: {0}")
+    @ValueSource(booleans = {false, true})
+    void immobilize_shouldKeepItInItsPlace_untilItIsLetGoOrDecays(boolean byTheScript) {
+        WorldLoopExtension.runInPass(() -> {
+            Lives.begin(npc);
+            movements.immobilize(npc);
+        });
         verify(npc).setImmobilized(true);
+        verify(npc, never()).setImmobilized(false);
+
+        WorldLoopExtension.runInPass(() -> {
+            if (byTheScript) {
+                movements.letGo(npc);
+            } else {
+                Lives.end(npc);
+            }
+        });
+
+        verify(npc).setImmobilized(false);
     }
 }
