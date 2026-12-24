@@ -451,7 +451,6 @@ public abstract class ItemContainer {
         removeItem(item);
         ItemManager.destroyItem(process, item, actor, reference);
         refreshWeight();
-        item.stopAllTasks();
         return item;
     }
 
@@ -523,7 +522,6 @@ public abstract class ItemContainer {
         }
 
         removeItem(item);
-        item.stopAllTasks();
         LiveItems.remove(item);
         IdManager.getInstance().releaseId(item.getObjectId());
         refreshWeight();
@@ -565,7 +563,6 @@ public abstract class ItemContainer {
                 if (owned) {
                     item.saveUnheld();
                 }
-                item.stopAllTasks();
                 LiveItems.remove(item);
             }
         }
@@ -577,7 +574,6 @@ public abstract class ItemContainer {
         WorldPartition.assertOwner();
         try (Snapshot<Item> snapshot = ScratchBuffers.snapshot(byObjectId.values())) {
             for (Item item : snapshot) {
-                item.stopAllTasks();
                 LiveItems.remove(item);
             }
         }
