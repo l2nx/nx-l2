@@ -8,12 +8,14 @@ import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Helm;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.AirShip;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.util.PacketLimit;
 import app.l2nx.highfive.vehicle.AirShipManager;
+import app.l2nx.highfive.vehicle.Helms;
 import app.l2nx.highfive.vehicle.Steering;
 import app.l2nx.highfive.vehicle.VehiclePathPoint;
 import app.l2nx.highfive.vehicle.Voyages;
@@ -35,19 +37,19 @@ class SteerAirshipHandler implements ContextCommandHandler<Player, SteerAirship>
             return;
         }
 
-        if (!player.isInAirShip() || !player.getAirShip().isCaptain(player)) {
+        if (!Helm.isHeldBy(player)) {
             return;
         }
 
-        final AirShip ship = player.getAirShip();
+        final Vehicle ship = player.getAirShip();
         if (command.steering() instanceof Steering.Teleport(int number)) {
             teleport(player, ship, number);
-        } else if (ship.canBeControlled()) {
+        } else if (Helms.canBeSteered(ship)) {
             steer(ship, command.steering());
         }
     }
 
-    private static void steer(AirShip ship, Steering steering) {
+    private static void steer(Vehicle ship, Steering steering) {
         final int z = ship.getZ();
         switch (steering) {
             case Steering.Course(int x, int y) -> {
@@ -77,11 +79,11 @@ class SteerAirshipHandler implements ContextCommandHandler<Player, SteerAirship>
                 && (y < World.WORLD_Y_MAX);
     }
 
-    private static void changeHeight(AirShip ship, int z) {
+    private static void changeHeight(Vehicle ship, int z) {
         Voyages.steer(ship, ship.getX(), ship.getY(), z);
     }
 
-    private static void teleport(Player captain, AirShip ship, int number) {
+    private static void teleport(Player captain, Vehicle ship, int number) {
         if (!ship.isInDock() || ship.isMoving()) {
             return;
         }
@@ -93,13 +95,13 @@ class SteerAirshipHandler implements ContextCommandHandler<Player, SteerAirship>
         }
 
         final int fuel = airships.getFuelConsumption(ship.getDockId(), number);
-        if (fuel > ship.getFuel()) {
+        if (fuel > ship.helm().fuel()) {
             captain.tell(MessageKey.YOUR_SHIP_CANNOT_TELEPORT_BECAUSE_IT_DOES_NOT_HAVE_ENOUGH_FUEL_FOR_THE_TRIP);
             return;
         }
 
         if (fuel > 0) {
-            ship.setFuel(ship.getFuel() - fuel);
+            Helms.setFuel(ship, ship.helm().fuel() - fuel);
         }
         Voyages.follow(ship, way);
     }

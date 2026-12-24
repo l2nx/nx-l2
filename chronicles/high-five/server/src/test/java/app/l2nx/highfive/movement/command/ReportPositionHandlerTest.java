@@ -24,7 +24,6 @@ import app.l2nx.engine.geo.GeoEngine;
 import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.type.WaterZone;
@@ -32,6 +31,7 @@ import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.movement.ReportedPlaces;
+import app.l2nx.highfive.movement.WaysOnBoard;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.ChangedState;
 import app.l2nx.highfive.replication.ReplicationLane;
@@ -115,8 +115,8 @@ class ReportPositionHandlerTest {
         void handle_shouldTakeOverThePlaceBesideTheBoat_whenThePlayerHasNotGotOnBoard(boolean open) {
             when(places.followStraight(player, 233, REAL_X + 220, 0, 0)).thenReturn(open);
             when(player.changedState(ReplicationLane.MOVEMENT)).thenReturn(new ChangedState());
-            try (MockedStatic<Boat> boat = mockStatic(Boat.class)) {
-                boat.when(() -> Boat.unitsToMissedDeck(player, REAL_X + 220, 0, 0))
+            try (MockedStatic<WaysOnBoard> ways = mockStatic(WaysOnBoard.class)) {
+                ways.when(() -> WaysOnBoard.unitsToMissedDeck(player, REAL_X + 220, 0, 0))
                         .thenReturn(233.0);
                 WorldLoopExtension.runInPass(
                         () -> handle(ReportPosition.builder().x(REAL_X + 220).build()));

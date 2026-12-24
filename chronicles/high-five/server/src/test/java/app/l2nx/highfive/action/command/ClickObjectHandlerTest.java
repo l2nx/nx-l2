@@ -17,9 +17,10 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.WorldObject;
+import app.l2nx.highfive.entity.actor.Helm;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
-import app.l2nx.highfive.entity.actor.instance.AirShip;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
@@ -124,11 +125,12 @@ class ClickObjectHandlerTest {
 
     @Test
     void handle_shouldClickTheAirship_whenThePlayerClicksItsHelm() {
-        final AirShip ship = mock(AirShip.class);
+        final Vehicle ship = mock(Vehicle.class);
+        final Helm helm = mock(Helm.class);
         when(player.getTargetId()).thenReturn(0);
-        when(player.isInAirShip()).thenReturn(true);
-        when(player.getAirShip()).thenReturn(ship);
-        when(ship.getHelmObjectId()).thenReturn(OBJECT);
+        when(player.getVehicle()).thenReturn(ship);
+        when(ship.helm()).thenReturn(helm);
+        when(helm.handle()).thenReturn(OBJECT);
         when(ship.isTargetable()).thenReturn(true);
         when(ship.isVisibleFor(player)).thenReturn(true);
 

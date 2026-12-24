@@ -6,6 +6,7 @@ package app.l2nx.highfive.vehicle;
 
 import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
@@ -24,9 +25,32 @@ public final class Voyages {
     static final int STEP_MILLIS = 100;
 
     /** What a timetable waits for after the end of a way. */
-    private static final int ENGINE_DELAY_MILLIS = 10;
+    private static final int TIMETABLE_DELAY_MILLIS = 10;
 
     private Voyages() {}
+
+    /** @param timetable called at the end of every way, and when it has asked for it */
+    public static void keepTimetable(Vehicle vehicle, Runnable timetable) {
+        WorldPartition.assertOwner();
+        vehicle.voyage().keep(timetable);
+    }
+
+    /** Calls the timetable of the vehicle later, unless it keeps another one by then or none. */
+    public static void callTimetable(Vehicle vehicle, int delayMillis) {
+        WorldPartition.assertOwner();
+        final Runnable called = vehicle.voyage().timetable();
+        if (called != null) {
+            WorldPartition.loop()
+                    .schedule(
+                            () -> {
+                                if (vehicle.voyage().timetable() == called) {
+                                    called.run();
+                                }
+                            },
+                            delayMillis,
+                            TimeUnit.MILLISECONDS);
+        }
+    }
 
     /** Sends the vehicle along the points, whatever it was doing. */
     public static void follow(Vehicle vehicle, VehiclePathPoint... way) {
@@ -55,12 +79,22 @@ public final class Voyages {
         }
     }
 
+    /** Takes the vehicle out of the world; everybody on board is put ashore. */
+    public static void end(Vehicle vehicle) {
+        WorldPartition.assertOwner();
+        vehicle.voyage().keep(null);
+        stop(vehicle);
+        Passengers.putAllAshore(vehicle);
+        vehicle.decayMe();
+        vehicle.setWorldRegion(null);
+    }
+
     private static void step(Vehicle vehicle) {
         final Voyage voyage = vehicle.voyage();
         final long now = WorldPartition.loop().gameNow();
         keepSpeed(vehicle);
         for (Leg leg = voyage.leg(); (leg != null) && (leg.endsAt() <= now); leg = voyage.leg()) {
-            vehicle.carryTo(leg.to(), true);
+            carryTo(vehicle, leg.to());
             // A dock it has come into may have sent it on, or away.
             if (voyage.leg() == leg) {
                 goOn(vehicle, leg.endsAt());
@@ -69,14 +103,25 @@ public final class Voyages {
         // A leg that begins now has its ship at its start already.
         if (voyage.isUnderWay() && (voyage.leg().startedAt() < now)) {
             voyage.stepped(now);
-            vehicle.carryTo(voyage.leg().at(now), false);
+            carryTo(vehicle, voyage.leg().at(now));
+        }
+    }
+
+    private static void carryTo(Vehicle vehicle, GeoPoint place) {
+        vehicle.carryTo(place);
+        lookForDock(vehicle);
+    }
+
+    private static void lookForDock(Vehicle vehicle) {
+        if (vehicle.helm() != null) {
+            AirShipManager.getInstance().lookForDock(vehicle);
         }
     }
 
     /** An airship without fuel crawls from where it is. */
     private static void keepSpeed(Vehicle vehicle) {
         final Voyage voyage = vehicle.voyage();
-        final double speed = vehicle.getStat().getMoveSpeed();
+        final double speed = vehicle.speed();
         if (voyage.leg().speed() != speed) {
             voyage.sail(Leg.of(placeOf(vehicle), voyage.leg().to(), speed, voyage.steppedAt()));
         }
@@ -86,8 +131,7 @@ public final class Voyages {
     private static void goOn(Vehicle vehicle, long since) {
         final VehiclePathPoint point = vehicle.voyage().nextPoint();
         if ((point != null) && (point.getMoveSpeed() != 0)) {
-            vehicle.getStat().setMoveSpeed(point.getMoveSpeed());
-            vehicle.getStat().setRotationSpeed(point.getRotationSpeed());
+            vehicle.setSpeeds(point.getMoveSpeed(), point.getRotationSpeed());
             sail(vehicle, new GeoPoint(point.getX(), point.getY(), point.getZ()), since);
             return;
         }
@@ -95,10 +139,23 @@ public final class Voyages {
         vehicle.voyage().end();
         if (point != null) {
             // Without a speed it is a teleport, and the other number the heading.
-            vehicle.teleToLocation(
-                    new Location(point.getX(), point.getY(), point.getZ(), point.getRotationSpeed()), false);
+            teleport(vehicle, new Location(point.getX(), point.getY(), point.getZ(), point.getRotationSpeed()));
         }
-        vehicle.runEngine(ENGINE_DELAY_MILLIS);
+        callTimetable(vehicle, TIMETABLE_DELAY_MILLIS);
+    }
+
+    private static void teleport(Vehicle vehicle, Location goal) {
+        vehicle.setTeleporting(true);
+        for (Player passenger : vehicle.getPassengers()) {
+            passenger.teleToLocation(goal, false);
+        }
+        vehicle.decayMe();
+        if (goal.getHeading() != 0) {
+            vehicle.setHeading(goal.getHeading());
+        }
+        vehicle.spawnMe(goal.getX(), goal.getY(), goal.getZ());
+        vehicle.setTeleporting(false);
+        lookForDock(vehicle);
     }
 
     private static void sail(Vehicle vehicle, GeoPoint goal, long since) {
@@ -107,7 +164,7 @@ public final class Voyages {
         if (Math.hypot((double) goal.x() - from.x(), (double) goal.y() - from.y()) > 1) {
             vehicle.setHeading(LocationUtil.calculateHeadingFrom(from.x(), from.y(), goal.x(), goal.y()));
         }
-        voyage.sail(Leg.of(from, goal, vehicle.getStat().getMoveSpeed(), since));
+        voyage.sail(Leg.of(from, goal, vehicle.speed(), since));
         if (!voyage.isStepping()) {
             voyage.step(WorldPartition.loop()
                     .scheduleAtFixedRate(() -> step(vehicle), STEP_MILLIS, STEP_MILLIS, TimeUnit.MILLISECONDS));

@@ -6,10 +6,9 @@ package app.l2nx.highfive.movement.command;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
@@ -19,15 +18,16 @@ import app.l2nx.engine.geo.GeoEngine;
 import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.Boat;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.movement.MoveInput;
 import app.l2nx.highfive.movement.ReportedPlaces;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.ChangedState;
-import app.l2nx.highfive.vehicle.BoatManager;
+import app.l2nx.highfive.vehicle.Boarding;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import org.junit.jupiter.api.AfterEach;
@@ -45,6 +45,7 @@ class MissedBoatTest {
     private static final int SPEED = 200;
     private static final int START = 1_000;
     private static final int DECK = 900;
+    private static final int BOAT = 9;
 
     @RegisterExtension
     static final WorldLoopExtension WORLD = WorldLoopExtension.perTest();
@@ -52,17 +53,15 @@ class MissedBoatTest {
     private final ReportedPlaces places = new ReportedPlaces(new SimpleMeterRegistry());
     private final GeoEngine geo = mock(GeoEngine.class);
     private final Player player = mock(Player.class);
-    private final Boat boat = mock(Boat.class);
-    private final BoatManager boats = mock(BoatManager.class);
+    private final Vehicle boat = mock(Vehicle.class);
     private int x = START;
     private int y;
     private int z;
 
     @BeforeEach
     void standOnThePier() {
-        when(boats.getBoat(anyInt())).thenReturn(boat);
+        when(boat.getObjectId()).thenReturn(BOAT);
         when(boat.isNear(anyInt(), anyInt(), anyInt())).thenReturn(true);
-        doCallRealMethod().when(boat).expect(any(), anyDouble());
         when(geo.standable(anyInt(), anyInt(), anyInt())).thenReturn(true);
         when(player.getAI()).thenReturn(mock(PlayerAI.class));
         when(player.getLastServerPosition()).thenAnswer(_ -> new Location(x, y, z));
@@ -99,13 +98,13 @@ class MissedBoatTest {
     }
 
     private void setsOutForTheDeck() {
-        WorldLoopExtension.runInPass(() -> boat.expect(player, DECK));
+        WorldLoopExtension.runInPass(() -> Boarding.expect(boat, player, DECK));
     }
 
     private void withTheBoat(Runnable said) {
         WorldLoopExtension.runInPass(() -> {
-            try (MockedStatic<BoatManager> manager = mockStatic(BoatManager.class)) {
-                manager.when(BoatManager::getInstance).thenReturn(boats);
+            try (MockedStatic<World> world = mockStatic(World.class, CALLS_REAL_METHODS)) {
+                world.when(() -> World.findObject(BOAT)).thenReturn(boat);
                 said.run();
             }
         });
