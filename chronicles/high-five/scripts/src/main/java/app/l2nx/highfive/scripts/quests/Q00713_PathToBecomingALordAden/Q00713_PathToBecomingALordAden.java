@@ -70,7 +70,7 @@ public class Q00713_PathToBecomingALordAden extends Quest {
                 break;
             }
             case "35274-05.html": {
-                if (castle.getOwner().getLeader().getPlayer() != null) {
+                if (castle.getOwner().getLeaderPlayer() != null) {
                     npc.say(
                             ChatType.NPC_SHOUT,
                             NpcStringId
@@ -106,7 +106,7 @@ public class Q00713_PathToBecomingALordAden extends Quest {
 
         final QuestState qs = getQuestState(player, true);
         String htmltext = getNoQuestMsg(player);
-        final Player castleOwner = castle.getOwner().getLeader().getPlayer();
+        final Player castleOwner = castle.getOwner().getLeaderPlayer();
 
         switch (npc.getId()) {
             case LOGAN: {

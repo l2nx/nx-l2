@@ -89,7 +89,7 @@ public class Q00710_PathToBecomingALordGiran extends Quest {
                 break;
             }
             case "35184-07.html": {
-                if (castle.getOwner().getLeader().getPlayer() != null) {
+                if (castle.getOwner().getLeaderPlayer() != null) {
                     npc.say(
                             ChatType.NPC_SHOUT,
                             NpcStringId
@@ -127,7 +127,7 @@ public class Q00710_PathToBecomingALordGiran extends Quest {
 
         final QuestState qs = getQuestState(talker, true);
         String htmltext = getNoQuestMsg(talker);
-        final Player castleOwner = castle.getOwner().getLeader().getPlayer();
+        final Player castleOwner = castle.getOwner().getLeaderPlayer();
 
         switch (npc.getId()) {
             case SAUL: {
