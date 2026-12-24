@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import lombok.AccessLevel;
 import lombok.Builder;
@@ -23,16 +24,38 @@ public final class QuestStart {
     private final ScriptRegistration on;
     private final int npcId;
     private final Runnable finished;
-    private final List<Requirement> requirements = new ArrayList<>();
+    private final List<Requirement<Player>> requirements = new ArrayList<>();
+    private final List<Requirement<Click>> requirementsToAccept = new ArrayList<>();
+    private Predicate<Player> knownTo = _ -> true;
     private String offerPage;
+    /** {@code null} for a quest that is not daily. */
+    private String doneTodayPage;
 
     @Builder(toBuilder = true)
-    private record Requirement(Predicate<Player> condition, String refusalPage) {}
+    private record Requirement<T>(Predicate<T> condition, String refusalPage) {}
+
+    /** For any other player the NPC has nothing here: the quest follows another one and is not spoken of before. */
+    public QuestStart onlyFor(Predicate<Player> condition) {
+        knownTo = knownTo.and(condition);
+        return this;
+    }
 
     /** @param refusalPage for a player who does not meet it; of several the first unmet one answers */
     public QuestStart requires(Predicate<Player> condition, String refusalPage) {
         on.requirePage(refusalPage);
-        requirements.add(new Requirement(condition, refusalPage));
+        requirements.add(new Requirement<>(condition, refusalPage));
+        return this;
+    }
+
+    /**
+     * The quest can be done once a day, from 6:30 on.
+     *
+     * @param doneTodayPage for a player who has done it since then
+     */
+    public QuestStart daily(String doneTodayPage) {
+        on.requirePage(doneTodayPage);
+        quest.repeatDaily();
+        this.doneTodayPage = doneTodayPage;
         return this;
     }
 
@@ -46,12 +69,25 @@ public final class QuestStart {
     public final class Offer {
         private Offer() {}
 
+        /** Everybody reads the offer; who does not meet this gets the refusal in answer to their yes. */
+        public Offer requires(Predicate<Click> condition, String refusalPage) {
+            on.requirePage(refusalPage);
+            requirementsToAccept.add(new Requirement<>(condition, refusalPage));
+            return this;
+        }
+
         /** The pages a player reads between the offer and the answer, each opened by a link of its name. */
         public Offer pages(String... pages) {
             for (String page : pages) {
                 on.requirePage(page);
                 on.npc(npcId).link(page, click -> whenOffered(click, () -> click.open(page)));
             }
+            return this;
+        }
+
+        /** A link between the offer and the answer that is not named after its page. */
+        public Offer link(String event, Function<Player, String> page) {
+            on.npc(npcId).link(event, click -> whenOffered(click, () -> click.open(page.apply(click.player()))));
             return this;
         }
 
@@ -67,28 +103,42 @@ public final class QuestStart {
             on.npc(npcId)
                     .link(
                             event,
-                            click -> whenOffered(click, () -> {
-                                final QuestProgress progress = quest.progressOf(click.player());
-                                progress.start();
-                                handler.accept(new QuestClick(click, progress));
-                            }));
+                            click -> whenOffered(
+                                    click,
+                                    () -> refusalFor(requirementsToAccept, click)
+                                            .ifPresentOrElse(click::open, () -> {
+                                                final QuestProgress progress = quest.progressOf(click.player());
+                                                progress.start();
+                                                handler.accept(new QuestClick(click, progress));
+                                            })));
         }
+    }
+
+    /** @return {@code false} when the quest has no page of its own for that */
+    boolean showDoneToday(Talk talk) {
+        if (doneTodayPage != null) {
+            talk.open(doneTodayPage);
+        }
+        return doneTodayPage != null;
+    }
+
+    boolean isKnownTo(Player player) {
+        return knownTo.test(player);
     }
 
     void offerTo(Talk talk) {
-        talk.open(refusalFor(talk.player()).orElse(offerPage));
+        talk.open(refusalFor(requirements, talk.player()).orElse(offerPage));
     }
 
     private void whenOffered(Click click, Runnable action) {
-        final QuestProgress progress = quest.progressOf(click.player());
-        if (!progress.isStarted() && !progress.isCompleted()) {
-            refusalFor(click.player()).ifPresentOrElse(click::open, action);
+        if (isKnownTo(click.player()) && quest.progressOf(click.player()).mayBegin()) {
+            refusalFor(requirements, click.player()).ifPresentOrElse(click::open, action);
         }
     }
 
-    private Optional<String> refusalFor(Player player) {
+    private static <T> Optional<String> refusalFor(List<Requirement<T>> requirements, T asked) {
         return requirements.stream()
-                .filter(requirement -> !requirement.condition().test(player))
+                .filter(requirement -> !requirement.condition().test(asked))
                 .map(Requirement::refusalPage)
                 .findFirst();
     }
