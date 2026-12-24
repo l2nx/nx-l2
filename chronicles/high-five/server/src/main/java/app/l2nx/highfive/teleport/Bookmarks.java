@@ -38,6 +38,7 @@ import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.movement.Breath;
+import app.l2nx.highfive.sevensigns.SevenSignsDungeon;
 import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.teleport.model.SavedBookmarks;
 import app.l2nx.highfive.teleport.repository.BookmarkTable;
@@ -239,7 +240,7 @@ public class Bookmarks implements PlayerLifecycle {
             return refusal;
         }
         final Party party = player.getParty();
-        if (player.isIn7sDungeon() || ((party != null) && party.isInDimensionalRift())) {
+        if (SevenSignsDungeon.holds(player) || ((party != null) && party.isInDimensionalRift())) {
             return MessageKey.BOOKMARK_NO_SAVING_HERE;
         }
         if (Breath.isHeld(player)) {

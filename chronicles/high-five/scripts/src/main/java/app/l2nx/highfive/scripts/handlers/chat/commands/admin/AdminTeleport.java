@@ -36,6 +36,7 @@ import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.AdminCharacterManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.OfflineRows;
+import app.l2nx.highfive.sevensigns.SevenSignsDungeon;
 import java.util.NoSuchElementException;
 import java.util.StringTokenizer;
 import lombok.extern.slf4j.Slf4j;
@@ -255,7 +256,7 @@ public class AdminTeleport implements IAdminCommandHandler {
 
         player.teleToLocation(MapRegionData.getInstance().getSpawnLocByRegionName(regionName), true);
         player.setInstanceId(0);
-        player.setIn7sDungeon(false);
+        SevenSignsDungeon.setInside(player, false);
     }
 
     private void teleportTo(Player activeChar, String coords) {

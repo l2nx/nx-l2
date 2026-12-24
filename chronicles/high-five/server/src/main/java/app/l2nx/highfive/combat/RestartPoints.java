@@ -56,6 +56,7 @@ import app.l2nx.highfive.minigame.UndergroundColiseum;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.sevensigns.SevenSignsDungeon;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.Set;
@@ -366,7 +367,7 @@ public final class RestartPoints {
 
     private static void leaveFor(Location place, int instance, Player player) {
         player.setInstanceId(instance);
-        player.setIn7sDungeon(false);
+        SevenSignsDungeon.setInside(player, false);
         player.setIsPendingRevive(true);
         player.teleToLocation(place, true);
     }

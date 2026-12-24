@@ -37,6 +37,7 @@ import app.l2nx.highfive.repository.sevensigns.model.Seal;
 import app.l2nx.highfive.repository.sevensigns.model.SevenSignsParticipant;
 import app.l2nx.highfive.repository.sevensigns.model.SevenSignsPeriod;
 import app.l2nx.highfive.repository.sevensigns.model.SevenSignsStatus;
+import app.l2nx.highfive.sevensigns.SevenSignsDungeon;
 import app.l2nx.highfive.sevensigns.SevenSignsSky;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
@@ -230,7 +231,7 @@ class SevenSignsTest {
             when(player.getObjectId()).thenReturn(handle);
             when(player.isPlayer()).thenReturn(true);
             when(player.isOnline()).thenReturn(true);
-            when(player.isIn7sDungeon()).thenReturn(true);
+            WorldLoopExtension.runInPass(() -> SevenSignsDungeon.setInside(player, true));
             return player;
         }
 
@@ -328,7 +329,7 @@ class SevenSignsTest {
             inTheWorld(() -> {
                 try (BusyMassWork others = new BusyMassWork()) {
                     WorldLoopExtension.runInPass(() -> signs.teleLosingCabalFromDungeons("dusk"));
-                    when(participant.isIn7sDungeon()).thenReturn(false);
+                    WorldLoopExtension.runInPass(() -> SevenSignsDungeon.setInside(participant, false));
                     others.end();
                 }
             });
