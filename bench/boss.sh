@@ -49,7 +49,7 @@ for L in $(echo "$1" | tr -d 0-9 | grep -o .); do
   sudo pkill -INT bpftrace; sleep 2; sudo pkill -f bench/watch.py; tail -2 /tmp/locks.err | cut -c1-200 | sed 's/^/FORM bpftrace /'
   docker logs l2nx-game-server > /tmp/server-$ROUND-$L.log 2>&1
   python3 bench/aslocks.py /tmp/server-$ROUND-$L.log > /tmp/slow.log
-  python3 bench/locks.py /tmp/slow.log /tmp/locks-$ROUND-$L.log /tmp/clock /tmp/maps | cut -c1-900 | sed 's/^/FORM /'
+  python3 bench/locks.py /tmp/slow.log /tmp/locks-$ROUND-$L.log /tmp/clock /tmp/maps | cut -c1-1900 | sed 's/^/FORM /'
   docker exec l2nx-game-server cat /dev/shm/classes.log > /tmp/classes-$ROUND-$L.log
   python3 bench/passes.py /tmp/server-$ROUND-$L.log /tmp/classes-$ROUND-$L.log | sed 's/^/FORM /'
 done

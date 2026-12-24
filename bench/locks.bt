@@ -18,9 +18,12 @@ tracepoint:syscalls:sys_exit_futex /@w[tid]/ {
   delete(@w[tid]); delete(@u[tid]);
 }
 // The loop itself at the memory lock: a page fault, a class that needs memory, a mapping.
-tracepoint:mmap_lock:mmap_lock_start_locking /comm == "l2nx-loop-world"/ { @s[tid] = nsecs; @sw[tid] = args->write; }
+tracepoint:mmap_lock:mmap_lock_start_locking { @s[tid] = nsecs; @sw[tid] = args->write; }
 tracepoint:mmap_lock:mmap_lock_acquire_returned /@s[tid]/ {
   $ms = (nsecs - @s[tid]) / 1000000;
-  if ($ms >= 4) { printf("%llu FUTEX %d ms of the loop at the MEMORY LOCK write %d tid %d\n%s\n%s\n", nsecs, $ms, @sw[tid], tid, kstack(12), ustack(14)); }
+  if ($ms >= 4) {
+    if (comm == "l2nx-loop-world") { printf("%llu FUTEX %d ms of the loop at the MEMORY LOCK write %d tid %d\n%s\n%s\n", nsecs, $ms, @sw[tid], tid, kstack(12), ustack(14)); }
+    else { printf("%llu WAIT %d ms write %d by %s pid %d tid %d\n%s\n%s\n", nsecs, $ms, @sw[tid], comm, pid, tid, kstack(9), ustack(16)); }
+  }
   delete(@s[tid]); delete(@sw[tid]);
 }
