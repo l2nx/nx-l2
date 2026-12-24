@@ -30,12 +30,16 @@ import app.l2nx.highfive.repository.territory.TerritoryRegistrationRepository;
 import app.l2nx.highfive.repository.territory.TerritoryStateRepository;
 import app.l2nx.highfive.repository.territory.model.TerritoryRegistrantType;
 import app.l2nx.highfive.repository.territory.model.TerritoryRegistration;
+import app.l2nx.highfive.territory.WarDeedsOfPlayers;
+import app.l2nx.highfive.territory.model.WarDeeds;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -93,6 +97,79 @@ class TerritoryWarManagerTest {
                             new TerritoryRegistration(
                                     new TerritoryRegistration.Key(CASTLE_ID, characterId),
                                     TerritoryRegistrantType.MERCENARY));
+        }
+    }
+
+    @Nested
+    class CalcReward {
+        private static final Instant WAR = Instant.parse("2027-01-02T20:00:00Z");
+        private static final int TERRITORY = CASTLE_ID + 80;
+
+        private final Player fighter = mock(Player.class);
+        private final GlobalVariablesManager variables = mock(GlobalVariablesManager.class);
+        private MockedStatic<GlobalVariablesManager> bridge;
+
+        @BeforeEach
+        void endAWar() {
+            bridge = mockStatic(GlobalVariablesManager.class);
+            bridge.when(GlobalVariablesManager::getInstance).thenReturn(variables);
+            lastWarBeganAt(WAR);
+            final Int2ObjectMap<Territory> territories =
+                    (Int2ObjectMap<Territory>) ReflectionTestUtils.getField(manager, "territoryList");
+            WorldLoopExtension.runInPass(() -> {
+                final Territory territory = manager.new Territory(CASTLE_ID);
+                Arrays.fill(
+                        (Object[]) ReflectionTestUtils.getField(territory, "ownedWard"), mock(TerritoryNPCSpawn.class));
+                territory.getQuestDone()[0] = 12;
+                territory.getQuestDone()[1] = 2;
+                territories.put(CASTLE_ID, territory);
+                WarDeeds.KEY.attach(
+                        fighter,
+                        WarDeeds.builder()
+                                .warStartedAt(WAR)
+                                .territoryId(TERRITORY)
+                                .playerKills(60)
+                                .quests(1)
+                                .npcKills(3)
+                                .catapultKills(2)
+                                .wards(1)
+                                .minutes(80)
+                                .build());
+            });
+        }
+
+        @AfterEach
+        void close() {
+            bridge.close();
+        }
+
+        private void lastWarBeganAt(Instant start) {
+            when(variables.getLong("lastTWStartDate", 0)).thenReturn(start.toEpochMilli());
+        }
+
+        private int[] reward() {
+            return WorldLoopExtension.callInPass(() -> manager.calcReward(fighter));
+        }
+
+        @Test
+        void calcReward_shouldCountWhatTheFighterAndItsTerritoryHaveDone() {
+            // 7 for the time, 7 for the quest, 5 for the players, 3 for the NPCs, 4 for the catapults, 5 for the wards;
+            // 10 at most for the NPCs of all and 2 for the wards of all.
+            assertThat(reward()).containsExactly(TERRITORY, 7 + 7 + 5 + 3 + 4 + 5 + 10 + 2);
+        }
+
+        @Test
+        void calcReward_shouldGiveNothing_forAnEarlierWar() {
+            lastWarBeganAt(WAR.plus(Duration.ofDays(14)));
+
+            assertThat(reward()).containsExactly(0, 0);
+        }
+
+        @Test
+        void calcReward_shouldGiveNothing_twice() {
+            WorldLoopExtension.runInPass(() -> WarDeedsOfPlayers.take(fighter));
+
+            assertThat(reward()).containsExactly(0, 0);
         }
     }
 
