@@ -54,6 +54,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.reflection.EntryRefusals;
 import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.Marches;
 import app.l2nx.highfive.scripts.quests.Q00697_DefendTheHallOfErosion.Q00697_DefendTheHallOfErosion;
@@ -316,8 +317,10 @@ public class HallOfErosionDefence extends Script {
                 || (party.getCommandChannel().getMemberCount()
                         > GraciaSeedsConfig.EROSION_DEFENCE_MAX_PLAYERS)) // 18 27
         {
-            party.getCommandChannel()
-                    .tell(MessageShown.of(MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY));
+            EntryRefusals.tell(
+                    player,
+                    party.getCommandChannel(),
+                    MessageShown.of(MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY));
             return false;
         }
 
@@ -328,7 +331,7 @@ public class HallOfErosionDefence extends Script {
                     final MessageShownBuilder sm = MessageShown.builder(
                             MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
                     sm.player(partyMember.getAppearance().getVisibleName());
-                    party.getCommandChannel().tell(sm.build());
+                    EntryRefusals.tell(player, party.getCommandChannel(), sm.build());
                     return false;
                 }
 
@@ -336,7 +339,7 @@ public class HallOfErosionDefence extends Script {
                     final MessageShownBuilder sm = MessageShown.builder(
                             MessageKey.C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED);
                     sm.player(partyMember.getAppearance().getVisibleName());
-                    party.getCommandChannel().tell(sm.build());
+                    EntryRefusals.tell(player, party.getCommandChannel(), sm.build());
                     return false;
                 }
 
@@ -344,7 +347,7 @@ public class HallOfErosionDefence extends Script {
                 if (ClockBridge.wallMillis() < reentertime) {
                     final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_MAY_NOT_RE_ENTER_YET);
                     sm.player(partyMember.getAppearance().getVisibleName());
-                    party.getCommandChannel().tell(sm.build());
+                    EntryRefusals.tell(player, party.getCommandChannel(), sm.build());
                     return false;
                 }
 
@@ -353,7 +356,7 @@ public class HallOfErosionDefence extends Script {
                     final MessageShownBuilder sm = MessageShown.builder(
                             MessageKey.C1_S_QUEST_REQUIREMENT_IS_NOT_SUFFICIENT_AND_CANNOT_BE_ENTERED);
                     sm.player(partyMember.getAppearance().getVisibleName());
-                    player.getParty().getCommandChannel().tell(sm.build());
+                    EntryRefusals.tell(player, player.getParty().getCommandChannel(), sm.build());
                     return false;
                 }
             }
