@@ -25,6 +25,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.skill.SkillList;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -60,6 +61,6 @@ public class SetSkill extends AbstractEffect {
 
         final Player player = effected.asPlayer();
         LearnedSkills.learn(player, addedSkill);
-        player.sendSkillList();
+        SkillList.showSoon(player);
     }
 }

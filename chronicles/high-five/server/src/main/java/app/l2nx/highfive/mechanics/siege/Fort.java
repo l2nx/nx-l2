@@ -73,6 +73,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.model.FortFunctionRow;
 import app.l2nx.highfive.repository.residence.model.FortState;
 import app.l2nx.highfive.siege.SiegeSides;
+import app.l2nx.highfive.skill.SkillList;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -361,7 +362,7 @@ public class Fort extends AbstractResidence {
 
         for (Player member : clan.getOnlineMembers(0)) {
             giveResidentialSkills(member);
-            member.sendSkillList();
+            SkillList.showSoon(member);
         }
 
         return true;
@@ -373,7 +374,7 @@ public class Fort extends AbstractResidence {
         if (clan != null) {
             for (Player member : clan.getOnlineMembers(0)) {
                 removeResidentialSkills(member);
-                member.sendSkillList();
+                SkillList.showSoon(member);
             }
 
             clan.setFortId(0);

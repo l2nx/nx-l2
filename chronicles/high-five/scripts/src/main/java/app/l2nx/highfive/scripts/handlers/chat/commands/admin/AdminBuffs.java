@@ -43,6 +43,7 @@ import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.skill.Cooldowns;
+import app.l2nx.highfive.skill.SkillList;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.skill.view.CooldownsShown;
@@ -264,7 +265,7 @@ public class AdminBuffs implements IAdminCommandHandler {
                 final boolean toAuraSkills = activeChar.getKnownSkill(7041) != null;
                 ValueDeed.changes(activeChar);
                 switchSkills(activeChar, toAuraSkills);
-                activeChar.sendSkillList();
+                SkillList.showSoon(activeChar);
                 activeChar.sendSysMessage("You have succefully changed to target " + (toAuraSkills ? "aura" : "one")
                         + " special skills.");
                 return true;

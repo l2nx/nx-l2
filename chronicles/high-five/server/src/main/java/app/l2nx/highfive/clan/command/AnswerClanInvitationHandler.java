@@ -43,6 +43,7 @@ import app.l2nx.highfive.request.PlayerRequests;
 import app.l2nx.highfive.request.ReceivedRequest;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.siege.SiegeSides;
+import app.l2nx.highfive.skill.SkillList;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -91,7 +92,7 @@ class AnswerClanInvitationHandler implements ContextCommandHandler<Player, Answe
                 .text(player.getName())
                 .build());
         giveResidentialSkills(player, clan);
-        player.sendSkillList();
+        SkillList.showSoon(player);
         clan.broadcastToOtherOnlineMembers(
                 new ClanMemberJoined(ClanMemberView.of(ClanMemberships.memberOf(player))), player);
         ClanWindows.tellChanged(clan);

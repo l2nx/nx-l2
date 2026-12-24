@@ -41,6 +41,7 @@ import app.l2nx.highfive.mechanics.skill.holders.EnchantSkillLearn;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.shortcut.Shortcuts;
+import app.l2nx.highfive.skill.SkillList;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.trade.BuffSales;
@@ -145,7 +146,7 @@ public final class SkillEnchants {
             player.tell(ending(kind, skillId, wanted, after));
         }
         player.updateUserInfo();
-        player.sendSkillList();
+        SkillList.showSoon(player);
         player.tell(shown(routes, after));
         showNextPrice(player, routes, kind, after);
         Shortcuts.changeSkillLevel(player, skillId, after);
