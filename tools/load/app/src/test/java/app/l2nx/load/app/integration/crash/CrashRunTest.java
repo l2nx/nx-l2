@@ -73,6 +73,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.function.UnaryOperator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -686,14 +687,16 @@ class CrashRunTest {
         servers.startLogin("login", "load,load-seed");
         servers.startGame("seed", "load,load-seed");
         final P267Protocol protocol = protocol(servers.loginPort(), servers.serverId());
-        for (String name : names) {
-            for (String character : List.of(name, receiverOf(name))) {
+        // One after another an account would come again before the login server knows that it has left.
+        for (UnaryOperator<String> characterOf :
+                List.<UnaryOperator<String>>of(name -> name, CrashRunTest::receiverOf)) {
+            for (String name : names) {
                 final GameClient client = new GameClient(
                         loop,
                         name,
                         name,
                         CreateCharacter.builder()
-                                .name(character)
+                                .name(characterOf.apply(name))
                                 .race(isCrafter(name) ? 4 : 0)
                                 .classId(isCrafter(name) ? 53 : 0)
                                 .build(),
