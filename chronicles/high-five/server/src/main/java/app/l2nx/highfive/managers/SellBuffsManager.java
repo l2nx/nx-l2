@@ -36,6 +36,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
+import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.trade.BuffSales;
@@ -457,7 +458,7 @@ public class SellBuffsManager implements IXmlReader {
                 || OlympiadManager.getInstance().isRegistered(player)) {
             player.tell(ServerText.CANNOT_SELL_BUFFS_IN_OLYMPIAD);
             return false;
-        } else if (player.isRegisteredOnEvent()) {
+        } else if (EventPlayers.isRegistered(player)) {
             player.tell(ServerText.CANNOT_SELL_BUFFS_IN_EVENT);
             return false;
         } else if (player.isCursedWeaponEquipped() || (player.getKarma() > 0)) {

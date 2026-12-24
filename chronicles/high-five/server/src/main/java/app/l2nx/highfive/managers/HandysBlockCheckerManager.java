@@ -41,6 +41,7 @@ import app.l2nx.highfive.minigame.view.BlockCheckerShown.Member;
 import app.l2nx.highfive.minigame.view.BlockCheckerShown.TeamChanged;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.teleport.ReturnPlace;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
@@ -141,7 +142,7 @@ public class HandysBlockCheckerManager {
             return false;
         }
 
-        if (player.isRegisteredOnEvent() || OlympiadMatches.isInArena(player)) {
+        if (EventPlayers.isRegistered(player) || OlympiadMatches.isInArena(player)) {
             player.tell(ServerText.CANNOT_REGISTER_IN_OTHER_EVENT);
             return false;
         }

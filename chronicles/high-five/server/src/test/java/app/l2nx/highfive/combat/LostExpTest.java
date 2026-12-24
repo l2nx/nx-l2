@@ -19,6 +19,7 @@ import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.playerevent.EventPlayers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -76,7 +77,7 @@ class LostExpTest {
 
     @Test
     void take_shouldCostNothing_onAnEvent() {
-        when(player.isOnEvent()).thenReturn(true);
+        WorldLoopExtension.runInPass(() -> EventPlayers.enter(player));
 
         die(40, 4, false);
 

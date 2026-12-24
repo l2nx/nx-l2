@@ -8,6 +8,7 @@ import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCTeam;
+import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.world.combat.CreatureDied;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
@@ -20,18 +21,18 @@ public class UndergroundColiseum {
 
     public static void enterPoint(Player player) {
         COLISEUM_FIGHTER.attach(player, new ColiseumFighter(true));
-        player.setRegisteredOnEvent(true);
+        EventPlayers.register(player);
     }
 
     public static void enterArena(Player player) {
         COLISEUM_FIGHTER.attach(player, new ColiseumFighter(false));
-        player.setRegisteredOnEvent(true);
+        EventPlayers.register(player);
     }
 
     public static void leave(Player player) {
         COLISEUM_FIGHTER.detach(player);
         COLISEUM_SCORE.detach(player);
-        player.setRegisteredOnEvent(false);
+        EventPlayers.unregister(player);
     }
 
     public static boolean isFighting(Player player) {

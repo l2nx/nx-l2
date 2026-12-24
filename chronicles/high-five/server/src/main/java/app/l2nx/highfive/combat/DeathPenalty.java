@@ -35,6 +35,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
 import java.util.List;
@@ -97,7 +98,7 @@ public final class DeathPenalty {
     private static boolean isSafe(Player dead) {
         return dead.isResurrectSpecialAffected()
                 || dead.isLucky()
-                || dead.isOnEvent()
+                || EventPlayers.isOn(dead)
                 || dead.isInsideZone(ZoneId.PVP)
                 || dead.isInsideZone(ZoneId.SIEGE)
                 || dead.isGM();

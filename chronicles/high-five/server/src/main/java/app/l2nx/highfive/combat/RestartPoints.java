@@ -57,6 +57,7 @@ import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.sevensigns.SevenSignsDungeon;
 import java.util.Arrays;
 import java.util.EnumSet;
@@ -124,7 +125,7 @@ public final class RestartPoints {
             player.tell(ActionCancelled.INSTANCE);
             return;
         }
-        if (player.isOnEvent() && isRevivedByItsEvent(player)) {
+        if (EventPlayers.isOn(player) && isRevivedByItsEvent(player)) {
             return;
         }
 
@@ -213,7 +214,7 @@ public final class RestartPoints {
     private static boolean mayReviveInPlace(Player player) {
         return player.getAccessLevel().allowFixedRes()
                 || (!OlympiadManager.getInstance().isRegistered(player)
-                        && !player.isOnEvent()
+                        && !EventPlayers.isOn(player)
                         && player.getInventory().haveItemForSelfResurrection());
     }
 

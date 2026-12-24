@@ -50,6 +50,7 @@ import app.l2nx.highfive.olympiad.view.OlympiadModeChanged;
 import app.l2nx.highfive.olympiad.view.OlympiadModeChanged.Mode;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.playerclass.PlayerClasses;
+import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.skill.Charges;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.Cubics;
@@ -146,7 +147,7 @@ public abstract class AbstractOlympiadGame {
         }
 
         // safety precautions
-        if (player.inObserverMode() || player.isRegisteredOnEvent()) {
+        if (player.inObserverMode() || EventPlayers.isRegistered(player)) {
             return MessageShown.of(
                     MessageKey.YOUR_OPPONENT_DOES_NOT_MEET_THE_REQUIREMENTS_TO_DO_BATTLE_THE_MATCH_HAS_BEEN_CANCELLED);
         }

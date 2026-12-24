@@ -81,6 +81,7 @@ import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiege;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.repository.character.model.Faction;
 import app.l2nx.highfive.siege.SiegeSides;
@@ -245,15 +246,14 @@ class HostilityTest {
         ONE_MATCH(t -> t.match(1, true)),
         TWO_MATCHES(t -> t.match(2, true)),
         SOLO_EVENT(t -> {
-            t.both("onEvent", true, true);
-            t.both("onSoloEvent", true, true);
+            t.onEvent(EventPlayers::enterSolo);
         }),
         ONE_TEAM(t -> {
-            t.both("onEvent", true, true);
+            t.onEvent(EventPlayers::enter);
             t.both("team", Team.RED, Team.RED);
         }),
         TWO_TEAMS(t -> {
-            t.both("onEvent", true, true);
+            t.onEvent(EventPlayers::enter);
             t.both("team", Team.RED, Team.BLUE);
         }),
         TARGET_IN_PEACE(t -> t.targetZones.add(ZoneId.PEACE)),
@@ -314,6 +314,13 @@ class HostilityTest {
         WorldLoopExtension.runInPass(() -> SiegeSides.territoryWarBegun(war));
         when(war.getRegisteredTerritoryId(attacker)).thenReturn(ofAttacker);
         when(war.getRegisteredTerritoryId(target)).thenReturn(ofTarget);
+    }
+
+    private void onEvent(Consumer<Player> entry) {
+        WorldLoopExtension.runInPass(() -> {
+            entry.accept(attacker);
+            entry.accept(target);
+        });
     }
 
     private void match(int gameOfTarget, boolean started) {
