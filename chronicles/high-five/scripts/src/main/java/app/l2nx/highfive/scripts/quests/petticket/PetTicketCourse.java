@@ -71,8 +71,9 @@ public class PetTicketCourse {
                 .run(click -> takeTheMap(click, errand));
         quest.link(errand.npc(), errand.page("-09.html")).atStep(RETURN).run(click -> reward(click, errand));
 
+        // Also at the next step: the trader takes no fewer pieces than all of them.
         quest.kill(errand.monsters().stream().mapToInt(Integer::intValue).toArray())
-                .atStep(COLLECT)
+                .atStep(COLLECT, BRING_THE_PIECES)
                 .byKiller()
                 .run(kill -> collect(kill, errand));
     }
