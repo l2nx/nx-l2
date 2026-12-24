@@ -3794,7 +3794,7 @@
 				<run ground="180" />
 			</speed>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" canBeSown="true" seesThroughSilentMove="true" />
 		<skillList>
 			<skill id="4388" level="4" /> <!-- Resist Paralysis Attacks -->
 			<skill id="4408" level="10" /> <!-- HP Increase (2x) -->
@@ -3880,7 +3880,7 @@
 				<run ground="180" />
 			</speed>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" canBeSown="true" seesThroughSilentMove="true" />
 		<skillList>
 			<skill id="4388" level="4" /> <!-- Resist Paralysis Attacks -->
 			<skill id="4408" level="10" /> <!-- HP Increase (2x) -->
@@ -3964,7 +3964,7 @@
 				<run ground="154" />
 			</speed>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" canBeSown="true" seesThroughSilentMove="true" />
 		<skillList>
 			<skill id="4388" level="4" /> <!-- Resist Paralysis Attacks -->
 			<skill id="4408" level="10" /> <!-- HP Increase (2x) -->
@@ -4050,7 +4050,7 @@
 				<run ground="180" />
 			</speed>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" canBeSown="true" seesThroughSilentMove="true" />
 		<skillList>
 			<skill id="4388" level="4" /> <!-- Resist Paralysis Attacks -->
 			<skill id="4408" level="10" /> <!-- HP Increase (2x) -->
@@ -4152,7 +4152,7 @@
 				<run ground="180" />
 			</speed>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" canBeSown="true" seesThroughSilentMove="true" />
 		<skillList>
 			<skill id="4388" level="4" /> <!-- Resist Paralysis Attacks -->
 			<skill id="4408" level="10" /> <!-- HP Increase (2x) -->
@@ -4249,7 +4249,7 @@
 				<run ground="90" />
 			</speed>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" canBeSown="true" seesThroughSilentMove="true" />
 		<skillList>
 			<skill id="4388" level="4" /> <!-- Resist Paralysis Attacks -->
 			<skill id="4408" level="10" /> <!-- HP Increase (2x) -->
@@ -4350,7 +4350,7 @@
 				<run ground="154" />
 			</speed>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" canBeSown="true" seesThroughSilentMove="true" />
 		<skillList>
 			<skill id="4388" level="4" /> <!-- Resist Paralysis Attacks -->
 			<skill id="4408" level="10" /> <!-- HP Increase (2x) -->
@@ -4438,7 +4438,7 @@
 				<run ground="180" />
 			</speed>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" canBeSown="true" seesThroughSilentMove="true" />
 		<skillList>
 			<skill id="4388" level="4" /> <!-- Resist Paralysis Attacks -->
 			<skill id="4408" level="10" /> <!-- HP Increase (2x) -->
@@ -4525,7 +4525,7 @@
 				<run ground="93" />
 			</speed>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" canBeSown="true" seesThroughSilentMove="true" />
 		<skillList>
 			<skill id="4388" level="4" /> <!-- Resist Paralysis Attacks -->
 			<skill id="4408" level="10" /> <!-- HP Increase (2x) -->
@@ -4626,7 +4626,7 @@
 				<run ground="180" />
 			</speed>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" canBeSown="true" seesThroughSilentMove="true" />
 		<skillList>
 			<skill id="4388" level="4" /> <!-- Resist Paralysis Attacks -->
 			<skill id="4408" level="10" /> <!-- HP Increase (2x) -->
@@ -4721,7 +4721,7 @@
 				<run ground="180" />
 			</speed>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" canBeSown="true" seesThroughSilentMove="true" />
 		<skillList>
 			<skill id="4388" level="4" /> <!-- Resist Paralysis Attacks -->
 			<skill id="4408" level="10" /> <!-- HP Increase (2x) -->
@@ -4815,7 +4815,7 @@
 				<run ground="93" />
 			</speed>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" canBeSown="true" seesThroughSilentMove="true" />
 		<skillList>
 			<skill id="4388" level="4" /> <!-- Resist Paralysis Attacks -->
 			<skill id="4408" level="10" /> <!-- HP Increase (2x) -->
@@ -4903,7 +4903,7 @@
 				<run ground="180" />
 			</speed>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" canBeSown="true" seesThroughSilentMove="true" />
 		<skillList>
 			<skill id="4388" level="4" /> <!-- Resist Paralysis Attacks -->
 			<skill id="4408" level="10" /> <!-- HP Increase (2x) -->
@@ -4990,7 +4990,7 @@
 				<run ground="180" />
 			</speed>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" canBeSown="true" seesThroughSilentMove="true" />
 		<skillList>
 			<skill id="4388" level="4" /> <!-- Resist Paralysis Attacks -->
 			<skill id="4408" level="10" /> <!-- HP Increase (2x) -->
@@ -5078,7 +5078,7 @@
 				<run ground="270" />
 			</speed>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" canBeSown="true" seesThroughSilentMove="true" />
 		<skillList>
 			<skill id="4388" level="4" /> <!-- Resist Paralysis Attacks -->
 			<skill id="4408" level="10" /> <!-- HP Increase (2x) -->
@@ -5179,7 +5179,7 @@
 				<run ground="180" />
 			</speed>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" canBeSown="true" seesThroughSilentMove="true" />
 		<skillList>
 			<skill id="4388" level="4" /> <!-- Resist Paralysis Attacks -->
 			<skill id="4408" level="10" /> <!-- HP Increase (2x) -->
@@ -5276,7 +5276,7 @@
 				<run ground="204" />
 			</speed>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" canBeSown="true" seesThroughSilentMove="true" />
 		<skillList>
 			<skill id="4388" level="4" /> <!-- Resist Paralysis Attacks -->
 			<skill id="4408" level="10" /> <!-- HP Increase (2x) -->
@@ -5370,7 +5370,7 @@
 				<run ground="270" />
 			</speed>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" canBeSown="true" seesThroughSilentMove="true" />
 		<skillList>
 			<skill id="4388" level="4" /> <!-- Resist Paralysis Attacks -->
 			<skill id="4408" level="10" /> <!-- HP Increase (2x) -->
@@ -5468,7 +5468,7 @@
 				<run ground="180" />
 			</speed>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" canBeSown="true" seesThroughSilentMove="true" />
 		<skillList>
 			<skill id="4388" level="4" /> <!-- Resist Paralysis Attacks -->
 			<skill id="4408" level="10" /> <!-- HP Increase (2x) -->
@@ -5569,7 +5569,7 @@
 				<run ground="204" />
 			</speed>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" canBeSown="true" seesThroughSilentMove="true" />
 		<skillList>
 			<skill id="4388" level="4" /> <!-- Resist Paralysis Attacks -->
 			<skill id="4408" level="10" /> <!-- HP Increase (2x) -->
@@ -8608,7 +8608,7 @@
 			</speed>
 			<hitTime>520</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" canBeSown="true" seesThroughSilentMove="true" />
 		<skillList>
 			<skill id="4276" level="5" /> <!-- Weak Point against Bow/Crossbow Weapons -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -8698,7 +8698,7 @@
 			</speed>
 			<hitTime>760</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" canBeSown="true" seesThroughSilentMove="true" />
 		<skillList>
 			<skill id="4276" level="5" /> <!-- Weak Point against Bow/Crossbow Weapons -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -8794,7 +8794,7 @@
 			</speed>
 			<hitTime>430</hitTime>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" canBeSown="true" seesThroughSilentMove="true" />
 		<skillList>
 			<skill id="4276" level="5" /> <!-- Weak Point against Bow/Crossbow Weapons -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -8887,7 +8887,7 @@
 				<run ground="150" />
 			</speed>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" canBeSown="true" seesThroughSilentMove="true" />
 		<skillList>
 			<skill id="4276" level="5" /> <!-- Weak Point against Bow/Crossbow Weapons -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -8983,7 +8983,7 @@
 				<run ground="150" />
 			</speed>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" canBeSown="true" seesThroughSilentMove="true" />
 		<skillList>
 			<skill id="4276" level="4" /> <!-- Weak Point against Bow/Crossbow Weapons -->
 			<skill id="4285" level="4" /> <!-- Resist Sleep Attacks -->
@@ -9087,7 +9087,7 @@
 				<run ground="150" />
 			</speed>
 		</stats>
-		<status undying="false" canBeSown="true" />
+		<status undying="false" canBeSown="true" seesThroughSilentMove="true" />
 		<skillList>
 			<skill id="4276" level="4" /> <!-- Weak Point against Bow/Crossbow Weapons -->
 			<skill id="4285" level="4" /> <!-- Resist Sleep Attacks -->
