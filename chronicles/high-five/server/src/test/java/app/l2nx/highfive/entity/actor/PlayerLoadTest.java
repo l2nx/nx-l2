@@ -181,6 +181,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
@@ -1024,6 +1025,21 @@ class PlayerLoadTest {
                     inWorld(() -> Player.load(withSlots).characterRow().bookmarkSlots());
 
             assertThat(actual).isEqualTo(3);
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = {true, false})
+        void characterRow_shouldKeepWhetherThePlayerRefusesExperience(boolean refused) {
+            final StoredCharacter stored = stored(null);
+            final StoredCharacter asLeft = stored.toBuilder()
+                    .character(
+                            stored.character().toBuilder().expGainOff(refused).build())
+                    .build();
+
+            final boolean actual =
+                    inWorld(() -> Player.load(asLeft).characterRow().expGainOff());
+
+            assertThat(actual).isEqualTo(refused);
         }
 
         @Test

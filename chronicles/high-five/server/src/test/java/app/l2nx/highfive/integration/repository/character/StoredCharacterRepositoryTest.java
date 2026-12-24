@@ -183,7 +183,8 @@ class StoredCharacterRepositoryTest extends RepositoryTest {
             JDBC.sql("INSERT INTO character_contacts (character_id, contact_character_id) VALUES (?, ?)")
                     .params(character, friend)
                     .update();
-            JDBC.sql("INSERT INTO character_variables (character_id, name, content) VALUES (?, 'EXPOFF', 'true')")
+            JDBC.sql(
+                            "INSERT INTO character_variables (character_id, name, content) VALUES (?, 'AUTO_USE_POTION', '728')")
                     .param(character)
                     .update();
             registry.handleOf(character);
@@ -194,7 +195,7 @@ class StoredCharacterRepositoryTest extends RepositoryTest {
             assertThat(actual.friends()).containsExactly(friend);
             assertThat(actual.blocked()).containsExactly(blocked);
             assertThat(actual.contacts()).containsExactly(Map.entry(friend, "Contact"));
-            assertThat(actual.variables()).containsExactly(Map.entry("EXPOFF", "true"));
+            assertThat(actual.variables()).containsExactly(Map.entry("AUTO_USE_POTION", "728"));
             assertThat(actual.worldEntry().premiumEndsAt()).isNull();
             assertThat(actual.worldEntry().transmogItemIds()).isEqualTo(List.of());
             assertThat(registry.allocatedCount())

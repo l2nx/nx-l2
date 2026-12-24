@@ -69,6 +69,7 @@ public record CharacterEntity(
         Faction faction,
         String language,
         int vitalityPoints,
+        boolean expGainOff,
         int deathPenaltyLevel,
         int bookmarkSlots,
         int pcCafePoints,
