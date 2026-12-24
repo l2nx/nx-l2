@@ -170,6 +170,9 @@ final class WarScenes {
         CrashRunTest.await("the end of the catapult is stored", this::isCatapultStoredDestroyed);
         CrashRunTest.await("the kill counts for Gludio", () -> killsOfGludio() >= 1);
 
+        assertThat(isKeeperBesideTheHerald())
+                .as("the keeper has entered the game on the battlefield")
+                .isFalse();
         herald.recall(SiegeScenes.KEEPER);
         CrashRunTest.await("the keeper is before the castle", this::isKeeperBesideTheHerald);
         keeper.build("outpost", keeper::buildOutpost, () -> outposts() == 1);
