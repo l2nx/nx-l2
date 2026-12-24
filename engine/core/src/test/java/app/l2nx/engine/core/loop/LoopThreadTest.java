@@ -6,6 +6,9 @@ package app.l2nx.engine.core.loop;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
 
 import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.core.clock.SystemGameClock;
@@ -14,6 +17,7 @@ import app.l2nx.engine.core.loop.timer.TimerSpec;
 import app.l2nx.network.channel.outbound.TestHandoffs;
 import app.l2nx.network.test.RecordingExecutor;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import io.netty.util.concurrent.EventExecutor;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -179,6 +183,27 @@ class LoopThreadTest {
                     .join();
 
             assertThat(created.get(2, TimeUnit.SECONDS).getThread().isDaemon()).isTrue();
+        }
+
+        @Test
+        void thread_shouldGoBeforeTheOthers_andNotHandThatOnToItsWaker() throws Exception {
+            final Loop loop = TestLoops.loop("priority", clock, registry);
+            final LoopThread thread = new LoopThread("l2nx-loop-test-priority", loop, registry, UNEXPECTED);
+            final CompletableFuture<Integer> ofTheWaker = new CompletableFuture<>();
+            final EventExecutor eventLoop = mock(EventExecutor.class);
+            doAnswer(_ -> ofTheWaker.complete(Thread.currentThread().getPriority()))
+                    .when(eventLoop)
+                    .execute(any());
+            loop.offer(l -> TestHandoffs.defer(l.networkHandoff().outbound(), eventLoop));
+
+            thread.start();
+            try {
+                assertThat(ofTheWaker.get(2, TimeUnit.SECONDS)).isEqualTo(Thread.NORM_PRIORITY);
+                assertThat(thread.getThread().getPriority()).isEqualTo(Thread.MAX_PRIORITY);
+            } finally {
+                thread.requestStop();
+                thread.join();
+            }
         }
     }
 

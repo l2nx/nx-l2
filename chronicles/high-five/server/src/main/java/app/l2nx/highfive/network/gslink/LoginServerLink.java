@@ -122,7 +122,12 @@ public class LoginServerLink implements LoginPort, DisposableBean {
             0,
             TimeUnit.MILLISECONDS,
             new LinkedTransferQueue<>(),
-            Thread.ofPlatform().name("l2nx-gs-link").daemon(true).factory(),
+            // The world loop may make it, whose priority it would take over.
+            Thread.ofPlatform()
+                    .name("l2nx-gs-link")
+                    .daemon(true)
+                    .priority(Thread.NORM_PRIORITY)
+                    .factory(),
             new ThreadPoolExecutor.DiscardPolicy());
     private final AtomicBoolean shutDown = new AtomicBoolean();
 

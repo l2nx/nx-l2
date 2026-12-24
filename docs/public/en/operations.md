@@ -405,7 +405,9 @@ processor of its own at any moment:
 - **Do not share the machine with programs that take all processors:** builds, backups that compress, a second game
   server, a database under load. In a test with 500 players beside a program that kept every processor busy, the world
   stood still for 60 to 85 ms at a time; on the quiet machine it did not. No setting of the server cures that. Give the
-  others fewer processors (`cpuset` in Compose, `taskset` on Linux) or another machine.
+  others fewer processors (`cpuset` in Compose, `taskset` on Linux) or another machine. On Windows the thread of the world
+  goes before the others by itself. On Linux it does not, the JVM ignores such a wish there, so the server needs processors
+  of its own.
 - **Network threads:** `l2nx.network.worker-threads` takes half of the processors, at most 8. Leave it there: more threads do
   not make the game faster, they cost the world work and compete with it.
 - **A pass of the world that took too long** is in the log, `Loop world pass … took … ms`, with the time it was `on the CPU`.
