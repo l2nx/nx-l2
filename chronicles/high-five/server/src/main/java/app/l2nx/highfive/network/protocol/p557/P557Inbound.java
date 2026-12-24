@@ -69,6 +69,8 @@ import app.l2nx.highfive.clan.command.ShowWars;
 import app.l2nx.highfive.clan.command.UploadCrest;
 import app.l2nx.highfive.combat.command.AttackTarget;
 import app.l2nx.highfive.combat.command.ReturnToRestartPoint;
+import app.l2nx.highfive.communityboard.command.OpenBoard;
+import app.l2nx.highfive.communityboard.command.WriteOnBoard;
 import app.l2nx.highfive.cursedweapon.command.ListCursedWeapons;
 import app.l2nx.highfive.cursedweapon.command.LocateCursedWeapons;
 import app.l2nx.highfive.enchant.command.CancelEnchant;
@@ -128,6 +130,7 @@ import app.l2nx.highfive.movement.command.MoveBlocked;
 import app.l2nx.highfive.movement.command.MoveTo;
 import app.l2nx.highfive.movement.command.ReportPosition;
 import app.l2nx.highfive.movement.command.StartTurn;
+import app.l2nx.highfive.network.protocol.BoardDecoders;
 import app.l2nx.highfive.network.protocol.CommandCosts;
 import app.l2nx.highfive.network.protocol.InboundDecoder;
 import app.l2nx.highfive.network.protocol.OpcodeTable;
@@ -346,6 +349,8 @@ final class P557Inbound {
 
     private static final int ICON_ACTION = 0x56;
     private static final int NAME_PET = 0x93;
+    private static final int OPEN_BOARD = 0x5E;
+    private static final int WRITE_ON_BOARD = 0x24;
     private static final int TRY_ON_ITEMS = 0xC7;
     private static final int PRESS_TUTORIAL_MARK = 0x87;
     private static final int REPORT_TUTORIAL_EVENT = 0x88;
@@ -712,6 +717,8 @@ final class P557Inbound {
         table.command(CPetUseItem.OPCODE, UsePetItem.class, PetDecoders::use);
         table.command(CPetGetItem.OPCODE, SendPetToPickUp.class, PetDecoders::pickUp);
         table.command(NAME_PET, NamePet.class, PetDecoders::name);
+        table.command(OPEN_BOARD, OpenBoard.class, BoardDecoders::open);
+        table.command(WRITE_ON_BOARD, WriteOnBoard.class, BoardDecoders::write);
         table.command(PRESS_TUTORIAL_MARK, PressTutorialMark.class, QuestDecoders::pressMark);
         table.command(REPORT_TUTORIAL_EVENT, ReportTutorialEvent.class, QuestDecoders::reportEvent);
         table.command(CRYSTALLIZE_ITEM, CrystallizeItem.class, InventoryDecoders::crystallize);

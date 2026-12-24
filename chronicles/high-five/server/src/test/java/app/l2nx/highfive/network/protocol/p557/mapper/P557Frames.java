@@ -19,6 +19,7 @@ public final class P557Frames {
             List.of(),
             List.of(
                     new CharacterMappers(),
+                    new HtmlMappers(),
                     new ShopMappers(new P557Items(Weapons.ONE)),
                     new QuestMappers(),
                     new ReplicationMappers(),
