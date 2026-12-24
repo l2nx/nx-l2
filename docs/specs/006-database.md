@@ -78,9 +78,10 @@ servers from MariaDB.
   [spec 001 §2](001-project-design.md#2-legal-and-licensing).
 - **Liquibase per schema.** Each server runs its own changelog at start; `DATABASECHANGELOG` and its lock live inside
   the server's schema, so game servers sharing a database migrate independently.
-- **Changelogs:** `login/server/src/main/resources/db/liquibase/` and
-  `chronicles/high-five/server/src/main/resources/db/liquibase/` (the schema belongs to the chronicle), wired by
-  `spring.liquibase.change-log` and `includeAll`. Formatted SQL, files `NNN-<name>.sql` zero-padded (`includeAll`
+- **Changelogs:** `db/login-changelog.yaml` with `db/login/` in `login/server` and `db/game-changelog.yaml` with `db/game/` in
+  `chronicles/high-five/server` (the schema belongs to the chronicle), wired by `spring.liquibase.change-log` of each
+  server and `includeAll`. The names differ because the class path gives one file per name: a process that holds both
+  modules would migrate one schema with the changelog of the other. Formatted SQL, files `NNN-<name>.sql` zero-padded (`includeAll`
   sorts alphabetically), changeset ids `login:NNN-<purpose>` and `game:NNN-<purpose>`. Until the package rework (E10)
   the changesets of every chronicle feature live in this one directory and sequence.
 - **An engine module owns its tables** (`engine/core` value transactions, `engine/mail`): its changelog ships in the
@@ -88,7 +89,7 @@ servers from MariaDB.
   includes it explicitly after the chronicle baseline (the module cannot know a chronicle's `includeAll` directory).
   A chronicle table that references a module table (`items.mail_id`) gets that foreign key in a chronicle changeset
   after the include. The server changelog runs, in order: the chronicle directory (`includeAll`, `maxDepth: 1`), the
-  engine modules' changelogs, then the chronicle's `db/liquibase/after-engine/` directory for such changesets.
+  engine modules' changelogs, then the chronicle's `db/game/after-engine/` directory for such changesets.
 - **Changes to a populated table** start with `SET LOCAL lock_timeout = '5s'` (a session-level `SET` would stay on the
   pooled connection after the migration) and add constraints `NOT VALID` first; indexes on populated tables are built
   `CONCURRENTLY` in a changeset with `runInTransaction:false`.
@@ -135,7 +136,7 @@ later, together with the module that owns them.
   `fillfactor = 80` and `autovacuum_vacuum_scale_factor = 0.05`: room for updates in place, and vacuum keeps up with
   the steady stream of small updates.
 - **Constraints:** foreign keys inside a schema, each with an index on the referencing column; `CHECK` on value
-  ranges; a missing value is `NULL` with `CHECK (col <> '')` on text columns. Every imported `DEFAULT ''` becomes a
+  ranges; a missing value is `NULL` with `CHECK (btrim(col) <> '')` on text columns, so spaces alone are no value either. Every imported `DEFAULT ''` becomes a
   nullable column or a required one; `gameservers.host` is dropped, nothing reads it.
 - **Account passwords** are the output of Spring Security's `DelegatingPasswordEncoder`: an Argon2id hash with its
   `{argon2}` id, never a bare digest; `CHECK (password LIKE '{%}_%')` keeps any value without an encoder id out

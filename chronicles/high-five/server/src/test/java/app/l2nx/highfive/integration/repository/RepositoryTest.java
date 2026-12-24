@@ -23,8 +23,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * Fixtures are inserted with plain SQL, never through the repositories under test.
  */
 public abstract class RepositoryTest {
-    protected static final DataSource DATA_SOURCE =
-            PostgresDatabase.migratedSchema("game", "db/liquibase-changelog.yaml");
+    protected static final DataSource DATA_SOURCE = PostgresDatabase.migratedSchema("game", "db/game-changelog.yaml");
     protected static final JdbcClient JDBC = JdbcClient.create(DATA_SOURCE);
     protected static final JdbcTemplate JDBC_TEMPLATE = new JdbcTemplate(DATA_SOURCE);
     protected static final TransactionTemplate TRANSACTIONS =

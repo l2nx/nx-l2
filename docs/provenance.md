@@ -103,7 +103,7 @@ Changes on top of the imported history, each its own commit:
      The login server dropped its `.ini` files for `l2nx.login.*` in `application.yaml`.
 9. **Stage 3, PostgreSQL ([spec 006](specs/006-database.md)):** the imported MariaDB SQL (`chronicles/high-five/datapack/sql/`,
    `login/server/sql/`) is removed. The schemas are rewritten as one Liquibase baseline per server
-   (`db/liquibase/` of `login/server` and `chronicles/high-five/server`), and the static rows that were SQL (spawns of
+   (`db/login/` of `login/server`, `db/game/` of `chronicles/high-five/server`), and the static rows that were SQL (spawns of
    bosses, castles and halls, Dimensional Rift rooms) moved to datapack XML.
 10. **Stage 7, geo engine ([spec 001 §7](specs/001-project-design.md#7-spatial-engine)):** the MIT files of the
     chronicle's `geoengine` package are in `engine/geo` (`app.l2nx.engine.geo.classic`): `GeoEngine` as

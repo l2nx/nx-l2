@@ -261,7 +261,8 @@ time at N = 1,000 with five runs, and the numbers above come from that version.
 
 Needs Docker with a Linux VM or Linux itself (Docker Desktop on Windows and macOS works), 12 logical cores for the
 default pinning and 13.75 GB of memory for all limits together. Geodata is not shipped: point `L2NX_GEODATA_DIR` at
-your own (see the [quick start](/core/quick-start/#geodata)); a missing directory fails the start. On another CPU
+your own (see the [quick start](/core/quick-start/#geodata)); a missing directory fails the start. Compose takes the
+password of the database roles from `.env`: `cp .env.example .env`. On another CPU
 layout set `L2NX_LOAD_GAME_CPUSET`, `L2NX_LOAD_HARNESS_CPUSET` and `L2NX_LOAD_SHARED_CPUSET`, with `L2NX_LOAD_GAME_CPUS`
 and `L2NX_LOAD_HARNESS_CPUS` equal to their core counts.
 

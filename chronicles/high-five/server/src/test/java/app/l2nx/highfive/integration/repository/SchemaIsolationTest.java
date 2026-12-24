@@ -15,7 +15,7 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 class SchemaIsolationTest {
-    private static final String CHANGELOG = "db/liquibase-changelog.yaml";
+    private static final String CHANGELOG = "db/game-changelog.yaml";
 
     @Nested
     class TwoGameSchemas {

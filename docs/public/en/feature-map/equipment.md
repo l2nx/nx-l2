@@ -349,7 +349,7 @@ Sub-features: official shape shifting (Ess) · Transmog NPC (Mobius custom) · a
 
 Entry points
 
-- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/custom/Transmog/Transmog.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/TransmogConfig.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/appearance/PlayerAppearance.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/Transmog.ini`, `nx-l2:chronicles/high-five/server/src/main/resources/db/liquibase/000-baseline.sql`
+- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/custom/Transmog/Transmog.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/TransmogConfig.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/appearance/PlayerAppearance.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/Transmog.ini`, `nx-l2:chronicles/high-five/server/src/main/resources/db/game/000-baseline.sql`
 - `mobius-il:dist/game/data/scripts/custom/Transmog/Transmog.java`, `mobius-il:dist/game/config/Custom/Transmog.ini`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/appearance/RequestShapeShiftingItem.java`, `mobius-ess:java/org/l2jmobius/gameserver/data/xml/AppearanceItemData.java`, `mobius-ess:dist/game/data/AppearanceStones.xml`, `mobius-ess:java/org/l2jmobius/gameserver/taskmanagers/ItemAppearanceTaskManager.java`
 
