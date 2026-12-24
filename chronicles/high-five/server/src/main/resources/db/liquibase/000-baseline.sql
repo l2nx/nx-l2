@@ -6,7 +6,8 @@ CREATE COLLATION case_insensitive (provider = icu, locale = 'und-u-ks-level2', d
 -- Crest ids go to the client, which caches crest images by id: an id must never point at another image, so it is
 -- a persistent identity that is never reused (not a wire handle, not a UUID).
 CREATE TABLE crests (
-    id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    -- The client keeps a picture by its number, and the pictures of the captcha come as crests numbered below.
+    id integer GENERATED ALWAYS AS IDENTITY (START WITH 100000) PRIMARY KEY CHECK (id >= 100000),
     crest_type text NOT NULL CHECK (crest_type IN ('PLEDGE', 'PLEDGE_LARGE', 'ALLY')),
     image bytea NOT NULL,
     -- Size limits enforced by the crest upload packets.
