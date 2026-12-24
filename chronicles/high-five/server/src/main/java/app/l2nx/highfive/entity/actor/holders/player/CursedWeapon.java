@@ -60,7 +60,6 @@ import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Consumer;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -423,23 +422,14 @@ public class CursedWeapon {
         if (player.isTransformed() || player.isInStance()) {
             player.stopTransformation(true);
 
-            whileHeldBy(player, 500, holder -> TransformData.getInstance().transformPlayer(transformationId, holder));
+            WorldPartition.loop()
+                    .schedule(
+                            () -> TransformData.getInstance().transformPlayer(transformationId, player),
+                            500,
+                            TimeUnit.MILLISECONDS);
         } else {
             TransformData.getInstance().transformPlayer(transformationId, player);
         }
-    }
-
-    /** Later, unless the weapon has left the holder by then: it may be with somebody else already. */
-    private void whileHeldBy(Player holder, long delayMs, Consumer<Player> work) {
-        WorldPartition.loop()
-                .schedule(
-                        () -> {
-                            if (activated && (player == holder)) {
-                                work.accept(holder);
-                            }
-                        },
-                        delayMs,
-                        TimeUnit.MILLISECONDS);
     }
 
     public void removeSkill() {
@@ -509,7 +499,11 @@ public class CursedWeapon {
 
         this.player.broadcastUserInfo();
 
-        whileHeldBy(player, 300, holder -> Replication.emit(holder, GestureShown.of(holder, 17)));
+        WorldPartition.loop()
+                .schedule(
+                        () -> Replication.emit(this.player, GestureShown.of(this.player, 17)),
+                        300,
+                        TimeUnit.MILLISECONDS);
 
         sm = MessageShown.builder(MessageKey.THE_OWNER_OF_S2_HAS_APPEARED_IN_THE_S1_REGION);
         sm.place(this.player.getX(), this.player.getY(), this.player.getZ());
