@@ -48,6 +48,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.UpsertPartWriter;
 import app.l2nx.highfive.repository.social.BotReportRepository;
 import app.l2nx.highfive.repository.social.model.BotReport;
+import app.l2nx.network.channel.guard.SourceAddress;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.util.ArrayList;
@@ -85,7 +86,7 @@ public class BotReportTable implements CharacterRowHolder {
     public static final int ACTION_BLOCK_ID = -4;
     public static final int CHAT_BLOCK_ID = -5;
 
-    private Map<Integer, Long> ipRegistry;
+    private Map<String, Long> ipRegistry;
     private Map<Integer, ReporterCharData> charRegistry;
     private Map<Integer, ReportedCharData> reports;
     private Map<Integer, PunishHolder> punishments;
@@ -295,7 +296,7 @@ public class BotReportTable implements CharacterRowHolder {
             return false;
         }
 
-        final int ip = hashIp(reporter);
+        final String ip = SourceAddress.key(reporter.getClient().getIp());
         if (!timeHasPassed(ipRegistry, ip)) {
             reporter.tell(
                     MessageKey
@@ -459,29 +460,13 @@ public class BotReportTable implements CharacterRowHolder {
     }
 
     /**
-     * Returns a integer representative number from a connection
-     * @param player (The Player owner of the connection)
-     * @return int (hashed ip)
-     */
-    private static int hashIp(Player player) {
-        final String con = player.getClient().getIp();
-        final String[] rawByte = con.split("\\.");
-        final int[] rawIp = new int[4];
-        for (int i = 0; i < 4; i++) {
-            rawIp[i] = Integer.parseInt(rawByte[i]);
-        }
-
-        return rawIp[0] | (rawIp[1] << 8) | (rawIp[2] << 16) | (rawIp[3] << 24);
-    }
-
-    /**
      * Checks and return if the abstrat barrier specified by an integer (map key) has accomplished the waiting time
-     * @param map (a Map to study (Int = barrier, Long = fully qualified unix time)
-     * @param objectId (an existent map key)
+     * @param map (a Map to study (key = barrier, Long = fully qualified unix time)
+     * @param key (an existent map key)
      * @return true if the time has passed.
      */
-    private static boolean timeHasPassed(Map<Integer, Long> map, int objectId) {
-        final Long time = map.get(objectId);
+    private static <K> boolean timeHasPassed(Map<K, Long> map, K key) {
+        final Long time = map.get(key);
         return (time == null) || ((ClockBridge.wallMillis() - time.longValue()) > GeneralConfig.BOTREPORT_REPORT_DELAY);
     }
 
