@@ -57,14 +57,29 @@ val scenarioDistributions = mapOf(
     }
 
 val crashTag = "crash"
+val serversTag = "servers"
 
 tasks.test {
-    useJUnitPlatform { excludeTags(crashTag) }
-    // CrashRoundsTest reads it.
+    useJUnitPlatform { excludeTags(crashTag, serversTag) }
+    // CrashRoundsTest and ServerLanesTest read it.
     inputs.file(rootProject.file(".github/workflows/ci.yml"))
         .withPropertyName("workflow")
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }
+
+// They wait for real servers for minutes. CI plays each lane on a machine of its own, beside the build.
+val serverTest = tasks.register<Test>("serverTest") {
+    description = "Plays against the real servers, -PserverTest.lane=<name> only the tests of one lane."
+    group = LifecycleBasePlugin.VERIFICATION_GROUP
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    val lane = providers.gradleProperty("serverTest.lane").orNull
+    useJUnitPlatform { includeTags(if (lane == null) serversTag else "$serversTag-$lane") }
+    // Both change the config of the same distribution.
+    mustRunAfter(tasks.test)
+}
+
+tasks.check { dependsOn(serverTest) }
 
 // Not a part of check: it plays for minutes, and only main and the merge trains need it.
 tasks.register<Test>("crashTest") {
@@ -84,7 +99,7 @@ tasks.register<Test>("crashTest") {
     providers.gradleProperty("crash.seed").orNull?.let { systemProperty("l2nx.crash.seed", it) }
     providers.gradleProperty("crash.assertions").orNull?.let { systemProperty("l2nx.crash.assertions", it) }
     // Both change the config of the same distribution.
-    mustRunAfter(tasks.test)
+    mustRunAfter(tasks.test, serverTest)
 }
 
 tasks.withType<Test>().configureEach {
