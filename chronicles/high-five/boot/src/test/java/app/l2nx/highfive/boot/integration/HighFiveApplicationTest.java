@@ -184,7 +184,9 @@ import app.l2nx.highfive.reload.Reload;
 import app.l2nx.highfive.reload.Reloads;
 import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.replication.ReplicationLane;
+import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
+import app.l2nx.highfive.repository.character.model.ClanPlace;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.script.ScriptLoader;
 import app.l2nx.highfive.script.ScriptState;
@@ -296,6 +298,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.context.event.EventListener;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -2176,6 +2179,65 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
     }
 
+    /** Only a bean has the transaction its annotation asks for. */
+    @Nested
+    @Order(2)
+    class TransactionOfARepository {
+        @Autowired
+        CharacterRepository characters;
+
+        @Autowired
+        JdbcClient jdbc;
+
+        @Test
+        void updateClanPlaces_shouldChangeNobody_whenOnePlaceIsRefused() {
+            final UUID clanId = EntityIds.next();
+            final UUID leader = insertCharacter(jdbc);
+            final UUID member = insertCharacter(jdbc);
+            jdbc.sql("INSERT INTO clans (id, name, leader_character_id) VALUES (?, ?, ?)")
+                    .params(clanId, "k" + clanId.toString().replace("-", "").substring(17), leader)
+                    .update();
+            jdbc.sql("UPDATE characters SET clan_id = ? WHERE id IN (?, ?)")
+                    .params(clanId, leader, member)
+                    .update();
+            final ClanPlace moved = ClanPlace.builder()
+                    .characterId(leader)
+                    .clanId(clanId)
+                    .pledgeType(100)
+                    .build();
+            final ClanPlace refused = moved.toBuilder()
+                    .characterId(member)
+                    .apprenticeId(EntityIds.next())
+                    .build();
+
+            assertThatThrownBy(() -> characters.updateClanPlaces(List.of(moved, refused)))
+                    .isInstanceOf(DataIntegrityViolationException.class);
+
+            assertThat(jdbc.sql("SELECT pledge_type FROM characters WHERE clan_id = ?")
+                            .param(clanId)
+                            .query(Integer.class)
+                            .list())
+                    .containsExactly(0, 0);
+        }
+    }
+
+    private static UUID insertCharacter(JdbcClient jdbc) {
+        final UUID id = EntityIds.next();
+        jdbc.sql("""
+                INSERT INTO characters (
+                    id, account_id, name, race, sex, face, hair_style, hair_color, class_id, base_class_id,
+                    character_level, max_hp, current_hp, max_cp, current_cp, max_mp, current_mp,
+                    x, y, z, created_at, last_access_at)
+                VALUES (?, ?, ?, 'HUMAN', 'MALE', 0, 0, 0, 0, 0, 1, 100, 100, 50, 50, 30, 30, 0, 0, 0, now(), now())
+                """)
+                .params(
+                        id,
+                        EntityIds.next(),
+                        "r" + id.toString().replace("-", "").substring(17))
+                .update();
+        return id;
+    }
+
     @Nested
     @Order(2)
     class DeathOfABoss {
@@ -2236,19 +2298,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
             "131, 25694, Chamber of Delusion"
         })
         void bossOfARun_shouldLockItForWhoHasLeft_withItsDeath(int template, int bossId, String name) {
-            final UUID characterId = EntityIds.next();
-            jdbc.sql("""
-                    INSERT INTO characters (
-                        id, account_id, name, race, sex, face, hair_style, hair_color, class_id, base_class_id,
-                        character_level, max_hp, current_hp, max_cp, current_cp, max_mp, current_mp,
-                        x, y, z, created_at, last_access_at)
-                    VALUES (?, ?, ?, 'HUMAN', 'MALE', 0, 0, 0, 0, 0, 1, 100, 100, 50, 50, 30, 30, 0, 0, 0, now(), now())
-                    """)
-                    .params(
-                            characterId,
-                            EntityIds.next(),
-                            "r" + characterId.toString().replace("-", "").substring(17))
-                    .update();
+            final UUID characterId = insertCharacter(jdbc);
             final Player whoLeft = mock(Player.class);
 
             StatCalculation.onLoop(() -> {
