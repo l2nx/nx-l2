@@ -150,7 +150,7 @@ public final class CrowdLeaves {
                     }
                     all.add(player);
                     if (n % 9 == 0) {
-                        player.joinParty(new Party(player, PartyDistributionType.FINDERS_KEEPERS));
+                        player.setParty(new Party(player, PartyDistributionType.FINDERS_KEEPERS));
                     } else {
                         player.joinParty(all.get(n - n % 9).getParty());
                     }

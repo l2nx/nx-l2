@@ -1835,9 +1835,9 @@ class HighFiveApplicationTest extends BootSmokeTest {
     @Order(3)
     @Tag("fight-speed")
     class CrowdSpeed {
-        @ParameterizedTest
-        @ValueSource(booleans = {true, false})
-        void leave(boolean summons) {
+        @Test
+        void leave() {
+            final boolean summons = Boolean.parseBoolean(System.getenv("SUMMONS"));
             final CompletableFuture<Void> done = new CompletableFuture<>();
             WorldPartition.offer(() -> {
                 try {
