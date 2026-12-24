@@ -328,9 +328,6 @@ final class Viewers {
         private void remove(int index) {
             players.remove(index);
             handles[index] = handles[players.size()];
-            if (clients != null) {
-                clients.remove(index);
-            }
         }
 
         private int indexOf(Player viewer) {
