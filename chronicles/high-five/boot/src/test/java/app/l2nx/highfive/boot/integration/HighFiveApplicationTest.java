@@ -513,6 +513,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     .filteredOn(thread -> (thread.getThreadGroup() != null)
                             && !thread.getThreadGroup().getName().equals("system"))
                     .extracting(Thread::getName)
+                    // Of the JDK, for a minute after any child process, as those of the containers of a test.
+                    .filteredOn(name -> !name.equals("process reaper"))
                     .containsOnly("l2nx-loop-world");
         }
 
