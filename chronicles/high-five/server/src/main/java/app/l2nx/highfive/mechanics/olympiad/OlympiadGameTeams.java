@@ -30,8 +30,8 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMatchResult;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadUserInfo;
+import app.l2nx.highfive.olympiad.view.OlympiadMatchDecided;
+import app.l2nx.highfive.olympiad.view.OlympiadParticipantShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -138,11 +138,11 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
     public void sendOlympiadInfo(Creature creature) {
         WorldPartition.assertOwner();
         for (int i = 0; i < MAX_TEAM_SIZE; i++) {
-            creature.sendPacket(new ExOlympiadUserInfo(teamOne[i]));
+            creature.tell(OlympiadParticipantShown.of(teamOne[i]));
         }
 
         for (int i = 0; i < MAX_TEAM_SIZE; i++) {
-            creature.sendPacket(new ExOlympiadUserInfo(teamTwo[i]));
+            creature.tell(OlympiadParticipantShown.of(teamTwo[i]));
         }
     }
 
@@ -150,11 +150,11 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
     public void broadcastOlympiadInfo(OlympiadStadiumZone stadium) {
         WorldPartition.assertOwner();
         for (int i = 0; i < MAX_TEAM_SIZE; i++) {
-            stadium.broadcastPacket(new ExOlympiadUserInfo(teamOne[i]));
+            stadium.tell(OlympiadParticipantShown.of(teamOne[i]));
         }
 
         for (int i = 0; i < MAX_TEAM_SIZE; i++) {
-            stadium.broadcastPacket(new ExOlympiadUserInfo(teamTwo[i]));
+            stadium.tell(OlympiadParticipantShown.of(teamTwo[i]));
         }
     }
 
@@ -387,8 +387,6 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
             return;
         }
 
-        ExOlympiadMatchResult result = null;
-
         boolean tie = false;
         int winside = 0;
 
@@ -449,13 +447,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
                     }
                 }
 
-                if (winside == 1) {
-                    result = new ExOlympiadMatchResult(tie, winside, list1, list2);
-                } else {
-                    result = new ExOlympiadMatchResult(tie, winside, list2, list1);
-                }
-
-                stadium.broadcastPacket(result);
+                stadium.tell(OlympiadMatchDecided.of(tie, winside, list1, list2));
             } catch (Exception e) {
                 log.warn("Exception on validateWinner(): {}", e.getMessage(), e);
             }
@@ -672,13 +664,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
                 log.warn("Exception on validateWinner(): {}", e.getMessage(), e);
             }
 
-            if (winside == 1) {
-                result = new ExOlympiadMatchResult(tie, winside, list1, list2);
-            } else {
-                result = new ExOlympiadMatchResult(tie, winside, list2, list1);
-            }
-
-            stadium.broadcastPacket(result);
+            stadium.tell(OlympiadMatchDecided.of(tie, winside, list1, list2));
             return;
         }
 
@@ -853,13 +839,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
                 par.updateStat(getWeeklyMatchType(), 1);
             }
 
-            if (winside == 1) {
-                result = new ExOlympiadMatchResult(tie, winside, list1, list2);
-            } else {
-                result = new ExOlympiadMatchResult(tie, winside, list2, list1);
-            }
-
-            stadium.broadcastPacket(result);
+            stadium.tell(OlympiadMatchDecided.of(tie, winside, list1, list2));
         } catch (Exception e) {
             log.warn("Exception on validateWinner(): {}", e.getMessage(), e);
         }

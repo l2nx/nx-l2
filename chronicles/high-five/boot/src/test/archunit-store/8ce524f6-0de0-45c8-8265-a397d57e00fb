@@ -6,10 +6,7 @@ app.l2nx.highfive.entity.World references app.l2nx.highfive.network.protocol.p26
 app.l2nx.highfive.entity.World references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.WorldObject references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.actor.Creature references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
-app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMode
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld
-app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ObservationMode
-app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ObservationReturn
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.network.protocol.p267.serverpackets.ExNotifyPremiumItem
 app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowContactList
@@ -27,10 +24,6 @@ app.l2nx.highfive.entity.clan.Clan references app.l2nx.highfive.network.protocol
 app.l2nx.highfive.entity.groups.AbstractPlayerGroup references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.groups.Party references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.instancezone.InstanceWorld references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
-app.l2nx.highfive.entity.zone.ZoneType references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
-app.l2nx.highfive.entity.zone.type.OlympiadStadiumZone references app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMatchEnd
-app.l2nx.highfive.entity.zone.type.OlympiadStadiumZone references app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadUserInfo
-app.l2nx.highfive.entity.zone.type.OlympiadStadiumZone references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.managers.CaptchaManager references app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld
 app.l2nx.highfive.managers.CaptchaManager references app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeCrest
 app.l2nx.highfive.managers.HandysBlockCheckerManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameAddPlayer
@@ -50,11 +43,6 @@ app.l2nx.highfive.mechanics.krateisCube.KrateiArena references app.l2nx.highfive
 app.l2nx.highfive.mechanics.krateisCube.KrateiArena references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCMyRecord
 app.l2nx.highfive.mechanics.krateisCube.KrateiArena references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCRecord
 app.l2nx.highfive.mechanics.krateisCube.KrateiArena references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCRetire
-app.l2nx.highfive.mechanics.olympiad.AbstractOlympiadGame references app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMode
-app.l2nx.highfive.mechanics.olympiad.OlympiadGameNormal references app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMatchResult
-app.l2nx.highfive.mechanics.olympiad.OlympiadGameNormal references app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadUserInfo
-app.l2nx.highfive.mechanics.olympiad.OlympiadGameTeams references app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMatchResult
-app.l2nx.highfive.mechanics.olympiad.OlympiadGameTeams references app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadUserInfo
 app.l2nx.highfive.mechanics.undergroundColiseum.UCArena references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchRecord
 app.l2nx.highfive.mechanics.undergroundColiseum.UCArena references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchUserDie
 app.l2nx.highfive.mechanics.undergroundColiseum.UCArena references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
@@ -83,8 +71,6 @@ app.l2nx.highfive.scripts.custom.events.Deathmatch.Deathmatch references app.l2n
 app.l2nx.highfive.scripts.custom.events.TeamVsTeam.TvT references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCRecord
 app.l2nx.highfive.scripts.handlers.bypass.npc.ClanWarehouse references app.l2nx.highfive.network.protocol.p267.serverpackets.SortedWareHouseWithdrawalList
 app.l2nx.highfive.scripts.handlers.bypass.npc.ItemAuctionLink references app.l2nx.highfive.network.protocol.p267.serverpackets.ExItemAuctionInfoPacket
-app.l2nx.highfive.scripts.handlers.bypass.npc.OlympiadManagerLink references app.l2nx.highfive.network.protocol.p267.serverpackets.ExHeroList
-app.l2nx.highfive.scripts.handlers.bypass.npc.OlympiadObservation references app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMatchList
 app.l2nx.highfive.scripts.handlers.bypass.npc.PrivateWarehouse references app.l2nx.highfive.network.protocol.p267.serverpackets.SortedWareHouseWithdrawalList
 app.l2nx.highfive.scripts.handlers.bypass.npc.ReceivePremium references app.l2nx.highfive.network.protocol.p267.serverpackets.ExGetPremiumItemList
 app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminChangeAccessLevel references app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld

@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.network.protocol.p267.clientpackets;
+package app.l2nx.highfive.teleport.command;
 
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
@@ -21,15 +21,15 @@ import org.junit.jupiter.params.provider.CsvSource;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-class ObserverReturnTest {
+class LeaveObservationHandlerTest {
     @ParameterizedTest(name = "observes {0}, Olympiad game {1}: {2}")
     @CsvSource({"true, -1, true", "true, 3, false", "false, -1, false"})
-    void run_shouldEndTheObservation_onlyOutsideTheOlympiad(boolean observes, int game, boolean ends) {
+    void handle_shouldEndTheObservation_onlyOutsideTheOlympiad(boolean observes, int game, boolean ends) {
         final Player player = mock(Player.class);
         when(player.inObserverMode()).thenReturn(observes);
         when(player.getOlympiadGameId()).thenReturn(game);
 
-        Packets.send(player, new ObserverReturn());
+        new LeaveObservationHandler().handle(player, LeaveObservation.INSTANCE);
 
         verify(player, times(ends ? 1 : 0)).leaveObserverMode();
     }
