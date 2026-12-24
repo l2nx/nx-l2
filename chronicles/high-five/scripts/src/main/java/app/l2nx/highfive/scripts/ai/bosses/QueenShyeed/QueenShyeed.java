@@ -87,7 +87,6 @@ public final class QueenShyeed implements Script {
     private void slain(Kill kill) {
         speech.say(kill.npc(), NpcStringId.SHYEED_S_CRY_IS_STEADILY_DYING_DOWN);
         stayAway();
-        favourPlayers(true);
     }
 
     /** Unbeaten: nobody gets her strength. */

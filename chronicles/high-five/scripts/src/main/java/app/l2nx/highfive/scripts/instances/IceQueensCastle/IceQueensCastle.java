@@ -72,7 +72,7 @@ public final class IceQueensCastle implements Script {
 
     private static final Location STAND_OF_FREYA = new Location(114730, -114805, -11200, 50, 0);
     private static final Duration FREYA_COMES = Duration.ofMinutes(1);
-    private static final Duration FREYA_CASTS = Duration.ofMinutes(3);
+    private static final Duration FREYA_CASTS = Duration.ofMinutes(2);
     private static final Duration LENGTH_OF_THE_MOVIE = Duration.ofSeconds(24);
     private static final SkillHolder ETERNAL_BLIZZARD = new SkillHolder(6276, 1);
 

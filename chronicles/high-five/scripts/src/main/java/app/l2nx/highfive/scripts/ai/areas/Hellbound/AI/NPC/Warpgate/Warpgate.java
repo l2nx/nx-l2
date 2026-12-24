@@ -55,7 +55,7 @@ public final class Warpgate implements Script {
     private static final Location ENTRANCE = new Location(-11272, 236464, -3248);
     private static final Location OUTSIDE = new Location(-16555, 209375, -3670);
     private static final int MAP_OF_HELLBOUND = 9994;
-    private static final Duration UNTIL_SENT_BACK = Duration.ofSeconds(1);
+    private static final Duration UNTIL_SENT_BACK = Duration.ofSeconds(10);
 
     private final Quests quests;
     private final Items items;
