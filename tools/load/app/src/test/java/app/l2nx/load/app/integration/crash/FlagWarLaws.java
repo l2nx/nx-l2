@@ -44,6 +44,7 @@ final class FlagWarLaws {
     Commit accept(Commit commit) {
         final String beganBefore = beganAt;
         final String ownerBefore = owner;
+        final boolean hadBegun = begins > 0;
         final String dateBefore = date;
         final Set<String> flagsBefore = Set.copyOf(flags);
         commit.changes().forEach(this::apply);
@@ -74,7 +75,7 @@ final class FlagWarLaws {
             }
         }
         // Where the stream begins the hall has its owner already.
-        if ((begins > 0) && !over && !Objects.equals(owner, ownerBefore)) {
+        if (hadBegun && !over && !Objects.equals(owner, ownerBefore)) {
             broken(commit, "the owner became %s without the end of the war".formatted(owner));
         }
         return commit;
