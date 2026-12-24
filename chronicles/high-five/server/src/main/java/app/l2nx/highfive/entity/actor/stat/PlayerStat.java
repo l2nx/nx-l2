@@ -48,6 +48,7 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.penalty.LoadPenalty;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.playerclass.Subclass;
 import app.l2nx.highfive.pvp.Karma;
@@ -257,7 +258,7 @@ public class PlayerStat extends PlayableStat {
             }
         }
 
-        player.refreshOverloaded();
+        LoadPenalty.refresh(player);
 
         player.refreshExpertisePenalty();
 

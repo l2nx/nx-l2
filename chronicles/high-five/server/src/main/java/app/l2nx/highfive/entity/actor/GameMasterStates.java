@@ -13,6 +13,7 @@ import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.managers.PetitionManager;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
+import app.l2nx.highfive.penalty.LoadPenalty;
 import app.l2nx.highfive.question.Questions;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
@@ -92,7 +93,7 @@ enum GameMasterStates {
 
     private static void endDiet(Player player) {
         player.setDietMode(false);
-        player.refreshOverloaded();
+        LoadPenalty.refresh(player);
     }
 
     private static void removeSkills(Player player) {
