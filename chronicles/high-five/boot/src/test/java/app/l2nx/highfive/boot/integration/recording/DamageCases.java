@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.movement.Seats;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.skill.Cooldowns;
@@ -137,7 +138,7 @@ public final class DamageCases {
             }
             final Player hero = fight.creature("hero");
             line.append(hero.isAffectedBySkill(ARCANE_SHIELD) ? " shielded" : "");
-            line.append(hero.isSitting() ? " sits" : "");
+            line.append(Seats.isSitting(hero) ? " sits" : "");
             line.append(hero.isStunned() ? " stunned" : "");
             line.append(hero.isSleeping() ? " sleeps" : "");
             line.append(PrivateStores.isOpen(hero) ? " sells" : "");
@@ -201,7 +202,9 @@ public final class DamageCases {
             Health.setMp(creature, some(creature.getMaxMp(), 0));
             Health.setCp(creature, some(creature.getMaxCp(), 0));
         }
-        hero.setSitting(chance(10));
+        if (chance(10)) {
+            Seats.take(hero);
+        }
         if (chance(5)) {
             PrivateStores.open(hero, PrivateStoreType.SELL);
         }
@@ -242,7 +245,7 @@ public final class DamageCases {
             player.doRevive();
             player.setKarma(0);
             PvpFlag.end(player);
-            player.setSitting(false);
+            Seats.leave(player);
             PrivateStores.close(player);
         }
         creature.stopAllEffects();

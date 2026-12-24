@@ -26,7 +26,7 @@ public final class SitAnimation {
     /** What the viewers were told last. Who begins to see the player now gets only the changes after it. */
     public static boolean looksSeated(Player player) {
         final Running running = RUNNING.get(player);
-        return running == null ? player.isSitting() : running.sitsDown();
+        return running == null ? Seats.isSitting(player) : running.sitsDown();
     }
 
     public static void begin(Player player, boolean sit) {

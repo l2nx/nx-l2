@@ -14,6 +14,7 @@ import static org.mockito.Mockito.mockStatic;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.enchant.EnchantWindows;
+import app.l2nx.highfive.entity.actor.Postures;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.view.ItemView;
@@ -38,6 +39,7 @@ class StoreWindowTranscriptTest extends TranscriptOfTwoClients {
     private static final String TITLE = "480069000000";
 
     private MockedStatic<AttackStanceTaskManager> stances;
+    private MockedStatic<Postures> postures;
 
     StoreWindowTranscriptTest() {
         super(
@@ -49,19 +51,21 @@ class StoreWindowTranscriptTest extends TranscriptOfTwoClients {
     void bothMayHaveAStore() {
         stances = mockStatic(AttackStanceTaskManager.class);
         stances.when(AttackStanceTaskManager::getInstance).thenReturn(mock(AttackStanceTaskManager.class));
+        postures = mockStatic(Postures.class);
         for (Client client : List.of(seller, buyer)) {
             doReturn(false).when(client.player).isInsideZone(any());
             doReturn(false).when(client.player).isMounted();
             doReturn(5).when(client.player).getPrivateSellStoreLimit();
             doReturn(5).when(client.player).getPrivateBuyStoreLimit();
-            doAnswer(_ -> transcript.add("stands up")).when(client.player).standUp();
-            doAnswer(_ -> transcript.add("sits down")).when(client.player).sitDown();
+            postures.when(() -> Postures.standUp(client.player)).thenAnswer(_ -> transcript.add("stands up"));
+            postures.when(() -> Postures.sitDown(client.player)).thenAnswer(_ -> transcript.add("sits down"));
         }
     }
 
     @AfterEach
     void closeStances() {
         stances.close();
+        postures.close();
     }
 
     private void sellerOffers(PrivateStoreType kind) {

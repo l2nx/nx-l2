@@ -42,6 +42,7 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.loot.GroundItems;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.movement.Seats;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.world.casting.PressedSkills;
@@ -96,7 +97,7 @@ public class AutoPlayTaskManager {
                         continue PLAY;
                     }
 
-                    if (player.isSitting() || player.isCastingNow() || (PressedSkills.next(player) != null)) {
+                    if (Seats.isSitting(player) || player.isCastingNow() || (PressedSkills.next(player) != null)) {
                         continue PLAY;
                     }
 

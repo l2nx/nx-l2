@@ -49,6 +49,7 @@ import app.l2nx.highfive.message.view.GaugeShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.mount.view.MountChanged;
 import app.l2nx.highfive.movement.Breath;
+import app.l2nx.highfive.movement.Seats;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.shape.Shapes;
@@ -147,7 +148,7 @@ public final class Mounts {
         if (pet.isInCombat() || pet.isRooted()) {
             return refuse(player, MessageKey.A_STRIDER_IN_BATTLE_CANNOT_BE_RIDDEN);
         }
-        if (player.isSitting()) {
+        if (Seats.isSitting(player)) {
             return refuse(player, MessageKey.A_STRIDER_CAN_BE_RIDDEN_ONLY_WHEN_STANDING);
         }
         if (Angling.isFishing(player)) {

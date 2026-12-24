@@ -29,6 +29,7 @@ import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.RecipeData;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Postures;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.message.MessageKey;
@@ -75,7 +76,7 @@ class OpenWorkshopHandler implements ContextCommandHandler<Player, OpenWorkshop>
         }
         Workshops.setOffers(player, command.offers());
         PrivateStores.open(player, PrivateStoreType.MANUFACTURE);
-        player.sitDown();
+        Postures.sitDown(player);
         player.broadcastUserInfo();
         Replication.emit(player, WorkshopWindows.signOf(player));
     }

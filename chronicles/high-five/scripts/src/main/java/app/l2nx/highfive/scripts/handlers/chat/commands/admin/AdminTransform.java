@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.actor.transform.Transformations;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.movement.Breath;
+import app.l2nx.highfive.movement.Seats;
 import app.l2nx.highfive.shape.Shapes;
 import org.apache.commons.lang3.StringUtils;
 
@@ -61,7 +62,7 @@ public class AdminTransform implements IAdminCommandHandler {
             }
 
             final Player player = obj.asPlayer();
-            if (activeChar.isSitting()) {
+            if (Seats.isSitting(activeChar)) {
                 activeChar.tell(MessageKey.YOU_CANNOT_TRANSFORM_WHILE_SITTING);
                 return false;
             }

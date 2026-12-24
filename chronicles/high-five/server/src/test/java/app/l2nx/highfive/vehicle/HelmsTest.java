@@ -45,6 +45,7 @@ import app.l2nx.highfive.entity.actor.transform.Transform;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.movement.Seats;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.siege.CombatFlags;
@@ -115,7 +116,7 @@ class HelmsTest {
                         player -> when(player.isInCombat()).thenReturn(true)),
                 refusal(
                         MessageKey.YOU_CANNOT_CONTROL_THE_HELM_WHILE_IN_A_SITTING_POSITION,
-                        player -> when(player.isSitting()).thenReturn(true)),
+                        player -> WorldLoopExtension.runInPass(() -> Seats.take(player))),
                 refusal(
                         MessageKey.YOU_CANNOT_CONTROL_THE_HELM_WHILE_YOU_ARE_PETRIFIED,
                         player -> when(player.isParalyzed()).thenReturn(true)),

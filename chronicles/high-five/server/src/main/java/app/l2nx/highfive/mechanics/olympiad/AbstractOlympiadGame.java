@@ -30,6 +30,7 @@ import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Postures;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.transform.Transformations;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -47,6 +48,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.movement.Seats;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.olympiad.view.OlympiadModeChanged;
 import app.l2nx.highfive.olympiad.view.OlympiadModeChanged.Mode;
@@ -206,8 +208,8 @@ public abstract class AbstractOlympiadGame {
 
         try {
             player.setLastLocation();
-            if (player.isSitting()) {
-                player.standUp();
+            if (Seats.isSitting(player)) {
+                Postures.standUp(player);
             }
 
             player.setTarget(null);
@@ -332,7 +334,7 @@ public abstract class AbstractOlympiadGame {
 
             if (player.isDead()) {
                 player.vitals().setDead(false);
-                player.standUp();
+                Postures.standUp(player);
             }
 
             player.stopAllEffectsExceptThoseThatLastThroughDeath();
