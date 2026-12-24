@@ -121,6 +121,7 @@ import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
+import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
@@ -8888,6 +8889,30 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     1,
                     fight -> speed[0] = FightSpeeds.measure(fight, scene.apply(fight)));
             return speed[0];
+        }
+    }
+
+    @Nested
+    @Order(3)
+    class WandersInAnInstance {
+        /** The guards of the Sanctum of the Lords of Dawn stand still or walk a round; the first Pailaka forbids nothing. */
+        @ParameterizedTest(name = "template {0}: somebody wanders {2}")
+        @CsvSource({"111, save_point1, false", "43, general, true"})
+        void monstersAndGuards_shouldWanderOnlyWhereTheTemplateLetsThem(int template, String group, boolean wander) {
+            final List<Boolean> wandering = StatCalculation.onLoop(() -> {
+                final Instance instance = InstanceManager.getInstance().createDynamicInstance(template);
+                try {
+                    return instance.spawnGroup(group).stream()
+                            .filter(Npc::isAttackable)
+                            .map(Npc::isRandomWalkingEnabled)
+                            .toList();
+                } finally {
+                    InstanceManager.getInstance().destroyInstance(instance.getId());
+                }
+            });
+
+            assertThat(wandering).as("a check of the check").isNotEmpty();
+            assertThat(wandering.contains(true)).isEqualTo(wander);
         }
     }
 

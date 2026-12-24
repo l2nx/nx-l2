@@ -509,8 +509,7 @@ public class Instance {
         spawn.setHeading(npc.heading());
         spawn.setRespawnDelay(npc.respawn(), npc.respawnRandom());
         spawn.setInstanceId(id);
-        // TODO: the opposite of what the template says.
-        spawn.setRandomWalking(!npc.randomWalk());
+        spawn.setRandomWalking(npc.randomWalk());
         final Npc spawned = spawn.doSpawn(false);
         if ((npc.killDelayMillis() >= 0) && spawned.isAttackable()) {
             spawned.asAttackable().setOnKillDelay(npc.killDelayMillis());

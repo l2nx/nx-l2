@@ -1075,8 +1075,9 @@ public class Npc extends Creature {
         spiritshotamount = getTemplate().getSpiritShot();
         killingBlowWeapon = 0;
         randomAnimationEnabled = getTemplate().isRandomAnimationEnabled();
-        randomWalkingEnabled =
-                !WalkingManager.getInstance().isTargeted(this) && getTemplate().isRandomWalkEnabled();
+        randomWalkingEnabled = !WalkingManager.getInstance().isTargeted(this)
+                && getTemplate().isRandomWalkEnabled()
+                && ((spawn == null) || spawn.isRandomWalking());
 
         if (isTeleporting()) {
             if (EventDispatcher.getInstance().hasListener(EventType.ON_NPC_TELEPORT, this)) {
