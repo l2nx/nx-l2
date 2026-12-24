@@ -43,6 +43,7 @@ import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.handler.IBypassHandler;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.item.Inventory;
+import app.l2nx.highfive.managers.Premiums;
 import app.l2nx.highfive.util.HtmlUtil;
 import java.text.DecimalFormat;
 import java.time.temporal.ChronoUnit;
@@ -422,7 +423,7 @@ public class NpcViewMod implements IBypassHandler {
                 rateAmount = RatesConfig.RATE_SPOIL_DROP_AMOUNT_MULTIPLIER;
 
                 // also check premium rates if available
-                if (PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && player.hasPremiumStatus()) {
+                if (PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && Premiums.isOn(player)) {
                     rateChance *= PremiumSystemConfig.PREMIUM_RATE_SPOIL_CHANCE;
                     rateAmount *= PremiumSystemConfig.PREMIUM_RATE_SPOIL_AMOUNT;
                 }
@@ -454,7 +455,7 @@ public class NpcViewMod implements IBypassHandler {
                 }
 
                 // also check premium rates if available
-                if (PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && player.hasPremiumStatus()) {
+                if (PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && Premiums.isOn(player)) {
                     if (PremiumSystemConfig.PREMIUM_RATE_DROP_CHANCE_BY_ID.get(dropItem.getItemId()) != null) {
                         rateChance *= PremiumSystemConfig.PREMIUM_RATE_DROP_CHANCE_BY_ID.get(dropItem.getItemId());
                     } else if (item.hasExImmediateEffect()) {

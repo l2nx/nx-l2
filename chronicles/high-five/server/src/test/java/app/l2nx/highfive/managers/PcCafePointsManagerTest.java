@@ -6,7 +6,6 @@ package app.l2nx.highfive.managers;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
@@ -37,6 +36,7 @@ class PcCafePointsManagerTest {
     private final PcCafePointsManager manager = new PcCafePointsManager();
     private final Player player = WorldTestObjects.player(1);
 
+    private final boolean premium = PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED;
     private final boolean enabled = PremiumSystemConfig.PC_CAFE_ENABLED;
     private final boolean retailLike = PremiumSystemConfig.PC_CAFE_RETAIL_LIKE;
     private final boolean onlyPremium = PremiumSystemConfig.PC_CAFE_ONLY_PREMIUM;
@@ -46,6 +46,7 @@ class PcCafePointsManagerTest {
 
     @BeforeEach
     void setUp() {
+        PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED = true;
         PremiumSystemConfig.PC_CAFE_ENABLED = true;
         PremiumSystemConfig.PC_CAFE_RETAIL_LIKE = true;
         PremiumSystemConfig.PC_CAFE_ONLY_PREMIUM = true;
@@ -57,6 +58,7 @@ class PcCafePointsManagerTest {
 
     @AfterEach
     void restore() {
+        PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED = premium;
         PremiumSystemConfig.PC_CAFE_ENABLED = enabled;
         PremiumSystemConfig.PC_CAFE_RETAIL_LIKE = retailLike;
         PremiumSystemConfig.PC_CAFE_ONLY_PREMIUM = onlyPremium;
@@ -84,7 +86,7 @@ class PcCafePointsManagerTest {
         WorldLoopExtension.passAfter(PERIOD);
         assertThat(points()).isZero();
 
-        when(player.hasPremiumStatus()).thenReturn(true);
+        WorldLoopExtension.runInPass(() -> Premiums.begin(player));
         WorldLoopExtension.passAfter(PERIOD);
         WorldLoopExtension.passAfter(PERIOD);
 
@@ -93,7 +95,7 @@ class PcCafePointsManagerTest {
 
     @Test
     void points_shouldNotBeAnnounced_whenThePlayerHasTheMost() {
-        when(player.hasPremiumStatus()).thenReturn(true);
+        WorldLoopExtension.runInPass(() -> Premiums.begin(player));
         WorldLoopExtension.runInPass(() -> PcCafePoints.set(player, 200_000));
 
         WorldLoopExtension.passAfter(PERIOD);
@@ -107,7 +109,7 @@ class PcCafePointsManagerTest {
 
     @Test
     void points_shouldEnd_whenThePlayerLeaves() {
-        when(player.hasPremiumStatus()).thenReturn(true);
+        WorldLoopExtension.runInPass(() -> Premiums.begin(player));
         WorldLoopExtension.passAfter(PERIOD);
 
         WorldLoopExtension.runInPass(() -> manager.leaving(player));

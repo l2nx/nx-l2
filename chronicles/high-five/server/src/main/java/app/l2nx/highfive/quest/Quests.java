@@ -27,6 +27,7 @@ import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.PcCafePointsManager;
+import app.l2nx.highfive.managers.Premiums;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.stats.Stat;
@@ -95,7 +96,7 @@ public class Quests {
 
     /** With the rates of quest rewards and of a premium account. */
     public void rewardExperience(Player player, long exp, int sp) {
-        final boolean premium = player.hasPremiumStatus();
+        final boolean premium = Premiums.isOn(player);
         final long ratedExp = premium ? (long) (exp * PremiumSystemConfig.PREMIUM_RATE_QUEST_XP) : exp;
         final int ratedSp = premium ? (int) (sp * PremiumSystemConfig.PREMIUM_RATE_QUEST_SP) : sp;
         player.addExpAndSp(

@@ -9,6 +9,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.view.CreatureVitals;
 import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.managers.Premiums;
 import app.l2nx.highfive.party.view.PartyMemberChanged;
 import app.l2nx.highfive.party.view.PartyMemberJoined;
 import app.l2nx.highfive.party.view.PartyMemberView;
@@ -92,7 +93,7 @@ public final class PartyWindows {
                 .classId(member.getPlayerClass().getId())
                 .race(member.getRace())
                 .vitalityPoints(Vitality.pointsOf(member))
-                .premium(member.hasPremiumStatus())
+                .premium(Premiums.isOn(member))
                 .summon(member.hasSummon() ? summon(member.getSummon()) : null)
                 .build();
     }
