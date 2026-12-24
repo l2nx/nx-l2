@@ -38,7 +38,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 /** Temporary: a minute of everything at once, to compare how a pass shares its time. */
 final class Storm {
-    private static final int SECONDS = 60;
+    private static final int SECONDS = Integer.parseInt(System.getenv().getOrDefault("STORM_SECONDS", "60"));
     private static final int CURSE_EVERY = 8_000;
     private static final int WALK_EVERY = 4_000;
     private static final int LEAVE_AT = 30_000;
@@ -52,7 +52,30 @@ final class Storm {
     private final ContextCommandHandler<Player, MoveTo> walking;
     private final Random random = new Random(7);
     private long at;
-    private long passBegan;
+    private volatile long passBegan;
+    private volatile boolean inPass;
+    private final java.util.Map<String, Integer> stacks = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** What the loop does while a pass takes long. */
+    private void watch(Thread loop) {
+        final Thread watcher = new Thread(() -> {
+            while (!Thread.interrupted()) {
+                java.util.concurrent.locks.LockSupport.parkNanos(1_000_000);
+                if (inPass && System.nanoTime() - passBegan > 30_000_000) {
+                    final StringBuilder text = new StringBuilder();
+                    int kept = 0;
+                    for (StackTraceElement frame : loop.getStackTrace()) {
+                        if (frame.getClassName().startsWith("app.l2nx") && kept++ < 16) {
+                            text.append(' ').append(frame.getClassName().replaceFirst(".*\\.", "")).append('.').append(frame.getMethodName()).append(':').append(frame.getLineNumber());
+                        }
+                    }
+                    stacks.merge("at " + at + text, 1, Integer::sum);
+                }
+            }
+        }, "storm-watch");
+        watcher.setDaemon(true);
+        watcher.start();
+    }
     private final Waits timers = new Waits();
     private final Waits input = new Waits();
 
@@ -226,6 +249,7 @@ final class Storm {
             fighting[2] += player.hasSummon() && player.getSummon().isAttackingNow() ? 1 : 0;
         }));
         say(System.getenv("PASS_FORM"), "after the run to the boss: strike " + fighting[0] + ", walk " + fighting[1] + ", servitors that strike " + fighting[2]);
+        watch(Thread.currentThread());
         Arrays.fill(MassWork.DONE, 0);
         Arrays.fill(MassWork.WAITED, 0);
         final ThreadMXBean threads = ManagementFactory.getThreadMXBean();
@@ -263,7 +287,9 @@ final class Storm {
             final double inputs = sum("input");
             final long cpu = threads.getCurrentThreadCpuTime();
             passBegan = System.nanoTime();
+            inPass = true;
             fight.skip(Duration.ofMillis(step));
+            inPass = false;
             took = System.nanoTime() - passBegan;
             final long onCpu = threads.getCurrentThreadCpuTime() - cpu;
             if (took > 20_000_000 && onCpu < took / 2) {
@@ -279,6 +305,10 @@ final class Storm {
             }
             connections.drain();
         }
+        stacks.entrySet().stream()
+                .sorted(java.util.Map.Entry.<String, Integer>comparingByValue().reversed())
+                .limit(40)
+                .forEach(entry -> say("stack " + entry.getValue(), entry.getKey()));
         passes.sort((a, b) -> Long.compare(b[0], a[0]));
         final String form = System.getenv("PASS_FORM");
         say(form, "passes " + passes.size() + ", over 20 ms " + over(passes, 20) + ", over 30 ms " + over(passes, 30) + ", over 40 ms " + over(passes, 40) + ", over 50 ms " + over(passes, 50) + ", asleep " + asleep
