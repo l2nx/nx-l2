@@ -90,6 +90,7 @@ import app.l2nx.highfive.entity.actor.instance.Merchant;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.instance.RaidBoss;
 import app.l2nx.highfive.entity.actor.instance.Servitor;
+import app.l2nx.highfive.entity.actor.instance.TamedBeast;
 import app.l2nx.highfive.entity.actor.instance.Trap;
 import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
@@ -3415,6 +3416,108 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         private static Skill skill(int id, int level) {
             return SkillData.getInstance().getSkill(id, level);
+        }
+    }
+
+    /** The Beast Handler's Whip: its skills are the only way to tell a tamed beast something. */
+    @Nested
+    class WhipOfABeastHandler {
+        private static final int WHIP = 15_473;
+        private static final int GOLDEN_SPICE = 15_474;
+        private static final int ALPINE_KOOKABURRA = 18_869;
+        private static final int RELEASE = 8_362;
+        private static final int USE_ABILITY = 8_364;
+        private static final int RELEASE_ALL = 8_378;
+        private static final int FERAL_MIGHT = 6_431;
+        private static final int FERAL_SHIELD = 6_666;
+        private static final String INCORRECT_TARGET = "6290000000";
+
+        @Test
+        void useAbility_shouldBlessTheOwnerWithEverySkillOfTheBeast() {
+            stage((fight, hero) -> {
+                order(fight, hero, USE_ABILITY, beastOf(fight, hero));
+                fight.play(Duration.ofSeconds(8));
+
+                fight.act(() -> assertThat(List.of(FERAL_MIGHT, FERAL_SHIELD)).allMatch(hero::isAffectedBySkill));
+            });
+        }
+
+        @Test
+        void release_shouldLeaveTheOtherBeasts() {
+            stage((fight, hero) -> {
+                final TamedBeast released = beastOf(fight, hero);
+                final TamedBeast kept = beastOf(fight, hero);
+
+                order(fight, hero, RELEASE, released);
+
+                fight.act(() -> assertThat(hero.getTrainedBeasts()).containsExactly(kept));
+            });
+        }
+
+        @Test
+        void releaseAll_shouldLeaveNone() {
+            stage((fight, hero) -> {
+                beastOf(fight, hero);
+                beastOf(fight, hero);
+
+                order(fight, hero, RELEASE_ALL, hero);
+
+                fight.act(() -> assertThat(hero.getTrainedBeasts()).isEmpty());
+            });
+        }
+
+        @Test
+        void order_shouldBeRefused_whenTheBeastIsSomebodyElses() {
+            stage((fight, hero) -> {
+                final TamedBeast beast = beastOf(fight, hero);
+                final Player[] stranger = new Player[1];
+                fight.act(() -> stranger[0] = fight.player("stranger", PlayerClass.WARRIOR, 40));
+                fight.record();
+
+                order(fight, stranger[0], RELEASE, beast);
+
+                assertThat(fight.got("stranger", INCORRECT_TARGET)).isTrue();
+                fight.act(() -> assertThat(hero.getTrainedBeasts()).containsExactly(beast));
+            });
+        }
+
+        private void stage(BiConsumer<RecordedFight, Player> scene) {
+            StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 7, fight -> {
+                final Player[] hero = new Player[1];
+                fight.act(() -> hero[0] = fight.player("hero", PlayerClass.WARRIOR, 1));
+                try {
+                    scene.accept(fight, hero[0]);
+                } finally {
+                    fight.act(() -> {
+                        final Collection<TamedBeast> beasts = hero[0].getTrainedBeasts();
+                        if (beasts != null) {
+                            beasts.forEach(TamedBeast::deleteMe);
+                        }
+                    });
+                }
+            }));
+        }
+
+        private static TamedBeast beastOf(RecordedFight fight, Player owner) {
+            final TamedBeast[] beast = new TamedBeast[1];
+            fight.act(() -> {
+                beast[0] = new TamedBeast(ALPINE_KOOKABURRA, owner, GOLDEN_SPICE, 30, 1, 0, true);
+                beast[0].addBeastSkill(SkillData.getInstance().getSkill(FERAL_MIGHT, 1));
+                beast[0].addBeastSkill(SkillData.getInstance().getSkill(FERAL_SHIELD, 1));
+            });
+            return beast[0];
+        }
+
+        private static void order(RecordedFight fight, Player player, int order, Creature target) {
+            fight.act(() -> {
+                fight.equip(player, WHIP);
+                assertThat(player.getKnownSkill(order))
+                        .as("the whip gives the order")
+                        .isNotNull();
+                player.setTarget(target);
+                player.useMagic(player.getKnownSkill(order), false, false);
+            });
+            fight.play(Duration.ofSeconds(1));
         }
     }
 
