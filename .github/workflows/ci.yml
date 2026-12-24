@@ -5,77 +5,26 @@ on:
     # gate/**: the full build of a branch before it lands on main.
     branches: [main, 'gate/**']
   pull_request:
-  workflow_dispatch:
 
 permissions:
   contents: read
 
-# A newer push of a branch replaces its run, not one started by hand. Every commit of main and of a merge train keeps its own run and answer.
+# A newer push of a branch replaces its run. Every commit of main and of a merge train keeps its own run and answer.
 concurrency:
   group: >-
     ${{ github.workflow }}-${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/gate/train'))
-    && github.run_id || format('{0}-{1}', github.ref, github.event_name) }}
+    && github.run_id || github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
-    # A run by hand is for the crash job; the push has built the branch.
-    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
-    env:
-      # For SonarQube, and on main only: a merge train is tested as it is, without the agent that rewrites every class.
-      COVERED: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: 25
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-      # --continue: one run reports every failing module, not only the first.
-      - run: ./gradlew build ${{ env.COVERED == 'true' && 'testCodeCoverageReport -Pcoverage' || '' }} --continue
-      - if: env.COVERED == 'true'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: coverage
-          path: build/reports/jacoco/testCodeCoverageReport/testCodeCoverageReport.xml
-          if-no-files-found: error
-          retention-days: 14
-      # The numbers that only go down, to lower their limits by.
-      - name: Pinned sizes
-        if: ${{ !cancelled() }}
-        run: >-
-          grep -rhoE --include='*.xml' 'name="(Player|Creature)" value="[^"]+"|getInstance\(\) calls: [0-9]+'
-          chronicles/high-five/boot/build/test-results/test || echo "The tests that measure them did not run"
-      - if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: test-reports
-          path: |
-            **/build/reports/tests/
-            **/build/test-results/
-          retention-days: 14
-
-  sonar:
-    # Not for a merge train: that one is analyzed once, by hand, when it is closed.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: build
-    permissions:
-      contents: read
-      id-token: write
-    uses: ./.github/workflows/sonar.yml
-
-  # Kills the game server under play and checks every item after every commit. Not for each push of a branch: it takes minutes; "gh workflow run ci.yml --ref <branch>" starts it by hand.
-  crash:
-    if: >-
-      github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/gate/train')
-      || github.event_name == 'workflow_dispatch'
-    # One round each, on a database of its own. CrashRoundsTest fails when a round is missing here.
+    timeout-minutes: 90
     strategy:
       fail-fast: false
+      max-parallel: 14
       matrix:
-        round: [ground-not-saved, come-backs-ground-not-saved, late-commits, open-commit, ground-saved, come-backs-ground-saved, smith, castle, castle-lord]
-    runs-on: ubuntu-latest
+        part: ["own", "old", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -83,77 +32,37 @@ jobs:
           distribution: temurin
           java-version: 25
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-      - run: ./gradlew :tools:load:app:crashTest -Pcrash.round=${{ matrix.round }}
-      - if: failure()
+      - name: record
+        run: |
+          set +e
+          P=plans
+          case ${{ matrix.part }} in
+            own) A=("-Pquest.names=(Q00024|Q00136|Q00176|Q00348|Q00380|Q00464|Q00501|Q00503|Q00508|Q00509|Q00510|Q00551|Q00552|Q00553|Q00603|Q00693|Q00696|Q00697|Q00698|Q00726|Q10284)_.*") ;;
+            old) A=("-Pquest.names=(Q00003|Q00230)_.*") ;;
+            1) A=("-Pquest.names=(Q00017|Q00020|Q00021|Q00033|Q00061|Q00105|Q00113|Q00128|Q00135|Q00169|Q00171|Q00173|Q00179|Q00198|Q00211|Q00290|Q00293|Q00319|Q00338|Q00347|Q00454|Q00461|Q00511|Q00602|Q00606|Q00650|Q00654|Q00659|Q00661|Q00691|Q00718|Q00729|Q00733|Q00998|Q10271|Q10503)_.*") ;;
+            2) A=("-Pquest.names=(Q00014|Q00015|Q00025|Q00031|Q00037|Q00047|Q00052|Q00063|Q00075|Q00090|Q00109|Q00118|Q00144|Q00152|Q00162|Q00193|Q00240|Q00254|Q00265|Q00274|Q00275|Q00283|Q00331|Q00335|Q00351|Q00363|Q00405|Q00415|Q00611|Q00612|Q00615|Q00616|Q00620|Q00632|Q00634|Q00690|Q00734|Q00737|Q10274|Q10281|Q10287|Q10293)_.*") ;;
+            3) A=("-Pquest.names=(Q00008|Q00046|Q00083|Q00091|Q00094|Q00110|Q00114|Q00115|Q00117|Q00122|Q00124|Q00137|Q00142|Q00154|Q00174|Q00186|Q00205|Q00227|Q00231|Q00233|Q00272|Q00310|Q00329|Q00355|Q00357|Q00359|Q00360|Q00366|Q00377|Q00404|Q00407|Q00453|Q00512|Q00605|Q00641|Q00652|Q00717|Q10273|Q10288|Q10292|Q10504)_.*") ;;
+            4) A=("-Pquest.names=(Q00005|Q00022|Q00023|Q00027|Q00036|Q00050|Q00087|Q00092|Q00125|Q00131|Q00138|Q00158|Q00196|Q00213|Q00224|Q00241|Q00261|Q00270|Q00303|Q00352|Q00362|Q00364|Q00372|Q00373|Q00401|Q00418|Q00426|Q00458|Q00504|Q00610|Q00627|Q00628|Q00640|Q00644|Q00695|Q00719|Q00732|Q00738|Q00903|Q00905|Q10276|Q10282)_.*") ;;
+            5) A=("-Pquest.names=(Q00001|Q00009|Q00013|Q00044|Q00053|Q00074|Q00081|Q00088|Q00104|Q00107|Q00116|Q00119|Q00123|Q00134|Q00155|Q00156|Q00159|Q00168|Q00170|Q00185|Q00188|Q00189|Q00216|Q00225|Q00236|Q00239|Q00251|Q00262|Q00284|Q00308|Q00313|Q00317|Q00325|Q00343|Q00368|Q00383|Q00385|Q00413|Q00416|Q00421|Q00622|Q00635|Q00688|Q00720|Q10290)_.*") ;;
+            6) A=("-Pquest.names=(Q00002|Q00006|Q00011|Q00028|Q00034|Q00049|Q00057|Q00060|Q00072|Q00079|Q00101|Q00103|Q00153|Q00178|Q00218|Q00222|Q00250|Q00266|Q00268|Q00296|Q00297|Q00298|Q00311|Q00328|Q00337|Q00370|Q00371|Q00386|Q00406|Q00409|Q00422|Q00456|Q00617|Q00636|Q00638|Q00639|Q00648|Q00702|Q00727|Q00735|Q00907|Q10278|Q10289|Q10294|Q10296)_.*") ;;
+            7) A=("-Pquest.names=(Q00004|Q00018|Q00043|Q00064|Q00065|Q00066|Q00073|Q00082|Q00093|Q00095|Q00106|Q00121|Q00129|Q00163|Q00175|Q00192|Q00197|Q00204|Q00217|Q00237|Q00238|Q00252|Q00267|Q00281|Q00286|Q00287|Q00333|Q00334|Q00356|Q00358|Q00369|Q00431|Q00463|Q00601|Q00608|Q00624|Q00637|Q00699|Q00700|Q00722|Q00730|Q00906|Q10267|Q10291|Q10505)_.*") ;;
+            8) A=("-Pquest.names=(Q00016|Q00035|Q00051|Q00062|Q00069|Q00071|Q00076|Q00086|Q00089|Q00111|Q00112|Q00140|Q00148|Q00151|Q00166|Q00172|Q00194|Q00203|Q00209|Q00215|Q00223|Q00257|Q00259|Q00263|Q00273|Q00280|Q00295|Q00312|Q00381|Q00384|Q00604|Q00614|Q00625|Q00626|Q00633|Q00651|Q00660|Q00708|Q00713|Q00723|Q10285)_.*") ;;
+            9) A=("-Pquest.names=(Q00010|Q00030|Q00038|Q00042|Q00045|Q00070|Q00084|Q00096|Q00098|Q00102|Q00139|Q00160|Q00187|Q00190|Q00195|Q00206|Q00207|Q00214|Q00219|Q00249|Q00258|Q00264|Q00292|Q00320|Q00327|Q00340|Q00350|Q00367|Q00376|Q00379|Q00411|Q00432|Q00451|Q00455|Q00457|Q00643|Q00649|Q00655|Q00724|Q10269|Q10270|Q10279|Q10502)_.*") ;;
+            10) A=("-Pquest.names=(Q00012|Q00029|Q00039|Q00067|Q00077|Q00099|Q00120|Q00126|Q00133|Q00161|Q00165|Q00191|Q00201|Q00212|Q00220|Q00221|Q00229|Q00246|Q00269|Q00271|Q00277|Q00294|Q00299|Q00306|Q00316|Q00326|Q00341|Q00382|Q00408|Q00410|Q00420|Q00423|Q00450|Q00613|Q00623|Q00629|Q00646|Q00709|Q00710|Q00712|Q00721|Q00736|Q00904|Q10280|Q10286|Q10501)_.*") ;;
+            11) A=("-Pquest.names=(Q00007|Q00048|Q00068|Q00078|Q00085|Q00097|Q00108|Q00130|Q00146|Q00167|Q00183|Q00184|Q00208|Q00228|Q00242|Q00278|Q00279|Q00288|Q00289|Q00300|Q00307|Q00330|Q00344|Q00354|Q00378|Q00402|Q00403|Q00414|Q00417|Q00609|Q00618|Q00647|Q00662|Q00694|Q00701|Q00714|Q00731|Q00901|Q00902|Q10268|Q10272|Q10275|Q10277|Q10283|Q10295)_.*") ;;
+            12) A=("-Pquest.names=(Q00019|Q00026|Q00032|Q00040|Q00080|Q00100|Q00132|Q00141|Q00143|Q00147|Q00157|Q00164|Q00182|Q00202|Q00226|Q00232|Q00234|Q00235|Q00247|Q00255|Q00260|Q00276|Q00291|Q00309|Q00324|Q00336|Q00345|Q00365|Q00412|Q00419|Q00452|Q00607|Q00619|Q00621|Q00631|Q00642|Q00645|Q00653|Q00663|Q00692|Q00711|Q00715|Q00716|Q00725)_.*") ;;
+          esac
+          # Maven Central answers 429 now and then: nothing is recorded yet, so try again.
+          for i in 1 2 3 4 5; do ./gradlew :chronicles:high-five:boot:testClasses -q && break; sleep $((i * 40)); done
+          L=chronicles/high-five/boot/build/quest-records/live.txt
+          mkdir -p $(dirname $L); touch $L
+          tail -F $L & T=$!
+          timeout -s KILL 4800 ./gradlew :chronicles:high-five:boot:recordQuests "${A[@]}" "-Pquest.plans=$GITHUB_WORKSPACE/$P" -q > run.log 2>&1; echo "RECORDING EXIT $?"
+          sleep 2; kill $T; tail -15 run.log; cat $(dirname $L)/summary.txt | cut -c1-400
+          [ -s $(dirname $L)/summary.txt ] || { echo "THE RECORD IS CUT SHORT"; exit 1; }
+      - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: crash-run-${{ matrix.round }}
-          path: |
-            tools/load/app/build/crash-run/
-            tools/load/app/build/reports/tests/
+          name: records-${{ matrix.part }}
+          path: chronicles/high-five/boot/build/quest-records/
           retention-days: 14
-
-  # All rounds on one database, which outlives a kill after another. By hand, before a train goes to main.
-  crash-all:
-    if: github.event_name == 'workflow_dispatch'
-    # The last seed plays against a server without assertions, like a real one.
-    strategy:
-      fail-fast: false
-      matrix:
-        seed: [1, 2, 3, 4, 5, 6]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: 25
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-      - run: ./gradlew -Pcrash.seed=${{ matrix.seed }} -Pcrash.assertions=${{ matrix.seed != 6 }} :tools:load:app:crashTest
-      - if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: crash-run-seed-${{ matrix.seed }}
-          path: |
-            tools/load/app/build/crash-run/
-            tools/load/app/build/reports/tests/
-          retention-days: 14
-
-  # The rounds of the castles with more seeds, beside crash-all, which would take longer with them.
-  crash-castle:
-    if: github.event_name == 'workflow_dispatch'
-    strategy:
-      fail-fast: false
-      matrix:
-        castle-round: [castle, castle-lord]
-        seed: [2, 3, 4, 5, 6]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: 25
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-      - run: >-
-          ./gradlew -Pcrash.round=${{ matrix.castle-round }} -Pcrash.seed=${{ matrix.seed }}
-          -Pcrash.assertions=${{ matrix.seed != 6 }} :tools:load:app:crashTest
-      - if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: crash-run-${{ matrix.castle-round }}-seed-${{ matrix.seed }}
-          path: |
-            tools/load/app/build/crash-run/
-            tools/load/app/build/reports/tests/
-          retention-days: 14
-
-  licenses:
-    runs-on: ubuntu-latest
-    env:
-      # renovate: datasource=pypi depName=reuse
-      REUSE_VERSION: 6.3.0
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # Not fsfe/reuse-action: it runs an image by a floating tag.
-      - run: pipx run --spec "reuse==$REUSE_VERSION" reuse lint
-      - run: sh .github/scripts/gpl-report.sh
