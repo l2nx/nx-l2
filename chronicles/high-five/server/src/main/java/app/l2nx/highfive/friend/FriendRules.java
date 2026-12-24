@@ -27,6 +27,7 @@ import app.l2nx.highfive.block.BlockLists;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 
 /** Who may become friends. Asked for the invitation and again for the answer. */
 public final class FriendRules {
@@ -37,7 +38,7 @@ public final class FriendRules {
 
     /** @return what the player is told when the two may not become friends, {@code null} when they may */
     public static MessageShown refusal(Player player, Player friend) {
-        if (player.isInOlympiadMode() || friend.isInOlympiadMode()) {
+        if (OlympiadMatches.isInArena(player) || OlympiadMatches.isInArena(friend)) {
             return MessageShown.of(
                     MessageKey.A_USER_CURRENTLY_PARTICIPATING_IN_THE_OLYMPIAD_CANNOT_SEND_PARTY_AND_FRIEND_INVITATIONS);
         }

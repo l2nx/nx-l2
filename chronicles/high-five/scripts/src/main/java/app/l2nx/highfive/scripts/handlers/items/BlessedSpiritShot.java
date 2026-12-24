@@ -35,6 +35,7 @@ import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import lombok.extern.slf4j.Slf4j;
@@ -56,7 +57,7 @@ public class BlessedSpiritShot implements IItemHandler {
 
         final Player player = playable.asPlayer();
 
-        if (player.isInOlympiadMode() && OlympiadConfig.OLYMPIAD_DISABLE_BLESSED_SPIRITSHOTS) {
+        if (OlympiadMatches.isInArena(player) && OlympiadConfig.OLYMPIAD_DISABLE_BLESSED_SPIRITSHOTS) {
             player.tell(MessageKey.YOU_CANNOT_USE_THAT_ITEM_IN_A_GRAND_OLYMPIAD_MATCH);
             return false;
         }

@@ -37,6 +37,7 @@ import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.ItemRepository;
@@ -126,7 +127,7 @@ class ItemTest {
         @Test
         void getOlyEnchantLevel_shouldBeLimited_whenTheOwnerFightsInTheOlympiad() {
             final Player owner = mock(Player.class);
-            when(owner.isInOlympiadMode()).thenReturn(true);
+            WorldLoopExtension.runInPass(() -> OlympiadMatches.enterArena(owner, 1, 1, 0));
             final Item item = item();
             final int limit = OlympiadConfig.OLYMPIAD_ENCHANT_LIMIT;
             OlympiadConfig.OLYMPIAD_ENCHANT_LIMIT = 3;

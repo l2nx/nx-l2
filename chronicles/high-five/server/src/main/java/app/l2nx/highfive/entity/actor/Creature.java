@@ -128,6 +128,7 @@ import app.l2nx.highfive.movement.view.RunningChanged;
 import app.l2nx.highfive.movement.view.Teleported;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -2386,7 +2387,7 @@ public abstract non-sealed class Creature extends Damageable {
             return;
         }
 
-        if (player.isInOlympiadMode()
+        if (OlympiadMatches.isInArena(player)
                 && (player.getTarget() != null)
                 && player.getTarget().isPlayable()) {
             Player target = null;
@@ -2396,9 +2397,9 @@ public abstract non-sealed class Creature extends Damageable {
             }
 
             if ((target == null)
-                    || (target.isInOlympiadMode()
-                            && (!player.isOlympiadStart()
-                                    || (player.getOlympiadGameId() != target.getOlympiadGameId())))) {
+                    || (OlympiadMatches.isInArena(target)
+                            && (!OlympiadMatches.hasBegun(player)
+                                    || (OlympiadMatches.idOf(player) != OlympiadMatches.idOf(target))))) {
                 player.tell(ActionCancelled.INSTANCE);
                 return;
             }

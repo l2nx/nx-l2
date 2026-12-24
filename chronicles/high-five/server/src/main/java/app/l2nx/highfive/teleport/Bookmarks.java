@@ -38,6 +38,7 @@ import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.movement.Breath;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.sevensigns.SevenSignsDungeon;
 import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.teleport.model.SavedBookmarks;
@@ -264,7 +265,7 @@ public class Bookmarks implements PlayerLifecycle {
         if (player.isFlying()) {
             return MessageKey.BOOKMARK_WHILE_FLYING;
         }
-        if (player.isInOlympiadMode()) {
+        if (OlympiadMatches.isInArena(player)) {
             return MessageKey.BOOKMARK_IN_THE_OLYMPIAD;
         }
         if (player.isParalyzed()) {

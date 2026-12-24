@@ -33,6 +33,7 @@ import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.ServerTextShown;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 
 /** Who may be in one party. Asked for the invitation and again for the answer: much can happen between the two. */
 public final class PartyRules {
@@ -86,10 +87,10 @@ public final class PartyRules {
                 return ServerTextShown.of(ServerText.CANNOT_INVITE_OTHER_TEAM);
             }
         }
-        if ((inviter.isInOlympiadMode() || invited.isInOlympiadMode())
-                && ((inviter.isInOlympiadMode() != invited.isInOlympiadMode())
-                        || (inviter.getOlympiadGameId() != invited.getOlympiadGameId())
-                        || (inviter.getOlympiadSide() != invited.getOlympiadSide()))) {
+        if ((OlympiadMatches.isInArena(inviter) || OlympiadMatches.isInArena(invited))
+                && ((OlympiadMatches.isInArena(inviter) != OlympiadMatches.isInArena(invited))
+                        || (OlympiadMatches.idOf(inviter) != OlympiadMatches.idOf(invited))
+                        || (OlympiadMatches.sideOf(inviter) != OlympiadMatches.sideOf(invited)))) {
             return MessageShown.of(
                     MessageKey.A_USER_CURRENTLY_PARTICIPATING_IN_THE_OLYMPIAD_CANNOT_SEND_PARTY_AND_FRIEND_INVITATIONS);
         }

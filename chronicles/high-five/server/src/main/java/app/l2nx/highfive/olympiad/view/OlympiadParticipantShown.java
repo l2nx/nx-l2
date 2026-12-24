@@ -7,6 +7,7 @@ package app.l2nx.highfive.olympiad.view;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.olympiad.Participant;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import lombok.Builder;
 
 /** The window of a participant, for the opponents and the viewers. */
@@ -17,7 +18,7 @@ public record OlympiadParticipantShown(
 
     public static OlympiadParticipantShown of(Player player) {
         return OlympiadParticipantShown.builder()
-                .side(player.getOlympiadSide())
+                .side(OlympiadMatches.sideOf(player))
                 .handle(player.getObjectId())
                 .name(player.getName())
                 .classId(player.getPlayerClass().getId())

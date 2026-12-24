@@ -38,6 +38,7 @@ import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.request.PlayerRequests;
 import app.l2nx.highfive.request.ReceivedRequest;
@@ -104,7 +105,7 @@ class AnswerClanInvitationHandler implements ContextCommandHandler<Player, Answe
 
     private static void giveResidentialSkills(Player player, Clan clan) {
         // They get them after the game.
-        if (player.isInOlympiadMode()) {
+        if (OlympiadMatches.isInArena(player)) {
             return;
         }
         final Castle castle =

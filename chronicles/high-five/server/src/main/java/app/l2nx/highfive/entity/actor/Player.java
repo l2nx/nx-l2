@@ -217,6 +217,7 @@ import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.npcservice.RefusalLog;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.olympiad.view.OlympiadModeChanged;
 import app.l2nx.highfive.olympiad.view.OlympiadModeChanged.Mode;
 import app.l2nx.highfive.partition.AccountState;
@@ -345,15 +346,6 @@ public class Player extends Playable {
     private ScheduledFuture<?> teleportWatchdog;
 
     private final ContactList contactList = new ContactList(this);
-
-    private boolean inOlympiadMode = false;
-
-    private boolean olympiadStart = false;
-
-    private int olympiadGameId = -1;
-
-    private int olympiadSide = -1;
-    private int olympiadBuffCount = 0;
 
     private int teleMode = 0;
 
@@ -529,57 +521,6 @@ public class Player extends Playable {
     public ContactList getContactList() {
         WorldPartition.assertOwner();
         return contactList;
-    }
-
-    public boolean isInOlympiadMode() {
-        WorldPartition.assertOwner();
-        return inOlympiadMode;
-    }
-
-    public void setInOlympiadMode(boolean inOlympiadMode) {
-        WorldPartition.assertOwner();
-        this.inOlympiadMode = inOlympiadMode;
-        inventory.settle();
-    }
-
-    public boolean isOlympiadStart() {
-        WorldPartition.assertOwner();
-        return olympiadStart;
-    }
-
-    public void setOlympiadStart(boolean olympiadStart) {
-        WorldPartition.assertOwner();
-        this.olympiadStart = olympiadStart;
-    }
-
-    public int getOlympiadGameId() {
-        WorldPartition.assertOwner();
-        return olympiadGameId;
-    }
-
-    public void setOlympiadGameId(int olympiadGameId) {
-        WorldPartition.assertOwner();
-        this.olympiadGameId = olympiadGameId;
-    }
-
-    public int getOlympiadSide() {
-        WorldPartition.assertOwner();
-        return olympiadSide;
-    }
-
-    public void setOlympiadSide(int olympiadSide) {
-        WorldPartition.assertOwner();
-        this.olympiadSide = olympiadSide;
-    }
-
-    public int getOlympiadBuffCount() {
-        WorldPartition.assertOwner();
-        return olympiadBuffCount;
-    }
-
-    public void setOlympiadBuffCount(int olympiadBuffCount) {
-        WorldPartition.assertOwner();
-        this.olympiadBuffCount = olympiadBuffCount;
     }
 
     public int getTeleMode() {
@@ -1288,7 +1229,7 @@ public class Player extends Playable {
             return false;
         }
 
-        if (inOlympiadMode && skill.isBlockedInOlympiad()) {
+        if (OlympiadMatches.isInArena(this) && skill.isBlockedInOlympiad()) {
             tell(MessageKey.YOU_CANNOT_USE_THAT_SKILL_IN_A_GRAND_OLYMPIAD_MATCH);
             return false;
         }
@@ -2630,7 +2571,7 @@ public class Player extends Playable {
             party.removePartyMember(this, PartyMessageType.EXPELLED);
         }
 
-        olympiadGameId = id;
+        OlympiadMatches.take(this, id);
         if (sitting) {
             standUp();
         }
@@ -2672,11 +2613,11 @@ public class Player extends Playable {
 
     public void leaveOlympiadObserverMode() {
         WorldPartition.assertOwner();
-        if (olympiadGameId == -1) {
+        if (OlympiadMatches.idOf(this) == OlympiadMatches.NONE) {
             return;
         }
 
-        olympiadGameId = -1;
+        OlympiadMatches.leave(this);
         observerMode = false;
         setTarget(null);
         tell(new OlympiadModeChanged(Mode.OUTSIDE));
@@ -2919,7 +2860,7 @@ public class Player extends Playable {
 
         checkItemRestriction();
 
-        if ((PlayerConfig.PLAYER_TELEPORT_PROTECTION > 0) && !inOlympiadMode) {
+        if ((PlayerConfig.PLAYER_TELEPORT_PROTECTION > 0) && !OlympiadMatches.isInArena(this)) {
             ArrivalProtection.TELEPORT.begin(this);
         }
 
@@ -3116,7 +3057,7 @@ public class Player extends Playable {
         PlayerLifecycles.guarded("cubics", this, () -> Cubics.dismissAll(this));
         PlayerLifecycles.guarded("world", this, this::decayMe);
         PlayerLifecycles.guarded("olympiad", this, () -> {
-            if (OlympiadManager.getInstance().isRegistered(this) || (getOlympiadGameId() != -1)) {
+            if (OlympiadManager.getInstance().isRegistered(this) || (OlympiadMatches.idOf(this) != -1)) {
                 OlympiadManager.getInstance().removeDisconnectedCompetitor(this);
             }
         });
@@ -3310,10 +3251,10 @@ public class Player extends Playable {
             tell(MessageKey.MAGIC_CRITICAL_HIT);
         }
 
-        if (isInOlympiadMode()
+        if (OlympiadMatches.isInArena(this)
                 && (target instanceof Player targetPlayer)
-                && targetPlayer.isInOlympiadMode()
-                && (targetPlayer.getOlympiadGameId() == getOlympiadGameId())) {
+                && OlympiadMatches.isInArena(targetPlayer)
+                && (OlympiadMatches.idOf(targetPlayer) == OlympiadMatches.idOf(this))) {
             OlympiadGameManager.getInstance().notifyCompetitorDamage(this, damage);
         }
 

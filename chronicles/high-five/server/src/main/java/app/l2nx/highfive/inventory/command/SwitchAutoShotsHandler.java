@@ -35,6 +35,7 @@ import app.l2nx.highfive.entity.item.type.ActionType;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.trade.PrivateStores;
 import org.springframework.stereotype.Component;
@@ -58,7 +59,7 @@ class SwitchAutoShotsHandler implements ContextCommandHandler<Player, SwitchAuto
             return;
         }
         final ActionType kind = shots.getTemplate().getDefaultAction();
-        if (player.isInOlympiadMode()
+        if (OlympiadMatches.isInArena(player)
                 && OlympiadConfig.OLYMPIAD_DISABLE_BLESSED_SPIRITSHOTS
                 && (kind == ActionType.SPIRITSHOT)
                 && shots.getEtcItem().isBlessed()) {

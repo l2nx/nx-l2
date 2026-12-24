@@ -51,6 +51,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.world.combat.Hostility;
@@ -379,12 +380,12 @@ public class Cubic {
                 return;
             }
 
-            if (owner.isInOlympiadMode()) {
-                if (owner.isOlympiadStart() && ownerTarget.isPlayable()) {
+            if (OlympiadMatches.isInArena(owner)) {
+                if (OlympiadMatches.hasBegun(owner) && ownerTarget.isPlayable()) {
                     final Player targetPlayer = ownerTarget.controller();
                     if ((targetPlayer != null)
-                            && (targetPlayer.getOlympiadGameId() == owner.getOlympiadGameId())
-                            && (targetPlayer.getOlympiadSide() != owner.getOlympiadSide())) {
+                            && (OlympiadMatches.idOf(targetPlayer) == OlympiadMatches.idOf(owner))
+                            && (OlympiadMatches.sideOf(targetPlayer) != OlympiadMatches.sideOf(owner))) {
                         this.target = ownerTarget.asCreature();
                     }
                 }
@@ -633,7 +634,7 @@ public class Cubic {
             party = null;
         }
 
-        if ((party != null) && !owner.isInOlympiadMode()) {
+        if ((party != null) && !OlympiadMatches.isInArena(owner)) {
             try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                 party.collectMembers(members);
                 for (Creature partyMember : members) {

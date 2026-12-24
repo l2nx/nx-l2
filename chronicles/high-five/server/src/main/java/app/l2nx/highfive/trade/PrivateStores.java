@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.item.PlayerInventoryHook;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.util.LocationUtil;
 import org.springframework.stereotype.Component;
@@ -85,7 +86,10 @@ public class PrivateStores implements PlayerInventoryHook {
             player.getPort().emit(MessageShown.of(MessageKey.PRIVATE_STORE_NOT_HERE));
             return false;
         }
-        return !player.isAlikeDead() && !player.isInOlympiadMode() && !player.isMounted() && !player.isCastingNow();
+        return !player.isAlikeDead()
+                && !OlympiadMatches.isInArena(player)
+                && !player.isMounted()
+                && !player.isCastingNow();
     }
 
     private static boolean isTooCloseToAnother(Player player) {

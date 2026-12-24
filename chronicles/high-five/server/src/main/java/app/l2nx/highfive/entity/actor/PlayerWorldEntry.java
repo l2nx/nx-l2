@@ -117,7 +117,6 @@ import app.l2nx.highfive.script.OldScriptEvents;
 import app.l2nx.highfive.security.ClientHardware;
 import app.l2nx.highfive.shortcut.Macros;
 import app.l2nx.highfive.shortcut.Shortcuts;
-import app.l2nx.highfive.siege.EntryPlace;
 import app.l2nx.highfive.skill.SkillList;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;

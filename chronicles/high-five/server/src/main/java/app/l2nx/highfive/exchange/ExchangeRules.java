@@ -10,6 +10,7 @@ import app.l2nx.highfive.data.BotReportTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.trade.PrivateStores;
 
 /** Who may exchange with whom: the same for a request, its answer and an exchange that is open. */
@@ -37,7 +38,7 @@ final class ExchangeRules {
         if (player.isTeleporting()) {
             return Obstacle.TELEPORTING;
         }
-        if (player.isInOlympiadMode()) {
+        if (OlympiadMatches.isInArena(player)) {
             return Obstacle.IN_OLYMPIAD;
         }
         if (!PlayerConfig.ALT_GAME_KARMA_PLAYER_CAN_TRADE && (player.getKarma() > 0)) {

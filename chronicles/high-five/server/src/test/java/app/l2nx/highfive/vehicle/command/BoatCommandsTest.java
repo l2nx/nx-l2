@@ -36,6 +36,7 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.movement.WaysOnBoard;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.util.FloodProtectors;
@@ -136,7 +137,8 @@ class BoatCommandsTest {
                         "casting", (player, boat) -> when(player.isCastingNow()).thenReturn(true)),
                 Named.of(
                         "in the olympiad",
-                        (player, boat) -> when(player.isInOlympiadMode()).thenReturn(true)),
+                        (player, boat) ->
+                                WorldLoopExtension.runInPass(() -> OlympiadMatches.enterArena(player, 1, 1, 0))),
                 Named.of(
                         "in a siege",
                         (player, boat) ->
