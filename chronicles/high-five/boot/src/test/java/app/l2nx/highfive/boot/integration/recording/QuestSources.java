@@ -29,9 +29,10 @@ import java.util.stream.Stream;
 import lombok.Builder;
 
 /**
- * What the source of an old quest names. A value the script only computes is not found.
+ * What the source of a quest names. A value the script only computes is not found.
  *
  * @param others the quests it asks about
+ * @param events the links and timers of an old script; a rewritten one registers its links
  * @param party {@code null} when it never looks at a party
  * @param variables what it keeps in numbers besides the step and the memo state; often another script sets them
  * @param ranks what a player has to be for it
@@ -56,18 +57,24 @@ record QuestSources(
         SortedSet<Residence> residences,
         SortedSet<Integer> seedStages,
         PartyMoves party) {
+    private static final String QUESTS = "app/l2nx/highfive/scripts/quests";
     private static final Pattern ASKS_FOR_PARTY = Pattern.compile("\\bgetParty\\(");
     private static final Pattern CHOOSES_MEMBER =
-            Pattern.compile("\\b(?:getRandomPartyMember(?:State)?|executeForEachPlayer|PartyDraw\\.draw)\\(");
+            Pattern.compile("\\b(?:getRandomPartyMember(?:State)?|executeForEachPlayer|PartyDraw\\.draw"
+                    + "|byRandomMember|byEveryMember)\\(");
     // Also a call this class has never heard of.
     private static final Pattern NAMES_PARTY =
             Pattern.compile("\\bimport [\\w.]+\\.Party\\w*;|\\b(?!Q\\d)\\w*Party\\w*\\(");
     private static final Pattern MOVES_ITEMS =
-            Pattern.compile("\\b(?:give|take|reward|collect)(?:All)?(?:Items?|Adena)\\w*\\(");
+            Pattern.compile("\\b(?:give|take|reward|collect)(?:All)?(?:Items?|Adena)\\w*\\("
+                    + "|\\bitems\\.(?:give|take|reward|collect|exchange)\\w*\\(");
     private static final List<Pattern> STEPS = List.of(
             Pattern.compile("\\b(?:setCond|isCond)\\(\\s*(\\d+)"),
             Pattern.compile("\\bgetCond\\(\\)\\s*[=!<>]=?\\s*(\\d+)"),
             Pattern.compile("\\b(?:set|setInternal)\\(\\s*\"cond\"\\s*,\\s*\"?(\\d+)"));
+    // Of a rewritten script: constants, several in one call.
+    private static final Pattern REGISTERED_STEPS =
+            Pattern.compile("\\b(?:atStep|isAtStep|advanceTo)\\(\\s*([^()]+)\\)");
     private static final List<Pattern> MEMO_STATES = List.of(
             Pattern.compile("\\b(?:setMemoState|isMemoState)\\(\\s*(\\d+)\\s*\\)"),
             Pattern.compile("\\bgetMemoState\\(\\)\\s*[=!<>]=?\\s*(\\d+)"));
@@ -75,7 +82,8 @@ record QuestSources(
     private static final Pattern SWITCH_OF_MEMO_STATES =
             Pattern.compile("\\bswitch \\(\\w+\\.getMemoState\\(\\)\\) \\{");
     private static final Pattern CASE = Pattern.compile("\\bcase (\\d+)\\s*:");
-    private static final Pattern VARIABLE = Pattern.compile("\\bgetInt\\(\\s*\"(?!cond\"|memoState)(\\w+)\"");
+    private static final Pattern VARIABLE =
+            Pattern.compile("\\b(?:getInt|QuestCounter\\.named)\\(\\s*\"(?!cond\"|memoState)(\\w+)\"");
     private static final Pattern ASKS_FOR_NOBLE = Pattern.compile("\\bisNoble\\(");
     private static final Pattern ASKS_FOR_CLAN_LEADER = Pattern.compile("\\bisClanLeader\\(");
     private static final Pattern CLAN_LEVEL =
@@ -91,10 +99,11 @@ record QuestSources(
             Pattern.compile("\\bevent\\.equals(?:IgnoreCase)?\\(\\s*\"([^\"]+)\""),
             Pattern.compile("\"([^\"]+)\"\\.equals(?:IgnoreCase)?\\(\\s*event\\s*\\)"));
     private static final Pattern ASKS_FOR_ITEMS = Pattern.compile("\\b(?:hasQuestItems|hasAtLeastOneQuestItem|hasItem"
-            + "|hasAllItems|getQuestItemsCount|takeItems|takeItem|takeAllItems)\\(\\s*[\\w.()]+\\s*,([^;{]*)");
+            + "|hasAllItems|getQuestItemsCount|takeItems|takeItem|takeAllItems"
+            + "|items\\.(?:has|hasAll|owns|count|take|takeAll))\\(\\s*[\\w.()]+\\s*,([^;{]*)");
     private static final List<Pattern> ASKS_FOR_SKILL = List.of(
-            Pattern.compile("\\b(?:skill|lastSkillOf\\(\\w+\\))\\.getId\\(\\)\\s*[=!]=\\s*(\\w+)"),
-            Pattern.compile("\\b([A-Z_]+)\\.contains\\(skill\\.getId\\(\\)\\)"));
+            Pattern.compile("\\b(?:skill(?:\\(\\))?|lastSkillOf\\(\\w+\\))\\.getId\\(\\)\\s*[=!]=\\s*(\\w+)"),
+            Pattern.compile("\\b([A-Z_]+)\\.contains\\((?:\\w+\\.)?skill(?:\\(\\))?\\.getId\\(\\)\\)"));
     private static final Pattern NAME_OR_NUMBER = Pattern.compile("\\b(?:[A-Z][A-Z0-9_]+|\\d{2,5})\\b");
     private static final Pattern NUMBER = Pattern.compile("\\d+");
     private static final Pattern CLASS = Pattern.compile("\\bPlayerClass\\.([A-Z_]+)\\b");
@@ -105,7 +114,12 @@ record QuestSources(
     private static final Pattern ASKS_FOR_CLASS =
             Pattern.compile("\\bRace\\.|\\bCategoryType\\.|\\bisMageClass\\(|\\bgetPlayerClass\\(");
 
-    /** Whether a script gives or takes anything; it is the old one, a rewritten script has no class of its own here. */
+    /** A rewritten script is no {@link Quest}: the one the old code finds under its name is empty. */
+    static boolean isRewritten(Quest quest) {
+        return quest.getClass() == Quest.class;
+    }
+
+    /** Whether a script gives or takes anything. */
     static boolean moveItems(Quest quest, Path sources) {
         return textsOf(quest, sources)
                 .anyMatch(text -> MOVES_ITEMS.matcher(text).find());
@@ -151,6 +165,10 @@ record QuestSources(
 
     /** A saga quest has its steps and events in its superclass. */
     private static Stream<String> textsOf(Quest quest, Path sources) {
+        if (isRewritten(quest)) {
+            return Stream.of(
+                    text(sources.resolve(QUESTS).resolve(quest.getName()).resolve(quest.getName() + ".java")));
+        }
         return Stream.<Class<?>>iterate(quest.getClass(), type -> type != Quest.class, Class::getSuperclass)
                 .map(type -> sources.resolve(type.getName().replace('.', '/') + ".java"))
                 .filter(Files::exists)
@@ -159,7 +177,8 @@ record QuestSources(
 
     private void add(String source) {
         // More than 31 steps do not fit the quest list of the client.
-        Stream.concat(numbers(STEPS, source), casesOf(SWITCH_OF_STEPS, source))
+        Stream.of(numbers(STEPS, source), casesOf(SWITCH_OF_STEPS, source), registeredSteps(source))
+                .flatMap(steps -> steps)
                 .filter(step -> (step > 0) && (step < 32))
                 .forEach(steps::add);
         Stream.concat(numbers(MEMO_STATES, source), casesOf(SWITCH_OF_MEMO_STATES, source))
@@ -209,6 +228,20 @@ record QuestSources(
         if (ASKS_FOR_CLASS.matcher(source).find()) {
             addOneOfEachKind();
         }
+    }
+
+    private static Stream<Integer> registeredSteps(String source) {
+        return matches(REGISTERED_STEPS, source)
+                .flatMap(steps -> Arrays.stream(steps.split(",")))
+                .map(String::trim)
+                .flatMap(step -> {
+                    final List<Integer> numbers = numbersOf(step, source).toList();
+                    // The plan would leave out the step, and nobody would see it.
+                    if (numbers.isEmpty()) {
+                        throw new IllegalStateException("the step " + step + " is no constant of the script");
+                    }
+                    return numbers.stream();
+                });
     }
 
     /** Not those of a switch within it, which is about something else. */
