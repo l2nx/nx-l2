@@ -23,7 +23,6 @@
 package app.l2nx.highfive.scripts.quests.Q00726_LightWithinTheDarkness;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.entity.Location;
@@ -352,7 +351,7 @@ public class Q00726_LightWithinTheDarkness extends Quest {
             addSpawn(SEDUCED_MAGE, 49192, -12456, -9392, 0, false, 0, false, world.getInstanceId());
             addSpawn(SEDUCED_WARRIOR, 49192, -11992, -9392, 0, false, 0, false, world.getInstanceId());
             addSpawn(KANADIS_GUIDE1, 50536, -12232, -9384, 32768, false, 0, false, world.getInstanceId());
-            tell(world, ScreenLineShown.of(NpcStringId.BEGIN_STAGE_1, Duration.ofSeconds(3)));
+            world.tell(ScreenLineShown.of(NpcStringId.BEGIN_STAGE_1, Duration.ofSeconds(3)));
             for (int i = 0; i < 10; i++) {
                 addSpawn(KANADIS_FOLLOWER1, 50536, -12232, -9384, 32768, false, 0, false, world.getInstanceId());
             }
@@ -362,7 +361,7 @@ public class Q00726_LightWithinTheDarkness extends Quest {
     }
 
     protected void SecondWave(PAWORLD world) {
-        tell(world, ScreenLineShown.of(NpcStringId.BEGIN_STAGE_2, Duration.ofSeconds(3)));
+        world.tell(ScreenLineShown.of(NpcStringId.BEGIN_STAGE_2, Duration.ofSeconds(3)));
         addSpawn(KANADIS_GUIDE2, 50536, -12232, -9384, 32768, false, 0, false, world.getInstanceId());
         for (int i = 0; i < 10; i++) {
             addSpawn(KANADIS_FOLLOWER2, 50536, -12232, -9384, 32768, false, 0, false, world.getInstanceId());
@@ -372,19 +371,11 @@ public class Q00726_LightWithinTheDarkness extends Quest {
     }
 
     protected void ThirdWave(PAWORLD world) {
-        tell(world, ScreenLineShown.of(NpcStringId.BEGIN_STAGE_3, Duration.ofSeconds(3)));
+        world.tell(ScreenLineShown.of(NpcStringId.BEGIN_STAGE_3, Duration.ofSeconds(3)));
         addSpawn(KANADIS_GUIDE3, 50536, -12232, -9384, 32768, false, 0, false, world.getInstanceId());
         addSpawn(KANADIS_GUIDE3, 50536, -12232, -9384, 32768, false, 0, false, world.getInstanceId());
         for (int i = 0; i < 10; i++) {
             addSpawn(KANADIS_FOLLOWER3, 50536, -12232, -9384, 32768, false, 0, false, world.getInstanceId());
-        }
-    }
-
-    private void tell(PAWORLD world, ViewEvent event) {
-        for (Player player : world.getAllowed()) {
-            if ((player != null) && player.isOnline() && (player.getInstanceId() == world.getInstanceId())) {
-                player.tell(event);
-            }
         }
     }
 }
