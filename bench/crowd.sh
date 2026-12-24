@@ -12,9 +12,9 @@ BAD=0
 for PART in "$@"; do
 export STORM_SECONDS=${SECONDS_OF:-55} SCENE=storm PASS_FORM=$PART
 git checkout -q $GITHUB_SHA -- $M
-echo "FORM == $PART $(grep -c goOnLeaving $M)"
+echo "FORM == $PART "
 timeout 900 ./gradlew :chronicles:high-five:boot:measureFights --tests '*HighFiveApplicationTest$CrowdSpeed' > /tmp/t.log 2>&1
-grep -E "^ *SCENE |error:|^BUILD|FAILED|OutOfMemory|IllegalState" /tmp/t.log | cut -c1-700 | sed "s/^ */FORM /"
+grep -E "^ *SCENE |error:|^BUILD|FAILED|OutOfMemory|IllegalState" /tmp/t.log | cut -c1-1100 | sed "s/^ */FORM /"
 grep -q "BUILD SUCCESSFUL" /tmp/t.log && grep -q "SCENE storm END" /tmp/t.log || { BAD=1; grep -A20 -m2 -E "Caused by|error:" /tmp/t.log | cut -c1-250 | sed "s/^/FORM   /"; }
 done
 exit $BAD
