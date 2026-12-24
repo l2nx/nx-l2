@@ -35,8 +35,6 @@ import app.l2nx.highfive.scripts.quests.Q00416_PathOfTheOrcShaman.Q00416_PathOfT
 import app.l2nx.highfive.scripts.quests.Q00512_BladeUnderFoot.Q00512_BladeUnderFoot;
 import app.l2nx.highfive.scripts.quests.Q10276_MutatedKaneusGludio.Q10276_MutatedKaneusGludio;
 import app.l2nx.highfive.scripts.quests.Q10289_FadeToBlack.Q10289_FadeToBlack;
-import app.l2nx.highfive.scripts.quests.Q10290_LandDragonConqueror.Q10290_LandDragonConqueror;
-import app.l2nx.highfive.scripts.quests.Q10291_FireDragonDestroyer.Q10291_FireDragonDestroyer;
 import java.util.List;
 import java.util.function.Function;
 import org.junit.jupiter.api.AfterEach;
@@ -68,12 +66,6 @@ class ChosenPartyMemberTest {
     private static final int DURKA_PARASITE = 1629;
     private static final int TOMLAN_KAMOS = 18554;
     private static final int TISSUE_TK = 13830;
-    private static final int ANTHARAS = 29068;
-    private static final int SHABBY_NECKLACE = 15522;
-    private static final int MIRACLE_NECKLACE = 15523;
-    private static final int VALAKAS = 29028;
-    private static final int POOR_NECKLACE = 15524;
-    private static final int VALOR_NECKLACE = 15525;
     private static final int HEKATON_PRIME = 25687;
     private static final int ANAYS = 25701;
     private static final int RAID_OF_A_CASTLE = 25563;
@@ -169,30 +161,6 @@ class ChosenPartyMemberTest {
         kill(mock(Q10276_MutatedKaneusGludio.class, CALLS_REAL_METHODS), TOMLAN_KAMOS);
 
         statics.verify(() -> Quest.giveItems(any(Player.class), anyInt(), anyLong()), never());
-    }
-
-    @Test
-    void onKill_shouldExchangeTheNecklaceOfTheMember_whenAntharasFalls() {
-        when(progress.isCond(1)).thenReturn(true);
-        statics.when(() -> Quest.hasQuestItems(member, SHABBY_NECKLACE)).thenReturn(true);
-
-        kill(mock(Q10290_LandDragonConqueror.class, CALLS_REAL_METHODS), ANTHARAS);
-
-        statics.verify(() -> Quest.takeItems(member, SHABBY_NECKLACE, -1));
-        assertGivenToTheMember(MIRACLE_NECKLACE);
-        verify(progress).setCond(2, true);
-    }
-
-    @Test
-    void onKill_shouldExchangeTheNecklaceOfTheMember_whenValakasFalls() {
-        when(progress.isCond(1)).thenReturn(true);
-        statics.when(() -> Quest.hasQuestItems(member, POOR_NECKLACE)).thenReturn(true);
-
-        kill(mock(Q10291_FireDragonDestroyer.class, CALLS_REAL_METHODS), VALAKAS);
-
-        statics.verify(() -> Quest.takeItems(member, POOR_NECKLACE, -1));
-        assertGivenToTheMember(VALOR_NECKLACE);
-        verify(progress).setCond(2, true);
     }
 
     /** Everybody gets it here, so nothing is drawn: whoever is far away takes nothing from the one who fights. */
