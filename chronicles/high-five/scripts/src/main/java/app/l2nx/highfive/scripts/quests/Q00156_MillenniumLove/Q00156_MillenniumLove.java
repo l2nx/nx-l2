@@ -19,17 +19,21 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00156_MillenniumLove;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Millennium Love (156)
  * @author xban1x
  */
-public class Q00156_MillenniumLove extends Quest {
+@RequiredArgsConstructor
+public final class Q00156_MillenniumLove implements Script {
     // NPCs
     private static final int LILITH = 30368;
     private static final int BAENEDES = 30369;
@@ -41,110 +45,67 @@ public class Q00156_MillenniumLove extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 15;
+    private static final int EXPERIENCE = 3000;
 
-    public Q00156_MillenniumLove() {
-        super(156);
-        addStartNpc(LILITH);
-        addTalkId(LILITH, BAENEDES);
-        registerQuestItems(LILITHS_LETTER, THEONS_DIARY);
-    }
+    private static final int FIND_THE_LOST_LOVER = 1;
+    private static final int BRING_THE_DIARY = 2;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs != null) {
-            switch (event) {
-                case "30368-02.html":
-                case "30368-03.html": {
-                    htmltext = event;
-                    break;
-                }
-                case "30368-05.htm": {
-                    if (!qs.isCreated()) {
-                        return null;
-                    }
-
-                    if (player.getLevel() >= MIN_LEVEL) {
-                        qs.startQuest();
-                        giveItems(player, LILITHS_LETTER, 1);
-                        htmltext = event;
-                    } else {
-                        htmltext = "30368-04.htm";
-                    }
-                    break;
-                }
-                case "30369-02.html": {
-                    if (qs.isCond(1) && hasQuestItems(player, LILITHS_LETTER)) {
-                        takeItems(player, LILITHS_LETTER, 1);
-                        giveItems(player, THEONS_DIARY, 1);
-                        qs.setCond(2, true);
-                        htmltext = event;
-                    }
-                    break;
-                }
-                case "30369-03.html": {
-                    if (qs.isCond(1) && hasQuestItems(player, LILITHS_LETTER)) {
-                        addExpAndSp(player, 3000, 0);
-                        qs.exitQuest(false, true);
-                        htmltext = event;
-                    }
-                    break;
-                }
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case LILITH: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        htmltext = "30368-01.htm";
-                        break;
-                    }
-                    case State.STARTED: {
-                        if (qs.isCond(1) && hasQuestItems(player, LILITHS_LETTER)) {
-                            htmltext = "30368-06.html";
-                        } else if (qs.isCond(2) && hasQuestItems(player, THEONS_DIARY)) {
-                            giveItems(player, GREATER_COMP_SOULSHOUT_PACKAGE_NO_GRADE, 1);
-                            addExpAndSp(player, 3000, 0);
-                            qs.exitQuest(false, true);
-                            htmltext = "30368-07.html";
-                        }
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = getAlreadyCompletedMsg(player);
-                        break;
-                    }
-                }
-                break;
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 156).items(LILITHS_LETTER, THEONS_DIARY);
+
+        quest.start(LILITH)
+                .offer("30368-01.htm")
+                .requires(click -> click.player().getLevel() >= MIN_LEVEL, "30368-04.htm")
+                .pages("30368-02.html", "30368-03.html")
+                .accept("30368-05.htm", click -> {
+                    items.give(click.player(), LILITHS_LETTER, 1);
+                    click.open("30368-05.htm");
+                });
+        quest.talk(LILITH).atStep(FIND_THE_LOST_LOVER).open("30368-06.html");
+        quest.talk(LILITH).atStep(BRING_THE_DIARY).run(this::reward);
+
+        quest.talk(BAENEDES).atStep(FIND_THE_LOST_LOVER).run(talk -> {
+            if (items.has(talk.player(), LILITHS_LETTER)) {
+                talk.open("30369-01.html");
+            } else {
+                talk.openNothingHere();
             }
-            case BAENEDES: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        if (hasQuestItems(player, LILITHS_LETTER)) {
-                            htmltext = "30369-01.html";
-                        }
-                        break;
-                    }
-                    case 2: {
-                        if (hasQuestItems(player, THEONS_DIARY)) {
-                            htmltext = "30369-04.html";
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
+        });
+        quest.link(BAENEDES, "30369-02.html").atStep(FIND_THE_LOST_LOVER).run(this::takeTheDiary);
+        quest.link(BAENEDES, "30369-03.html").atStep(FIND_THE_LOST_LOVER).run(this::decline);
+        quest.talk(BAENEDES).atStep(BRING_THE_DIARY).open("30369-04.html");
+    }
+
+    private void takeTheDiary(QuestClick click) {
+        if (items.has(click.player(), LILITHS_LETTER)) {
+            items.take(click.player(), LILITHS_LETTER, 1);
+            items.give(click.player(), THEONS_DIARY, 1);
+            click.progress().advanceTo(BRING_THE_DIARY);
+            click.open("30369-02.html");
+        }
+    }
+
+    private void decline(QuestClick click) {
+        if (items.has(click.player(), LILITHS_LETTER)) {
+            quests.rewardExperience(click.player(), EXPERIENCE, 0);
+            click.progress().finish();
+            click.open("30369-03.html");
+        }
+    }
+
+    private void reward(QuestTalk talk) {
+        if (!items.has(talk.player(), THEONS_DIARY)) {
+            talk.openNothingHere();
+            return;
         }
 
-        return htmltext;
+        items.give(talk.player(), GREATER_COMP_SOULSHOUT_PACKAGE_NO_GRADE, 1);
+        quests.rewardExperience(talk.player(), EXPERIENCE, 0);
+        talk.progress().finish();
+        talk.open("30368-07.html");
     }
 }

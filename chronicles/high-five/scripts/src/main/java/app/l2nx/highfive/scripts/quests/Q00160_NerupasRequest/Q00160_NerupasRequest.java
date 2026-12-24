@@ -19,18 +19,21 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00160_NerupasRequest;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Nerupa's Request (160)
  * @author ivantotov
  */
-public class Q00160_NerupasRequest extends Quest {
+@RequiredArgsConstructor
+public final class Q00160_NerupasRequest implements Script {
     // NPCs
     private static final int NERUPA = 30370;
     private static final int UNOREN = 30147;
@@ -49,117 +52,75 @@ public class Q00160_NerupasRequest extends Quest {
     // Misc
     private static final int MIN_LEVEL = 3;
 
-    public Q00160_NerupasRequest() {
-        super(160);
-        addStartNpc(NERUPA);
-        addTalkId(NERUPA, UNOREN, CREAMEES, JULIA);
-        registerQuestItems(SILVERY_SPIDERSILK, UNOS_RECEIPT, CELS_TICKET, NIGHTSHADE_LEAF);
-    }
+    private static final int DELIVER_THE_SILK = 1;
+    private static final int GET_THE_LEAF = 2;
+    private static final int GO_TO_THE_WAREHOUSE = 3;
+    private static final int BRING_THE_LEAF = 4;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && event.equals("30370-04.htm")) {
-            if (!qs.isCreated()) {
-                return null;
-            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest =
+                quests.define(on, 160).items(SILVERY_SPIDERSILK, UNOS_RECEIPT, CELS_TICKET, NIGHTSHADE_LEAF);
 
-            qs.startQuest();
-            if (!hasQuestItems(player, SILVERY_SPIDERSILK)) {
-                giveItems(player, SILVERY_SPIDERSILK, 1);
-            }
+        quest.start(NERUPA)
+                .requires(player -> player.getRace() == Race.ELF, "30370-01.htm")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30370-02.htm")
+                .offer("30370-03.htm")
+                .accept("30370-04.htm", click -> {
+                    if (!items.has(click.player(), SILVERY_SPIDERSILK)) {
+                        items.give(click.player(), SILVERY_SPIDERSILK, 1);
+                    }
+                    click.open("30370-04.htm");
+                });
+        quest.talk(NERUPA)
+                .atStep(DELIVER_THE_SILK, GET_THE_LEAF, GO_TO_THE_WAREHOUSE)
+                .open("30370-05.html");
+        quest.talk(NERUPA).atStep(BRING_THE_LEAF).run(this::reward);
 
-            return event;
-        }
+        quest.talk(UNOREN)
+                .atStep(DELIVER_THE_SILK)
+                .run(talk -> exchange(talk, SILVERY_SPIDERSILK, UNOS_RECEIPT, GET_THE_LEAF, "30147-01.html"));
+        quest.talk(UNOREN).atStep(GET_THE_LEAF).open("30147-02.html");
+        quest.talk(UNOREN).atStep(BRING_THE_LEAF).open("30147-03.html");
 
-        return null;
+        quest.talk(CREAMEES)
+                .atStep(GET_THE_LEAF)
+                .run(talk -> exchange(talk, UNOS_RECEIPT, CELS_TICKET, GO_TO_THE_WAREHOUSE, "30149-01.html"));
+        quest.talk(CREAMEES).atStep(GO_TO_THE_WAREHOUSE).open("30149-02.html");
+        quest.talk(CREAMEES).atStep(BRING_THE_LEAF).open("30149-03.html");
+
+        quest.talk(JULIA)
+                .atStep(GO_TO_THE_WAREHOUSE)
+                .run(talk -> exchange(talk, CELS_TICKET, NIGHTSHADE_LEAF, BRING_THE_LEAF, "30152-01.html"));
+        quest.talk(JULIA).atStep(BRING_THE_LEAF).open("30152-02.html");
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.COMPLETED: {
-                htmltext = getAlreadyCompletedMsg(player);
-                break;
-            }
-            case State.CREATED: {
-                if (npc.getId() == NERUPA) {
-                    if (player.getRace() != Race.ELF) {
-                        htmltext = "30370-01.htm";
-                    } else if (player.getLevel() < MIN_LEVEL) {
-                        htmltext = "30370-02.htm";
-                    } else {
-                        htmltext = "30370-03.htm";
-                    }
-                }
-                break;
-            }
-            case State.STARTED: {
-                switch (npc.getId()) {
-                    case NERUPA: {
-                        if (hasAtLeastOneQuestItem(player, SILVERY_SPIDERSILK, UNOS_RECEIPT, CELS_TICKET)) {
-                            htmltext = "30370-05.html";
-                        } else if (hasQuestItems(player, NIGHTSHADE_LEAF)) {
-                            giveItems(player, LESSER_HEALING_POTION, 5);
-                            addExpAndSp(player, 1000, 0);
-                            qs.exitQuest(false, true);
-                            htmltext = "30370-06.html";
-                        }
-                        break;
-                    }
-                    case UNOREN: {
-                        if (hasQuestItems(player, SILVERY_SPIDERSILK)) {
-                            takeItems(player, SILVERY_SPIDERSILK, -1);
-                            if (!hasQuestItems(player, UNOS_RECEIPT)) {
-                                giveItems(player, UNOS_RECEIPT, 1);
-                            }
-
-                            qs.setCond(2, true);
-                            htmltext = "30147-01.html";
-                        } else if (hasQuestItems(player, UNOS_RECEIPT)) {
-                            htmltext = "30147-02.html";
-                        } else if (hasQuestItems(player, NIGHTSHADE_LEAF)) {
-                            htmltext = "30147-03.html";
-                        }
-                        break;
-                    }
-                    case CREAMEES: {
-                        if (hasQuestItems(player, UNOS_RECEIPT)) {
-                            takeItems(player, UNOS_RECEIPT, -1);
-                            if (!hasQuestItems(player, CELS_TICKET)) {
-                                giveItems(player, CELS_TICKET, 1);
-                            }
-
-                            qs.setCond(3, true);
-                            htmltext = "30149-01.html";
-                        } else if (hasQuestItems(player, CELS_TICKET)) {
-                            htmltext = "30149-02.html";
-                        } else if (hasQuestItems(player, NIGHTSHADE_LEAF)) {
-                            htmltext = "30149-03.html";
-                        }
-                        break;
-                    }
-                    case JULIA: {
-                        if (hasQuestItems(player, CELS_TICKET)) {
-                            takeItems(player, CELS_TICKET, -1);
-                            if (!hasQuestItems(player, NIGHTSHADE_LEAF)) {
-                                giveItems(player, NIGHTSHADE_LEAF, 1);
-                            }
-
-                            qs.setCond(4, true);
-                            htmltext = "30152-01.html";
-                        } else if (hasQuestItems(player, NIGHTSHADE_LEAF)) {
-                            htmltext = "30152-02.html";
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
+    private void exchange(QuestTalk talk, int handedOver, int received, int nextStep, String page) {
+        if (!items.has(talk.player(), handedOver)) {
+            talk.openNothingHere();
+            return;
         }
 
-        return htmltext;
+        items.takeAll(talk.player(), handedOver);
+        if (!items.has(talk.player(), received)) {
+            items.give(talk.player(), received, 1);
+        }
+        talk.progress().advanceTo(nextStep);
+        talk.open(page);
+    }
+
+    private void reward(QuestTalk talk) {
+        if (!items.has(talk.player(), NIGHTSHADE_LEAF)) {
+            talk.openNothingHere();
+            return;
+        }
+
+        items.give(talk.player(), LESSER_HEALING_POTION, 5);
+        quests.rewardExperience(talk.player(), 1000, 0);
+        talk.progress().finish();
+        talk.open("30370-06.html");
     }
 }

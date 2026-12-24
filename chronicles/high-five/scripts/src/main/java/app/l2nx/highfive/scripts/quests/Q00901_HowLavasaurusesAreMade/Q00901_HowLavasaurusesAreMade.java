@@ -19,19 +19,23 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00901_HowLavasaurusesAreMade;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.QuestType;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * How Lavasauruses Are Made (901)
  * @author UnAfraid, nonom, malyelfik
  */
-public class Q00901_HowLavasaurusesAreMade extends Quest {
+@RequiredArgsConstructor
+public final class Q00901_HowLavasaurusesAreMade implements Script {
     // NPC
     private static final int ROONEY = 32049;
 
@@ -53,157 +57,84 @@ public class Q00901_HowLavasaurusesAreMade extends Quest {
     private static final int TOTEM_OF_COURAGE = 21901;
     private static final int TOTEM_OF_FORTITUDE = 21902;
 
-    public Q00901_HowLavasaurusesAreMade() {
-        super(901);
-        addStartNpc(ROONEY);
-        addTalkId(ROONEY);
-        addKillId(LAVASAURUS_NEWBORN, LAVASAURUS_FLEDGIING, LAVASAURUS_ADULT, LAVASAURUS_ELDERLY);
-        registerQuestItems(FRAGMENT_STONE, FRAGMENT_HORN, FRAGMENT_HEAD, FRAGMENT_BODY);
-    }
+    // Misc
+    private static final int MIN_LEVEL = 76;
+    private static final int FRAGMENTS_OF_A_KIND = 10;
+
+    private static final int LAVASAURUS_RESEARCH = 1;
+    private static final int LAVASAURUS_FRAGMENTS = 2;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return getNoQuestMsg(player);
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest =
+                quests.define(on, 901).items(FRAGMENT_STONE, FRAGMENT_HORN, FRAGMENT_HEAD, FRAGMENT_BODY);
 
-        String htmltext = event;
-        switch (event) {
-            case "32049-03.htm":
-            case "32049-08.html":
-            case "32049-09.html":
-            case "32049-10.html":
-            case "32049-11.html": {
-                break;
-            }
-            case "32049-04.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "32049-12.html": {
-                if (qs.getCond() != 2) {
-                    return null;
-                }
+        quest.start(ROONEY)
+                .daily("32049-16.html")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "32049-02.htm")
+                .offer("32049-01.htm")
+                .pages("32049-03.htm")
+                .accept("32049-04.htm");
+        quest.talk(ROONEY).atStep(LAVASAURUS_RESEARCH).open("32049-05.html");
+        quest.talk(ROONEY).atStep(LAVASAURUS_FRAGMENTS).run(this::handOver);
 
-                giveItems(player, TOTEM_OF_BODY, 1);
-                qs.exitQuest(QuestType.DAILY, true);
-                break;
-            }
-            case "32049-13.html": {
-                if (qs.getCond() != 2) {
-                    return null;
-                }
+        quest.link(ROONEY, "32049-08.html", "32049-09.html", "32049-10.html", "32049-11.html")
+                .atStep(LAVASAURUS_FRAGMENTS)
+                .open();
+        quest.link(ROONEY, "32049-12.html")
+                .atStep(LAVASAURUS_FRAGMENTS)
+                .run(click -> reward(click, TOTEM_OF_BODY, "32049-12.html"));
+        quest.link(ROONEY, "32049-13.html")
+                .atStep(LAVASAURUS_FRAGMENTS)
+                .run(click -> reward(click, TOTEM_OF_SPIRIT, "32049-13.html"));
+        quest.link(ROONEY, "32049-14.html")
+                .atStep(LAVASAURUS_FRAGMENTS)
+                .run(click -> reward(click, TOTEM_OF_FORTITUDE, "32049-14.html"));
+        quest.link(ROONEY, "32049-15.html")
+                .atStep(LAVASAURUS_FRAGMENTS)
+                .run(click -> reward(click, TOTEM_OF_COURAGE, "32049-15.html"));
 
-                giveItems(player, TOTEM_OF_SPIRIT, 1);
-                qs.exitQuest(QuestType.DAILY, true);
-                break;
-            }
-            case "32049-14.html": {
-                if (qs.getCond() != 2) {
-                    return null;
-                }
-
-                giveItems(player, TOTEM_OF_FORTITUDE, 1);
-                qs.exitQuest(QuestType.DAILY, true);
-                break;
-            }
-            case "32049-15.html": {
-                if (qs.getCond() != 2) {
-                    return null;
-                }
-
-                giveItems(player, TOTEM_OF_COURAGE, 1);
-                qs.exitQuest(QuestType.DAILY, true);
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
-        }
-
-        return htmltext;
+        quest.kill(LAVASAURUS_NEWBORN)
+                .atStep(LAVASAURUS_RESEARCH)
+                .byKiller()
+                .run(kill -> collect(kill, FRAGMENT_STONE));
+        quest.kill(LAVASAURUS_FLEDGIING)
+                .atStep(LAVASAURUS_RESEARCH)
+                .byKiller()
+                .run(kill -> collect(kill, FRAGMENT_HEAD));
+        quest.kill(LAVASAURUS_ADULT).atStep(LAVASAURUS_RESEARCH).byKiller().run(kill -> collect(kill, FRAGMENT_BODY));
+        quest.kill(LAVASAURUS_ELDERLY).atStep(LAVASAURUS_RESEARCH).byKiller().run(kill -> collect(kill, FRAGMENT_HORN));
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && qs.isCond(1)) {
-            switch (npc.getId()) {
-                case LAVASAURUS_NEWBORN: {
-                    giveQuestItems(qs, FRAGMENT_STONE);
-                    break;
-                }
-                case LAVASAURUS_FLEDGIING: {
-                    giveQuestItems(qs, FRAGMENT_HEAD);
-                    break;
-                }
-                case LAVASAURUS_ADULT: {
-                    giveQuestItems(qs, FRAGMENT_BODY);
-                    break;
-                }
-                case LAVASAURUS_ELDERLY: {
-                    giveQuestItems(qs, FRAGMENT_HORN);
-                    break;
-                }
-            }
+    private void collect(QuestKill kill, int fragment) {
+        if (items.collectUntil(kill.player(), kill.npc(), fragment, 1, FRAGMENTS_OF_A_KIND, 1, this::hasAllFragments)) {
+            kill.progress().advanceQuietlyTo(LAVASAURUS_FRAGMENTS);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getLevel() >= 76) ? "32049-01.htm" : "32049-02.htm";
-                break;
-            }
-            case State.STARTED: {
-                if (qs.isCond(1)) {
-                    htmltext = "32049-05.html";
-                } else if (qs.isCond(2)) {
-                    if (gotAllQuestItems(player)) {
-                        takeItems(player, FRAGMENT_STONE, -1);
-                        takeItems(player, FRAGMENT_HEAD, -1);
-                        takeItems(player, FRAGMENT_BODY, -1);
-                        takeItems(player, FRAGMENT_HORN, -1);
-                        htmltext = "32049-06.html";
-                    } else {
-                        htmltext = "32049-07.html";
-                    }
-                }
-                break;
-            }
-            case State.COMPLETED: {
-                if (qs.isNowAvailable()) {
-                    qs.setState(State.CREATED);
-                    htmltext = (qs.getPlayer().getLevel() >= 76) ? "32049-01.htm" : "32049-02.htm";
-                } else {
-                    htmltext = "32049-16.html";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
-
-    private void giveQuestItems(QuestState qs, int itemId) {
-        final Player player = qs.getPlayer();
-        if (getQuestItemsCount(player, itemId) < 10) {
-            collectItems(player, itemId, 1);
-            playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-        } else if (gotAllQuestItems(player)) {
-            qs.setCond(2, true);
+    /** The first talk takes the fragments, every later one offers the totems. */
+    private void handOver(QuestTalk talk) {
+        if (hasAllFragments(talk.player())) {
+            items.takeAll(talk.player(), FRAGMENT_STONE, FRAGMENT_HEAD, FRAGMENT_BODY, FRAGMENT_HORN);
+            talk.open("32049-06.html");
+        } else {
+            talk.open("32049-07.html");
         }
     }
 
-    private static boolean gotAllQuestItems(Player player) {
-        return (getQuestItemsCount(player, FRAGMENT_STONE) >= 10)
-                && (getQuestItemsCount(player, FRAGMENT_HEAD) >= 10)
-                && (getQuestItemsCount(player, FRAGMENT_BODY) >= 10)
-                && (getQuestItemsCount(player, FRAGMENT_HORN) >= 10);
+    private void reward(QuestClick click, int totem, String page) {
+        items.give(click.player(), totem, 1);
+        click.progress().finish();
+        click.open(page);
+    }
+
+    private boolean hasAllFragments(Player player) {
+        return (items.count(player, FRAGMENT_STONE) >= FRAGMENTS_OF_A_KIND)
+                && (items.count(player, FRAGMENT_HEAD) >= FRAGMENTS_OF_A_KIND)
+                && (items.count(player, FRAGMENT_BODY) >= FRAGMENTS_OF_A_KIND)
+                && (items.count(player, FRAGMENT_HORN) >= FRAGMENTS_OF_A_KIND);
     }
 }

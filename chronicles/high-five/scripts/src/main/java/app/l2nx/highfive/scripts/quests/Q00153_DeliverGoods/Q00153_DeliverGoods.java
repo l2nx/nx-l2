@@ -19,139 +19,116 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00153_DeliverGoods;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Deliver Goods (153)
  * @author Zoey76
  * @version 1.0 Freya (11/16/2010), Based on Naia (EURO)
  */
-public class Q00153_DeliverGoods extends Quest {
+@RequiredArgsConstructor
+public final class Q00153_DeliverGoods implements Script {
     // NPCs
-    private static final int JACKSON_ID = 30002;
-    private static final int SILVIA_ID = 30003;
-    private static final int ARNOLD_ID = 30041;
-    private static final int RANT_ID = 30054;
+    private static final int JACKSON = 30002;
+    private static final int SILVIA = 30003;
+    private static final int ARNOLD = 30041;
+    private static final int RANT = 30054;
 
     // Items
-    private static final int DELIVERY_LIST_ID = 1012;
-    private static final int HEAVY_WOOD_BOX_ID = 1013;
-    private static final int CLOTH_BUNDLE_ID = 1014;
-    private static final int CLAY_POT_ID = 1015;
-    private static final int JACKSONS_RECEIPT_ID = 1016;
-    private static final int SILVIAS_RECEIPT_ID = 1017;
-    private static final int RANTS_RECEIPT_ID = 1018;
+    private static final int DELIVERY_LIST = 1012;
+    private static final int HEAVY_WOOD_BOX = 1013;
+    private static final int CLOTH_BUNDLE = 1014;
+    private static final int CLAY_POT = 1015;
+    private static final int JACKSONS_RECEIPT = 1016;
+    private static final int SILVIAS_RECEIPT = 1017;
+    private static final int RANTS_RECEIPT = 1018;
 
     // Rewards
-    private static final int SOULSHOT_NO_GRADE_ID = 1835; // You get 3 Soulshots no grade.
-    private static final int RING_OF_KNOWLEDGE_ID = 875;
-    private static final int XP_REWARD_AMOUNT = 600;
+    private static final int SOULSHOT_NO_GRADE = 1835;
+    private static final int RING_OF_KNOWLEDGE = 875;
 
-    public Q00153_DeliverGoods() {
-        super(153);
-        addStartNpc(ARNOLD_ID);
-        addTalkId(JACKSON_ID, SILVIA_ID, ARNOLD_ID, RANT_ID);
-        registerQuestItems(
-                DELIVERY_LIST_ID,
-                HEAVY_WOOD_BOX_ID,
-                CLOTH_BUNDLE_ID,
-                CLAY_POT_ID,
-                JACKSONS_RECEIPT_ID,
-                SILVIAS_RECEIPT_ID,
-                RANTS_RECEIPT_ID);
-    }
+    // Misc
+    private static final int MIN_LEVEL = 2;
+
+    private static final int DELIVER = 1;
+    private static final int REPORT = 2;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && (npc.getId() == ARNOLD_ID) && event.equalsIgnoreCase("30041-02.html")) {
-            if (!qs.isCreated()) {
-                return null;
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 153)
+                .items(
+                        DELIVERY_LIST,
+                        HEAVY_WOOD_BOX,
+                        CLOTH_BUNDLE,
+                        CLAY_POT,
+                        JACKSONS_RECEIPT,
+                        SILVIAS_RECEIPT,
+                        RANTS_RECEIPT);
+
+        quest.start(ARNOLD)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30041-00.htm")
+                .offer("30041-01.htm")
+                .accept("30041-02.html", click -> {
+                    items.give(click.player(), DELIVERY_LIST, 1);
+                    items.give(click.player(), HEAVY_WOOD_BOX, 1);
+                    items.give(click.player(), CLOTH_BUNDLE, 1);
+                    items.give(click.player(), CLAY_POT, 1);
+                    click.open("30041-02.html");
+                });
+        quest.talk(ARNOLD).atStep(DELIVER).open("30041-03.html");
+        quest.talk(ARNOLD).atStep(REPORT).run(this::reward);
+
+        quest.talk(JACKSON).atAnyStep().run(talk -> {
+            final boolean delivered = handOver(talk, HEAVY_WOOD_BOX, JACKSONS_RECEIPT);
+            answer(talk, delivered ? "30002-01.html" : "30002-02.html");
+        });
+        quest.talk(SILVIA).atAnyStep().run(talk -> {
+            final boolean delivered = handOver(talk, CLOTH_BUNDLE, SILVIAS_RECEIPT);
+            if (delivered) {
+                items.give(talk.player(), SOULSHOT_NO_GRADE, 3);
             }
-
-            qs.startQuest();
-            giveItems(player, DELIVERY_LIST_ID, 1);
-            giveItems(player, HEAVY_WOOD_BOX_ID, 1);
-            giveItems(player, CLOTH_BUNDLE_ID, 1);
-            giveItems(player, CLAY_POT_ID, 1);
-        }
-
-        return event;
+            answer(talk, delivered ? "30003-01.html" : "30003-02.html");
+        });
+        quest.talk(RANT).atAnyStep().run(talk -> {
+            final boolean delivered = handOver(talk, CLAY_POT, RANTS_RECEIPT);
+            answer(talk, delivered ? "30054-01.html" : "30054-02.html");
+        });
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (npc.getId() == ARNOLD_ID) {
-            switch (qs.getState()) {
-                case State.CREATED: {
-                    htmltext = (player.getLevel() >= 2) ? "30041-01.htm" : "30041-00.htm";
-                    break;
-                }
-                case State.STARTED: {
-                    if (qs.isCond(1)) {
-                        htmltext = "30041-03.html";
-                    } else if (qs.isCond(2)) {
-                        takeItems(player, DELIVERY_LIST_ID, -1);
-                        takeItems(player, JACKSONS_RECEIPT_ID, -1);
-                        takeItems(player, SILVIAS_RECEIPT_ID, -1);
-                        takeItems(player, RANTS_RECEIPT_ID, -1);
-
-                        // On retail it gives 2 rings but one at the time.
-                        giveItems(player, RING_OF_KNOWLEDGE_ID, 1);
-                        giveItems(player, RING_OF_KNOWLEDGE_ID, 1);
-                        addExpAndSp(player, XP_REWARD_AMOUNT, 0);
-                        qs.exitQuest(false);
-                        htmltext = "30041-04.html";
-                    }
-                    break;
-                }
-                case State.COMPLETED: {
-                    htmltext = getAlreadyCompletedMsg(player);
-                    break;
-                }
-            }
-        } else {
-            if (npc.getId() == JACKSON_ID) {
-                if (hasQuestItems(player, HEAVY_WOOD_BOX_ID)) {
-                    takeItems(player, HEAVY_WOOD_BOX_ID, -1);
-                    giveItems(player, JACKSONS_RECEIPT_ID, 1);
-                    htmltext = "30002-01.html";
-                } else {
-                    htmltext = "30002-02.html";
-                }
-            } else if (npc.getId() == SILVIA_ID) {
-                if (hasQuestItems(player, CLOTH_BUNDLE_ID)) {
-                    takeItems(player, CLOTH_BUNDLE_ID, -1);
-                    giveItems(player, SILVIAS_RECEIPT_ID, 1);
-                    giveItems(player, SOULSHOT_NO_GRADE_ID, 3);
-                    htmltext = "30003-01.html";
-                } else {
-                    htmltext = "30003-02.html";
-                }
-            } else if (npc.getId() == RANT_ID) {
-                if (hasQuestItems(player, CLAY_POT_ID)) {
-                    takeItems(player, CLAY_POT_ID, -1);
-                    giveItems(player, RANTS_RECEIPT_ID, 1);
-                    htmltext = "30054-01.html";
-                } else {
-                    htmltext = "30054-02.html";
-                }
-            }
-
-            if (qs.isCond(1)
-                    && hasQuestItems(player, JACKSONS_RECEIPT_ID)
-                    && hasQuestItems(player, SILVIAS_RECEIPT_ID)
-                    && hasQuestItems(player, RANTS_RECEIPT_ID)) {
-                qs.setCond(2, true);
-            }
+    /** @return whether the goods changed hands now */
+    private boolean handOver(QuestTalk talk, int goods, int receipt) {
+        if (!items.has(talk.player(), goods)) {
+            return false;
         }
 
-        return htmltext;
+        items.takeAll(talk.player(), goods);
+        items.give(talk.player(), receipt, 1);
+        return true;
+    }
+
+    private void answer(QuestTalk talk, String page) {
+        if (talk.progress().isAtStep(DELIVER)
+                && items.hasAll(talk.player(), JACKSONS_RECEIPT, SILVIAS_RECEIPT, RANTS_RECEIPT)) {
+            talk.progress().advanceTo(REPORT);
+        }
+        talk.open(page);
+    }
+
+    private void reward(QuestTalk talk) {
+        // Two rings, one at a time.
+        items.give(talk.player(), RING_OF_KNOWLEDGE, 1);
+        items.give(talk.player(), RING_OF_KNOWLEDGE, 1);
+        quests.rewardExperience(talk.player(), 600, 0);
+        talk.progress().finish();
+        talk.open("30041-04.html");
     }
 }

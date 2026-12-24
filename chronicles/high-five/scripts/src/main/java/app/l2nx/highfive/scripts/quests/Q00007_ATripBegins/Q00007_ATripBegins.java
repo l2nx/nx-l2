@@ -19,138 +19,42 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00007_ATripBegins;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.travelerpass.TravelerPass;
+import app.l2nx.highfive.scripts.quests.travelerpass.TravelerPassCourse;
+import lombok.RequiredArgsConstructor;
 
 /**
  * A Trip Begins (7)
  * @author malyelfik
  */
-public class Q00007_ATripBegins extends Quest {
+@RequiredArgsConstructor
+public final class Q00007_ATripBegins implements Script {
     // NPCs
     private static final int MIRABEL = 30146;
     private static final int ARIEL = 30148;
     private static final int ASTERIOS = 30154;
 
-    // Items
+    // Item
     private static final int ARIELS_RECOMMENDATION = 7572;
-    private static final int SCROLL_OF_ESCAPE_GIRAN = 7559;
-    private static final int MARK_OF_TRAVELER = 7570;
 
-    // Misc
-    private static final int MIN_LEVEL = 3;
-
-    public Q00007_ATripBegins() {
-        super(7);
-        addStartNpc(MIRABEL);
-        addTalkId(MIRABEL, ARIEL, ASTERIOS);
-        registerQuestItems(ARIELS_RECOMMENDATION);
-    }
+    private final TravelerPassCourse course;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = event;
-        switch (event) {
-            case "30146-03.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "30146-06.html": {
-                if (qs.getCond() != 3) {
-                    return null;
-                }
-
-                giveItems(player, SCROLL_OF_ESCAPE_GIRAN, 1);
-                giveItems(player, MARK_OF_TRAVELER, 1);
-                qs.exitQuest(false, true);
-                break;
-            }
-            case "30148-02.html": {
-                if (qs.getCond() != 1) {
-                    return null;
-                }
-
-                qs.setCond(2, true);
-                giveItems(player, ARIELS_RECOMMENDATION, 1);
-                break;
-            }
-            case "30154-02.html": {
-                if (!hasQuestItems(player, ARIELS_RECOMMENDATION)) {
-                    return "30154-03.html";
-                }
-
-                takeItems(player, ARIELS_RECOMMENDATION, -1);
-                qs.setCond(3, true);
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
-        }
-
-        return htmltext;
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case MIRABEL: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        htmltext = ((player.getRace() == Race.ELF) && (player.getLevel() >= MIN_LEVEL))
-                                ? "30146-01.htm"
-                                : "30146-02.html";
-                        break;
-                    }
-                    case State.STARTED: {
-                        if (qs.isCond(1)) {
-                            htmltext = "30146-04.html";
-                        } else if (qs.isCond(3)) {
-                            htmltext = "30146-05.html";
-                        }
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = getAlreadyCompletedMsg(player);
-                        break;
-                    }
-                }
-                break;
-            }
-            case ARIEL: {
-                if (qs.isStarted()) {
-                    if (qs.isCond(1)) {
-                        htmltext = "30148-01.html";
-                    } else if (qs.isCond(2)) {
-                        htmltext = "30148-03.html";
-                    }
-                }
-                break;
-            }
-            case ASTERIOS: {
-                if (qs.isStarted()) {
-                    if (qs.isCond(2)) {
-                        htmltext = "30154-01.html";
-                    } else if (qs.isCond(3)) {
-                        htmltext = "30154-04.html";
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        course.register(
+                on,
+                TravelerPass.builder()
+                        .questId(7)
+                        .race(Race.ELF)
+                        .guide(MIRABEL)
+                        .sponsor(ARIEL)
+                        .addressee(ASTERIOS)
+                        .delivered(ARIELS_RECOMMENDATION)
+                        .offerPage("30146-01.htm")
+                        .refusalPage("30146-02.html")
+                        .build());
     }
 }
