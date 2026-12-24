@@ -51,6 +51,7 @@ import app.l2nx.highfive.siege.Gates;
 
 @SingleWriter
 public final class Door extends Damageable implements DamageRule {
+    public static final byte OPEN_BY_CLICK = 1;
     public static final byte OPEN_BY_TIME = 2;
     public static final byte OPEN_BY_SKILL = 8;
 
@@ -130,6 +131,11 @@ public final class Door extends Damageable implements DamageRule {
     public DoorTemplate getTemplate() {
         WorldPartition.assertOwner();
         return template;
+    }
+
+    public boolean isOpenableByClick() {
+        WorldPartition.assertOwner();
+        return (getTemplate().getOpenType() & OPEN_BY_CLICK) == OPEN_BY_CLICK;
     }
 
     public boolean isOpenableBySkill() {
