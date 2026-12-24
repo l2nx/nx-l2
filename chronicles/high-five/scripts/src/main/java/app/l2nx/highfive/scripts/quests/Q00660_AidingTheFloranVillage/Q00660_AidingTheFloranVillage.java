@@ -19,21 +19,30 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00660_AidingTheFloranVillage;
 
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.holders.ItemChanceHolder;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import java.util.HashMap;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import java.util.random.RandomGenerator;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Aiding the Floran Village (660)
  * @author Zoey76
  */
-public class Q00660_AidingTheFloranVillage extends Quest {
+@RequiredArgsConstructor
+public final class Q00660_AidingTheFloranVillage implements Script {
     // NPC
     private static final int ALEX = 30291;
     private static final int MARIA = 30608;
@@ -44,269 +53,210 @@ public class Q00660_AidingTheFloranVillage extends Quest {
     private static final int WATCHING_EYES = 8074;
     private static final int ROUGHLY_HEWN_ROCK_GOLEM_SHARD = 8075;
     private static final int DELU_LIZARDMANS_SCALE = 8076;
+    private static final int[] PROOFS = {WATCHING_EYES, ROUGHLY_HEWN_ROCK_GOLEM_SHARD, DELU_LIZARDMANS_SCALE};
+
+    // Monsters
+    private static final int DELU_LIZARDMAN_COMMANDER = 21107;
+    private static final Map<Integer, Drop> DROPS = Map.of(
+            21102, new Drop(WATCHING_EYES, 0.5), // Watchman of the Plains
+            21106, new Drop(WATCHING_EYES, 0.63), // Cursed Seer
+            21103, new Drop(ROUGHLY_HEWN_ROCK_GOLEM_SHARD, 0.52), // Roughly Hewn Rock Golem
+            20781, new Drop(DELU_LIZARDMANS_SCALE, 0.65), // Delu Lizardman Shaman
+            21104, new Drop(DELU_LIZARDMANS_SCALE, 0.65), // Delu Lizardman Supplier
+            21105, new Drop(DELU_LIZARDMANS_SCALE, 0.75)); // Delu Lizardman Special Agent
 
     // Misc
     private static final int MIN_LEVEL = 30;
-    private static final int ADENA_REWARD_1 = 13000;
-    private static final int ADENA_REWARD_2 = 1000;
-    private static final int ADENA_REWARD_3 = 20000;
-    private static final int ADENA_REWARD_4 = 2000;
-    private static final int ADENA_REWARD_5 = 45000;
-    private static final int ADENA_REWARD_6 = 5000;
-    private static final int DELU_LIZARDMAN_COMMANDER_DOUBLE_ITEM_CHANCE = 33;
+    private static final int NO_LIMIT = 0;
+    private static final int LOTS_OF_THE_KILLER = 2;
+    private static final int ADENA_FOR_A_PROOF = 100;
+    private static final int PERCENT_OF_TWO_SCALES = 33;
 
-    // Monsters
-    private static final int DELU_LIZARDMAN_COMMANDER = 21107; // Delu Lizardman Commander
+    private static final int MEET_ALEX = 1;
+    private static final int HUNT = 2;
 
-    private static final Map<Integer, ItemChanceHolder> MONSTERS = new HashMap<>();
+    private static final Donation FOR_TIMOTHY = Donation.builder()
+            .proofs(100)
+            .chance(48.0 / 99)
+            .gifts(List.of(new Gift(SCROLL_ENCHANT_ARMOR_D_GRADE, 13000L)))
+            .consolation(1000)
+            .tooFewPage("30291-11.html")
+            .giftPage("30291-12.html")
+            .consolationPage("30291-13.html")
+            .build();
+    private static final Donation FOR_MARIA = Donation.builder()
+            .proofs(200)
+            .chance(0.5)
+            .gifts(List.of(
+                    new Gift(SCROLL_ENCHANT_ARMOR_D_GRADE, 20000L), new Gift(SCROLL_ENCHANT_WEAPON_D_GRADE, null)))
+            .consolation(2000)
+            .tooFewPage("30291-15.html")
+            .giftPage("30291-16.html")
+            .consolationPage("30291-17.html")
+            .build();
+    private static final Donation FOR_THE_CHIEF = Donation.builder()
+            .proofs(500)
+            .chance(0.5)
+            .gifts(List.of(new Gift(SCROLL_ENCHANT_WEAPON_D_GRADE, 45000L)))
+            .consolation(5000)
+            .tooFewPage("30291-19.html")
+            .giftPage("30291-20.html")
+            .consolationPage("30291-21.html")
+            .build();
 
-    static {
-        MONSTERS.put(21102, new ItemChanceHolder(WATCHING_EYES, 0.500)); // Watchman of the Plains
-        MONSTERS.put(21106, new ItemChanceHolder(WATCHING_EYES, 0.630)); // Cursed Seer
-        MONSTERS.put(21103, new ItemChanceHolder(ROUGHLY_HEWN_ROCK_GOLEM_SHARD, 0.520)); // Roughly Hewn Rock Golem
-        MONSTERS.put(20781, new ItemChanceHolder(DELU_LIZARDMANS_SCALE, 0.650)); // Delu Lizardman Shaman
-        MONSTERS.put(21104, new ItemChanceHolder(DELU_LIZARDMANS_SCALE, 0.650)); // Delu Lizardman Supplier
-        MONSTERS.put(21105, new ItemChanceHolder(DELU_LIZARDMANS_SCALE, 0.750)); // Delu Lizardman Special Agent
-    }
+    @Builder(toBuilder = true)
+    private record Drop(int item, double chance) {}
 
-    public Q00660_AidingTheFloranVillage() {
-        super(660);
-        addStartNpc(MARIA, ALEX);
-        addTalkId(MARIA, ALEX);
-        addKillId(MONSTERS.keySet());
-        addKillId(DELU_LIZARDMAN_COMMANDER);
-        registerQuestItems(WATCHING_EYES, ROUGHLY_HEWN_ROCK_GOLEM_SHARD, DELU_LIZARDMANS_SCALE);
-    }
+    /** @param adena on top of the scroll, {@code null} for none */
+    @Builder(toBuilder = true)
+    private record Gift(int scroll, Long adena) {}
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    /**
+     * What the player may give proofs for.
+     *
+     * @param chance of one of the gifts, as a part of 1
+     * @param gifts one of them, each as likely
+     * @param consolation adena for who gets no gift
+     */
+    @Builder(toBuilder = true)
+    private record Donation(
+            int proofs,
+            double chance,
+            List<Gift> gifts,
+            long consolation,
+            String tooFewPage,
+            String giftPage,
+            String consolationPage) {}
 
-        String htmltext = null;
-        switch (event) {
-            case "30608-06.htm": {
-                if (player.getLevel() >= MIN_LEVEL) {
-                    qs.startQuest();
-                    htmltext = event;
-                } else {
-                    htmltext = "30608-06a.htm";
-                }
-                break;
-            }
-            case "30608-02.htm":
-            case "30608-03.html":
-            case "30291-07.html":
-            case "30291-09.html":
-            case "30291-10.html":
-            case "30291-14.html":
-            case "30291-18.html": {
-                htmltext = event;
-                break;
-            }
-            case "30291-03.htm": {
-                if (player.getLevel() >= MIN_LEVEL) {
-                    if (qs.isCreated()) {
-                        qs.setState(State.STARTED);
-                        qs.setCond(2);
-                        playSound(player, QuestSound.ITEMSOUND_QUEST_ACCEPT);
-                    }
-
-                    htmltext = event;
-                } else {
-                    htmltext = "30291-02.htm";
-                }
-                break;
-            }
-            case "30291-06.html": {
-                final long itemCount = getQuestItemsCount(player, WATCHING_EYES)
-                        + getQuestItemsCount(player, ROUGHLY_HEWN_ROCK_GOLEM_SHARD)
-                        + getQuestItemsCount(player, DELU_LIZARDMANS_SCALE);
-                if (itemCount > 0) {
-                    giveAdena(player, itemCount * 100, true);
-                    takeItems(player, -1, WATCHING_EYES, ROUGHLY_HEWN_ROCK_GOLEM_SHARD, DELU_LIZARDMANS_SCALE);
-                    htmltext = event;
-                } else {
-                    htmltext = "30291-08.html";
-                }
-                break;
-            }
-            case "30291-08a.html": {
-                qs.exitQuest(true, true);
-                takeItems(player, -1, WATCHING_EYES, ROUGHLY_HEWN_ROCK_GOLEM_SHARD, DELU_LIZARDMANS_SCALE);
-                htmltext = event;
-                break;
-            }
-            case "30291-12.html": {
-                final long itemCount1 = getQuestItemsCount(player, WATCHING_EYES);
-                final long itemCount2 = getQuestItemsCount(player, ROUGHLY_HEWN_ROCK_GOLEM_SHARD);
-                final long itemCount3 = getQuestItemsCount(player, DELU_LIZARDMANS_SCALE);
-                final long itemCount = itemCount1 + itemCount2 + itemCount3;
-                if (itemCount < 100) {
-                    htmltext = "30291-11.html";
-                } else {
-                    tradeItems(player, 100, itemCount1, itemCount2, itemCount3);
-                    if (getRandom(99) > 50) {
-                        giveItems(player, SCROLL_ENCHANT_ARMOR_D_GRADE, 1);
-                        giveAdena(player, ADENA_REWARD_1, true);
-                        htmltext = event;
-                    } else {
-                        giveAdena(player, ADENA_REWARD_2, true);
-                        htmltext = "30291-13.html";
-                    }
-                }
-                break;
-            }
-            case "30291-16.html": {
-                final long itemCount1 = getQuestItemsCount(player, WATCHING_EYES);
-                final long itemCount2 = getQuestItemsCount(player, ROUGHLY_HEWN_ROCK_GOLEM_SHARD);
-                final long itemCount3 = getQuestItemsCount(player, DELU_LIZARDMANS_SCALE);
-                final long itemCount = itemCount1 + itemCount2 + itemCount3;
-                if (itemCount < 200) {
-                    htmltext = "30291-15.html";
-                } else {
-                    tradeItems(player, 200, itemCount1, itemCount2, itemCount3);
-                    if (getRandom(100) >= 50) {
-                        if (getRandom(2) == 0) {
-                            giveItems(player, SCROLL_ENCHANT_ARMOR_D_GRADE, 1);
-                            giveAdena(player, ADENA_REWARD_3, true);
-                        } else {
-                            giveItems(player, SCROLL_ENCHANT_WEAPON_D_GRADE, 1);
-                        }
-
-                        htmltext = event;
-                    } else {
-                        giveAdena(player, ADENA_REWARD_4, true);
-                        htmltext = "30291-17.html";
-                    }
-                }
-                break;
-            }
-            case "30291-20.html": {
-                final long itemCount1 = getQuestItemsCount(player, WATCHING_EYES);
-                final long itemCount2 = getQuestItemsCount(player, ROUGHLY_HEWN_ROCK_GOLEM_SHARD);
-                final long itemCount3 = getQuestItemsCount(player, DELU_LIZARDMANS_SCALE);
-                final long itemCount = itemCount1 + itemCount2 + itemCount3;
-                if (itemCount < 500) {
-                    htmltext = "30291-19.html";
-                } else {
-                    tradeItems(player, 500, itemCount1, itemCount2, itemCount3);
-                    if (getRandom(100) >= 50) {
-                        giveItems(player, SCROLL_ENCHANT_WEAPON_D_GRADE, 1);
-                        giveAdena(player, ADENA_REWARD_5, true);
-                        htmltext = event;
-                    } else {
-                        giveAdena(player, ADENA_REWARD_6, true);
-                        htmltext = "30291-21.html";
-                    }
-                }
-                break;
-            }
-            case "30291-22.html": {
-                final long itemCount = getQuestItemsCount(player, WATCHING_EYES)
-                        + getQuestItemsCount(player, ROUGHLY_HEWN_ROCK_GOLEM_SHARD)
-                        + getQuestItemsCount(player, DELU_LIZARDMANS_SCALE);
-                if (itemCount <= 0) {
-                    htmltext = "30291-23.html";
-                } else {
-                    giveAdena(player, itemCount * 100, true);
-                    htmltext = event;
-                }
-
-                takeItems(player, -1, WATCHING_EYES, ROUGHLY_HEWN_ROCK_GOLEM_SHARD, DELU_LIZARDMANS_SCALE);
-                qs.exitQuest(true, true);
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, 2, 2, npc);
-        if (qs != null) {
-            final ItemChanceHolder item = MONSTERS.get(npc.getId());
-            if (item != null) {
-                giveItemRandomly(qs.getPlayer(), npc, item.getId(), item.getCount(), 0, item.getChance(), true);
-            } else {
-                if (getRandom(100) < DELU_LIZARDMAN_COMMANDER_DOUBLE_ITEM_CHANCE) {
-                    collectItems(qs.getPlayer(), DELU_LIZARDMANS_SCALE, 2);
-                } else {
-                    collectItems(qs.getPlayer(), DELU_LIZARDMANS_SCALE, 1);
-                }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 660).items(PROOFS);
 
-                playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
-            }
+        quest.start(MARIA)
+                .offer(player -> isExperienced(player) ? "30608-01.htm" : "30608-04.html")
+                .pages("30608-02.htm", "30608-03.html")
+                .requires(click -> isExperienced(click.player()), "30608-06a.htm")
+                .accept("30608-06.htm");
+        quest.start(ALEX)
+                .requires(Q00660_AidingTheFloranVillage::isExperienced, "30291-02.htm")
+                .offer("30291-01.htm")
+                .accept("30291-03.htm", click -> {
+                    click.progress().advanceQuietlyTo(HUNT);
+                    click.open("30291-03.htm");
+                });
+        quest.talk(MARIA).atAnyStep().open("30608-05.html");
+        quest.talk(ALEX).atStep(MEET_ALEX).run(this::meetAlex);
+        quest.talk(ALEX).atStep(HUNT).open("30291-05.html");
+
+        quest.link(ALEX, "30291-07.html", "30291-09.html", "30291-10.html", "30291-14.html", "30291-18.html")
+                .atStep(HUNT)
+                .open();
+        quest.link(ALEX, "30291-06.html").atStep(HUNT).run(this::sell);
+        quest.link(ALEX, FOR_TIMOTHY.giftPage()).atStep(HUNT).run(click -> donate(click, FOR_TIMOTHY));
+        quest.link(ALEX, FOR_MARIA.giftPage()).atStep(HUNT).run(click -> donate(click, FOR_MARIA));
+        quest.link(ALEX, FOR_THE_CHIEF.giftPage()).atStep(HUNT).run(click -> donate(click, FOR_THE_CHIEF));
+        quest.link(ALEX, "30291-08a.html").atStep(HUNT).run(click -> {
+            click.progress().finishRepeatable();
+            click.open("30291-08a.html");
+        });
+        quest.link(ALEX, "30291-22.html").atStep(HUNT).run(this::sellAndLeave);
+
+        DROPS.forEach((monster, drop) -> quest.kill(monster)
+                .atStep(HUNT)
+                .byRandomMemberWithKillerLots(LOTS_OF_THE_KILLER)
+                .run(kill -> items.collect(kill.player(), kill.npc(), drop.item(), 1, NO_LIMIT, drop.chance())));
+        quest.kill(DELU_LIZARDMAN_COMMANDER)
+                .atStep(HUNT)
+                .byRandomMemberWithKillerLots(LOTS_OF_THE_KILLER)
+                .run(this::collectScales);
+    }
+
+    private static boolean isExperienced(Player player) {
+        return player.getLevel() >= MIN_LEVEL;
+    }
+
+    private void meetAlex(QuestTalk talk) {
+        talk.progress().advanceTo(HUNT);
+        talk.open("30291-04.html");
+    }
+
+    private void collectScales(QuestKill kill) {
+        final int scales = ClockBridge.random().nextInt(100) < PERCENT_OF_TWO_SCALES ? 2 : 1;
+        if (items.collect(kill.player(), kill.npc(), DELU_LIZARDMANS_SCALE, scales, scales, NO_LIMIT, 1, false)) {
+            quests.playMilestone(kill.player());
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            switch (npc.getId()) {
-                case MARIA: {
-                    htmltext = player.getLevel() >= MIN_LEVEL ? "30608-01.htm" : "30608-04.html";
-                    break;
-                }
-                case ALEX: {
-                    htmltext = player.getLevel() >= MIN_LEVEL ? "30291-01.htm" : "30291-02.htm";
-                    break;
-                }
-            }
-        } else if (qs.isStarted()) {
-            switch (npc.getId()) {
-                case MARIA: {
-                    htmltext = "30608-05.html";
-                    break;
-                }
-                case ALEX: {
-                    switch (qs.getCond()) {
-                        case 1: {
-                            // Quest started with Maria.
-                            qs.setCond(2, true);
-                            htmltext = "30291-04.html";
-                            break;
-                        }
-                        case 2: {
-                            htmltext = "30291-05.html";
-                            break;
-                        }
-                    }
-                    break;
-                }
-            }
+    private void sell(QuestClick click) {
+        final Player player = click.player();
+        final long proofs = countProofs(player);
+        if (proofs == 0) {
+            click.open("30291-08.html");
+            return;
         }
 
-        return htmltext;
+        items.rewardAdena(player, proofs * ADENA_FOR_A_PROOF);
+        items.takeAll(player, PROOFS);
+        click.open("30291-06.html");
     }
 
-    private void tradeItems(Player player, long requiredValue, long itemCount1, long itemCount2, long itemCount3) {
-        long required = requiredValue;
-        if (itemCount1 < required) {
-            takeItems(player, WATCHING_EYES, itemCount1);
-            required -= itemCount1;
-        } else {
-            takeItems(player, WATCHING_EYES, required);
-            required = 0;
+    private void sellAndLeave(QuestClick click) {
+        final long proofs = countProofs(click.player());
+        if (proofs > 0) {
+            items.rewardAdena(click.player(), proofs * ADENA_FOR_A_PROOF);
+        }
+        click.progress().finishRepeatable();
+        click.open(proofs > 0 ? "30291-22.html" : "30291-23.html");
+    }
+
+    private void donate(QuestClick click, Donation donation) {
+        final Player player = click.player();
+        if (!takeProofs(player, donation.proofs())) {
+            click.open(donation.tooFewPage());
+            return;
         }
 
-        if (itemCount2 < required) {
-            takeItems(player, ROUGHLY_HEWN_ROCK_GOLEM_SHARD, itemCount2);
-            required -= itemCount2;
-        } else {
-            takeItems(player, ROUGHLY_HEWN_ROCK_GOLEM_SHARD, required);
-            required = 0;
+        final RandomGenerator random = ClockBridge.random();
+        if (random.nextDouble() >= donation.chance()) {
+            items.rewardAdena(player, donation.consolation());
+            click.open(donation.consolationPage());
+            return;
         }
 
-        if (itemCount3 < required) {
-            takeItems(player, DELU_LIZARDMANS_SCALE, itemCount3);
-        } else {
-            takeItems(player, DELU_LIZARDMANS_SCALE, required);
+        final Gift gift = donation.gifts().get(random.nextInt(donation.gifts().size()));
+        items.give(player, gift.scroll(), 1);
+        if (gift.adena() != null) {
+            items.rewardAdena(player, gift.adena());
         }
+        click.open(donation.giftPage());
+    }
+
+    private long countProofs(Player player) {
+        long proofs = 0;
+        for (int proof : PROOFS) {
+            proofs += items.count(player, proof);
+        }
+        return proofs;
+    }
+
+    /**
+     * Of any kind, in the order of the list.
+     *
+     * @return {@code false} when the player has fewer; nothing is taken then
+     */
+    private boolean takeProofs(Player player, long needed) {
+        final List<ItemHolder> taken = new ArrayList<>();
+        long missing = needed;
+        for (int proof : PROOFS) {
+            final long part = Math.min(items.count(player, proof), missing);
+            if (part > 0) {
+                taken.add(Items.item(proof, part));
+                missing -= part;
+            }
+        }
+        return (missing == 0) && items.take(player, taken);
     }
 }

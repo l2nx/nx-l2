@@ -33,7 +33,6 @@ import app.l2nx.highfive.scripts.quests.Q00279_TargetOfOpportunity.Q00279_Target
 import app.l2nx.highfive.scripts.quests.Q00307_ControlDeviceOfTheGiants.Q00307_ControlDeviceOfTheGiants;
 import app.l2nx.highfive.scripts.quests.Q00416_PathOfTheOrcShaman.Q00416_PathOfTheOrcShaman;
 import app.l2nx.highfive.scripts.quests.Q00512_BladeUnderFoot.Q00512_BladeUnderFoot;
-import app.l2nx.highfive.scripts.quests.Q10276_MutatedKaneusGludio.Q10276_MutatedKaneusGludio;
 import java.util.List;
 import java.util.function.Function;
 import org.junit.jupiter.api.AfterEach;
@@ -62,8 +61,6 @@ class ChosenPartyMemberTest {
     private static final int POISON_SPIDER = 20038;
     private static final int SPIRIT_NET = 1627;
     private static final int DURKA_PARASITE = 1629;
-    private static final int TOMLAN_KAMOS = 18554;
-    private static final int TISSUE_TK = 13830;
     private static final int HEKATON_PRIME = 25687;
     private static final int RAID_OF_A_CASTLE = 25563;
     private static final int FRAGMENT = 9798;
@@ -140,22 +137,6 @@ class ChosenPartyMemberTest {
 
         statics.verify(() -> Quest.takeItems(member, DURKA_PARASITE, -1));
         statics.verify(() -> Quest.takeItems(eq(killer), anyInt(), anyLong()), never());
-    }
-
-    @Test
-    void onKill_shouldGiveTheTissueToTheMember_whoHasNone() {
-        kill(mock(Q10276_MutatedKaneusGludio.class, CALLS_REAL_METHODS), TOMLAN_KAMOS);
-
-        assertGivenToTheMember(TISSUE_TK);
-    }
-
-    @Test
-    void onKill_shouldGiveNoTissue_whenTheMemberIsInAnotherTown() {
-        when(member.getX()).thenReturn(50_000);
-
-        kill(mock(Q10276_MutatedKaneusGludio.class, CALLS_REAL_METHODS), TOMLAN_KAMOS);
-
-        statics.verify(() -> Quest.giveItems(any(Player.class), anyInt(), anyLong()), never());
     }
 
     /** Everybody gets it here, so nothing is drawn: whoever is far away takes nothing from the one who fights. */

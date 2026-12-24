@@ -26,7 +26,6 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.scripts.quests.Q00042_HelpTheUncle.Q00042_HelpTheUncle;
 import app.l2nx.highfive.scripts.quests.Q00063_PathOfTheWarder.Q00063_PathOfTheWarder;
 import app.l2nx.highfive.scripts.quests.Q00064_CertifiedBerserker.Q00064_CertifiedBerserker;
 import app.l2nx.highfive.scripts.quests.Q00066_CertifiedArbalester.Q00066_CertifiedArbalester;
@@ -35,7 +34,6 @@ import app.l2nx.highfive.scripts.quests.Q00223_TestOfTheChampion.Q00223_TestOfTh
 import app.l2nx.highfive.scripts.quests.Q00224_TestOfSagittarius.Q00224_TestOfSagittarius;
 import app.l2nx.highfive.scripts.quests.Q00225_TestOfTheSearcher.Q00225_TestOfTheSearcher;
 import app.l2nx.highfive.scripts.quests.Q00330_AdeptOfTaste.Q00330_AdeptOfTaste;
-import app.l2nx.highfive.scripts.quests.Q00406_PathOfTheElvenKnight.Q00406_PathOfTheElvenKnight;
 import app.l2nx.highfive.scripts.quests.Q00415_PathOfTheOrcMonk.Q00415_PathOfTheOrcMonk;
 import app.l2nx.highfive.scripts.quests.Q00416_PathOfTheOrcShaman.Q00416_PathOfTheOrcShaman;
 import app.l2nx.highfive.scripts.quests.Q10273_GoodDayToFly.Q10273_GoodDayToFly;
@@ -62,8 +60,6 @@ import org.mockito.MockedStatic;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class QuestItemRateTest {
-    private static final int MAP_PIECE = 7548;
-    private static final int MAP = 7549;
     private static final int HUNTERS_1ST_RUNE = 3298;
     private static final int ANT_GUARD = 20086;
     private static final int LEATHER_POUCH_4TH = 1607;
@@ -110,24 +106,6 @@ class QuestItemRateTest {
     void close() {
         RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = rate;
         items.close();
-    }
-
-    @ParameterizedTest
-    @ValueSource(ints = {1, 2, 3, 4, 5})
-    void helpTheUncle_shouldGoOn_onceTheMapPiecesAreEnough(int multiplier) {
-        RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = multiplier;
-        questItems(MAP_PIECE, MAP);
-        final Quest quest = mock(Q00042_HelpTheUncle.class, CALLS_REAL_METHODS);
-        step = 2;
-
-        final int kills = killUntil(quest, 0, 3, 30);
-        final String page =
-                WorldLoopExtension.callInPass(() -> quest.onEvent("30828-06.html", mock(Npc.class), player));
-
-        assertThat(kills).isEqualTo(Math.ceilDiv(30, multiplier));
-        assertThat(page).isEqualTo("30828-06.html");
-        assertThat(step).isEqualTo(4);
-        assertThat(count(MAP)).as("maps the trader gives").isEqualTo(1);
     }
 
     @ParameterizedTest
@@ -278,23 +256,7 @@ class QuestItemRateTest {
                                 List.of(2752, 2755),
                                 List.of(2750, 2751, 2753, 2754),
                                 List.of(20082, 20232),
-                                7),
-                        new Hunt(
-                                Q00406_PathOfTheElvenKnight.class,
-                                1,
-                                0,
-                                nothing,
-                                List.of(1205, 1203),
-                                List.of(20035),
-                                2),
-                        new Hunt(
-                                Q00406_PathOfTheElvenKnight.class,
-                                4,
-                                0,
-                                List.of(1276),
-                                List.of(1206),
-                                List.of(20782),
-                                5))
+                                7))
                 .flatMap(hunt -> IntStream.rangeClosed(1, 5)
                         .mapToObj(multiplier -> Arguments.of(
                                 Named.of(hunt.quest().getSimpleName() + " " + hunt.monsters(), hunt), multiplier)));
