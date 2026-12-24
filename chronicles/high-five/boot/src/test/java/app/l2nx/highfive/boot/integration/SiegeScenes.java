@@ -45,18 +45,21 @@ import app.l2nx.highfive.entity.zone.type.BossZone;
 import app.l2nx.highfive.entity.zone.type.CastleZone;
 import app.l2nx.highfive.entity.zone.type.SiegeZone;
 import app.l2nx.highfive.html.command.FollowLink;
+import app.l2nx.highfive.inventory.command.UseItem;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.loot.GroundItems;
 import app.l2nx.highfive.loot.Loot;
 import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
+import app.l2nx.highfive.managers.FortSiegeManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.managers.StoredSiegableHall;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
+import app.l2nx.highfive.mechanics.siege.CombatFlag;
 import app.l2nx.highfive.mechanics.siege.InterruptedSiege;
 import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
@@ -103,6 +106,110 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 /** Castles, fortresses and clan halls that change hands. */
 abstract class SiegeScenes extends HighFiveServerTest {
+    /** Whoever carries the flag of a fortress holds nothing else, and loses it with their life or their connection. */
+    @Nested
+    @Order(3)
+    class FlagsOfAFortress {
+        private static final int FORTRESS = 101;
+        private static final int FLAG = 9_819;
+        private static final int SWORD = 52;
+        private static final Location PLACE = new Location(-53_086, 156_493, -1_896);
+
+        private void withTheFlag(Consumer<RecordedFight> scene) {
+            onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                try {
+                    fight.act(() -> {
+                        final Player holder = fight.player("holder", PlayerClass.WARRIOR, 1);
+                        holder.teleToLocation(PLACE, 0, 0);
+                        holder.onTeleported();
+                        flag().activate(holder, fight.give(holder, FLAG, 1));
+                    });
+                    scene.accept(fight);
+                } finally {
+                    fight.act(() -> {
+                        if (flag().getPlayerObjectId() != 0) {
+                            flag().dropIt();
+                        }
+                    });
+                }
+            }));
+        }
+
+        private static CombatFlag flag() {
+            return FortSiegeManager.getInstance().getFlagList(FORTRESS).getFirst();
+        }
+
+        private static Player holder(RecordedFight fight) {
+            return fight.creature("holder");
+        }
+
+        /** @return what is in the hand after the player has tried to take a sword */
+        @SuppressWarnings("unchecked")
+        private int afterTakingASword(RecordedFight fight) {
+            final int[] inHand = new int[1];
+            fight.act(() -> {
+                final Item sword = fight.give(holder(fight), SWORD, 1);
+                ((ContextCommandHandler<Player, UseItem>)
+                                context.getBean(UseItem.class.getPackageName() + ".UseItemHandler"))
+                        .handle(holder(fight), new UseItem(sword.getObjectId(), false));
+            });
+            fight.play(Duration.ofSeconds(2));
+            fight.act(() -> inHand[0] = holder(fight).getActiveWeaponInstance() == null
+                    ? 0
+                    : holder(fight).getActiveWeaponInstance().getId());
+            return inHand[0];
+        }
+
+        private static void assertFree(RecordedFight fight) {
+            fight.act(() -> {
+                assertThat(flag().getPlayerObjectId()).isZero();
+                assertThat(holder(fight).getInventory().getItemByItemId(FLAG)).isNull();
+            });
+        }
+
+        @Test
+        void flag_shouldStayInTheHand_whenTheHolderReachesForASword() {
+            withTheFlag(fight -> assertThat(afterTakingASword(fight)).isEqualTo(FLAG));
+        }
+
+        @Test
+        void holder_shouldTakeASwordAgain_whenTheFlagIsDropped() {
+            withTheFlag(fight -> {
+                fight.act(() -> FortSiegeManager.getInstance().dropCombatFlag(holder(fight), FORTRESS));
+
+                assertFree(fight);
+                assertThat(afterTakingASword(fight)).isEqualTo(SWORD);
+            });
+        }
+
+        /** The flag is the whole price of such a death. */
+        @Test
+        void death_shouldCostTheFlagAndNoExperience() {
+            withTheFlag(fight -> {
+                final long[] exp = new long[2];
+                fight.act(() -> {
+                    exp[0] = holder(fight).getExp();
+                    holder(fight).doDie(fight.player("killer", PlayerClass.WARRIOR, 2));
+                    exp[1] = holder(fight).getExp();
+                });
+                assertThat(exp[1]).isEqualTo(exp[0]);
+                assertFree(fight);
+
+                fight.act(() -> holder(fight).doRevive());
+                assertThat(afterTakingASword(fight)).isEqualTo(SWORD);
+            });
+        }
+
+        @Test
+        void flag_shouldBeFree_whenTheHolderLeavesTheGame() {
+            withTheFlag(fight -> {
+                fight.act(() -> holder(fight).deleteMe());
+
+                assertFree(fight);
+            });
+        }
+    }
+
     /** Three clients that are loading: one that goes about inside a place, one that comes in, and one that leaves it. */
     private static final class LoadingClients {
         private static final Location FAR = new Location(0, 1, 0);
