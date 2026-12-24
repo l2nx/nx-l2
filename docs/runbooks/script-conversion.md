@@ -54,6 +54,9 @@ In the commands `Q00010_.*` stands for the name of your quest.
    Remove it from `QuestMasterHandler`, and its `main`. It leaves the frozen list of old scripts (`archunit-store`); a new script never
    joins it.
 
+   The file keeps its header. A new file for what several scripts share takes the license and the copyright line of those scripts, GPLv3
+   when one of them has it, and adds the L2NX line ([spec 001](../specs/001-project-design.md)).
+
 5. **Play the same cases** with the kept folder, then compare the two folders with `diff`. Compare only runs that recorded every quest: a
    run that did not is red, and half a record finds nothing.
 

@@ -1,5 +1,6 @@
 /*
  * SPDX-FileCopyrightText: L2J Mobius contributors
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * This file is part of the L2J Mobius project.

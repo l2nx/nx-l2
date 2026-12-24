@@ -23,6 +23,8 @@ Inbound = outbound: a contribution comes under the license of the file it touche
 | upstream Mobius file, MIT      | MIT        | keep the upstream header, add the L2NX copyright line |
 | upstream Mobius file, GPLv3    | GPLv3      | keep the upstream header, add the L2NX copyright line |
 
+- A conversion to the new script API is not a rewrite. Code taken out of upstream files into a new one keeps their
+  license and copyright, the stricter of several ([spec 001](docs/specs/001-project-design.md)).
 - Renaming packages or variables is not a rewrite. A purely mechanical change (package rename, header insertion,
   the reformat of spec 005, the conversion to the Java canon of spec 007) adds no L2NX copyright line either.
 - An upstream file without a header (data, SQL, config) is MIT, labelled in [REUSE.toml](REUSE.toml)

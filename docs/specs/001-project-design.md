@@ -48,6 +48,9 @@ and 1005 MIT Java files in the core, plus 924 GPLv3 and 367 MIT scripts.
   then it stays in its chronicle. CI fails on a GPLv3 file in any of them.
 - **A chronicle module turns permissive when its last GPLv3 file is rewritten.** CI prints the GPLv3 file count
   per module from the SPDX headers (§2, REUSE).
+- **A conversion to the new script API is no rewrite.** The file of a script keeps the license and the copyright of its
+  source. What several scripts share takes them from the scripts its logic or numbers come from, of different ones the
+  stricter: one GPLv3 source makes it GPLv3. Apache 2.0 is only for what is derived from no upstream file.
 - **While GPLv3 files remain, the build is distributed under GPLv3:** anyone may distribute and modify it, with
   the source. Running a server without handing the build to anyone is not distribution and carries no obligation.
 - **Inbound = outbound:** a contribution comes under the license of the file it touches, so no relicensing right
