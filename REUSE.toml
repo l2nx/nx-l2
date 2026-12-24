@@ -19,9 +19,9 @@ SPDX-License-Identifier = "MIT"
 # A formatted SQL changelog must open with its Liquibase header and allows no comment outside a changeset.
 [[annotations]]
 path = [
-  "chronicles/high-five/server/src/main/resources/db/liquibase/000-baseline.sql",
-  "chronicles/high-five/server/src/main/resources/db/liquibase/after-engine/*.sql",
-  "login/server/src/main/resources/db/liquibase/000-baseline.sql",
+  "chronicles/high-five/server/src/main/resources/db/game/000-baseline.sql",
+  "chronicles/high-five/server/src/main/resources/db/game/after-engine/*.sql",
+  "login/server/src/main/resources/db/login/000-baseline.sql",
   "engine/*/src/main/resources/db/engine/*/changelog.sql",
 ]
 precedence = "aggregate"

@@ -8,6 +8,8 @@ spring:
     username: l2nx_login
     hikari:
       maximum-pool-size: 5
+  liquibase:
+    change-log: classpath:db/login-changelog.yaml
   grpc:
     server:
       # Without TLS the GS-link secret travels in clear, so any other address needs spring.grpc.server.ssl.bundle.

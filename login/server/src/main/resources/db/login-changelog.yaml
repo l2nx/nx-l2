@@ -3,4 +3,4 @@
 
 databaseChangeLog:
   - includeAll:
-      path: db/liquibase/
+      path: db/login/

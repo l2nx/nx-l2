@@ -177,8 +177,7 @@ abstract class HighFiveServerTest extends BootSmokeTest {
     }
 
     static void storeWorldState() {
-        try (HikariDataSource dataSource =
-                PostgresDatabase.migratedSuperuserSchema("game", "db/liquibase-changelog.yaml")) {
+        try (HikariDataSource dataSource = PostgresDatabase.migratedSuperuserSchema("game", "db/game-changelog.yaml")) {
             final JdbcClient jdbc = JdbcClient.create(dataSource);
             jdbc.sql("""
                 INSERT INTO castle_states (castle_id, tax_percent, treasury, siege_at, registration_ends_at)

@@ -23,7 +23,7 @@ claim · refund of losers · history retention.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/ItemAuctionManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/item/auction/{ItemAuction,ItemAuctionInstance,ItemAuctionBid,AuctionDateGenerator}.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/bypass/npc/ItemAuctionLink.java`, `nx-l2:chronicles/high-five/datapack/data/ItemAuctions.xml`, `nx-l2:chronicles/high-five/server/src/main/resources/db/liquibase/000-baseline.sql`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/ItemAuctionManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/item/auction/{ItemAuction,ItemAuctionInstance,ItemAuctionBid,AuctionDateGenerator}.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/bypass/npc/ItemAuctionLink.java`, `nx-l2:chronicles/high-five/datapack/data/ItemAuctions.xml`, `nx-l2:chronicles/high-five/server/src/main/resources/db/game/000-baseline.sql`
 - `mobius-ess:java/org/l2jmobius/gameserver/managers/ItemAuctionManager.java`, `mobius-ess:java/org/l2jmobius/gameserver/entity/item/auction/ItemAuction.java`, `mobius-ess:dist/game/data/ItemAuctions.xml`
 
 Packets
