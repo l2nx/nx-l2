@@ -48,9 +48,6 @@ final class RecordingClient extends GameClient {
 
         @Override
         public void legacy(LegacyPacket packet) {}
-
-        @Override
-        public void legacyAndClose(LegacyPacket packet) {}
     };
 
     RecordingClient() {

@@ -23,10 +23,6 @@
 package app.l2nx.highfive.mechanics.captcha;
 
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.CaptchaManager.PlayerData;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeCrest;
-import app.l2nx.highfive.util.DDSConverter;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.FontMetrics;
@@ -55,20 +51,6 @@ public class Captcha {
     private static final SecureRandom SECRET_RANDOM = new SecureRandom();
 
     protected Captcha() {}
-
-    public void generateCaptcha(PlayerData data, Player target) {
-        final int cId = generateRandomCaptchaId();
-        final char[] cText = generateCaptchaText();
-        final BufferedImage image = generateCaptcha(cText, ClockBridge.random());
-        final byte[] imageData = DDSConverter.convertToDDS(image).array();
-
-        data.image = image;
-        final PledgeCrest packet = new PledgeCrest(cId, imageData);
-        target.sendPacket(packet);
-
-        data.captchaId = cId;
-        data.captchaText = String.valueOf(cText);
-    }
 
     /**
      * Runs off the world loop where {@link ClockBridge#random()} throws, so noise comes from a generator local to the

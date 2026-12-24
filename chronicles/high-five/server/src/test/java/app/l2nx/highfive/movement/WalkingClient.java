@@ -63,11 +63,6 @@ final class WalkingClient implements ClientPort {
     @Override
     public void legacy(LegacyPacket packet) {}
 
-    @Override
-    public void legacyAndClose(LegacyPacket packet) {
-        throw new UnsupportedOperationException();
-    }
-
     void walks() {
         final double left = Math.hypot(goalX - x, goalY - y);
         final double step = SPEED * TICK_MILLIS / 1_000.0;

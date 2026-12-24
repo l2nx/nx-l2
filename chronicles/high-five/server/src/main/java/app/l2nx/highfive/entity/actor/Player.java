@@ -47,6 +47,7 @@ import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.character.view.MountChanged;
 import app.l2nx.highfive.character.view.TitleChanged;
+import app.l2nx.highfive.character.view.WorldLeft;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.clan.ClanMemberships;
@@ -250,7 +251,6 @@ import app.l2nx.highfive.movement.view.PositionCorrected;
 import app.l2nx.highfive.movement.view.PostureChanged;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.npcservice.RefusalLog;
@@ -3537,7 +3537,7 @@ public class Player extends Playable {
 
         AntiFeedManager.getInstance().removeClient(AntiFeedManager.GAME_ID, client);
 
-        sendPacket(LeaveWorld.STATIC_PACKET);
+        tell(WorldLeft.INSTANCE);
 
         if (OfflinePlayConfig.OFFLINE_PLAY_SET_NAME_COLOR) {
             getAppearance().setNameColor(OfflinePlayConfig.OFFLINE_PLAY_NAME_COLOR);

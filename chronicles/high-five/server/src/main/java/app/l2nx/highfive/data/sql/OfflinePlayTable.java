@@ -29,6 +29,7 @@ package app.l2nx.highfive.data.sql;
 import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.highfive.character.CharacterLoader;
 import app.l2nx.highfive.character.StoredCharacter;
+import app.l2nx.highfive.character.view.WorldLeft;
 import app.l2nx.highfive.clan.ClanMemberships;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.custom.AutoPlayConfig;
@@ -44,7 +45,6 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.network.Disconnection;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import app.l2nx.highfive.repository.offline.OfflinePlayRepository;
 import app.l2nx.highfive.repository.offline.model.CharacterOfflinePlaySetting;
 import app.l2nx.highfive.repository.offline.model.OfflinePlayPartyMember;
@@ -147,7 +147,7 @@ public class OfflinePlayTable {
                 } catch (Exception e) {
                     log.warn("Error loading auto player {}", player, e);
                     if (player != null) {
-                        Disconnection.of(player).storeAndDeleteWith(LeaveWorld.STATIC_PACKET);
+                        Disconnection.of(player).storeAndCloseWith(WorldLeft.INSTANCE);
                     }
                 }
             }

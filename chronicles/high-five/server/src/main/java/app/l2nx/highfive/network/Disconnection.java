@@ -27,11 +27,11 @@ import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.character.CharacterAggregate;
+import app.l2nx.highfive.character.view.WorldLeft;
 import app.l2nx.highfive.entity.PlayerLifecycles;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.IdManager;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -178,10 +178,10 @@ public class Disconnection {
      * For the shutdown, once every aggregate committed: a save after a party member left would overwrite the
      * dissolved offline play group the shutdown saved.
      */
-    public void deleteSavedWith(ServerPacket packet) {
+    public void deleteSavedWith(ViewEvent event) {
         characterId().ifPresentOrElse(this::unregisterAndRelease, this::logOut);
         if (client != null) {
-            client.close(packet);
+            client.port().emitAndClose(event);
         }
     }
 
@@ -231,21 +231,13 @@ public class Disconnection {
     }
 
     /** The connection ends, and nobody listens to it any more; the character leaves in its turn, for many may be thrown out together. */
-    public static void throwOut(Player player, ServerPacket packet) {
+    public static void throwOut(Player player) {
         final GameClient client = player.getClient();
         if (client != null) {
             client.session().holdForGood();
-            client.close(packet);
+            client.port().emitAndClose(WorldLeft.INSTANCE);
         }
         MassWork.run(Kind.PLAYER, () -> of(player).storeAndDelete());
-    }
-
-    public void storeAndDeleteWith(ServerPacket packet) {
-        storeAndDelete();
-
-        if (client != null) {
-            client.close(packet);
-        }
     }
 
     public void storeAndCloseWith(ViewEvent event) {
@@ -271,14 +263,6 @@ public class Disconnection {
         onDisconnection();
         if (client != null) {
             client.port().emitAndClose(event);
-        }
-    }
-
-    /** @see #dropWith(ViewEvent) */
-    public void dropWith(ServerPacket packet) {
-        onDisconnection();
-        if (client != null) {
-            client.close(packet);
         }
     }
 
