@@ -38,7 +38,7 @@ import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.entity.zone.ZoneType;
-import app.l2nx.highfive.gracia.SeedOfInfinity;
+import app.l2nx.highfive.gracia.GraciaSeedsFixture;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.SeedOfDestructionManager;
@@ -143,7 +143,7 @@ class RunsSideBySideTest {
         statics.add(mockStatic(Doors.class));
         payment = mockStatic(Items.class);
         statics.add(payment);
-        statics.add(mockStatic(SeedOfInfinity.class));
+        GraciaSeedsFixture.startAnew();
         final SeedOfDestructionManager open = mock(SeedOfDestructionManager.class);
         when(open.getSoDState()).thenReturn(1);
         final MockedStatic<SeedOfDestructionManager> seedOfDestruction = mockStatic(SeedOfDestructionManager.class);
