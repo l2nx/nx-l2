@@ -25,6 +25,7 @@ import app.l2nx.highfive.network.GameClientAdapter;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.protocol.p267.P267Adapter;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
+import app.l2nx.highfive.movement.view.Teleported;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.highfive.replication.Replication;
@@ -257,6 +258,10 @@ public final class CrowdLeaves {
                 AttackStanceTaskManager.getInstance().removeAttackStanceTask(player);
             }
         }));
+        if (System.getenv("SENT").equals("sent")) {
+            everybodySends(lost);
+            everybodySends(all);
+        }
         if (System.getenv("GC").equals("gc")) {
             System.gc();
         }
@@ -336,6 +341,20 @@ public final class CrowdLeaves {
         return java.lang.management.ManagementFactory.getGarbageCollectorMXBeans().stream()
                 .mapToLong(java.lang.management.GarbageCollectorMXBean::getCollectionCount)
                 .sum();
+    }
+
+    /** As in a fight: a batch may still read the array of each group, so whoever takes a viewer out copies it. */
+    private void everybodySends(List<Player> players) {
+        for (int i = 0; i < players.size(); i += 50) {
+            final List<Player> some = players.subList(i, Math.min(players.size(), i + 50));
+            fight.act(() -> some.forEach(player -> {
+                Replication.emit(player, Teleported.builder().handle(player.getObjectId()).x(player.getX()).y(player.getY()).z(player.getZ()).heading(0).build());
+                if (player.hasSummon()) {
+                    Replication.emit(player.getSummon(), Teleported.builder().handle(player.getSummon().getObjectId()).x(player.getX()).y(player.getY()).z(player.getZ()).heading(0).build());
+                }
+            }));
+            connections.drain();
+        }
     }
 
     /** As the command of a game master did. */

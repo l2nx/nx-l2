@@ -9,10 +9,10 @@ import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.LegacyPacket;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.network.protocol.GameProtocolAdapter;
+import app.l2nx.network.channel.outbound.Members;
 import app.l2nx.network.channel.outbound.OutboundGroup;
 import app.l2nx.network.channel.outbound.OutboundHandoff;
 import app.l2nx.network.channel.outbound.OutboundLane;
-import app.l2nx.network.channel.outbound.OutboundQueue;
 import app.l2nx.network.metrics.model.Direction;
 import app.l2nx.protocol.codec.Frames;
 import io.netty.buffer.ByteBuf;
@@ -25,46 +25,34 @@ import java.util.List;
  */
 public final class GameClientGroup implements ClientPort {
     // Each a GameClientAdapter.
-    private ClientPort[] members;
-    private int size;
+    private final Members<ClientPort> members;
     private final GameProtocolAdapter protocol;
     private final OutboundGroup outbound;
 
     /** @param members all of one {@link Lane}, at least one; the array belongs to the group from now on */
     public GameClientGroup(ClientPort[] members) {
-        this.members = members;
-        size = members.length;
+        this.members = new Members<>(members, members.length);
         protocol = connection(members[0]).adapter();
-        final OutboundQueue[] queues = new OutboundQueue[size];
-        for (int i = 0; i < size; i++) {
-            queues[i] = connection(members[i]).outbound();
-        }
-        outbound = new OutboundGroup(Arrays.asList(queues));
+        outbound = new OutboundGroup(Arrays.stream(members)
+                .map(member -> connection(member).outbound())
+                .toList());
     }
 
     /** @param member of the same {@link Lane} */
     public void add(ClientPort member) {
-        if (size == members.length) {
-            members = Arrays.copyOf(members, OutboundGroup.grown(size));
-        }
-        members[size++] = member;
+        members.add(member);
         outbound.add(connection(member).outbound());
     }
 
-    /** @param index in the order the members were added; those behind it move up */
+    /** @param index the last one takes it */
     public void remove(int index) {
-        if (OutboundGroup.FORM == 0) {
-            System.arraycopy(members, index + 1, members, index, size - index - 1);
-        } else {
-            members[index] = members[size - 1];
-        }
-        members[--size] = null;
+        members.remove(index);
         outbound.remove(index);
     }
 
     // To send to each by itself may close a session, and that takes it out of the group.
     private ClientPort[] each() {
-        return Arrays.copyOf(members, size);
+        return members.copy();
     }
 
     /** @return {@code null} for a port that serves no connection: it is in no group */
@@ -92,8 +80,8 @@ public final class GameClientGroup implements ClientPort {
             }
             return;
         }
-        for (int at = 0; at < size; at++) {
-            final GameClientAdapter member = (GameClientAdapter) members[at];
+        for (int at = 0; at < members.size(); at++) {
+            final GameClientAdapter member = (GameClientAdapter) members.get(at);
             final List<ByteBuf> frames = member.sharedFrames(broadcast);
             if (frames == null) {
                 emit(broadcast.event());
@@ -101,7 +89,7 @@ public final class GameClientGroup implements ClientPort {
             }
             // Empty for a client on its way out: the next one is asked.
             if (!frames.isEmpty()) {
-                connection(member).metrics().viewEventSent(broadcast.event().getClass(), size);
+                connection(member).metrics().viewEventSent(broadcast.event().getClass(), members.size());
                 for (int i = 0; i < frames.size(); i++) {
                     outbound.send(Frames.share(frames.get(i)), handoff);
                 }
@@ -126,11 +114,11 @@ public final class GameClientGroup implements ClientPort {
             }
             return;
         }
-        final GameConnection any = connection(members[0]);
-        any.metrics().legacyPackets(packet.getClass(), Direction.OUT, size);
-        for (int at = 0; at < size; at++) {
+        final GameConnection any = connection(members.get(0));
+        any.metrics().legacyPackets(packet.getClass(), Direction.OUT, members.size());
+        for (int at = 0; at < members.size(); at++) {
             final ByteBuf frame =
-                    protocol.serializeLegacy(packet, connection(members[at]).client(), any.alloc());
+                    protocol.serializeLegacy(packet, connection(members.get(at)).client(), any.alloc());
             if (frame != null) {
                 outbound.send(frame, handoff);
                 return;

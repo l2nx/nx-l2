@@ -299,12 +299,11 @@ public class Disconnection {
             try {
                 WorldPartition.loop()
                         .schedule(
-                                // A lost line takes hundreds who fight in one place, and their time ends together.
-                                () -> MassWork.run(Kind.PLAYER, () -> {
+                                () -> {
                                     if (player.isOnline()) {
                                         storeAndDelete();
                                     }
-                                }),
+                                },
                                 AttackStanceTaskManager.COMBAT_TIME,
                                 TimeUnit.MILLISECONDS);
             } catch (RejectedExecutionException e) {
