@@ -760,6 +760,124 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
     }
 
+    /** #676: the cube left the player inside the instance. The whole run is played, from the alarm to that cube. */
+    @Nested
+    @Order(3)
+    class RunOfTheLastImperialTomb {
+        private static final int GUIDE = 32_011;
+        private static final int CUBE = 29_061;
+        private static final int ALARM = 18_328;
+        private static final int CHOIR_PLAYER = 18_339;
+        private static final int FRINTEZZA = 29_045;
+        private static final int FIRST_SCARLET = 29_046;
+        private static final int SECOND_SCARLET = 29_047;
+        private static final int DOOR_OF_THE_FIRST_ROOM = 17_130_051;
+        private static final int DOOR_OF_THE_FIRST_ROUTE = 17_130_042;
+        private static final int DOOR_OF_THE_SECOND_ROOM = 17_130_061;
+        private static final int DOOR_OF_THE_SECOND_ROUTE = 17_130_045;
+        private static final int OUTSIDE = 0;
+
+        @Test
+        void frintezza_shouldDieWithTheSecondScarlet_andLetThePlayersOut() {
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final InstanceWorld[] run = new InstanceWorld[1];
+                fight.act(() -> {
+                    final Player hero = fight.player("hero", PlayerClass.WARRIOR, 0);
+                    hero.setAccessLevel(100);
+                    ScriptManager.getInstance()
+                            .getScript("LastImperialTomb")
+                            .onTalk(new Npc(NpcData.getInstance().getTemplate(GUIDE)), hero);
+                    hero.onTeleported();
+                    hero.setAccessLevel(0);
+                    hero.setInvul(true);
+                    run[0] = InstanceManager.getInstance().getWorld(hero);
+                });
+                try {
+                    fight.require("the first room is closed", () -> !isOpen(run[0], DOOR_OF_THE_FIRST_ROOM));
+                    kill(fight, run[0], ALARM);
+                    fight.require("the alarm opens the first room", () -> isOpen(run[0], DOOR_OF_THE_FIRST_ROOM));
+                    fight.require("the way on is closed", () -> !isOpen(run[0], DOOR_OF_THE_FIRST_ROUTE));
+                    kill(fight, run[0], 18_329, 18_330, 18_331, 18_332, 18_333);
+                    fight.require("the first route is open", () -> isOpen(run[0], DOOR_OF_THE_FIRST_ROUTE));
+                    fight.require("the choir is closed", () -> !isOpen(run[0], DOOR_OF_THE_SECOND_ROOM));
+                    kill(fight, run[0], CHOIR_PLAYER);
+                    fight.require("the choir comes out", () -> isOpen(run[0], DOOR_OF_THE_SECOND_ROOM));
+                    fight.require("the second route is closed", () -> !isOpen(run[0], DOOR_OF_THE_SECOND_ROUTE));
+                    kill(fight, run[0], 18_334, 18_335, 18_336, 18_337, 18_338);
+                    fight.require("the second route is open", () -> isOpen(run[0], DOOR_OF_THE_SECOND_ROUTE));
+
+                    fight.play(Duration.ofMinutes(9));
+                    fight.require("Frintezza waits ten minutes", () -> alive(run[0], FRINTEZZA) == 0);
+                    fight.play(Duration.ofMinutes(1).plusSeconds(20));
+                    fight.require("the doors shut before the fight", () -> !isOpen(run[0], DOOR_OF_THE_SECOND_ROUTE));
+                    fight.playUntil(() -> alive(run[0], FIRST_SCARLET) == 1);
+                    fight.playUntil(() -> !only(run[0], FIRST_SCARLET).isInvul());
+                    fight.require(
+                            "the player may move again", () -> !hero(fight).isImmobilized());
+                    fight.require(
+                            "Frintezza cannot be hurt",
+                            () -> only(run[0], FRINTEZZA).isInvul());
+                    fight.require("four portraits hang there", () -> alive(run[0], 29_048, 29_049) == 4);
+                    fight.play(Duration.ofSeconds(25));
+                    fight.require("demons come out of the portraits", () -> alive(run[0], 29_050, 29_051) > 0);
+
+                    fight.act(() -> hurtTo(run[0], fight, 0.79));
+                    fight.play(Duration.ofSeconds(10));
+                    fight.act(() -> hurtTo(run[0], fight, 0.19));
+                    fight.playUntil(() -> alive(run[0], SECOND_SCARLET) == 1);
+                    fight.playUntil(() -> !only(run[0], SECOND_SCARLET).isInvul());
+                    fight.require("the first Scarlet is gone", () -> alive(run[0], FIRST_SCARLET) == 0);
+                    fight.require(
+                            "the player may move in the second fight",
+                            () -> !hero(fight).isImmobilized());
+
+                    kill(fight, run[0], SECOND_SCARLET);
+                    fight.playUntil(() -> alive(run[0], FRINTEZZA) == 0);
+                    fight.playUntil(() -> isOpen(run[0], DOOR_OF_THE_SECOND_ROUTE));
+                    fight.require("the doors open again", () -> isOpen(run[0], DOOR_OF_THE_FIRST_ROOM));
+                    fight.require("no demon is left", () -> alive(run[0], 29_050, 29_051) == 0);
+                    fight.require("the player may go", () -> !hero(fight).isImmobilized());
+                    fight.act(() -> {
+                        ScriptManager.getInstance()
+                                .getScript("LastImperialTomb")
+                                .onTalk(only(run[0], CUBE), hero(fight));
+                        hero(fight).onTeleported();
+                    });
+                    fight.require("the cube leads out", () -> hero(fight).getInstanceId() == OUTSIDE);
+                } finally {
+                    fight.act(() -> {
+                        InstanceManager.getInstance().destroyInstance(run[0].getInstanceId());
+                        forgetRaidPoints(hero(fight));
+                    });
+                }
+            }));
+        }
+
+        private static boolean isOpen(InstanceWorld run, int door) {
+            return run.getDoor(door).isOpen();
+        }
+
+        private static int alive(InstanceWorld run, int... ids) {
+            return run.getAliveNpcs(ids).size();
+        }
+
+        private static Npc only(InstanceWorld run, int id) {
+            return run.getAliveNpcs(id).getFirst();
+        }
+
+        private static void kill(RecordedFight fight, InstanceWorld run, int... ids) {
+            fight.act(() ->
+                    run.getAliveNpcs(ids).forEach(npc -> npc.reduceCurrentHp(npc.getMaxHp() + 1, hero(fight), null)));
+            // A script hears of a kill some seconds later.
+            fight.play(Duration.ofSeconds(8));
+        }
+
+        private static void hurtTo(InstanceWorld run, RecordedFight fight, double part) {
+            final Npc scarlet = only(run, FIRST_SCARLET);
+            scarlet.reduceCurrentHp(scarlet.getCurrentHp() - (scarlet.getMaxHp() * part), hero(fight), null);
+        }
+    }
+
     private static Player hero(RecordedFight fight) {
         return fight.creature("hero");
     }
