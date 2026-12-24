@@ -353,6 +353,11 @@ other and checks that no crash loses or doubles one
 | a quest | rewards a full bag | teeth and rewards are worth the same |
 | a learner | skills for SP, books, the reputation of the clan; orders of knights | `LearningLaws`: what is left and what the levels cost make the beginning; prices from the datapack, not from the server |
 | two at a merchant | buy, sell, take back, the last piece at once | `ShopLaws`: goods, stock, adena and the treasury make one sum |
+| `AuctionScenes` | bids at the auctions of items, bids taken back, ends with a winner at home and away | `AuctionLaws`: adena and bids go together, the item goes once, to the highest bid |
+| `HallScenes` | clans bid for halls of the server and of a clan, move a bid to another hall, sell their own, cancel a sale | `HallLaws`: the warehouses change by the bids, the tenth kept, the deposit and the first lease |
+| the lord of a castle | the treasury, stronger gates, functions | `LordLaws`: the lord, the clan, the grower and the treasury lose what was bought and nothing else |
+| a grower | buys seeds of the manor and sells crops to it; a new period begins with a start | `ManorLaws`: seeds, crops, rewards and the harvest go with the stock |
+| `BadgeClient` | takes the badges for a territory war, at any moment around the kill | `BadgeLaws`: either the points or what is given for them |
 | two pets | die with items; one owner is back in time, the other is not | exactly what they had before |
 
 - Whether a character is in the game is checked in the database too, and who has no store any more stands up.
@@ -368,7 +373,10 @@ a clan's warehouse, a sale paid a second later.
 
 - The job `crash` on `main`, `gate/train*` and by hand, each round in a job of its own; `CrashRoundsTest` fails when a
   round has no job. `crash-all` by hand before a train goes to `main`: all rounds one after another on one database,
-  which has then outlived every kill before, with six seeds. `check` leaves both out.
+  which has then outlived every kill before, with six seeds. The rounds of the castles are not in it, as it would take
+  longer than every other job: `crash-castle` plays them by hand with five more seeds. `check` leaves all of them out.
+- **The end of an auction or of a period is due when a server starts:** the scene moves its time in the database while
+  no server runs. The last ends are held at their commits, and the kill comes then.
 - **Where a new scene goes:** a character of its own that plays beside the bots costs a round nearly nothing and goes
   into the `ground-*` rounds; a scene the bots have to come to rest for goes into `come-backs-*`. A part that takes over
   ten minutes is split.
@@ -381,8 +389,8 @@ a clan's warehouse, a sale paid a second later.
 **A green run says nothing about a way no bot takes.** Not covered: safe scrolls, support items and attributes; items
 with an augmentation that move; saved effects of a pet; a craft that may fail; raids, command channels, herbs and
 events; cooldowns, dyes and recipes of a class, a class transfer; squad skills and certificates; restocking, mercenary
-tickets and the shop of a pet; the body of a pet that goes while its owner is there; manor, bids and fees; GM commands,
-purges and the deletion of a character; a crash of PostgreSQL. Open steps:
+tickets and the shop of a pet; the body of a pet that goes while its owner is there; the settings of a manor,
+mercenaries, fees of a siege; GM commands, purges and the deletion of a character; a crash of PostgreSQL. Open steps:
 [#335](https://github.com/l2nx/nx-l2/issues/335), then [#416](https://github.com/l2nx/nx-l2/issues/416).
 
 ## 10. Stages
