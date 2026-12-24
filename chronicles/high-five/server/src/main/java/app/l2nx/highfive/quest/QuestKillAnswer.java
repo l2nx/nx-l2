@@ -34,7 +34,12 @@ public final class QuestKillAnswer {
                 final Runnable answer =
                         () -> handler.accept(new QuestKill(player, kill.npc(), quest.progressOf(player)));
                 if (players.size() > FULL_PARTY) {
-                    on.runInTurn("kill", player, answer);
+                    on.runInTurn("kill", player, () -> {
+                        // Given up while it waited: nothing is left to credit.
+                        if (quest.progressOf(player).isStarted()) {
+                            answer.run();
+                        }
+                    });
                 } else {
                     answer.run();
                 }
