@@ -23,6 +23,7 @@
  */
 package app.l2nx.highfive.scripts.ai.others.Kier;
 
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
@@ -44,25 +45,18 @@ public final class Kier implements Script {
     }
 
     private void welcome(Talk talk) {
-        String page = null;
-        final QuestState truth = talk.player().getQuestState(Q00115_TheOtherSideOfTruth.class.getSimpleName());
-        if (truth == null) {
-            page = "32022-02.html";
-        } else if (!truth.isCompleted()) {
-            page = "32022-01.html";
-        }
+        talk.open(pageFor(talk.player()));
+    }
 
-        final QuestState merchant = talk.player().getQuestState(Q10283_RequestOfIceMerchant.class.getSimpleName());
-        if (merchant != null) {
-            if (merchant.isMemoState(2)) {
-                page = "32022-03.html";
-            } else if (merchant.isCompleted()) {
-                page = "32022-04.html";
-            }
+    private static String pageFor(Player player) {
+        final QuestState merchant = player.getQuestState(Q10283_RequestOfIceMerchant.class.getSimpleName());
+        if ((merchant != null) && merchant.isMemoState(2)) {
+            return "32022-03.html";
         }
-
-        if (page != null) {
-            talk.open(page);
+        if ((merchant != null) && merchant.isCompleted()) {
+            return "32022-04.html";
         }
+        final QuestState truth = player.getQuestState(Q00115_TheOtherSideOfTruth.class.getSimpleName());
+        return (truth == null) || truth.isCompleted() ? "32022-02.html" : "32022-01.html";
     }
 }
