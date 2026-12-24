@@ -37,7 +37,7 @@ sonar {
         property("sonar.scanner.responseTimeout", "300")
         // From the build in CI, which has run the tests already.
         property("sonar.coverage.jacoco.xmlReportPaths", coverageReport.get().asFile.path)
-        // Tables of ids written by a script.
-        property("sonar.exclusions", "**/NpcStringId.java,**/SystemMessageId.java")
+        // A table of ids written by a script.
+        property("sonar.exclusions", "**/NpcStringId.java")
     }
 }

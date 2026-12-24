@@ -20,8 +20,9 @@
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage.SMParam;
 import app.l2nx.network.codec.PacketWriter;
+import app.l2nx.protocol.game.p267.serverpackets.SSystemMsg;
+import app.l2nx.protocol.game.p267.serverpackets.SystemMessageParam;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -29,7 +30,7 @@ import lombok.RequiredArgsConstructor;
  */
 @RequiredArgsConstructor
 public class ConfirmDlg extends ServerPacket {
-    private final SystemMessage systemMessage;
+    private final SSystemMsg text;
     /** In milliseconds, zero for a window that stays. */
     private final int time;
 
@@ -38,46 +39,11 @@ public class ConfirmDlg extends ServerPacket {
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.CONFIRM_DLG.writeId(this, buffer);
-        final SMParam[] params = systemMessage.getParams();
-        buffer.writeInt(systemMessage.getId());
-        buffer.writeInt(params.length);
-        for (SMParam param : params) {
-            buffer.writeInt(param.getType());
-            switch (param.getType()) {
-                case SystemMessage.TYPE_TEXT:
-                case SystemMessage.TYPE_PLAYER_NAME: {
-                    buffer.writeString(param.getStringValue());
-                    break;
-                }
-                case SystemMessage.TYPE_LONG_NUMBER: {
-                    buffer.writeLong(param.getLongValue());
-                    break;
-                }
-                case SystemMessage.TYPE_ITEM_NAME:
-                case SystemMessage.TYPE_CASTLE_NAME:
-                case SystemMessage.TYPE_INT_NUMBER:
-                case SystemMessage.TYPE_NPC_NAME:
-                case SystemMessage.TYPE_ELEMENT_NAME:
-                case SystemMessage.TYPE_SYSTEM_STRING:
-                case SystemMessage.TYPE_INSTANCE_NAME:
-                case SystemMessage.TYPE_DOOR_NAME: {
-                    buffer.writeInt(param.getIntValue());
-                    break;
-                }
-                case SystemMessage.TYPE_SKILL_NAME: {
-                    final int[] array = param.getIntArrayValue();
-                    buffer.writeInt(array[0]); // SkillId
-                    buffer.writeInt(array[1]); // SkillLevel
-                    break;
-                }
-                case SystemMessage.TYPE_ZONE_NAME: {
-                    final int[] array = param.getIntArrayValue();
-                    buffer.writeInt(array[0]); // x
-                    buffer.writeInt(array[1]); // y
-                    buffer.writeInt(array[2]); // z
-                    break;
-                }
-            }
+        buffer.writeInt(text.messageId());
+        buffer.writeInt(text.params().size());
+        for (SystemMessageParam param : text.params()) {
+            buffer.writeInt(param.type());
+            param.writeValue(buffer.buffer());
         }
 
         buffer.writeInt(time);
