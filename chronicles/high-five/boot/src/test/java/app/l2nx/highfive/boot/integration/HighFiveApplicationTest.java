@@ -275,6 +275,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -296,7 +297,10 @@ import java.util.stream.Stream;
 import javax.management.JMException;
 import javax.management.ObjectName;
 import javax.sql.DataSource;
+import jdk.jfr.Event;
+import jdk.jfr.Name;
 import jdk.jfr.Recording;
+import jdk.jfr.consumer.RecordedEvent;
 import jdk.jfr.consumer.RecordedMethod;
 import jdk.jfr.consumer.RecordingFile;
 import org.apache.logging.log4j.LogManager;
@@ -412,9 +416,9 @@ class HighFiveApplicationTest extends BootSmokeTest {
             final Path file = directory.resolve("classes.jfr");
             final List<Player> players = StatCalculation.onLoop(() ->
                     clients.ofEachProtocol().stream().map(FirstEntry::playerOf).toList());
-            final Instant opened = Instant.now();
             try (CLASSES) {
                 final boolean entered = StatCalculation.onLoop(() -> {
+                    new Opened().commit();
                     players.forEach(player -> PlayerWorldEntry.enter(player, List.of()));
                     final boolean all = players.stream().allMatch(Player::hasEnteredWorld);
                     players.forEach(Player::leaveWorld);
@@ -425,13 +429,28 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 CLASSES.dump(file);
             }
 
-            final List<String> actual = RecordingFile.readAllEvents(file).stream()
-                    .filter(event -> event.getStartTime().isAfter(opened))
+            final List<RecordedEvent> events = RecordingFile.readAllEvents(file);
+            // By the clock of the recording: the whole entry takes less than 0.1 s, so another clock must not judge it.
+            final Optional<Instant> opened = events.stream()
+                    .filter(event -> event.getEventType().getName().equals(Opened.NAME))
+                    .map(RecordedEvent::getStartTime)
+                    .findFirst();
+            final List<String> initialized = opened.stream()
+                    .flatMap(since -> events.stream()
+                            .filter(event -> event.getEventType().getName().equals("jdk.MethodTrace"))
+                            .filter(event -> event.getStartTime().isAfter(since)))
                     .filter(event -> event.getThread().getJavaName().equals("l2nx-loop-world"))
                     .map(event ->
                             event.<RecordedMethod>getValue("method").getType().getName())
                     .toList();
-            assertThat(actual).containsExactly(Proof.class.getName());
+            assertThat(initialized)
+                    .as(
+                            "the watch has seen nothing, not even its own heavy class: %d events, the mark of the entry %s",
+                            events.size(), opened)
+                    .contains(Proof.class.getName());
+            assertThat(initialized)
+                    .as("heavy classes the first players had to wait for")
+                    .containsExactly(Proof.class.getName());
         }
 
         private static Player playerOf(GameClient client) {
@@ -441,6 +460,12 @@ class HighFiveApplicationTest extends BootSmokeTest {
             player.setClient(client);
             player.setOnline(true);
             return player;
+        }
+
+        /** The begin of the entry in the recording itself. */
+        @Name(Opened.NAME)
+        private static final class Opened extends Event {
+            static final String NAME = "l2nx.test.Opened";
         }
 
         /** Heavy on purpose: without it in the recording the test would see nothing. */
