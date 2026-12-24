@@ -49,9 +49,6 @@ final class WarScenes {
     private static final long GEMSTONES = 10L * SiegeClient.GEMSTONES_OF_AN_OUTPOST;
 
     private static final Duration LENGTH = Duration.ofMinutes(120);
-    /** Longer than the server takes to start and the game masters to enter. */
-    private static final Duration UNTIL_THE_END = Duration.ofSeconds(80);
-
     /** The advisory lock the test holds while the end of the war has to wait at its commit. */
     private static final int HELD_END = 32_324;
 
@@ -110,9 +107,11 @@ final class WarScenes {
      * No server is running, and the next one ends the war. Nobody carries a ward here, so the count of them is set; the begin
      * of a war clears it, and a war that goes on must not.
      */
-    void letItEnd() throws SQLException {
+    void letItEnd(Duration longestStart) throws SQLException {
+        // The next server has to find the war under way; the end itself waits at its commit.
+        final Duration left = longestStart.multipliedBy(3).dividedBy(2).plusSeconds(5);
         execute("UPDATE game.territory_wars SET begins_at = now() - interval '%d seconds' WHERE course = 'UNDER_WAY'"
-                .formatted(LENGTH.minus(UNTIL_THE_END).toSeconds()));
+                .formatted(LENGTH.minus(left).toSeconds()));
         execute("UPDATE game.territory_states SET captured_ward_count = %d WHERE territory_id = %d"
                 .formatted(CAPTURED_WARDS, TERRITORY_OF_GLUDIO));
         LateCommits.hold(connection, HELD_END);
