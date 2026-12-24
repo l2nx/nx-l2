@@ -49,9 +49,7 @@ import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.RaidBossSpawnManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.util.MapUtil;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Map.Entry;
 import java.util.NoSuchElementException;
 import java.util.StringTokenizer;
@@ -408,19 +406,9 @@ public class AdminSpawn implements IAdminCommandHandler {
                 }
             }
 
-            final Map<Integer, Integer> npcsFound = new HashMap<>();
-            for (WorldObject obj : World.getVisibleObjects()) {
-                if (!obj.isNpc()) {
-                    continue;
-                }
-
-                final int npcId = obj.getId();
-                npcsFound.merge(npcId, 1, Integer::sum);
-            }
-
             activeChar.sendSysMessage("Top " + count + " spawn count.");
             for (Entry<Integer, Integer> entry :
-                    MapUtil.sortByValue(npcsFound, true).entrySet()) {
+                    MapUtil.sortByValue(World.npcCounts(), true).entrySet()) {
                 count--;
                 if (count < 0) {
                     break;
