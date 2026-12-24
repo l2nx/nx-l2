@@ -39,6 +39,7 @@ class QuestKillTest {
     private static final int BY_RANDOM_MEMBER = 3;
     private static final int BY_EVERY_MEMBER = 4;
     private static final int BY_EVERY_RAID_MEMBER = 5;
+    private static final int BY_RANDOM_MEMBER_WITH_ONE_LOT = 6;
     private static final int REACH = 8_000;
 
     private final List<Player> credited = new ArrayList<>();
@@ -84,6 +85,21 @@ class QuestKillTest {
         }
 
         assertThat(credited).hasSize(20).containsOnly(killer, friend);
+    }
+
+    @Test
+    void byRandomMember_shouldDrawTheKillerLessOften_withOneLot() {
+        for (int i = 0; i < 1_000; i++) {
+            play.kill(killer, BY_RANDOM_MEMBER);
+        }
+        final long withThreeLots = credited.stream().filter(killer::equals).count();
+        credited.clear();
+        for (int i = 0; i < 1_000; i++) {
+            play.kill(killer, BY_RANDOM_MEMBER_WITH_ONE_LOT);
+        }
+
+        assertThat(withThreeLots).isBetween(700L, 800L);
+        assertThat(credited.stream().filter(killer::equals).count()).isBetween(450L, 550L);
     }
 
     @Test
@@ -150,6 +166,10 @@ class QuestKillTest {
             quest.start(GIVER).offer("offer.htm").accept("start.htm");
             quest.kill(BY_KILLER).atStep(1).byKiller().run(kill -> credited.add(kill.player()));
             quest.kill(BY_RANDOM_MEMBER).atStep(1).byRandomMember().run(kill -> credited.add(kill.player()));
+            quest.kill(BY_RANDOM_MEMBER_WITH_ONE_LOT)
+                    .atStep(1)
+                    .byRandomMember(1)
+                    .run(kill -> credited.add(kill.player()));
             quest.kill(BY_EVERY_RAID_MEMBER)
                     .atAnyStep()
                     .byEveryRaidMember(REACH)

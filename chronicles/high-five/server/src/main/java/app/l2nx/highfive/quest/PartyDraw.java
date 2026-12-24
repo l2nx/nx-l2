@@ -21,7 +21,7 @@ import java.util.function.Predicate;
  * gets anything.
  */
 public final class PartyDraw {
-    private static final int LOTS_OF_THE_KILLER = 3;
+    static final int LOTS_OF_THE_KILLER = 3;
 
     private PartyDraw() {}
 
