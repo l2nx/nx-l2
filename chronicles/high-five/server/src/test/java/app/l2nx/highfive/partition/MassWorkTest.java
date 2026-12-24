@@ -25,6 +25,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -225,6 +227,28 @@ class MassWorkTest {
         assertThat(done.stream().filter(number -> number >= 100)).containsExactly(100, 101, 102, 200);
         assertThat(done.stream().filter(number -> number < 100))
                 .containsExactlyElementsOf(IntStream.range(0, 12).boxed().toList());
+    }
+
+    /** Only what is spent while both wait decides whose turn it is. */
+    @ParameterizedTest
+    @CsvSource({"PLAYER, HIT", "HIT, PLAYER"})
+    void run_shouldNotHoldAgainstAList_whatItDidWhileNothingWaited(Kind quiet, Kind other) {
+        for (int interval = 0; interval < 40; interval++) {
+            WorldLoopExtension.runInPass(() -> MassWork.run(quiet, () -> piece(0)));
+            WorldLoopExtension.passAfter(MassWork.INTERVAL);
+        }
+        done.clear();
+
+        WorldLoopExtension.runInPass(() -> {
+            IntStream.range(0, 40).forEach(_ -> MassWork.run(other, () -> piece(1)));
+            IntStream.range(0, 40).forEach(_ -> MassWork.run(quiet, () -> piece(2)));
+        });
+        for (int interval = 0; interval < 6; interval++) {
+            WorldLoopExtension.passAfter(MassWork.INTERVAL);
+        }
+
+        assertThat(done).contains(1, 2);
+        assertThat(done.subList(2, done.size())).contains(1, 2);
     }
 
     @Test
