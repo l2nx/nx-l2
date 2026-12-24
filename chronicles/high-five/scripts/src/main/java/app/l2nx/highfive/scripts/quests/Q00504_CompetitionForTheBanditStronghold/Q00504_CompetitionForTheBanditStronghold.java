@@ -22,88 +22,76 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00504_CompetitionForTheBanditStronghold;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.CHSiegeManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiege;
+import app.l2nx.highfive.mechanics.siege.clanhalls.HallSieges;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * @author LordWinter
  */
-public final class Q00504_CompetitionForTheBanditStronghold extends Quest {
+@RequiredArgsConstructor
+public final class Q00504_CompetitionForTheBanditStronghold implements Script {
+    // NPC
     private static final int MESSENGER = 35437;
 
+    // Monsters
+    private static final int[] MOBS = {20570, 20571, 20572, 20573, 20574};
+
+    // Items
     private static final int TARLK_AMULET = 4332;
     private static final int TROPHY_OF_ALLIANCE = 5009;
 
-    private static final int[] MOBS = {20570, 20571, 20572, 20573, 20574};
+    // Misc
+    private static final int MOST_CHALLENGERS = 5;
+    private static final int AMULETS = 30;
 
-    private static final SiegableHall BANDIT_STRONGHOLD =
-            CHSiegeManager.getInstance().getSiegableHall(35);
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
 
-    public Q00504_CompetitionForTheBanditStronghold() {
-        super(504);
+    private final Quests quests;
+    private final Items items;
+    private final HallSieges sieges;
 
-        addStartNpc(MESSENGER);
-        addTalkId(MESSENGER);
+    @Override
+    public void register(ScriptRegistration on) {
+        // The amulets are not named as items of the quest: what is left of them stays with the player.
+        final QuestRegistration quest = quests.define(on, 504);
 
-        for (int mob : MOBS) {
-            addKillId(mob);
+        quest.start(MESSENGER).requires(this::hasRoomForAClan, "35437-00.htm").startAtOnce("35437-01.htm");
+        quest.talk(MESSENGER).atAnyStep().run(this::reward);
+
+        quest.kill(MOBS).atStep(COLLECT).byKiller().run(this::collect);
+    }
+
+    private boolean hasRoomForAClan(Player player) {
+        return sieges.hall(ClanHallSiege.BANDIT_STRONGHOLD).getSiege().getAttackerCount() < MOST_CHALLENGERS;
+    }
+
+    private void collect(QuestKill kill) {
+        // Every amulet sounds as a milestone, so the sound of a trophy is left out.
+        if (items.collect(kill.player(), kill.npc(), TARLK_AMULET, 1, 1, AMULETS, 1, false)) {
+            kill.progress().advanceTo(RETURN);
+        } else {
+            quests.playMilestone(kill.player());
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        String htmltext = getNoQuestMsg(player);
-        final QuestState st = getQuestState(player, true);
-        if (st == null) {
-            return htmltext;
-        }
-
-        switch (st.getState()) {
-            case State.CREATED: {
-                if (BANDIT_STRONGHOLD.getSiege().getAttackerCount() >= 5) {
-                    htmltext = "35437-00.htm";
-                } else {
-                    htmltext = "35437-01.htm";
-                    st.startQuest();
-                }
-                break;
-            }
-            case State.STARTED: {
-                if (getQuestItemsCount(player, TARLK_AMULET) < 30) {
-                    htmltext = "35437-02.htm";
-                } else {
-                    takeItems(player, TARLK_AMULET, 30);
-                    rewardItems(player, TROPHY_OF_ALLIANCE, 1);
-                    st.exitQuest(true);
-                    htmltext = "35437-03.htm";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
-
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState st = getQuestState(killer, false);
-        if (st == null) {
+    private void reward(QuestTalk talk) {
+        if (!items.take(talk.player(), TARLK_AMULET, AMULETS)) {
+            talk.open("35437-02.htm");
             return;
         }
 
-        if (st.isStarted() && st.isCond(1)) {
-            collectItems(killer, TARLK_AMULET, 1);
-            if (getQuestItemsCount(killer, TARLK_AMULET) < 30) {
-                playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-            } else {
-                st.setCond(2, true);
-            }
-        }
+        items.reward(talk.player(), TROPHY_OF_ALLIANCE, 1);
+        talk.progress().drop();
+        talk.open("35437-03.htm");
     }
 }

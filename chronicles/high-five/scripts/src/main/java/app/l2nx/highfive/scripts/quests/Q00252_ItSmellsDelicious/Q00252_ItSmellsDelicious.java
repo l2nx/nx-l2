@@ -19,136 +19,104 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00252_ItSmellsDelicious;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * It Smells Delicious! (252)<br>
  * Updated by corbin12, thanks VlLight for help.
  * @author Dumpster, jurchiks
  */
-public class Q00252_ItSmellsDelicious extends Quest {
+@RequiredArgsConstructor
+public final class Q00252_ItSmellsDelicious implements Script {
     // NPC
-    public static final int STAN = 30200;
+    private static final int STAN = 30200;
 
     // Items
-    public static final int DIARY = 15500;
-    public static final int COOKBOOK_PAGE = 15501;
+    private static final int DIARY = 15500;
+    private static final int COOKBOOK_PAGE = 15501;
 
     // Monsters
     private static final int[] MOBS = {22786, 22787, 22788};
     private static final int CHEF = 18908;
 
     // Misc
+    private static final int MIN_LEVEL = 82;
     private static final double DIARY_CHANCE = 0.599;
     private static final int DIARY_MAX_COUNT = 10;
     private static final double COOKBOOK_PAGE_CHANCE = 0.36;
     private static final int COOKBOOK_PAGE_MAX_COUNT = 5;
 
-    public Q00252_ItSmellsDelicious() {
-        super(252);
-        addStartNpc(STAN);
-        addTalkId(STAN);
-        addKillId(CHEF);
-        addKillId(MOBS);
-        registerQuestItems(DIARY, COOKBOOK_PAGE);
-    }
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs == null) {
-            return htmltext;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 252).items(DIARY, COOKBOOK_PAGE);
 
-        switch (event) {
-            case "30200-04.htm": {
-                htmltext = event;
-                break;
-            }
-            case "30200-05.htm": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30200-08.html": {
-                if (qs.isCond(2)) {
-                    giveAdena(player, 147656, true);
-                    addExpAndSp(player, 716238, 78324);
-                    qs.exitQuest(false, true);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
+        quest.start(STAN)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30200-02.htm")
+                .offer("30200-01.htm")
+                .pages("30200-04.htm")
+                .accept("30200-05.htm");
+        quest.talk(STAN).atStep(COLLECT).open("30200-06.html");
+        quest.talk(STAN).atStep(RETURN).run(this::showFinds);
+        quest.link(STAN, "30200-08.html").atStep(RETURN).run(this::reward);
+        quest.talkAfterwards(STAN).open("30200-03.html");
 
-        return htmltext;
+        // Only the killer gets the page of the chef.
+        quest.kill(CHEF).atStep(COLLECT).byKiller().run(this::collectPage);
+        quest.kill(MOBS)
+                .atStep(COLLECT)
+                .byRandomMember(member -> !hasAllDiaries(member))
+                .run(this::collectDiary);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs;
-        if (npc.getId() == CHEF) // only the killer gets quest items from the chef
-        {
-            qs = getQuestState(killer, false);
-            if ((qs != null)
-                    && qs.isCond(1)
-                    && giveItemRandomly(
-                            killer, npc, COOKBOOK_PAGE, 1, COOKBOOK_PAGE_MAX_COUNT, COOKBOOK_PAGE_CHANCE, true)
-                    && hasMaxDiaries(qs)) {
-                qs.setCond(2, true);
-            }
+    private void collectPage(QuestKill kill) {
+        if (items.collect(kill.player(), kill.npc(), COOKBOOK_PAGE, 1, COOKBOOK_PAGE_MAX_COUNT, COOKBOOK_PAGE_CHANCE)
+                && hasAllDiaries(kill.player())) {
+            kill.progress().advanceTo(RETURN);
+        }
+    }
+
+    private void collectDiary(QuestKill kill) {
+        if (items.collect(kill.player(), kill.npc(), DIARY, 1, DIARY_MAX_COUNT, DIARY_CHANCE)
+                && hasAllPages(kill.player())) {
+            kill.progress().advanceTo(RETURN);
+        }
+    }
+
+    private void showFinds(QuestTalk talk) {
+        if (hasAllDiaries(talk.player()) && hasAllPages(talk.player())) {
+            talk.open("30200-07.html");
         } else {
-            qs = getRandomPartyMemberState(killer, 1, 3, npc);
-            if ((qs != null)
-                    && giveItemRandomly(qs.getPlayer(), npc, DIARY, 1, DIARY_MAX_COUNT, DIARY_CHANCE, true)
-                    && hasMaxCookbookPages(qs)) {
-                qs.setCond(2, true);
-            }
+            talk.openNothingHere();
         }
     }
 
-    @Override
-    public boolean checkPartyMember(QuestState qs, Npc npc) {
-        return !hasMaxDiaries(qs);
+    private void reward(QuestClick click) {
+        items.rewardAdena(click.player(), 147656);
+        quests.rewardExperience(click.player(), 716238, 78324);
+        click.progress().finish();
+        click.open("30200-08.html");
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            htmltext = ((player.getLevel() >= 82) ? "30200-01.htm" : "30200-02.htm");
-        } else if (qs.isStarted()) {
-            switch (qs.getCond()) {
-                case 1: {
-                    htmltext = "30200-06.html";
-                    break;
-                }
-                case 2: {
-                    if (hasMaxDiaries(qs) && hasMaxCookbookPages(qs)) {
-                        htmltext = "30200-07.html";
-                    }
-                    break;
-                }
-            }
-        } else {
-            htmltext = "30200-03.html";
-        }
-
-        return htmltext;
+    private boolean hasAllDiaries(Player player) {
+        return items.count(player, DIARY) >= DIARY_MAX_COUNT;
     }
 
-    private static boolean hasMaxDiaries(QuestState qs) {
-        return (getQuestItemsCount(qs.getPlayer(), DIARY) >= DIARY_MAX_COUNT);
-    }
-
-    private static boolean hasMaxCookbookPages(QuestState qs) {
-        return (getQuestItemsCount(qs.getPlayer(), COOKBOOK_PAGE) >= COOKBOOK_PAGE_MAX_COUNT);
+    private boolean hasAllPages(Player player) {
+        return items.count(player, COOKBOOK_PAGE) >= COOKBOOK_PAGE_MAX_COUNT;
     }
 }

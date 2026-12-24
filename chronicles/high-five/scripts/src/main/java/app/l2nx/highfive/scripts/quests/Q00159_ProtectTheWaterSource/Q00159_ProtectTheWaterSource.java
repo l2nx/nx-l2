@@ -19,19 +19,23 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00159_ProtectTheWaterSource;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Protect the Water Source (159)
  * @author xban1x
  */
-public class Q00159_ProtectTheWaterSource extends Quest {
+@RequiredArgsConstructor
+public final class Q00159_ProtectTheWaterSource implements Script {
     // NPC
     private static final int ASTERIOS = 30154;
 
@@ -45,113 +49,91 @@ public class Q00159_ProtectTheWaterSource extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 12;
+    private static final int SECOND_DUSTS = 5;
+    private static final double CHANCE = 0.4;
 
-    public Q00159_ProtectTheWaterSource() {
-        super(159);
-        addStartNpc(ASTERIOS);
-        addTalkId(ASTERIOS);
-        addKillId(PLAGUE_ZOMBIE);
-        registerQuestItems(PLAGUE_DUST, HYACINTH_CHARM, HYACINTH_CHARM2);
-    }
+    private static final int FIND_DUST = 1;
+    private static final int BRING_DUST = 2;
+    private static final int COLLECT_DUSTS = 3;
+    private static final int RETURN = 4;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && event.equals("30154-04.htm")) {
-            if (!qs.isCreated()) {
-                return null;
-            }
-
-            qs.startQuest();
-            giveItems(player, HYACINTH_CHARM, 1);
-            return event;
-        }
-
-        return null;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if (qs != null) {
-            switch (qs.getCond()) {
-                case 1: {
-                    if ((getRandom(100) < 40)
-                            && hasQuestItems(killer, HYACINTH_CHARM)
-                            && !hasQuestItems(killer, PLAGUE_DUST)) {
-                        collectItems(killer, PLAGUE_DUST, 1);
-                        qs.setCond(2, true);
-                    }
-                    break;
-                }
-                case 3: {
-                    long dust = getQuestItemsCount(killer, PLAGUE_DUST);
-                    if ((getRandom(100) < 40) && (dust < 5) && hasQuestItems(killer, HYACINTH_CHARM2)) {
-                        collectItems(killer, PLAGUE_DUST, 1);
-                        if ((++dust) >= 5) {
-                            qs.setCond(4, true);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 159).items(PLAGUE_DUST, HYACINTH_CHARM, HYACINTH_CHARM2);
+
+        quest.start(ASTERIOS)
+                .requires(player -> player.getRace() == Race.ELF, "30154-01.htm")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30154-02.htm")
+                .offer("30154-03.htm")
+                .accept("30154-04.htm", this::begin);
+        quest.talk(ASTERIOS).atStep(FIND_DUST).run(this::askForDust);
+        quest.talk(ASTERIOS).atStep(BRING_DUST).run(this::changeCharm);
+        quest.talk(ASTERIOS).atStep(COLLECT_DUSTS).run(this::askForDusts);
+        quest.talk(ASTERIOS).atStep(RETURN).run(this::reward);
+
+        quest.kill(PLAGUE_ZOMBIE).atStep(FIND_DUST).byKiller().run(this::findDust);
+        quest.kill(PLAGUE_ZOMBIE).atStep(COLLECT_DUSTS).byKiller().run(this::collectDusts);
+    }
+
+    private void begin(QuestClick click) {
+        items.give(click.player(), HYACINTH_CHARM, 1);
+        click.open("30154-04.htm");
+    }
+
+    private void askForDust(QuestTalk talk) {
+        if (items.has(talk.player(), HYACINTH_CHARM) && !items.has(talk.player(), PLAGUE_DUST)) {
+            talk.open("30154-05.html");
+        } else {
+            talk.openNothingHere();
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getRace() == Race.ELF)
-                        ? (player.getLevel() >= MIN_LEVEL ? "30154-03.htm" : "30154-02.htm")
-                        : "30154-01.htm";
-                break;
-            }
-            case State.STARTED: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        if (hasQuestItems(player, HYACINTH_CHARM) && !hasQuestItems(player, PLAGUE_DUST)) {
-                            htmltext = "30154-05.html";
-                        }
-                        break;
-                    }
-                    case 2: {
-                        if (hasQuestItems(player, HYACINTH_CHARM, PLAGUE_DUST)) {
-                            takeItems(player, HYACINTH_CHARM, -1);
-                            takeItems(player, PLAGUE_DUST, -1);
-                            giveItems(player, HYACINTH_CHARM2, 1);
-                            qs.setCond(3, true);
-                            htmltext = "30154-06.html";
-                        }
-                        break;
-                    }
-                    case 3: {
-                        if (hasQuestItems(player, HYACINTH_CHARM2)) {
-                            htmltext = "30154-07.html";
-                        }
-                        break;
-                    }
-                    case 4: {
-                        if (hasQuestItems(player, HYACINTH_CHARM2) && (getQuestItemsCount(player, PLAGUE_DUST) >= 5)) {
-                            giveAdena(player, 18250, true);
-                            qs.exitQuest(false, true);
-                            htmltext = "30154-08.html";
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
-            case State.COMPLETED: {
-                htmltext = getAlreadyCompletedMsg(player);
-                break;
-            }
+    private void changeCharm(QuestTalk talk) {
+        if (!items.hasAll(talk.player(), HYACINTH_CHARM, PLAGUE_DUST)) {
+            talk.openNothingHere();
+            return;
         }
 
-        return htmltext;
+        items.takeAll(talk.player(), HYACINTH_CHARM, PLAGUE_DUST);
+        items.give(talk.player(), HYACINTH_CHARM2, 1);
+        talk.progress().advanceTo(COLLECT_DUSTS);
+        talk.open("30154-06.html");
+    }
+
+    private void askForDusts(QuestTalk talk) {
+        if (items.has(talk.player(), HYACINTH_CHARM2)) {
+            talk.open("30154-07.html");
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void findDust(QuestKill kill) {
+        if (items.has(kill.player(), HYACINTH_CHARM)
+                && !items.has(kill.player(), PLAGUE_DUST)
+                && items.collect(kill.player(), kill.npc(), PLAGUE_DUST, 1, 1, CHANCE)) {
+            kill.progress().advanceQuietlyTo(BRING_DUST);
+        }
+    }
+
+    private void collectDusts(QuestKill kill) {
+        if (items.has(kill.player(), HYACINTH_CHARM2)
+                && items.collect(kill.player(), kill.npc(), PLAGUE_DUST, 1, SECOND_DUSTS, CHANCE)) {
+            kill.progress().advanceQuietlyTo(RETURN);
+        }
+    }
+
+    private void reward(QuestTalk talk) {
+        if (!items.has(talk.player(), HYACINTH_CHARM2) || (items.count(talk.player(), PLAGUE_DUST) < SECOND_DUSTS)) {
+            talk.openNothingHere();
+            return;
+        }
+
+        items.rewardAdena(talk.player(), 18250);
+        talk.progress().finish();
+        talk.open("30154-08.html");
     }
 }
