@@ -49,6 +49,7 @@ import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.ClanHallAuctionAggregate;
 import app.l2nx.highfive.managers.ClanHallAuctionManager;
 import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.ServerText;
@@ -321,13 +322,14 @@ class ClanHallAuctionTest {
                             MessageKey
                                     .ONLY_A_CLAN_LEADER_WHOSE_CLAN_IS_OF_LEVEL_2_OR_HIGHER_IS_ALLOWED_TO_PARTICIPATE_IN_A_CLAN_HALL_AUCTION),
                     refused(
-                            "the clan owns a hall",
-                            t -> when(t.bidderClan.getHideoutId()).thenReturn(OTHER_HALL),
+                            "the clan has won a hall in a siege",
+                            t -> when(ClanHallTable.getInstance().getAbstractHallByOwner(t.bidderClan))
+                                    .thenReturn(mock(SiegableHall.class)),
                             MessageKey
                                     .SINCE_YOU_HAVE_ALREADY_SUBMITTED_A_BID_YOU_ARE_NOT_ALLOWED_TO_PARTICIPATE_IN_ANOTHER_AUCTION_AT_THIS_TIME),
                     refused(
-                            "the clan owns a hall its hideout id does not tell",
-                            t -> when(ClanHallTable.getInstance().getClanHallByOwner(t.bidderClan))
+                            "the clan has bought a hall",
+                            t -> when(ClanHallTable.getInstance().getAbstractHallByOwner(t.bidderClan))
                                     .thenReturn(mock(AuctionableHall.class)),
                             MessageKey
                                     .SINCE_YOU_HAVE_ALREADY_SUBMITTED_A_BID_YOU_ARE_NOT_ALLOWED_TO_PARTICIPATE_IN_ANOTHER_AUCTION_AT_THIS_TIME),
@@ -908,9 +910,10 @@ class ClanHallAuctionTest {
             verify(loser, never()).tell(any(TextKey.class));
         }
 
-        @Test
-        void endAuction_shouldSellToTheNextBidder_whenTheHighestOwnsAHallByThen() {
-            final Clan owning = clanWithAHall(WINNER);
+        @ParameterizedTest
+        @ValueSource(classes = {AuctionableHall.class, SiegableHall.class})
+        void endAuction_shouldSellToTheNextBidder_whenTheHighestOwnsAHallByThen(Class<? extends ClanHall> kind) {
+            final Clan owning = clanWithAHall(WINNER, kind);
             final Clan next = mock(Clan.class);
             when(next.getLeader()).thenReturn(mock(ClanMember.class));
             when(clans.getClan(BIDDER)).thenReturn(next);
@@ -933,9 +936,10 @@ class ClanHallAuctionTest {
             verify(warehouse).addItem(ItemProcessType.REFUND, ADENA_ID, (BID + 100) * 9 / 10, null, null);
         }
 
-        @Test
-        void endAuction_shouldLeaveTheHallUnsold_whenTheOnlyBidderOwnsAHallByThen() {
-            clanWithAHall(BIDDER);
+        @ParameterizedTest
+        @ValueSource(classes = {AuctionableHall.class, SiegableHall.class})
+        void endAuction_shouldLeaveTheHallUnsold_whenTheOnlyBidderOwnsAHallByThen(Class<? extends ClanHall> kind) {
+            clanWithAHall(BIDDER, kind);
 
             WorldLoopExtension.runInPass(() -> storedSale(List.of(ClanHallBid.builder()
                             .clanId(BIDDER)
@@ -949,12 +953,43 @@ class ClanHallAuctionTest {
             assertThat(auctions).isEmpty();
         }
 
-        private Clan clanWithAHall(int clanId) {
+        @Test
+        void endAuction_shouldGoOnForAnotherWeek_whenTheOnlyBidderAtAnNpcOwnsAHallByThen() {
+            clanWithAHall(BIDDER, SiegableHall.class);
+
+            final ClanHallAuction sale = WorldLoopExtension.callInPass(() -> {
+                final ClanHallAuction ofTheNpc = new ClanHallAuction(
+                        ClanHallAuctionRow.builder()
+                                .clanHallId(HALL)
+                                .startingBid(STARTING_BID)
+                                .endDate(ClockBridgeExtension.WALL_START.plusSeconds(60))
+                                .build(),
+                        List.of(ClanHallBid.builder()
+                                .clanId(BIDDER)
+                                .bid(BID)
+                                .timeBid(ClockBridgeExtension.WALL_START)
+                                .build()));
+                auctions.add(ofTheNpc);
+                ofTheNpc.endAuction();
+                return ofTheNpc;
+            });
+
+            verify(halls, never()).setOwner(anyInt(), any());
+            verify(warehouse).addItem(ItemProcessType.REFUND, ADENA_ID, BID * 9 / 10, null, null);
+            assertThat(auctions).containsExactly(sale);
+            assertThat(WorldLoopExtension.callInPass(() -> List.of(sale.getBidderCount(), sale.getHighestBidderId())))
+                    .containsOnly(0);
+            assertThat(WorldLoopExtension.callInPass(sale::getEndDate))
+                    .isEqualTo(
+                            WorldLoopExtension.callInPass(ClockBridge::wallMillis) + ClanHallAuction.AUCTION_LENGTH_MS);
+        }
+
+        private Clan clanWithAHall(int clanId, Class<? extends ClanHall> kind) {
             final Clan clan = mock(Clan.class);
             when(clan.getWarehouse()).thenReturn(warehouse);
             when(clan.getLeader()).thenReturn(mock(ClanMember.class));
             when(clans.getClan(clanId)).thenReturn(clan);
-            when(halls.getClanHallByOwner(clan)).thenReturn(mock(AuctionableHall.class));
+            when(halls.getAbstractHallByOwner(clan)).thenAnswer(_ -> mock(kind));
             return clan;
         }
 
