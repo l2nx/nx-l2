@@ -225,6 +225,14 @@ public class ConfigReader {
         return value;
     }
 
+    /** Fails startup with {@link IllegalStateException} unless the first value is below the second. */
+    public void requireBelow(String lower, int lowerValue, String upper, int upperValue) {
+        if (lowerValue >= upperValue) {
+            throw new IllegalStateException("Config '" + lower + "' in file '" + file.getName() + "' must be below '"
+                    + upper + "', was " + lowerValue + " and " + upperValue);
+        }
+    }
+
     public float getFloat(String config, float defaultValue) {
         final String value = value(config);
         if (value != null) {
