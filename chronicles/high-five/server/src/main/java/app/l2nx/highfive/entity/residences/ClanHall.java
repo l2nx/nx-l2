@@ -264,7 +264,7 @@ public abstract class ClanHall {
         clan.setHideoutId(id);
 
         ClanWindows.tellChanged(clan);
-        clan.saveWithResidence(getPersistentId());
+        WorldPartition.writeBehind().join(getPersistentId());
     }
 
     public void openCloseDoor(Player player, int doorId, boolean open) {
