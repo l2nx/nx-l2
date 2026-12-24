@@ -26,6 +26,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 
 /** Tells a client what the players and summons it sees are to its own player. */
@@ -150,20 +151,45 @@ public final class RelationUpdates {
         }
     }
 
-    /** What the client was not told yet of all players and summons in its view. */
-    public static void tellChanged(Player viewer) {
+    /**
+     * What the client was not told yet of all players and summons in its view, up to {@link #MOST_IN_A_PACKET} of them at a call: at the
+     * begin of a siege of thousands the loop is held by one client longer than by a whole pass.
+     *
+     * @return says whether there are more
+     */
+    public static BooleanSupplier changesInParts(Player viewer) {
         WorldPartition.assertOwner();
+        final List<WorldObject> seen = viewer.clientView().objects();
+        final int[] next = {0};
+        return () -> {
+            final int from = next[0];
+            next[0] = Math.min(seen.size(), from + MOST_IN_A_PACKET);
+            tellChanged(viewer, seen.subList(from, next[0]));
+            return next[0] < seen.size();
+        };
+    }
+
+    /** All of {@link #changesInParts} at once. */
+    public static void tellChanged(Player viewer) {
+        final BooleanSupplier parts = changesInParts(viewer);
+        while (parts.getAsBoolean()) {}
+    }
+
+    private static void tellChanged(Player viewer, List<WorldObject> part) {
         final List<RelationShown> told = new ArrayList<>();
-        for (WorldObject seen : viewer.clientView().objects()) {
-            if (seen instanceof Playable shown && shown.controller() != null) {
+        for (WorldObject seen : part) {
+            if (seen instanceof Playable shown
+                    && shown.controller() != null
+                    // It may have gone since the part before.
+                    && viewer.clientView().contains(shown)) {
                 final Answer answer = Answer.of(shown, viewer);
                 if (answer.isNewTo(viewer, shown)) {
                     told.add(shownAs(shown, answer));
                 }
             }
         }
-        for (int from = 0; from < told.size(); from += MOST_IN_A_PACKET) {
-            viewer.tell(new RelationsShown(told.subList(from, Math.min(told.size(), from + MOST_IN_A_PACKET))));
+        if (!told.isEmpty()) {
+            viewer.tell(new RelationsShown(told));
         }
     }
 
