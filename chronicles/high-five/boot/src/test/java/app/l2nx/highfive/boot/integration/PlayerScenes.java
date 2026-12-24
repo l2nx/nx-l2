@@ -17,6 +17,8 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.timer.TimeBase;
+import app.l2nx.engine.core.session.command.Command;
+import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.highfive.boot.integration.recording.Ground;
 import app.l2nx.highfive.boot.integration.recording.KarmaDeath;
 import app.l2nx.highfive.boot.integration.recording.RecordedFight;
@@ -63,6 +65,7 @@ import app.l2nx.highfive.entity.zone.type.SiegableHallZone;
 import app.l2nx.highfive.entity.zone.type.SiegeZone;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.handler.AdminCommandHandler;
+import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
@@ -82,6 +85,7 @@ import app.l2nx.highfive.minigame.KrateiCube;
 import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.network.LoginWarmUp;
 import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.SceneLoop;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.pvp.Kills;
 import app.l2nx.highfive.pvp.PvpFlag;
@@ -91,6 +95,9 @@ import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.Scripts;
+import app.l2nx.highfive.shop.Shops;
+import app.l2nx.highfive.shop.command.SellToShop;
+import app.l2nx.highfive.shop.command.TakeRefund;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.skill.Souls;
@@ -115,6 +122,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Nested;
@@ -1605,6 +1613,113 @@ abstract class PlayerScenes extends HighFiveServerTest {
                     npc.deleteMe();
                 }
             }
+        }
+    }
+
+    /** What a player has sold can be taken back until they leave the game. */
+    @Nested
+    @Order(3)
+    class SoldThings {
+        private static final int LIST = 423;
+        private static final int SWORD = 52;
+        private static final int GAME_MASTER = 70;
+        private static final long ADENA = 1_000_000;
+
+        private void inTheShop(Consumer<RecordedFight> scene) {
+            onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                fight.act(() -> {
+                    final Player seller = fight.player("seller", PlayerClass.WARRIOR, 1);
+                    seller.setAccessLevel(GAME_MASTER);
+                    fight.give(seller, Inventory.ADENA_ID, ADENA);
+                    Shops.getInstance().openForGameMaster(seller, LIST);
+                });
+                scene.accept(fight);
+            }));
+        }
+
+        private int sell(RecordedFight fight, int enchant) {
+            final int[] handle = new int[1];
+            fight.act(() -> {
+                final Player seller = fight.creature("seller");
+                final Item sword = fight.give(seller, SWORD, 1);
+                sword.setEnchantLevel(enchant);
+                handle[0] = sword.getObjectId();
+                handle(seller, new SellToShop(LIST, List.of(new SellToShop.Line(handle[0], 1))), "SellToShopHandler");
+            });
+            fight.play(Duration.ofSeconds(10));
+            return handle[0];
+        }
+
+        private void takeBack(RecordedFight fight, Integer... positions) {
+            fight.act(() ->
+                    handle(fight.creature("seller"), new TakeRefund(LIST, List.of(positions)), "TakeRefundHandler"));
+            fight.play(Duration.ofSeconds(10));
+        }
+
+        @SuppressWarnings("unchecked")
+        private <C extends Command> void handle(Player seller, C command, String handler) {
+            ((ContextCommandHandler<Player, C>) context.getBean(SellToShop.class.getPackageName() + "." + handler))
+                    .handle(seller, command);
+        }
+
+        /** The enchant of each sword in the bag, in their order. */
+        private static List<Integer> swords(RecordedFight fight) {
+            final List<Integer> swords = new ArrayList<>();
+            fight.act(() -> fight.<Player>creature("seller").getInventory().getItems().stream()
+                    .filter(item -> item.getId() == SWORD)
+                    .map(Item::getEnchantLevel)
+                    .sorted()
+                    .forEach(swords::add));
+            return swords;
+        }
+
+        private static long adena(RecordedFight fight) {
+            final long[] adena = new long[1];
+            fight.act(() -> adena[0] = fight.<Player>creature("seller").getAdena());
+            return adena[0];
+        }
+
+        @Test
+        void soldThing_shouldComeBackAsItWas_forThePriceItBrought() {
+            inTheShop(fight -> {
+                sell(fight, 4);
+                assertThat(swords(fight)).isEmpty();
+                assertThat(adena(fight)).isGreaterThan(ADENA);
+
+                takeBack(fight, 0);
+                assertThat(swords(fight)).containsExactly(4);
+                assertThat(adena(fight)).isEqualTo(ADENA);
+
+                SceneLoop.expectWarning("Player:seller");
+                takeBack(fight, 0);
+                assertThat(swords(fight)).as("not twice").containsExactly(4);
+            });
+        }
+
+        @Test
+        void thirteenthThing_shouldPushOutTheFirst() {
+            inTheShop(fight -> {
+                final List<Integer> sold = new ArrayList<>();
+                for (int enchant = 1; enchant <= 13; enchant++) {
+                    sold.add(sell(fight, enchant));
+                }
+                fight.act(() -> assertThat(LiveItems.find(sold.getFirst())).isNull());
+
+                takeBack(fight, IntStream.range(0, 12).boxed().toArray(Integer[]::new));
+                assertThat(swords(fight)).containsExactly(2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13);
+            });
+        }
+
+        @Test
+        void soldThing_shouldBeGone_whenThePlayerHasLeft() {
+            inTheShop(fight -> {
+                final int sword = sell(fight, 4);
+                fight.act(() -> {
+                    assertThat(LiveItems.find(sword)).isNotNull();
+                    fight.<Player>creature("seller").deleteMe();
+                    assertThat(LiveItems.find(sword)).isNull();
+                });
+            });
         }
     }
 
