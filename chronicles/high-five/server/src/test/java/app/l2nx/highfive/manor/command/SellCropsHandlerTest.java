@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.network.protocol.p267.clientpackets;
+package app.l2nx.highfive.manor.command;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.doAnswer;
@@ -12,7 +12,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Merchant;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
@@ -30,12 +29,9 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.PacketLimit;
 import app.l2nx.highfive.util.StatSet;
-import io.netty.buffer.ByteBuf;
-import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import lombok.Builder;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -50,7 +46,7 @@ import org.mockito.MockedStatic;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock("PlayerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
-class RequestProcureCropListTest {
+class SellCropsHandlerTest {
     private static final int MANOR_ID = 3;
     private static final int CROP_ID = 5073;
     private static final int OTHER_MANOR_ID = 4;
@@ -67,7 +63,6 @@ class RequestProcureCropListTest {
     private final CropProcure stock = new CropProcure(CROP_ID, 10, 1, 10, 100);
     private final List<String> actual = new ArrayList<>();
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
-    private int maxItemsInPacket;
 
     @BeforeEach
     void playerFacesTheManorManagerWithCrops() {
@@ -80,7 +75,7 @@ class RequestProcureCropListTest {
         final FloodProtectors floodProtectors = mock(FloodProtectors.class);
         when(floodProtectors.admits(PacketLimit.TRANSACTION)).thenReturn(true);
         when(client.getFloodProtectors()).thenReturn(floodProtectors);
-        when(client.getPlayer()).thenReturn(player);
+        when(player.getClient()).thenReturn(client);
         final NpcTemplate template = mock(NpcTemplate.class);
         when(template.getParameters()).thenReturn(new StatSet(Map.<String, Object>of("manor_id", MANOR_ID)));
         final Castle castle = mock(Castle.class);
@@ -96,21 +91,18 @@ class RequestProcureCropListTest {
         when(seed.getReward(1)).thenReturn(REWARD_ID);
         when(manor.getSeedByCrop(CROP_ID)).thenReturn(seed);
         bind(CastleManorManager.class, CastleManorManager::getInstance, manor);
-        maxItemsInPacket = PlayerConfig.MAX_ITEM_IN_PACKET;
-        PlayerConfig.MAX_ITEM_IN_PACKET = 10;
     }
 
     @AfterEach
     void tearDown() {
         bridges.forEach(MockedStatic::close);
         items.close();
-        PlayerConfig.MAX_ITEM_IN_PACKET = maxItemsInPacket;
     }
 
     @Nested
     class Sell {
         @Test
-        void run_shouldSaveTheCropStockWithTheSoldCrops_inOneMove() {
+        void handle_shouldSaveTheCropStockWithTheSoldCrops_inOneMove() {
             doAnswer(_ -> actual.add("stock joined, moving "
                             + WorldPartition.writeBehind().isMoving()))
                     .when(manor)
@@ -125,7 +117,7 @@ class RequestProcureCropListTest {
         }
 
         @Test
-        void run_shouldTakeAFee_whenTheCropsGoToAnotherManor() {
+        void handle_shouldTakeAFee_whenTheCropsGoToAnotherManor() {
             when(manor.getCropProcure(OTHER_MANOR_ID, CROP_ID, false)).thenReturn(stock);
 
             WorldLoopExtension.runInPass(() -> {
@@ -137,7 +129,7 @@ class RequestProcureCropListTest {
         }
 
         @Test
-        void run_shouldSellNothing_whenThereIsNoAdenaForTheFee() {
+        void handle_shouldSellNothing_whenThereIsNoAdenaForTheFee() {
             when(manor.getCropProcure(OTHER_MANOR_ID, CROP_ID, false)).thenReturn(stock);
 
             WorldLoopExtension.runInPass(() -> {
@@ -147,7 +139,7 @@ class RequestProcureCropListTest {
         }
 
         @Test
-        void run_shouldSellNothing_whenTheLinesTogetherExceedWhatThePlayerHas() {
+        void handle_shouldSellNothing_whenTheLinesTogetherExceedWhatThePlayerHas() {
             WorldLoopExtension.runInPass(() -> {
                 final int crops = items.hold(inventory, crop, 5).getObjectId();
                 sell(line(crops, MANOR_ID, 4), line(crops, MANOR_ID, 4));
@@ -156,19 +148,22 @@ class RequestProcureCropListTest {
         }
 
         @Test
-        void run_shouldSellNothing_whenTheLinesTogetherExceedTheStock() {
+        void handle_shouldSellNothing_whenTheManorNamedDoesNotBuyTheCrop() {
+            WorldLoopExtension.runInPass(() -> {
+                sell(line(crops(), OTHER_MANOR_ID, 4));
+                assertHeld(10, 0, 10);
+            });
+
+            verify(player).tell(ActionCancelled.INSTANCE);
+        }
+
+        @Test
+        void handle_shouldSellNothing_whenTheLinesTogetherExceedTheStock() {
             WorldLoopExtension.runInPass(() -> {
                 final int crops = items.hold(inventory, crop, 20).getObjectId();
                 sell(line(crops, MANOR_ID, 6), line(crops, MANOR_ID, 6));
                 assertHeld(20, 0, 10);
             });
-        }
-
-        @Test
-        void run_shouldAnswerActionFailed_whenAnAmountIsNegative() {
-            WorldLoopExtension.runInPass(() -> sell(line(crops(), MANOR_ID, -1)));
-
-            verify(player).tell(ActionCancelled.INSTANCE);
         }
     }
 
@@ -188,27 +183,11 @@ class RequestProcureCropListTest {
         bridges.add(bridge);
     }
 
-    @Builder(toBuilder = true)
-    private record Line(int objectId, int manorId, long count) {}
-
-    private static Line line(int objectId, int manorId, long count) {
-        return Line.builder().objectId(objectId).manorId(manorId).count(count).build();
+    private static SellCrops.Line line(int itemHandle, int manorId, long count) {
+        return new SellCrops.Line(itemHandle, CROP_ID, manorId, count);
     }
 
-    private void sell(Line... lines) {
-        final ByteBuf frame = Unpooled.buffer().writeIntLE(lines.length);
-        for (Line line : lines) {
-            frame.writeIntLE(line.objectId())
-                    .writeIntLE(CROP_ID)
-                    .writeIntLE(line.manorId())
-                    .writeLongLE(line.count());
-        }
-        final RequestProcureCropList packet = new RequestProcureCropList();
-        try {
-            packet.decode(client, frame);
-        } finally {
-            frame.release();
-        }
-        packet.run();
+    private void sell(SellCrops.Line... lines) {
+        new SellCropsHandler().handle(player, new SellCrops(List.of(lines)));
     }
 }

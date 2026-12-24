@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.network.protocol.p267.clientpackets;
+package app.l2nx.highfive.manor.command;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.doAnswer;
@@ -28,11 +28,10 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.PacketLimit;
 import app.l2nx.highfive.util.StatSet;
-import io.netty.buffer.ByteBuf;
-import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.LongStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -47,7 +46,7 @@ import org.mockito.MockedStatic;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock("PlayerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
-class RequestBuySeedTest {
+class BuySeedsHandlerTest {
     private static final int MANOR_ID = 3;
     private static final int SEED_ID = 5016;
 
@@ -62,7 +61,6 @@ class RequestBuySeedTest {
     private final List<String> actual = new ArrayList<>();
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
     private long maxAdena;
-    private int maxItemsInPacket;
 
     @BeforeEach
     void playerFacesTheManorManager() {
@@ -74,7 +72,7 @@ class RequestBuySeedTest {
         final FloodProtectors floodProtectors = mock(FloodProtectors.class);
         when(floodProtectors.admits(PacketLimit.TRANSACTION)).thenReturn(true);
         when(client.getFloodProtectors()).thenReturn(floodProtectors);
-        when(client.getPlayer()).thenReturn(player);
+        when(player.getClient()).thenReturn(client);
 
         final Merchant manager = mock(Merchant.class);
         final NpcTemplate template = mock(NpcTemplate.class);
@@ -91,9 +89,7 @@ class RequestBuySeedTest {
         bind(CastleManager.class, CastleManager::getInstance, castles);
 
         maxAdena = PlayerConfig.MAX_ADENA;
-        maxItemsInPacket = PlayerConfig.MAX_ITEM_IN_PACKET;
         PlayerConfig.MAX_ADENA = 1_000_000;
-        PlayerConfig.MAX_ITEM_IN_PACKET = 10;
     }
 
     @AfterEach
@@ -101,13 +97,12 @@ class RequestBuySeedTest {
         bridges.forEach(MockedStatic::close);
         items.close();
         PlayerConfig.MAX_ADENA = maxAdena;
-        PlayerConfig.MAX_ITEM_IN_PACKET = maxItemsInPacket;
     }
 
     @Nested
     class Buy {
         @Test
-        void run_shouldChargeThePriceFillTheTreasuryAndSaveTheStock_inOneMove() {
+        void handle_shouldChargeThePriceFillTheTreasuryAndSaveTheStock_inOneMove() {
             doAnswer(_ -> actual.add("treasury filled, moving "
                             + WorldPartition.writeBehind().isMoving()))
                     .when(castle)
@@ -127,7 +122,7 @@ class RequestBuySeedTest {
         }
 
         @Test
-        void run_shouldChangeNothing_whenThePlayerIsTooPoor() {
+        void handle_shouldChangeNothing_whenThePlayerIsTooPoor() {
             WorldLoopExtension.runInPass(() -> {
                 items.hold(inventory, adena, 199);
                 buy(4);
@@ -136,7 +131,7 @@ class RequestBuySeedTest {
         }
 
         @Test
-        void run_shouldChangeNothing_whenTheLinesTogetherExceedTheStock() {
+        void handle_shouldChangeNothing_whenTheLinesTogetherExceedTheStock() {
             WorldLoopExtension.runInPass(() -> {
                 items.hold(inventory, adena, 1000);
                 buy(6, 6);
@@ -158,16 +153,13 @@ class RequestBuySeedTest {
     }
 
     private void buy(long... lines) {
-        final ByteBuf frame = Unpooled.buffer().writeIntLE(MANOR_ID).writeIntLE(lines.length);
-        for (long count : lines) {
-            frame.writeIntLE(SEED_ID).writeLongLE(count);
-        }
-        final RequestBuySeed packet = new RequestBuySeed();
-        try {
-            packet.decode(client, frame);
-        } finally {
-            frame.release();
-        }
-        packet.run();
+        new BuySeedsHandler()
+                .handle(
+                        player,
+                        new BuySeeds(
+                                MANOR_ID,
+                                LongStream.of(lines)
+                                        .mapToObj(count -> new BuySeeds.Line(SEED_ID, count))
+                                        .toList()));
     }
 }

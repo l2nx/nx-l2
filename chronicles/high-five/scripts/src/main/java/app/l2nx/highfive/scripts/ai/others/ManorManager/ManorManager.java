@@ -28,6 +28,12 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Merchant;
 import app.l2nx.highfive.managers.CastleManorManager;
+import app.l2nx.highfive.manor.view.CropBuyersShown;
+import app.l2nx.highfive.manor.view.CropProcurementShown;
+import app.l2nx.highfive.manor.view.CropsToSellShown;
+import app.l2nx.highfive.manor.view.ManorBasicsShown;
+import app.l2nx.highfive.manor.view.SeedProductionShown;
+import app.l2nx.highfive.manor.view.SeedsForSaleShown;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
 import app.l2nx.highfive.mechanics.events.annotations.Id;
@@ -37,12 +43,6 @@ import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcManorBypass;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.BuyListSeed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowCropInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowManorDefaultInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowProcureCropDetail;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowSeedInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowSellCropList;
 import app.l2nx.highfive.shop.ShopTerms;
 import app.l2nx.highfive.shop.Shops;
 import lombok.extern.slf4j.Slf4j;
@@ -119,27 +119,27 @@ public class ManorManager extends Script {
                     return;
                 }
 
-                player.sendPacket(new BuyListSeed(player.getAdena(), castleId));
+                player.tell(SeedsForSaleShown.of(player, castleId));
                 break;
             }
             case 2: // Crop sales
             {
-                player.sendPacket(new ExShowSellCropList(player.getInventory(), castleId));
+                player.tell(CropsToSellShown.of(player, castleId));
                 break;
             }
             case 3: // Seed info
             {
-                player.sendPacket(new ExShowSeedInfo(castleId, event.nextPeriod(), false));
+                player.tell(SeedProductionShown.of(castleId, event.nextPeriod(), false));
                 break;
             }
             case 4: // Crop info
             {
-                player.sendPacket(new ExShowCropInfo(castleId, event.nextPeriod(), false));
+                player.tell(CropProcurementShown.of(castleId, event.nextPeriod(), false));
                 break;
             }
             case 5: // Basic info
             {
-                player.sendPacket(new ExShowManorDefaultInfo(false));
+                player.tell(ManorBasicsShown.of(false));
                 break;
             }
             case 6: // Buy harvester
@@ -149,7 +149,7 @@ public class ManorManager extends Script {
             }
             case 9: // Edit sales (Crop sales)
             {
-                player.sendPacket(new ExShowProcureCropDetail(event.manorId()));
+                player.tell(CropBuyersShown.of(event.manorId()));
                 break;
             }
             default: {

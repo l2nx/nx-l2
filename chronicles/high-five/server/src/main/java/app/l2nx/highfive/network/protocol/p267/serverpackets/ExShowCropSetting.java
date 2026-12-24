@@ -19,87 +19,42 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.managers.CastleManorManager;
-import app.l2nx.highfive.mechanics.siege.manor.CropProcure;
-import app.l2nx.highfive.mechanics.siege.manor.Seed;
+import app.l2nx.highfive.manor.view.CropPlanShown;
+import app.l2nx.highfive.manor.view.CropPlanShown.Purchase;
+import app.l2nx.highfive.manor.view.CropPlanShown.Row;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Set;
 
 /**
  * @author l3x
  */
 public class ExShowCropSetting extends ServerPacket {
-    private final int manorId;
-    private final Set<Seed> seeds;
-    private final Map<Integer, CropProcure> current = new HashMap<>();
-    private final Map<Integer, CropProcure> next = new HashMap<>();
+    private final CropPlanShown event;
 
-    public ExShowCropSetting(int manorId) {
-        final CastleManorManager manor = CastleManorManager.getInstance();
-        this.manorId = manorId;
-        seeds = manor.getSeedsForCastle(this.manorId);
-        for (Seed s : seeds) {
-            // Current period
-            CropProcure cp = manor.getCropProcure(manorId, s.getCropId(), false);
-            if (cp != null) {
-                current.put(s.getCropId(), cp);
-            }
-
-            // Next period
-            cp = manor.getCropProcure(manorId, s.getCropId(), true);
-            if (cp != null) {
-                next.put(s.getCropId(), cp);
-            }
-        }
+    public ExShowCropSetting(CropPlanShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_SHOW_CROP_SETTING.writeId(this, buffer);
-        buffer.writeInt(manorId); // manor id
-        buffer.writeInt(seeds.size()); // size
-        CropProcure cp;
-        for (Seed s : seeds) {
-            buffer.writeInt(s.getCropId()); // crop id
-            buffer.writeInt(s.getLevel()); // seed level
-            buffer.writeByte(1);
-            buffer.writeInt(s.getReward(1)); // reward 1 id
-            buffer.writeByte(1);
-            buffer.writeInt(s.getReward(2)); // reward 2 id
-            buffer.writeInt(s.getCropLimit()); // next sale limit
+        buffer.writeInt(event.castleId());
+        buffer.writeInt(event.rows().size());
+        for (Row row : event.rows()) {
+            buffer.writeInt(row.cropId());
+            ExShowSeedInfo.writeTraits(buffer, row.traits());
+            buffer.writeInt(row.limit());
             buffer.writeInt(0); // ???
-            buffer.writeInt(s.getCropMinPrice()); // min crop price
-            buffer.writeInt(s.getCropMaxPrice()); // max crop price
-
-            // Current period
-            if (current.containsKey(s.getCropId())) {
-                cp = current.get(s.getCropId());
-                buffer.writeLong(cp.getStartAmount()); // buy
-                buffer.writeLong(cp.getPrice()); // price
-                buffer.writeByte(cp.getReward()); // reward
-            } else {
-                buffer.writeLong(0);
-                buffer.writeLong(0);
-                buffer.writeByte(0);
-            }
-
-            // Next period
-            if (next.containsKey(s.getCropId())) {
-                cp = next.get(s.getCropId());
-                buffer.writeLong(cp.getStartAmount()); // buy
-                buffer.writeLong(cp.getPrice()); // price
-                buffer.writeByte(cp.getReward()); // reward
-            } else {
-                buffer.writeLong(0);
-                buffer.writeLong(0);
-                buffer.writeByte(0);
-            }
+            buffer.writeInt(row.minPrice());
+            buffer.writeInt(row.maxPrice());
+            writePurchase(buffer, row.current());
+            writePurchase(buffer, row.next());
         }
+    }
 
-        next.clear();
-        current.clear();
+    private static void writePurchase(PacketWriter buffer, Purchase purchase) {
+        buffer.writeLong(purchase == null ? 0 : purchase.count());
+        buffer.writeLong(purchase == null ? 0 : purchase.price());
+        buffer.writeByte(purchase == null ? 0 : purchase.reward());
     }
 }
