@@ -18,6 +18,7 @@ import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.engine.mail.SystemMailOutcome;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.holders.ClanHallTemplate;
 import app.l2nx.highfive.data.sql.ClanHallTable;
@@ -271,6 +272,7 @@ class ClanHallAuctionAggregateWriteTest extends RepositoryTest {
         @Test
         void save_shouldStoreTheNewEndDate_whenTheLoadedSaleHadEnded() {
             insertSale(freeHallId, WALL.minusSeconds(60));
+            final long now = WorldLoopExtension.callInPass(ClockBridge::wallMillis);
             load();
 
             save(freeHallId);
@@ -279,7 +281,7 @@ class ClanHallAuctionAggregateWriteTest extends RepositoryTest {
             assertThat(repository.find(freeHallId))
                     .get()
                     .extracting(row -> row.endDate())
-                    .isEqualTo(WALL.plusMillis(ClanHallAuction.AUCTION_LENGTH_MS));
+                    .isEqualTo(Instant.ofEpochMilli(now + ClanHallAuction.AUCTION_LENGTH_MS));
         }
     }
 }
