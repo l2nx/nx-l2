@@ -129,6 +129,7 @@ import app.l2nx.highfive.network.protocol.CommandCosts;
 import app.l2nx.highfive.network.protocol.InboundDecoder;
 import app.l2nx.highfive.network.protocol.OpcodeTable;
 import app.l2nx.highfive.network.protocol.OpcodeTable.RouteKind;
+import app.l2nx.highfive.network.protocol.PetitionDecoders;
 import app.l2nx.highfive.network.protocol.TryOnDecoders;
 import app.l2nx.highfive.network.protocol.VehicleDecoders;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.ClientPacket;
@@ -188,6 +189,10 @@ import app.l2nx.highfive.pet.command.NamePet;
 import app.l2nx.highfive.pet.command.SendPetToPickUp;
 import app.l2nx.highfive.pet.command.TakeFromPet;
 import app.l2nx.highfive.pet.command.UsePetItem;
+import app.l2nx.highfive.petition.command.CancelPetition;
+import app.l2nx.highfive.petition.command.ListGameMasters;
+import app.l2nx.highfive.petition.command.RatePetition;
+import app.l2nx.highfive.petition.command.SubmitPetition;
 import app.l2nx.highfive.quest.command.AbandonQuest;
 import app.l2nx.highfive.quest.command.PressTutorialMark;
 import app.l2nx.highfive.quest.command.ReportTutorialEvent;
@@ -288,6 +293,10 @@ public final class P267Inbound {
     private static final int REQUEST_GIVE_ITEM_TO_PET = 0x95;
     private static final int REQUEST_PET_GET_ITEM = 0x98;
     private static final int NAME_PET = 0x93;
+    private static final int SUBMIT_PETITION = 0x89;
+    private static final int CANCEL_PETITION = 0x8A;
+    private static final int RATE_PETITION = 0xC9;
+    private static final int LIST_GAME_MASTERS = 0x8B;
     private static final int OPEN_BOARD = 0x5E;
     private static final int WRITE_ON_BOARD = 0x24;
     private static final int TRY_ON_ITEMS = 0xC7;
@@ -520,7 +529,6 @@ public final class P267Inbound {
         table.exExtraCost(REQUEST_SAVE_INVENTORY_ORDER, COSTLY);
         // Whole lists.
         for (ClientPackets list : new ClientPackets[] {
-            ClientPackets.REQUEST_GM_LIST,
             ClientPackets.REQUEST_SIEGE_ATTACKER_LIST,
             ClientPackets.REQUEST_SIEGE_DEFENDER_LIST,
             ClientPackets.REQUEST_SSQ_STATUS
@@ -657,6 +665,10 @@ public final class P267Inbound {
         table.command(REQUEST_PET_USE_ITEM, UsePetItem.class, PetDecoders::use);
         table.command(REQUEST_PET_GET_ITEM, SendPetToPickUp.class, PetDecoders::pickUp);
         table.command(NAME_PET, NamePet.class, PetDecoders::name);
+        table.command(SUBMIT_PETITION, SubmitPetition.class, PetitionDecoders::submit);
+        table.command(CANCEL_PETITION, CancelPetition.class, PetitionDecoders::cancel);
+        table.command(RATE_PETITION, RatePetition.class, PetitionDecoders::rate);
+        table.command(LIST_GAME_MASTERS, ListGameMasters.class, PetitionDecoders::listGameMasters);
         table.command(OPEN_BOARD, OpenBoard.class, BoardDecoders::open);
         table.command(WRITE_ON_BOARD, WriteOnBoard.class, BoardDecoders::write);
         table.command(PRESS_TUTORIAL_MARK, PressTutorialMark.class, QuestDecoders::pressMark);

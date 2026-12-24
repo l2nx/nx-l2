@@ -13,12 +13,13 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.pet.PetBags;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.util.PacketLimit;
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
 @Component
-@RequiredArgsConstructor
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 class NamePetHandler implements ContextCommandHandler<Player, NamePet> {
     private static final int MAX_LENGTH = 8;
 
