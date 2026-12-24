@@ -45,10 +45,10 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.minigame.BlockChecker;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameChangePoints;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameCloseUI;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameEnd;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameExtendedChangePoints;
+import app.l2nx.highfive.minigame.view.BlockCheckerShown.Closed;
+import app.l2nx.highfive.minigame.view.BlockCheckerShown.Ended;
+import app.l2nx.highfive.minigame.view.BlockCheckerShown.Points;
+import app.l2nx.highfive.minigame.view.BlockCheckerShown.PointsOfPlayer;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.RelationUpdates;
 import it.unimi.dsi.fastutil.objects.Object2IntLinkedOpenHashMap;
@@ -211,8 +211,6 @@ public class BlockCheckerManager {
         private final Skill transformationRed;
         private final Skill transformationBlue;
 
-        private final ExCubeGameCloseUI closeUserInterface = new ExCubeGameCloseUI();
-
         public StartEvent() {
             freeze = SkillData.getInstance().getSkill(6034, 1);
             transformationRed = SkillData.getInstance().getSkill(6035, 1);
@@ -224,16 +222,14 @@ public class BlockCheckerManager {
 
             redPoints = spawns.size() / 2;
             bluePoints = spawns.size() / 2;
-            final ExCubeGameChangePoints initialPoints = new ExCubeGameChangePoints(300, bluePoints, redPoints);
-            ExCubeGameExtendedChangePoints clientSetUp;
+            final Points initialPoints = new Points(300, bluePoints, redPoints);
             for (Player player : holder.getAllPlayers()) {
                 if (player == null) {
                     continue;
                 }
 
                 final boolean isRed = holder.getRedPlayers().contains(player);
-                clientSetUp = new ExCubeGameExtendedChangePoints(300, bluePoints, redPoints, isRed, player, 0);
-                player.sendPacket(clientSetUp);
+                player.tell(new PointsOfPlayer(initialPoints, player.getObjectId(), isRed, 0));
 
                 player.tell(ActionCancelled.INSTANCE);
 
@@ -269,8 +265,8 @@ public class BlockCheckerManager {
                 BlockChecker.enter(player, arena);
                 player.setInsideZone(ZoneId.PVP, true);
 
-                player.sendPacket(initialPoints);
-                player.sendPacket(closeUserInterface);
+                player.tell(initialPoints);
+                player.tell(Closed.INSTANCE);
 
                 player.tell(ActionsListed.ALL);
                 broadcastRelationChanged(player);
@@ -372,7 +368,7 @@ public class BlockCheckerManager {
 
             redPoints += numOfBoxes / 2;
             bluePoints += numOfBoxes / 2;
-            holder.broadCastPacketToTeam(new ExCubeGameChangePoints(
+            holder.tell(new Points(
                     (int) ((starterTime - ClockBridge.gameMillis()) / 1000), getBluePoints(), getRedPoints()));
         }
     }
@@ -503,7 +499,7 @@ public class BlockCheckerManager {
         }
 
         private void setPlayersBack() {
-            final ExCubeGameEnd end = new ExCubeGameEnd(redWinner);
+            final Ended end = new Ended(redWinner);
             for (Player player : holder.getAllPlayers()) {
                 if (player == null) {
                     continue;
@@ -528,7 +524,7 @@ public class BlockCheckerManager {
                 player.teleToLocation(-57478, -60367, -2370);
                 player.setInsideZone(ZoneId.PVP, false);
 
-                player.sendPacket(end);
+                player.tell(end);
                 player.broadcastUserInfo();
             }
         }

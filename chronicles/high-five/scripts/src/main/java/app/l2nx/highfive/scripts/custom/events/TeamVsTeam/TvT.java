@@ -70,7 +70,8 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.minigame.BlockChecker;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCRecord;
+import app.l2nx.highfive.minigame.view.MatchPhase;
+import app.l2nx.highfive.minigame.view.MatchScoresShown;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.skill.Cooldowns;
@@ -403,8 +404,7 @@ public class TvT extends Event {
                 RED_SCORE = 0;
 
                 // Initialize scoreboard.
-                PVP_WORLD.broadcastPacket(new ExPVPMatchCCRecord(
-                        ExPVPMatchCCRecord.INITIALIZE, MapUtil.sortByValue(PLAYER_SCORES, true)));
+                PVP_WORLD.tell(MatchScoresShown.of(MatchPhase.BEGINS, MapUtil.sortByValue(PLAYER_SCORES, true)));
 
                 // Schedule start.
                 startQuestTimer("5", (WAIT_TIME * 60000) - 5000, null, null);
@@ -532,8 +532,7 @@ public class TvT extends Event {
                 break;
             }
             case "ScoreBoard": {
-                PVP_WORLD.broadcastPacket(
-                        new ExPVPMatchCCRecord(ExPVPMatchCCRecord.FINISH, MapUtil.sortByValue(PLAYER_SCORES, true)));
+                PVP_WORLD.tell(MatchScoresShown.of(MatchPhase.OVER, MapUtil.sortByValue(PLAYER_SCORES, true)));
 
                 // remove event FIGHT_TIME
                 for (Player participant : PLAYER_LIST) {
@@ -657,8 +656,7 @@ public class TvT extends Event {
                 }
 
                 player.tell(TimerShown.down(player, 0, 0, NpcStringId.TIME_REMAINING));
-                player.sendPacket(
-                        new ExPVPMatchCCRecord(ExPVPMatchCCRecord.FINISH, MapUtil.sortByValue(PLAYER_SCORES, true)));
+                player.tell(MatchScoresShown.of(MatchPhase.OVER, MapUtil.sortByValue(PLAYER_SCORES, true)));
             }
         }
 
@@ -930,8 +928,7 @@ public class TvT extends Event {
                 PLAYER_SCORES.put(killer, PLAYER_SCORES.get(killer) + 1);
                 BLUE_SCORE++;
                 broadcastScoreMessage();
-                PVP_WORLD.broadcastPacket(
-                        new ExPVPMatchCCRecord(ExPVPMatchCCRecord.UPDATE, MapUtil.sortByValue(PLAYER_SCORES, true)));
+                PVP_WORLD.tell(MatchScoresShown.of(MatchPhase.GOES_ON, MapUtil.sortByValue(PLAYER_SCORES, true)));
             }
 
             // Confirm Red team kill.
@@ -939,8 +936,7 @@ public class TvT extends Event {
                 PLAYER_SCORES.put(killer, PLAYER_SCORES.get(killer) + 1);
                 RED_SCORE++;
                 broadcastScoreMessage();
-                PVP_WORLD.broadcastPacket(
-                        new ExPVPMatchCCRecord(ExPVPMatchCCRecord.UPDATE, MapUtil.sortByValue(PLAYER_SCORES, true)));
+                PVP_WORLD.tell(MatchScoresShown.of(MatchPhase.GOES_ON, MapUtil.sortByValue(PLAYER_SCORES, true)));
             }
 
             // Auto release after 10 seconds.
@@ -1024,8 +1020,7 @@ public class TvT extends Event {
         }
 
         if (IS_STARTED()) {
-            PVP_WORLD.broadcastPacket(
-                    new ExPVPMatchCCRecord(ExPVPMatchCCRecord.FINISH, MapUtil.sortByValue(PLAYER_SCORES, true)));
+            PVP_WORLD.tell(MatchScoresShown.of(MatchPhase.OVER, MapUtil.sortByValue(PLAYER_SCORES, true)));
         }
 
         if (PVP_WORLD != null) {

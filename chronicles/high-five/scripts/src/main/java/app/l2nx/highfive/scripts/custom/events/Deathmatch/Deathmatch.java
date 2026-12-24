@@ -62,7 +62,8 @@ import app.l2nx.highfive.mechanics.script.Event;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.minigame.BlockChecker;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCRecord;
+import app.l2nx.highfive.minigame.view.MatchPhase;
+import app.l2nx.highfive.minigame.view.MatchScoresShown;
 import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.util.MapUtil;
@@ -307,8 +308,7 @@ public class Deathmatch extends Event {
                 // BLUE_SCORE = 0;
                 // RED_SCORE = 0;
                 // Initialize scoreboard.
-                PVP_WORLD.broadcastPacket(new ExPVPMatchCCRecord(
-                        ExPVPMatchCCRecord.INITIALIZE, MapUtil.sortByValue(PLAYER_SCORES, true)));
+                PVP_WORLD.tell(MatchScoresShown.of(MatchPhase.BEGINS, MapUtil.sortByValue(PLAYER_SCORES, true)));
 
                 // Schedule start.
                 startQuestTimer("5", (WAIT_TIME * 1000) - 5000, null, null);
@@ -388,8 +388,7 @@ public class Deathmatch extends Event {
                 break;
             }
             case "ScoreBoard": {
-                PVP_WORLD.broadcastPacket(
-                        new ExPVPMatchCCRecord(ExPVPMatchCCRecord.FINISH, MapUtil.sortByValue(PLAYER_SCORES, true)));
+                PVP_WORLD.tell(MatchScoresShown.of(MatchPhase.OVER, MapUtil.sortByValue(PLAYER_SCORES, true)));
                 break;
             }
             case "TeleportOut": {
@@ -704,8 +703,7 @@ public class Deathmatch extends Event {
 
             // Confirm player kill.
             PLAYER_SCORES.put(killer, PLAYER_SCORES.get(killer) + 1);
-            PVP_WORLD.broadcastPacket(
-                    new ExPVPMatchCCRecord(ExPVPMatchCCRecord.UPDATE, MapUtil.sortByValue(PLAYER_SCORES, true)));
+            PVP_WORLD.tell(MatchScoresShown.of(MatchPhase.GOES_ON, MapUtil.sortByValue(PLAYER_SCORES, true)));
 
             // Auto release after 10 seconds.
             startQuestTimer("ResurrectPlayer", 10000, null, killedPlayer);
