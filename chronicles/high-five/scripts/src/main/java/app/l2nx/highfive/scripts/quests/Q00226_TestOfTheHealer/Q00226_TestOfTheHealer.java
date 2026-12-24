@@ -19,23 +19,38 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00226_TestOfTheHealer;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.enums.CategoryType;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.item.Inventory;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.message.view.SoundPlayed;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.CalledNpc;
+import app.l2nx.highfive.script.CalledNpcs;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Timers;
 import app.l2nx.highfive.scripts.quests.SecondClassDiamonds;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Test Of The Healer(226)
  * @author ivantotov
  */
-public class Q00226_TestOfTheHealer extends Quest {
+@RequiredArgsConstructor
+public final class Q00226_TestOfTheHealer implements Script {
     // NPCs
     private static final int MASTER_SORIUS = 30327;
     private static final int ALLANA = 30424;
@@ -52,7 +67,6 @@ public class Q00226_TestOfTheHealer extends Quest {
     private static final int DAURIN_HAMMERCRUSH = 30674;
 
     // Items
-    private static final int ADENA = 57;
     private static final int REPORT_OF_PERRIN = 2810;
     private static final int CRISTINAS_LETTER = 2811;
     private static final int PICTURE_OF_WINDY = 2812;
@@ -79,497 +93,497 @@ public class Q00226_TestOfTheHealer extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 39;
+    private static final int DONATION = 100_000;
+    private static final Duration STAY_OF_THE_CALLED = Duration.ofSeconds(200);
+    private static final String BATTLE_AHEAD = "ItemSound.quest_before_battle";
+    private static final List<String> TALES_OF_THE_ORPHANS =
+            List.of("30659-01.html", "30659-02.html", "30659-03.html", "30659-04.html", "30659-05.html");
 
-    public Q00226_TestOfTheHealer() {
-        super(226);
-        addStartNpc(PRIEST_BANDELLOS);
-        addTalkId(
-                PRIEST_BANDELLOS,
-                MASTER_SORIUS,
-                ALLANA,
-                PERRIN,
-                FATHER_GUPU,
-                ORPHAN_GIRL,
-                WINDY_SHAORING,
-                MYSTERIOUS_DARK_ELF,
-                PIPER_LONGBOW,
-                SLEIN_SHINING_BLADE,
-                CAIN_FLYING_KNIFE,
-                SAINT_KRISTINA,
-                DAURIN_HAMMERCRUSH);
-        addKillId(
-                LERO_LIZARDMAN_AGENT,
-                LERO_LIZARDMAN_LEADER,
-                LERO_LIZARDMAN_ASSASSIN,
-                LERO_LIZARDMAN_SNIPER,
-                LERO_LIZARDMAN_WIZARD,
-                LERO_LIZARDMAN_LORD,
-                TATOMA);
-        registerQuestItems(
-                REPORT_OF_PERRIN,
-                CRISTINAS_LETTER,
-                PICTURE_OF_WINDY,
-                GOLDEN_STATUE,
-                WINDYS_PEBBLES,
-                ORDER_OF_SORIUS,
-                SECRET_LETTER1,
-                SECRET_LETTER2,
-                SECRET_LETTER3,
-                SECRET_LETTER4);
-    }
+    private static final int MEET_PERRIN = 1;
+    private static final int DEFEAT_TATOMA = 2;
+    private static final int LISTEN_TO_PERRIN = 3;
+    private static final int MEET_ALLANA = 4;
+    private static final int VISIT_THE_ORPHANAGE = 5;
+    private static final int HELP_THE_ORPHANAGE = 6;
+    private static final int FIND_WINDY = 7;
+    private static final int RETURN_TO_THE_ORPHANAGE = 8;
+    private static final int MEET_SORIUS = 9;
+    private static final int MEET_DAURIN = 10;
+    private static final int DEFEAT_THE_LEADER = 11;
+    private static final int SHOW_THE_LETTER = 12;
+    private static final int FIND_THE_DARK_ELF = 13;
+    private static final int DEFEAT_THE_ASSASSINS = 14;
+    private static final int TRACK_THE_DARK_ELF = 15;
+    private static final int DEFEAT_THE_SNIPERS = 16;
+    private static final int TRACK_THE_DARK_ELF_AGAIN = 17;
+    private static final int DEFEAT_THE_LORD = 18;
+    private static final int CORNER_THE_DARK_ELF = 19;
+    private static final int ASK_FOR_THE_SAINT = 20;
+    private static final int MEET_THE_SAINT = 21;
+    private static final int DELIVER_HER_LETTER = 22;
+    private static final int RETURN = 23;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    private final Quests quests;
+    private final Items items;
+    private final Spawns spawns;
+    private final NpcAi ai;
+    private final Timers timers;
 
-        String htmltext = null;
-        switch (event) {
-            case "ACCEPT": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    qs.setMemoState(1);
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                    giveItems(player, REPORT_OF_PERRIN, 1);
-                    if (SecondClassDiamonds.areDueTo(player)) {
-                        if (player.getPlayerClass() == PlayerClass.CLERIC) {
-                            giveItems(player, DIMENSIONAL_DIAMOND, 60);
-                        } else if (player.getPlayerClass() == PlayerClass.KNIGHT) {
-                            giveItems(player, DIMENSIONAL_DIAMOND, 104);
-                        } else if (player.getPlayerClass() == PlayerClass.ORACLE) {
-                            giveItems(player, DIMENSIONAL_DIAMOND, 45);
-                        } else {
-                            giveItems(player, DIMENSIONAL_DIAMOND, 72);
-                        }
+    /** Who has called an enemy. */
+    private final ScriptState<CalledNpc> calls = ScriptState.of(CalledNpc.class, CalledNpc::new);
 
-                        SecondClassDiamonds.given(player);
-                        htmltext = "30473-04a.htm";
-                    } else {
-                        htmltext = "30473-04.htm";
-                    }
-                }
-                break;
-            }
-            case "30473-08.html": {
-                if (qs.isMemoState(10) && hasQuestItems(player, GOLDEN_STATUE)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30473-09.html": {
-                if (qs.isMemoState(10) && hasQuestItems(player, GOLDEN_STATUE)) {
-                    giveAdena(player, 233490, true);
-                    giveItems(player, MARK_OF_HEALER, 1);
-                    addExpAndSp(player, 738283, 50662);
-                    qs.exitQuest(false, true);
-                    player.tell(GestureShown.of(player, 3));
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30428-02.html": {
-                if (qs.isMemoState(1) && hasQuestItems(player, REPORT_OF_PERRIN)) {
-                    qs.setCond(2, true);
-                    if (npc.getSummonedNpcCount() < 1) {
-                        addAttackDesire(addSpawn(npc, TATOMA, npc, true, 200000), player);
-                    }
-                }
-
-                htmltext = event;
-                break;
-            }
-            case "30658-02.html": {
-                if (qs.isMemoState(4)
-                        && !hasAtLeastOneQuestItem(player, PICTURE_OF_WINDY, WINDYS_PEBBLES, GOLDEN_STATUE)) {
-                    if (getQuestItemsCount(player, ADENA) >= 100000) {
-                        takeItems(player, ADENA, 100000);
-                        giveItems(player, PICTURE_OF_WINDY, 1);
-                        qs.setCond(7, true);
-                        htmltext = event;
-                    } else {
-                        htmltext = "30658-05.html";
-                    }
-                }
-                break;
-            }
-            case "30658-03.html": {
-                if (qs.isMemoState(4)
-                        && !hasAtLeastOneQuestItem(player, PICTURE_OF_WINDY, WINDYS_PEBBLES, GOLDEN_STATUE)) {
-                    qs.setMemoState(5);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30658-07.html": {
-                htmltext = event;
-                break;
-            }
-            case "30660-02.html": {
-                if (hasQuestItems(player, PICTURE_OF_WINDY)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30660-03.html": {
-                if (hasQuestItems(player, PICTURE_OF_WINDY)) {
-                    takeItems(player, PICTURE_OF_WINDY, 1);
-                    giveItems(player, WINDYS_PEBBLES, 1);
-                    qs.setCond(8, true);
-                    npc.deleteMe();
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30665-02.html": {
-                if (hasQuestItems(player, SECRET_LETTER1, SECRET_LETTER2, SECRET_LETTER3, SECRET_LETTER4)) {
-                    giveItems(player, CRISTINAS_LETTER, 1);
-                    takeItems(player, SECRET_LETTER1, -1);
-                    takeItems(player, SECRET_LETTER2, -1);
-                    takeItems(player, SECRET_LETTER3, -1);
-                    takeItems(player, SECRET_LETTER4, -1);
-                    qs.setMemoState(9);
-                    qs.setCond(22, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30674-02.html": {
-                if (qs.isMemoState(6)) {
-                    qs.setCond(11);
-                    takeItems(player, ORDER_OF_SORIUS, 1);
-                    addSpawn(npc, LERO_LIZARDMAN_AGENT, npc, true, 200000);
-                    addSpawn(npc, LERO_LIZARDMAN_AGENT, npc, true, 200000);
-                    addSpawn(npc, LERO_LIZARDMAN_LEADER, npc, true, 200000);
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_BEFORE_BATTLE);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    /** Those who have come to this NPC and whose death leads on. */
+    private final ScriptState<CalledNpcs> enemies = ScriptState.of(CalledNpcs.class, CalledNpcs::new);
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null)
-                && qs.isStarted()
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
-            switch (npc.getId()) {
-                case LERO_LIZARDMAN_LEADER: {
-                    if (qs.isMemoState(6) && !hasQuestItems(killer, SECRET_LETTER1)) {
-                        giveItems(killer, SECRET_LETTER1, 1);
-                        qs.setCond(12, true);
-                    }
-                    break;
-                }
-                case LERO_LIZARDMAN_ASSASSIN: {
-                    if (qs.isMemoState(8)
-                            && hasQuestItems(killer, SECRET_LETTER1)
-                            && !hasQuestItems(killer, SECRET_LETTER2)) {
-                        giveItems(killer, SECRET_LETTER2, 1);
-                        qs.setCond(15, true);
-                    }
-                    break;
-                }
-                case LERO_LIZARDMAN_SNIPER: {
-                    if (qs.isMemoState(8)
-                            && hasQuestItems(killer, SECRET_LETTER1)
-                            && !hasQuestItems(killer, SECRET_LETTER3)) {
-                        giveItems(killer, SECRET_LETTER3, 1);
-                        qs.setCond(17, true);
-                    }
-                    break;
-                }
-                case LERO_LIZARDMAN_LORD: {
-                    if (qs.isMemoState(8)
-                            && hasQuestItems(killer, SECRET_LETTER1)
-                            && !hasQuestItems(killer, SECRET_LETTER4)) {
-                        giveItems(killer, SECRET_LETTER4, 1);
-                        qs.setCond(19, true);
-                    }
-                    break;
-                }
-                case TATOMA: {
-                    if (qs.isMemoState(1)) {
-                        qs.setMemoState(2);
-                        qs.setCond(3, true);
-                        playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                    }
-                    break;
-                }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 226)
+                .items(
+                        REPORT_OF_PERRIN,
+                        CRISTINAS_LETTER,
+                        PICTURE_OF_WINDY,
+                        GOLDEN_STATUE,
+                        WINDYS_PEBBLES,
+                        ORDER_OF_SORIUS,
+                        SECRET_LETTER1,
+                        SECRET_LETTER2,
+                        SECRET_LETTER3,
+                        SECRET_LETTER4);
+
+        registerBandellos(quest);
+        registerPerrinAndAllana(quest);
+        registerTheOrphanage(quest);
+        registerSorius(quest);
+        registerDaurin(quest);
+        registerTheDarkElf(quest);
+        registerTheScouts(quest);
+        registerTheSaint(quest);
+    }
+
+    private void registerBandellos(QuestRegistration quest) {
+        quest.start(PRIEST_BANDELLOS)
+                .requires(player -> player.isInCategory(CategoryType.WHITE_MAGIC_GROUP), "30473-02.html")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30473-01.html")
+                .offer("30473-03.htm")
+                .accept("ACCEPT", this::begin);
+        quest.talk(PRIEST_BANDELLOS)
+                .atStep(
+                        MEET_PERRIN,
+                        DEFEAT_TATOMA,
+                        LISTEN_TO_PERRIN,
+                        MEET_ALLANA,
+                        VISIT_THE_ORPHANAGE,
+                        HELP_THE_ORPHANAGE,
+                        FIND_WINDY,
+                        RETURN_TO_THE_ORPHANAGE,
+                        MEET_SORIUS,
+                        MEET_DAURIN,
+                        DEFEAT_THE_LEADER,
+                        SHOW_THE_LETTER,
+                        FIND_THE_DARK_ELF,
+                        DEFEAT_THE_ASSASSINS,
+                        TRACK_THE_DARK_ELF,
+                        DEFEAT_THE_SNIPERS,
+                        TRACK_THE_DARK_ELF_AGAIN,
+                        DEFEAT_THE_LORD,
+                        CORNER_THE_DARK_ELF,
+                        ASK_FOR_THE_SAINT,
+                        MEET_THE_SAINT,
+                        DELIVER_HER_LETTER)
+                .open("30473-05.html");
+        quest.talk(PRIEST_BANDELLOS).atStep(RETURN).run(this::report);
+        quest.link(PRIEST_BANDELLOS, "30473-08.html").atStep(RETURN).run(this::showTheStatue);
+        quest.link(PRIEST_BANDELLOS, "30473-09.html").atStep(RETURN).run(this::handOverTheStatue);
+    }
+
+    private void registerPerrinAndAllana(QuestRegistration quest) {
+        quest.talk(PERRIN).atStep(MEET_PERRIN, DEFEAT_TATOMA).open("30428-01.html");
+        quest.link(PERRIN, "30428-02.html").atStep(MEET_PERRIN, DEFEAT_TATOMA).run(this::threatenPerrin);
+        quest.talk(PERRIN).atStep(LISTEN_TO_PERRIN).run(this::hearTheTruth);
+        quest.talk(PERRIN).atStep(MEET_ALLANA).open("30428-04.html");
+        quest.kill(TATOMA).atStep(DEFEAT_TATOMA).byEveryMember().run(kill -> {
+            if (isCalledBy(kill)) {
+                kill.progress().advanceTo(LISTEN_TO_PERRIN);
             }
+        });
+
+        quest.talk(ALLANA).atStep(MEET_ALLANA).run(talk -> {
+            talk.progress().advanceTo(VISIT_THE_ORPHANAGE);
+            talk.open("30424-01.html");
+        });
+        quest.talk(ALLANA)
+                .atStep(VISIT_THE_ORPHANAGE, HELP_THE_ORPHANAGE, FIND_WINDY, RETURN_TO_THE_ORPHANAGE)
+                .open("30424-02.html");
+    }
+
+    private void registerTheOrphanage(QuestRegistration quest) {
+        quest.talk(FATHER_GUPU).atStep(VISIT_THE_ORPHANAGE).run(talk -> {
+            talk.progress().advanceTo(HELP_THE_ORPHANAGE);
+            talk.open("30658-01.html");
+        });
+        quest.talk(FATHER_GUPU).atStep(HELP_THE_ORPHANAGE).open("30658-01.html");
+        quest.link(FATHER_GUPU, "30658-02.html").atStep(HELP_THE_ORPHANAGE).run(this::donate);
+        quest.link(FATHER_GUPU, "30658-03.html").atStep(HELP_THE_ORPHANAGE).run(click -> {
+            click.progress().advanceTo(MEET_SORIUS);
+            click.open("30658-03.html");
+        });
+        quest.talk(FATHER_GUPU).atStep(FIND_WINDY).open("30658-04.html");
+        quest.giveAgain(items, FATHER_GUPU, PICTURE_OF_WINDY, FIND_WINDY);
+        quest.talk(FATHER_GUPU).atStep(RETURN_TO_THE_ORPHANAGE).run(this::bringThePebbles);
+        quest.talk(FATHER_GUPU).atStep(MEET_SORIUS).open("30658-07.html");
+        quest.link(FATHER_GUPU, "30658-07.html").atStep(MEET_SORIUS).open();
+
+        quest.talk(WINDY_SHAORING).atStep(FIND_WINDY).open("30660-01.html");
+        quest.link(WINDY_SHAORING, "30660-02.html").atStep(FIND_WINDY).open();
+        quest.link(WINDY_SHAORING, "30660-03.html").atStep(FIND_WINDY).run(this::sendWindyHome);
+        quest.talk(WINDY_SHAORING).atStep(RETURN_TO_THE_ORPHANAGE).open("30660-04.html");
+        quest.giveAgain(items, WINDY_SHAORING, WINDYS_PEBBLES, RETURN_TO_THE_ORPHANAGE);
+
+        quest.talk(ORPHAN_GIRL)
+                .atAnyStep()
+                .run(talk ->
+                        talk.open(TALES_OF_THE_ORPHANS.get(ClockBridge.random().nextInt(TALES_OF_THE_ORPHANS.size()))));
+    }
+
+    private void registerSorius(QuestRegistration quest) {
+        quest.talk(MASTER_SORIUS).atStep(MEET_SORIUS).run(talk -> {
+            items.give(talk.player(), ORDER_OF_SORIUS, 1);
+            talk.progress().advanceTo(MEET_DAURIN);
+            talk.open("30327-01.html");
+        });
+        quest.talk(MASTER_SORIUS)
+                .atStep(
+                        MEET_DAURIN,
+                        DEFEAT_THE_LEADER,
+                        SHOW_THE_LETTER,
+                        FIND_THE_DARK_ELF,
+                        DEFEAT_THE_ASSASSINS,
+                        TRACK_THE_DARK_ELF,
+                        DEFEAT_THE_SNIPERS,
+                        TRACK_THE_DARK_ELF_AGAIN,
+                        DEFEAT_THE_LORD,
+                        CORNER_THE_DARK_ELF,
+                        ASK_FOR_THE_SAINT,
+                        MEET_THE_SAINT)
+                .open("30327-02.html");
+        quest.talk(MASTER_SORIUS).atStep(DELIVER_HER_LETTER).run(this::deliverHerLetter);
+        quest.talk(MASTER_SORIUS).atStep(RETURN).open("30327-04.html");
+    }
+
+    private void registerDaurin(QuestRegistration quest) {
+        quest.talk(DAURIN_HAMMERCRUSH).atStep(MEET_DAURIN).open("30674-01.html");
+        quest.link(DAURIN_HAMMERCRUSH, "30674-02.html").atStep(MEET_DAURIN).run(this::attackTheLizardmen);
+        quest.talk(DAURIN_HAMMERCRUSH)
+                .atStep(DEFEAT_THE_LEADER, SHOW_THE_LETTER)
+                .run(this::bringTheFirstLetter);
+        quest.talk(DAURIN_HAMMERCRUSH)
+                .atStep(
+                        FIND_THE_DARK_ELF,
+                        DEFEAT_THE_ASSASSINS,
+                        TRACK_THE_DARK_ELF,
+                        DEFEAT_THE_SNIPERS,
+                        TRACK_THE_DARK_ELF_AGAIN,
+                        DEFEAT_THE_LORD,
+                        CORNER_THE_DARK_ELF,
+                        ASK_FOR_THE_SAINT,
+                        MEET_THE_SAINT,
+                        DELIVER_HER_LETTER,
+                        RETURN)
+                .open("30674-04.html");
+        quest.kill(LERO_LIZARDMAN_LEADER)
+                .atStep(DEFEAT_THE_LEADER, SHOW_THE_LETTER)
+                .byEveryMember()
+                .run(kill -> takeALetter(kill, SECRET_LETTER1, SHOW_THE_LETTER));
+    }
+
+    private void registerTheDarkElf(QuestRegistration quest) {
+        quest.talk(MYSTERIOUS_DARK_ELF)
+                .atStep(FIND_THE_DARK_ELF, DEFEAT_THE_ASSASSINS)
+                .run(talk -> {
+                    sendSoldiers(talk, LERO_LIZARDMAN_ASSASSIN, LERO_LIZARDMAN_ASSASSIN, LERO_LIZARDMAN_ASSASSIN);
+                    leaveTheFight(talk, DEFEAT_THE_ASSASSINS, "30661-01.html");
+                });
+        quest.talk(MYSTERIOUS_DARK_ELF)
+                .atStep(TRACK_THE_DARK_ELF, DEFEAT_THE_SNIPERS)
+                .run(talk -> {
+                    sendSoldiers(talk, LERO_LIZARDMAN_SNIPER, LERO_LIZARDMAN_SNIPER, LERO_LIZARDMAN_SNIPER);
+                    leaveTheFight(talk, DEFEAT_THE_SNIPERS, "30661-02.html");
+                });
+        quest.talk(MYSTERIOUS_DARK_ELF)
+                .atStep(TRACK_THE_DARK_ELF_AGAIN, DEFEAT_THE_LORD)
+                .run(talk -> {
+                    sendSoldiers(talk, LERO_LIZARDMAN_WIZARD, LERO_LIZARDMAN_WIZARD, LERO_LIZARDMAN_LORD);
+                    leaveTheFight(talk, DEFEAT_THE_LORD, "30661-03.html");
+                });
+        quest.talk(MYSTERIOUS_DARK_ELF).atStep(CORNER_THE_DARK_ELF).run(talk -> {
+            talk.progress().advanceTo(ASK_FOR_THE_SAINT);
+            talk.open("30661-04.html");
+        });
+        quest.talk(MYSTERIOUS_DARK_ELF)
+                .atStep(ASK_FOR_THE_SAINT, MEET_THE_SAINT)
+                .open("30661-04.html");
+
+        quest.kill(LERO_LIZARDMAN_ASSASSIN)
+                .atStep(DEFEAT_THE_ASSASSINS)
+                .byEveryMember()
+                .run(kill -> takeALetter(kill, SECRET_LETTER2, TRACK_THE_DARK_ELF));
+        quest.kill(LERO_LIZARDMAN_SNIPER)
+                .atStep(DEFEAT_THE_SNIPERS)
+                .byEveryMember()
+                .run(kill -> takeALetter(kill, SECRET_LETTER3, TRACK_THE_DARK_ELF_AGAIN));
+        quest.kill(LERO_LIZARDMAN_LORD)
+                .atStep(DEFEAT_THE_LORD)
+                .byEveryMember()
+                .run(kill -> takeALetter(kill, SECRET_LETTER4, CORNER_THE_DARK_ELF));
+    }
+
+    /** Who has all four letters may go to the saint without another word of the dark elf. */
+    private void registerTheScouts(QuestRegistration quest) {
+        for (int scout : List.of(PIPER_LONGBOW, SLEIN_SHINING_BLADE, CAIN_FLYING_KNIFE)) {
+            quest.talk(scout).atStep(FIND_THE_DARK_ELF, DEFEAT_THE_ASSASSINS).open(scout + "-01.html");
+            quest.talk(scout)
+                    .atStep(TRACK_THE_DARK_ELF, DEFEAT_THE_SNIPERS, TRACK_THE_DARK_ELF_AGAIN, DEFEAT_THE_LORD)
+                    .open(scout + "-02.html");
+            quest.talk(scout).atStep(CORNER_THE_DARK_ELF, ASK_FOR_THE_SAINT).run(talk -> {
+                talk.progress().advanceTo(MEET_THE_SAINT);
+                talk.open(scout + "-03.html");
+            });
+            quest.talk(scout).atStep(MEET_THE_SAINT).open(scout + "-03.html");
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        final int memoState = qs.getMemoState();
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            if (npc.getId() == PRIEST_BANDELLOS) {
-                if (player.isInCategory(CategoryType.WHITE_MAGIC_GROUP)) {
-                    if (player.getLevel() >= MIN_LEVEL) {
-                        htmltext = "30473-03.htm";
-                    } else {
-                        htmltext = "30473-01.html";
-                    }
-                } else {
-                    htmltext = "30473-02.html";
-                }
-            }
-        } else if (qs.isStarted()) {
-            switch (npc.getId()) {
-                case PRIEST_BANDELLOS: {
-                    if ((memoState >= 1) && (memoState < 10)) {
-                        htmltext = "30473-05.html";
-                    } else if (memoState == 10) {
-                        if (hasQuestItems(player, GOLDEN_STATUE)) {
-                            htmltext = "30473-07.html";
-                        } else {
-                            giveAdena(player, 266980, true);
-                            giveItems(player, MARK_OF_HEALER, 1);
-                            addExpAndSp(player, 1476566, 101324);
-                            qs.exitQuest(false, true);
-                            player.tell(GestureShown.of(player, 3));
-                            htmltext = "30473-06.html";
-                        }
-                    }
-                    break;
-                }
-                case MASTER_SORIUS: {
-                    if (memoState == 5) {
-                        giveItems(player, ORDER_OF_SORIUS, 1);
-                        qs.setMemoState(6);
-                        qs.setCond(10, true);
-                        htmltext = "30327-01.html";
-                    } else if ((memoState >= 6) && (memoState < 9)) {
-                        htmltext = "30327-02.html";
-                    } else if (memoState == 9) {
-                        if (hasQuestItems(player, CRISTINAS_LETTER)) {
-                            takeItems(player, CRISTINAS_LETTER, 1);
-                            qs.setMemoState(10);
-                            qs.setCond(23, true);
-                            htmltext = "30327-03.html";
-                        }
-                    } else if (memoState >= 10) {
-                        htmltext = "30327-04.html";
-                    }
-                    break;
-                }
-                case ALLANA: {
-                    if (memoState == 3) {
-                        qs.setMemoState(4);
-                        qs.setCond(5, true);
-                        htmltext = "30424-01.html";
-                    } else if (memoState == 4) {
-                        qs.setMemoState(4);
-                        htmltext = "30424-02.html";
-                    }
-                    break;
-                }
-                case PERRIN: {
-                    if (memoState == 1) {
-                        if (hasQuestItems(player, REPORT_OF_PERRIN)) {
-                            htmltext = "30428-01.html";
-                        }
-                    } else if (memoState == 2) {
-                        takeItems(player, REPORT_OF_PERRIN, 1);
-                        qs.setMemoState(3);
-                        qs.setCond(4, true);
-                        htmltext = "30428-03.html";
-                    } else if (memoState == 3) {
-                        htmltext = "30428-04.html";
-                    }
-                    break;
-                }
-                case FATHER_GUPU: {
-                    if (memoState == 4) {
-                        if (!hasAtLeastOneQuestItem(player, PICTURE_OF_WINDY, WINDYS_PEBBLES, GOLDEN_STATUE)) {
-                            qs.setCond(6, true);
-                            htmltext = "30658-01.html";
-                        } else if (hasQuestItems(player, PICTURE_OF_WINDY)) {
-                            htmltext = "30658-04.html";
-                        } else if (hasQuestItems(player, WINDYS_PEBBLES)) {
-                            giveItems(player, GOLDEN_STATUE, 1);
-                            takeItems(player, WINDYS_PEBBLES, 1);
-                            qs.setMemoState(5);
-                            htmltext = "30658-06.html";
-                        }
-                    } else if (memoState == 5) {
-                        qs.setCond(9, true);
-                        htmltext = "30658-07.html";
-                    }
-                    break;
-                }
-                case ORPHAN_GIRL: {
-                    switch (getRandom(5)) {
-                        case 0: {
-                            htmltext = "30659-01.html";
-                            break;
-                        }
-                        case 1: {
-                            htmltext = "30659-02.html";
-                            break;
-                        }
-                        case 2: {
-                            htmltext = "30659-03.html";
-                            break;
-                        }
-                        case 3: {
-                            htmltext = "30659-04.html";
-                            break;
-                        }
-                        case 4: {
-                            htmltext = "30659-05.html";
-                            break;
-                        }
-                    }
-                    break;
-                }
-                case WINDY_SHAORING: {
-                    if (hasQuestItems(player, PICTURE_OF_WINDY)) {
-                        htmltext = "30660-01.html";
-                    } else if (hasQuestItems(player, WINDYS_PEBBLES)) {
-                        htmltext = "30660-04.html";
-                    }
-                    break;
-                }
-                case MYSTERIOUS_DARK_ELF: {
-                    if (memoState == 8) {
-                        if (hasQuestItems(player, SECRET_LETTER1) && !hasQuestItems(player, SECRET_LETTER2)) {
-                            if (npc.getSummonedNpcCount() < 36) {
-                                addSpawn(npc, LERO_LIZARDMAN_ASSASSIN, npc, true, 200000);
-                                addSpawn(npc, LERO_LIZARDMAN_ASSASSIN, npc, true, 200000);
-                                addSpawn(npc, LERO_LIZARDMAN_ASSASSIN, npc, true, 200000);
-                                playSound(player, QuestSound.ITEMSOUND_QUEST_BEFORE_BATTLE);
-                            }
+    private void registerTheSaint(QuestRegistration quest) {
+        quest.talk(SAINT_KRISTINA)
+                .atStep(
+                        MEET_PERRIN,
+                        DEFEAT_TATOMA,
+                        LISTEN_TO_PERRIN,
+                        MEET_ALLANA,
+                        VISIT_THE_ORPHANAGE,
+                        HELP_THE_ORPHANAGE,
+                        FIND_WINDY,
+                        RETURN_TO_THE_ORPHANAGE,
+                        MEET_SORIUS,
+                        MEET_DAURIN,
+                        DEFEAT_THE_LEADER,
+                        SHOW_THE_LETTER,
+                        FIND_THE_DARK_ELF,
+                        DEFEAT_THE_ASSASSINS,
+                        TRACK_THE_DARK_ELF,
+                        DEFEAT_THE_SNIPERS,
+                        TRACK_THE_DARK_ELF_AGAIN,
+                        DEFEAT_THE_LORD)
+                .open("30665-03.html");
+        quest.talk(SAINT_KRISTINA)
+                .atStep(CORNER_THE_DARK_ELF, ASK_FOR_THE_SAINT, MEET_THE_SAINT)
+                .open("30665-01.html");
+        quest.link(SAINT_KRISTINA, "30665-02.html")
+                .atStep(CORNER_THE_DARK_ELF, ASK_FOR_THE_SAINT, MEET_THE_SAINT)
+                .run(this::askTheSaintToCome);
+        quest.talk(SAINT_KRISTINA).atStep(DELIVER_HER_LETTER, RETURN).open("30665-04.html");
+        quest.giveAgain(items, SAINT_KRISTINA, CRISTINAS_LETTER, DELIVER_HER_LETTER);
+    }
 
-                            qs.setCond(14);
-                            npc.deleteMe();
-                            htmltext = "30661-01.html";
-                        } else if (hasQuestItems(player, SECRET_LETTER1, SECRET_LETTER2)
-                                && !hasQuestItems(player, SECRET_LETTER3)) {
-                            if (npc.getSummonedNpcCount() < 36) {
-                                addSpawn(npc, LERO_LIZARDMAN_SNIPER, npc, true, 200000);
-                                addSpawn(npc, LERO_LIZARDMAN_SNIPER, npc, true, 200000);
-                                addSpawn(npc, LERO_LIZARDMAN_SNIPER, npc, true, 200000);
-                                playSound(player, QuestSound.ITEMSOUND_QUEST_BEFORE_BATTLE);
-                            }
+    private void begin(QuestClick click) {
+        final Player player = click.player();
+        quests.playMilestone(player);
+        items.give(player, REPORT_OF_PERRIN, 1);
+        if (SecondClassDiamonds.areDueTo(player)) {
+            items.give(player, DIMENSIONAL_DIAMOND, diamondsFor(player));
+            SecondClassDiamonds.given(player);
+            click.open("30473-04a.htm");
+        } else {
+            click.open("30473-04.htm");
+        }
+    }
 
-                            qs.setCond(16);
-                            npc.deleteMe();
-                            htmltext = "30661-02.html";
-                        } else if (hasQuestItems(player, SECRET_LETTER1, SECRET_LETTER2, SECRET_LETTER3)
-                                && !hasQuestItems(player, SECRET_LETTER4)) {
-                            if (npc.getSummonedNpcCount() < 36) {
-                                addSpawn(npc, LERO_LIZARDMAN_WIZARD, npc, true, 200000);
-                                addSpawn(npc, LERO_LIZARDMAN_WIZARD, npc, true, 200000);
-                                addSpawn(npc, LERO_LIZARDMAN_LORD, npc, true, 200000);
-                                playSound(player, QuestSound.ITEMSOUND_QUEST_BEFORE_BATTLE);
-                            }
+    private static int diamondsFor(Player player) {
+        return switch (player.getPlayerClass()) {
+            case CLERIC -> 60;
+            case KNIGHT -> 104;
+            case ORACLE -> 45;
+            default -> 72;
+        };
+    }
 
-                            qs.setCond(18);
-                            npc.deleteMe();
-                            htmltext = "30661-03.html";
-                        } else if (hasQuestItems(
-                                player, SECRET_LETTER1, SECRET_LETTER2, SECRET_LETTER3, SECRET_LETTER4)) {
-                            qs.setCond(20, true);
-                            htmltext = "30661-04.html";
-                        }
-                    }
-                    break;
-                }
-                case PIPER_LONGBOW: {
-                    if (memoState == 8) {
-                        if (hasQuestItems(player, SECRET_LETTER1) && !hasQuestItems(player, SECRET_LETTER2)) {
-                            htmltext = "30662-01.html";
-                        } else if (hasQuestItems(player, SECRET_LETTER2)
-                                && !hasQuestItems(player, SECRET_LETTER3, SECRET_LETTER4)) {
-                            htmltext = "30662-02.html";
-                        } else if (hasQuestItems(player, SECRET_LETTER2, SECRET_LETTER3, SECRET_LETTER4)) {
-                            qs.setCond(21, true);
-                            htmltext = "30662-03.html";
-                        }
-                    }
-                    break;
-                }
-                case SLEIN_SHINING_BLADE: {
-                    if (memoState == 8) {
-                        if (hasQuestItems(player, SECRET_LETTER1) && !hasQuestItems(player, SECRET_LETTER2)) {
-                            htmltext = "30663-01.html";
-                        } else if (hasQuestItems(player, SECRET_LETTER2)
-                                && !hasQuestItems(player, SECRET_LETTER3, SECRET_LETTER4)) {
-                            htmltext = "30663-02.html";
-                        } else if (hasQuestItems(player, SECRET_LETTER2, SECRET_LETTER3, SECRET_LETTER4)) {
-                            qs.setCond(21, true);
-                            htmltext = "30663-03.html";
-                        }
-                    }
-                    break;
-                }
-                case CAIN_FLYING_KNIFE: {
-                    if (memoState == 8) {
-                        if (hasQuestItems(player, SECRET_LETTER1) && !hasQuestItems(player, SECRET_LETTER4)) {
-                            htmltext = "30664-01.html";
-                        } else if (hasQuestItems(player, SECRET_LETTER2)
-                                && !hasQuestItems(player, SECRET_LETTER3, SECRET_LETTER4)) {
-                            htmltext = "30664-02.html";
-                        } else if (hasQuestItems(player, SECRET_LETTER2, SECRET_LETTER3, SECRET_LETTER4)) {
-                            qs.setCond(21, true);
-                            htmltext = "30664-03.html";
-                        }
-                    }
-                    break;
-                }
-                case SAINT_KRISTINA: {
-                    if (hasQuestItems(player, SECRET_LETTER1, SECRET_LETTER2, SECRET_LETTER3, SECRET_LETTER4)) {
-                        htmltext = "30665-01.html";
-                    } else if (memoState < 9) {
-                        if ((getQuestItemsCount(player, SECRET_LETTER1)
-                                        + getQuestItemsCount(player, SECRET_LETTER2)
-                                        + getQuestItemsCount(player, SECRET_LETTER3)
-                                        + getQuestItemsCount(player, SECRET_LETTER4))
-                                < 4) {
-                            htmltext = "30665-03.html";
-                        }
-                    } else if (memoState >= 9) {
-                        htmltext = "30665-04.html";
-                    }
-                    break;
-                }
-                case DAURIN_HAMMERCRUSH: {
-                    if (memoState == 6) {
-                        if (hasQuestItems(player, ORDER_OF_SORIUS)) {
-                            htmltext = "30674-01.html";
-                        } else if (!hasAtLeastOneQuestItem(player, SECRET_LETTER1, ORDER_OF_SORIUS)) {
-                            if (npc.getSummonedNpcCount() < 4) {
-                                addSpawn(npc, LERO_LIZARDMAN_AGENT, npc, true, 200000);
-                                addSpawn(npc, LERO_LIZARDMAN_LEADER, npc, true, 200000);
-                            }
+    private void threatenPerrin(QuestClick click) {
+        final Player player = click.player();
+        if (click.progress().isAtStep(MEET_PERRIN)) {
+            click.progress().advanceTo(DEFEAT_TATOMA);
+        }
+        if (!isAnEnemyThere(click.npc(), player)) {
+            ai.attack(callAnEnemy(TATOMA, click.npc(), player), player);
+        }
+        click.open("30428-02.html");
+    }
 
-                            htmltext = "30674-02a.html";
-                        } else if (hasQuestItems(player, SECRET_LETTER1)) {
-                            qs.setMemoState(8);
-                            qs.setCond(13, true);
-                            htmltext = "30674-03.html";
-                        }
-                    } else if (memoState >= 8) {
-                        htmltext = "30674-04.html";
-                    }
-                    break;
-                }
-            }
-        } else if (qs.isCompleted()) {
-            if (npc.getId() == PRIEST_BANDELLOS) {
-                htmltext = getAlreadyCompletedMsg(player);
-            }
+    private void hearTheTruth(QuestTalk talk) {
+        items.takeAll(talk.player(), REPORT_OF_PERRIN);
+        talk.progress().advanceTo(MEET_ALLANA);
+        talk.open("30428-03.html");
+    }
+
+    private void donate(QuestClick click) {
+        if (!items.take(click.player(), Inventory.ADENA_ID, DONATION)) {
+            click.open("30658-05.html");
+            return;
         }
 
-        return htmltext;
+        items.give(click.player(), PICTURE_OF_WINDY, 1);
+        click.progress().advanceTo(FIND_WINDY);
+        click.open("30658-02.html");
+    }
+
+    private void sendWindyHome(QuestClick click) {
+        if (!items.take(click.player(), PICTURE_OF_WINDY, 1)) {
+            click.openNothingHere();
+            return;
+        }
+
+        items.give(click.player(), WINDYS_PEBBLES, 1);
+        click.progress().advanceTo(RETURN_TO_THE_ORPHANAGE);
+        click.open("30660-03.html");
+        spawns.despawn(click.npc());
+    }
+
+    private void bringThePebbles(QuestTalk talk) {
+        if (!items.take(talk.player(), WINDYS_PEBBLES, 1)) {
+            talk.openNothingHere();
+            return;
+        }
+
+        items.give(talk.player(), GOLDEN_STATUE, 1);
+        talk.progress().advanceTo(MEET_SORIUS);
+        talk.open("30658-06.html");
+    }
+
+    private void attackTheLizardmen(QuestClick click) {
+        final Player player = click.player();
+        items.takeAll(player, ORDER_OF_SORIUS);
+        click.progress().advanceQuietlyTo(DEFEAT_THE_LEADER);
+        call(LERO_LIZARDMAN_AGENT, click.npc(), player);
+        call(LERO_LIZARDMAN_AGENT, click.npc(), player);
+        callAnEnemy(LERO_LIZARDMAN_LEADER, click.npc(), player);
+        player.tell(new SoundPlayed(BATTLE_AHEAD));
+        click.open("30674-02.html");
+    }
+
+    private void bringTheFirstLetter(QuestTalk talk) {
+        final Player player = talk.player();
+        if (items.has(player, SECRET_LETTER1)) {
+            talk.progress().advanceTo(FIND_THE_DARK_ELF);
+            talk.open("30674-03.html");
+            return;
+        }
+
+        if (!isAnEnemyThere(talk.npc(), player)) {
+            call(LERO_LIZARDMAN_AGENT, talk.npc(), player);
+            callAnEnemy(LERO_LIZARDMAN_LEADER, talk.npc(), player);
+        }
+        talk.open("30674-02a.html");
+    }
+
+    private void sendSoldiers(QuestTalk talk, int... soldiers) {
+        for (int soldier : soldiers) {
+            call(soldier, talk.npc(), talk.player());
+        }
+        talk.player().tell(new SoundPlayed(BATTLE_AHEAD));
+    }
+
+    private void leaveTheFight(QuestTalk talk, int nextStep, String page) {
+        talk.progress().advanceQuietlyTo(nextStep);
+        talk.open(page);
+        spawns.despawn(talk.npc());
+    }
+
+    private Npc call(int npcId, Npc beside, Player caller) {
+        final Npc called = spawns.spawnNear(npcId, beside.getLocation());
+        calls.of(called).set(called, caller);
+        timers.with(called).after(STAY_OF_THE_CALLED, () -> {
+            // The kill is told a while after the death.
+            if (!called.isDead()) {
+                spawns.despawn(called);
+            }
+        });
+        return called;
+    }
+
+    private Npc callAnEnemy(int npcId, Npc beside, Player caller) {
+        final Npc enemy = call(npcId, beside, caller);
+        enemies.of(beside).add(enemy, caller);
+        return enemy;
+    }
+
+    private boolean isAnEnemyThere(Npc beside, Player caller) {
+        return enemies.of(beside).isAnyThereFor(caller);
+    }
+
+    private boolean isCalledBy(QuestKill kill) {
+        return calls.of(kill.npc()).isCalledBy(kill.player());
+    }
+
+    private void takeALetter(QuestKill kill, int letter, int nextStep) {
+        if (isCalledBy(kill) && !items.has(kill.player(), letter)) {
+            items.give(kill.player(), letter, 1);
+            kill.progress().advanceTo(nextStep);
+        }
+    }
+
+    private void askTheSaintToCome(QuestClick click) {
+        items.takeAll(click.player(), SECRET_LETTER1, SECRET_LETTER2, SECRET_LETTER3, SECRET_LETTER4);
+        items.give(click.player(), CRISTINAS_LETTER, 1);
+        click.progress().advanceTo(DELIVER_HER_LETTER);
+        click.open("30665-02.html");
+    }
+
+    private void deliverHerLetter(QuestTalk talk) {
+        if (!items.take(talk.player(), CRISTINAS_LETTER, 1)) {
+            talk.openNothingHere();
+            return;
+        }
+
+        talk.progress().advanceTo(RETURN);
+        talk.open("30327-03.html");
+    }
+
+    private void report(QuestTalk talk) {
+        if (items.has(talk.player(), GOLDEN_STATUE)) {
+            talk.open("30473-07.html");
+            return;
+        }
+
+        reward(talk.player(), 266_980, 1_476_566, 101_324);
+        passTheTest(talk.player(), talk.progress());
+        talk.open("30473-06.html");
+    }
+
+    private void showTheStatue(QuestClick click) {
+        if (items.has(click.player(), GOLDEN_STATUE)) {
+            click.open("30473-08.html");
+        } else {
+            click.openNothingHere();
+        }
+    }
+
+    private void handOverTheStatue(QuestClick click) {
+        if (!items.has(click.player(), GOLDEN_STATUE)) {
+            click.openNothingHere();
+            return;
+        }
+
+        reward(click.player(), 233_490, 738_283, 50_662);
+        passTheTest(click.player(), click.progress());
+        click.open("30473-09.html");
+    }
+
+    private void reward(Player player, long adena, long exp, int sp) {
+        items.rewardAdena(player, adena);
+        items.give(player, MARK_OF_HEALER, 1);
+        quests.rewardExperience(player, exp, sp);
+    }
+
+    private void passTheTest(Player player, QuestProgress progress) {
+        progress.finish();
+        quests.celebrate(player);
     }
 }
