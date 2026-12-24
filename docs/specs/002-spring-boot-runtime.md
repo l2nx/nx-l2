@@ -164,11 +164,23 @@ and `systemctl stop` are not restarted.
   no `java.util.logging.manager` flag is set. `log.cfg`, `ServerLogManager` and the JUL handlers, formatters and
   filters of the former `commons/log` are removed.
 - **Async throughout:** `AsyncLoggerContextSelector` with the LMAX Disruptor. The calling thread formats the message
-  and puts the event into a ring buffer; one background thread does the layouts and the file and console I/O. Boot's
-  `LoggingSystem` stops Log4j2 after the context has closed, so an ordinary stop writes out the ring.
-  - **It can block:** when the disk or the console falls behind long enough to fill the ring, the next caller, the
-    world loop included, waits for a free slot (Log4j's default queue policy). Rejected: the `Discard` policy, which
-    keeps the caller running by losing events.
+  and puts the event into a ring buffer; one background thread hands it on to a queue in front of each destination
+  (an `Async` appender for the console, `server.log`, `error.log` and every channel), whose own thread does the layout
+  and the I/O. Boot's `LoggingSystem` stops Log4j2 after the context has closed, so an ordinary stop writes the queues
+  out, waiting at most a minute for a destination that stands still.
+  - **Whoever logs never waits** ([#664](https://github.com/l2nx/nx-l2/issues/664)). A console nobody reads or a disk
+    that hangs fills only the queue in front of it (`blocking="false"`), and what comes then is lost for this
+    destination alone. Until 2026-12-24 the caller waited for a free slot, so that no line was lost; but the world loop
+    logs too, and with it everybody in the game would wait as long as the disk does.
+  - **What is lost is told:** a `CountingNoOp` behind each queue counts, `LogQueues` publishes `l2nx.log.lost` and
+    `l2nx.log.waiting` by `destination` and warns with the number once the lines flow again.
+  - **The items are lost last:** their queue holds 262,144 events, two minutes of 2,184 a second; the others hold
+    16,384. A queue is an array of references, the events take heap only while they wait.
+  - **The ring** overflows only when more than its 4,096 events come at once, since the thread behind it does no I/O;
+    `LoseWhenFull` drops and counts them. Rejected: Log4j's `Discard` policy, which lets everything above its threshold
+    wait and prints a warning on the thread that logs.
+  - **Log4j's own failures,** such as a file that cannot be written, go to the log through a `StatusListener` once the
+    context is up. Printed, as by default, they would stop the thread behind the ring together with the console.
   - **It is not allocation-free.** `log4j2.isWebapp=false` lets Log4j reuse its events and message buffers; the Servlet
     class that Tomcat brings would otherwise switch that off to protect a servlet container that redeploys
     applications, which an embedded Tomcat never does. Boxed arguments, `toString()` of game objects, exceptions and
@@ -179,13 +191,13 @@ and `systemctl stop` are not restarted.
     documented default of the mode in use. Rejected: keeping 262,144, since with reuse every slot keeps its event and
     text buffer (128 to 518 characters) for good, an estimated 100 MB or more of the login server's 256 MB heap. An
     operator overrides it with the system property of the same name. Measured on 2026-12-21: 1,000 fighting load bots
-    log nothing in two minutes and 1,000 logins log 1,000 events, so only a disk that stands still fills the ring.
+    log nothing in two minutes and 1,000 logins log 1,000 events.
 - **Audit events stay asynchronous.** Log4j recommends logging audit messages synchronously, and offers it for a
   configuration that mixes `AsyncRoot` with synchronous loggers. Here `item`, `accounting` and `audit` are written on the
   world loop (item creation and changes, character selection and logout, `IllegalPlayerActionTask`), as is `gmaudit`, so
   a synchronous logger would put file I/O into every pass of the loop, which must not block.
   - **Accepted loss:** a process killed without a shutdown (`SIGKILL`, a JVM crash, the exit on `OutOfMemoryError`)
-    loses the events still in the ring, at most 4,096 and normally the last milliseconds.
+    loses the events still in the ring and the queues, normally the last milliseconds.
   - **What survives it:** who owns what is in the database rows, never in a log. The database ledger has the movements
     of value transactions only ([persistence.md §3.2](003-engine-core/persistence.md#32-which-transfers-are-value-transactions));
     trades, drops and warehouse moves are linked moves without a ledger, so for them the `item` channel is the only

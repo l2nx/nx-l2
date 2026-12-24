@@ -57,6 +57,7 @@ l2-protocol-login-c621-packet = { module = "app.l2nx:l2-protocol-login-c621-pack
 lib-recur = { module = "org.dmfs:lib-recur", version.ref = "lib-recur" }
 liquibase-core = { module = "org.liquibase:liquibase-core", version.ref = "liquibase" }
 lombok = { module = "org.projectlombok:lombok", version.ref = "lombok" }
+log4j-core = { module = "org.apache.logging.log4j:log4j-core" }
 micrometer-core = { module = "io.micrometer:micrometer-core" }
 micrometer-registry-prometheus = { module = "io.micrometer:micrometer-registry-prometheus" }
 mockito-core = { module = "org.mockito:mockito-core" }

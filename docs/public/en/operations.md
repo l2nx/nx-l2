@@ -376,10 +376,11 @@ parameters. Punishments given from the punishment menu, instance zone commands a
 whatever the setting says. In every channel, line breaks inside an entry are written as `\r` and `\n`. Older versions wrote a file per Game Master to
 `log/GMAudit/`; those files are left as they are.
 
-Log events pass through a queue of 4096 events that one background thread writes out. An ordinary stop writes the
-queue out first; a killed or crashed process loses what is still in it, audit channels included. When the disk cannot
-keep up and the queue is full, the server waits for it, so keep `./log` on a disk that is not saturated.
-`JAVA_OPTS=-Dlog4j2.asyncLoggerRingBufferSize=16384` makes the queue longer, at the cost of heap.
+Each log file and the console have a queue of their own, written out in the background: 16,384 lines, for `item.log`
+262,144. An ordinary stop writes the queues out first; a killed or crashed process loses what is still in them, audit channels
+included. The game never waits for the log: when a disk stands still or nobody reads the console, the lines that find
+their queue full are lost. The server then warns with their number, and the metric `l2nx.log.lost` counts them by
+`destination`; `l2nx.log.waiting` shows a queue that grows. Keep `./log` on a disk that is not saturated.
 
 ## Processors
 

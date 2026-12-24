@@ -4,8 +4,12 @@ plugins {
 }
 
 dependencies {
+    api(libs.micrometer.core)
     api(libs.spring.boot)
     implementation(libs.spring.boot.autoconfigure)
+    // The servers bring it with the starter; the tests of the libraries log through another one.
+    compileOnly(platform(libs.spring.boot.dependencies))
+    compileOnly(libs.log4j.core)
 
     testImplementation(libs.spring.boot.starter.test)
 

@@ -3,7 +3,7 @@
 SPDX-FileCopyrightText: 2026 L2NX contributors
 SPDX-License-Identifier: Apache-2.0
 -->
-<Configuration status="WARN">
+<Configuration status="ERROR">
 	<Properties>
 		<Property name="LOG_EXCEPTION_CONVERSION_WORD">%xwEx</Property>
 		<Property name="LOG_LEVEL_PATTERN">%5p</Property>
@@ -105,6 +105,53 @@ SPDX-License-Identifier: Apache-2.0
 				<SizeBasedTriggeringPolicy size="100 MB"/>
 			</Policies>
 		</RollingFile>
+		<!-- Each destination has a queue of its own in front of it: one that stands still, a console nobody reads or a full disk,
+		     holds up neither the others nor whoever logs. What finds its queue full is lost and counted (LogQueues). The items
+		     have the longest queue, since their log is the only history of trades and drops. -->
+		<CountingNoOp name="Console.lost"/>
+		<Async name="Console.queue" bufferSize="16384" blocking="false" errorRef="Console.lost" shutdownTimeout="60000">
+			<AppenderRef ref="Console"/>
+		</Async>
+		<CountingNoOp name="Server.lost"/>
+		<Async name="Server.queue" bufferSize="16384" blocking="false" errorRef="Server.lost" shutdownTimeout="60000">
+			<AppenderRef ref="Server"/>
+		</Async>
+		<CountingNoOp name="Error.lost"/>
+		<Async name="Error.queue" bufferSize="16384" blocking="false" errorRef="Error.lost" shutdownTimeout="60000">
+			<AppenderRef ref="Error"/>
+		</Async>
+		<CountingNoOp name="accounting.lost"/>
+		<Async name="accounting.queue" bufferSize="16384" blocking="false" errorRef="accounting.lost" shutdownTimeout="60000">
+			<AppenderRef ref="accounting"/>
+		</Async>
+		<CountingNoOp name="audit.lost"/>
+		<Async name="audit.queue" bufferSize="16384" blocking="false" errorRef="audit.lost" shutdownTimeout="60000">
+			<AppenderRef ref="audit"/>
+		</Async>
+		<CountingNoOp name="chat.lost"/>
+		<Async name="chat.queue" bufferSize="16384" blocking="false" errorRef="chat.lost" shutdownTimeout="60000">
+			<AppenderRef ref="chat"/>
+		</Async>
+		<CountingNoOp name="enchant.items.lost"/>
+		<Async name="enchant.items.queue" bufferSize="16384" blocking="false" errorRef="enchant.items.lost" shutdownTimeout="60000">
+			<AppenderRef ref="enchant.items"/>
+		</Async>
+		<CountingNoOp name="enchant.skills.lost"/>
+		<Async name="enchant.skills.queue" bufferSize="16384" blocking="false" errorRef="enchant.skills.lost" shutdownTimeout="60000">
+			<AppenderRef ref="enchant.skills"/>
+		</Async>
+		<CountingNoOp name="gmaudit.lost"/>
+		<Async name="gmaudit.queue" bufferSize="16384" blocking="false" errorRef="gmaudit.lost" shutdownTimeout="60000">
+			<AppenderRef ref="gmaudit"/>
+		</Async>
+		<CountingNoOp name="item.lost"/>
+		<Async name="item.queue" bufferSize="262144" blocking="false" errorRef="item.lost" shutdownTimeout="60000">
+			<AppenderRef ref="item"/>
+		</Async>
+		<CountingNoOp name="olympiad.lost"/>
+		<Async name="olympiad.queue" bufferSize="16384" blocking="false" errorRef="olympiad.lost" shutdownTimeout="60000">
+			<AppenderRef ref="olympiad"/>
+		</Async>
 	</Appenders>
 	<Loggers>
 		<Logger name="org.apache.catalina.startup.DigesterFactory" level="ERROR"/>
@@ -113,33 +160,33 @@ SPDX-License-Identifier: Apache-2.0
 		<Logger name="org.apache.tomcat.util.net.NioSelectorPool" level="WARN"/>
 		<Logger name="org.springframework.boot.actuate.endpoint.jmx" level="WARN"/>
 		<Logger name="accounting" level="INFO" additivity="false">
-			<AppenderRef ref="accounting"/>
+			<AppenderRef ref="accounting.queue"/>
 		</Logger>
 		<Logger name="audit" level="INFO" additivity="false">
-			<AppenderRef ref="audit"/>
+			<AppenderRef ref="audit.queue"/>
 		</Logger>
 		<Logger name="chat" level="INFO" additivity="false">
-			<AppenderRef ref="chat"/>
+			<AppenderRef ref="chat.queue"/>
 		</Logger>
 		<Logger name="enchant.items" level="INFO" additivity="false">
-			<AppenderRef ref="enchant.items"/>
+			<AppenderRef ref="enchant.items.queue"/>
 		</Logger>
 		<Logger name="enchant.skills" level="INFO" additivity="false">
-			<AppenderRef ref="enchant.skills"/>
+			<AppenderRef ref="enchant.skills.queue"/>
 		</Logger>
 		<Logger name="gmaudit" level="INFO" additivity="false">
-			<AppenderRef ref="gmaudit"/>
+			<AppenderRef ref="gmaudit.queue"/>
 		</Logger>
 		<Logger name="item" level="INFO" additivity="false">
-			<AppenderRef ref="item"/>
+			<AppenderRef ref="item.queue"/>
 		</Logger>
 		<Logger name="olympiad" level="INFO" additivity="false">
-			<AppenderRef ref="olympiad"/>
+			<AppenderRef ref="olympiad.queue"/>
 		</Logger>
 		<Root level="INFO">
-			<AppenderRef ref="Console"/>
-			<AppenderRef ref="Server"/>
-			<AppenderRef ref="Error"/>
+			<AppenderRef ref="Console.queue"/>
+			<AppenderRef ref="Server.queue"/>
+			<AppenderRef ref="Error.queue" level="WARN"/>
 		</Root>
 	</Loggers>
 </Configuration>
