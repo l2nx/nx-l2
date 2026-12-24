@@ -11,6 +11,7 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.character.view.MountChanged;
 import app.l2nx.highfive.character.view.TitleChanged;
 import app.l2nx.highfive.entity.actor.enums.player.MountType;
+import app.l2nx.highfive.inventory.command.CrystallizeItem;
 import app.l2nx.highfive.network.protocol.p267.P267Adapter;
 import app.l2nx.highfive.network.protocol.p267.mapper.P267Frames;
 import app.l2nx.highfive.network.protocol.p267.mapper.P267Mappers;
@@ -20,6 +21,9 @@ import app.l2nx.highfive.network.protocol.p557.mapper.P557Mappers;
 import app.l2nx.highfive.pet.command.NamePet;
 import app.l2nx.highfive.pet.view.ServitorTimeShown;
 import app.l2nx.highfive.pet.view.SummonWindowShown;
+import app.l2nx.highfive.quest.command.PressTutorialMark;
+import app.l2nx.highfive.quest.command.ReportTutorialEvent;
+import app.l2nx.highfive.quest.view.TutorialEventsAwaited;
 import app.l2nx.highfive.replication.view.NpcStateChanged;
 import app.l2nx.highfive.skill.view.HpRecoveryShown;
 import io.netty.buffer.ByteBuf;
@@ -78,6 +82,7 @@ class BothClientsTest {
                         new NpcStateChanged(PLAYER, 100),
                         "fe be00 01000010 64000000",
                         "fe c200 01000010 64000000"),
+                row("what the tutorial waits for", new TutorialEventsAwaited(1), "a8 01000000", "a8 01000000"),
                 row("the window of a servitor", new SummonWindowShown(false), "b1 01000000", "b1 01000000"),
                 row("the window of a pet", new SummonWindowShown(true), "b1 02000000", "b1 02000000"),
                 row(
@@ -104,7 +109,12 @@ class BothClientsTest {
     }
 
     static Stream<Arguments> commands() {
-        return Stream.of(Arguments.of(new NamePet("Ai"), "93 4100 6900 0000", "93 4100 6900 0000"));
+        return Stream.of(
+                Arguments.of(new NamePet("Ai"), "93 4100 6900 0000", "93 4100 6900 0000"),
+                Arguments.of(new PressTutorialMark(7), "87 07000000", "87 07000000"),
+                Arguments.of(new ReportTutorialEvent(2), "88 02000000", "88 02000000"),
+                Arguments.of(
+                        new CrystallizeItem(5, 1), "2f 05000000 0100000000000000", "2f 05000000 0100000000000000"));
     }
 
     @ParameterizedTest(name = "{0}")
