@@ -32,6 +32,8 @@ public enum StreamMark {
     LEADER_STORED,
     /** Who has subclasses certified is there, without a certificate. */
     CERTIFIED_STORED,
+    /** Who registers clans for sieges is there, and no clan is registered. */
+    REGISTRANTS_STORED,
     /** The dwarf who runs errands is there, with its proof. */
     ERRANDS_STORED,
     /** Who gets a cursed weapon is there, without it. */
