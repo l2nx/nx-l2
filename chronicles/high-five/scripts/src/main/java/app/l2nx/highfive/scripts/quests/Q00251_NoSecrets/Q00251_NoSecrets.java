@@ -19,103 +19,88 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00251_NoSecrets;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import org.apache.commons.lang3.ArrayUtils;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * No Secrets (251)
  * @author Dumpster
  */
-public class Q00251_NoSecrets extends Quest {
-    public static final int PINAPS = 30201;
-    public static final int DIARY = 15508;
-    public static final int TABLE = 15509;
+@RequiredArgsConstructor
+public final class Q00251_NoSecrets implements Script {
+    // NPC
+    private static final int PINAPS = 30201;
 
-    private static final int[] MOBS = {22783, 22785, 22780, 22782, 22784};
+    // Monsters
+    private static final int[] DIARY_CARRIERS = {22783, 22785, 22780, 22782, 22784};
+    private static final int[] TABLE_CARRIERS = {22775, 22776, 22778};
 
-    private static final int[] MOBS2 = {22775, 22776, 22778};
+    // Items
+    private static final int DIARY = 15508;
+    private static final int TABLE = 15509;
 
-    public Q00251_NoSecrets() {
-        super(251);
-        addStartNpc(PINAPS);
-        addTalkId(PINAPS);
-        addKillId(MOBS);
-        addKillId(MOBS2);
-        registerQuestItems(DIARY, TABLE);
-    }
+    // Misc
+    private static final int MIN_LEVEL = 82;
+    private static final int DIARIES = 10;
+    private static final int TABLES = 5;
+    private static final double CHANCE_OF_A_DIARY = 0.1;
+    private static final double CHANCE_OF_A_TABLE = 0.05;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return getNoQuestMsg(player);
-        }
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
 
-        if (event.equals("30201-03.htm")) {
-            qs.startQuest();
-        }
-
-        return event;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && qs.isStarted() && qs.isCond(1)) {
-            final int npcId = npc.getId();
-            if (ArrayUtils.contains(MOBS, npcId) && (getRandom(100) < 10) && (getQuestItemsCount(player, DIARY) < 10)) {
-                collectItems(player, DIARY, 1);
-                if ((getQuestItemsCount(player, DIARY) >= 10) && (getQuestItemsCount(player, TABLE) >= 5)) {
-                    qs.setCond(2, true);
-                } else {
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                }
-            } else if (ArrayUtils.contains(MOBS2, npcId)
-                    && (getRandom(100) < 5)
-                    && (getQuestItemsCount(player, TABLE) < 5)) {
-                collectItems(player, TABLE, 1);
-                if ((getQuestItemsCount(player, DIARY) >= 10) && (getQuestItemsCount(player, TABLE) >= 5)) {
-                    qs.setCond(2, true);
-                } else {
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                }
-            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 251).items(DIARY, TABLE);
+
+        quest.start(PINAPS)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30201-00.htm")
+                .offer("30201-01.htm")
+                .pages("30201-02.htm")
+                .accept("30201-03.htm");
+        quest.talk(PINAPS).atStep(COLLECT).open("30201-05.htm");
+        quest.talk(PINAPS).atStep(RETURN).run(this::reward);
+        quest.talkAfterwards(PINAPS).open("30201-06.htm");
+
+        quest.kill(DIARY_CARRIERS)
+                .atStep(COLLECT)
+                .byKiller()
+                .run(kill -> collect(kill, DIARY, DIARIES, CHANCE_OF_A_DIARY));
+        quest.kill(TABLE_CARRIERS)
+                .atStep(COLLECT)
+                .byKiller()
+                .run(kill -> collect(kill, TABLE, TABLES, CHANCE_OF_A_TABLE));
+    }
+
+    private void collect(QuestKill kill, int item, int limit, double chance) {
+        if (items.collect(kill.player(), kill.npc(), item, 1, limit, chance) && hasAll(kill.player())) {
+            kill.progress().advanceQuietlyTo(RETURN);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getLevel() > 81) ? "30201-01.htm" : "30201-00.htm";
-                break;
-            }
-            case State.STARTED: {
-                if (qs.isCond(1)) {
-                    htmltext = "30201-05.htm";
-                } else if ((qs.isCond(2))
-                        && (getQuestItemsCount(player, DIARY) >= 10)
-                        && (getQuestItemsCount(player, TABLE) >= 5)) {
-                    htmltext = "30201-04.htm";
-                    giveAdena(player, 313355, true);
-                    addExpAndSp(player, 56787, 160578);
-                    qs.exitQuest(false, true);
-                }
-                break;
-            }
-            case State.COMPLETED: {
-                htmltext = "30201-06.htm";
-                break;
-            }
+    private void reward(QuestTalk talk) {
+        if (!hasAll(talk.player())) {
+            talk.openNothingHere();
+            return;
         }
 
-        return htmltext;
+        items.rewardAdena(talk.player(), 313355);
+        quests.rewardExperience(talk.player(), 56787, 160578);
+        talk.progress().finish();
+        talk.open("30201-04.htm");
+    }
+
+    private boolean hasAll(Player player) {
+        return (items.count(player, DIARY) >= DIARIES) && (items.count(player, TABLE) >= TABLES);
     }
 }

@@ -19,20 +19,24 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00164_BloodFiend;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Blood Fiend (164)
  * @author xban1x
  */
-public class Q00164_BloodFiend extends Quest {
+@RequiredArgsConstructor
+public final class Q00164_BloodFiend implements Script {
     // NPC
     private static final int CREAMEES = 30149;
 
@@ -45,63 +49,43 @@ public class Q00164_BloodFiend extends Quest {
     // Misc
     private static final int MIN_LEVEL = 21;
 
-    public Q00164_BloodFiend() {
-        super(164);
-        addStartNpc(CREAMEES);
-        addTalkId(CREAMEES);
-        addKillId(KIRUNAK);
-        registerQuestItems(KIRUNAK_SKULL);
-    }
+    private static final int KILL_KIRUNAK = 1;
+    private static final int RETURN = 2;
+
+    private final Quests quests;
+    private final Items items;
+    private final Speech speech;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && event.equals("30149-04.htm")) {
-            qs.startQuest();
-            return event;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 164).items(KIRUNAK_SKULL);
 
-        return null;
+        quest.start(CREAMEES)
+                .requires(player -> player.getRace() != Race.DARK_ELF, "30149-00.htm")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30149-02.htm")
+                .offer("30149-03.htm")
+                .accept("30149-04.htm");
+        quest.talk(CREAMEES).atStep(KILL_KIRUNAK).open("30149-05.html");
+        quest.talk(CREAMEES).atStep(RETURN).run(this::reward);
+
+        quest.kill(KIRUNAK).atStep(KILL_KIRUNAK).byKiller().run(this::takeTheSkull);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null) && qs.isCond(1)) {
-            npc.say(ChatType.GENERAL, NpcStringId.I_HAVE_FULFILLED_MY_CONTRACT_WITH_TRADER_CREAMEES);
-            giveItems(killer, KIRUNAK_SKULL, 1);
-            qs.setCond(2, true);
-        }
+    private void takeTheSkull(QuestKill kill) {
+        speech.say(kill.npc(), NpcStringId.I_HAVE_FULFILLED_MY_CONTRACT_WITH_TRADER_CREAMEES);
+        items.give(kill.player(), KIRUNAK_SKULL, 1);
+        kill.progress().advanceTo(RETURN);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getRace() != Race.DARK_ELF)
-                        ? player.getLevel() >= MIN_LEVEL ? "30149-03.htm" : "30149-02.htm"
-                        : "30149-00.htm";
-                break;
-            }
-            case State.STARTED: {
-                if (qs.isCond(2) && hasQuestItems(player, KIRUNAK_SKULL)) {
-                    giveAdena(player, 42130, true);
-                    addExpAndSp(player, 35637, 1854);
-                    qs.exitQuest(false, true);
-                    htmltext = "30149-06.html";
-                } else {
-                    htmltext = "30149-05.html";
-                }
-                break;
-            }
-            case State.COMPLETED: {
-                htmltext = getAlreadyCompletedMsg(player);
-                break;
-            }
+    private void reward(QuestTalk talk) {
+        if (!items.has(talk.player(), KIRUNAK_SKULL)) {
+            talk.open("30149-05.html");
+            return;
         }
 
-        return htmltext;
+        items.rewardAdena(talk.player(), 42130);
+        quests.rewardExperience(talk.player(), 35637, 1854);
+        talk.progress().finish();
+        talk.open("30149-06.html");
     }
 }
