@@ -172,7 +172,7 @@ class ScenarioRunTest {
                 SiegeLoadScenario.ID,
                 "--l2nx.load.siege.castle=giran",
                 "--l2nx.load.siege.gates-stand=60s",
-                "--l2nx.load.warm-up=60s")));
+                "--l2nx.load.siege.measured-inside-within=5m")));
 
         final RunSummary p557 = summary(playOn(
                 P557Protocol.ID,

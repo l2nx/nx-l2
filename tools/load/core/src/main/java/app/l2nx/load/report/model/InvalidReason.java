@@ -12,5 +12,7 @@ public enum InvalidReason {
     /** The server let fewer walks begin than {@link app.l2nx.load.scenario.LoadScenario#minWalkShare} asks for. */
     WALKS_REFUSED,
     /** A load bot carries so much that the server slows it down. */
-    OVERWEIGHT
+    OVERWEIGHT,
+    /** The measured window waited in vain for {@link app.l2nx.load.scenario.LoadScenario#opensWindow}. */
+    WINDOW_EVENT_NEVER_CAME
 }

@@ -92,7 +92,8 @@ public final class LoadRun {
         final Instant startedAt = wallClock.instant();
         final String runId = ReportWriter.runId(scenario.id(), startedAt, settings.seed());
         claimRunId.accept(runId);
-        final RunTimeline timeline = new RunTimeline(settings.injection(), scenario.measuredPhase(), clock);
+        final RunTimeline timeline =
+                new RunTimeline(settings.injection(), scenario.measuredPhase(), scenario.opensWithin(), clock);
         final GeneratorLagMonitor lag = new GeneratorLagMonitor(timeline.levels());
         final CountDownLatch stopped = new CountDownLatch(bots);
         final List<LoadBot> loadBots = new ArrayList<>(bots);
@@ -111,9 +112,13 @@ public final class LoadRun {
         ServerStats server = null;
         final List<ServerWindow> levelWindows = new ArrayList<>();
         final List<ServerStats> levelServers = new ArrayList<>();
+        boolean opened = true;
         Throwable failure = null;
         try {
-            probes.forEach(GeneratorLagProbe::start);
+            final boolean waits = timeline.waitsForItsEvent();
+            if (!waits) {
+                probes.forEach(GeneratorLagProbe::start);
+            }
             for (LoadBotIdentity identity : botIdentities) {
                 final LoadBot bot = new LoadBot(
                         identity,
@@ -128,6 +133,11 @@ public final class LoadRun {
                         stopped::countDown);
                 loadBots.add(bot);
                 bot.start();
+            }
+            if (waits) {
+                opened = timeline.awaitOpening();
+                loadBots.forEach(LoadBot::leaveAfterTheWindow);
+                probes.forEach(GeneratorLagProbe::start);
             }
             final long drainedAt = timeline.end() + settings.intentTimeout().toNanos() + LOGOUT_ROUND_TRIP.toNanos();
             if (serverMeters != null && timeline.levels() > 0) {
@@ -196,6 +206,7 @@ public final class LoadRun {
                 serverWindow,
                 server,
                 timeline,
+                opened,
                 levelWindows,
                 levelServers);
         log.info("Load run {} done: {} {}", summary.runId(), summary.validity(), summary.invalidReasons());
@@ -224,7 +235,7 @@ public final class LoadRun {
             throw new IllegalArgumentException("Protocol " + protocol.id() + " cannot express " + missing
                     + " that scenario " + scenario.id() + " needs");
         }
-        RunTimeline.check(settings.injection(), scenario.measuredPhase());
+        RunTimeline.check(settings.injection(), scenario.measuredPhase(), scenario.opensWithin());
     }
 
     private static List<LoadBotIdentity> identities(
@@ -259,6 +270,7 @@ public final class LoadRun {
             ServerWindow serverWindow,
             ServerStats server,
             RunTimeline timeline,
+            boolean opened,
             List<ServerWindow> levelWindows,
             List<ServerStats> levelServers) {
         final Map<IntentKind, IntentStats> intents = latencies.stats();
@@ -289,6 +301,9 @@ public final class LoadRun {
             reasons.add(InvalidReason.INTENT_NEVER_ACKNOWLEDGED);
         } else if (tooFewWalks(intents.get(IntentKind.MOVE_TO), scenario.minWalkShare())) {
             reasons.add(InvalidReason.WALKS_REFUSED);
+        }
+        if (!opened) {
+            reasons.add(InvalidReason.WINDOW_EVENT_NEVER_CAME);
         }
         if (loadBots.stream().anyMatch(LoadBot::overweight)) {
             reasons.add(InvalidReason.OVERWEIGHT);

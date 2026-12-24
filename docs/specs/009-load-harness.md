@@ -167,6 +167,10 @@ A real siege of a real castle, with walls, two sides and people who do not all f
 - **The marshal opens the gates that still stand** once the outer one has fallen, or `gates-stand` (3 min) after the
   beginning: a small army without weapons never breaks it. `0s` gives a run of the fight inside alone, a time longer than
   the run one of the gate alone.
+- **The window begins with the end of the warm-up, so both fights are measured,** or with the first blow at an enemy when
+  `measured-inside-within` is set, the longest wait for it. The time until then depends on the machine: with a window by the
+  clock one run in CI ended before anybody had met an enemy. A run in which the blow never comes is invalid
+  (`WINDOW_EVENT_NEVER_CAME`).
 - **Nobody strikes a wall:** only a siege weapon hurts one, and its blow costs the server what any other does.
 - **Then the attackers go inside,** in legs the path search of the server can span, past the stairs behind the gate.
 - **Both sides meet inside because attackers cannot fight each other:** until the castle falls for the first time they are
