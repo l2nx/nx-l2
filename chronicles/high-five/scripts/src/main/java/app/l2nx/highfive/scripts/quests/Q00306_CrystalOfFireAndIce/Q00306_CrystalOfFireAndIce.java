@@ -51,13 +51,13 @@ public final class Q00306_CrystalOfFireAndIce implements Script {
 
     // Monsters
     private static final int UNDINE_NOBLE = 20115;
-    private static final Shard UNDINE_NOBLE_SHARD = new Shard(ICE_SHARD, 1000.0 / 950);
+    private static final Shard UNDINE_NOBLE_SHARD = new Shard(ICE_SHARD, 0.95);
     private static final Map<Integer, Shard> SHARED_MONSTERS = Map.of(
-            20109, new Shard(FLAME_SHARD, 1000.0 / 925), // Salamander
-            20110, new Shard(ICE_SHARD, 1000.0 / 900), // Undine
-            20112, new Shard(FLAME_SHARD, 1000.0 / 900), // Salamander Elder
-            20113, new Shard(ICE_SHARD, 1000.0 / 925), // Undine Elder
-            20114, new Shard(FLAME_SHARD, 1000.0 / 925)); // Salamander Noble
+            20109, new Shard(FLAME_SHARD, 0.925), // Salamander
+            20110, new Shard(ICE_SHARD, 0.9), // Undine
+            20112, new Shard(FLAME_SHARD, 0.9), // Salamander Elder
+            20113, new Shard(ICE_SHARD, 0.925), // Undine Elder
+            20114, new Shard(FLAME_SHARD, 0.925)); // Salamander Noble
 
     private static final int HUNT = 1;
 
