@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.shape.Shapes;
 
 /**
  * Player Can Untransform condition implementation.
@@ -47,7 +48,7 @@ public class ConditionPlayerCanUntransform extends Condition {
             canUntransform = false;
         } else if (player.isAlikeDead() || CursedHolders.isHolder(player)) {
             canUntransform = false;
-        } else if ((player.isTransformed() || player.isInStance())
+        } else if ((Shapes.isTransformed(player) || Shapes.isInStance(player))
                 && player.isFlyingMounted()
                 && !player.isInsideZone(ZoneId.LANDING)) {
             player.tell(

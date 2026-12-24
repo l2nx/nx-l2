@@ -132,6 +132,7 @@ import app.l2nx.highfive.entity.actor.instance.Trainer;
 import app.l2nx.highfive.entity.actor.instance.Trap;
 import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
+import app.l2nx.highfive.entity.actor.transform.Transformations;
 import app.l2nx.highfive.entity.actor.view.PlayerLooks;
 import app.l2nx.highfive.entity.actor.view.PlayerProgress;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -302,6 +303,7 @@ import app.l2nx.highfive.script.ServerValues;
 import app.l2nx.highfive.script.model.ScriptValueName;
 import app.l2nx.highfive.script.model.ScriptValues;
 import app.l2nx.highfive.session.SessionKey;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.shop.Shops;
 import app.l2nx.highfive.shop.command.SellToShop;
 import app.l2nx.highfive.shop.command.TakeRefund;
@@ -7146,7 +7148,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                             .sum();
                     return new double[] {
                         (player.calcStat(stat, 1_000) - bare) / perPoint,
-                        given - player.getTransformation().getBaseDefBySlot(player, slot)
+                        given - Shapes.of(player).getBaseDefBySlot(player, slot)
                     };
                 }
             });
@@ -8009,7 +8011,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                                 .level(1)
                                 .build());
 
-                player.untransform();
+                Transformations.end(player);
 
                 assertThat(Skills.all(player).keySet()).isEqualTo(before);
                 assertThat(Shortcuts.of(player)).hasSize(1);
@@ -8017,7 +8019,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 TransformData.getInstance().transformPlayer(DIVINE_WARRIOR, player);
 
                 assertThat(Skills.known(player, ofTheTransformation)).isNotNull();
-                player.untransform();
+                Transformations.end(player);
             });
         }
 
@@ -8032,7 +8034,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
                 assertThat(Skills.known(player, AGGRESSION).getLevel()).isGreaterThan(12);
                 assertThat(learnable(player)).isEqualTo(before);
-                player.untransform();
+                Transformations.end(player);
             });
         }
 

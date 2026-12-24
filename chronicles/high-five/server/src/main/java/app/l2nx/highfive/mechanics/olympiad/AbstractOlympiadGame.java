@@ -31,6 +31,7 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
+import app.l2nx.highfive.entity.actor.transform.Transformations;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyMessageType;
@@ -52,6 +53,7 @@ import app.l2nx.highfive.olympiad.view.OlympiadModeChanged.Mode;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.playerevent.EventPlayers;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.skill.Charges;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.Cubics;
@@ -371,8 +373,8 @@ public abstract class AbstractOlympiadGame {
 
     private void playerStatusBack(Player player) {
         try {
-            if (player.isTransformed()) {
-                player.untransform();
+            if (Shapes.isTransformed(player)) {
+                Transformations.end(player);
             }
 
             if (OlympiadMatches.isInArena(player)) {

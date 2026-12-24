@@ -42,6 +42,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.Movie;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.siege.CombatFlags;
 import app.l2nx.highfive.vehicle.AirShipManager;
 import app.l2nx.highfive.vehicle.DockKeeper;
@@ -172,7 +173,7 @@ public abstract class AirShipController extends Script implements DockKeeper {
 
             return null;
         } else if ("board".equalsIgnoreCase(event)) {
-            if (player.isTransformed()) {
+            if (Shapes.isTransformed(player)) {
                 player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_TRANSFORMED);
                 return null;
             } else if (player.isParalyzed()) {

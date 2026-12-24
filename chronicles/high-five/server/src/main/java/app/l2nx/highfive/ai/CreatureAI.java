@@ -48,6 +48,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.skill.Casts;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.util.LocationUtil;
@@ -1246,8 +1247,8 @@ public class CreatureAI extends AbstractAI {
             // while flying there is no move to cast
             if ((actor.getAI().getIntention() == Intention.CAST)
                     && actor.isPlayer()
-                    && actor.isTransformed()
-                    && !actor.getTransformation().isCombat()) {
+                    && Shapes.isTransformed(actor)
+                    && !Shapes.of(actor).isCombat()) {
                 actor.tell(MessageKey.THE_DISTANCE_IS_TOO_FAR_AND_SO_THE_CASTING_HAS_BEEN_STOPPED);
                 actor.tell(ActionCancelled.INSTANCE);
                 return true;

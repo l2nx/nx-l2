@@ -29,6 +29,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.script.CharacterValue;
+import app.l2nx.highfive.shape.Shapes;
 
 /**
  * Love Your Gatekeeper event.
@@ -83,7 +84,7 @@ public class LoveYourGatekeeper extends LongTimeEvent {
                 return null;
             }
             case "transform": {
-                if (!player.isTransformed()) {
+                if (!Shapes.isTransformed(player)) {
                     player.doCast(TELEPORTER_TRANSFORM.getSkill());
                 }
 

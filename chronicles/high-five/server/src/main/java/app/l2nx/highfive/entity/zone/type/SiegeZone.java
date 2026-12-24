@@ -39,6 +39,7 @@ import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.enums.player.MountType;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.actor.transform.Transform;
+import app.l2nx.highfive.entity.actor.transform.Transformations;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneType;
@@ -60,6 +61,7 @@ import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.pvp.PvpFlag;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.siege.SiegeSides;
 import lombok.extern.slf4j.Slf4j;
 
@@ -154,9 +156,9 @@ public class SiegeZone extends ZoneType {
             }
         }
 
-        final Transform transform = player.getTransformation();
+        final Transform transform = Shapes.of(player);
         if ((transform != null) && transform.isRiding()) {
-            player.untransform();
+            Transformations.end(player);
         }
     }
 

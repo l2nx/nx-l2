@@ -40,6 +40,7 @@ import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.scripts.quests.Q00255_Tutorial.Q00255_Tutorial;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.shop.Multisells;
 import java.time.Duration;
 import java.util.Arrays;
@@ -492,9 +493,7 @@ public final class NewbieGuide extends Script {
         String htmltext = null;
         if (talker.getLevel() >= 20) {
             htmltext = "teleport-big-level.htm";
-        } else if ((talker.getTransformationId() == 111)
-                || (talker.getTransformationId() == 112)
-                || (talker.getTransformationId() == 124)) {
+        } else if ((Shapes.idOf(talker) == 111) || (Shapes.idOf(talker) == 112) || (Shapes.idOf(talker) == 124)) {
             htmltext = "frog-teleport.htm";
         } else if ((teleportId < 0) || (teleportId > 5)) {
             htmltext = npc.getId() + "-teleport.htm";

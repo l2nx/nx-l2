@@ -29,6 +29,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.movement.Breath;
 import app.l2nx.highfive.playerevent.EventPlayers;
+import app.l2nx.highfive.shape.Shapes;
 
 /**
  * Player Can Transform condition implementation.
@@ -50,7 +51,7 @@ public class ConditionPlayerCanTransform extends Condition {
         } else if (player.isSitting()) {
             player.tell(MessageKey.YOU_CANNOT_TRANSFORM_WHILE_SITTING);
             canTransform = false;
-        } else if (player.isTransformed() || player.isInStance()) {
+        } else if (Shapes.isTransformed(player) || Shapes.isInStance(player)) {
             player.tell(MessageKey.YOU_ALREADY_POLYMORPHED_AND_CANNOT_POLYMORPH_AGAIN);
             canTransform = false;
         } else if (Breath.isHeld(player)) {

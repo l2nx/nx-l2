@@ -39,6 +39,7 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.trade.BuffSales;
 import app.l2nx.highfive.trade.BuffSales.BuffOffer;
@@ -474,7 +475,7 @@ public class SellBuffsManager implements IXmlReader {
         } else if (player.isMounted() || player.isFlyingMounted() || player.isFlying()) {
             player.tell(ServerText.CANNOT_SELL_BUFFS_MOUNTED);
             return false;
-        } else if (player.isTransformed()) {
+        } else if (Shapes.isTransformed(player)) {
             player.tell(ServerText.CANNOT_SELL_BUFFS_TRANSFORMED);
             return false;
         } else if (player.isInsideZone(ZoneId.NO_STORE) || !player.isInsideZone(ZoneId.PEACE) || player.isJailed()) {

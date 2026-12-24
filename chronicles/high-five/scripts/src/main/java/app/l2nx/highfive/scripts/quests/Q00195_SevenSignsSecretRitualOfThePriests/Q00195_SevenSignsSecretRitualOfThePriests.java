@@ -30,6 +30,7 @@ import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q00194_SevenSignsMammonsContract.Q00194_SevenSignsMammonsContract;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.world.casting.Casting;
 import app.l2nx.highfive.world.movement.Movements;
 import lombok.RequiredArgsConstructor;
@@ -197,7 +198,7 @@ public final class Q00195_SevenSignsSecretRitualOfThePriests implements Script {
     }
 
     private void endTheShape(Player player) {
-        if (player.getTransformationId() == SHAPE_OF_A_GUARD) {
+        if (Shapes.idOf(player) == SHAPE_OF_A_GUARD) {
             casting.endTransformation(player);
         }
     }

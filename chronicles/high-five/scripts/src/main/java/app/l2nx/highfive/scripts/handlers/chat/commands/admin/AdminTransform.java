@@ -25,9 +25,11 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 import app.l2nx.highfive.data.xml.TransformData;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.transform.Transformations;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.movement.Breath;
+import app.l2nx.highfive.shape.Shapes;
 import org.apache.commons.lang3.StringUtils;
 
 /**
@@ -45,7 +47,7 @@ public class AdminTransform implements IAdminCommandHandler {
             return true;
         } else if (command.startsWith("admin_untransform")) {
             final WorldObject obj = activeChar.getTarget() == null ? activeChar : activeChar.getTarget();
-            if (!obj.isCreature() || !obj.asCreature().isTransformed()) {
+            if (!obj.isCreature() || !Shapes.isTransformed(obj.asCreature())) {
                 activeChar.tell(MessageKey.INVALID_TARGET);
                 return false;
             }
@@ -64,9 +66,9 @@ public class AdminTransform implements IAdminCommandHandler {
                 return false;
             }
 
-            if (player.isTransformed() || player.isInStance()) {
+            if (Shapes.isTransformed(player) || Shapes.isInStance(player)) {
                 if (!command.contains(" ")) {
-                    player.untransform();
+                    Transformations.end(player);
                     return true;
                 }
 

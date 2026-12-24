@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.actor.instance.RaidBoss;
 import app.l2nx.highfive.entity.actor.instance.Servitor;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
+import app.l2nx.highfive.entity.actor.transform.Transformations;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.henna.Hennas;
@@ -160,7 +161,7 @@ final class StatScenario implements AutoCloseable {
                 }
             }
             case "transform" -> TransformData.getInstance().transformPlayer(number(part[1]), owner);
-            case "untransform" -> owner.untransform();
+            case "untransform" -> Transformations.end(owner);
             case "hp" -> Health.setHp(owner, Math.max(1, owner.getMaxHp() * Double.parseDouble(part[1])));
             case "creatureHp" -> Health.setHp(creature, Math.max(1, creature.getMaxHp() * Double.parseDouble(part[1])));
             case "turn" -> target.setHeading(number(part[1]));
