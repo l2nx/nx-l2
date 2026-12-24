@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.chat;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -13,6 +14,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.block.BlockLists;
+import app.l2nx.highfive.block.Silence;
 import app.l2nx.highfive.chat.view.ChatMessage;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -79,7 +81,7 @@ class WhispersTest {
         return Stream.of(
                 Named.of(
                         "refuses whispers",
-                        receiver -> when(receiver.isSilenceMode(SPEAKER)).thenReturn(true)),
+                        receiver -> WorldLoopExtension.runInPass(() -> Silence.keep(receiver, true))),
                 Named.of("sits in jail", receiver -> when(receiver.isJailed()).thenReturn(true)),
                 Named.of(
                         "is chat banned",
@@ -112,11 +114,16 @@ class WhispersTest {
 
     @Test
     void say_shouldLetTheReceiverAnswer_whenTheSpeakerRefusesWhispers() {
-        when(speaker.isSilenceMode()).thenReturn(true);
+        WorldLoopExtension.runInPass(() -> Silence.keep(speaker, true));
+        assertThat(isRefused()).isTrue();
 
         whisper(receiver);
 
-        verify(speaker).addSilenceModeExcluded(RECEIVER);
+        assertThat(isRefused()).isFalse();
+    }
+
+    private boolean isRefused() {
+        return WorldLoopExtension.callInPass(() -> Silence.refuses(speaker, receiver));
     }
 
     private void whisper(Player found) {
