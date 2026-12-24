@@ -18,6 +18,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.skill.SkillList;
 import app.l2nx.highfive.skill.Skills;
@@ -140,7 +141,7 @@ class ClanSkillGrantsTest {
     @Test
     void skills_shouldWait_whileThePlayerIsInAnOlympiadGame() {
         WorldLoopExtension.runInPass(() -> ClanSkillGrants.take(bob));
-        when(bob.isInOlympiadMode()).thenReturn(true);
+        WorldLoopExtension.runInPass(() -> OlympiadMatches.enterArena(bob, 1, 1, 0));
 
         refresh();
         WorldLoopExtension.runInPass(() -> ClanSkillGrants.give(bob));

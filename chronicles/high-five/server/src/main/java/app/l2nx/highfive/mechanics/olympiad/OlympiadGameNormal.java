@@ -40,6 +40,7 @@ import app.l2nx.highfive.mechanics.events.holders.olympiad.OnOlympiadMatchResult
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.olympiad.view.OlympiadMatchDecided;
 import app.l2nx.highfive.olympiad.view.OlympiadParticipantShown;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -69,8 +70,8 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
         playerOne = opponents[0];
         playerTwo = opponents[1];
 
-        playerOne.getPlayer().setOlympiadGameId(id);
-        playerTwo.getPlayer().setOlympiadGameId(id);
+        OlympiadMatches.take(playerOne.getPlayer(), id);
+        OlympiadMatches.take(playerTwo.getPlayer(), id);
     }
 
     @Override
@@ -140,9 +141,9 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
             return false;
         }
 
-        playerOne.getPlayer().setOlympiadStart(true);
+        OlympiadMatches.begin(playerOne.getPlayer());
         playerOne.getPlayer().updateEffectIcons();
-        playerTwo.getPlayer().setOlympiadStart(true);
+        OlympiadMatches.begin(playerTwo.getPlayer());
         playerTwo.getPlayer().updateEffectIcons();
         return true;
     }
@@ -152,14 +153,14 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
         if ((playerOne.getPlayer() != null)
                 && !playerOne.isDefaulted()
                 && !playerOne.isDisconnected()
-                && (playerOne.getPlayer().getOlympiadGameId() == stadiumId)) {
+                && (OlympiadMatches.idOf(playerOne.getPlayer()) == stadiumId)) {
             cleanEffects(playerOne.getPlayer());
         }
 
         if ((playerTwo.getPlayer() != null)
                 && !playerTwo.isDefaulted()
                 && !playerTwo.isDisconnected()
-                && (playerTwo.getPlayer().getOlympiadGameId() == stadiumId)) {
+                && (OlympiadMatches.idOf(playerTwo.getPlayer()) == stadiumId)) {
             cleanEffects(playerTwo.getPlayer());
         }
     }
@@ -228,7 +229,7 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
 
         boolean playerOneLost = true;
         try {
-            if (playerOne.getPlayer().getOlympiadGameId() == stadiumId) {
+            if (OlympiadMatches.idOf(playerOne.getPlayer()) == stadiumId) {
                 playerOneLost = playerOne.getPlayer().isDead();
             }
         } catch (Exception e) {
@@ -237,7 +238,7 @@ public abstract class OlympiadGameNormal extends AbstractOlympiadGame {
 
         boolean playerTwoLost = true;
         try {
-            if (playerTwo.getPlayer().getOlympiadGameId() == stadiumId) {
+            if (OlympiadMatches.idOf(playerTwo.getPlayer()) == stadiumId) {
                 playerTwoLost = playerTwo.getPlayer().isDead();
             }
         } catch (Exception e) {

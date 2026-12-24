@@ -19,6 +19,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.status.CreatureStatus;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.List;
 import org.junit.jupiter.api.Nested;
@@ -35,15 +36,18 @@ class AbstractOlympiadGameTest {
     private static final int GAME = 7;
     private static final int ANOTHER_GAME = 8;
 
-    private final Player defaulted = player(GAME);
-    private final Player opponent = player(GAME);
+    private final Player defaulted = player();
+    private final Player opponent = player();
 
-    private static Player player(int game) {
+    private static Player player() {
         final Player player = mock(Player.class);
-        when(player.getOlympiadGameId()).thenReturn(game);
         StandIns.withVitals(player);
         when(player.getMaxHp()).thenReturn(100);
         return player;
+    }
+
+    private static int matchOf(Player player) {
+        return WorldLoopExtension.callInPass(() -> OlympiadMatches.idOf(player));
     }
 
     private static Participant participant(int objectId, Player player) {
@@ -89,10 +93,18 @@ class AbstractOlympiadGameTest {
     @Nested
     class PlayersStatusBack {
         private void endTheMatchOfWhomeverDefaulted() {
+            endTheMatchOfWhomeverDefaulted(GAME);
+        }
+
+        /** @param now the match whoever defaulted is in when this one ends */
+        private void endTheMatchOfWhomeverDefaulted(int now) {
             WorldLoopExtension.runInPass(() -> {
                 final Participant one = participant(1, defaulted);
                 one.setDefaulted(true);
-                new OlympiadGameNonClassed(GAME, new Participant[] {one, participant(2, opponent)}).playersStatusBack();
+                final OlympiadGameNonClassed game =
+                        new OlympiadGameNonClassed(GAME, new Participant[] {one, participant(2, opponent)});
+                OlympiadMatches.take(defaulted, now);
+                game.playersStatusBack();
             });
         }
 
@@ -101,7 +113,7 @@ class AbstractOlympiadGameTest {
             endTheMatchOfWhomeverDefaulted();
 
             for (Player player : new Player[] {defaulted, opponent}) {
-                verify(player).setOlympiadGameId(-1);
+                assertThat(matchOf(player)).isEqualTo(OlympiadMatches.NONE);
             }
         }
 
@@ -129,11 +141,9 @@ class AbstractOlympiadGameTest {
 
         @Test
         void playersStatusBack_shouldLeaveWhoeverDefaultedAlone_whenItIsInAnotherMatchByNow() {
-            when(defaulted.getOlympiadGameId()).thenReturn(ANOTHER_GAME);
+            endTheMatchOfWhomeverDefaulted(ANOTHER_GAME);
 
-            endTheMatchOfWhomeverDefaulted();
-
-            verify(defaulted, never()).setOlympiadGameId(-1);
+            assertThat(matchOf(defaulted)).isEqualTo(ANOTHER_GAME);
         }
     }
 }

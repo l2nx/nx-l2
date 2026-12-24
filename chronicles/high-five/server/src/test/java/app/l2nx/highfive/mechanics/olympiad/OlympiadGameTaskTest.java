@@ -8,7 +8,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.type.OlympiadStadiumZone;
@@ -49,7 +48,6 @@ class OlympiadGameTaskTest {
 
     private static Participant noble(int handle, int side) {
         final Player player = mock(Player.class);
-        when(player.getOlympiadGameId()).thenReturn(-1);
         final Participant noble = new Participant(handle, side);
         noble.setPlayer(player);
         return noble;

@@ -31,6 +31,7 @@ import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.managers.DuelManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
@@ -443,10 +444,8 @@ public final class FightScenes {
             armedRivals(fight);
             for (String fighter : List.of("hero", "rival")) {
                 final Player player = fight.creature(fighter);
-                player.setInOlympiadMode(true);
-                player.setOlympiadStart(true);
-                player.setOlympiadGameId(1);
-                player.setOlympiadSide("hero".equals(fighter) ? 1 : 2);
+                OlympiadMatches.enterArena(player, 1, "hero".equals(fighter) ? 1 : 2, 0);
+                OlympiadMatches.begin(player);
             }
             // The stadium says it at the start of a match.
             RelationUpdates.changedAmong(List.of(hero(fight), fight.creature("rival")));

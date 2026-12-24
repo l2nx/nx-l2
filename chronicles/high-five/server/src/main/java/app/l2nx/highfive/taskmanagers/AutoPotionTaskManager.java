@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.ItemHandler;
 import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import java.util.concurrent.TimeUnit;
@@ -61,7 +62,7 @@ public class AutoPotionTaskManager implements Runnable {
                 if ((player == null)
                         || player.isAlikeDead()
                         || (player.isOnlineInt() == 0)
-                        || (!AutoPotionsConfig.AUTO_POTIONS_IN_OLYMPIAD && player.isInOlympiadMode())) {
+                        || (!AutoPotionsConfig.AUTO_POTIONS_IN_OLYMPIAD && OlympiadMatches.isInArena(player))) {
                     remove(player);
                     continue PLAYER;
                 }

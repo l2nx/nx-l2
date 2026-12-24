@@ -46,6 +46,7 @@ import app.l2nx.highfive.mechanics.stats.ModifierTemplate;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -576,7 +577,9 @@ public abstract class ItemTemplate extends ListenersContainer {
         }
 
         // Don't allow hero equipment and restricted items during Olympiad.
-        if ((isOlyRestrictedItem() || heroItem) && (creature instanceof Player player) && player.isInOlympiadMode()) {
+        if ((isOlyRestrictedItem() || heroItem)
+                && (creature instanceof Player player)
+                && OlympiadMatches.isInArena(player)) {
             if (isEquipable()) {
                 creature.tell(MessageKey.YOU_CANNOT_EQUIP_THAT_ITEM_IN_A_GRAND_OLYMPIAD_MATCH);
             } else {

@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadGameManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadGameTask;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.skill.view.AbnormalsShown;
 import app.l2nx.highfive.skill.view.ParticipantAbnormalsShown;
@@ -78,10 +79,10 @@ public final class AbnormalIcons {
     }
 
     private static void showToSpectators(Player player) {
-        if (!player.isInOlympiadMode() || !player.isOlympiadStart()) {
+        if (!OlympiadMatches.isInArena(player) || !OlympiadMatches.hasBegun(player)) {
             return;
         }
-        final OlympiadGameTask game = OlympiadGameManager.getInstance().getOlympiadTask(player.getOlympiadGameId());
+        final OlympiadGameTask game = OlympiadGameManager.getInstance().getOlympiadTask(OlympiadMatches.idOf(player));
         if ((game != null) && game.isBattleStarted()) {
             game.getZone()
                     .tellSpectators(new ParticipantAbnormalsShown(

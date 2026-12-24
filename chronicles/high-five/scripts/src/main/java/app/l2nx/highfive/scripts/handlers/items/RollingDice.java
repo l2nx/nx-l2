@@ -35,6 +35,7 @@ import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.PacketLimit;
@@ -49,7 +50,7 @@ public class RollingDice implements IItemHandler {
 
         final Player player = playable.asPlayer();
         final int itemId = item.getId();
-        if (player.isInOlympiadMode()) {
+        if (OlympiadMatches.isInArena(player)) {
             player.tell(MessageKey.YOU_CANNOT_USE_THAT_ITEM_IN_A_GRAND_OLYMPIAD_MATCH);
             return false;
         }

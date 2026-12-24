@@ -45,6 +45,7 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.managers.DuelManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadGameManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadGameTask;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.party.PartyWindows;
 import app.l2nx.highfive.replication.AppearanceSender;
@@ -198,8 +199,9 @@ public final class StateViews implements StateSender, AppearanceSender {
             PartyWindows.tellOthersOfAChange(player);
         }
 
-        if (player.isInOlympiadMode() && player.isOlympiadStart() && (cpMoved || hpMoved)) {
-            final OlympiadGameTask game = OlympiadGameManager.getInstance().getOlympiadTask(player.getOlympiadGameId());
+        if (OlympiadMatches.isInArena(player) && OlympiadMatches.hasBegun(player) && (cpMoved || hpMoved)) {
+            final OlympiadGameTask game =
+                    OlympiadGameManager.getInstance().getOlympiadTask(OlympiadMatches.idOf(player));
             if ((game != null) && game.isBattleStarted()) {
                 game.getZone().broadcastStatusUpdate(player);
             }

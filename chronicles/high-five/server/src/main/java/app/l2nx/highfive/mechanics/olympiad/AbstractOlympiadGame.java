@@ -45,6 +45,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.olympiad.view.OlympiadModeChanged;
 import app.l2nx.highfive.olympiad.view.OlympiadModeChanged.Mode;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -207,11 +208,7 @@ public abstract class AbstractOlympiadGame {
 
             player.setTarget(null);
 
-            player.setOlympiadGameId(id);
-            player.setInOlympiadMode(true);
-            player.setOlympiadStart(false);
-            player.setOlympiadSide(par.getSide());
-            player.setOlympiadBuffCount(OlympiadConfig.OLYMPIAD_MAX_BUFFS);
+            OlympiadMatches.enterArena(player, id, par.getSide(), OlympiadConfig.OLYMPIAD_MAX_BUFFS);
             loc.setInstanceId(OlympiadGameManager.getInstance()
                     .getOlympiadTask(id)
                     .getZone()
@@ -323,7 +320,7 @@ public abstract class AbstractOlympiadGame {
     protected static void cleanEffects(Player player) {
         try {
             // prevent players kill each other
-            player.setOlympiadStart(false);
+            OlympiadMatches.cease(player);
             player.setTarget(null);
             player.abortAttack();
             player.abortCast();
@@ -359,12 +356,12 @@ public abstract class AbstractOlympiadGame {
     /** Frees the participant of this match, unless it has left the game or is in another match by now. */
     protected final void statusBack(Participant participant) {
         final Player player = participant.getPlayer();
-        if ((player == null) || participant.isDisconnected() || (player.getOlympiadGameId() != stadiumId)) {
+        if ((player == null) || participant.isDisconnected() || (OlympiadMatches.idOf(player) != stadiumId)) {
             return;
         }
         if (participant.isDefaulted()) {
             // It has never been in the arena: nothing was taken from it, and it is not healed.
-            player.setOlympiadGameId(-1);
+            OlympiadMatches.leave(player);
         } else {
             playerStatusBack(player);
         }
@@ -376,14 +373,11 @@ public abstract class AbstractOlympiadGame {
                 player.untransform();
             }
 
-            if (player.isInOlympiadMode()) {
+            if (OlympiadMatches.isInArena(player)) {
                 player.tell(new OlympiadModeChanged(Mode.OUTSIDE));
             }
 
-            player.setInOlympiadMode(false);
-            player.setOlympiadStart(false);
-            player.setOlympiadSide(-1);
-            player.setOlympiadGameId(-1);
+            OlympiadMatches.leave(player);
 
             // Add Clan Skills
             final Clan clan = player.getClan();
