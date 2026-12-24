@@ -74,7 +74,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        round: [ground-not-saved, come-backs-ground-not-saved, late-commits, open-commit, ground-saved, come-backs-ground-saved, smith, castle]
+        round: [ground-not-saved, come-backs-ground-not-saved, late-commits, open-commit, ground-saved, come-backs-ground-saved, smith, castle, castle-lord]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -125,12 +125,13 @@ jobs:
             tools/load/app/build/reports/tests/
           retention-days: 14
 
-  # The auctions with more seeds, beside crash-all, which would take longer with them.
+  # The rounds of the castles with more seeds, beside crash-all, which would take longer with them.
   crash-castle:
     if: github.event_name == 'workflow_dispatch'
     strategy:
       fail-fast: false
       matrix:
+        castle-round: [castle, castle-lord]
         seed: [2, 3, 4, 5, 6]
     runs-on: ubuntu-latest
     steps:
@@ -141,12 +142,12 @@ jobs:
           java-version: 25
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - run: >-
-          ./gradlew -Pcrash.round=castle -Pcrash.seed=${{ matrix.seed }}
+          ./gradlew -Pcrash.round=${{ matrix.castle-round }} -Pcrash.seed=${{ matrix.seed }}
           -Pcrash.assertions=${{ matrix.seed != 6 }} :tools:load:app:crashTest
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: crash-run-castle-seed-${{ matrix.seed }}
+          name: crash-run-${{ matrix.castle-round }}-seed-${{ matrix.seed }}
           path: |
             tools/load/app/build/crash-run/
             tools/load/app/build/reports/tests/
