@@ -571,13 +571,6 @@ public class Player extends Playable {
 
     private boolean canRevive = true;
 
-    private double cpUpdateIncCheck = .0;
-    private double cpUpdateDecCheck = .0;
-    private double cpUpdateInterval = .0;
-    private double mpUpdateIncCheck = .0;
-    private double mpUpdateDecCheck = .0;
-    private double mpUpdateInterval = .0;
-
     private double originalCp = .0;
     private double originalHp = .0;
     private double originalMp = .0;
@@ -601,8 +594,7 @@ public class Player extends Playable {
     private Player(int objectId, PlayerTemplate template, UUID accountId, PlayerAppearance app) {
         super(objectId, template);
         setInstanceType(InstanceType.Player);
-        initCharStatusUpdateValues();
-        initPcStatusUpdateValues();
+        vitals().beginBars(getMaxHp(), getMaxMp(), getMaxCp());
 
         this.accountId = accountId;
         app.setOwner(this);
@@ -1246,15 +1238,6 @@ public class Player extends Playable {
     public String getAccountName() {
         WorldPartition.assertOwner();
         return client == null ? null : client.getAccountName();
-    }
-
-    private void initPcStatusUpdateValues() {
-        cpUpdateInterval = getMaxCp() / 352.0;
-        cpUpdateIncCheck = getMaxCp();
-        cpUpdateDecCheck = getMaxCp() - cpUpdateInterval;
-        mpUpdateInterval = getMaxMp() / 352.0;
-        mpUpdateIncCheck = getMaxMp();
-        mpUpdateDecCheck = getMaxMp() - mpUpdateInterval;
     }
 
     @Override
@@ -1953,54 +1936,6 @@ public class Player extends Playable {
         }
 
         return true;
-    }
-
-    public boolean needCpUpdate() {
-        WorldPartition.assertOwner();
-        final double currentCp = getCurrentCp();
-        if ((currentCp <= 1.0) || (getMaxCp() < MAX_HP_BAR_PX)) {
-            return true;
-        }
-
-        if ((currentCp <= cpUpdateDecCheck) || (currentCp >= cpUpdateIncCheck)) {
-            if (currentCp == getMaxCp()) {
-                cpUpdateIncCheck = currentCp + 1;
-                cpUpdateDecCheck = currentCp - cpUpdateInterval;
-            } else {
-                final double doubleMulti = currentCp / cpUpdateInterval;
-                int intMulti = (int) doubleMulti;
-                cpUpdateDecCheck = cpUpdateInterval * (doubleMulti < intMulti ? intMulti - 1 : intMulti);
-                cpUpdateIncCheck = cpUpdateDecCheck + cpUpdateInterval;
-            }
-
-            return true;
-        }
-
-        return false;
-    }
-
-    public boolean needMpUpdate() {
-        WorldPartition.assertOwner();
-        final double currentMp = getCurrentMp();
-        if ((currentMp <= 1.0) || (getMaxMp() < MAX_HP_BAR_PX)) {
-            return true;
-        }
-
-        if ((currentMp <= mpUpdateDecCheck) || (currentMp >= mpUpdateIncCheck)) {
-            if (currentMp == getMaxMp()) {
-                mpUpdateIncCheck = currentMp + 1;
-                mpUpdateDecCheck = currentMp - mpUpdateInterval;
-            } else {
-                final double doubleMulti = currentMp / mpUpdateInterval;
-                int intMulti = (int) doubleMulti;
-                mpUpdateDecCheck = mpUpdateInterval * (doubleMulti < intMulti ? intMulti - 1 : intMulti);
-                mpUpdateIncCheck = mpUpdateDecCheck + mpUpdateInterval;
-            }
-
-            return true;
-        }
-
-        return false;
     }
 
     // UserInfo carries private data (max HP, STR, DEX), so other players only get CharInfo.
