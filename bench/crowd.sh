@@ -3,7 +3,7 @@
 set -uf
 M=chronicles/high-five/server/src/main/java/app/l2nx/highfive/partition/MassWork.java
 case "$1" in green|red)
-  cp bench/part.sh /tmp/part.sh; git checkout -qf 9a735b2701
+  cp bench/part.sh /tmp/part.sh; git checkout -qf 8de5e53d0a
   if [ "$1" = red ]; then python3 - $M chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/ClientView.java <<'P'
 import sys
 def r(p, a, c):
