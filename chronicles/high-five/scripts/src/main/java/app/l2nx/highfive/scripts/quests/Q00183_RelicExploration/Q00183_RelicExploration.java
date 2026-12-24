@@ -19,19 +19,24 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00183_RelicExploration;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Scripts;
 import app.l2nx.highfive.scripts.quests.Q00184_ArtOfPersuasion.Q00184_ArtOfPersuasion;
 import app.l2nx.highfive.scripts.quests.Q00185_NikolasCooperation.Q00185_NikolasCooperation;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Relic Exploration (183)
  * @author ivantotov
  */
-public class Q00183_RelicExploration extends Quest {
+@RequiredArgsConstructor
+public final class Q00183_RelicExploration implements Script {
     // NPCs
     private static final int HEAD_BLACKSMITH_KUSTO = 30512;
     private static final int MAESTRO_NIKOLA = 30621;
@@ -41,119 +46,52 @@ public class Q00183_RelicExploration extends Quest {
     private static final int MIN_LEVEL = 40;
     private static final int MAX_LEVEL_FOR_EXP_SP = 46;
 
-    public Q00183_RelicExploration() {
-        super(183);
-        addStartNpc(HEAD_BLACKSMITH_KUSTO);
-        addTalkId(HEAD_BLACKSMITH_KUSTO, RESEARCHER_LORAIN, MAESTRO_NIKOLA);
-    }
+    private static final int MEET_LORAIN = 1;
+    private static final int MEET_NIKOLA = 2;
+
+    private final Quests quests;
+    private final Items items;
+    private final Scripts scripts;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 183);
 
-        String htmltext = null;
-        switch (event) {
-            case "30512-04.htm": {
-                qs.startQuest();
-                qs.setMemoState(1);
-                htmltext = event;
-                break;
-            }
-            case "30512-02.htm": {
-                htmltext = event;
-                break;
-            }
-            case "30621-02.html": {
-                if (qs.isMemoState(2)) {
-                    giveAdena(player, 18100, true);
-                    if (player.getLevel() < MAX_LEVEL_FOR_EXP_SP) {
-                        addExpAndSp(player, 60000, 3000);
-                    }
+        quest.start(HEAD_BLACKSMITH_KUSTO)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30512-03.html")
+                .offer("30512-01.htm")
+                .pages("30512-02.htm")
+                .accept("30512-04.htm");
+        quest.talk(HEAD_BLACKSMITH_KUSTO).atAnyStep().open("30512-05.html");
 
-                    qs.exitQuest(false, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30673-02.html":
-            case "30673-03.html": {
-                if (qs.isMemoState(1)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30673-04.html": {
-                if (qs.isMemoState(1)) {
-                    qs.setMemoState(2);
-                    qs.setCond(2, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "Contract": {
-                final QuestState qs184 = player.getQuestState(Q00184_ArtOfPersuasion.class.getSimpleName());
-                final QuestState qs185 = player.getQuestState(Q00185_NikolasCooperation.class.getSimpleName());
-                final Quest quest = ScriptManager.getInstance().getScript(Q00184_ArtOfPersuasion.class.getSimpleName());
-                if ((quest != null) && isOpen(qs184) && isOpen(qs185)) {
-                    quest.notifyEvent("30621-03.htm", npc, player);
-                }
-                break;
-            }
-            case "Consideration": {
-                final QuestState qs184 = player.getQuestState(Q00184_ArtOfPersuasion.class.getSimpleName());
-                final QuestState qs185 = player.getQuestState(Q00185_NikolasCooperation.class.getSimpleName());
-                final Quest quest =
-                        ScriptManager.getInstance().getScript(Q00185_NikolasCooperation.class.getSimpleName());
-                if ((quest != null) && isOpen(qs184) && isOpen(qs185)) {
-                    quest.notifyEvent("30621-03.htm", npc, player);
-                }
-                break;
-            }
-        }
+        quest.talk(RESEARCHER_LORAIN).atStep(MEET_LORAIN).open("30673-01.html");
+        quest.link(RESEARCHER_LORAIN, "30673-02.html", "30673-03.html")
+                .atStep(MEET_LORAIN)
+                .open();
+        quest.link(RESEARCHER_LORAIN, "30673-04.html").atStep(MEET_LORAIN).run(click -> {
+            click.progress().advanceTo(MEET_NIKOLA);
+            click.open("30673-04.html");
+        });
+        quest.talk(RESEARCHER_LORAIN).atStep(MEET_NIKOLA).open("30673-05.html");
 
-        return htmltext;
+        quest.talk(MAESTRO_NIKOLA).atStep(MEET_NIKOLA).open("30621-01.html");
+        quest.link(MAESTRO_NIKOLA, "30621-02.html").atStep(MEET_NIKOLA).run(this::reward);
+        // The page of the reward offers the next quest: one of two.
+        on.npc(MAESTRO_NIKOLA)
+                .link("Contract", click -> offer(click, Q00184_ArtOfPersuasion.class))
+                .link("Consideration", click -> offer(click, Q00185_NikolasCooperation.class));
     }
 
-    private static boolean isOpen(QuestState quest) {
-        return (quest == null) || quest.isCreated();
+    private void reward(QuestClick click) {
+        items.rewardAdena(click.player(), 18100);
+        if (click.player().getLevel() < MAX_LEVEL_FOR_EXP_SP) {
+            quests.rewardExperience(click.player(), 60000, 3000);
+        }
+        click.progress().finish();
+        click.open("30621-02.html");
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            if (npc.getId() == HEAD_BLACKSMITH_KUSTO) {
-                htmltext = (player.getLevel() >= MIN_LEVEL) ? "30512-01.htm" : "30512-03.html";
-            }
-        } else if (qs.isStarted()) {
-            switch (npc.getId()) {
-                case HEAD_BLACKSMITH_KUSTO: {
-                    htmltext = "30512-05.html";
-                    break;
-                }
-                case MAESTRO_NIKOLA: {
-                    if (qs.isMemoState(2)) {
-                        htmltext = "30621-01.html";
-                    }
-                    break;
-                }
-                case RESEARCHER_LORAIN: {
-                    if (qs.isMemoState(1)) {
-                        htmltext = "30673-01.html";
-                    } else if (qs.isMemoState(2)) {
-                        htmltext = "30673-05.html";
-                    }
-                    break;
-                }
-            }
-        } else if (qs.isCompleted()) {
-            htmltext = getAlreadyCompletedMsg(player);
-        }
-
-        return htmltext;
+    private void offer(Click click, Class<? extends Script> quest) {
+        scripts.click(quest.getSimpleName(), "30621-03.htm", click.player(), click.npc());
     }
 }

@@ -194,9 +194,6 @@ import app.l2nx.highfive.scripts.quests.Q00175_TheWayOfTheWarrior.Q00175_TheWayO
 import app.l2nx.highfive.scripts.quests.Q00176_StepsForHonor.Q00176_StepsForHonor;
 import app.l2nx.highfive.scripts.quests.Q00179_IntoTheLargeCavern.Q00179_IntoTheLargeCavern;
 import app.l2nx.highfive.scripts.quests.Q00182_NewRecruits.Q00182_NewRecruits;
-import app.l2nx.highfive.scripts.quests.Q00183_RelicExploration.Q00183_RelicExploration;
-import app.l2nx.highfive.scripts.quests.Q00184_ArtOfPersuasion.Q00184_ArtOfPersuasion;
-import app.l2nx.highfive.scripts.quests.Q00185_NikolasCooperation.Q00185_NikolasCooperation;
 import app.l2nx.highfive.scripts.quests.Q00187_NikolasHeart.Q00187_NikolasHeart;
 import app.l2nx.highfive.scripts.quests.Q00188_SealRemoval.Q00188_SealRemoval;
 import app.l2nx.highfive.scripts.quests.Q00189_ContractCompletion.Q00189_ContractCompletion;
@@ -691,9 +688,6 @@ public class QuestMasterHandler {
         Q00176_StepsForHonor.class,
         Q00179_IntoTheLargeCavern.class,
         Q00182_NewRecruits.class,
-        Q00183_RelicExploration.class,
-        Q00184_ArtOfPersuasion.class,
-        Q00185_NikolasCooperation.class,
         Q00187_NikolasHeart.class,
         Q00188_SealRemoval.class,
         Q00189_ContractCompletion.class,

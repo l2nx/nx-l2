@@ -19,219 +19,41 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00185_NikolasCooperation;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.scripts.quests.Q00183_RelicExploration.Q00183_RelicExploration;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.Q00184_ArtOfPersuasion.MetallographErrand;
 import app.l2nx.highfive.scripts.quests.Q00184_ArtOfPersuasion.Q00184_ArtOfPersuasion;
+import app.l2nx.highfive.world.spawn.Spawns;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Nikola's Cooperation (185)
  * @author ivantotov
  */
-public class Q00185_NikolasCooperation extends Quest {
-    // NPCs
-    private static final int MAESTRO_NIKOLA = 30621;
-    private static final int RESEARCHER_LORAIN = 30673;
-    private static final int DESTROYED_DEVICE = 32366;
-    private static final int ALARM_OF_GIANT = 32367;
-
-    // Items
+@RequiredArgsConstructor
+public final class Q00185_NikolasCooperation implements Script {
     private static final int METALLOGRAPH = 10363;
     private static final int BROKEN_METAL_PIECES = 10364;
     private static final int NIKOLAS_MAP = 10365;
 
-    // Reward
-    private static final int LORAINES_CERTIFICATE = 10362;
-
-    // Misc
-    private static final int MIN_LEVEL = 40;
-    private static final int MAX_LEVEL_FOR_EXP_SP = 46;
-
-    public Q00185_NikolasCooperation() {
-        super(185);
-        addStartNpc(MAESTRO_NIKOLA);
-        addTalkId(MAESTRO_NIKOLA, RESEARCHER_LORAIN, DESTROYED_DEVICE);
-        registerQuestItems(METALLOGRAPH, BROKEN_METAL_PIECES, NIKOLAS_MAP);
-    }
+    private final Quests quests;
+    private final Items items;
+    private final Spawns spawns;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        // Relic Exploration and the page of both quests bring players here who have no state of this one yet.
-        final QuestState qs = getQuestState(player, "30621-03.htm".equals(event));
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = null;
-        switch (event) {
-            case "30621-06.htm": {
-                if (qs.isCreated()) {
-                    if (!mayChoose(player)) {
-                        return getNoQuestMsg(player);
-                    }
-
-                    if (player.getLevel() < MIN_LEVEL) {
-                        return "30621-02.htm";
-                    }
-
-                    qs.startQuest();
-                    qs.setMemoState(1);
-                    giveItems(player, NIKOLAS_MAP, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30621-03.htm": {
-                htmltext = player.getLevel() >= MIN_LEVEL ? event : "30621-03a.htm";
-                break;
-            }
-            case "30621-04.htm":
-            case "30621-05.htm": {
-                htmltext = event;
-                break;
-            }
-            case "30673-02.html": {
-                if (qs.isMemoState(1)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30673-03.html": {
-                if (qs.isMemoState(1)) {
-                    takeItems(player, NIKOLAS_MAP, -1);
-                    qs.setMemoState(2);
-                    qs.setCond(2, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30673-05.html": {
-                if (qs.isMemoState(2)) {
-                    qs.setMemoState(3);
-                    qs.setCond(3, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30673-08.html": {
-                if (qs.isMemoState(6)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30673-09.html": {
-                if (qs.isMemoState(6)) {
-                    if (hasQuestItems(player, METALLOGRAPH)) {
-                        giveItems(player, LORAINES_CERTIFICATE, 1);
-                        qs.exitQuest(false, true);
-                        htmltext = event;
-                    } else {
-                        htmltext = "30673-10.html";
-                        qs.exitQuest(false, true);
-                    }
-
-                    giveAdena(player, 72527, true);
-                    if (player.getLevel() < MAX_LEVEL_FOR_EXP_SP) {
-                        addExpAndSp(player, 203717, 14032);
-                    }
-                }
-                break;
-            }
-            case "32366-03.html": {
-                if (qs.isMemoState(3) && !npc.getVariables().getBoolean("SPAWNED", false)) {
-                    npc.getVariables().set("SPAWNED", true);
-                    npc.getVariables().set("PLAYER_ID", player.getObjectId());
-                    final Npc alarm = addSpawn(
-                            ALARM_OF_GIANT, player.getX() + 80, player.getY() + 60, player.getZ(), 16384, false, 0);
-                    alarm.getVariables().set("player0", player);
-                    alarm.getVariables().set("npc0", npc);
-                }
-                break;
-            }
-            case "32366-06.html": {
-                if (qs.isMemoState(4)) {
-                    giveItems(player, METALLOGRAPH, 1);
-                    qs.setMemoState(6);
-                    qs.setCond(4, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32366-08.html": {
-                if (qs.isMemoState(5)) {
-                    giveItems(player, BROKEN_METAL_PIECES, 1);
-                    qs.setMemoState(6);
-                    qs.setCond(5, true);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
-
-    /** One of the two quests of Nikola, once Relic Exploration is done. */
-    private static boolean mayChoose(Player player) {
-        final QuestState explored = player.getQuestState(Q00183_RelicExploration.class.getSimpleName());
-        final QuestState other = player.getQuestState(Q00184_ArtOfPersuasion.class.getSimpleName());
-        return (explored != null) && explored.isCompleted() && ((other == null) || other.isCreated());
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        final int memoState = qs.getMemoState();
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            if (npc.getId() == MAESTRO_NIKOLA) {
-                if (mayChoose(player)) {
-                    htmltext = (player.getLevel() >= MIN_LEVEL) ? "30621-01.htm" : "30621-02.htm";
-                }
-            }
-        } else if (qs.isStarted()) {
-            switch (npc.getId()) {
-                case MAESTRO_NIKOLA: {
-                    if (memoState == 1) {
-                        htmltext = "30621-07.html";
-                    }
-                    break;
-                }
-                case RESEARCHER_LORAIN: {
-                    if (memoState == 1) {
-                        htmltext = "30673-01.html";
-                    } else if (memoState == 2) {
-                        htmltext = "30673-04.html";
-                    } else if ((memoState >= 3) && (memoState <= 5)) {
-                        htmltext = "30673-06.html";
-                    } else if (memoState == 6) {
-                        htmltext = "30673-07.html";
-                    }
-                    break;
-                }
-                case DESTROYED_DEVICE: {
-                    if (memoState == 3) {
-                        if (!npc.getVariables().getBoolean("SPAWNED", false)) {
-                            htmltext = "32366-01.html";
-                        } else if (npc.getVariables().getInt("PLAYER_ID") == player.getObjectId()) {
-                            htmltext = "32366-03.html";
-                        } else {
-                            htmltext = "32366-04.html";
-                        }
-                    } else if (memoState == 4) {
-                        htmltext = "32366-05.html";
-                    } else if (memoState == 5) {
-                        htmltext = "32366-07.html";
-                    }
-                    break;
-                }
-            }
-        } else if (qs.isCompleted() && (npc.getId() == MAESTRO_NIKOLA)) {
-            htmltext = getAlreadyCompletedMsg(player);
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        MetallographErrand.builder()
+                .quests(quests)
+                .items(items)
+                .spawns(spawns)
+                .script(getClass())
+                .otherChoice(Q00184_ArtOfPersuasion.class)
+                .metallograph(METALLOGRAPH)
+                .brokenPieces(BROKEN_METAL_PIECES)
+                .map(NIKOLAS_MAP)
+                .build()
+                .register(quests.define(on, 185));
     }
 }

@@ -19,284 +19,134 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.CrumaTower.Alarm;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Talk;
+import app.l2nx.highfive.script.TimerScope;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.scripts.ai.areas.CrumaTower.Alarm.DeviceAlarm.Ringing;
 import app.l2nx.highfive.scripts.quests.Q00184_ArtOfPersuasion.Q00184_ArtOfPersuasion;
-import app.l2nx.highfive.scripts.quests.Q00185_NikolasCooperation.Q00185_NikolasCooperation;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Alarm AI for quests Art of Persuasion (184) and Nikola's Cooperation (185).
  * @author Zoey76
  */
-public class Alarm extends Script {
-    // NPC
-    private static final int ALARM = 32367;
+@RequiredArgsConstructor
+public final class Alarm implements Script {
+    private static final int DIGITS = 3;
 
-    // Misc
-    private static final int ART_OF_PERSUASION_ID = 184;
-    private static final int NIKOLAS_COOPERATION_ID = 185;
-
-    private Alarm() {
-        addStartNpc(ALARM);
-        addTalkId(ALARM);
-        addFirstTalkId(ALARM);
-        addSpawnId(ALARM);
-    }
+    private final Quests quests;
+    private final Spawns spawns;
+    private final Speech speech;
+    private final Timers timers;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = null;
-        final Player player0 = npc.getVariables().getObject("player0", Player.class);
-        final Npc npc0 = npc.getVariables().getObject("npc0", Npc.class);
-        switch (event) {
-            case "SELF_DESTRUCT_IN_60": {
-                startQuestTimer("SELF_DESTRUCT_IN_30", 30000, npc, null);
-                npc.say(
-                        ChatType.NPC_GENERAL,
-                        NpcStringId.THE_ALARM_WILL_SELF_DESTRUCT_IN_60_SECONDS_ENTER_PASSCODE_TO_OVERRIDE);
-                break;
-            }
-            case "SELF_DESTRUCT_IN_30": {
-                startQuestTimer("SELF_DESTRUCT_IN_10", 20000, npc, null);
-                npc.say(
-                        ChatType.NPC_GENERAL,
-                        NpcStringId.THE_ALARM_WILL_SELF_DESTRUCT_IN_30_SECONDS_ENTER_PASSCODE_TO_OVERRIDE);
-                break;
-            }
-            case "SELF_DESTRUCT_IN_10": {
-                startQuestTimer("RECORDER_CRUSHED", 10000, npc, null);
-                npc.say(
-                        ChatType.NPC_GENERAL,
-                        NpcStringId.THE_ALARM_WILL_SELF_DESTRUCT_IN_10_SECONDS_ENTER_PASSCODE_TO_OVERRIDE);
-                break;
-            }
-            case "RECORDER_CRUSHED": {
-                if ((npc0 != null) && npc0.getVariables().getBoolean("SPAWNED")) {
-                    npc0.getVariables().set("SPAWNED", false);
-                    if (player0 != null) {
-                        npc.say(ChatType.NPC_GENERAL, NpcStringId.RECORDER_CRUSHED);
-                        if (verifyMemoState(player0, ART_OF_PERSUASION_ID, -1)) {
-                            setMemoState(player0, ART_OF_PERSUASION_ID, 5);
-                        } else if (verifyMemoState(player0, NIKOLAS_COOPERATION_ID, -1)) {
-                            setMemoState(player0, NIKOLAS_COOPERATION_ID, 5);
-                        }
-                    }
-                }
-
-                npc.deleteMe();
-                break;
-            }
-            case "32367-184_04.html":
-            case "32367-184_06.html":
-            case "32367-184_08.html": {
-                htmltext = event;
-                break;
-            }
-            case "2": {
-                if (player0 == player) {
-                    if (verifyMemoState(player, ART_OF_PERSUASION_ID, 3)) {
-                        htmltext = "32367-184_02.html";
-                    } else if (verifyMemoState(player, NIKOLAS_COOPERATION_ID, 3)) {
-                        htmltext = "32367-185_02.html";
-                    }
-                }
-                break;
-            }
-            case "3": {
-                if (verifyMemoState(player, ART_OF_PERSUASION_ID, 3)) {
-                    setMemoStateEx(player, ART_OF_PERSUASION_ID, 1, 1);
-                    htmltext = "32367-184_04.html";
-                } else if (verifyMemoState(player, NIKOLAS_COOPERATION_ID, 3)) {
-                    setMemoStateEx(player, NIKOLAS_COOPERATION_ID, 1, 1);
-                    htmltext = "32367-185_04.html";
-                }
-                break;
-            }
-            case "4": {
-                if (verifyMemoState(player, ART_OF_PERSUASION_ID, 3)) {
-                    setMemoStateEx(
-                            player, ART_OF_PERSUASION_ID, 1, getMemoStateEx(player, ART_OF_PERSUASION_ID, 1) + 1);
-                    htmltext = "32367-184_06.html";
-                } else if (verifyMemoState(player, NIKOLAS_COOPERATION_ID, 3)) {
-                    setMemoStateEx(
-                            player, NIKOLAS_COOPERATION_ID, 1, getMemoStateEx(player, NIKOLAS_COOPERATION_ID, 1) + 1);
-                    htmltext = "32367-185_06.html";
-                }
-                break;
-            }
-            case "5": {
-                if (verifyMemoState(player, ART_OF_PERSUASION_ID, 3)) {
-                    setMemoStateEx(
-                            player, ART_OF_PERSUASION_ID, 1, getMemoStateEx(player, ART_OF_PERSUASION_ID, 1) + 1);
-                    htmltext = "32367-184_08.html";
-                } else if (verifyMemoState(player, NIKOLAS_COOPERATION_ID, 3)) {
-                    setMemoStateEx(
-                            player, NIKOLAS_COOPERATION_ID, 1, getMemoStateEx(player, NIKOLAS_COOPERATION_ID, 1) + 1);
-                    htmltext = "32367-185_08.html";
-                }
-                break;
-            }
-            case "6": {
-                if (verifyMemoState(player, ART_OF_PERSUASION_ID, 3)) {
-                    if (getMemoStateEx(player, ART_OF_PERSUASION_ID, 1) >= 3) {
-                        if ((npc0 != null) && npc0.getVariables().getBoolean("SPAWNED")) {
-                            npc0.getVariables().set("SPAWNED", false);
-                        }
-
-                        setMemoState(player, ART_OF_PERSUASION_ID, 4);
-                        htmltext = "32367-184_09.html";
-                        npc.deleteMe();
-                    } else {
-                        setMemoStateEx(player, ART_OF_PERSUASION_ID, 1, 0);
-                        htmltext = "32367-184_10.html";
-                    }
-                } else if (verifyMemoState(player, NIKOLAS_COOPERATION_ID, 3)) {
-                    if (getMemoStateEx(player, NIKOLAS_COOPERATION_ID, 1) >= 3) {
-                        if ((npc0 != null) && npc0.getVariables().getBoolean("SPAWNED")) {
-                            npc0.getVariables().set("SPAWNED", false);
-                        }
-
-                        setMemoState(player, NIKOLAS_COOPERATION_ID, 4);
-                        htmltext = "32367-185_09.html";
-                        npc.deleteMe();
-                    } else {
-                        setMemoStateEx(player, NIKOLAS_COOPERATION_ID, 1, 0);
-                        htmltext = "32367-185_10.html";
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        on.npc(DeviceAlarm.ALARM)
+                .spawn(this::count)
+                .firstTalk(this::greet)
+                .link("2", click -> open(click, "02"))
+                .link("3", click -> enter(click, 1, "04"))
+                .link("4", click -> enter(click, 2, "06"))
+                .link("5", click -> enter(click, 3, "08"))
+                .link("6", this::unlock)
+                // A wrong digit.
+                .link("32367-184_04.html", click -> open(click, "04"))
+                .link("32367-184_06.html", click -> open(click, "06"))
+                .link("32367-184_08.html", click -> open(click, "08"));
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player talker) {
-        String htmltext = getNoQuestMsg(talker);
-        if (verifyMemoState(talker, ART_OF_PERSUASION_ID, 3) || verifyMemoState(talker, NIKOLAS_COOPERATION_ID, 3)) {
-            if (npc.getVariables().getObject("player0", Player.class) == talker) {
-                htmltext = "32367-01.html";
-            } else {
-                htmltext = "32367-02.html";
-            }
-        }
-
-        return htmltext;
+    private void count(Npc alarm) {
+        speech.say(alarm, NpcStringId.INTRUDER_ALERT_THE_ALARM_WILL_SELF_DESTRUCT_IN_2_MINUTES);
+        final TimerScope countdown = timers.with(alarm);
+        countdown.after(
+                Duration.ofSeconds(60),
+                () -> speech.say(
+                        alarm, NpcStringId.THE_ALARM_WILL_SELF_DESTRUCT_IN_60_SECONDS_ENTER_PASSCODE_TO_OVERRIDE));
+        countdown.after(
+                Duration.ofSeconds(90),
+                () -> speech.say(
+                        alarm, NpcStringId.THE_ALARM_WILL_SELF_DESTRUCT_IN_30_SECONDS_ENTER_PASSCODE_TO_OVERRIDE));
+        countdown.after(
+                Duration.ofSeconds(110),
+                () -> speech.say(
+                        alarm, NpcStringId.THE_ALARM_WILL_SELF_DESTRUCT_IN_10_SECONDS_ENTER_PASSCODE_TO_OVERRIDE));
+        countdown.after(Duration.ofSeconds(120), () -> crush(alarm));
     }
 
-    @Override
-    public void onSpawn(Npc npc) {
-        cancelQuestTimer("SELF_DESTRUCT_IN_60", npc, null);
-        startQuestTimer("SELF_DESTRUCT_IN_60", 60000, npc, null);
-        npc.say(ChatType.NPC_GENERAL, NpcStringId.INTRUDER_ALERT_THE_ALARM_WILL_SELF_DESTRUCT_IN_2_MINUTES);
-        final Player player = npc.getVariables().getObject("player0", Player.class);
-        if (player != null) {
-            playSound(player, QuestSound.ITEMSOUND_SIREN);
+    /** A player who has left the world meanwhile may touch the device again. */
+    private void crush(Npc alarm) {
+        final Ringing ringing = DeviceAlarm.RINGING.of(alarm);
+        final Player player = World.getInstance().getPlayer(ringing.playerId);
+        if ((player != null) && isSearching(player, ringing)) {
+            speech.say(alarm, NpcStringId.RECORDER_CRUSHED);
+            progressOf(player, ringing).set(DeviceAlarm.OUTCOME, DeviceAlarm.CRUSHED);
+        }
+        spawns.despawn(alarm);
+    }
+
+    private void greet(Talk talk) {
+        talk.open(isTheirs(talk.player(), talk.npc()) ? "32367-01.html" : "32367-02.html");
+    }
+
+    private void open(Click click, String page) {
+        if (isTheirs(click.player(), click.npc())) {
+            click.open(pageOf(click.npc(), page));
         }
     }
 
-    /**
-     * Verifies if the given player has the require memo state.
-     * @param player the player
-     * @param questId the quest ID
-     * @param memoState the memo state, if memo state is less than zero, only quest state is checked
-     * @return {@code true} if the player has the memo state, {@code false} otherwise
-     */
-    private static boolean verifyMemoState(Player player, int questId, int memoState) {
-        QuestState qs = null;
-        switch (questId) {
-            case ART_OF_PERSUASION_ID: {
-                qs = player.getQuestState(Q00184_ArtOfPersuasion.class.getSimpleName());
-                break;
-            }
-            case NIKOLAS_COOPERATION_ID: {
-                qs = player.getQuestState(Q00185_NikolasCooperation.class.getSimpleName());
-                break;
-            }
-        }
-
-        return (qs != null) && ((memoState < 0) || qs.isMemoState(memoState));
-    }
-
-    /**
-     * Sets the memo state for the given player and quest.
-     * @param player the player
-     * @param questId the quest ID
-     * @param memoState the memo state
-     */
-    private void setMemoState(Player player, int questId, int memoState) {
-        QuestState qs = null;
-        switch (questId) {
-            case ART_OF_PERSUASION_ID: {
-                qs = player.getQuestState(Q00184_ArtOfPersuasion.class.getSimpleName());
-                break;
-            }
-            case NIKOLAS_COOPERATION_ID: {
-                qs = player.getQuestState(Q00185_NikolasCooperation.class.getSimpleName());
-                break;
-            }
-        }
-
-        if (qs != null) {
-            qs.setMemoState(memoState);
+    private void enter(Click click, int digit, String page) {
+        final Ringing ringing = DeviceAlarm.RINGING.of(click.npc());
+        if (isTheirs(click.player(), click.npc())) {
+            ringing.rightDigits = digit == 1 ? 1 : ringing.rightDigits + 1;
+            click.open(pageOf(click.npc(), page));
         }
     }
 
-    /**
-     * Gets the memo state ex for the given player, quest and slot.
-     * @param player the player
-     * @param questId the quest ID
-     * @param slot the slot
-     * @return the memo state ex
-     */
-    private static int getMemoStateEx(Player player, int questId, int slot) {
-        QuestState qs = null;
-        switch (questId) {
-            case ART_OF_PERSUASION_ID: {
-                qs = player.getQuestState(Q00184_ArtOfPersuasion.class.getSimpleName());
-                break;
-            }
-            case NIKOLAS_COOPERATION_ID: {
-                qs = player.getQuestState(Q00185_NikolasCooperation.class.getSimpleName());
-                break;
-            }
+    private void unlock(Click click) {
+        final Npc alarm = click.npc();
+        final Ringing ringing = DeviceAlarm.RINGING.of(alarm);
+        if (!isTheirs(click.player(), alarm)) {
+            return;
         }
 
-        return (qs != null) ? qs.getMemoStateEx(slot) : -1;
+        if (ringing.rightDigits < DIGITS) {
+            ringing.rightDigits = 0;
+            click.open(pageOf(alarm, "10"));
+            return;
+        }
+
+        progressOf(click.player(), ringing).set(DeviceAlarm.OUTCOME, DeviceAlarm.OPENED);
+        click.open(pageOf(alarm, "09"));
+        spawns.despawn(alarm);
     }
 
-    /**
-     * Sets the memo state ex for the given player and quest.
-     * @param player the player
-     * @param questId the quest ID
-     * @param slot the slot
-     * @param memoStateEx the memo state ex
-     */
-    private void setMemoStateEx(Player player, int questId, int slot, int memoStateEx) {
-        QuestState qs = null;
-        switch (questId) {
-            case ART_OF_PERSUASION_ID: {
-                qs = player.getQuestState(Q00184_ArtOfPersuasion.class.getSimpleName());
-                break;
-            }
-            case NIKOLAS_COOPERATION_ID: {
-                qs = player.getQuestState(Q00185_NikolasCooperation.class.getSimpleName());
-                break;
-            }
-        }
-
-        if (qs != null) {
-            qs.setMemoStateEx(slot, memoStateEx);
-        }
+    private boolean isTheirs(Player player, Npc alarm) {
+        final Ringing ringing = DeviceAlarm.RINGING.of(alarm);
+        return (ringing.playerId == player.getObjectId()) && isSearching(player, ringing);
     }
 
-    public static void main(String[] args) {
-        new Alarm();
+    private boolean isSearching(Player player, Ringing ringing) {
+        return progressOf(player, ringing).isAtStep(DeviceAlarm.STEP);
+    }
+
+    private QuestProgress progressOf(Player player, Ringing ringing) {
+        return quests.of(player, ringing.quest);
+    }
+
+    private static String pageOf(Npc alarm, String page) {
+        final boolean persuades = DeviceAlarm.RINGING.of(alarm).quest == Q00184_ArtOfPersuasion.class;
+        return "32367-" + (persuades ? "184_" : "185_") + page + ".html";
     }
 }
