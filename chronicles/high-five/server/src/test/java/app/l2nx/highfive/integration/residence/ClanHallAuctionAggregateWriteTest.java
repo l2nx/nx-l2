@@ -38,6 +38,7 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.auction.ClanHallAuctionRepository;
+import app.l2nx.highfive.repository.auction.model.ClanHallAuctionRow;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.time.Instant;
@@ -58,9 +59,12 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.transaction.CannotCreateTransactionException;
+import org.springframework.transaction.TransactionDefinition;
 
 /** The sale of one clan hall: what memory holds after a change is what the database holds after a save. */
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
@@ -82,7 +86,10 @@ class ClanHallAuctionAggregateWriteTest extends RepositoryTest {
     private final Player first = bidder(firstId);
     private final Player second = bidder(insertClan());
 
+    private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
+
     private ClanHallAuctionManager manager;
+    private int failures;
 
     @BeforeEach
     void storeSale() {
@@ -111,9 +118,18 @@ class ClanHallAuctionAggregateWriteTest extends RepositoryTest {
         bridges.add(hallTables);
         WorldLoopExtension.installWriteBehind(new AggregateWriter(
                 JDBC_TEMPLATE,
-                new DataSourceTransactionManager(DATA_SOURCE),
+                new DataSourceTransactionManager(DATA_SOURCE) {
+                    @Override
+                    protected void doBegin(Object transaction, TransactionDefinition definition) {
+                        if (failures > 0) {
+                            failures--;
+                            throw new CannotCreateTransactionException("The database is away");
+                        }
+                        super.doBegin(transaction, definition);
+                    }
+                },
                 Runnable::run,
-                new SimpleMeterRegistry()));
+                meters));
 
         insertSale(hallId, WALL.plus(Duration.ofDays(7)));
         JDBC.sql("""
@@ -236,6 +252,48 @@ class ClanHallAuctionAggregateWriteTest extends RepositoryTest {
             assertStoredAsMemoryHolds(hallId);
             assertStoredAsMemoryHolds(freeHallId);
             assertThat(repository.findBids(freeHallId)).hasSize(1);
+        }
+
+        /** A clan that has sold its hall wins another one and sells it too before the end of the first sale is stored. */
+        @ParameterizedTest
+        @CsvSource({"true, false", "false, false", "true, true", "false, true"})
+        void save_shouldTakeBothSales_whenTheSellerOfAnEndedOneSellsAnotherHall(
+                boolean endedIsWrittenFirst, boolean afterAFailure) {
+            JDBC.sql("UPDATE clan_hall_auctions SET seller_clan_id = ? WHERE clan_hall_id = ?")
+                    .params(firstId, hallId)
+                    .update();
+            load();
+            final UUID ended = AggregateIds.named(ClanHallAuctionAggregate.TYPE, hallId);
+            final UUID begun = AggregateIds.named(ClanHallAuctionAggregate.TYPE, freeHallId);
+
+            inPass(m -> {
+                final ClanHallAuction next = new ClanHallAuction(
+                        ClanHallAuctionRow.builder()
+                                .clanHallId(freeHallId)
+                                .sellerClanId(first.getClanId())
+                                .startingBid(1_000)
+                                .endDate(WALL.plus(Duration.ofDays(1)))
+                                .build(),
+                        List.of());
+                WorldPartition.writeBehind().move(() -> {
+                    // They are written in the order they join.
+                    WorldPartition.writeBehind().join(endedIsWrittenFirst ? ended : begun);
+                    m.addAuction(next);
+                    m.getAuction(hallId).cancelWithFullRefunds();
+                });
+            });
+            failures = afterAFailure ? 1 : 0;
+            for (int pass = 0; pass < 60; pass++) {
+                WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+            }
+
+            assertThat(failures).as("one try failed").isZero();
+            assertThat(meters.find(AggregateWriter.REFUSED).counters()).isEmpty();
+            assertThat(repository.find(hallId)).isEmpty();
+            assertThat(repository.find(freeHallId))
+                    .get()
+                    .extracting(ClanHallAuctionRow::sellerClanId)
+                    .isEqualTo(first.getClanId());
         }
 
         @Test

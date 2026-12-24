@@ -285,10 +285,13 @@ CREATE TABLE clan_hall_auctions (
     clan_hall_id integer PRIMARY KEY,
     -- NULL: the hall is sold by the NPC. No ON DELETE: a clan cannot be dissolved while it owns a hall, and the
     -- auction must refund its bidders before it goes.
-    seller_clan_id uuid UNIQUE REFERENCES clans (id),
+    seller_clan_id uuid REFERENCES clans (id),
     starting_bid bigint NOT NULL CHECK (starting_bid > 0),
     current_bid bigint CHECK (current_bid > 0),
-    ends_at timestamptz NOT NULL
+    ends_at timestamptz NOT NULL,
+    -- Deferred: a clan may put its next hall up before the end of its last sale is stored, and one transaction then
+    -- writes both, in either order.
+    CONSTRAINT clan_hall_auctions_seller_clan_id_key UNIQUE (seller_clan_id) DEFERRABLE INITIALLY DEFERRED
 );
 
 CREATE TABLE clan_hall_auction_bids (
