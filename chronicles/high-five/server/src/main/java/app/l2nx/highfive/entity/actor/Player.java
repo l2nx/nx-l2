@@ -92,6 +92,7 @@ import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.death.Death;
 import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.ClientView;
+import app.l2nx.highfive.entity.LateLeavers;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.PlayerLifecycles;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -3196,6 +3197,7 @@ public class Player extends Playable {
 
         broadcastInfo();
         RestartPoints.arrive(this);
+        LateLeavers.arrived(this);
     }
 
     @Override
@@ -3207,6 +3209,8 @@ public class Player extends Playable {
     public void setTeleporting(boolean teleport, boolean useWatchDog) {
         WorldPartition.assertOwner();
         super.setTeleporting(teleport);
+        // A late step of its logout may still move the player.
+        World.setLoading(this, teleport && (leftWorldAt == 0));
         if (!useWatchDog) {
             return;
         }

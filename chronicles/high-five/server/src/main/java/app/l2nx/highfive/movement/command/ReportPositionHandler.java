@@ -43,7 +43,6 @@ import org.springframework.stereotype.Component;
 
 @Component
 class ReportPositionHandler implements ContextCommandHandler<Player, ReportPosition> {
-    private static final int MAX_CLIENT_Z = 20_000;
     private static final int FLOATING_DRIFT = 300;
     private static final int GROUND_DRIFT = 150;
     private static final int HEIGHT_DRIFT = 200;
@@ -79,7 +78,7 @@ class ReportPositionHandler implements ContextCommandHandler<Player, ReportPosit
         }
 
         // Before the fall, which is counted from this height.
-        if ((z < -MAX_CLIENT_Z) || (z > MAX_CLIENT_Z)) {
+        if (!ReportedPlaces.isInWorld(x, y, z)) {
             places.correct(player, x, y, z, ReportedPlaces.Reason.DRIFT);
             return;
         }

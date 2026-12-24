@@ -2036,6 +2036,10 @@ public class CrystalCaverns extends InstanceScript {
             } else if ((npc.getId() >= 32275)
                     && (npc.getId() <= 32277)
                     && world.isOracleTriggered(npc.getId() - 32275)) {
+                if (!checkOracleConditions(player)) {
+                    return null;
+                }
+
                 boolean doTeleport = false;
                 Location loc = null;
                 final Party party = player.getParty();
@@ -2138,9 +2142,7 @@ public class CrystalCaverns extends InstanceScript {
                 }
 
                 if (doTeleport && (loc != null)) {
-                    if (!checkOracleConditions(player)) {
-                        return null;
-                    } else if (party != null) {
+                    if (party != null) {
                         try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                             party.collectMembers(members);
                             for (Player partyMember : members) {

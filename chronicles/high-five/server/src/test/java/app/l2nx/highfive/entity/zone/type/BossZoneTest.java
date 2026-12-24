@@ -9,13 +9,17 @@ import static app.l2nx.highfive.entity.zone.ZoneTestObjects.player;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.entity.LateLeavers;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneTestObjects;
 import app.l2nx.highfive.managers.GrandBossManager;
@@ -28,6 +32,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
@@ -161,6 +167,42 @@ class BossZoneTest {
             verify(first).teleToLocation(1000, 2000, -300);
             verify(second).teleToLocation(1000, 2000, -300);
             assertThat(actual).isEmpty();
+        }
+
+        /** Nobody else is inside. The zone keeps one that is teleported within it. A new party may be let in while the old one goes. */
+        @ParameterizedTest(name = "teleported within the lair: {0}, let in again meanwhile: {1}")
+        @CsvSource({"false, false", "false, true", "true, false", "true, true"})
+        void oustAllPlayers_shouldSendAwayWhoArrivesLater_unlessItIsLetInAgain(boolean within, boolean letIn) {
+            final BossZone zone = bossZone();
+            doAnswer(_ -> {
+                        when(first.isTeleporting()).thenReturn(true);
+                        return null;
+                    })
+                    .when(first)
+                    .teleToLocation(1000, 2000, -300);
+            WorldLoopExtension.runInPass(() -> {
+                zone.allowPlayerEntry(first, 60);
+                if (within) {
+                    zone.revalidateInZone(first);
+                }
+                World.setLoading(first, true);
+            });
+            when(first.isTeleporting()).thenReturn(true);
+            WorldLoopExtension.runInPass(() -> {
+                zone.oustAllPlayers();
+                if (letIn) {
+                    zone.allowPlayerEntry(first, 60);
+                }
+                World.setLoading(first, false);
+            });
+
+            when(first.isTeleporting()).thenReturn(false);
+            WorldLoopExtension.runInPass(() -> {
+                zone.revalidateInZone(first);
+                LateLeavers.arrived(first);
+            });
+
+            verify(first, times(letIn ? 0 : 1)).teleToLocation(1000, 2000, -300);
         }
     }
 }

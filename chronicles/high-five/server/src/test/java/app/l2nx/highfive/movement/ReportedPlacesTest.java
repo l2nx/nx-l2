@@ -20,6 +20,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.session.outbound.RecordingPort;
 import app.l2nx.engine.geo.GeoEngine;
 import app.l2nx.engine.geo.GeoPoint;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.entity.zone.ZoneId;
@@ -29,6 +30,7 @@ import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.movement.ReportedPlaces.Reason;
 import app.l2nx.highfive.movement.model.WalkAllowance;
 import app.l2nx.highfive.movement.view.MovementStopped;
+import app.l2nx.highfive.movement.view.PositionCorrected;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.logging.RecordedLogs;
 import ch.qos.logback.classic.Level;
@@ -49,6 +51,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
@@ -491,6 +494,67 @@ class ReportedPlacesTest {
             assertThat(reports(START + away, 0, 500)).isEqualTo(moves);
 
             assertThat(x).isEqualTo(START + (moves ? away : 0));
+            assertThat(port.events()).isEmpty();
+        }
+
+        static Stream<Arguments> whoeverChoosesItsHeight() {
+            final Consumer<ReportedPlacesTest> observer =
+                    test -> when(test.player.inObserverMode()).thenReturn(true);
+            final Consumer<ReportedPlacesTest> flyer = test -> {
+                when(test.player.isFlying()).thenReturn(true);
+                when(test.geo.covers(anyInt(), anyInt())).thenReturn(false);
+            };
+            final Consumer<ReportedPlacesTest> wader = test -> {
+                test.reachable(call -> new GeoPoint(call.getArgument(3), call.getArgument(4), 100));
+                when(test.zones.getZones(START + 40, 0)).thenReturn(List.of(test.sea));
+            };
+            return Stream.of(
+                            Named.of("an observer", observer),
+                            Named.of("a flyer without geodata", flyer),
+                            Named.of("one who steps into water above the sea level", wader))
+                    .flatMap(who -> IntStream.of(Integer.MIN_VALUE, -2_000_000_000, -20_001, 20_001, 2_000_000_000)
+                            .mapToObj(height -> Arguments.of(who, height)));
+        }
+
+        @ParameterizedTest(name = "{0}, z {1}")
+        @MethodSource("whoeverChoosesItsHeight")
+        void follow_shouldLeaveThePlayer_whenTheHeightIsOutsideTheWorld(Consumer<ReportedPlacesTest> who, int height) {
+            who.accept(ReportedPlacesTest.this);
+
+            assertThat(reports(START + 40, 0, height)).isFalse();
+
+            assertThat(List.of(x, z)).containsExactly(START, 0);
+            assertThat(port.events()).as("its client is told where it is").hasSize(1);
+        }
+
+        @Test
+        void follow_shouldPutAnObserverBack_thatLeavesTheWorld() {
+            when(player.inObserverMode()).thenReturn(true);
+            serverMovesTo(World.WORLD_X_MAX - 1, 0, 0);
+
+            assertThat(reports(World.WORLD_X_MAX, 0, 0)).isFalse();
+
+            assertThat(x).isEqualTo(World.WORLD_X_MAX - 1);
+            assertThat(port.events()).containsExactly(PositionCorrected.of(player));
+        }
+
+        static Stream<Arguments> cornersOfTheWorld() {
+            return Stream.of(
+                    Arguments.of(World.WORLD_X_MIN, World.WORLD_Y_MIN, 1, 1),
+                    Arguments.of(World.WORLD_X_MAX - 1, World.WORLD_Y_MAX - 1, -1, -1));
+        }
+
+        /** Into the last place there is, and back out of it. */
+        @ParameterizedTest(name = "{0}, {1}")
+        @MethodSource("cornersOfTheWorld")
+        void follow_shouldLetAPlayerWalk_atTheVeryEdgeOfTheWorld(int edgeX, int edgeY, int inwardX, int inwardY) {
+            serverMovesTo(edgeX + (40 * inwardX), edgeY + (40 * inwardY), 0);
+
+            assertThat(reports(edgeX, edgeY, 0)).isTrue();
+            assertThat(List.of(x, y)).containsExactly(edgeX, edgeY);
+
+            assertThat(reports(edgeX + (40 * inwardX), edgeY, 0)).isTrue();
+            assertThat(x).isEqualTo(edgeX + (40 * inwardX));
             assertThat(port.events()).isEmpty();
         }
 
