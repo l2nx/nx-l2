@@ -42,23 +42,22 @@ final class CertificateLaws {
 
     /** Of a sorcerer and a warlock, in the order in which the server looks for the book that pays. */
     static final List<Certificate> CERTIFICATES = List.of(
-            new Certificate("EmergentAbility65-1", 65, 1, List.of(EMERGENT)),
-            new Certificate("EmergentAbility65-2", 65, 2, List.of(EMERGENT)),
-            new Certificate("EmergentAbility70-1", 70, 1, List.of(EMERGENT)),
-            new Certificate("EmergentAbility70-2", 70, 2, List.of(EMERGENT)),
-            new Certificate("ClassAbility75-1", 75, 1, List.of(MASTER, 10_284)),
-            new Certificate("ClassAbility75-2", 75, 2, List.of(MASTER, 10_286)),
-            new Certificate("ClassAbility80-1", 80, 1, List.of(10_292)),
-            new Certificate("ClassAbility80-2", 80, 2, List.of(10_294)));
+            new Certificate(65, 1, List.of(EMERGENT)),
+            new Certificate(65, 2, List.of(EMERGENT)),
+            new Certificate(70, 1, List.of(EMERGENT)),
+            new Certificate(70, 2, List.of(EMERGENT)),
+            new Certificate(75, 1, List.of(MASTER, 10_284)),
+            new Certificate(75, 2, List.of(MASTER, 10_286)),
+            new Certificate(80, 1, List.of(10_292)),
+            new Certificate(80, 2, List.of(10_294)));
 
     private static final Map<String, Certificate> BY_NAME =
             CERTIFICATES.stream().collect(Collectors.toUnmodifiableMap(Certificate::name, Function.identity()));
 
     private static final String CHARACTERS = "game.characters";
     private static final String ITEMS = "game.items";
-    private static final String VARIABLES = "game.character_variables";
+    private static final String TAKEN = "game.character_certificates";
     private static final String LEARNED = "game.character_skills";
-    private static final String NO_CERTIFICATE = "0";
     private static final String GIVEN_FOR_A_SKILL = ";";
     /** Of the class that learns them. */
     private static final String MAIN_CLASS = "0";
@@ -79,7 +78,15 @@ final class CertificateLaws {
      * @param subclass its index
      * @param books one of which is given
      */
-    record Certificate(String name, int level, int subclass, List<Integer> books) {}
+    record Certificate(int level, int subclass, List<Integer> books) {
+        String name() {
+            return name(level, subclass);
+        }
+
+        static String name(Object level, Object subclass) {
+            return level + "-" + subclass;
+        }
+    }
 
     private record Piece(int templateId, long count) {}
 
@@ -220,13 +227,14 @@ final class CertificateLaws {
                     character = row.get("id");
                 }
             }
-            case VARIABLES -> {
-                final String name = row.get("name");
-                if (row.get("character_id").equals(character) && BY_NAME.containsKey(name)) {
-                    if (gone || NO_CERTIFICATE.equals(row.get("content"))) {
+            case TAKEN -> {
+                if (row.get("character_id").equals(character)) {
+                    final String name = Certificate.name(row.get("certificate_level"), row.get("class_index"));
+                    if (gone) {
                         records.remove(name);
                     } else {
-                        records.put(name, row.get("content"));
+                        final String book = row.get("item_id");
+                        records.put(name, book == null ? row.get("skill_id") + GIVEN_FOR_A_SKILL : book);
                     }
                 }
             }
