@@ -7106,7 +7106,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         /** In ten seconds of peace, at level 40. */
         @ParameterizedTest(name = "after a ride on {0}")
-        @CsvSource({"0, 20", "12621, 20"})
+        @CsvSource({"0, 20", "12621, 20", "12526, 20"})
         void wyvern_shouldEatItsOwnShare_whateverWasRiddenBefore(int before, int eaten) {
             final int[] food = new int[2];
             ride(fight -> {
