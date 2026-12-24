@@ -5,20 +5,29 @@
 package app.l2nx.highfive.item;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
 import app.l2nx.highfive.data.xml.ItemData;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.item.EtcItem;
+import app.l2nx.highfive.entity.item.ItemTemplate;
+import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
@@ -32,6 +41,7 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.pet.PetInventory;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.util.StatSet;
 import it.unimi.dsi.fastutil.ints.IntList;
@@ -48,15 +58,25 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock("ChampionMonstersConfig")
+@ResourceLock("PlayerConfig")
+@ResourceLock("RatesConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
 class ItemsTest {
     private static final int RING_ID = 20_000_055;
     private static final int HERB_ID = 20_000_056;
     private static final int TROPHY_ID = 20_000_057;
+    private static final int GOODS_ID = 20_000_058;
+    private static final int UNKNOWN_ID = 20_000_059;
+    private static final EtcItem ADENA =
+            new EtcItem(new StatSet(Map.of("item_id", Inventory.ADENA_ID, "name", "Adena", "is_stackable", true)));
 
     private final IdentityRegistry registry =
             new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5)));
@@ -146,6 +166,148 @@ class ItemsTest {
             });
 
             verifyNoInteractions(port);
+        }
+    }
+
+    /** One rate for each kind of goods, when the server asks for it. */
+    @Nested
+    class RewardByKind {
+        private final float adena = RatesConfig.RATE_QUEST_REWARD_ADENA;
+        private final boolean byKind = RatesConfig.RATE_QUEST_REWARD_USE_MULTIPLIERS;
+        private final float potion = RatesConfig.RATE_QUEST_REWARD_POTION;
+        private final float scroll = RatesConfig.RATE_QUEST_REWARD_SCROLL;
+        private final float recipe = RatesConfig.RATE_QUEST_REWARD_RECIPE;
+        private final float material = RatesConfig.RATE_QUEST_REWARD_MATERIAL;
+        private final float other = RatesConfig.RATE_QUEST_REWARD;
+        private final long maxAdena = PlayerConfig.MAX_ADENA;
+
+        @BeforeEach
+        void setRates() {
+            PlayerConfig.MAX_ADENA = 1_000;
+            RatesConfig.RATE_QUEST_REWARD_USE_MULTIPLIERS = true;
+            RatesConfig.RATE_QUEST_REWARD_ADENA = 2;
+            RatesConfig.RATE_QUEST_REWARD_POTION = 3;
+            RatesConfig.RATE_QUEST_REWARD_SCROLL = 4;
+            RatesConfig.RATE_QUEST_REWARD_RECIPE = 5;
+            RatesConfig.RATE_QUEST_REWARD_MATERIAL = 6;
+            RatesConfig.RATE_QUEST_REWARD = 7;
+        }
+
+        @AfterEach
+        void restoreRates() {
+            PlayerConfig.MAX_ADENA = maxAdena;
+            RatesConfig.RATE_QUEST_REWARD_USE_MULTIPLIERS = byKind;
+            RatesConfig.RATE_QUEST_REWARD_ADENA = adena;
+            RatesConfig.RATE_QUEST_REWARD_POTION = potion;
+            RatesConfig.RATE_QUEST_REWARD_SCROLL = scroll;
+            RatesConfig.RATE_QUEST_REWARD_RECIPE = recipe;
+            RatesConfig.RATE_QUEST_REWARD_MATERIAL = material;
+            RatesConfig.RATE_QUEST_REWARD = other;
+        }
+
+        @ParameterizedTest(name = "{0}: {1} for 10")
+        @CsvSource({
+            "POTION,30",
+            "SCRL_ENCHANT_WP,40",
+            "SCRL_ENCHANT_AM,40",
+            "SCROLL,40",
+            "RECIPE,50",
+            "MATERIAL,60",
+            "ARROW,70"
+        })
+        void reward_shouldApplyTheRateOfTheKind(String kind, long expected) {
+            knows(new EtcItem(new StatSet(
+                    Map.of("item_id", GOODS_ID, "name", "Goods", "is_stackable", true, "etcitem_type", kind))));
+
+            assertThat(rewarded(GOODS_ID)).isEqualTo(expected);
+        }
+
+        @Test
+        void reward_shouldGiveWeaponsAsWritten() {
+            knows(new Weapon(new StatSet(Map.of("item_id", GOODS_ID, "name", "Sword", "is_stackable", true))));
+
+            assertThat(rewarded(GOODS_ID)).isEqualTo(10);
+        }
+
+        /** With or without a rate for each kind. */
+        @ParameterizedTest(name = "a rate for each kind: {0}")
+        @ValueSource(booleans = {true, false})
+        void rewardAdena_shouldApplyTheRateOfAdena(boolean asked) {
+            RatesConfig.RATE_QUEST_REWARD_USE_MULTIPLIERS = asked;
+            knows(ADENA);
+
+            assertThat(rewarded(Inventory.ADENA_ID)).isEqualTo(20);
+        }
+
+        private long rewarded(int id) {
+            return WorldLoopExtension.callInPass(() -> {
+                items.reward(player, id, 10);
+                return items.count(player, id);
+            });
+        }
+    }
+
+    @Nested
+    class CollectFromAChampion {
+        private final boolean enabled = ChampionMonstersConfig.CHAMPION_ENABLE;
+        private final float amount = ChampionMonstersConfig.CHAMPION_REWARDS_AMOUNT;
+        private final float chance = ChampionMonstersConfig.CHAMPION_REWARDS_CHANCE;
+        private final float adenaAmount = ChampionMonstersConfig.CHAMPION_ADENAS_REWARDS_AMOUNT;
+        private final float adenaChance = ChampionMonstersConfig.CHAMPION_ADENAS_REWARDS_CHANCE;
+        private final float rate = RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER;
+        private final long maxAdena = PlayerConfig.MAX_ADENA;
+        private final Npc monster = mock(Npc.class);
+
+        @BeforeEach
+        void setUp() {
+            ChampionMonstersConfig.CHAMPION_ENABLE = true;
+            ChampionMonstersConfig.CHAMPION_REWARDS_AMOUNT = 2;
+            ChampionMonstersConfig.CHAMPION_REWARDS_CHANCE = 1;
+            ChampionMonstersConfig.CHAMPION_ADENAS_REWARDS_AMOUNT = 5;
+            ChampionMonstersConfig.CHAMPION_ADENAS_REWARDS_CHANCE = 1;
+            RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = 1;
+            PlayerConfig.MAX_ADENA = 1_000;
+            when(player.getInventoryLimit()).thenReturn(80);
+            when(monster.isChampion()).thenReturn(true);
+            knows(ADENA);
+        }
+
+        @AfterEach
+        void restore() {
+            ChampionMonstersConfig.CHAMPION_ENABLE = enabled;
+            ChampionMonstersConfig.CHAMPION_REWARDS_AMOUNT = amount;
+            ChampionMonstersConfig.CHAMPION_REWARDS_CHANCE = chance;
+            ChampionMonstersConfig.CHAMPION_ADENAS_REWARDS_AMOUNT = adenaAmount;
+            ChampionMonstersConfig.CHAMPION_ADENAS_REWARDS_CHANCE = adenaChance;
+            RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = rate;
+            PlayerConfig.MAX_ADENA = maxAdena;
+        }
+
+        @Test
+        void collect_shouldMultiplyItemsAndAdenaByTheirOwnAmount() {
+            assertThat(collected(HERB_ID, 1)).isEqualTo(6);
+            assertThat(collected(Inventory.ADENA_ID, 1)).isEqualTo(15);
+        }
+
+        @Test
+        void collect_shouldRaiseAChanceThatWouldNeverCome() {
+            ChampionMonstersConfig.CHAMPION_REWARDS_CHANCE = 2_000_000;
+
+            assertThat(collected(HERB_ID, 0.000_001)).isEqualTo(6);
+        }
+
+        @Test
+        void collect_shouldGiveAsWritten_whenTheMonsterIsNoChampion() {
+            when(monster.isChampion()).thenReturn(false);
+
+            assertThat(collected(HERB_ID, 1)).isEqualTo(3);
+        }
+
+        private long collected(int id, double likely) {
+            return WorldLoopExtension.callInPass(() -> {
+                items.collect(player, monster, id, 3, 3, 0, likely, true);
+                return items.count(player, id);
+            });
         }
     }
 
@@ -320,6 +482,140 @@ class ItemsTest {
             assertThat(taken[0]).isTrue();
             assertThat(actual).containsExactly(kept[0]);
         }
+    }
+
+    @Nested
+    class TakeAll {
+        @Test
+        void takeAll_shouldTakeEveryItemOfTheKinds_alsoTheWornOne_andMindNoneOfThem() {
+            final List<Integer> left = WorldLoopExtension.callInPass(() -> {
+                worn(held());
+                held();
+                items.give(player, HERB_ID, 5);
+                items.give(player, TROPHY_ID, 5);
+                items.takeAll(player, RING_ID, TROPHY_ID, UNKNOWN_ID);
+                return kinds();
+            });
+
+            assertThat(left).containsExactly(HERB_ID);
+        }
+    }
+
+    @Nested
+    class Owns {
+        private final PlayerWarehouse warehouse = mock(PlayerWarehouse.class);
+        private final Summon servitor = mock(Summon.class);
+        private final PetInventory carried = mock(PetInventory.class);
+
+        @BeforeEach
+        void setUp() {
+            when(player.getWarehouse()).thenReturn(warehouse);
+            when(player.hasSummon()).thenReturn(true);
+            when(player.getSummon()).thenReturn(servitor);
+            when(servitor.getInventory()).thenReturn(carried);
+        }
+
+        @Test
+        void owns_shouldLookIntoTheBag_theWarehouse_andTheBagOfTheServitor() {
+            WorldLoopExtension.runInPass(() -> {
+                assertThat(items.owns(player, RING_ID)).isFalse();
+
+                when(carried.getItemByItemId(RING_ID)).thenReturn(mock(Item.class));
+                assertThat(items.owns(player, RING_ID)).isTrue();
+                when(player.hasSummon()).thenReturn(false);
+                assertThat(items.owns(player, RING_ID)).isFalse();
+
+                when(warehouse.getItemByItemId(RING_ID)).thenReturn(mock(Item.class));
+                assertThat(items.owns(player, RING_ID)).isTrue();
+                when(warehouse.getItemByItemId(RING_ID)).thenReturn(null);
+                held();
+                assertThat(items.owns(player, RING_ID)).isTrue();
+            });
+        }
+    }
+
+    @Nested
+    class Exchange {
+        @BeforeEach
+        void makeRoom() {
+            when(player.getInventoryLimit()).thenReturn(2);
+            when(player.getMaxLoad()).thenReturn(1_000);
+        }
+
+        @Test
+        void exchange_shouldTakeTheCostAndGiveTheGoods() {
+            WorldLoopExtension.runInPass(() -> {
+                items.give(player, HERB_ID, 5);
+
+                assertThat(items.exchange(player, Items.item(HERB_ID, 3), Items.item(RING_ID, 1)))
+                        .isTrue();
+
+                assertThat(items.count(player, HERB_ID)).isEqualTo(2);
+                assertThat(items.count(player, RING_ID)).isEqualTo(1);
+            });
+        }
+
+        @Test
+        void exchange_shouldMoveNothingAndLeaveTheWordToTheScript_whenTheCostIsShort() {
+            WorldLoopExtension.runInPass(() -> {
+                items.give(player, HERB_ID, 2);
+                clearInvocations(port);
+
+                assertThat(items.exchange(player, Items.item(HERB_ID, 3), Items.item(RING_ID, 1)))
+                        .isFalse();
+
+                assertThat(items.count(player, HERB_ID)).isEqualTo(2);
+                assertThat(items.has(player, RING_ID)).isFalse();
+            });
+            verifyNoInteractions(port);
+        }
+
+        @Test
+        void exchange_shouldMoveNothingAndSayWhy_whenTheGoodsDoNotFit() {
+            WorldLoopExtension.runInPass(() -> {
+                items.give(player, HERB_ID, 5);
+                held();
+                clearInvocations(port);
+
+                assertThat(items.exchange(player, Items.item(HERB_ID, 3), Items.item(RING_ID, 1)))
+                        .isFalse();
+
+                assertThat(items.count(player, HERB_ID)).isEqualTo(5);
+                assertThat(items.count(player, RING_ID)).isEqualTo(1);
+            });
+            verify(port).emit(MessageShown.of(MessageKey.YOUR_INVENTORY_IS_FULL));
+            verifyNoMoreInteractions(port);
+        }
+    }
+
+    /** A quest may name an item the datapack has lost. */
+    @Test
+    void items_shouldGiveNothing_whenThereIsNoSuchItem() {
+        WorldLoopExtension.runInPass(() -> {
+            assertThat(items.give(player, UNKNOWN_ID, 1)).isNull();
+            assertThat(items.collect(player, UNKNOWN_ID, 1)).isNull();
+            items.reward(player, UNKNOWN_ID, 1);
+        });
+
+        verifyNoInteractions(port);
+    }
+
+    @ParameterizedTest
+    @ValueSource(longs = {0, -1})
+    void take_shouldRefuseACountThatIsNone(long count) {
+        WorldLoopExtension.runInPass(() -> {
+            held();
+            assertThatIllegalArgumentException().isThrownBy(() -> items.take(player, RING_ID, count));
+            assertThat(items.count(player, RING_ID)).isEqualTo(1);
+        });
+    }
+
+    private static void knows(ItemTemplate template) {
+        when(ItemData.getInstance().getTemplate(template.getId())).thenReturn(template);
+    }
+
+    private List<Integer> kinds() {
+        return inventory.getItems().stream().map(Item::getId).toList();
     }
 
     private Item held() {
