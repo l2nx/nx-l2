@@ -13,8 +13,10 @@ import app.l2nx.highfive.friend.view.FriendRemoved;
 import app.l2nx.highfive.friend.view.FriendSaid;
 import app.l2nx.highfive.friend.view.FriendView;
 import app.l2nx.highfive.friend.view.FriendsShown;
+import app.l2nx.highfive.mail.view.MailFriendsShown;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.protocol.game.p557.wire.SFriendAddRequest;
+import app.l2nx.protocol.game.p557.wire.SFriendList;
 import app.l2nx.protocol.game.p557.wire.SFriendRemove;
 import app.l2nx.protocol.game.p557.wire.SFriendStatus;
 import app.l2nx.protocol.game.p557.wire.SL2FriendAdd;
@@ -28,8 +30,11 @@ final class FriendMappers implements P557Table {
     @Override
     public List<ViewMapping<?>> rows() {
         return List.of(
+                shared(MailFriendsShown.class, event -> new SFriendList(rows(event.friends())))
+                        .sizeHint(1_024),
                 shared(FriendInvited.class, event -> new SFriendAddRequest(event.inviterName())),
-                shared(FriendsShown.class, FriendMappers::window).sizeHint(1_024),
+                shared(FriendsShown.class, event -> new SL2FriendList(rows(event.friends())))
+                        .sizeHint(1_024),
                 shared(FriendAdded.class, event -> added(event.friend())),
                 shared(
                         FriendRemoved.class,
@@ -40,8 +45,8 @@ final class FriendMappers implements P557Table {
                         event -> new SL2FriendSay(event.receiverName(), event.senderName(), event.text())));
     }
 
-    private static SL2FriendList window(FriendsShown event) {
-        return new SL2FriendList(event.friends().stream()
+    private static List<SL2FriendList.Friend> rows(List<FriendView> friends) {
+        return friends.stream()
                 .map(friend -> SL2FriendList.Friend.builder()
                         .objectId(friend.handle())
                         .name(friend.name())
@@ -49,7 +54,7 @@ final class FriendMappers implements P557Table {
                         .level(friend.level())
                         .classId(friend.classId())
                         .build())
-                .toList());
+                .toList();
     }
 
     private static SL2FriendAdd added(FriendView friend) {

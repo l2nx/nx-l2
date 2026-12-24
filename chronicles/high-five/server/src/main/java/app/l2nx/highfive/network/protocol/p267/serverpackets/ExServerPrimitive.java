@@ -19,13 +19,11 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.interfaces.ILocational;
+import app.l2nx.highfive.admin.view.DrawingShown;
+import app.l2nx.highfive.admin.view.DrawingShown.Line;
+import app.l2nx.highfive.admin.view.DrawingShown.Point;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
-import java.awt.Color;
-import java.util.ArrayList;
-import java.util.List;
-import lombok.Getter;
 
 /**
  * A packet used to draw points and lines on client.<br/>
@@ -33,417 +31,48 @@ import lombok.Getter;
  * @author NosBit
  */
 public class ExServerPrimitive extends ServerPacket {
-    private final String name;
-    private final int x;
-    private final int y;
-    private final int z;
-    private final List<Point> points = new ArrayList<>();
-    private final List<Line> lines = new ArrayList<>();
+    private final DrawingShown event;
 
-    /**
-     * @param name A unique name this will be used to replace lines if second packet is sent
-     * @param x the x coordinate usually middle of drawing area
-     * @param y the y coordinate usually middle of drawing area
-     * @param z the z coordinate usually middle of drawing area
-     */
-    public ExServerPrimitive(String name, int x, int y, int z) {
-        this.name = name;
-        this.x = x;
-        this.y = y;
-        this.z = z;
-    }
-
-    /**
-     * @param name A unique name this will be used to replace lines if second packet is sent
-     * @param locational the ILocational to take coordinates usually middle of drawing area
-     */
-    public ExServerPrimitive(String name, ILocational locational) {
-        this(name, locational.getX(), locational.getY(), locational.getZ());
-    }
-
-    /**
-     * Adds a point to be displayed on client.
-     * @param name the name that will be displayed over the point
-     * @param color the color
-     * @param isNameColored if {@code true} name will be colored as well.
-     * @param x the x coordinate for this point
-     * @param y the y coordinate for this point
-     * @param z the z coordinate for this point
-     */
-    public void addPoint(String name, int color, boolean isNameColored, int x, int y, int z) {
-        points.add(new Point(name, color, isNameColored, x, y, z));
-    }
-
-    /**
-     * Adds a point to be displayed on client.
-     * @param name the name that will be displayed over the point
-     * @param color the color
-     * @param isNameColored if {@code true} name will be colored as well.
-     * @param locational the ILocational to take coordinates for this point
-     */
-    public void addPoint(String name, int color, boolean isNameColored, ILocational locational) {
-        addPoint(name, color, isNameColored, locational.getX(), locational.getY(), locational.getZ());
-    }
-
-    /**
-     * Adds a point to be displayed on client.
-     * @param color the color
-     * @param x the x coordinate for this point
-     * @param y the y coordinate for this point
-     * @param z the z coordinate for this point
-     */
-    public void addPoint(int color, int x, int y, int z) {
-        addPoint("", color, false, x, y, z);
-    }
-
-    /**
-     * Adds a point to be displayed on client.
-     * @param color the color
-     * @param locational the ILocational to take coordinates for this point
-     */
-    public void addPoint(int color, ILocational locational) {
-        addPoint("", color, false, locational);
-    }
-
-    /**
-     * Adds a point to be displayed on client.
-     * @param name the name that will be displayed over the point
-     * @param color the color
-     * @param isNameColored if {@code true} name will be colored as well.
-     * @param x the x coordinate for this point
-     * @param y the y coordinate for this point
-     * @param z the z coordinate for this point
-     */
-    public void addPoint(String name, Color color, boolean isNameColored, int x, int y, int z) {
-        addPoint(name, color.getRGB(), isNameColored, x, y, z);
-    }
-
-    /**
-     * Adds a point to be displayed on client.
-     * @param name the name that will be displayed over the point
-     * @param color the color
-     * @param isNameColored if {@code true} name will be colored as well.
-     * @param locational the ILocational to take coordinates for this point
-     */
-    public void addPoint(String name, Color color, boolean isNameColored, ILocational locational) {
-        addPoint(name, color.getRGB(), isNameColored, locational);
-    }
-
-    /**
-     * Adds a point to be displayed on client.
-     * @param color the color
-     * @param x the x coordinate for this point
-     * @param y the y coordinate for this point
-     * @param z the z coordinate for this point
-     */
-    public void addPoint(Color color, int x, int y, int z) {
-        addPoint("", color, false, x, y, z);
-    }
-
-    /**
-     * Adds a point to be displayed on client.
-     * @param color the color
-     * @param locational the ILocational to take coordinates for this point
-     */
-    public void addPoint(Color color, ILocational locational) {
-        addPoint("", color, false, locational);
-    }
-
-    /**
-     * Adds a line to be displayed on client
-     * @param name the name that will be displayed over the middle of line
-     * @param color the color
-     * @param isNameColored if {@code true} name will be colored as well.
-     * @param x the x coordinate for this line start point
-     * @param y the y coordinate for this line start point
-     * @param z the z coordinate for this line start point
-     * @param x2 the x coordinate for this line end point
-     * @param y2 the y coordinate for this line end point
-     * @param z2 the z coordinate for this line end point
-     */
-    public void addLine(String name, int color, boolean isNameColored, int x, int y, int z, int x2, int y2, int z2) {
-        lines.add(new Line(name, color, isNameColored, x, y, z, x2, y2, z2));
-    }
-
-    /**
-     * Adds a line to be displayed on client
-     * @param name the name that will be displayed over the middle of line
-     * @param color the color
-     * @param isNameColored if {@code true} name will be colored as well.
-     * @param locational the ILocational to take coordinates for this line start point
-     * @param x2 the x coordinate for this line end point
-     * @param y2 the y coordinate for this line end point
-     * @param z2 the z coordinate for this line end point
-     */
-    public void addLine(String name, int color, boolean isNameColored, ILocational locational, int x2, int y2, int z2) {
-        addLine(name, color, isNameColored, locational.getX(), locational.getY(), locational.getZ(), x2, y2, z2);
-    }
-
-    /**
-     * Adds a line to be displayed on client
-     * @param name the name that will be displayed over the middle of line
-     * @param color the color
-     * @param isNameColored if {@code true} name will be colored as well.
-     * @param x the x coordinate for this line start point
-     * @param y the y coordinate for this line start point
-     * @param z the z coordinate for this line start point
-     * @param locational2 the ILocational to take coordinates for this line end point
-     */
-    public void addLine(String name, int color, boolean isNameColored, int x, int y, int z, ILocational locational2) {
-        addLine(name, color, isNameColored, x, y, z, locational2.getX(), locational2.getY(), locational2.getZ());
-    }
-
-    /**
-     * Adds a line to be displayed on client
-     * @param name the name that will be displayed over the middle of line
-     * @param color the color
-     * @param isNameColored if {@code true} name will be colored as well.
-     * @param locational the ILocational to take coordinates for this line start point
-     * @param locational2 the ILocational to take coordinates for this line end point
-     */
-    public void addLine(
-            String name, int color, boolean isNameColored, ILocational locational, ILocational locational2) {
-        addLine(name, color, isNameColored, locational, locational2.getX(), locational2.getY(), locational2.getZ());
-    }
-
-    /**
-     * Adds a line to be displayed on client
-     * @param color the color
-     * @param x the x coordinate for this line start point
-     * @param y the y coordinate for this line start point
-     * @param z the z coordinate for this line start point
-     * @param x2 the x coordinate for this line end point
-     * @param y2 the y coordinate for this line end point
-     * @param z2 the z coordinate for this line end point
-     */
-    public void addLine(int color, int x, int y, int z, int x2, int y2, int z2) {
-        addLine("", color, false, x, y, z, x2, y2, z2);
-    }
-
-    /**
-     * Adds a line to be displayed on client
-     * @param color the color
-     * @param locational the ILocational to take coordinates for this line start point
-     * @param x2 the x coordinate for this line end point
-     * @param y2 the y coordinate for this line end point
-     * @param z2 the z coordinate for this line end point
-     */
-    public void addLine(int color, ILocational locational, int x2, int y2, int z2) {
-        addLine("", color, false, locational, x2, y2, z2);
-    }
-
-    /**
-     * Adds a line to be displayed on client
-     * @param color the color
-     * @param x the x coordinate for this line start point
-     * @param y the y coordinate for this line start point
-     * @param z the z coordinate for this line start point
-     * @param locational2 the ILocational to take coordinates for this line end point
-     */
-    public void addLine(int color, int x, int y, int z, ILocational locational2) {
-        addLine("", color, false, x, y, z, locational2);
-    }
-
-    /**
-     * Adds a line to be displayed on client
-     * @param color the color
-     * @param locational the ILocational to take coordinates for this line start point
-     * @param locational2 the ILocational to take coordinates for this line end point
-     */
-    public void addLine(int color, ILocational locational, ILocational locational2) {
-        addLine("", color, false, locational, locational2);
-    }
-
-    /**
-     * Adds a line to be displayed on client
-     * @param name the name that will be displayed over the middle of line
-     * @param color the color
-     * @param isNameColored if {@code true} name will be colored as well.
-     * @param x the x coordinate for this line start point
-     * @param y the y coordinate for this line start point
-     * @param z the z coordinate for this line start point
-     * @param x2 the x coordinate for this line end point
-     * @param y2 the y coordinate for this line end point
-     * @param z2 the z coordinate for this line end point
-     */
-    public void addLine(String name, Color color, boolean isNameColored, int x, int y, int z, int x2, int y2, int z2) {
-        addLine(name, color.getRGB(), isNameColored, x, y, z, x2, y2, z2);
-    }
-
-    /**
-     * Adds a line to be displayed on client
-     * @param name the name that will be displayed over the middle of line
-     * @param color the color
-     * @param isNameColored if {@code true} name will be colored as well.
-     * @param locational the ILocational to take coordinates for this line start point
-     * @param x2 the x coordinate for this line end point
-     * @param y2 the y coordinate for this line end point
-     * @param z2 the z coordinate for this line end point
-     */
-    public void addLine(
-            String name, Color color, boolean isNameColored, ILocational locational, int x2, int y2, int z2) {
-        addLine(name, color.getRGB(), isNameColored, locational, x2, y2, z2);
-    }
-
-    /**
-     * Adds a line to be displayed on client
-     * @param name the name that will be displayed over the middle of line
-     * @param color the color
-     * @param isNameColored if {@code true} name will be colored as well.
-     * @param x the x coordinate for this line start point
-     * @param y the y coordinate for this line start point
-     * @param z the z coordinate for this line start point
-     * @param locational2 the ILocational to take coordinates for this line end point
-     */
-    public void addLine(String name, Color color, boolean isNameColored, int x, int y, int z, ILocational locational2) {
-        addLine(name, color.getRGB(), isNameColored, x, y, z, locational2);
-    }
-
-    /**
-     * Adds a line to be displayed on client
-     * @param name the name that will be displayed over the middle of line
-     * @param color the color
-     * @param isNameColored if {@code true} name will be colored as well.
-     * @param locational the ILocational to take coordinates for this line start point
-     * @param locational2 the ILocational to take coordinates for this line end point
-     */
-    public void addLine(
-            String name, Color color, boolean isNameColored, ILocational locational, ILocational locational2) {
-        addLine(name, color.getRGB(), isNameColored, locational, locational2);
-    }
-
-    /**
-     * Adds a line to be displayed on client
-     * @param color the color
-     * @param x the x coordinate for this line start point
-     * @param y the y coordinate for this line start point
-     * @param z the z coordinate for this line start point
-     * @param x2 the x coordinate for this line end point
-     * @param y2 the y coordinate for this line end point
-     * @param z2 the z coordinate for this line end point
-     */
-    public void addLine(Color color, int x, int y, int z, int x2, int y2, int z2) {
-        addLine("", color, false, x, y, z, x2, y2, z2);
-    }
-
-    /**
-     * Adds a line to be displayed on client
-     * @param color the color
-     * @param locational the ILocational to take coordinates for this line start point
-     * @param x2 the x coordinate for this line end point
-     * @param y2 the y coordinate for this line end point
-     * @param z2 the z coordinate for this line end point
-     */
-    public void addLine(Color color, ILocational locational, int x2, int y2, int z2) {
-        addLine("", color, false, locational, x2, y2, z2);
-    }
-
-    /**
-     * Adds a line to be displayed on client
-     * @param color the color
-     * @param x the x coordinate for this line start point
-     * @param y the y coordinate for this line start point
-     * @param z the z coordinate for this line start point
-     * @param locational2 the ILocational to take coordinates for this line end point
-     */
-    public void addLine(Color color, int x, int y, int z, ILocational locational2) {
-        addLine("", color, false, x, y, z, locational2);
-    }
-
-    /**
-     * Adds a line to be displayed on client
-     * @param color the color
-     * @param locational the ILocational to take coordinates for this line start point
-     * @param locational2 the ILocational to take coordinates for this line end point
-     */
-    public void addLine(Color color, ILocational locational, ILocational locational2) {
-        addLine("", color, false, locational, locational2);
+    public ExServerPrimitive(DrawingShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_SERVER_PRIMITIVE.writeId(this, buffer);
-        buffer.writeString(name);
-        buffer.writeInt(x);
-        buffer.writeInt(y);
-        buffer.writeInt(z);
+        buffer.writeString(event.name());
+        buffer.writeInt(event.x());
+        buffer.writeInt(event.y());
+        buffer.writeInt(event.z());
         buffer.writeInt(65535); // Has to do something with display range and angle.
         buffer.writeInt(65535); // Has to do something with display range and angle.
-        buffer.writeInt(points.size() + lines.size());
-        for (Point point : points) {
+        buffer.writeInt(event.points().size() + event.lines().size());
+        for (Point point : event.points()) {
             buffer.writeByte(1); // It is the type in this case Point.
-            buffer.writeString(point.getName());
-            final int color = point.getColor();
-            buffer.writeInt((color >> 16) & 0xFF); // R
-            buffer.writeInt((color >> 8) & 0xFF); // G
-            buffer.writeInt(color & 0xFF); // B
-            buffer.writeInt(point.isNameColored());
-            buffer.writeInt(point.getX());
-            buffer.writeInt(point.getY());
-            buffer.writeInt(point.getZ());
+            buffer.writeString(point.text());
+            writeColor(point.color(), buffer);
+            buffer.writeInt(point.text() != null); // The text has the color too.
+            buffer.writeInt(point.x());
+            buffer.writeInt(point.y());
+            buffer.writeInt(point.z());
         }
-
-        for (Line line : lines) {
+        for (Line line : event.lines()) {
             buffer.writeByte(2); // It is the type in this case Line.
-            buffer.writeString(line.getName());
-            final int color = line.getColor();
-            buffer.writeInt((color >> 16) & 0xFF); // R
-            buffer.writeInt((color >> 8) & 0xFF); // G
-            buffer.writeInt(color & 0xFF); // B
-            buffer.writeInt(line.isNameColored());
-            buffer.writeInt(line.getX());
-            buffer.writeInt(line.getY());
-            buffer.writeInt(line.getZ());
-            buffer.writeInt(line.getX2());
-            buffer.writeInt(line.getY2());
-            buffer.writeInt(line.getZ2());
+            buffer.writeString(null);
+            writeColor(line.color(), buffer);
+            buffer.writeInt(false);
+            buffer.writeInt(line.fromX());
+            buffer.writeInt(line.fromY());
+            buffer.writeInt(line.fromZ());
+            buffer.writeInt(line.toX());
+            buffer.writeInt(line.toY());
+            buffer.writeInt(line.toZ());
         }
     }
 
-    private static class Point {
-        @Getter
-        private final String name;
-
-        @Getter
-        private final int color;
-
-        @Getter
-        private final boolean nameColored;
-
-        @Getter
-        private final int x;
-
-        @Getter
-        private final int y;
-
-        @Getter
-        private final int z;
-
-        public Point(String name, int color, boolean isNameColored, int x, int y, int z) {
-            this.name = name;
-            this.color = color;
-            nameColored = isNameColored;
-            this.x = x;
-            this.y = y;
-            this.z = z;
-        }
-    }
-
-    private static class Line extends Point {
-        @Getter
-        private final int x2;
-
-        @Getter
-        private final int y2;
-
-        @Getter
-        private final int z2;
-
-        public Line(String name, int color, boolean isNameColored, int x, int y, int z, int x2, int y2, int z2) {
-            super(name, color, isNameColored, x, y, z);
-            this.x2 = x2;
-            this.y2 = y2;
-            this.z2 = z2;
-        }
+    private static void writeColor(int color, PacketWriter buffer) {
+        buffer.writeInt((color >> 16) & 0xFF);
+        buffer.writeInt((color >> 8) & 0xFF);
+        buffer.writeInt(color & 0xFF);
     }
 }

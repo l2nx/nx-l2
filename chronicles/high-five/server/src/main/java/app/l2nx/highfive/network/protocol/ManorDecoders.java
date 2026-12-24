@@ -5,6 +5,7 @@
 package app.l2nx.highfive.network.protocol;
 
 import app.l2nx.highfive.manor.command.BuySeeds;
+import app.l2nx.highfive.manor.command.ListManorCastles;
 import app.l2nx.highfive.manor.command.PlanCrops;
 import app.l2nx.highfive.manor.command.PlanSeeds;
 import app.l2nx.highfive.manor.command.SellCrops;
@@ -80,5 +81,9 @@ public final class ManorDecoders {
             throw new PacketDecodeException("A row with " + value);
         }
         return value;
+    }
+
+    public static Object castles(ByteBuf frame, GameConnection connection) {
+        return new ListManorCastles();
     }
 }

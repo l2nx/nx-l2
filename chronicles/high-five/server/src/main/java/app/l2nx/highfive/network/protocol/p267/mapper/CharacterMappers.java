@@ -7,10 +7,12 @@ package app.l2nx.highfive.network.protocol.p267.mapper;
 import static app.l2nx.highfive.network.protocol.ViewMapping.perViewer;
 import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
+import app.l2nx.highfive.character.view.CharacterInspected;
 import app.l2nx.highfive.character.view.DiceRolled;
 import app.l2nx.highfive.character.view.MountChanged;
 import app.l2nx.highfive.character.view.OwnStateShown;
 import app.l2nx.highfive.character.view.OwnVitalsShown;
+import app.l2nx.highfive.character.view.StartingClassesShown;
 import app.l2nx.highfive.character.view.TitleChanged;
 import app.l2nx.highfive.combat.view.StatusIconsShown;
 import app.l2nx.highfive.entity.actor.Player;
@@ -20,6 +22,8 @@ import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Dice;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.EtcStatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBrExtraUserInfo;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.GMViewCharacterInfo;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.NewCharacterSuccess;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.NicknameChanged;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PetStatusShow;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PetitionVotePacket;
@@ -41,6 +45,8 @@ final class CharacterMappers implements P267Table {
     @Override
     public List<ViewMapping<?>> rows() {
         return List.of(
+                shared(StartingClassesShown.class, NewCharacterSuccess::new),
+                shared(CharacterInspected.class, GMViewCharacterInfo::new),
                 perViewer(OwnStateShown.class, CharacterMappers::ownState),
                 shared(SummonWindowShown.class, PetStatusShow::new),
                 shared(ServitorTimeShown.class, SetSummonRemainTime::new),

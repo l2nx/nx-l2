@@ -42,9 +42,8 @@ import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.Fort.FortFunction;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.ServerText;
-import app.l2nx.highfive.network.enums.WarehouseListType;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SortedWareHouseWithdrawalList;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.warehouse.SortedWarehouses;
 import app.l2nx.highfive.warehouse.WarehouseKind;
 import app.l2nx.highfive.warehouse.Warehouses;
 import java.time.Instant;
@@ -225,7 +224,7 @@ public class FortManager extends Merchant {
                                 log.warn("Missing htm: {} !", htmFile);
                             }
                         } else {
-                            showVaultWindowWithdraw(player, null, (byte) 0);
+                            Warehouses.showWithdrawal(player, WarehouseKind.CLAN);
                         }
                     } else {
                         html.setFile(player, "data/html/fortress/foreman-vault.htm");
@@ -237,17 +236,12 @@ public class FortManager extends Merchant {
                 }
                 return;
             } else if (actualCommand.startsWith("WithdrawSortedC")) {
-                final String[] param = command.split("_");
-                if (param.length > 2) {
-                    showVaultWindowWithdraw(
-                            player,
-                            WarehouseListType.valueOf(param[1]),
-                            SortedWareHouseWithdrawalList.getOrder(param[2]));
-                } else if (param.length > 1) {
-                    showVaultWindowWithdraw(
-                            player, WarehouseListType.valueOf(param[1]), SortedWareHouseWithdrawalList.A2Z);
+                if (player.hasAccess(ClanAccess.ACCESS_WAREHOUSE)) {
+                    SortedWarehouses.show(player, WarehouseKind.CLAN, command);
                 } else {
-                    showVaultWindowWithdraw(player, WarehouseListType.ALL, SortedWareHouseWithdrawalList.A2Z);
+                    final HtmlDialog html = new HtmlDialog(getObjectId());
+                    html.setFile(player, "data/html/fortress/foreman-noprivs.htm");
+                    sendHtmlMessage(player, html);
                 }
                 return;
             } else if (actualCommand.equalsIgnoreCase("functions")) {
@@ -1057,17 +1051,5 @@ public class FortManager extends Merchant {
         }
 
         return COND_ALL_FALSE;
-    }
-
-    private void showVaultWindowWithdraw(Player player, WarehouseListType itemtype, byte sortorder) {
-        if (!player.hasAccess(ClanAccess.ACCESS_WAREHOUSE)) {
-            final HtmlDialog html = new HtmlDialog(getObjectId());
-            html.setFile(player, "data/html/fortress/foreman-noprivs.htm");
-            sendHtmlMessage(player, html);
-        } else if (itemtype == null) {
-            Warehouses.showWithdrawal(player, WarehouseKind.CLAN);
-        } else if (Warehouses.openForWithdrawal(player, WarehouseKind.CLAN)) {
-            player.sendPacket(new SortedWareHouseWithdrawalList(player, WarehouseKind.CLAN, itemtype, sortorder));
-        }
     }
 }

@@ -24,9 +24,9 @@ package app.l2nx.highfive.util;
 
 import app.l2nx.engine.geo.classic.geodata.Direction;
 import app.l2nx.engine.geo.classic.geodata.Geodata;
+import app.l2nx.highfive.admin.Drawing;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.geo.Geo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExServerPrimitive;
 import java.awt.Color;
 
 /**
@@ -60,7 +60,7 @@ public class GeoUtils {
         int iBlock = blocksPerPacket;
         int iPacket = 0;
 
-        ExServerPrimitive exsp = null;
+        Drawing exsp = null;
         final int playerGx = Geodata.toGeoX(player.getX());
         final int playerGy = Geodata.toGeoY(player.getY());
         for (int dx = -geoRadius; dx <= geoRadius; ++dx) {
@@ -69,10 +69,10 @@ public class GeoUtils {
                     iBlock = 0;
                     if (exsp != null) {
                         ++iPacket;
-                        player.sendPacket(exsp);
+                        player.tell(exsp.shown());
                     }
 
-                    exsp = new ExServerPrimitive("DebugGrid_" + iPacket, player.getX(), player.getY(), -16000);
+                    exsp = new Drawing("DebugGrid_" + iPacket, player.getX(), player.getY(), -16000);
                 }
 
                 if (exsp == null) {
@@ -117,7 +117,7 @@ public class GeoUtils {
             }
         }
 
-        player.sendPacket(exsp);
+        player.tell(exsp.shown());
     }
 
     /**
@@ -131,7 +131,7 @@ public class GeoUtils {
         int iBlock = blocksPerPacket;
         int iPacket = 0;
 
-        ExServerPrimitive exsp = null;
+        Drawing exsp = null;
         final int playerGx = Geodata.toGeoX(player.getX());
         final int playerGy = Geodata.toGeoY(player.getY());
         for (int dx = -geoRadius; dx <= geoRadius; ++dx) {
@@ -140,10 +140,10 @@ public class GeoUtils {
                     iBlock = 0;
                     if (exsp != null) {
                         ++iPacket;
-                        player.sendPacket(exsp);
+                        player.tell(exsp.shown());
                     }
 
-                    exsp = new ExServerPrimitive("DebugGrid_" + iPacket, player.getX(), player.getY(), -16000);
+                    exsp = new Drawing("DebugGrid_" + iPacket, player.getX(), player.getY(), -16000);
                 }
 
                 if (exsp == null) {
@@ -162,6 +162,6 @@ public class GeoUtils {
             }
         }
 
-        player.sendPacket(exsp);
+        player.tell(exsp.shown());
     }
 }

@@ -8,12 +8,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.engine.core.session.command.Command;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.admin.command.InspectPlayer;
+import app.l2nx.highfive.admin.view.DrawingShown;
 import app.l2nx.highfive.character.command.EndMovie;
+import app.l2nx.highfive.character.command.ListStartingClasses;
 import app.l2nx.highfive.character.command.RecolorTitle;
 import app.l2nx.highfive.character.command.ResetTitle;
 import app.l2nx.highfive.character.view.DiceRolled;
 import app.l2nx.highfive.character.view.MountChanged;
 import app.l2nx.highfive.character.view.PcCafePointsShown;
+import app.l2nx.highfive.character.view.StartingClassesShown;
 import app.l2nx.highfive.character.view.TitleChanged;
 import app.l2nx.highfive.character.view.TitleColorsOffered;
 import app.l2nx.highfive.chat.NpcLine;
@@ -32,11 +36,17 @@ import app.l2nx.highfive.duel.view.DuelEnded;
 import app.l2nx.highfive.duel.view.DuelReady;
 import app.l2nx.highfive.duel.view.DuelStarted;
 import app.l2nx.highfive.duel.view.OpponentShown;
+import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.MountType;
 import app.l2nx.highfive.fishing.command.ShowFishingRanking;
+import app.l2nx.highfive.friend.view.FriendView;
+import app.l2nx.highfive.henna.view.HennasInspected;
+import app.l2nx.highfive.henna.view.HennasShown;
 import app.l2nx.highfive.inventory.command.CrystallizeItem;
+import app.l2nx.highfive.inventory.command.ShowInventory;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.view.CalculatorShown;
+import app.l2nx.highfive.item.view.ChristmasSealShown;
 import app.l2nx.highfive.item.view.PremiumItemsShown;
 import app.l2nx.highfive.item.view.PremiumItemsWaiting;
 import app.l2nx.highfive.itemauction.command.BidInItemAuction;
@@ -52,9 +62,12 @@ import app.l2nx.highfive.login.view.SecondaryPasswordSet;
 import app.l2nx.highfive.mail.command.AddMailContact;
 import app.l2nx.highfive.mail.command.RemoveMailContact;
 import app.l2nx.highfive.mail.command.ShowMailContacts;
+import app.l2nx.highfive.mail.command.ShowMailFriends;
 import app.l2nx.highfive.mail.view.MailContactAdded;
 import app.l2nx.highfive.mail.view.MailContactsShown;
+import app.l2nx.highfive.mail.view.MailFriendsShown;
 import app.l2nx.highfive.manor.command.BuySeeds;
+import app.l2nx.highfive.manor.command.ListManorCastles;
 import app.l2nx.highfive.manor.command.PlanCrops;
 import app.l2nx.highfive.manor.command.PlanSeeds;
 import app.l2nx.highfive.manor.command.SellCrops;
@@ -63,14 +76,17 @@ import app.l2nx.highfive.manor.view.CropPlanShown;
 import app.l2nx.highfive.manor.view.CropProcurementShown;
 import app.l2nx.highfive.manor.view.CropsToSellShown;
 import app.l2nx.highfive.manor.view.ManorBasicsShown;
+import app.l2nx.highfive.manor.view.ManorCastlesListed;
 import app.l2nx.highfive.manor.view.SeedPlanShown;
 import app.l2nx.highfive.manor.view.SeedProductionShown;
 import app.l2nx.highfive.manor.view.SeedTraits;
 import app.l2nx.highfive.mechanics.olympiad.CompetitionType;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadInfo;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
+import app.l2nx.highfive.message.view.DayTimeShown;
 import app.l2nx.highfive.message.view.FreyaHallShown;
 import app.l2nx.highfive.message.view.MovieStarted;
+import app.l2nx.highfive.message.view.RedSkyShown;
 import app.l2nx.highfive.minigame.command.ChangeBlockCheckerEntry;
 import app.l2nx.highfive.minigame.command.VoteForBlockChecker;
 import app.l2nx.highfive.minigame.view.BlockCheckerShown;
@@ -109,9 +125,12 @@ import app.l2nx.highfive.petition.command.SubmitPetition;
 import app.l2nx.highfive.petition.view.PetitionRatingAsked;
 import app.l2nx.highfive.quest.command.PressTutorialMark;
 import app.l2nx.highfive.quest.command.ReportTutorialEvent;
+import app.l2nx.highfive.quest.view.QuestLogShown;
+import app.l2nx.highfive.quest.view.QuestsInspected;
 import app.l2nx.highfive.quest.view.TutorialEventsAwaited;
 import app.l2nx.highfive.raidboss.command.ShowRaidPoints;
 import app.l2nx.highfive.raidboss.view.RaidPointsShown;
+import app.l2nx.highfive.replication.command.ResendSurroundings;
 import app.l2nx.highfive.replication.view.NpcStateChanged;
 import app.l2nx.highfive.repository.sevensigns.model.SevenSignsPeriod;
 import app.l2nx.highfive.residence.view.ClanHallDecorationShown;
@@ -148,6 +167,8 @@ import app.l2nx.highfive.siege.view.SiegeClanView;
 import app.l2nx.highfive.siege.view.SiegeDefendersShown;
 import app.l2nx.highfive.siege.view.SiegeShown;
 import app.l2nx.highfive.skill.view.HpRecoveryShown;
+import app.l2nx.highfive.skill.view.SkillsInspected;
+import app.l2nx.highfive.skill.view.SkillsShown;
 import app.l2nx.highfive.skill.view.SoulTaken;
 import app.l2nx.highfive.teleport.command.LeaveObservation;
 import app.l2nx.highfive.teleport.view.ObservationEnded;
@@ -164,6 +185,7 @@ import app.l2nx.highfive.world.view.TestVitals;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.HexFormat;
 import java.util.List;
@@ -893,6 +915,93 @@ class BothClientsTest {
                                 + "0000000000000000000000000000000000000000 00000000 00000000",
                         "e3" + " c5350000 ffffffff 01000000" + RUNNER
                                 + "0000000000000000000000000000000000000000 00000000 00000000"),
+                row(
+                        "a drawing",
+                        new DrawingShown(
+                                "Door5",
+                                10,
+                                20,
+                                -16000,
+                                List.of(new DrawingShown.Point("Hi", 0xffaabbcc, 1, 2, 3)),
+                                List.of(new DrawingShown.Line(0x112233, 4, 5, 6, 7, 8, 9))),
+                        "fe 1100" + text("Door5") + "0a000000 14000000 80c1ffff ffff0000 ffff0000 02000000" + "01"
+                                + text("Hi")
+                                + "aa000000 bb000000 cc000000 01000000 01000000 02000000 03000000" + "02" + text("")
+                                + "11000000 22000000 33000000 00000000 04000000 05000000 06000000 07000000 08000000 09000000",
+                        "fe 1100" + text("Door5") + "0a000000 14000000 80c1ffff ffff0000 ffff0000 02000000" + "01"
+                                + text("Hi")
+                                + "aa000000 bb000000 cc000000 01000000 01000000 02000000 03000000" + "02" + text("")
+                                + "11000000 22000000 33000000 00000000 04000000 05000000 06000000 07000000 08000000 09000000"),
+                row(
+                        "a point without a text",
+                        new DrawingShown(
+                                "Z", 0, 0, 0, List.of(new DrawingShown.Point(null, 0x00ff00, 0, 0, -32768)), List.of()),
+                        "fe 1100" + text("Z") + "00000000 00000000 00000000 ffff0000 ffff0000 01000000" + "01"
+                                + text("") + "00000000 ff000000 00000000 00000000 00000000 00000000 0080ffff",
+                        "fe 1100" + text("Z") + "00000000 00000000 00000000 ffff0000 ffff0000 01000000" + "01"
+                                + text("") + "00000000 ff000000 00000000 00000000 00000000 00000000 0080ffff"),
+                row("a red sky", new RedSkyShown(Duration.ofSeconds(10)), "fe 4100 0a000000", "fe 4200 0a000000"),
+                row("the sun rises", new DayTimeShown(false), "12", "12"),
+                row("the sun sets", new DayTimeShown(true), "13", "13"),
+                row("a Christmas item", new ChristmasSealShown(5555), "f8 b3150000", "f8 b3150000"),
+                row(
+                        "the quests of another",
+                        new QuestsInspected("Al", List.of(new QuestLogShown.Entry(101, 2, 0))),
+                        "99" + text("Al") + "0100 65000000 02000000",
+                        "99" + text("Al") + "0100 65000000 02000000"),
+                row(
+                        "no quest of another",
+                        new QuestsInspected("Al", List.of()),
+                        "99" + text("Al") + "00 0000 0000",
+                        "99" + text("Al") + "00 0000 0000"),
+                row(
+                        "the skills of another",
+                        new SkillsInspected("Al", List.of(new SkillsShown.ShownSkill(3, 9, false, true, true))),
+                        "97" + text("Al") + "01000000 00000000 09000000 03000000 01 01",
+                        "97" + text("Al") + "01000000 00000000 09000000 03000000 01 01"),
+                row(
+                        "the hennas of another",
+                        new HennasInspected(HennasShown.builder()
+                                .str(1)
+                                .con(2)
+                                .dex(3)
+                                .intel(4)
+                                .wit(5)
+                                .men(-6)
+                                .dyes(List.of(7))
+                                .build()),
+                        "f0 04 01 02 fa 03 05 03000000 01000000 07000000 01000000",
+                        "f0 0400 0100 0200 faff 0300 0500 0000 0000 03000000 01000000 07000000 01000000"
+                                + "00000000 00000000 00000000"),
+                row(
+                        "the friends to write to",
+                        new MailFriendsShown(
+                                List.of(new FriendView(7, "Al", true, 40, 88), new FriendView(8, "Bo", false, 41, 89))),
+                        "58" + " 02000000 07000000" + text("Al") + "01000000 07000000 58000000 28000000" + "08000000"
+                                + text("Bo") + "00000000 00000000 59000000 29000000",
+                        "58" + " 02000000 07000000" + text("Al") + "01000000 07000000 58000000 28000000" + "08000000"
+                                + text("Bo") + "00000000 00000000 59000000 29000000"),
+                row(
+                        "the castles with a manor",
+                        new ManorCastlesListed(List.of(new ManorCastlesListed.Row(1, "Gludio"))),
+                        "fe 2200 01000000 01000000" + text("gludio"),
+                        "fe 2200 01000000 01000000"),
+                row(
+                        "the starting classes",
+                        new StartingClassesShown(List.of(StartingClassesShown.StartingClass.builder()
+                                .race(Race.ELF)
+                                .classId(18)
+                                .strength(36)
+                                .dexterity(35)
+                                .constitution(34)
+                                .intelligence(23)
+                                .wit(14)
+                                .mentality(26)
+                                .build())),
+                        "0d 01000000 01000000 12000000"
+                                + "46000000240000000a00000046000000230000000a00000046000000220000000a00000046000000170000000a000000460000000e0000000a000000460000001a0000000a000000",
+                        "0d 01000000 01000000 12000000"
+                                + "630000002400000001000000630000002300000001000000630000002200000001000000630000001700000001000000630000000e00000001000000630000001a00000001000000"),
                 row("the window of a servitor", new SummonWindowShown(false), "b1 01000000", "b1 01000000"),
                 row("the window of a pet", new SummonWindowShown(true), "b1 02000000", "b1 02000000"),
                 row(
@@ -1058,6 +1167,35 @@ class BothClientsTest {
                         new VoteForBlockChecker(1, true), "d0 5c00 00000000 01000000", "d0 5900 00000000 01000000"),
                 Arguments.of(
                         new VoteForBlockChecker(1, false), "d0 5c00 00000000 00000000", "d0 5900 00000000 00000000"),
+                Arguments.of(
+                        new InspectPlayer("Al", InspectPlayer.Subject.STATE),
+                        "7e" + text("Al") + "01000000 00000000",
+                        "7e" + text("Al") + "01000000 00000000"),
+                Arguments.of(
+                        new InspectPlayer("Al", InspectPlayer.Subject.CLAN),
+                        "7e" + text("Al") + "02000000 00000000",
+                        "7e" + text("Al") + "02000000 00000000"),
+                Arguments.of(
+                        new InspectPlayer("Al", InspectPlayer.Subject.SKILLS),
+                        "7e" + text("Al") + "03000000 00000000",
+                        "7e" + text("Al") + "03000000 00000000"),
+                Arguments.of(
+                        new InspectPlayer("Al", InspectPlayer.Subject.QUESTS),
+                        "7e" + text("Al") + "04000000 00000000",
+                        "7e" + text("Al") + "04000000 00000000"),
+                Arguments.of(
+                        new InspectPlayer("Al", InspectPlayer.Subject.INVENTORY),
+                        "7e" + text("Al") + "05000000 00000000",
+                        "7e" + text("Al") + "05000000 00000000"),
+                Arguments.of(
+                        new InspectPlayer("Al", InspectPlayer.Subject.WAREHOUSE),
+                        "7e" + text("Al") + "06000000 00000000",
+                        "7e" + text("Al") + "06000000 00000000"),
+                Arguments.of(ResendSurroundings.INSTANCE, "6e", "6e"),
+                Arguments.of(ShowMailFriends.INSTANCE, "d0 8700", "d0 8700"),
+                Arguments.of(new ShowInventory(), "d0 7600", "d0 7600"),
+                Arguments.of(new ListStartingClasses(), "13", "13"),
+                Arguments.of(new ListManorCastles(), "d0 0100", "d0 0100"),
                 Arguments.of(new PressTutorialMark(7), "87 07000000", "87 07000000"),
                 Arguments.of(new ReportTutorialEvent(2), "88 02000000", "88 02000000"),
                 Arguments.of(

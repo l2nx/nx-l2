@@ -36,7 +36,7 @@ import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.handler.ItemHandler;
 import app.l2nx.highfive.item.ItemTransfers;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.GMViewItemList;
+import app.l2nx.highfive.item.view.InventoryInspected;
 import java.util.StringTokenizer;
 
 /**
@@ -218,7 +218,7 @@ public class AdminCreateItem implements IAdminCommandHandler {
                     return false;
                 }
 
-                activeChar.sendPacket(new GMViewItemList(player));
+                activeChar.tell(InventoryInspected.of(player));
                 activeChar.sendSysMessage("Item deleted.");
             } else {
                 activeChar.sendSysMessage("Item doesn't have owner.");
@@ -250,7 +250,7 @@ public class AdminCreateItem implements IAdminCommandHandler {
                     }
                 }
 
-                activeChar.sendPacket(new GMViewItemList(player));
+                activeChar.tell(InventoryInspected.of(player));
             } else {
                 activeChar.sendSysMessage("Item doesn't have owner.");
                 return false;
