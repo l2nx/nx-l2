@@ -100,6 +100,7 @@ public final class NpcHooks {
                 (OnAttackableKill kill) -> handler.accept(Kill.builder()
                         .player(kill.attacker())
                         .npc(kill.target())
+                        .bySummon(kill.summon())
                         .build()));
     }
 
