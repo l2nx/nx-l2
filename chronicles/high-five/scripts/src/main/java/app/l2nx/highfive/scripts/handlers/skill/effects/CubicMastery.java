@@ -22,6 +22,7 @@ package app.l2nx.highfive.scripts.handlers.skill.effects;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.skill.Cubics;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -44,7 +45,7 @@ public class CubicMastery extends AbstractEffect {
 
     @Override
     public void onStart(Creature effector, Creature effected, Skill skill) {
-        effected.asPlayer().getStat().setMaxCubicCount(cubicCount);
+        Cubics.setLimit(effected.asPlayer(), cubicCount);
     }
 
     @Override
@@ -54,6 +55,6 @@ public class CubicMastery extends AbstractEffect {
 
     @Override
     public void onExit(Creature effector, Creature effected, Skill skill) {
-        effected.asPlayer().getStat().setMaxCubicCount(1);
+        Cubics.setLimit(effected.asPlayer(), 1);
     }
 }

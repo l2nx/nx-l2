@@ -115,7 +115,6 @@ import app.l2nx.highfive.entity.actor.holders.player.AutoUseSettingsHolder;
 import app.l2nx.highfive.entity.actor.holders.player.ContactList;
 import app.l2nx.highfive.entity.actor.holders.player.MovieHolder;
 import app.l2nx.highfive.entity.actor.instance.ControlTower;
-import app.l2nx.highfive.entity.actor.instance.Cubic;
 import app.l2nx.highfive.entity.actor.instance.Decoy;
 import app.l2nx.highfive.entity.actor.instance.EventMonster;
 import app.l2nx.highfive.entity.actor.instance.Guard;
@@ -286,6 +285,7 @@ import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.siege.Gates;
 import app.l2nx.highfive.skill.Charges;
 import app.l2nx.highfive.skill.Cooldowns;
+import app.l2nx.highfive.skill.Cubics;
 import app.l2nx.highfive.skill.ItemCooldown;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
@@ -315,10 +315,6 @@ import app.l2nx.highfive.world.zone.Compass;
 import io.github.bucket4j.Bucket;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
-import it.unimi.dsi.fastutil.ints.Int2ObjectRBTreeMap;
-import it.unimi.dsi.fastutil.ints.Int2ObjectSortedMap;
-import it.unimi.dsi.fastutil.ints.Int2ObjectSortedMaps;
-import it.unimi.dsi.fastutil.ints.IntArrays;
 import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectSets;
@@ -535,11 +531,6 @@ public class Player extends Playable {
     private int expertisePenaltyBonus = 0;
 
     protected boolean inventoryDisabled = false;
-    private final Int2ObjectSortedMap<Cubic> cubics = new Int2ObjectRBTreeMap<>();
-
-    /** Cubic ids, the oldest summoned first. */
-    private final IntLinkedOpenHashSet cubicOrder = new IntLinkedOpenHashSet();
-
     private final IntLinkedOpenHashSet autoSoulShot = new IntLinkedOpenHashSet(1);
 
     private boolean registeredOnEvent = false;
@@ -4081,45 +4072,6 @@ public class Player extends Playable {
         updateAndBroadcastStatus();
     }
 
-    public void stopCubics() {
-        WorldPartition.assertOwner();
-        if (cubics.isEmpty()) {
-            return;
-        }
-
-        try (Snapshot<Cubic> snapshot = ScratchBuffers.snapshot(cubics.values())) {
-            for (Cubic cubic : snapshot) {
-                cubic.stopAction();
-                cubic.cancelDisappear();
-            }
-        }
-
-        cubics.clear();
-        cubicOrder.clear();
-        broadcastUserInfo();
-    }
-
-    public void stopCubicsByOthers() {
-        WorldPartition.assertOwner();
-        if (cubics.isEmpty()) {
-            return;
-        }
-
-        boolean broadcast = false;
-        try (Snapshot<Cubic> snapshot = ScratchBuffers.snapshot(cubics.values())) {
-            for (Cubic cubic : snapshot) {
-                if (cubic.givenByOther()) {
-                    removeCubic(cubic.getId());
-                    broadcast = true;
-                }
-            }
-        }
-
-        if (broadcast) {
-            broadcastUserInfo();
-        }
-    }
-
     @Override
     public void updateAbnormalEffect() {
         WorldPartition.assertOwner();
@@ -4132,79 +4084,6 @@ public class Player extends Playable {
         if (value) {
             WorldPartition.loop().schedule(new InventoryEnableTask(this), 1500, TimeUnit.MILLISECONDS);
         }
-    }
-
-    /** @return the cubic with the same id that was replaced, or {@code null} */
-    public Cubic addCubic(
-            int cubicId,
-            int level,
-            double cubicPower,
-            int cubicDelay,
-            int cubicSkillChance,
-            int cubicMaxCount,
-            int cubicDuration,
-            boolean givenByOther) {
-        WorldPartition.assertOwner();
-        final Cubic cubic = new Cubic(
-                this,
-                cubicId,
-                level,
-                (int) cubicPower,
-                cubicDelay,
-                cubicSkillChance,
-                cubicMaxCount,
-                cubicDuration,
-                givenByOther);
-        final Cubic oldCubic = cubics.put(cubicId, cubic);
-        cubicOrder.remove(cubicId);
-        cubicOrder.add(cubicId);
-        return oldCubic;
-    }
-
-    public Cubic removeCubic(int cubicId) {
-        WorldPartition.assertOwner();
-        final Cubic cubic = cubics.remove(cubicId);
-        cubicOrder.remove(cubicId);
-        if (cubic != null) {
-            cubic.stopAction();
-            cubic.cancelDisappear();
-        }
-        return cubic;
-    }
-
-    public Cubic removeFirstCubic() {
-        WorldPartition.assertOwner();
-        while (!cubicOrder.isEmpty()) {
-            final Cubic cubic = cubics.remove(cubicOrder.removeFirstInt());
-            if (cubic != null) {
-                cubic.stopAction();
-                cubic.cancelDisappear();
-                return cubic;
-            }
-        }
-        return null;
-    }
-
-    public Map<Integer, Cubic> getCubics() {
-        WorldPartition.assertOwner();
-        // Asked at every blow, and most players have none.
-        return cubics.isEmpty() ? Map.of() : Int2ObjectSortedMaps.unmodifiable(new Int2ObjectRBTreeMap<>(cubics));
-    }
-
-    public int getCubicCount() {
-        WorldPartition.assertOwner();
-        return cubics.size();
-    }
-
-    /** @return a copy of the cubic ids in ascending order, as the user and char info packets list them */
-    public int[] getCubicIds() {
-        WorldPartition.assertOwner();
-        return cubics.isEmpty() ? IntArrays.EMPTY_ARRAY : cubics.keySet().toIntArray();
-    }
-
-    public Cubic getCubicById(int cubicId) {
-        WorldPartition.assertOwner();
-        return cubics.get(cubicId);
     }
 
     public int getEnchantEffect() {
@@ -4380,17 +4259,7 @@ public class Player extends Playable {
         }
 
         getEffectList().stopSkillEffects(SkillFinishType.REMOVED, AbnormalType.HIDE);
-        if (!cubics.isEmpty()) {
-            try (Snapshot<Cubic> snapshot = ScratchBuffers.snapshot(cubics.values())) {
-                for (Cubic cubic : snapshot) {
-                    cubic.stopAction();
-                    cubic.cancelDisappear();
-                }
-            }
-
-            cubics.clear();
-            cubicOrder.clear();
-        }
+        Cubics.dropAll(this);
 
         if (party != null) {
             party.removePartyMember(this, PartyMessageType.EXPELLED);
@@ -5062,7 +4931,7 @@ public class Player extends Playable {
                 leaveParty();
             }
         });
-        PlayerLifecycles.guarded("cubics", this, this::stopCubics);
+        PlayerLifecycles.guarded("cubics", this, () -> Cubics.dismissAll(this));
         PlayerLifecycles.guarded("world", this, this::decayMe);
         PlayerLifecycles.guarded("olympiad", this, () -> {
             if (OlympiadManager.getInstance().isRegistered(this) || (getOlympiadGameId() != -1)) {
