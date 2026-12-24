@@ -35,10 +35,10 @@ import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.character.view.OwnStateShown;
 import app.l2nx.highfive.character.view.WorldEntered;
 import app.l2nx.highfive.character.view.WorldLeft;
-import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.chat.view.ScreenTextShown;
+import app.l2nx.highfive.chat.view.ServerLineShown;
 import app.l2nx.highfive.clan.ClanMemberships;
 import app.l2nx.highfive.clan.ClanWindows;
 import app.l2nx.highfive.clan.view.ClanDetails;
@@ -418,12 +418,9 @@ public final class PlayerWorldEntry {
         AnnouncementsTable.getInstance().showAnnouncements(player);
 
         if ((ServerConfig.SERVER_RESTART_SCHEDULE_ENABLED) && (ServerConfig.SERVER_RESTART_SCHEDULE_MESSAGE)) {
-            ChatService.notice(
-                    player,
-                    ChatType.BATTLEFIELD,
-                    "[SERVER]",
-                    "Next restart is scheduled at "
-                            + ServerRestartManager.getInstance().getNextRestartTime() + ".");
+            player.tell(ServerLineShown.saying(ChatType.BATTLEFIELD, "[SERVER]", ServerText.NEXT_RESTART_AT)
+                    .text(ServerRestartManager.getInstance().getNextRestartTime())
+                    .build());
         }
 
         final boolean asksForLanguage = LanguageWindow.offer(player);

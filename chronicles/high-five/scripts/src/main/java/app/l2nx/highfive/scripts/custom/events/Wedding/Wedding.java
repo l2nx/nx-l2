@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.custom.events.Wedding;
 
+import app.l2nx.highfive.chat.view.ServerLineShown;
 import app.l2nx.highfive.config.custom.WeddingConfig;
 import app.l2nx.highfive.couple.Couples;
 import app.l2nx.highfive.entity.World;
@@ -117,8 +118,10 @@ public class Wedding extends Script {
                         partner.doCast(skill);
                     }
 
-                    World.broadcastToAllOnlinePlayers("Congratulations to " + player.getName() + " and "
-                            + partner.getName() + "! They have been married.");
+                    World.broadcastToAllOnlinePlayers(ServerLineShown.announcing(ScriptText.WEDDING_CONGRATULATIONS)
+                            .player(player.getName())
+                            .player(partner.getName())
+                            .build());
                     htmltext = sendHtml(partner, "Accepted.html", null, null);
                 }
                 break;

@@ -48,6 +48,14 @@ class ServerTextsTest {
                 .isEqualTo("You can't use it. У в'язниці.");
     }
 
+    @Test
+    void text_shouldTranslateANameOfOurs() {
+        when(files.template("server", "NEXT_RESTART_AT", "ru")).thenReturn("Гонка");
+
+        assertThat(text("$s1: старт", new MessageParam.OwnText(ServerText.NEXT_RESTART_AT)))
+                .isEqualTo("Гонка: старт");
+    }
+
     private String text(String template, MessageParam... params) {
         when(files.template("server", "CANNOT_USE_ITEM", "ru")).thenReturn(template);
         return texts.text(ServerText.CANNOT_USE_ITEM, List.of(params), "ru");

@@ -5,6 +5,7 @@
 package app.l2nx.highfive.message.view;
 
 import app.l2nx.highfive.message.MessageParam;
+import app.l2nx.highfive.message.TextKey;
 
 /**
  * The parameters of a message or a text, added one after another.
@@ -16,6 +17,10 @@ public interface ParamSteps<B> {
 
     default B text(String text) {
         return param(new MessageParam.Text(text));
+    }
+
+    default B text(TextKey key) {
+        return param(new MessageParam.OwnText(key));
     }
 
     default B number(long number) {

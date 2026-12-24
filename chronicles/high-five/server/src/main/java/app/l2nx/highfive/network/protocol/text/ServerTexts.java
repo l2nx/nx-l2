@@ -36,14 +36,15 @@ public class ServerTexts {
         // In one pass, so that a name with a dollar sign in it stays a name.
         return PARAMETER.matcher(template).replaceAll(found -> {
             final int index = Integer.parseInt(found.group(1)) - 1;
-            return Matcher.quoteReplacement(index < params.size() ? words(params.get(index)) : found.group());
+            return Matcher.quoteReplacement(index < params.size() ? words(params.get(index), language) : found.group());
         });
     }
 
-    private String words(MessageParam param) {
+    private String words(MessageParam param, String language) {
         return switch (param) {
             case MessageParam.Text(String text) -> text;
             case MessageParam.PlayerName(String name) -> name;
+            case MessageParam.OwnText(TextKey key) -> text(key, List.of(), language);
             // Without the separators a language would put into it.
             case MessageParam.Numeric(long number) -> Long.toString(number);
             case MessageParam.ItemTemplate(int id) -> items.getTemplate(id).getName();

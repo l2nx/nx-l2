@@ -61,6 +61,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -1696,8 +1697,9 @@ public class SevenSignsFestival implements CharacterRowHolder {
                     festivalInst.sendMessageToParticipants(
                             NpcStringId.THE_FESTIVAL_OF_DARKNESS_WILL_END_IN_TWO_MINUTES);
                 } else {
-                    festivalInst.sendMessageToParticipants(
-                            "The Festival of Darkness will end in " + end + " minute(s).");
+                    festivalInst.sendMessageToParticipants(ServerTextShown.builder(ServerText.FESTIVAL_ENDS_IN)
+                            .number(end)
+                            .build());
                 }
             }
 
@@ -1723,9 +1725,7 @@ public class SevenSignsFestival implements CharacterRowHolder {
             // for each chest they kill.
             for (DarknessFestival festivalInst : festivalInstances.values()) {
                 festivalInst.spawnFestivalMonsters(FESTIVAL_DEFAULT_RESPAWN, 3);
-                festivalInst.sendMessageToParticipants(
-                        "The chests have spawned! Be quick, the festival will end soon."); // FIXME What is the
-                // correct npcString?
+                festivalInst.sendMessageToParticipants(ServerTextShown.of(ServerText.FESTIVAL_CHESTS_HERE));
             }
 
             elapsedTime += FeatureConfig.ALT_FESTIVAL_CHEST_SPAWN - FeatureConfig.ALT_FESTIVAL_SECOND_SWARM;
@@ -2047,10 +2047,15 @@ public class SevenSignsFestival implements CharacterRowHolder {
             }
         }
 
-        public void sendMessageToParticipants(String npcString) {
-            WorldPartition.assertOwner();
-            if ((participants != null) && !participants.isEmpty()) {
-                witchInst.say(ChatType.NPC_GENERAL, npcString);
+        private void sendMessageToParticipants(ServerTextShown text) {
+            if (participants == null) {
+                return;
+            }
+            for (int participantObjId : participants) {
+                final Player participant = World.getPlayer(participantObjId);
+                if (participant != null) {
+                    participant.tell(text);
+                }
             }
         }
 

@@ -32,6 +32,7 @@ import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.highfive.character.CharacterRowHolder;
+import app.l2nx.highfive.chat.view.ServerLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.UndergroundColiseumConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
@@ -48,6 +49,7 @@ import app.l2nx.highfive.mechanics.undergroundColiseum.UCBestTeam;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCPoint;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCReward;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCTeam;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.world.UndergroundColiseumBestTeamRepository;
 import app.l2nx.highfive.repository.world.model.UndergroundColiseumBestTeam;
@@ -316,11 +318,8 @@ public class UndergroundColiseumManager implements IXmlReader, CharacterRowHolde
         }
 
         if (UndergroundColiseumConfig.UC_ALLOW_ANNOUNCE) {
-            if (this.started) {
-                World.broadcastToAllOnlinePlayers("Underground Coliseum has started!");
-            } else {
-                World.broadcastToAllOnlinePlayers("Underground Coliseum has stopped!");
-            }
+            World.broadcastToAllOnlinePlayers(
+                    ServerLineShown.announcement(started ? ServerText.COLISEUM_STARTED : ServerText.COLISEUM_STOPPED));
         }
     }
 
