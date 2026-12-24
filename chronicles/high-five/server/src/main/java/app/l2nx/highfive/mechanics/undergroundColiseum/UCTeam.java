@@ -43,6 +43,7 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.fame.Fame;
 import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.managers.PcCafePoints;
 import app.l2nx.highfive.managers.games.UndergroundColiseumManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -332,16 +333,16 @@ public class UCTeam {
                             if (reward.id() == -100) {
                                 long amount =
                                         reward.allowMidifier() ? (long) (reward.amount() * modifier) : reward.amount();
-                                if ((member.getPcCafePoints() + amount) > PremiumSystemConfig.PC_CAFE_MAX_POINTS) {
-                                    amount = PremiumSystemConfig.PC_CAFE_MAX_POINTS - member.getPcCafePoints();
+                                if ((PcCafePoints.of(member) + amount) > PremiumSystemConfig.PC_CAFE_MAX_POINTS) {
+                                    amount = PremiumSystemConfig.PC_CAFE_MAX_POINTS - PcCafePoints.of(member);
                                 }
 
                                 final MessageShownBuilder sm =
                                         MessageShown.builder(MessageKey.YOU_HAVE_ACQUIRED_S1_PC_CAFE_POINTS);
                                 sm.number((int) amount);
                                 member.tell(sm.build());
-                                member.setPcCafePoints((int) (member.getPcCafePoints() + amount));
-                                member.tell(new PcCafePointsShown(member.getPcCafePoints(), (int) amount, 1));
+                                PcCafePoints.set(member, (int) (PcCafePoints.of(member) + amount));
+                                member.tell(new PcCafePointsShown(PcCafePoints.of(member), (int) amount, 1));
                             } else if (reward.id() == -200) {
                                 if (member.getClan() != null) {
                                     final long amount = reward.allowMidifier()

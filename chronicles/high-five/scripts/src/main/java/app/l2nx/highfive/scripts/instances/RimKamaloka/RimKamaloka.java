@@ -47,6 +47,7 @@ import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.InstanceManager;
+import app.l2nx.highfive.managers.PcCafePoints;
 import app.l2nx.highfive.managers.PcCafePointsManager;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.MessageKey;
@@ -802,7 +803,7 @@ public class RimKamaloka extends Script {
         }
 
         if (PremiumSystemConfig.PC_CAFE_ENABLED) {
-            final int points = player.getPcCafePoints();
+            final int points = PcCafePoints.of(player);
             if (points < 1000) {
                 final HtmlDialog htmlPacket = new HtmlDialog(npc.getObjectId());
                 htmlPacket.setHtml(getHtm(player, "npc_rim_maker003.htm"));
