@@ -28,11 +28,9 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.Boat;
-import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.vehicle.view.VoyageAnnounced;
 import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
@@ -42,7 +40,7 @@ import java.util.function.Consumer;
 
 @SingleWriter
 public class BoatManager {
-    private final Int2ObjectMap<Boat> boats = new Int2ObjectLinkedOpenHashMap<>();
+    private final Int2ObjectMap<Vehicle> boats = new Int2ObjectLinkedOpenHashMap<>();
 
     public static final int TALKING_ISLAND = 1;
     public static final int GLUDIN_HARBOR = 2;
@@ -58,67 +56,31 @@ public class BoatManager {
 
     protected BoatManager() {}
 
-    public Boat getNewBoat(int boatId, int x, int y, int z, int heading) {
+    public Vehicle getNewBoat(int x, int y, int z, int heading) {
         WorldPartition.assertOwner();
         if (!GeneralConfig.ALLOW_BOAT) {
             return null;
         }
 
-        final StatSet npcDat = new StatSet();
-        npcDat.set("npcId", boatId);
-        npcDat.set("level", 0);
-        npcDat.set("jClass", "boat");
-        npcDat.set("baseShldDef", 0);
-        npcDat.set("baseShldRate", 0);
-        npcDat.set("baseAccCombat", 38);
-        npcDat.set("baseEvasRate", 38);
-        npcDat.set("baseCritRate", 38);
-
-        npcDat.set("collisionRadius", 0);
-        npcDat.set("collisionHeight", 0);
-        npcDat.set("sex", "male");
-        npcDat.set("type", "");
-        npcDat.set("baseAtkRange", 0);
-        npcDat.set("baseMpMax", 0);
-        npcDat.set("baseCpMax", 0);
-        npcDat.set("rewardExp", 0);
-        npcDat.set("rewardSp", 0);
-        npcDat.set("basePAtk", 0);
-        npcDat.set("baseMAtk", 0);
-        npcDat.set("basePAtkSpd", 0);
-        npcDat.set("aggroRange", 0);
-        npcDat.set("baseMAtkSpd", 0);
-        npcDat.set("rhand", 0);
-        npcDat.set("lhand", 0);
-        npcDat.set("armor", 0);
-        npcDat.set("baseWalkSpd", 0);
-        npcDat.set("baseRunSpd", 0);
-        npcDat.set("baseHpMax", 50000);
-        npcDat.set("baseHpReg", 3.e-3f);
-        npcDat.set("baseMpReg", 3.e-3f);
-        npcDat.set("basePDef", 100);
-        npcDat.set("baseMDef", 100);
-
-        final Boat boat = new Boat(new CreatureTemplate(npcDat));
+        final Vehicle boat = new Vehicle(VehicleKind.BOAT);
         boat.setHeading(heading);
-        boat.setXYZInvisible(x, y, z);
-        boat.spawnMe();
+        boat.spawnMe(x, y, z);
 
         boats.put(boat.getObjectId(), boat);
         return boat;
     }
 
-    public Boat getBoat(int boatId) {
+    public Vehicle getBoat(int boatId) {
         WorldPartition.assertOwner();
         return boats.get(boatId);
     }
 
-    public void holdDock(Boat boat, int harbor) {
+    public void holdDock(Vehicle boat, int harbor) {
         WorldPartition.assertOwner();
         heldDocks.put(boat.getObjectId(), harbor);
     }
 
-    public void releaseDock(Boat boat) {
+    public void releaseDock(Vehicle boat) {
         WorldPartition.assertOwner();
         heldDocks.remove(boat.getObjectId());
     }

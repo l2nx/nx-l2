@@ -6,7 +6,6 @@ package app.l2nx.highfive.vehicle.command;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
@@ -28,22 +27,24 @@ import app.l2nx.engine.geo.GeoEngine;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.Boat;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.movement.WaysOnBoard;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.PacketLimit;
 import app.l2nx.highfive.vehicle.BoatManager;
+import app.l2nx.highfive.vehicle.VehicleKind;
 import app.l2nx.highfive.vehicle.view.WentAshore;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
@@ -80,7 +81,7 @@ class BoatCommandsTest {
             .build();
 
     private final Player player = mock(Player.class);
-    private final Boat boat = mock(Boat.class);
+    private final Vehicle boat = mock(Vehicle.class);
     private final GameClient client = mock(GameClient.class);
     private final PlayerStat stat = mock(PlayerStat.class);
 
@@ -104,15 +105,12 @@ class BoatCommandsTest {
                 .when(player)
                 .setVehicle(boat);
         when(boat.getObjectId()).thenReturn(BOAT);
-        when(boat.getPassengers()).thenReturn(List.of());
-        doCallRealMethod().when(boat).admits(any());
+        when(boat.kind()).thenReturn(VehicleKind.BOAT);
         doCallRealMethod().when(boat).isWith(any());
-        doCallRealMethod().when(boat).expect(any(), anyDouble());
-        doCallRealMethod().when(boat).takeOnBoard(any(), any());
         when(boat.isNear(anyInt(), anyInt(), anyInt())).thenReturn(true);
     }
 
-    static Stream<Named<BiConsumer<Player, Boat>>> strangers() {
+    static Stream<Named<BiConsumer<Player, Vehicle>>> strangers() {
         return Stream.of(
                 Named.of(
                         "far away",
@@ -139,7 +137,7 @@ class BoatCommandsTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("strangers")
-    void run_shouldLeaveThePlayerAshore_whenItCannotBoard(BiConsumer<Player, Boat> stranger) {
+    void run_shouldLeaveThePlayerAshore_whenItCannotBoard(BiConsumer<Player, Vehicle> stranger) {
         stranger.accept(player, boat);
 
         run(STEP);
@@ -152,7 +150,7 @@ class BoatCommandsTest {
     /** Marked as on board from far away, it was put next to the boat by the second packet. */
     @ParameterizedTest(name = "{0}")
     @MethodSource("strangers")
-    void getOn_shouldAskAgain_whenThePlayerCountsAsOnBoardAlready(BiConsumer<Player, Boat> stranger) {
+    void getOn_shouldAskAgain_whenThePlayerCountsAsOnBoardAlready(BiConsumer<Player, Vehicle> stranger) {
         stranger.accept(player, boat);
         when(player.isInBoat()).thenReturn(true);
         when(player.getBoat()).thenReturn(boat);
@@ -203,12 +201,10 @@ class BoatCommandsTest {
     }
 
     private double unitsToMissedDeck() {
-        final BoatManager boats = mock(BoatManager.class);
-        when(boats.getBoat(BOAT)).thenReturn(boat);
         return WorldLoopExtension.callInPass(() -> {
-            try (MockedStatic<BoatManager> manager = mockStatic(BoatManager.class)) {
-                manager.when(BoatManager::getInstance).thenReturn(boats);
-                return Boat.unitsToMissedDeck(player, 1, 2, 3);
+            try (MockedStatic<World> world = mockStatic(World.class)) {
+                world.when(() -> World.findObject(BOAT)).thenReturn(boat);
+                return WaysOnBoard.unitsToMissedDeck(player, 1, 2, 3);
             }
         });
     }
@@ -219,7 +215,6 @@ class BoatCommandsTest {
 
         run(STEP);
 
-        verify(boat, never()).expect(any(), anyDouble());
         verify(player, never()).forEachViewerPort(any());
         verify(player).tell(ActionCancelled.INSTANCE);
     }
@@ -250,7 +245,7 @@ class BoatCommandsTest {
     @MethodSource("boarding")
     void run_shouldLetAPassengerWalkOnDeck_whileTheBoatIsAtSea(Command command) {
         when(boat.isMoving()).thenReturn(true);
-        when(boat.getPassengers()).thenReturn(Set.of(player));
+        when(boat.carries(player)).thenReturn(true);
         when(player.isInBoat()).thenReturn(true);
         when(player.getBoat()).thenReturn(boat);
 
@@ -277,8 +272,8 @@ class BoatCommandsTest {
     /** Whoever had ridden once was fetched from anywhere, and taken along without a ticket. */
     @ParameterizedTest(name = "{0}")
     @MethodSource("strangers")
-    void getOn_shouldAskAPassengerOfTheLastRideToo(BiConsumer<Player, Boat> stranger) {
-        when(boat.getPassengers()).thenReturn(Set.of(player));
+    void getOn_shouldAskAPassengerOfTheLastRideToo(BiConsumer<Player, Vehicle> stranger) {
+        when(boat.carries(player)).thenReturn(true);
         when(player.isInBoat()).thenReturn(true);
         when(player.getBoat()).thenReturn(boat);
         stranger.accept(player, boat);

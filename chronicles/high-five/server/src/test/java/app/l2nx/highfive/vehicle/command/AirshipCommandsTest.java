@@ -7,6 +7,7 @@ package app.l2nx.highfive.vehicle.command;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -14,18 +15,21 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.action.view.ActionCancelled;
+import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.actor.Helm;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
-import app.l2nx.highfive.entity.actor.instance.AirShip;
-import app.l2nx.highfive.entity.actor.stat.VehicleStat;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.PacketLimit;
 import app.l2nx.highfive.vehicle.AirshipAction;
+import app.l2nx.highfive.vehicle.Passengers;
 import app.l2nx.highfive.vehicle.Steering;
 import app.l2nx.highfive.vehicle.Voyage;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -37,15 +41,18 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class AirshipCommandsTest {
     private final Player player = mock(Player.class);
-    private final AirShip ship = mock(AirShip.class);
+    private final Vehicle ship = mock(Vehicle.class);
+    private final Helm helm = mock(Helm.class);
     private final Voyage voyage = new Voyage();
     private final FloodProtectors limits = mock(FloodProtectors.class);
+    private final MockedStatic<Passengers> passengers = mockStatic(Passengers.class);
 
     @BeforeEach
     void theCaptainOfAShipUnderWay() {
@@ -56,14 +63,19 @@ class AirshipCommandsTest {
         when(player.isInAirShip()).thenReturn(true);
         when(player.getAirShip()).thenReturn(ship);
         when(player.getEffectList()).thenReturn(mock(EffectList.class));
-        when(ship.isCaptain(player)).thenReturn(true);
-        when(ship.canBeControlled()).thenReturn(true);
+        when(helm.captain()).thenReturn(player);
         when(ship.getX()).thenReturn(10);
         when(ship.getY()).thenReturn(20);
         when(ship.voyage()).thenReturn(voyage);
-        final VehicleStat stat = mock(VehicleStat.class);
-        when(stat.getMoveSpeed()).thenReturn(280.0);
-        when(ship.getStat()).thenReturn(stat);
+        when(ship.speed()).thenReturn(280.0);
+        when(ship.helm()).thenReturn(helm);
+        when(player.getVehicle()).thenReturn(ship);
+        when(player.getInVehiclePosition()).thenReturn(new Location(0x16e, 0, 0x6b));
+    }
+
+    @AfterEach
+    void closeStatics() {
+        passengers.close();
     }
 
     static Stream<Arguments> orders() {
@@ -102,7 +114,7 @@ class AirshipCommandsTest {
 
     @Test
     void steer_shouldLeaveTheShipOnItsWay_whenThePlayerIsNotTheCaptain() {
-        when(ship.isCaptain(player)).thenReturn(false);
+        when(helm.captain()).thenReturn(null);
 
         steer(new Steering.Rise());
 
@@ -110,8 +122,8 @@ class AirshipCommandsTest {
     }
 
     @Test
-    void steer_shouldLeaveTheShipOnItsWay_whenItIsNotToBeControlled() {
-        when(ship.canBeControlled()).thenReturn(false);
+    void steer_shouldLeaveTheShipOnItsWay_whenItLiesInADock() {
+        when(ship.isInDock()).thenReturn(true);
 
         steer(new Steering.Rise());
 
@@ -130,36 +142,36 @@ class AirshipCommandsTest {
 
     @Test
     void action_shouldBeRefused_whenThePlayerTakesTheHelmTooOften() {
+        when(helm.captain()).thenReturn(null);
         when(limits.admits(PacketLimit.DECK)).thenReturn(false);
 
         use(AirshipAction.TAKE_HELM);
 
-        verify(ship, never()).setCaptain(any());
+        verify(helm, never()).setCaptain(any());
         verify(player).tell(ActionCancelled.INSTANCE);
     }
 
     @Test
     void getOff_shouldOnlyLeaveTheHelm_whenThePlayerIsTheCaptain() {
         when(ship.isInDock()).thenReturn(true);
-        when(ship.setCaptain(null)).thenReturn(true);
 
         use(AirshipAction.GET_OFF);
 
-        verify(ship).setCaptain(null);
+        verify(helm).setCaptain(null);
         verify(player).broadcastUserInfo();
-        verify(ship, never()).oustPlayer(any());
+        passengers.verify(() -> Passengers.putAshore(any()), never());
     }
 
     @Test
     void getOff_shouldPutAPassengerAshore_inADockOnly() {
-        when(ship.isCaptain(player)).thenReturn(false);
+        when(helm.captain()).thenReturn(null);
 
         use(AirshipAction.GET_OFF);
-        verify(ship, never()).oustPlayer(any());
+        passengers.verify(() -> Passengers.putAshore(any()), never());
 
         when(ship.isInDock()).thenReturn(true);
         use(AirshipAction.GET_OFF);
-        verify(ship).oustPlayer(player);
+        passengers.verify(() -> Passengers.putAshore(player));
     }
 
     @ParameterizedTest
@@ -167,7 +179,7 @@ class AirshipCommandsTest {
     void action_shouldLeaveATransformedPlayerOnlyTheWayOff(AirshipAction action) {
         when(player.isTransformed()).thenReturn(true);
         when(ship.isInDock()).thenReturn(true);
-        when(ship.isCaptain(player)).thenReturn(false);
+        when(helm.captain()).thenReturn(null);
 
         use(action);
 

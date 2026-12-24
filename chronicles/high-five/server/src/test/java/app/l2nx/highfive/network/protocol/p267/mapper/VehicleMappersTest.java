@@ -9,15 +9,15 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.actor.Helm;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
-import app.l2nx.highfive.entity.actor.instance.AirShip;
-import app.l2nx.highfive.entity.actor.instance.Boat;
-import app.l2nx.highfive.entity.actor.stat.VehicleStat;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.vehicle.VehicleKind;
+import app.l2nx.highfive.vehicle.Voyage;
 import app.l2nx.highfive.vehicle.view.AirshipDestinationsShown;
 import app.l2nx.highfive.vehicle.view.AirshipDestinationsShown.Destination;
 import app.l2nx.highfive.vehicle.view.BoatStarted;
@@ -51,40 +51,39 @@ class VehicleMappersTest {
     private static final Location DECK = new Location(11, -12, 13);
 
     private final Player player = mock(Player.class);
-    private final Boat boat = mock(Boat.class);
-    private final AirShip airship = mock(AirShip.class);
-    private final AirShip clanAirship = mock(AirShip.class);
+    private final Vehicle boat = mock(Vehicle.class);
+    private final Vehicle airship = mock(Vehicle.class);
+    private final Vehicle clanAirship = mock(Vehicle.class);
 
     @BeforeEach
     void aPlayerOnBoard() {
-        underWay(boat, 150, 800);
-        when(boat.isBoat()).thenReturn(true);
-        underWay(airship, 280, 2_000);
-        underWay(clanAirship, 280, 2_000);
-        when(clanAirship.getCaptainId()).thenReturn(CAPTAIN);
-        when(clanAirship.getHelmObjectId()).thenReturn(HELM);
-        when(clanAirship.getFuel()).thenReturn(590);
-        when(clanAirship.getMaxFuel()).thenReturn(600);
+        underWay(boat, VehicleKind.BOAT, 150, 800);
+        underWay(airship, VehicleKind.AIRSHIP, 280, 2_000);
+        underWay(clanAirship, VehicleKind.AIRSHIP, 280, 2_000);
+        final Player captain = mock(Player.class);
+        when(captain.getObjectId()).thenReturn(CAPTAIN);
+        final Helm helm = mock(Helm.class);
+        when(helm.captain()).thenReturn(captain);
+        when(helm.handle()).thenReturn(HELM);
+        when(helm.fuel()).thenReturn(590);
+        when(clanAirship.helm()).thenReturn(helm);
         when(player.getObjectId()).thenReturn(PLAYER);
         when(player.getInVehiclePosition()).thenReturn(DECK);
         when(player.getHeading()).thenReturn(17);
-        when(player.getAirShip()).thenReturn(airship);
     }
 
-    private static void underWay(Vehicle ship, int speed, int rotationSpeed) {
+    private static void underWay(Vehicle ship, VehicleKind kind, int speed, int rotationSpeed) {
         when(ship.getObjectId()).thenReturn(SHIP);
         when(ship.getX()).thenReturn(1);
         when(ship.getY()).thenReturn(-2);
         when(ship.getZ()).thenReturn(3);
         when(ship.getHeading()).thenReturn(4);
-        when(ship.getXdestination()).thenReturn(7);
-        when(ship.getYdestination()).thenReturn(-8);
-        when(ship.getZdestination()).thenReturn(9);
-        when(ship.getMoveSpeed()).thenReturn((double) speed);
-        final VehicleStat stat = mock(VehicleStat.class);
-        when(stat.getMoveSpeed()).thenReturn((double) speed);
-        when(stat.getRotationSpeed()).thenReturn((double) rotationSpeed);
-        when(ship.getStat()).thenReturn(stat);
+        when(ship.kind()).thenReturn(kind);
+        when(ship.speed()).thenReturn((double) speed);
+        when(ship.rotationSpeed()).thenReturn(rotationSpeed);
+        final Voyage voyage = mock(Voyage.class);
+        when(voyage.destination()).thenReturn(new GeoPoint(7, -8, 9));
+        when(ship.voyage()).thenReturn(voyage);
     }
 
     private static WentAshore ashore(VehicleKind kind) {

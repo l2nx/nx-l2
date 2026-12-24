@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.entity.actor.instance;
+package app.l2nx.highfive.vehicle;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -15,13 +15,13 @@ import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.actor.Helm;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.util.StatSet;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.function.Consumer;
@@ -40,38 +40,32 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-class AirShipHelmTest {
+class HelmsTest {
     private static final int CLAN = 5;
     private static final Location AT_THE_HELM = new Location(0x16e, 0, 0x6b);
 
     private final Player player = mock(Player.class);
-    private ControllableAirShip ship;
+    private Vehicle ship;
 
     @BeforeEach
     void onBoardAtTheHelm() {
         new IdManager(new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5))));
-        ship = WorldLoopExtension.callInPass(() -> new ControllableAirShip(new CreatureTemplate(new StatSet()), CLAN));
-        when(player.getAirShip()).thenReturn(ship);
+        ship = WorldLoopExtension.callInPass(() -> new Vehicle(VehicleKind.AIRSHIP, new Helm(CLAN)));
+        when(player.getVehicle()).thenReturn(ship);
         when(player.getInVehiclePosition()).thenReturn(AT_THE_HELM);
     }
 
     @Test
-    void setCaptain_shouldGiveTheHelm_toOneAtATime() {
+    void take_shouldGiveTheHelm_toOneAtATime() {
         final Player second = mock(Player.class);
-        when(second.getAirShip()).thenReturn(ship);
+        when(second.getVehicle()).thenReturn(ship);
         when(second.getInVehiclePosition()).thenReturn(AT_THE_HELM);
 
         assertThat(take(player)).isTrue();
         assertThat(take(second)).isFalse();
 
-        assertThat(WorldLoopExtension.callInPass(() -> ship.isCaptain(player))).isTrue();
-    }
-
-    @Test
-    void setCaptain_shouldRefuse_whoIsNotOnBoard() {
-        when(player.getAirShip()).thenReturn(null);
-
-        assertThat(take(player)).isFalse();
+        assertThat(WorldLoopExtension.callInPass(() -> ship.helm().captain() == player))
+                .isTrue();
     }
 
     static Stream<Arguments> refusals() {
@@ -113,7 +107,7 @@ class AirShipHelmTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("refusals")
-    void setCaptain_shouldRefuse_andSayWhy(MessageKey reason, Consumer<Player> state) {
+    void take_shouldRefuse_andSayWhy(MessageKey reason, Consumer<Player> state) {
         state.accept(player);
         try (MockedStatic<Angling> angling = mockStatic(Angling.class);
                 MockedStatic<Duels> duels = mockStatic(Duels.class)) {
@@ -127,19 +121,27 @@ class AirShipHelmTest {
 
         verify(player).tell(reason);
         verify(player, never()).broadcastUserInfo();
-        assertThat(WorldLoopExtension.callInPass(() -> ship.isCaptain(player))).isFalse();
+        assertThat(WorldLoopExtension.callInPass(() -> ship.helm().captain() == player))
+                .isFalse();
     }
 
     @Test
-    void removePassenger_shouldFreeTheHelm_whenTheCaptainLeaves() {
+    void leave_shouldFreeTheHelm_whenItIsTheCaptainWhoLeaves() {
+        final Player second = mock(Player.class);
+        when(second.getVehicle()).thenReturn(ship);
         assertThat(take(player)).isTrue();
 
-        WorldLoopExtension.runInPass(() -> ship.removePassenger(player));
+        WorldLoopExtension.runInPass(() -> Helms.leave(second));
+        assertThat(WorldLoopExtension.callInPass(() -> ship.helm().captain())).isSameAs(player);
 
-        assertThat(WorldLoopExtension.callInPass(() -> ship.getCaptainId())).isZero();
+        WorldLoopExtension.runInPass(() -> Helms.leave(player));
+        assertThat(WorldLoopExtension.callInPass(() -> ship.helm().captain())).isNull();
     }
 
     private boolean take(Player hopeful) {
-        return WorldLoopExtension.callInPass(() -> ship.setCaptain(hopeful));
+        return WorldLoopExtension.callInPass(() -> {
+            Helms.take(ship, hopeful);
+            return ship.helm().captain() == hopeful;
+        });
     }
 }

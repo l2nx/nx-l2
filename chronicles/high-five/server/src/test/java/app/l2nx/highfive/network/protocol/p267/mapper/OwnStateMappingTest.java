@@ -10,6 +10,7 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.character.view.OwnStateShown;
+import app.l2nx.highfive.entity.actor.Helm;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.network.GameClient;
@@ -17,10 +18,18 @@ import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBrExtraUserInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.UserInfo;
 import java.util.List;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
 class OwnStateMappingTest {
+    private final MockedStatic<Helm> helm = mockStatic(Helm.class);
+
+    @AfterEach
+    void closeHelm() {
+        helm.close();
+    }
+
     @Test
     void ownState_shouldBeTheTwoPacketsOfTheViewersCharacter() {
         final Player player = mock(Player.class);
