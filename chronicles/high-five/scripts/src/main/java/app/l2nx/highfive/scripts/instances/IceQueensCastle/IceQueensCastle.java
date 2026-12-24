@@ -181,7 +181,7 @@ public final class IceQueensCastle implements Script {
     }
 
     private void showTheDefeat(Npc freya) {
-        final List<Player> members = castle.members(freya);
+        final List<Player> members = castle.players(freya);
         members.forEach(member -> {
             advanceTheQuest(member);
             castle.release(member);
