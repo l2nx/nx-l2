@@ -195,12 +195,6 @@ public abstract non-sealed class Creature extends Damageable {
 
     private String title;
 
-    public static final double MAX_HP_BAR_PX = 352.0;
-
-    private double hpUpdateIncCheck = .0;
-    private double hpUpdateDecCheck = .0;
-    private double hpUpdateInterval = .0;
-
     private int karma = 0;
 
     // Loaded skills add to it from the constructor on.
@@ -579,12 +573,6 @@ public abstract non-sealed class Creature extends Damageable {
         return null;
     }
 
-    protected void initCharStatusUpdateValues() {
-        hpUpdateIncCheck = stat.getMaxHp();
-        hpUpdateInterval = hpUpdateIncCheck / MAX_HP_BAR_PX;
-        hpUpdateDecCheck = hpUpdateIncCheck - hpUpdateInterval;
-    }
-
     /** Does not remove the object from the World's object map and sends no packets to players. */
     public void onDecay() {
         WorldPartition.assertOwner();
@@ -705,31 +693,6 @@ public abstract non-sealed class Creature extends Damageable {
                 Replication.emit(this, GestureShown.of(this, id));
             }
         }
-    }
-
-    public boolean needHpUpdate() {
-        WorldPartition.assertOwner();
-        final double currentHp = vitals().hp();
-        final double maxHp = stat.getMaxHp();
-        if ((currentHp <= 1.0) || (maxHp < MAX_HP_BAR_PX)) {
-            return true;
-        }
-
-        if ((currentHp <= hpUpdateDecCheck) || (currentHp >= hpUpdateIncCheck)) {
-            if (currentHp == maxHp) {
-                hpUpdateIncCheck = currentHp + 1;
-                hpUpdateDecCheck = currentHp - hpUpdateInterval;
-            } else {
-                final double doubleMulti = currentHp / hpUpdateInterval;
-                int intMulti = (int) doubleMulti;
-                hpUpdateDecCheck = hpUpdateInterval * (doubleMulti < intMulti ? intMulti - 1 : intMulti);
-                hpUpdateIncCheck = hpUpdateDecCheck + hpUpdateInterval;
-            }
-
-            return true;
-        }
-
-        return false;
     }
 
     /** Called once a pass by {@link StatChanges}. */

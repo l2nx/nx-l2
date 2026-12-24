@@ -401,11 +401,6 @@ class CreatureTest {
             return WorldLoopExtension.callInPass(() -> {
                 final Creature creature = new TestAttackable() {
                     @Override
-                    public boolean needHpUpdate() {
-                        return true;
-                    }
-
-                    @Override
                     public void forEachViewerPort(Consumer<ClientPort> send) {
                         send.accept(port);
                     }

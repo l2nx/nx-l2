@@ -8,6 +8,7 @@ import app.l2nx.engine.core.session.outbound.Audience;
 import app.l2nx.highfive.action.Targets;
 import app.l2nx.highfive.character.view.OwnStateShown;
 import app.l2nx.highfive.character.view.OwnVitalsShown;
+import app.l2nx.highfive.combat.Vitals;
 import app.l2nx.highfive.combat.view.AttackSpeedShown;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.duel.view.OpponentShown;
@@ -143,7 +144,7 @@ public final class StateViews implements StateSender, AppearanceSender {
 
     // To those who target the creature.
     private static void sendHp(Creature creature) {
-        if (!creature.getStatus().hasStatusListeners() || !creature.needHpUpdate()) {
+        if (!creature.getStatus().hasStatusListeners() || !creature.vitals().hasHpBarMoved(creature.getMaxHp())) {
             return;
         }
 
@@ -161,7 +162,7 @@ public final class StateViews implements StateSender, AppearanceSender {
                 }));
     }
 
-    // Each need* call moves the threshold it checks, so their order and number matter.
+    // Each has* call moves the threshold it checks, so their order and number matter.
     private static void sendStatus(Player player) {
         player.getPort()
                 .emit(OwnVitalsShown.builder()
@@ -169,15 +170,16 @@ public final class StateViews implements StateSender, AppearanceSender {
                         .vitals(new CreatureVitals(player))
                         .build());
 
-        final boolean needCpUpdate = player.needCpUpdate();
-        final boolean needHpUpdate = player.needHpUpdate();
+        final Vitals vitals = player.vitals();
+        final boolean cpMoved = vitals.hasCpBarMoved(player.getMaxCp());
+        final boolean hpMoved = vitals.hasHpBarMoved(player.getMaxHp());
         final Party party = player.getParty();
 
-        if ((party != null) && (needCpUpdate || needHpUpdate || player.needMpUpdate())) {
+        if ((party != null) && (cpMoved || hpMoved || vitals.hasMpBarMoved(player.getMaxMp()))) {
             PartyWindows.tellOthersOfAChange(player);
         }
 
-        if (player.isInOlympiadMode() && player.isOlympiadStart() && (needCpUpdate || needHpUpdate)) {
+        if (player.isInOlympiadMode() && player.isOlympiadStart() && (cpMoved || hpMoved)) {
             final OlympiadGameTask game = OlympiadGameManager.getInstance().getOlympiadTask(player.getOlympiadGameId());
             if ((game != null) && game.isBattleStarted()) {
                 game.getZone().broadcastStatusUpdate(player);
@@ -185,7 +187,7 @@ public final class StateViews implements StateSender, AppearanceSender {
         }
 
         // In duel MP updated only with CP or HP.
-        if (Duels.isInDuel(player) && (needCpUpdate || needHpUpdate)) {
+        if (Duels.isInDuel(player) && (cpMoved || hpMoved)) {
             DuelManager.getInstance().broadcastToOppositTeam(player, OpponentShown.of(player));
         }
     }
