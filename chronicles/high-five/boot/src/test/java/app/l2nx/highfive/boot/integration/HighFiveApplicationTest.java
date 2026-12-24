@@ -85,6 +85,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
+import app.l2nx.highfive.entity.actor.instance.ControlTower;
 import app.l2nx.highfive.entity.actor.instance.EffectPoint;
 import app.l2nx.highfive.entity.actor.instance.GrandBoss;
 import app.l2nx.highfive.entity.actor.instance.Merchant;
@@ -140,6 +141,7 @@ import app.l2nx.highfive.managers.RaidBossPointsManager;
 import app.l2nx.highfive.managers.RaidBossSpawnManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.SeedOfInfinityManager;
+import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.managers.WalkingManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
@@ -154,7 +156,11 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.sevensigns.DimensionalRift;
+import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
+import app.l2nx.highfive.mechanics.siege.InterruptedSiege;
+import app.l2nx.highfive.mechanics.siege.Siege;
+import app.l2nx.highfive.mechanics.siege.SiegeClanType;
 import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.GroundPoint;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
@@ -184,6 +190,7 @@ import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.replication.ReplicationLane;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
+import app.l2nx.highfive.repository.siege.model.CastleSiegeRuin;
 import app.l2nx.highfive.script.ScriptLoader;
 import app.l2nx.highfive.script.ScriptState;
 import app.l2nx.highfive.script.Scripts;
@@ -211,6 +218,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import java.awt.Rectangle;
 import java.io.DataInputStream;
 import java.io.IOException;
@@ -4540,6 +4548,84 @@ class HighFiveApplicationTest extends BootSmokeTest {
     }
 
     /** The battlefields of Dion and Oren lie on both sides of a line of the zone grid, 32,768 units apart. */
+    @Nested
+    @Order(3)
+    class CastleSiegeOverARestart {
+        private static final int GIRAN = 3;
+        // No clan of the clan table, so nothing of it is stored.
+        private static final int ATTACKER = 1;
+
+        /** The gate that was only damaged stands whole. */
+        @Test
+        void siege_shouldGoOn_withItsFallenGateAndTowerInRuins() {
+            final List<CastleSiegeRuin> before = new ArrayList<>();
+            final List<CastleSiegeRuin> after = new ArrayList<>();
+            final List<Object> goesOn = new ArrayList<>();
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final SiegeManager sieges = SiegeManager.getInstance();
+                final Castle castle = CastleManager.getInstance().getCastleById(GIRAN);
+                final Siege[] interrupted = new Siege[1];
+                fight.act(() -> {
+                    sieges.saveSiegeClan(GIRAN, ATTACKER, SiegeClanType.ATTACKER);
+                    interrupted[0] = castle.getSiege();
+                    interrupted[0].startAutoTask();
+                    interrupted[0].startSiege();
+                });
+                fight.play(Duration.ofSeconds(1));
+                fight.act(() -> {
+                    castle.getDoors().getFirst().destroy();
+                    final Door damaged = castle.getDoors().get(1);
+                    Health.setHp(damaged, 1);
+                    towersOf(interrupted[0]).get(1).doDie(null);
+                    before.addAll(sieges.ruinRows(castle));
+
+                    final InterruptedSiege stored = InterruptedSiege.builder()
+                            .course(sieges.courseRows(castle).getFirst())
+                            .ruins(before)
+                            .headquarters(sieges.headquartersRows(castle))
+                            .build();
+                    forget(interrupted[0], castle);
+                    ((Int2ObjectMap<InterruptedSiege>) ReflectionTestUtils.getField(sieges, "interrupted"))
+                            .put(GIRAN, stored);
+                    ReflectionTestUtils.setField(castle, "siege", null);
+                    castle.getSiege();
+                });
+                fight.play(Duration.ofSeconds(3));
+                fight.act(() -> {
+                    after.addAll(sieges.ruinRows(castle));
+                    goesOn.addAll(List.of(
+                            castle.getSiege().isInProgress(),
+                            castle.getZone().isActive(),
+                            towersOf(castle.getSiege()).size(),
+                            castle.getDoors().get(1).getCurrentHp()
+                                    == castle.getDoors().get(1).getMaxHp()));
+                    castle.getSiege().endSiege();
+                });
+                fight.play(Duration.ofSeconds(1));
+                fight.act(() -> goesOn.add(sieges.courseRows(castle).isEmpty()));
+            }));
+
+            assertThat(before).hasSize(2);
+            assertThat(after).containsExactlyInAnyOrderElementsOf(before);
+            assertThat(goesOn).startsWith(true, true).endsWith(true, true);
+        }
+
+        private static List<ControlTower> towersOf(Siege siege) {
+            return (List<ControlTower>) ReflectionTestUtils.getField(siege, "controlTowers");
+        }
+
+        /** What the end of the process does to it. */
+        private static void forget(Siege siege, Castle castle) {
+            ReflectionTestUtils.invokeMethod(siege, "removeTowers");
+            ReflectionTestUtils.setField(siege, "inProgress", false);
+            castle.getZone().setActive(false);
+            for (Door door : castle.getDoors()) {
+                door.rebuild(door.getMaxHp());
+                Health.setHp(door, door.getMaxHp());
+            }
+        }
+    }
+
     @Nested
     @Order(3)
     class SiegeOnBothSidesOfAGridLine {
