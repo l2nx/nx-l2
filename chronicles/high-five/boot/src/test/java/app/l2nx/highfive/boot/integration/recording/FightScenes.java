@@ -357,6 +357,7 @@ public final class FightScenes {
     private static void petGainsALevel(RecordedFight fight) {
         fight.act(() -> {
             warriorWithAPet(fight);
+            stranger(fight);
             fight.<Player>creature("stranger").setTarget(fight.creature("pet"));
         });
         fight.play(Duration.ofSeconds(1));
