@@ -713,6 +713,12 @@ Ships, for both protocols: the commands and view events of the slice `vehicle`. 
 `p557`. The server packets have the fields of High Five; those of an airship are numbered one higher (`FE:61` to `FE:67`, `FE:6E`, `FE:9B`). What a harbour announces is a system message for `p557`: no way
 is known to name the harbour as the speaker. No real client confirms any of them.
 
+What still was a packet of High Five and is an event or a command for both protocols now (change `nx-l2-28-client-557`): the title and the mount of others, states of NPCs, the pet and its name, the tutorial,
+crystallizing, trying on, dice, the calculator, the community board, petitions, films, clocks and the duel. `BothClientsTest` holds the bytes of each in both protocols. The client packets have one body in both, so
+one decoder serves them (`BoardDecoders`, `DuelDecoders`, `MovieDecoders`, `PetitionDecoders`, `TryOnDecoders`); only the end of a film and the surrender have another number (`D0:58` and `D0:42` in `p557`).
+Level, SP and karma reach a player with its whole state only.
+The server packets have the fields of High Five under the opcodes of the client. No real client confirms any of them.
+
 Mail and hennas, for `p557`. Every view event has a mapper, and `P557AdapterCompletenessTest` keeps it so.
 
 - **Both boxes work both ways:** the eleven packets of mail the client sends are the commands High Five has. The numbers of the mails, the messages about them and the cut of long subjects
