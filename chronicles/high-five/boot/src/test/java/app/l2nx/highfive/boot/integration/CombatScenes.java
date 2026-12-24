@@ -44,6 +44,7 @@ import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.instance.Servitor;
 import app.l2nx.highfive.entity.actor.instance.Trap;
 import app.l2nx.highfive.entity.actor.stat.StatChanges;
+import app.l2nx.highfive.entity.actor.transform.Transformations;
 import app.l2nx.highfive.entity.actor.view.PlayerLooks;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.Party;
@@ -88,6 +89,7 @@ import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.replication.RelationUpdates;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.shortcut.Shortcut;
 import app.l2nx.highfive.shortcut.ShortcutType;
 import app.l2nx.highfive.shortcut.Shortcuts;
@@ -1686,7 +1688,7 @@ abstract class CombatScenes extends HighFiveServerTest {
                                 .level(1)
                                 .build());
 
-                player.untransform();
+                Transformations.end(player);
 
                 assertThat(Skills.all(player).keySet()).isEqualTo(before);
                 assertThat(Shortcuts.of(player)).hasSize(1);
@@ -1694,7 +1696,7 @@ abstract class CombatScenes extends HighFiveServerTest {
                 TransformData.getInstance().transformPlayer(DIVINE_WARRIOR, player);
 
                 assertThat(Skills.known(player, ofTheTransformation)).isNotNull();
-                player.untransform();
+                Transformations.end(player);
             });
         }
 
@@ -1709,7 +1711,7 @@ abstract class CombatScenes extends HighFiveServerTest {
 
                 assertThat(Skills.known(player, AGGRESSION).getLevel()).isGreaterThan(12);
                 assertThat(learnable(player)).isEqualTo(before);
-                player.untransform();
+                Transformations.end(player);
             });
         }
 
@@ -1827,7 +1829,7 @@ abstract class CombatScenes extends HighFiveServerTest {
                             .sum();
                     return new double[] {
                         (player.calcStat(stat, 1_000) - bare) / perPoint,
-                        given - player.getTransformation().getBaseDefBySlot(player, slot)
+                        given - Shapes.of(player).getBaseDefBySlot(player, slot)
                     };
                 }
             });

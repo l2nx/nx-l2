@@ -39,6 +39,7 @@ import app.l2nx.highfive.mechanics.stats.MoveType;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.mechanics.stats.TraitType;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.shape.Shapes;
 import java.util.Arrays;
 
 @SingleWriter
@@ -440,7 +441,7 @@ public class CreatureStat {
 
     public int getPhysicalAttackRange() {
         WorldPartition.assertOwner();
-        final Transform transform = activeChar.getTransformation();
+        final Transform transform = Shapes.of(activeChar);
         int baseAttackRange;
         if (transform != null) {
             baseAttackRange = transform.getBaseAttackRange(activeChar.controller());

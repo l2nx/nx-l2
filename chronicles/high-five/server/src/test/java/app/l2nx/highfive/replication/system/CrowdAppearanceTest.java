@@ -10,6 +10,7 @@ import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 
 import app.l2nx.engine.core.loop.Loop;
@@ -20,10 +21,12 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.status.PlayerStatus;
+import app.l2nx.highfive.entity.actor.transform.Transform;
 import app.l2nx.highfive.mechanics.stats.Stats;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.CrowdEvent.Kind;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.shape.Shapes;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -114,7 +117,9 @@ class CrowdAppearanceTest {
             case 6 -> changeAppearance(Kind.APPEARANCE);
             default -> {
                 transformation++;
-                doReturn(transformation).when(shown).getTransformationDisplayId();
+                final Transform next = mock(Transform.class);
+                when(next.getDisplayId()).thenReturn(transformation);
+                Shapes.set(shown, next);
                 changeAppearance(
                         shown.crowd() != null && shown.crowd().changeShape(shown) ? Kind.SHAPE : Kind.APPEARANCE);
             }
@@ -155,7 +160,6 @@ class CrowdAppearanceTest {
                 .getStatus();
         doReturn(null).when(player).getAI();
         doReturn(new Stats()).when(player).getStats();
-        doReturn(0).when(player).getTransformationDisplayId();
         doReturn(false).when(player).isInOfflineMode();
         doReturn(false).when(player).isGM();
         doReturn(false).when(player).isTeleporting();

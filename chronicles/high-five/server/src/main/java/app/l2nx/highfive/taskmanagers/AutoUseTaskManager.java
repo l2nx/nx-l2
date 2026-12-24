@@ -47,6 +47,7 @@ import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.pvp.PvpFlag;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.skill.Charges;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.world.casting.PressedSkills;
@@ -103,8 +104,8 @@ public class AutoUseTaskManager {
                             || player.isControlBlocked()
                             || player.isAlikeDead()
                             || player.isMounted()
-                            || (player.isTransformed()
-                                    && player.getTransformation().isRiding())) {
+                            || (Shapes.isTransformed(player)
+                                    && Shapes.of(player).isRiding())) {
                         continue;
                     }
 

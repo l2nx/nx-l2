@@ -66,7 +66,6 @@ import app.l2nx.highfive.combat.LostExp;
 import app.l2nx.highfive.combat.RestartPoints;
 import app.l2nx.highfive.combat.Resurrections;
 import app.l2nx.highfive.combat.view.StatusIconsShown;
-import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.AutoPlayConfig;
@@ -123,7 +122,6 @@ import app.l2nx.highfive.entity.actor.tasks.player.SitDownTask;
 import app.l2nx.highfive.entity.actor.tasks.player.StandUpTask;
 import app.l2nx.highfive.entity.actor.tasks.player.TeleportWatchdogTask;
 import app.l2nx.highfive.entity.actor.templates.PlayerTemplate;
-import app.l2nx.highfive.entity.actor.transform.Transform;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.clan.ClanMember;
@@ -257,6 +255,7 @@ import app.l2nx.highfive.repository.social.model.CharacterContact;
 import app.l2nx.highfive.repository.social.model.CharacterRelation;
 import app.l2nx.highfive.repository.social.model.RelationType;
 import app.l2nx.highfive.sevensigns.SevenSignsDungeon;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.shop.Refunds;
 import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.siege.CombatFlags;
@@ -269,7 +268,6 @@ import app.l2nx.highfive.skill.SkillList;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.skill.Souls;
-import app.l2nx.highfive.skill.view.CooldownsShown;
 import app.l2nx.highfive.subclass.Subclasses;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.taskmanagers.AutoPlayTaskManager;
@@ -353,8 +351,6 @@ public class Player extends Playable {
     private int teleMode = 0;
 
     private long offlineStartTime = 0;
-
-    private Transform transformation;
 
     private final Int2ObjectLinkedOpenHashMap<PremiumItem> premiumItemList = new Int2ObjectLinkedOpenHashMap<>();
 
@@ -525,12 +521,6 @@ public class Player extends Playable {
     public void setOfflineStartTime(long offlineStartTime) {
         WorldPartition.assertOwner();
         this.offlineStartTime = offlineStartTime;
-    }
-
-    @Override
-    public Transform getTransformation() {
-        WorldPartition.assertOwner();
-        return transformation;
     }
 
     public Map<Integer, PremiumItem> getPremiumItemList() {
@@ -840,8 +830,8 @@ public class Player extends Playable {
     @Override
     public double getLevelMod() {
         WorldPartition.assertOwner();
-        if (isTransformed()) {
-            final double levelMod = transformation.getLevelMod(this);
+        if (Shapes.isTransformed(this)) {
+            final double levelMod = Shapes.of(this).getLevelMod(this);
             if (levelMod > -1) {
                 return levelMod;
             }
@@ -1294,76 +1284,6 @@ public class Player extends Playable {
     public int getMinShopDistance() {
         WorldPartition.assertOwner();
         return sitting ? PrivateStoreRangeConfig.SHOP_MIN_RANGE_FROM_PLAYER : 0;
-    }
-
-    @Override
-    public boolean isTransformed() {
-        WorldPartition.assertOwner();
-        return (transformation != null) && !transformation.isStance();
-    }
-
-    public boolean isInStance() {
-        WorldPartition.assertOwner();
-        return (transformation != null) && transformation.isStance();
-    }
-
-    public void transform(Transform transformation) {
-        WorldPartition.assertOwner();
-        if (transformation.isFlying() && (getX() > World.GRACIA_MAX_X)) {
-            return;
-        }
-
-        if (!FeatureConfig.ALLOW_MOUNTS_DURING_SIEGE && transformation.isRiding() && isInsideZone(ZoneId.SIEGE)) {
-            return;
-        }
-
-        if (this.transformation != null) {
-            tell(MessageKey.YOU_ALREADY_POLYMORPHED_AND_CANNOT_POLYMORPH_AGAIN);
-            return;
-        }
-
-        PressedSkills.forgetNext(this);
-        if (isMounted()) {
-            Mounts.dismount(this);
-        }
-
-        this.transformation = transformation;
-        inventory.settle();
-        StatChanges.maximumsChanged(this);
-        getEffectList().stopAllToggles();
-        transformation.onTransform(this);
-        SkillList.showSoon(this);
-        tell(CooldownsShown.of(this));
-        broadcastUserInfo();
-    }
-
-    @Override
-    public void untransform() {
-        WorldPartition.assertOwner();
-        if (transformation == null) {
-            return;
-        }
-
-        PressedSkills.forgetNext(this);
-        transformation.onUntransform(this);
-        transformation = null;
-        inventory.settle();
-        StatChanges.maximumsChanged(this);
-        getEffectList().stopSkillEffects(SkillFinishType.NORMAL, AbnormalType.TRANSFORM);
-        SkillList.showSoon(this);
-        tell(CooldownsShown.of(this));
-        broadcastUserInfo();
-    }
-
-    /** A transformation from a picked-up cursed weapon wins over any earlier one (Zariche over Buffalo). */
-    public int getTransformationId() {
-        WorldPartition.assertOwner();
-        return isTransformed() ? transformation.getId() : 0;
-    }
-
-    public int getTransformationDisplayId() {
-        WorldPartition.assertOwner();
-        return isTransformed() ? transformation.getDisplayId() : 0;
     }
 
     @Override
@@ -3208,7 +3128,7 @@ public class Player extends Playable {
 
     public boolean isFlyingMounted() {
         WorldPartition.assertOwner();
-        return isTransformed() && transformation.isFlying();
+        return Shapes.isTransformed(this) && Shapes.of(this).isFlying();
     }
 
     @Override
@@ -3244,7 +3164,7 @@ public class Player extends Playable {
         StoreWindows.showSign(this, seeing);
 
         // Required for showing mount transformations to players that just entered the game.
-        if (isTransformed()) {
+        if (Shapes.isTransformed(this)) {
             Replication.tell(this, seeing, PlayerShown.of(this));
         }
     }
@@ -3283,8 +3203,8 @@ public class Player extends Playable {
             return NpcData.getInstance().getTemplate(Mounts.npcIdOf(this)).getFCollisionRadius();
         }
 
-        if (isTransformed()) {
-            return transformation.getCollisionRadius(this);
+        if (Shapes.isTransformed(this)) {
+            return Shapes.of(this).getCollisionRadius(this);
         }
 
         return appearance.isFemale()
@@ -3298,8 +3218,8 @@ public class Player extends Playable {
             return NpcData.getInstance().getTemplate(Mounts.npcIdOf(this)).getFCollisionHeight();
         }
 
-        if (isTransformed()) {
-            return transformation.getCollisionHeight(this);
+        if (Shapes.isTransformed(this)) {
+            return Shapes.of(this).getCollisionHeight(this);
         }
 
         return appearance.isFemale()

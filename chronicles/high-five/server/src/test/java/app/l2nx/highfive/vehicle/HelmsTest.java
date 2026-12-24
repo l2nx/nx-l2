@@ -41,10 +41,12 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Helm;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
+import app.l2nx.highfive.entity.actor.transform.Transform;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.siege.CombatFlags;
 import java.time.Clock;
 import java.time.Duration;
@@ -129,7 +131,7 @@ class HelmsTest {
                         player -> when(player.isCastingNow()).thenReturn(true)),
                 refusal(
                         MessageKey.YOU_CANNOT_CONTROL_THE_HELM_WHILE_TRANSFORMED,
-                        player -> when(player.isTransformed()).thenReturn(true)),
+                        player -> WorldLoopExtension.runInPass(() -> Shapes.set(player, mock(Transform.class)))),
                 refusal(
                         MessageKey.YOU_CANNOT_CONTROL_THE_HELM_WHILE_HOLDING_A_FLAG,
                         player -> WorldLoopExtension.runInPass(() -> CombatFlags.take(player))),

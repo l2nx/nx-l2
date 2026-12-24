@@ -37,6 +37,7 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.transform.Transformations;
 import app.l2nx.highfive.entity.groups.PartyMessageType;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
@@ -56,6 +57,7 @@ import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.pvp.Kills;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.skill.SkillList;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
@@ -422,7 +424,7 @@ public class CursedWeapon {
             transformationId = 301;
         }
 
-        if (player.isTransformed() || player.isInStance()) {
+        if (Shapes.isTransformed(player) || Shapes.isInStance(player)) {
             player.stopTransformation(true);
 
             whileHeldBy(player, 500, holder -> TransformData.getInstance().transformPlayer(transformationId, holder));
@@ -447,7 +449,7 @@ public class CursedWeapon {
     public void removeSkill() {
         WorldPartition.assertOwner();
         Skills.revoke(player, SkillSource.CURSED_WEAPON);
-        player.untransform();
+        Transformations.end(player);
         SkillList.showSoon(player);
     }
 

@@ -51,6 +51,7 @@ import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.pvp.Kills;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.recipe.RecipeBooks;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.skill.Cubics;
 import app.l2nx.highfive.trade.PrivateStores;
@@ -235,7 +236,7 @@ public class UserInfo extends ServerPacket {
                         : 0);
 
         // T1 Starts
-        buffer.writeInt(player.getTransformationDisplayId());
+        buffer.writeInt(Shapes.displayIdOf(player));
         final byte attackAttribute = player.getAttackElement();
         buffer.writeShort(attackAttribute);
         buffer.writeShort(player.getAttackElementValue(attackAttribute));

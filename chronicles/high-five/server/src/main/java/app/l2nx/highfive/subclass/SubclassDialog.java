@@ -34,6 +34,7 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.playerclass.Subclass;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.util.PacketLimit;
 import java.util.Collection;
 import java.util.Set;
@@ -55,7 +56,7 @@ public final class SubclassDialog {
             player.tell(MessageKey.SUBCLASSES_MAY_NOT_BE_CREATED_OR_CHANGED_WHILE_A_SKILL_IS_IN_USE);
             return;
         }
-        if (player.getTransformation() != null) {
+        if (Shapes.of(player) != null) {
             show(trainer, player, page(trainer, player, "SubClass_NoTransformed.htm"));
             return;
         }

@@ -26,6 +26,7 @@ import app.l2nx.highfive.enchant.view.SkillEnchanted;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
+import app.l2nx.highfive.entity.actor.transform.Transform;
 import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.Inventory;
@@ -41,6 +42,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillInfoD
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExEnchantSkillResult;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.skill.SkillList;
 import app.l2nx.highfive.trade.BuffSales;
@@ -493,7 +495,9 @@ class SkillEnchantsTest {
                             .YOU_CANNOT_USE_THE_SKILL_ENHANCING_FUNCTION_ON_THIS_LEVEL_YOU_CAN_USE_THE_CORRESPONDING_FUNCTION_ON_LEVELS_HIGHER_THAN_76LV;
                 }
                 default -> {
-                    when(player.isInStance()).thenReturn(true);
+                    final Transform stance = mock(Transform.class);
+                    when(stance.isStance()).thenReturn(true);
+                    WorldLoopExtension.runInPass(() -> Shapes.set(player, stance));
                     yield MessageKey
                             .YOU_CANNOT_USE_THE_SKILL_ENHANCING_FUNCTION_IN_THIS_CLASS_YOU_CAN_USE_THE_SKILL_ENHANCING_FUNCTION_UNDER_OFF_BATTLE_STATUS_AND_CANNOT_USE_THE_FUNCTION_WHILE_TRANSFORMING_BATTLING_AND_ON_BOARD;
                 }

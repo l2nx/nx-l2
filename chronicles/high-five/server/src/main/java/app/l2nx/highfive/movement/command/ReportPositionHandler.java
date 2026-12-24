@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
+import app.l2nx.highfive.entity.actor.transform.Transformations;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.movement.Falls;
 import app.l2nx.highfive.movement.Flights;
@@ -88,7 +89,7 @@ class ReportPositionHandler implements ContextCommandHandler<Player, ReportPosit
         }
 
         if (player.isFlyingMounted() && (x > World.GRACIA_MAX_X)) {
-            player.untransform();
+            Transformations.end(player);
         }
 
         if ((command.steps() != null) && player.isCursorKeyMovement() && !Flights.isInFlight(player)) {
