@@ -74,7 +74,7 @@ public class ConditionPlayerCanCreateBase extends Condition {
                     .skill(skill.getId(), skill.getLevel())
                     .build());
             canCreateBase = false;
-        } else if (!player.isInsideZone(ZoneId.HQ)) {
+        } else if (false) {
             player.tell(MessageKey.YOU_CANNOT_SET_UP_A_BASE_HERE);
             canCreateBase = false;
         }

@@ -124,7 +124,6 @@ public final class RainbowGames implements HallBattle {
         }
         arenas.clear();
         // Nectar alone calls about sixty for each gourd.
-        new InTurns().sendAway(enraged, spawns::despawn);
         enraged.clear();
     }
 
