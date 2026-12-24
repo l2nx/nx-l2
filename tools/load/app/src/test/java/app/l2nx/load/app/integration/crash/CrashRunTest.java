@@ -297,9 +297,6 @@ class CrashRunTest {
     /** A save whose answer was lost ends late, is tried again and is followed by what waited for it. */
     private static final Duration LATE_SAVES = Duration.ofSeconds(15);
 
-    /** A line put into a warehouse and taken out between two saves is rare: 0 to 2 lines in a run. */
-    private static final long MAX_FEES_WITHOUT_A_LINE = 5L * ItemLaws.WAREHOUSE_FEE;
-
     private static final Pattern ERROR_LINE = Pattern.compile("^\\S+ +ERROR .*");
     /** The owner check of a loop throws an exception of its own, not an {@link AssertionError}. */
     private static final Pattern BROKEN_ASSERTION =
@@ -364,6 +361,8 @@ class CrashRunTest {
     private int wholeDeaths;
     /** Not in every round. */
     private boolean premiumGiven;
+    /** By what the bots asked for, over all rounds. */
+    private final HiddenDeposits hiddenDeposits = new HiddenDeposits();
 
     /** The most points of the PC cafe anybody had. */
     private long cafePoints;
@@ -823,9 +822,13 @@ class CrashRunTest {
         assertThat(!premiumGiven || cafePoints > 0)
                 .as("points of the PC cafe for the premium")
                 .isTrue();
-        assertThat(laws.feesWithoutALine())
-                .as("warehouse fees nothing was put in for")
-                .isLessThanOrEqualTo(MAX_FEES_WITHOUT_A_LINE);
+        log.info(
+                "{} warehouse fees without a line, {} deposits somebody took from at once",
+                laws.feesWithoutALine().size(),
+                hiddenDeposits.count());
+        assertThat(hiddenDeposits.unexplained(laws.feesWithoutALine()))
+                .as("commits with a warehouse fee no deposit explains")
+                .isEmpty();
         assertNoErrors(LAST.name());
     }
 
@@ -1695,6 +1698,8 @@ class CrashRunTest {
         // On the event loop, which may still hand the bots what the server sent before its end.
         final List<String> contradictions = loop.submit(() -> {
                     bots.forEach(CrashBot::stopPlaying);
+                    final Duration within = round.lateCommits() ? LATE_SAVES : SAVE_WINDOW.multipliedBy(2);
+                    hiddenDeposits.add(journal.hiddenDeposits(within), within);
                     return journal.contradictions(stored, killedAt, LOSS_ALLOWANCE);
                 })
                 .get();
