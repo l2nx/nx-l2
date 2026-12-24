@@ -15,6 +15,8 @@ import app.l2nx.highfive.entity.actor.enums.player.MountType;
 import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
 import app.l2nx.highfive.network.protocol.ViewMapping;
+import app.l2nx.highfive.pet.view.ServitorTimeShown;
+import app.l2nx.highfive.pet.view.SummonWindowShown;
 import app.l2nx.highfive.world.view.ClanView;
 import app.l2nx.highfive.world.view.CombatStatsView;
 import app.l2nx.highfive.world.view.EquipmentView;
@@ -34,7 +36,9 @@ import app.l2nx.protocol.game.p557.wire.SExUserInfoAbnormalVisualEffect;
 import app.l2nx.protocol.game.p557.wire.SExUserInfoCubic;
 import app.l2nx.protocol.game.p557.wire.SExUserInfoEquipSlot;
 import app.l2nx.protocol.game.p557.wire.SNicknameChanged;
+import app.l2nx.protocol.game.p557.wire.SPetStatusShow;
 import app.l2nx.protocol.game.p557.wire.SRide;
+import app.l2nx.protocol.game.p557.wire.SSetSummonRemainTime;
 import app.l2nx.protocol.game.p557.wire.SUserInfo;
 import java.util.List;
 import java.util.stream.IntStream;
@@ -56,6 +60,8 @@ final class CharacterMappers implements P557Table {
     public List<ViewMapping<?>> rows() {
         return List.of(
                 shared(OwnStateShown.class, CharacterMappers::ownState).sizeHint(1_024),
+                shared(SummonWindowShown.class, event -> new SPetStatusShow(event.pet())),
+                shared(ServitorTimeShown.class, event -> new SSetSummonRemainTime(event.whole(), event.remaining())),
                 shared(TitleChanged.class, event -> new SNicknameChanged(event.handle(), event.title())),
                 shared(
                         MountChanged.class,
