@@ -711,7 +711,8 @@ public class Fort extends AbstractResidence {
         @Override
         public void run() {
             try {
-                f.setOwner(clan, true);
+                // The end of the siege is saved with its winner.
+                WorldPartition.writeBehind().move(() -> f.setOwner(clan, true));
             } catch (Exception e) {
                 log.warn("Exception in endFortressSiege {}", e.getMessage(), e);
             }

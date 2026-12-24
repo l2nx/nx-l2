@@ -29,6 +29,7 @@ import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.WorldTestObjects;
+import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
@@ -46,10 +47,13 @@ import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.ChangedState;
+import app.l2nx.highfive.repository.siege.model.FortSiegeCourse;
+import app.l2nx.highfive.repository.siege.model.FortSiegeRuin;
 import app.l2nx.highfive.siege.SiegeSides;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collection;
@@ -79,6 +83,7 @@ class FortSiegeTest {
     private static final int FORT_ID = 101;
     private static final int CLAN_ID = 268_435_457;
     private static final long FEE = 250_000;
+    private static final int DOOR = 18_220_001;
 
     private final Fort fort = mock(Fort.class);
     private final FortSiegeManager fortSieges = mock(FortSiegeManager.class);
@@ -462,6 +467,67 @@ class FortSiegeTest {
             WorldLoopExtension.runInPass(siege::endSiege);
             verify(zone).setActive(false);
             verify(zone).setSiegeInstance(null);
+        }
+
+        private FortSiege restart(Duration begunBefore) {
+            when(fortSieges.getSiegeLength()).thenReturn(60);
+            when(fortSieges.getInterrupted(FORT_ID))
+                    .thenReturn(InterruptedFortSiege.builder()
+                            .course(FortSiegeCourse.builder()
+                                    .fortId(FORT_ID)
+                                    .beganAt(
+                                            Instant.ofEpochMilli(WorldLoopExtension.callInPass(ClockBridge::wallMillis))
+                                                    .minus(begunBefore))
+                                    .build())
+                            .ruins(List.of(FortSiegeRuin.builder()
+                                    .id(new FortSiegeRuin.Key(FORT_ID, DOOR))
+                                    .build()))
+                            .headquarters(List.of())
+                            .build());
+            final FortSiege loaded = WorldLoopExtension.callInPass(() -> new FortSiege(fort));
+            WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+            WorldLoopExtension.passAfter(Duration.ofMillis(20));
+            return loaded;
+        }
+
+        @Test
+        void siege_shouldGoOnUntilItsUsualEnd_withItsFallenGateInRuins() {
+            final Door fallen = mock(Door.class);
+            when(fallen.getId()).thenReturn(DOOR);
+            final Door whole = mock(Door.class);
+            when(fort.getDoors()).thenReturn(List.of(fallen, whole));
+
+            final FortSiege goesOn = restart(Duration.ofMinutes(50));
+
+            assertThat(goesOn.inProgress).isTrue();
+            verify(fortSieges).takeUpInterrupted(FORT_ID);
+            verify(fallen).destroy();
+            verify(whole, never()).destroy();
+            WorldLoopExtension.passAfter(Duration.ofMinutes(9));
+            assertThat(goesOn.inProgress).isTrue();
+            WorldLoopExtension.passAfter(Duration.ofMinutes(1));
+            assertThat(goesOn.inProgress).isFalse();
+        }
+
+        @Test
+        void siege_shouldEndOnce_whenItsEndHasPassedMeanwhile() {
+            final FortSiege over = restart(Duration.ofHours(2));
+
+            assertThat(over.inProgress).isFalse();
+            verify(fortSieges).takeUpInterrupted(FORT_ID);
+            verify(fortSieges).deleteSiegeClans(FORT_ID);
+            verify(zone, never()).setActive(true);
+        }
+
+        @Test
+        void siege_shouldEnd_whenItsAttackersAreDissolvedMeanwhile() {
+            when(fortSieges.findSiegeClanIds(FORT_ID)).thenReturn(List.of());
+
+            final FortSiege over = restart(Duration.ofMinutes(5));
+
+            assertThat(over.inProgress).isFalse();
+            verify(fortSieges).takeUpInterrupted(FORT_ID);
+            verify(zone, never()).setActive(true);
         }
 
         /** The clan is registered here too, but fights in the siege of a castle at that moment. */

@@ -33,6 +33,7 @@ import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.SiegeScheduleData;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.Parting;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
@@ -75,7 +76,7 @@ import app.l2nx.highfive.repository.siege.model.CastleSiege;
 import app.l2nx.highfive.repository.siege.model.CastleSiegeHeadquarters;
 import app.l2nx.highfive.repository.siege.model.CastleSiegeRuin;
 import app.l2nx.highfive.repository.siege.model.CastleSiegeRuin.Structure;
-import app.l2nx.highfive.siege.MissedSiegeEnd;
+import app.l2nx.highfive.siege.SiegeNews;
 import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.siege.SiegeWindows;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
@@ -204,10 +205,22 @@ public class Siege implements Siegable {
         SiegeManager.getInstance().takeUpInterrupted(castle.getResidenceId());
         inProgress = true;
         endSiege();
-        DomainEvents.publish(MissedSiegeEnd.builder()
-                .castleId(castle.getResidenceId())
+        final Clan winner = castle.getOwner();
+        final MessageShown result = winner == null
+                ? MessageShown.builder(MessageKey.THE_SIEGE_OF_S1_HAS_ENDED_IN_A_DRAW)
+                        .residence(castle.getResidenceId())
+                        .build()
+                : MessageShown.builder(MessageKey.CLAN_S1_IS_VICTORIOUS_OVER_S2_S_CASTLE_SIEGE)
+                        .text(winner.getName())
+                        .residence(castle.getResidenceId())
+                        .build();
+        DomainEvents.publish(SiegeNews.builder()
                 .clanIds(clans)
-                .winnerClanId(castle.getOwnerId())
+                .messages(List.of(
+                        MessageShown.builder(MessageKey.THE_S1_SIEGE_HAS_FINISHED)
+                                .residence(castle.getResidenceId())
+                                .build(),
+                        result))
                 .build());
     }
 
@@ -718,7 +731,12 @@ public class Siege implements Siegable {
             final int clanId =
                     IdManager.getInstance().handleOf(headquarters.id().clanId());
             if (attackers.containsKey(clanId)) {
-                SiegeFlag.stand(this, ClanTable.getInstance().getClan(clanId), headquarters);
+                final CastleSiegeHeadquarters.Key at = headquarters.id();
+                SiegeFlag.stand(
+                        this,
+                        ClanTable.getInstance().getClan(clanId),
+                        new Location(at.x(), at.y(), at.z(), headquarters.heading()),
+                        headquarters.advanced());
             }
         }
     }
@@ -780,7 +798,12 @@ public class Siege implements Siegable {
                             .filter(SiegeFlag.class::isInstance)
                             .map(SiegeFlag.class::cast)
                             .filter(flag -> !flag.isDead())
-                            .map(flag -> flag.row(castle.getResidenceId(), clanId))
+                            .map(flag -> CastleSiegeHeadquarters.builder()
+                                    .id(new CastleSiegeHeadquarters.Key(
+                                            castle.getResidenceId(), clanId, flag.getX(), flag.getY(), flag.getZ()))
+                                    .heading(flag.getHeading())
+                                    .advanced(flag.isAdvanced())
+                                    .build())
                             .forEach(rows::add));
         }
         return rows;

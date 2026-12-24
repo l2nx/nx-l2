@@ -204,7 +204,6 @@ import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.ClanPlace;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
-import app.l2nx.highfive.repository.siege.model.CastleSiegeHeadquarters;
 import app.l2nx.highfive.script.ScriptLoader;
 import app.l2nx.highfive.script.ScriptState;
 import app.l2nx.highfive.script.Scripts;
@@ -6900,15 +6899,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     final Door damaged = giran().getDoors().get(1);
                     Health.setHp(damaged, 1);
                     towersOf(interrupted[0]).get(1).doDie(null);
-                    SiegeFlag.stand(
-                            interrupted[0],
-                            clans().get(attacker),
-                            CastleSiegeHeadquarters.builder()
-                                    .id(new CastleSiegeHeadquarters.Key(
-                                            GIRAN, clanId, CAMP.getX(), CAMP.getY(), CAMP.getZ()))
-                                    .heading(7)
-                                    .advanced(true)
-                                    .build());
+                    SiegeFlag.stand(interrupted[0], clans().get(attacker), CAMP, true);
                     before.addAll(sieges().ruinRows(giran()));
                     before.addAll(sieges().headquartersRows(giran()));
 
