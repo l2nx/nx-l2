@@ -1899,6 +1899,264 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
     }
 
+    /** The Crystal Caverns by the way of the Emerald Square, from the Oracle Guide to Darnel and Baylor and back to it. */
+    @Nested
+    @Order(3)
+    class RunOfTheCrystalCaverns {
+        private static final int TEMPLATE = 10;
+        private static final int GUIDE_AT_THE_ENTRANCE = 32_281;
+        private static final int GUIDE_BEHIND_A_BOSS = 32_280;
+        private static final int GUIDE_BEHIND_BAYLOR = 32_279;
+        private static final int CONTAMINATED_CRYSTAL = 9_690;
+        private static final int SECRET_KEY = 9_694;
+        private static final int BLUE_CRYSTAL = 9_695;
+        private static final int RED_CRYSTAL = 9_696;
+        private static final int CLEAR_CRYSTAL = 9_697;
+        private static final int LOHAN = 22_275;
+        private static final int PROVO = 22_277;
+        private static final int TOURMALINE = 22_292;
+        private static final int TEROD = 22_301;
+        private static final int DOLPH = 22_299;
+        private static final int DARNEL = 25_531;
+        private static final int BAYLOR = 29_099;
+        private static final int ALARM = 18_474;
+        private static final int DETECT_TRAP = 470;
+        private static final int DEFUSE_TRAP = 471;
+        private static final int LEVEL = 82;
+        /** The secret rooms behind a door each; the first is behind the trap. */
+        private static final List<Location> SECRET_ROOMS = List.of(
+                new Location(144_213, 142_492, -11_850),
+                new Location(147_442, 143_729, -12_200),
+                new Location(149_477, 143_528, -12_075));
+
+        private static final int FIRST_SECRET_DOOR = 24_220_002;
+
+        @Test
+        void party_shouldReachDarnelAndBaylor_andWaitForTheNextDay() {
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final InstanceWorld[] run = new InstanceWorld[1];
+                fight.act(() -> {
+                    final Player hero = fight.player("hero", PlayerClass.WARLORD, LEVEL, 0);
+                    final Party party = new Party(hero, PartyDistributionType.FINDERS_KEEPERS);
+                    hero.setParty(party);
+                    fight.player("mate", PlayerClass.WARLORD, LEVEL, 100).joinParty(party);
+                    both(fight).forEach(player -> {
+                        player.setInvul(true);
+                        fight.give(player, CONTAMINATED_CRYSTAL, 1);
+                        bringToTheEntrance(player);
+                    });
+                    run[0] = enter(fight);
+                });
+                try {
+                    fight.require("both are in the caverns", () -> areInside(fight, run[0]));
+                    fight.require(
+                            "the run is taken with the entry", () -> isTaken(hero(fight)) && isTaken(mate(fight)));
+
+                    fight.act(
+                            () -> script().onEvent("EmeraldSteam", run[0].getNpc(GUIDE_AT_THE_ENTRANCE), hero(fight)));
+                    fight.require("the way to the gatekeepers is open", () -> isOpen(run[0], 24_220_021));
+                    strikeDown(fight, run[0], LOHAN);
+                    fight.require("with Lohan's death the other way is closed", () -> alive(run[0], PROVO) == 0);
+                    clear(fight, run[0]);
+                    for (int guard : new int[] {TOURMALINE, TEROD, TOURMALINE, DOLPH}) {
+                        fight.require("one guard after the other", () -> alive(run[0], guard) == 1);
+                        strikeDown(fight, run[0], guard);
+                    }
+
+                    fight.act(() -> {
+                        bring(hero(fight), new Location(143_680, 142_608, -11_886), run[0].getInstanceId());
+                        final Trap trap = Objects.requireNonNull(
+                                World.getNearestVisibleObjectInRange(hero(fight), Trap.class, 300, _ -> true));
+                        SkillData.getInstance().getSkill(DETECT_TRAP, 7).applyEffects(hero(fight), trap);
+                        SkillData.getInstance().getSkill(DEFUSE_TRAP, 7).applyEffects(hero(fight), trap);
+                    });
+                    fight.play(Duration.ofSeconds(1));
+                    fight.require("the trap held the first secret room shut", () -> isOpen(run[0], 24_220_001));
+                    clear(fight, run[0]);
+
+                    fight.act(() -> fight.give(hero(fight), SECRET_KEY, SECRET_ROOMS.size()));
+                    for (int room = 0; room < SECRET_ROOMS.size(); room++) {
+                        final int door = FIRST_SECRET_DOOR + room;
+                        final Location place = SECRET_ROOMS.get(room);
+                        fight.act(() -> bring(hero(fight), place, run[0].getInstanceId()));
+                        fight.play(Duration.ofSeconds(1));
+                        fight.require("the key opens the room", () -> isOpen(run[0], door));
+                        if (room == (SECRET_ROOMS.size() - 1)) {
+                            fight.act(() -> strike(fight, monsters(run[0]).getFirst()));
+                            fight.play(Duration.ofSeconds(8));
+                            fight.require(
+                                    "Darnel waits for the last of them",
+                                    () -> (alive(run[0], DARNEL) == 0)
+                                            && !monsters(run[0]).isEmpty());
+                        }
+                        clear(fight, run[0]);
+                    }
+                    fight.require("the keys are used up", () -> count(hero(fight), SECRET_KEY) == 0);
+                    fight.require("Darnel is here", () -> alive(run[0], DARNEL) == 1);
+                    fight.require(
+                            "and the way to him open", () -> isOpen(run[0], 24_220_005) && isOpen(run[0], 24_220_006));
+                    strikeDown(fight, run[0], DARNEL);
+                    fight.require(
+                            "each has a blue crystal for the contaminated one",
+                            () -> both(fight).stream()
+                                    .allMatch(player -> (count(player, BLUE_CRYSTAL) == 1)
+                                            && (count(player, CONTAMINATED_CRYSTAL) == 0)));
+
+                    fight.act(() -> {
+                        both(fight)
+                                .forEach(player ->
+                                        bring(player, new Location(152_761, 145_950, -12_588), run[0].getInstanceId()));
+                        script().onTalk(run[0].getNpc(GUIDE_BEHIND_A_BOSS), hero(fight));
+                        arrive(fight);
+                    });
+                    fight.require(
+                            "nobody comes to Baylor with one crystal",
+                            () -> !hero(fight).isParalyzed());
+                    fight.act(() -> {
+                        both(fight).forEach(player -> {
+                            fight.give(player, RED_CRYSTAL, 1);
+                            fight.give(player, CLEAR_CRYSTAL, 1);
+                        });
+                        script().onTalk(run[0].getNpc(GUIDE_BEHIND_A_BOSS), hero(fight));
+                        arrive(fight);
+                    });
+                    fight.require(
+                            "with all three both stand in his ring and cannot move",
+                            () -> both(fight).stream()
+                                    .allMatch(player -> player.isParalyzed()
+                                            && player.isInsideRadius2D(new Location(153_571, 142_075, -12_737), 200)));
+                    fight.play(Duration.ofSeconds(62));
+                    fight.require("he has come", () -> alive(run[0], BAYLOR) == 1);
+                    fight.require(
+                            "and they may fight", () -> both(fight).stream().noneMatch(Player::isParalyzed));
+                    fight.act(() -> run[0].getNpc(BAYLOR)
+                            .reduceCurrentHp(run[0].getNpc(BAYLOR).getMaxHp() / 10.0, hero(fight), null));
+                    fight.play(Duration.ofSeconds(45));
+                    fight.require("an alarm goes off in the fight", () -> alive(run[0], ALARM) == 1);
+                    strikeDown(fight, run[0], ALARM);
+                    strikeDown(fight, run[0], BAYLOR);
+                    fight.require("he is dead", () -> alive(run[0], BAYLOR) == 0);
+                    fight.require("and somebody leads out", () -> alive(run[0], GUIDE_BEHIND_BAYLOR) == 1);
+                    fight.act(() -> script().onEvent("TeleportOut", run[0].getNpc(GUIDE_BEHIND_BAYLOR), hero(fight)));
+                    fight.play(Duration.ofMinutes(5));
+                    fight.act(() -> arrive(fight));
+                    fight.require("five minutes later the run is closed", () -> isClosed(run[0]));
+                    fight.require(
+                            "and both are at the entrance",
+                            () -> both(fight).stream()
+                                    .allMatch(player -> (player.getInstanceId() == 0)
+                                            && player.isInsideRadius2D(World.getNpc(GUIDE_AT_THE_ENTRANCE), 1_000)));
+
+                    fight.act(() -> {
+                        both(fight).forEach(player -> {
+                            fight.give(player, CONTAMINATED_CRYSTAL, 1);
+                            bringToTheEntrance(player);
+                        });
+                        enter(fight);
+                    });
+                    fight.require("no second run on this day", () -> hero(fight).getInstanceId() == 0);
+                    fight.act(() -> {
+                        both(fight)
+                                .forEach(player -> InstanceManager.getInstance().deleteInstanceTime(player, TEMPLATE));
+                        run[0] = enter(fight);
+                    });
+                    fight.require("one on the next", () -> areInside(fight, run[0]));
+                    fight.require(
+                            "from its beginning",
+                            () -> !isOpen(run[0], 24_220_021) && (alive(run[0], GUIDE_AT_THE_ENTRANCE) == 1));
+                } finally {
+                    fight.act(() -> {
+                        InstanceManager.getInstance().destroyInstance(run[0].getInstanceId());
+                        both(fight).forEach(player -> {
+                            InstanceManager.getInstance().deleteInstanceTime(player, TEMPLATE);
+                            forget(player);
+                        });
+                    });
+                }
+            }));
+        }
+
+        /** Through the NPC, as a player does. */
+        private static InstanceWorld enter(RecordedFight fight) {
+            script().onTalk(World.getNpc(GUIDE_AT_THE_ENTRANCE), hero(fight));
+            arrive(fight);
+            return InstanceManager.getInstance().getWorld(hero(fight));
+        }
+
+        private static void bringToTheEntrance(Player player) {
+            bring(player, World.getNpc(GUIDE_AT_THE_ENTRANCE).getLocation(), 0);
+        }
+
+        private static void bring(Player player, Location place, int instance) {
+            player.teleToLocation(place, instance, 0);
+            player.onTeleported();
+        }
+
+        /** The clients have loaded the new place. */
+        private static void arrive(RecordedFight fight) {
+            both(fight).forEach(Player::onTeleported);
+        }
+
+        private static List<Player> both(RecordedFight fight) {
+            return List.of(hero(fight), mate(fight));
+        }
+
+        private static Player mate(RecordedFight fight) {
+            return fight.creature("mate");
+        }
+
+        private static boolean areInside(RecordedFight fight, InstanceWorld run) {
+            return (run != null)
+                    && both(fight).stream().allMatch(player -> player.getInstanceId() == run.getInstanceId());
+        }
+
+        private static boolean isTaken(Player player) {
+            return InstanceManager.getInstance().getInstanceTime(player, TEMPLATE) > ClockBridge.wallMillis();
+        }
+
+        private static boolean isOpen(InstanceWorld run, int door) {
+            return run.getDoor(door).isOpen();
+        }
+
+        private static boolean isClosed(InstanceWorld run) {
+            return InstanceManager.getInstance().getInstance(run.getInstanceId()) == null;
+        }
+
+        private static long count(Player player, int item) {
+            return player.getInventory().getInventoryItemCount(item, -1);
+        }
+
+        private static long alive(InstanceWorld run, int id) {
+            return run.getAliveNpcs(id).stream().filter(Npc::isSpawned).count();
+        }
+
+        private static List<Monster> monsters(InstanceWorld run) {
+            return run.getAliveNpcs(Monster.class).stream()
+                    .filter(Monster::isSpawned)
+                    .toList();
+        }
+
+        /** Every monster of the run, until none has been left; a boss that comes with the last of them stays. */
+        private static void clear(RecordedFight fight, InstanceWorld run) {
+            fight.act(() -> monsters(run).forEach(monster -> strike(fight, monster)));
+            fight.play(Duration.ofSeconds(8));
+        }
+
+        private static void strikeDown(RecordedFight fight, InstanceWorld run, int id) {
+            fight.act(() -> run.getAliveNpcs(id).stream().filter(Npc::isSpawned).forEach(npc -> strike(fight, npc)));
+            fight.play(Duration.ofSeconds(8));
+        }
+
+        private static void strike(RecordedFight fight, Npc npc) {
+            npc.setInvul(false);
+            npc.reduceCurrentHp(npc.getMaxHp() + 1, hero(fight), null);
+        }
+
+        private static Quest script() {
+            return ScriptManager.getInstance().getScript("CrystalCaverns");
+        }
+    }
+
     /** The Chambers of Delusion: the rooms change under a party until it goes, or until the raid of a great one is over. */
     @Nested
     @Order(3)
