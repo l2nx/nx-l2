@@ -19,55 +19,37 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Budenka;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Talk;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Budenka AI.
+ * Budenka of the caravan talks to whoever has no certificate of it yet.
+ *
  * @author St3eT
  */
-public class Budenka extends Script {
-    // NPCs
+@RequiredArgsConstructor
+public final class Budenka implements Script {
     private static final int BUDENKA = 32294;
+    private static final int STANDARD_CERTIFICATE = 9851;
+    private static final int PREMIUM_CERTIFICATE = 9852;
 
-    // Items
-    private static final int STANDART_CERT = 9851;
-    private static final int PREMIUM_CERT = 9852;
-
-    public Budenka() {
-        addStartNpc(BUDENKA);
-        addFirstTalkId(BUDENKA);
-        addTalkId(BUDENKA);
-    }
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = null;
-        switch (event) {
-            case "Budenka-02.html":
-            case "Budenka-03.html":
-            case "Budenka-04.html":
-            case "Budenka-05.html": {
-                htmltext = event;
-                break;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        on.npc(BUDENKA)
+                .firstTalk(this::greet)
+                .pages("Budenka-02.html", "Budenka-03.html", "Budenka-04.html", "Budenka-05.html");
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        String htmltext = null;
-        if (hasQuestItems(player, STANDART_CERT, PREMIUM_CERT)) {
-            htmltext = "Budenka-07.html";
-        } else if (hasQuestItems(player, STANDART_CERT)) {
-            htmltext = "Budenka-06.html";
+    private void greet(Talk talk) {
+        if (!items.has(talk.player(), STANDARD_CERTIFICATE)) {
+            talk.open("Budenka-01.html");
         } else {
-            htmltext = "Budenka-01.html";
+            talk.open(items.has(talk.player(), PREMIUM_CERTIFICATE) ? "Budenka-07.html" : "Budenka-06.html");
         }
-
-        return htmltext;
     }
 }

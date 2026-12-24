@@ -45,6 +45,15 @@ public final class Doors {
     /** The door closes itself when the time comes. */
     private record Closing(ScheduledFuture<?> task) {}
 
+    /** In the open world. */
+    public static Door get(int doorId) {
+        final Door door = DoorData.getInstance().getDoor(doorId);
+        if (door == null) {
+            throw new IllegalArgumentException("No door " + doorId);
+        }
+        return door;
+    }
+
     public static void open(Door door) {
         WorldPartition.assertOwner();
         if (door.getGroupName() != null) {
