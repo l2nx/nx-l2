@@ -199,6 +199,9 @@ app.l2nx.highfive.<slice>
   `@EventListener` methods, synchronously on the loop: the one exception from §2 (`CreatureDied` to its listeners: 0.5
   µs). A listener that fails is logged and stops nobody. Until then slices call each other's root. The `On*` records of
   `EventDispatcher` stay scripting hooks, since several carry a veto the caller waits for.
+- **A hook has a method for each event of the module that owns it, not for each wish of a slice.** `PlayerInventoryHook`
+  knows what happens to an inventory: an item leaves, something is put on, what is worn or the weight has changed; and
+  only what has to happen within that change goes through it, the rest can wait for a domain event.
 - **A command and its one handler sit together;** the handler is package-private, so the named interface shows records
   only.
 - **Value types that cross a port** are API and live in the root, not in `model/`.
