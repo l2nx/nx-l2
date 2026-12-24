@@ -31,6 +31,7 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.managers.PcCafePoints;
 import app.l2nx.highfive.managers.PcCafePointsManager;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.util.FormatUtil;
@@ -86,7 +87,7 @@ public class AdminPcCafePoints implements IAdminCommandHandler {
                         }
 
                         ValueDeed.changes(target);
-                        target.setPcCafePoints(value);
+                        PcCafePoints.set(target, value);
                         target.sendMessage("Admin set your PC Cafe point(s) to " + value + "!");
                         activeChar.sendSysMessage(
                                 "You set " + value + " PC Cafe point(s) to player " + target.getName());
@@ -94,7 +95,7 @@ public class AdminPcCafePoints implements IAdminCommandHandler {
                         break;
                     }
                     case "increase": {
-                        if (target.getPcCafePoints() == PremiumSystemConfig.PC_CAFE_MAX_POINTS) {
+                        if (PcCafePoints.of(target) == PremiumSystemConfig.PC_CAFE_MAX_POINTS) {
                             showMenuHtml(activeChar);
                             activeChar.sendMessage(target.getName() + " already have max count of PC points!");
                             return false;
@@ -108,7 +109,7 @@ public class AdminPcCafePoints implements IAdminCommandHandler {
                         break;
                     }
                     case "decrease": {
-                        if (target.getPcCafePoints() == 0) {
+                        if (PcCafePoints.of(target) == 0) {
                             showMenuHtml(activeChar);
                             activeChar.sendMessage(target.getName() + " already have min count of PC points!");
                             return false;
@@ -163,15 +164,15 @@ public class AdminPcCafePoints implements IAdminCommandHandler {
                     if (player.isOnlineInt() != 1) {
                         return;
                     }
-                    if (player.getPcCafePoints() == Integer.MAX_VALUE) {
+                    if (PcCafePoints.of(player) == Integer.MAX_VALUE) {
                         without.add(player.getName());
                         return;
                     }
-                    int points = player.getPcCafePoints() + value;
+                    int points = PcCafePoints.of(player) + value;
                     if (points < 0) {
                         points = Integer.MAX_VALUE;
                     }
-                    player.setPcCafePoints(points);
+                    PcCafePoints.set(player, points);
                     served.add(player.getName());
                     player.sendMessage("Admin increased your PC Cafe point(s) by " + value + "!");
                     player.tell(new PcCafePointsShown(points, value, 0));
@@ -192,7 +193,7 @@ public class AdminPcCafePoints implements IAdminCommandHandler {
     private void showMenuHtml(Player activeChar) {
         final HtmlDialog html = HtmlDialog.ofItem(1);
         final Player target = getTarget(activeChar);
-        final int points = target.getPcCafePoints();
+        final int points = PcCafePoints.of(target);
         html.setHtml(HtmCache.getInstance().getHtm(activeChar, "data/html/admin/pccafe.htm"));
         html.replace("%points%", FormatUtil.formatAdena(points));
         html.replace("%targetName%", target.getName());

@@ -158,6 +158,7 @@ import app.l2nx.highfive.managers.FortSiegeManager;
 import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
+import app.l2nx.highfive.managers.PcCafePoints;
 import app.l2nx.highfive.managers.PetitionManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.managers.Rebirths;
@@ -290,8 +291,6 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @SingleWriter
 public class Player extends Playable {
-    private int pcCafePoints = 0;
-
     private GameClient client;
     private final ClientView clientView = new ClientView(this);
 
@@ -406,11 +405,6 @@ public class Player extends Playable {
 
     private Player(PlayerTemplate template, UUID accountId, PlayerAppearance app) {
         this(IdManager.getInstance().getNextId(), template, accountId, app);
-    }
-
-    public int getPcCafePoints() {
-        WorldPartition.assertOwner();
-        return pcCafePoints;
     }
 
     public GameClient getClient() {
@@ -1546,7 +1540,7 @@ public class Player extends Playable {
                 .expGainOff(ExperienceSwitch.isOff(this))
                 .deathPenaltyLevel(DeathPenalty.levelOf(this))
                 .bookmarkSlots(Bookmarks.slotsOf(this))
-                .pcCafePoints(pcCafePoints)
+                .pcCafePoints(PcCafePoints.of(this))
                 .effectsSavedAtGameMs(SkillSaves.storesLiveEffects(this, savedAt) ? savedAt : null)
                 .clanId(storedIdOrNull(clanId))
                 .pledgeType(ClanMemberships.subunitOf(this))
@@ -1640,7 +1634,7 @@ public class Player extends Playable {
             player.setClanCreateExpiryTime(0);
         }
 
-        player.setPcCafePoints(character.pcCafePoints());
+        PcCafePoints.set(player, character.pcCafePoints());
         player.setDeleteTimer(epochMillisOrZero(character.deleteAt()));
         player.setTitle(character.title());
         player.setAccessLevel(character.accessLevel());
@@ -2885,11 +2879,6 @@ public class Player extends Playable {
     public void setLang(String lang) {
         WorldPartition.assertOwner();
         this.lang = lang;
-    }
-
-    public void setPcCafePoints(int count) {
-        WorldPartition.assertOwner();
-        pcCafePoints = Math.clamp(count, 0, PremiumSystemConfig.PC_CAFE_MAX_POINTS);
     }
 
     public void removeFromBossZone() {

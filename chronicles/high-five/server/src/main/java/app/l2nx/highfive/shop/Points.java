@@ -28,6 +28,7 @@ import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.fame.Fame;
+import app.l2nx.highfive.managers.PcCafePoints;
 import app.l2nx.highfive.managers.PcCafePointsManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -60,7 +61,7 @@ public enum Points {
     /** @return why the player cannot pay; {@code null} when they can */
     public MessageKey obstacle(Player player, long amount) {
         return switch (this) {
-            case PC_CAFE -> player.getPcCafePoints() < amount ? MessageKey.YOU_ARE_SHORT_OF_ACCUMULATED_POINTS : null;
+            case PC_CAFE -> PcCafePoints.of(player) < amount ? MessageKey.YOU_ARE_SHORT_OF_ACCUMULATED_POINTS : null;
             case CLAN_REPUTATION -> {
                 final Clan clan = player.getClan();
                 if (clan == null) {
@@ -78,7 +79,7 @@ public enum Points {
     /** Whether at least one more can be had. */
     public boolean hasRoom(Player player) {
         return switch (this) {
-            case PC_CAFE -> player.getPcCafePoints() < PremiumSystemConfig.PC_CAFE_MAX_POINTS;
+            case PC_CAFE -> PcCafePoints.of(player) < PremiumSystemConfig.PC_CAFE_MAX_POINTS;
             case CLAN_REPUTATION ->
                 (player.getClan() != null) && (player.getClan().getReputationScore() < Clan.MAX_REPUTATION_SCORE);
             case FAME -> Fame.of(player) < PlayerConfig.MAX_PERSONAL_FAME_POINTS;

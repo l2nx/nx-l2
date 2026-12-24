@@ -18,6 +18,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.cache.HtmCache;
+import app.l2nx.highfive.character.view.PcCafePointsShown;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.data.xml.DoorData;
@@ -121,11 +122,11 @@ class CrowdCommandsTest {
                 command(
                         new AdminPcCafePoints(),
                         "admin_pccafepoints rewardOnline 5",
-                        (player, times) -> verify(player, times).setPcCafePoints(5)),
+                        (player, times) -> verify(player, times).tell(any(PcCafePointsShown.class))),
                 command(
                         new AdminPcCafePoints(),
                         "admin_pccafepoints rewardOnline 5 500",
-                        (player, times) -> verify(player, times).setPcCafePoints(5)),
+                        (player, times) -> verify(player, times).tell(any(PcCafePointsShown.class))),
                 command(
                         new AdminBuffs(),
                         "admin_areacancel 500",

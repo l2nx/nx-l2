@@ -40,6 +40,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.fame.Fame;
 import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.managers.PcCafePoints;
 import app.l2nx.highfive.managers.games.KrateisCubeManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -582,21 +583,21 @@ public class KrateiArena {
                                 if (reward != null) {
                                     long amount = reward.allowMidifier() ? count : reward.amount();
                                     if (reward.id() == -100) {
-                                        if ((pl.getPlayer().getPcCafePoints() + amount)
+                                        if ((PcCafePoints.of(pl.getPlayer()) + amount)
                                                 > PremiumSystemConfig.PC_CAFE_MAX_POINTS) {
                                             amount = PremiumSystemConfig.PC_CAFE_MAX_POINTS
-                                                    - pl.getPlayer().getPcCafePoints();
+                                                    - PcCafePoints.of(pl.getPlayer());
                                         }
 
                                         final MessageShownBuilder sm =
                                                 MessageShown.builder(MessageKey.YOU_HAVE_ACQUIRED_S1_PC_CAFE_POINTS);
                                         sm.number((int) amount);
                                         pl.getPlayer().tell(sm.build());
-                                        pl.getPlayer().setPcCafePoints((int)
-                                                (pl.getPlayer().getPcCafePoints() + amount));
+                                        PcCafePoints.set(
+                                                pl.getPlayer(), (int) (PcCafePoints.of(pl.getPlayer()) + amount));
                                         pl.getPlayer()
                                                 .tell(new PcCafePointsShown(
-                                                        pl.getPlayer().getPcCafePoints(), (int) amount, 1));
+                                                        PcCafePoints.of(pl.getPlayer()), (int) amount, 1));
                                     } else if (reward.id() == -200) {
                                         if (pl.getPlayer().getClan() != null) {
                                             pl.getPlayer().getClan().addReputationScore((int) amount);
