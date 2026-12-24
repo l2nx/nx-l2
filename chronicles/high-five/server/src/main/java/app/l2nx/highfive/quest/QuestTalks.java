@@ -57,9 +57,9 @@ final class QuestTalks {
     }
 
     private void showDefault(Talk talk, QuestProgress progress) {
-        if (progress.isStarted()) {
+        if (progress.isStarted() || (start == null)) {
             showNothingHere(talk);
-        } else if ((start == null) || !start.showDoneToday(talk)) {
+        } else if (!start.showDoneToday(talk)) {
             show(talk, Quest.getAlreadyCompletedMsg(talk.player()));
         }
     }

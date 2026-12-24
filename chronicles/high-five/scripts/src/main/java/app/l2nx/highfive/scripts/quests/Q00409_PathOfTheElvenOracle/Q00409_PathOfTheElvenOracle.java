@@ -128,6 +128,8 @@ public final class Q00409_PathOfTheElvenOracle implements Script {
                 .open("30293-07.html");
         quest.talk(PRIEST_MANUEL).atStep(RETURN).run(this::reward);
 
+        quest.talkAfterwards(PRIEST_MANUEL).open("30293-04.htm");
+
         quest.talk(ALLANA).atStep(MEET_ALLANA, FIGHT_FOR_ALLANA, TRY_AGAIN).run(this::askForHelp);
         quest.link(ALLANA, "30424-07.html", "30424-08.html", "30424-09.html")
                 .atStep(FIGHT_FOR_ALLANA)
@@ -150,7 +152,7 @@ public final class Q00409_PathOfTheElvenOracle implements Script {
         registerAFoe(on, NpcStringId.THE_SACRED_FLAME_IS_OURS, LIZARDMAN_WARRIOR, LIZARDMAN_SCOUT, LIZARDMAN_SOLDIER);
         registerAFoe(on, NpcStringId.AS_YOU_WISH_MASTER, TAMIL);
         quest.kill(LIZARDMAN_WARRIOR, LIZARDMAN_SCOUT, LIZARDMAN_SOLDIER)
-                .atStep(FIGHT_FOR_ALLANA)
+                .atStep(FIGHT_FOR_ALLANA, TRY_AGAIN)
                 .byKiller()
                 .run(this::giveTheOrder);
         quest.kill(TAMIL)
@@ -246,6 +248,7 @@ public final class Q00409_PathOfTheElvenOracle implements Script {
     private void sendToPerrin(QuestTalk talk) {
         if (talk.progress().get(TAMIL_CAME) > 0) {
             talk.progress().set(TAMIL_CAME, 0);
+            quests.playMilestone(talk.player());
             talk.open("30424-06.html");
         } else {
             talk.open("30424-03.html");

@@ -72,12 +72,12 @@ public final class Q00906_TheCallOfValakas implements Script {
     }
 
     private void giveAFragment(QuestKill kill) {
-        items.give(kill.player(), LAVASAURUS_ALPHA_FRAGMENT, 1);
+        items.giveQuestItem(kill.player(), LAVASAURUS_ALPHA_FRAGMENT, 1);
         kill.progress().advanceTo(RETURN);
     }
 
     private void reward(QuestTalk talk) {
-        items.give(talk.player(), SCROLL_VALAKAS_CALL, 1);
+        items.giveQuestItem(talk.player(), SCROLL_VALAKAS_CALL, 1);
         talk.progress().finish();
         talk.open("31540-08.html");
     }

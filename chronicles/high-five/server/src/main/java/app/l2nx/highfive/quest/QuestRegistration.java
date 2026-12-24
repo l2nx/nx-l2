@@ -45,7 +45,7 @@ public final class QuestRegistration {
         return new StepChoice<>(steps -> new QuestTalkAnswer(on, talksOfNpc, steps, finished));
     }
 
-    /** Instead of the page every NPC shows a player who has completed the quest. */
+    /** To a player who has completed the quest: else the NPC of the start says so, and the others have nothing for them. */
     public QuestTalkAnswer talkAfterwards(int npcId) {
         return new QuestTalkAnswer(on, talksAt(npcId), Steps.COMPLETED, on.begin("a talk with the NPC " + npcId));
     }
