@@ -28,6 +28,7 @@ public final class P557Frames {
                     new OlympiadMappers(),
                     new SecondaryPasswordMappers(),
                     new SiegeMappers(),
+                    new TerritoryMappers(),
                     new SkillMappers(null)));
 
     private P557Frames() {}

@@ -32,10 +32,10 @@ import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.managers.TerritoryWarManager.Territory;
 import app.l2nx.highfive.managers.TerritoryWarManager.TerritoryNPCSpawn;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowDominionRegistry;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.shop.Multisells;
+import app.l2nx.highfive.territory.view.TerritoryWarShown;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.StringTokenizer;
@@ -111,7 +111,7 @@ public class MercenaryCaptain extends Script {
                 }
                 case "territory": {
                     NpcServices.open(player, NpcService.TERRITORY_WAR_REGISTRATION, npc);
-                    player.sendPacket(new ExShowDominionRegistry(npc.getCastle().getResidenceId(), player));
+                    player.tell(TerritoryWarShown.of(npc.getCastle().getResidenceId(), player));
                     break;
                 }
                 case "strider": {

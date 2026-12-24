@@ -55,7 +55,6 @@ app.l2nx.highfive.scripts.ai.areas.FantasyIsle.HandysBlockCheckerEvent reference
 app.l2nx.highfive.scripts.ai.areas.FantasyIsle.HandysBlockCheckerEvent references app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameTeamList
 app.l2nx.highfive.scripts.ai.others.CastleChamberlain.CastleChamberlain references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowCropInfo
 app.l2nx.highfive.scripts.ai.others.CastleChamberlain.CastleChamberlain references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowCropSetting
-app.l2nx.highfive.scripts.ai.others.CastleChamberlain.CastleChamberlain references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowDominionRegistry
 app.l2nx.highfive.scripts.ai.others.CastleChamberlain.CastleChamberlain references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowManorDefaultInfo
 app.l2nx.highfive.scripts.ai.others.CastleChamberlain.CastleChamberlain references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowSeedInfo
 app.l2nx.highfive.scripts.ai.others.CastleChamberlain.CastleChamberlain references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowSeedSetting
@@ -65,7 +64,6 @@ app.l2nx.highfive.scripts.ai.others.ManorManager.ManorManager references app.l2n
 app.l2nx.highfive.scripts.ai.others.ManorManager.ManorManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowProcureCropDetail
 app.l2nx.highfive.scripts.ai.others.ManorManager.ManorManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowSeedInfo
 app.l2nx.highfive.scripts.ai.others.ManorManager.ManorManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowSellCropList
-app.l2nx.highfive.scripts.ai.others.MercenaryCaptain.MercenaryCaptain references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowDominionRegistry
 app.l2nx.highfive.scripts.custom.events.CaptureTheFlag.CtF references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCRecord
 app.l2nx.highfive.scripts.custom.events.Deathmatch.Deathmatch references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCRecord
 app.l2nx.highfive.scripts.custom.events.TeamVsTeam.TvT references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCRecord

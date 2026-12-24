@@ -19,39 +19,36 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.managers.CastleManager;
-import app.l2nx.highfive.managers.TerritoryWarManager;
-import app.l2nx.highfive.managers.TerritoryWarManager.Territory;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.network.protocol.TerritoryNames;
+import app.l2nx.highfive.territory.view.TerritoriesShown;
+import app.l2nx.highfive.territory.view.TerritoryView;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.List;
 
 /**
  * @author JIV
  */
 public class ExReplyDominionInfo extends ServerPacket {
-    public static final ExReplyDominionInfo STATIC_PACKET = new ExReplyDominionInfo();
+    private final TerritoriesShown event;
 
-    private ExReplyDominionInfo() {}
+    public ExReplyDominionInfo(TerritoriesShown event) {
+        this.event = event;
+    }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_REPLY_DOMINION_INFO.writeId(this, buffer);
-        final List<Territory> territoryList = TerritoryWarManager.getInstance().getAllTerritories();
-        buffer.writeInt(territoryList.size()); // Territory Count
-        for (Territory t : territoryList) {
-            buffer.writeInt(t.getTerritoryId()); // Territory Id
-            buffer.writeString(CastleManager.getInstance()
-                            .getCastleById(t.getCastleId())
-                            .getName()
-                            .toLowerCase() + "_dominion"); // territory name
-            buffer.writeString(t.getOwnerClan().getName());
-            buffer.writeInt(t.getOwnedWardIds().size()); // Emblem Count
-            for (int i : t.getOwnedWardIds()) {
-                buffer.writeInt(i); // Emblem ID - should be in for loop for emblem count
+        buffer.writeInt(event.territories().size());
+        for (TerritoryView territory : event.territories()) {
+            buffer.writeInt(territory.id());
+            buffer.writeString(TerritoryNames.of(territory));
+            buffer.writeString(territory.owner());
+            buffer.writeInt(territory.wards().size());
+            for (int ward : territory.wards()) {
+                buffer.writeInt(ward);
             }
 
-            buffer.writeInt((int) (TerritoryWarManager.getInstance().getTWStartTimeInMillis() / 1000));
+            buffer.writeInt((int) event.start().getEpochSecond());
         }
     }
 }
