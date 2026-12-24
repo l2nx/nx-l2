@@ -52,7 +52,7 @@ final class QuestTalks {
             if ((start == null) || !start.showDoneToday(talk)) {
                 show(talk, Quest.getAlreadyCompletedMsg(talk.player()));
             }
-        } else if (start != null) {
+        } else if ((start != null) && start.isKnownTo(talk.player())) {
             start.offerTo(talk);
         } else {
             showNothingHere(talk);

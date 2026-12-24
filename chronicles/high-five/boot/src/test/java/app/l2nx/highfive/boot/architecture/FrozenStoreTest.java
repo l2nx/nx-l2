@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 /** A refreeze takes every new violation into the store without a word, so the store has a ceiling. */
 class FrozenStoreTest {
     /** Lower it with every violation that goes. */
-    private static final int MOST_VIOLATIONS = 1112;
+    private static final int MOST_VIOLATIONS = 1108;
 
     @Test
     void frozenViolations_shouldOnlyShrink() throws IOException {

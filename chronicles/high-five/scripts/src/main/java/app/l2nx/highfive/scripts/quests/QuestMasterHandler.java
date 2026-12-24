@@ -184,7 +184,6 @@ import app.l2nx.highfive.scripts.quests.Q00164_BloodFiend.Q00164_BloodFiend;
 import app.l2nx.highfive.scripts.quests.Q00165_ShilensHunt.Q00165_ShilensHunt;
 import app.l2nx.highfive.scripts.quests.Q00166_MassOfDarkness.Q00166_MassOfDarkness;
 import app.l2nx.highfive.scripts.quests.Q00167_DwarvenKinship.Q00167_DwarvenKinship;
-import app.l2nx.highfive.scripts.quests.Q00168_DeliverSupplies.Q00168_DeliverSupplies;
 import app.l2nx.highfive.scripts.quests.Q00169_OffspringOfNightmares.Q00169_OffspringOfNightmares;
 import app.l2nx.highfive.scripts.quests.Q00170_DangerousSeduction.Q00170_DangerousSeduction;
 import app.l2nx.highfive.scripts.quests.Q00171_ActsOfEvil.Q00171_ActsOfEvil;
@@ -199,7 +198,6 @@ import app.l2nx.highfive.scripts.quests.Q00182_NewRecruits.Q00182_NewRecruits;
 import app.l2nx.highfive.scripts.quests.Q00183_RelicExploration.Q00183_RelicExploration;
 import app.l2nx.highfive.scripts.quests.Q00184_ArtOfPersuasion.Q00184_ArtOfPersuasion;
 import app.l2nx.highfive.scripts.quests.Q00185_NikolasCooperation.Q00185_NikolasCooperation;
-import app.l2nx.highfive.scripts.quests.Q00186_ContractExecution.Q00186_ContractExecution;
 import app.l2nx.highfive.scripts.quests.Q00187_NikolasHeart.Q00187_NikolasHeart;
 import app.l2nx.highfive.scripts.quests.Q00188_SealRemoval.Q00188_SealRemoval;
 import app.l2nx.highfive.scripts.quests.Q00189_ContractCompletion.Q00189_ContractCompletion;
@@ -279,7 +277,6 @@ import app.l2nx.highfive.scripts.quests.Q00283_TheFewTheProudTheBrave.Q00283_The
 import app.l2nx.highfive.scripts.quests.Q00284_MuertosFeather.Q00284_MuertosFeather;
 import app.l2nx.highfive.scripts.quests.Q00286_FabulousFeathers.Q00286_FabulousFeathers;
 import app.l2nx.highfive.scripts.quests.Q00287_FiguringItOut.Q00287_FiguringItOut;
-import app.l2nx.highfive.scripts.quests.Q00288_HandleWithCare.Q00288_HandleWithCare;
 import app.l2nx.highfive.scripts.quests.Q00289_NoMoreSoupForYou.Q00289_NoMoreSoupForYou;
 import app.l2nx.highfive.scripts.quests.Q00290_ThreatRemoval.Q00290_ThreatRemoval;
 import app.l2nx.highfive.scripts.quests.Q00291_RevengeOfTheRedbonnet.Q00291_RevengeOfTheRedbonnet;
@@ -410,7 +407,6 @@ import app.l2nx.highfive.scripts.quests.Q00603_DaimonTheWhiteEyedPart1.Q00603_Da
 import app.l2nx.highfive.scripts.quests.Q00604_DaimonTheWhiteEyedPart2.Q00604_DaimonTheWhiteEyedPart2;
 import app.l2nx.highfive.scripts.quests.Q00605_AllianceWithKetraOrcs.Q00605_AllianceWithKetraOrcs;
 import app.l2nx.highfive.scripts.quests.Q00606_BattleAgainstVarkaSilenos.Q00606_BattleAgainstVarkaSilenos;
-import app.l2nx.highfive.scripts.quests.Q00607_ProveYourCourageKetra.Q00607_ProveYourCourageKetra;
 import app.l2nx.highfive.scripts.quests.Q00608_SlayTheEnemyCommanderKetra.Q00608_SlayTheEnemyCommanderKetra;
 import app.l2nx.highfive.scripts.quests.Q00609_MagicalPowerOfWaterPart1.Q00609_MagicalPowerOfWaterPart1;
 import app.l2nx.highfive.scripts.quests.Q00610_MagicalPowerOfWaterPart2.Q00610_MagicalPowerOfWaterPart2;
@@ -689,7 +685,6 @@ public class QuestMasterHandler {
         Q00165_ShilensHunt.class,
         Q00166_MassOfDarkness.class,
         Q00167_DwarvenKinship.class,
-        Q00168_DeliverSupplies.class,
         Q00169_OffspringOfNightmares.class,
         Q00170_DangerousSeduction.class,
         Q00171_ActsOfEvil.class,
@@ -704,7 +699,6 @@ public class QuestMasterHandler {
         Q00183_RelicExploration.class,
         Q00184_ArtOfPersuasion.class,
         Q00185_NikolasCooperation.class,
-        Q00186_ContractExecution.class,
         Q00187_NikolasHeart.class,
         Q00188_SealRemoval.class,
         Q00189_ContractCompletion.class,
@@ -793,7 +787,6 @@ public class QuestMasterHandler {
         Q00284_MuertosFeather.class,
         Q00286_FabulousFeathers.class,
         Q00287_FiguringItOut.class,
-        Q00288_HandleWithCare.class,
         Q00289_NoMoreSoupForYou.class,
         Q00290_ThreatRemoval.class,
         Q00291_RevengeOfTheRedbonnet.class,
@@ -924,7 +917,6 @@ public class QuestMasterHandler {
         Q00604_DaimonTheWhiteEyedPart2.class,
         Q00605_AllianceWithKetraOrcs.class,
         Q00606_BattleAgainstVarkaSilenos.class,
-        Q00607_ProveYourCourageKetra.class,
         Q00608_SlayTheEnemyCommanderKetra.class,
         Q00609_MagicalPowerOfWaterPart1.class,
         Q00610_MagicalPowerOfWaterPart2.class,

@@ -24,12 +24,19 @@ public final class QuestStart {
     private final int npcId;
     private final Runnable finished;
     private final List<Requirement> requirements = new ArrayList<>();
+    private Predicate<Player> knownTo = _ -> true;
     private String offerPage;
     /** {@code null} for a quest that is not daily. */
     private String doneTodayPage;
 
     @Builder(toBuilder = true)
     private record Requirement(Predicate<Player> condition, String refusalPage) {}
+
+    /** For any other player the NPC has nothing here: the quest follows another one and is not spoken of before. */
+    public QuestStart onlyFor(Predicate<Player> condition) {
+        knownTo = knownTo.and(condition);
+        return this;
+    }
 
     /** @param refusalPage for a player who does not meet it; of several the first unmet one answers */
     public QuestStart requires(Predicate<Player> condition, String refusalPage) {
@@ -97,12 +104,16 @@ public final class QuestStart {
         return doneTodayPage != null;
     }
 
+    boolean isKnownTo(Player player) {
+        return knownTo.test(player);
+    }
+
     void offerTo(Talk talk) {
         talk.open(refusalFor(talk.player()).orElse(offerPage));
     }
 
     private void whenOffered(Click click, Runnable action) {
-        if (quest.progressOf(click.player()).mayBegin()) {
+        if (isKnownTo(click.player()) && quest.progressOf(click.player()).mayBegin()) {
             refusalFor(click.player()).ifPresentOrElse(click::open, action);
         }
     }
