@@ -107,7 +107,10 @@ public class AdminFortSiege implements IAdminCommandHandler {
                     ValueDeed.ownerBefore("fort", fortId, fort.getOwnerClan());
                     final Fort given = fort;
                     final Consumer<String> audit = ValueDeed.answerLater();
+                    // With it go the reputation and the fort that the clan has now.
+                    ValueDeed.changes(player);
                     fort.endOfSiege(player.getClan());
+                    ValueDeed.settlesLater();
                     // It gives the fort away in the next pass, or to nobody.
                     WorldPartition.loop()
                             .execute(() -> audit.accept("fort %d, its owner now: %s"

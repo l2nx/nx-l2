@@ -37,6 +37,7 @@ public final class ValueDeed {
     private final String command;
     private final Map<Player, Holdings> before = new LinkedHashMap<>();
     private boolean told;
+    private boolean settlesLater;
 
     public static void run(Player master, String command, Runnable work) {
         WorldPartition.assertOwner();
@@ -49,7 +50,11 @@ public final class ValueDeed {
             throw e;
         } finally {
             running = null;
-            deed.compare();
+            if (deed.settlesLater) {
+                WorldPartition.loop().execute(deed::compare);
+            } else {
+                deed.compare();
+            }
         }
     }
 
@@ -58,7 +63,10 @@ public final class ValueDeed {
         before.forEach((player, held) -> {
             final List<String> changes = held.changesTo(Holdings.of(player));
             if (!changes.isEmpty()) {
-                tell(nameOf(player), String.join("; ", changes));
+                tell(
+                        nameOf(player),
+                        (settlesLater ? "compared a pass later, with all that happened by then: " : "")
+                                + String.join("; ", changes));
             }
         });
         if (!told) {
@@ -89,6 +97,17 @@ public final class ValueDeed {
         WorldPartition.assertOwner();
         if (running != null) {
             running.tell(NOBODY, result);
+        }
+    }
+
+    /**
+     * For a command whose work the next pass does: the comparison waits for it. Not for any other, or a second command of the
+     * same pass would be counted to the first.
+     */
+    public static void settlesLater() {
+        WorldPartition.assertOwner();
+        if (running != null) {
+            running.settlesLater = true;
         }
     }
 

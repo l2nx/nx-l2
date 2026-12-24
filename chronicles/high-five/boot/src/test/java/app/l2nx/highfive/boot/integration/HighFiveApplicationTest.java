@@ -10479,6 +10479,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         /** Of what the tests of the handlers play: it asks for a clan, a residence, a pet or the database. */
         private static final String PLAYED_ELSEWHERE = """
+                switch_gm_buffs
                 reload
                 gm
                 add_clan_skill clan_changeleader clan_force_pending clanhalldel clanhallset cw_add
@@ -10518,7 +10519,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     clanhallteleportself cw_goto diet gmlistoff gmliston gmon gmspeed godown goeast gofence
                     gonorth gosouth goto goup gowest hide instant_move invis invis_menu invisible invul
                     move_to ride_bike ride_horse ride_strider ride_wolf ride_wyvern silence speed superhaste
-                    switch_gm_buffs target tele teleport_to_character teleportto teleto tradeoff unride
+                    target tele teleport_to_character teleportto teleto tradeoff unride
                     unride_strider unride_wolf unride_wyvern vis visible walk
                 does nothing:
                     set_mod
@@ -10534,7 +10535,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     goto_char_menu move_defenders recall recall_char_menu recall_clan_menu recall_party_menu
                     sendhome setinstance teleport_character teleport_character_to_menu
                 runs another command, which leaves the line:
-                    ban_menu kick_menu summon unban_menu
+                    ban_menu summon unban_menu
                 opens a shop: what is bought there is not written down:
                     buy gmshop
                 starts, stops or changes something of the world, whose own rules give the rewards:
@@ -10556,7 +10557,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     server_list_type server_login server_max_player server_restart server_shutdown zone_build
                     zone_build_clear zone_build_delete zone_build_save zone_build_toggle
                 sends somebody out of the game:
-                    character_disconnect kick kick_non_gm
+                    kick_menu character_disconnect kick kick_non_gm
                 is always written to the other audit, gmaudit:
                     ban_acc ban_char ban_chat ban_hwid instancezone instancezone_clear jail punishment_add
                     punishment_remove unban_acc unban_char unban_chat unban_hwid unjail
