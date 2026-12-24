@@ -135,7 +135,7 @@ public class AnomicFoundry extends Script {
             }
         }
 
-        if (getRandom(10000) < 2000) {
+        if (!npc.isDead() && (getRandom(10000) < 2000)) {
             atkIndex++;
             this.atkIndex.put(npc.getObjectId(), atkIndex);
             requestHelp(npc, attacker, 1000 * atkIndex, FOREMAN);
