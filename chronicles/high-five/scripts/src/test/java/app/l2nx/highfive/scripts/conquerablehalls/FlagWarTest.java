@@ -22,6 +22,7 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.actor.instance.Defender;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.zone.type.SiegableHallZone;
@@ -65,6 +66,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -83,6 +85,7 @@ class FlagWarTest {
 
     private final SiegableHall hall = mock(SiegableHall.class);
     private final SiegableHallZone inside = mock(SiegableHallZone.class);
+    private final SiegeZone zone = mock(SiegeZone.class);
     private final ClanTable clans = mock(ClanTable.class);
     private final Map<Integer, Clan> known = new LinkedHashMap<>();
     /** What stands on the field, by the kind of NPC and in the order of its spawn. */
@@ -116,7 +119,7 @@ class FlagWarTest {
         when(hall.getOwnerId()).thenAnswer(_ -> owner);
         when(hall.getZone()).thenReturn(inside);
         when(inside.getSpawns()).thenReturn(List.of(new Location(0, 0, 0)));
-        when(hall.getSiegeZone()).thenReturn(mock(SiegeZone.class));
+        when(hall.getSiegeZone()).thenReturn(zone);
         when(hall.getSiegeDate()).thenReturn(Calendar.getInstance());
         when(hall.getNextSiegeTime()).thenReturn(Long.MAX_VALUE / 2);
         when(hall.getSiegeTimeLeft()).thenReturn(LENGTH);
@@ -256,14 +259,37 @@ class FlagWarTest {
         verify(hall).setOwner(known.get(FIRST));
     }
 
-    /** A clan may have two hundred members online. */
     @Test
-    void owner_shouldBeBroughtIn_memberByMember() {
+    void beaten_shouldBeSentToATown_alsoWhileItsClientIsLoading() {
+        final ClanHallSiege<?> siege = warOf(War.BANDITS, FIRST, SECOND, THIRD);
+        final int handle = 268_439_300;
+        final Player warrior = play.player();
+        when(warrior.isOnline()).thenReturn(true);
+        when(warrior.isTeleporting()).thenReturn(true);
+        when(World.getPlayer(handle)).thenReturn(warrior);
+        when(known.get(FIRST).getLeaderId()).thenReturn(handle);
+        when(zone.isInsideZone(warrior)).thenReturn(true);
+        WorldLoopExtension.runInPass(() -> {
+            siege.removeAttacker(FIRST);
+            siege.addAttacker(new SiegeClan(FIRST, SiegeClanType.ATTACKER));
+        });
+
+        untilTheWarBegins(siege);
+        dies(warriorOf(2));
+
+        verify(warrior).teleToLocation(TeleportWhereType.TOWN);
+    }
+
+    /** A clan may have two hundred members online. */
+    @ParameterizedTest(name = "still loading: {0}")
+    @ValueSource(booleans = {false, true})
+    void owner_shouldBeBroughtIn_memberByMember(boolean loading) {
         exists(OWNER);
         owner = OWNER;
         final ClanHallSiege<?> siege = warOf(War.BANDITS, FIRST, SECOND);
         final Player member = leaderOf(OWNER);
         when(member.isOnline()).thenReturn(true);
+        when(member.isTeleporting()).thenReturn(loading);
         when(known.get(OWNER).getOnlineMembers(anyInt())).thenReturn(List.of(member));
         final Location inTheHall = inside.getSpawns().getFirst();
 
