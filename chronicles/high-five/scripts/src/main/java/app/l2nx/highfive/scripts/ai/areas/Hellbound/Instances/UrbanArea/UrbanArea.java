@@ -40,6 +40,7 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.reflection.EntryRefusals;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.HellboundEngine;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.world.combat.Disposition;
@@ -313,26 +314,35 @@ public class UrbanArea extends InstanceScript {
             party.collectMembers(members);
             for (Player partyMember : members) {
                 if (partyMember.getLevel() < MIN_LV) {
-                    party.tell(MessageShown.builder(
-                                    MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY)
-                            .player(partyMember.getAppearance().getVisibleName())
-                            .build());
+                    EntryRefusals.tell(
+                            player,
+                            party,
+                            MessageShown.builder(
+                                            MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY)
+                                    .player(partyMember.getAppearance().getVisibleName())
+                                    .build());
                     return false;
                 }
 
                 if (!LocationUtil.checkIfInRange(1000, player, partyMember, true)) {
-                    party.tell(MessageShown.builder(
-                                    MessageKey
-                                            .C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED)
-                            .player(partyMember.getAppearance().getVisibleName())
-                            .build());
+                    EntryRefusals.tell(
+                            player,
+                            party,
+                            MessageShown.builder(
+                                            MessageKey
+                                                    .C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED)
+                                    .player(partyMember.getAppearance().getVisibleName())
+                                    .build());
                     return false;
                 }
 
                 if (InstanceManager.getInstance().getPlayerWorld(partyMember) != null) {
-                    party.tell(MessageShown.builder(MessageKey.IN_ANOTHER_INSTANCE_ZONE)
-                            .player(partyMember.getAppearance().getVisibleName())
-                            .build());
+                    EntryRefusals.tell(
+                            player,
+                            party,
+                            MessageShown.builder(MessageKey.IN_ANOTHER_INSTANCE_ZONE)
+                                    .player(partyMember.getAppearance().getVisibleName())
+                                    .build());
                     return false;
                 }
             }
