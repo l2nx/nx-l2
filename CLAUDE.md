@@ -60,4 +60,5 @@ filed: it is fixed at once, in the session that met it.
 - Import mapping from Mobius: [docs/provenance.md](docs/provenance.md).
 - Code style (palantir, LF): [docs/specs/005-code-formatting.md](docs/specs/005-code-formatting.md).
 - Java canon (Lombok allow-list, field naming, records, SLF4J): [docs/specs/007-java-conventions.md](docs/specs/007-java-conventions.md).
+- Tests on the started server: a new scene goes into the file of its group, by the alphabet: [spec 007 §10](docs/specs/007-java-conventions.md#10-scenes-on-the-started-server).
 - Public pages (l2nx.dev/l2): `docs/public/{en,ru}/`.
