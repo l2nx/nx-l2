@@ -19,18 +19,23 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00688_DefeatTheElrokianRaiders;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Defeat the Elrokian Raiders! (688)
  * @author Adry_85
  */
-public class Q00688_DefeatTheElrokianRaiders extends Quest {
+@RequiredArgsConstructor
+public final class Q00688_DefeatTheElrokianRaiders implements Script {
     // NPCs
     private static final int ELROKI = 22214;
     private static final int DINN = 32105;
@@ -40,102 +45,71 @@ public class Q00688_DefeatTheElrokianRaiders extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 75;
-    private static final int DROP_RATE = 448;
+    private static final double DROP_CHANCE = 0.448;
+    private static final int NO_LIMIT = 0;
+    private static final int ADENA_PER_NECKLACE = 3000;
+    private static final int DONATED_NECKLACES = 100;
+    private static final int BIG_PRIZE = 450_000;
+    private static final int SMALL_PRIZE = 150_000;
 
-    public Q00688_DefeatTheElrokianRaiders() {
-        super(688);
-        addStartNpc(DINN);
-        addTalkId(DINN);
-        addKillId(ELROKI);
-        registerQuestItems(DINOSAUR_FANG_NECKLACE);
-    }
+    private static final int HUNT = 1;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = null;
-        switch (event) {
-            case "32105-02.htm":
-            case "32105-10.html": {
-                htmltext = event;
-                break;
-            }
-            case "32105-03.html": {
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "32105-06.html": {
-                if (hasQuestItems(player, DINOSAUR_FANG_NECKLACE)) {
-                    giveAdena(player, 3000 * getQuestItemsCount(player, DINOSAUR_FANG_NECKLACE), true);
-                    takeItems(player, DINOSAUR_FANG_NECKLACE, -1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "donation": {
-                if (getQuestItemsCount(player, DINOSAUR_FANG_NECKLACE) < 100) {
-                    htmltext = "32105-07.html";
-                } else {
-                    if (getRandom(1000) < 500) {
-                        giveAdena(player, 450000, true);
-                        htmltext = "32105-08.html";
-                    } else {
-                        giveAdena(player, 150000, true);
-                        htmltext = "32105-09.html";
-                    }
-
-                    takeItems(player, DINOSAUR_FANG_NECKLACE, 100);
-                }
-                break;
-            }
-            case "32105-11.html": {
-                if (hasQuestItems(player, DINOSAUR_FANG_NECKLACE)) {
-                    giveAdena(player, 3000 * getQuestItemsCount(player, DINOSAUR_FANG_NECKLACE), true);
-                }
-
-                qs.exitQuest(true, true);
-                htmltext = event;
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, 1, npc);
-        if (qs == null) {
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 688).items(DINOSAUR_FANG_NECKLACE);
+
+        quest.start(DINN)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "32105-04.html")
+                .offer("32105-01.htm")
+                .pages("32105-02.htm")
+                .accept("32105-03.html");
+        quest.talk(DINN).atStep(HUNT).run(this::greet);
+        quest.link(DINN, "32105-10.html").atStep(HUNT).open();
+        quest.link(DINN, "32105-06.html").atStep(HUNT).run(this::sell);
+        quest.link(DINN, "donation").atStep(HUNT).run(this::gamble);
+        quest.link(DINN, "32105-11.html").atStep(HUNT).run(this::quit);
+
+        quest.kill(ELROKI).atStep(HUNT).byRandomMember().run(this::collect);
+    }
+
+    private void greet(QuestTalk talk) {
+        talk.open(items.has(talk.player(), DINOSAUR_FANG_NECKLACE) ? "32105-05.html" : "32105-12.html");
+    }
+
+    private void collect(QuestKill kill) {
+        items.collect(kill.player(), kill.npc(), DINOSAUR_FANG_NECKLACE, 1, NO_LIMIT, DROP_CHANCE);
+    }
+
+    private void sell(QuestClick click) {
+        final long necklaces = items.count(click.player(), DINOSAUR_FANG_NECKLACE);
+        if (necklaces > 0) {
+            items.rewardAdena(click.player(), ADENA_PER_NECKLACE * necklaces);
+            items.takeAll(click.player(), DINOSAUR_FANG_NECKLACE);
+            click.open("32105-06.html");
+        }
+    }
+
+    private void gamble(QuestClick click) {
+        if (items.count(click.player(), DINOSAUR_FANG_NECKLACE) < DONATED_NECKLACES) {
+            click.open("32105-07.html");
             return;
         }
 
-        final Player partyMember = qs.getPlayer();
-        if (getRandom(1000) < DROP_RATE) {
-            rewardItems(partyMember, DINOSAUR_FANG_NECKLACE, 1);
-            playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-        }
+        final boolean big = ClockBridge.random().nextInt(1000) < 500;
+        items.rewardAdena(click.player(), big ? BIG_PRIZE : SMALL_PRIZE);
+        items.take(click.player(), DINOSAUR_FANG_NECKLACE, DONATED_NECKLACES);
+        click.open(big ? "32105-08.html" : "32105-09.html");
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getLevel() >= MIN_LEVEL) ? "32105-01.htm" : "32105-04.html";
-                break;
-            }
-            case State.STARTED: {
-                htmltext = hasQuestItems(player, DINOSAUR_FANG_NECKLACE) ? "32105-05.html" : "32105-12.html";
-                break;
-            }
+    private void quit(QuestClick click) {
+        final long necklaces = items.count(click.player(), DINOSAUR_FANG_NECKLACE);
+        if (necklaces > 0) {
+            items.rewardAdena(click.player(), ADENA_PER_NECKLACE * necklaces);
         }
-
-        return htmltext;
+        click.progress().finishRepeatable();
+        click.open("32105-11.html");
     }
 }

@@ -19,22 +19,22 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00238_SuccessFailureOfBusiness;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.scripts.quests.Q00237_WindsOfChange.Q00237_WindsOfChange;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q00239_WontYouJoinUs.Q00239_WontYouJoinUs;
+import app.l2nx.highfive.scripts.quests.reedfield.ReedFieldCourse;
+import app.l2nx.highfive.scripts.quests.reedfield.ReedFieldErrand;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Success/Failure Of Business (238)<br>
  * Original Jython script by Bloodshed.
  * @author Joxit
  */
-public class Q00238_SuccessFailureOfBusiness extends Quest {
-    // NPCs
+@RequiredArgsConstructor
+public final class Q00238_SuccessFailureOfBusiness implements Script {
+    // NPC
     private static final int HELVETICA = 32641;
 
     // Mobs
@@ -47,141 +47,30 @@ public class Q00238_SuccessFailureOfBusiness extends Quest {
     private static final int BROKEN_PIECE_OF_MAGIC_FORCE = 14867;
     private static final int GUARDIAN_SPIRIT_FRAGMENT = 14868;
 
-    // Misc
-    private static final int BROKEN_PIECE_OF_MAGIC_FORCE_NEEDED = 10;
-    private static final int GUARDIAN_SPIRIT_FRAGMENT_NEEDED = 20;
-    private static final int CHANCE_FOR_FRAGMENT = 80;
-    private static final int MIN_LEVEL = 82;
-
-    public Q00238_SuccessFailureOfBusiness() {
-        super(238);
-        addStartNpc(HELVETICA);
-        addTalkId(HELVETICA);
-        addKillId(BRAZIER_OF_PURITY, EVIL_SPIRITS, GUARDIAN_SPIRITS);
-        registerQuestItems(BROKEN_PIECE_OF_MAGIC_FORCE, GUARDIAN_SPIRIT_FRAGMENT);
-    }
+    private final ReedFieldCourse course;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = null;
-        switch (event) {
-            case "32641-02.htm": {
-                htmltext = event;
-                break;
-            }
-            case "32641-03.html": {
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "32641-06.html": {
-                if (qs.isCond(2)) {
-                    qs.setCond(3, true);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
-
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        if (npc.getId() == BRAZIER_OF_PURITY) {
-            final QuestState qs = getRandomPartyMemberState(killer, 1, npc);
-            if (qs != null) {
-                final Player partyMember = qs.getPlayer();
-                if (getQuestItemsCount(partyMember, BROKEN_PIECE_OF_MAGIC_FORCE) < BROKEN_PIECE_OF_MAGIC_FORCE_NEEDED) {
-                    collectItems(partyMember, BROKEN_PIECE_OF_MAGIC_FORCE, 1);
-                }
-
-                if (getQuestItemsCount(partyMember, BROKEN_PIECE_OF_MAGIC_FORCE)
-                        >= BROKEN_PIECE_OF_MAGIC_FORCE_NEEDED) {
-                    qs.setCond(2, true);
-                } else {
-                    playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                }
-            }
-        } else {
-            final QuestState qs = getRandomPartyMemberState(killer, 3, npc);
-            if ((qs != null) && (getRandom(100) < CHANCE_FOR_FRAGMENT)) {
-                final Player partyMember = qs.getPlayer();
-                if (getQuestItemsCount(partyMember, GUARDIAN_SPIRIT_FRAGMENT) < GUARDIAN_SPIRIT_FRAGMENT_NEEDED) {
-                    collectItems(partyMember, GUARDIAN_SPIRIT_FRAGMENT, 1);
-                }
-
-                if (getQuestItemsCount(partyMember, GUARDIAN_SPIRIT_FRAGMENT) >= GUARDIAN_SPIRIT_FRAGMENT_NEEDED) {
-                    qs.setCond(4, true);
-                } else {
-                    playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                }
-            }
-        }
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.COMPLETED: {
-                htmltext = "32641-09.html";
-                break;
-            }
-            case State.CREATED: {
-                final QuestState q237 = qs.getPlayer().getQuestState(Q00237_WindsOfChange.class.getSimpleName());
-                final QuestState q239 = qs.getPlayer().getQuestState(Q00239_WontYouJoinUs.class.getSimpleName());
-                if ((q239 != null) && q239.isCompleted()) {
-                    htmltext = "32641-10.html";
-                } else if ((q237 != null)
-                        && q237.isCompleted()
-                        && (player.getLevel() >= MIN_LEVEL)
-                        && hasQuestItems(player, VICINITY_OF_FOS)) {
-                    htmltext = "32641-01.htm";
-                } else {
-                    htmltext = "32641-00.html";
-                }
-                break;
-            }
-            case State.STARTED: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        htmltext = "32641-04.html";
-                        break;
-                    }
-                    case 2: {
-                        if (getQuestItemsCount(player, BROKEN_PIECE_OF_MAGIC_FORCE)
-                                >= BROKEN_PIECE_OF_MAGIC_FORCE_NEEDED) {
-                            htmltext = "32641-05.html";
-                            takeItems(player, BROKEN_PIECE_OF_MAGIC_FORCE, -1);
-                        }
-                        break;
-                    }
-                    case 3: {
-                        htmltext = "32641-07.html";
-                        break;
-                    }
-                    case 4: {
-                        if (getQuestItemsCount(player, GUARDIAN_SPIRIT_FRAGMENT) >= GUARDIAN_SPIRIT_FRAGMENT_NEEDED) {
-                            htmltext = "32641-08.html";
-                            giveAdena(player, 283346, true);
-                            takeItems(player, VICINITY_OF_FOS, 1);
-                            addExpAndSp(player, 1319736, 103553);
-                            qs.exitQuest(false, true);
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        course.register(
+                on,
+                ReedFieldErrand.builder()
+                        .questId(238)
+                        .npc(HELVETICA)
+                        .certificate(VICINITY_OF_FOS)
+                        .rival(Q00239_WontYouJoinUs.class)
+                        .machine(BRAZIER_OF_PURITY)
+                        .piece(BROKEN_PIECE_OF_MAGIC_FORCE)
+                        .spirits(List.of(EVIL_SPIRITS, GUARDIAN_SPIRITS))
+                        .fragment(GUARDIAN_SPIRIT_FRAGMENT)
+                        .noPieceYetPage("32641-04.html")
+                        .somePiecesPage("32641-04.html")
+                        .piecesBroughtPage("32641-05.html")
+                        .sentForFragmentsPage("32641-06.html")
+                        .noFragmentYetPage("32641-07.html")
+                        .someFragmentsPage("32641-07.html")
+                        .rewardPage("32641-08.html")
+                        .completedPage("32641-09.html")
+                        .rivalCompletedPage("32641-10.html")
+                        .build());
     }
 }

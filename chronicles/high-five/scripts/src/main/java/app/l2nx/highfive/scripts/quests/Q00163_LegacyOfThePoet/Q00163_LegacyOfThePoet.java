@@ -19,27 +19,29 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00163_LegacyOfThePoet;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Legacy of the Poet (163)
  * @author xban1x
  */
-public class Q00163_LegacyOfThePoet extends Quest {
+@RequiredArgsConstructor
+public final class Q00163_LegacyOfThePoet implements Script {
     // NPC
     private static final int STARDEN = 30220;
 
     // Monsters
-    private static final int[] MONSTERS = {
-        20372, // Baraq Orc Fighter
-        20373, // Baraq Orc Warrior Leader
-    };
+    private static final int BARAQ_ORC_FIGHTER = 20372;
+    private static final int BARAQ_ORC_WARRIOR_LEADER = 20373;
 
     // Items
     private static final int RUMIELS_1ST_POEM = 1038;
@@ -50,106 +52,58 @@ public class Q00163_LegacyOfThePoet extends Quest {
     // Misc
     private static final int MIN_LEVEL = 11;
 
-    public Q00163_LegacyOfThePoet() {
-        super(163);
-        addStartNpc(STARDEN);
-        addTalkId(STARDEN);
-        addKillId(MONSTERS);
-        registerQuestItems(RUMIELS_1ST_POEM, RUMIELS_2ND_POEM, RUMIELS_3RD_POEM, RUMIELS_4TH_POEM);
-    }
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs != null) {
-            switch (event) {
-                case "30220-03.html":
-                case "30220-04.html": {
-                    htmltext = event;
-                    break;
-                }
-                case "30220-05.htm": {
-                    qs.startQuest();
-                    htmltext = event;
-                    break;
-                }
-            }
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest =
+                quests.define(on, 163).items(RUMIELS_1ST_POEM, RUMIELS_2ND_POEM, RUMIELS_3RD_POEM, RUMIELS_4TH_POEM);
 
-        return htmltext;
+        quest.start(STARDEN)
+                .requires(player -> player.getRace() != Race.DARK_ELF, "30220-00.htm")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30220-01.htm")
+                .offer("30220-02.htm")
+                .pages("30220-03.html", "30220-04.html")
+                .accept("30220-05.htm");
+        quest.talk(STARDEN).atAnyStep().run(this::reward);
+
+        quest.kill(BARAQ_ORC_FIGHTER, BARAQ_ORC_WARRIOR_LEADER)
+                .atStep(COLLECT)
+                .byKiller()
+                .run(this::collect);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null) && qs.isCond(1)) {
-            if ((getRandom(10) == 0) && !hasQuestItems(killer, RUMIELS_1ST_POEM)) {
-                giveItems(killer, RUMIELS_1ST_POEM, 1);
-                if (hasQuestItems(killer, RUMIELS_2ND_POEM, RUMIELS_3RD_POEM, RUMIELS_4TH_POEM)) {
-                    qs.setCond(2, true);
-                } else {
-                    playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                }
-            }
-
-            if ((getRandom(10) > 7) && !hasQuestItems(killer, RUMIELS_2ND_POEM)) {
-                giveItems(killer, RUMIELS_2ND_POEM, 1);
-                if (hasQuestItems(killer, RUMIELS_1ST_POEM, RUMIELS_3RD_POEM, RUMIELS_4TH_POEM)) {
-                    qs.setCond(2, true);
-                } else {
-                    playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                }
-            }
-
-            if ((getRandom(10) > 7) && !hasQuestItems(killer, RUMIELS_3RD_POEM)) {
-                giveItems(killer, RUMIELS_3RD_POEM, 1);
-                if (hasQuestItems(killer, RUMIELS_1ST_POEM, RUMIELS_2ND_POEM, RUMIELS_4TH_POEM)) {
-                    qs.setCond(2, true);
-                } else {
-                    playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                }
-            }
-
-            if ((getRandom(10) > 5) && !hasQuestItems(killer, RUMIELS_4TH_POEM)) {
-                giveItems(killer, RUMIELS_4TH_POEM, 1);
-                if (hasQuestItems(killer, RUMIELS_1ST_POEM, RUMIELS_2ND_POEM, RUMIELS_3RD_POEM)) {
-                    qs.setCond(2, true);
-                } else {
-                    playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                }
-            }
+    private void collect(QuestKill kill) {
+        find(kill, RUMIELS_1ST_POEM, 0.1);
+        find(kill, RUMIELS_2ND_POEM, 0.2);
+        find(kill, RUMIELS_3RD_POEM, 0.2);
+        find(kill, RUMIELS_4TH_POEM, 0.4);
+        if (hasEveryPoem(kill.player())) {
+            kill.progress().advanceQuietlyTo(RETURN);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getRace() != Race.DARK_ELF)
-                        ? (player.getLevel() >= MIN_LEVEL) ? "30220-02.htm" : "30220-01.htm"
-                        : "30220-00.htm";
-                break;
-            }
-            case State.STARTED: {
-                if (hasQuestItems(player, RUMIELS_1ST_POEM, RUMIELS_2ND_POEM, RUMIELS_3RD_POEM, RUMIELS_4TH_POEM)) {
-                    addExpAndSp(player, 21643, 943);
-                    giveAdena(player, 13890, true);
-                    qs.exitQuest(false, true);
-                    htmltext = "30220-07.html";
-                } else {
-                    htmltext = "30220-06.html";
-                }
-                break;
-            }
-            case State.COMPLETED: {
-                htmltext = getAlreadyCompletedMsg(player);
-                break;
-            }
+    private void find(QuestKill kill, int poem, double chance) {
+        items.collect(kill.player(), kill.npc(), poem, 1, 1, chance);
+    }
+
+    private void reward(QuestTalk talk) {
+        if (!hasEveryPoem(talk.player())) {
+            talk.open("30220-06.html");
+            return;
         }
 
-        return htmltext;
+        quests.rewardExperience(talk.player(), 21643, 943);
+        items.rewardAdena(talk.player(), 13890);
+        talk.progress().finish();
+        talk.open("30220-07.html");
+    }
+
+    private boolean hasEveryPoem(Player player) {
+        return items.hasAll(player, RUMIELS_1ST_POEM, RUMIELS_2ND_POEM, RUMIELS_3RD_POEM, RUMIELS_4TH_POEM);
     }
 }
