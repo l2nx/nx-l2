@@ -14,6 +14,8 @@ import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.protocol.CoupleAnswers;
 import app.l2nx.highfive.pet.SummonOrder;
 import app.l2nx.highfive.pet.command.OrderSummon;
+import app.l2nx.highfive.vehicle.AirshipAction;
+import app.l2nx.highfive.vehicle.command.UseAirshipAction;
 import app.l2nx.highfive.vitality.command.Recommend;
 import app.l2nx.protocol.codec.Bodies;
 import app.l2nx.protocol.game.p557.clientpackets.CAction;
@@ -42,6 +44,10 @@ public final class ActionDecoders {
             final int number = in.readIntLE();
             final boolean ctrl = in.readIntLE() == 1;
             final boolean shift = in.readByte() == 1;
+            final AirshipAction airshipAction = AirshipAction.byNumber(number);
+            if (airshipAction != null) {
+                return new UseAirshipAction(airshipAction);
+            }
             final SummonOrder order = SummonOrder.byNumber(number);
             return order == null
                     ? new UseAction(number)
