@@ -23,12 +23,9 @@
 package app.l2nx.highfive.taskmanagers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.partition.WorldPartition;
-import it.unimi.dsi.fastutil.objects.Object2LongLinkedOpenHashMap;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -36,38 +33,28 @@ import java.util.concurrent.TimeUnit;
  */
 @SingleWriter
 public class RespawnTaskManager implements Runnable {
-    private final Object2LongLinkedOpenHashMap<Npc> pendingRespawns = new Object2LongLinkedOpenHashMap<>();
+    private final DueInTurns<Npc> respawns = new DueInTurns<>(RespawnTaskManager::respawn);
 
     protected RespawnTaskManager() {
         WorldPartition.loop().scheduleAtFixedRate(this, 0, 1000, TimeUnit.MILLISECONDS);
     }
 
+    private static void respawn(Npc npc) {
+        final Spawn spawn = npc.getSpawn();
+        if (spawn != null) {
+            spawn.respawnNpc(npc);
+        }
+    }
+
     @Override
     public void run() {
         WorldPartition.assertOwner();
-        if (pendingRespawns.isEmpty()) {
-            return;
-        }
-
-        final long currentTime = ClockBridge.gameMillis();
-        try (ScratchBuffers.Snapshot<Npc> npcs = ScratchBuffers.snapshot(pendingRespawns.keySet())) {
-            for (Npc npc : npcs) {
-                if (currentTime <= pendingRespawns.getOrDefault(npc, Long.MAX_VALUE)) {
-                    continue;
-                }
-
-                pendingRespawns.removeLong(npc);
-                final Spawn spawn = npc.getSpawn();
-                if (spawn != null) {
-                    spawn.respawnNpc(npc);
-                }
-            }
-        }
+        respawns.run();
     }
 
     public void add(Npc npc, long time) {
         WorldPartition.assertOwner();
-        pendingRespawns.put(npc, time);
+        respawns.put(npc, time);
     }
 
     public static RespawnTaskManager getInstance() {

@@ -9,10 +9,14 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.config.custom.OfflinePlayConfig;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Duration;
 import org.junit.jupiter.api.Nested;
@@ -70,6 +74,30 @@ class DecayTaskManagerTest {
 
             verify(first).onDecay();
             verify(second, never()).onDecay();
+        }
+
+        /** Its body would go with the character out of the game: here a mistake costs somebody their place in a fight. */
+        @Test
+        void run_shouldLeaveAPlayerInTheGame_whoIsRaisedWhileTheEndOfTheBodyWaitsForItsTurn(ManualGameClock clock) {
+            final boolean logsOut = OfflinePlayConfig.OFFLINE_PLAY_LOGOUT_ON_DEATH;
+            final DecayTaskManager manager = WorldLoopExtension.callInPass(DecayTaskManager::new);
+            final Player raised = mock(Player.class);
+            final Player dead = mock(Player.class);
+            when(raised.isOfflinePlay()).thenReturn(true);
+            when(dead.isOfflinePlay()).thenReturn(true);
+            try (BusyMassWork work = new BusyMassWork()) {
+                OfflinePlayConfig.OFFLINE_PLAY_LOGOUT_ON_DEATH = true;
+                addAndExpire(clock, manager, raised, dead);
+                WorldLoopExtension.runInPass(manager::run);
+
+                WorldLoopExtension.runInPass(() -> manager.cancel(raised));
+                work.end();
+            } finally {
+                OfflinePlayConfig.OFFLINE_PLAY_LOGOUT_ON_DEATH = logsOut;
+            }
+
+            verify(raised, never()).onDecay();
+            verify(dead).onDecay();
         }
     }
 
