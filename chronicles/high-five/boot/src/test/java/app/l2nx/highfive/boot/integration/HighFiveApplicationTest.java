@@ -2129,7 +2129,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
             return World.getVisibleObjects().stream()
                     .filter(object -> (object instanceof Npc npc) && !npc.isDead() && (npc.getId() == id))
                     .map(Npc.class::cast)
-                    .min(Comparator.comparingDouble(player::calculateDistance3D).thenComparingInt(Npc::getObjectId))
+                    .min(Comparator.comparingDouble((Npc npc) -> player.calculateDistance3D(npc))
+                            .thenComparingInt(Npc::getObjectId))
                     .orElseThrow();
         }
     }
