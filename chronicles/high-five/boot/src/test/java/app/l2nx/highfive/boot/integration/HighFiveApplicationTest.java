@@ -92,6 +92,7 @@ import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.entity.spawns.Spawn;
+import app.l2nx.highfive.entity.zone.type.BossZone;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.html.DialogAction.ScriptEvent;
 import app.l2nx.highfive.html.DialogLinks;
@@ -105,9 +106,11 @@ import app.l2nx.highfive.login.command.AuthenticationResult;
 import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
+import app.l2nx.highfive.managers.RaidBossPointsManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.SeedOfInfinityManager;
 import app.l2nx.highfive.managers.WalkingManager;
+import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
@@ -690,6 +693,81 @@ class HighFiveApplicationTest extends BootSmokeTest {
             final Player hero = fight.creature("hero");
             return hero.getCurrentHp() == hero.getMaxHp();
         }
+    }
+
+    /** #675: whoever struck the last blow was thrown out of the lair, away from the drop and the cubes. */
+    @Nested
+    @Order(3)
+    class DeathOfValakas {
+        private static final int VALAKAS = 29_028;
+        private static final int CUBE = 31_759;
+        private static final int LAIR_ZONE = 12_010;
+        private static final Location LAIR = new Location(212_852, -114_842, -1_632);
+        private static final int ASLEEP = 0;
+        private static final int FIGHTING = 2;
+
+        @Test
+        void valakas_shouldLeaveHisKillerInTheLair_whoSeesTheCubesThatLeadOut() {
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final Npc[] valakas = new Npc[1];
+                fight.act(() -> {
+                    final Player hero = fight.player("hero", PlayerClass.WARRIOR, 0);
+                    bosses().setStatus(VALAKAS, ASLEEP);
+                    lair().allowPlayerEntry(hero, 30);
+                    hero.setInvul(true);
+                    hero.teleToLocation(LAIR.getX() + 300, LAIR.getY(), LAIR.getZ());
+                    hero.onTeleported();
+                    valakas[0] = Quest.addSpawn(VALAKAS, LAIR);
+                    script().notifyEvent("VALAKAS_START_ENCOUNTER", valakas[0], null);
+                });
+                try {
+                    fight.playUntil(() -> bosses().getStatus(VALAKAS) == FIGHTING);
+                    fight.play(Duration.ofSeconds(3));
+                    fight.act(() -> valakas[0].reduceCurrentHp(valakas[0].getMaxHp() + 1, hero(fight), null));
+                    fight.play(Duration.ofSeconds(1));
+                    fight.require("Valakas is dead", valakas[0]::isDead);
+                    fight.require("his killer is in the lair", () -> lair().isInsideZone(hero(fight)));
+                    fight.play(Duration.ofSeconds(17));
+                    fight.require(
+                            "the killer sees cubes",
+                            () -> World.getVisibleObjects(hero(fight), Npc.class).stream()
+                                    .anyMatch(npc -> npc.getId() == CUBE));
+                } finally {
+                    fight.act(() -> {
+                        script().cancelAllQuestTimers();
+                        World.getVisibleObjects().stream()
+                                .filter(object -> (object instanceof Npc npc) && (npc.getId() == CUBE))
+                                .toList()
+                                .forEach(cube -> ((Npc) cube).deleteMe());
+                        valakas[0].deleteMe();
+                        bosses().setStatus(VALAKAS, ASLEEP);
+                        forget(hero(fight));
+                    });
+                }
+            }));
+        }
+
+        private static GrandBossManager bosses() {
+            return GrandBossManager.getInstance();
+        }
+
+        private static BossZone lair() {
+            return ZoneManager.getInstance().getZoneById(LAIR_ZONE, BossZone.class);
+        }
+
+        private static Quest script() {
+            return ScriptManager.getInstance().getScript("Valakas");
+        }
+    }
+
+    private static Player hero(RecordedFight fight) {
+        return fight.creature("hero");
+    }
+
+    /** The database knows no character of a scene, and could not store what it has earned. */
+    private static void forget(Player player) {
+        player.removeFromBossZone();
+        RaidBossPointsManager.getInstance().forgetCharacter(player.getObjectId(), player.getCharacterId());
     }
 
     /** #661: the goal of the approach lay inside the door, and the door barred the way to it. */
