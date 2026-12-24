@@ -33,14 +33,14 @@ public final class WorldTestObjects {
 
     /** For a mock: a view, and the place that is asked for its instance. */
     public static void place(Player player) {
-        final ClientView view = new ClientView(player);
+        final ClientView view = new ClientView(player, player.getObjectId());
         when(player.clientView()).thenReturn(view);
         ReflectionTestUtils.setField(player, "location", new Location(0, 0, 0));
     }
 
     /** For a mock that calls its real methods: its fields are empty. */
-    public static void giveView(Player viewer) {
-        ReflectionTestUtils.setField(viewer, "clientView", new ClientView(viewer));
+    public static void giveView(Player viewer, int objectId) {
+        ReflectionTestUtils.setField(viewer, "clientView", new ClientView(viewer, objectId));
     }
 
     public static void show(Player viewer, WorldObject object) {

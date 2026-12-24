@@ -325,7 +325,7 @@ public class Player extends Playable {
     private int pcCafePoints = 0;
 
     private GameClient client;
-    private final ClientView clientView = new ClientView(this);
+    private final ClientView clientView = new ClientView(this, getObjectId());
 
     private String ipAddress = "N/A";
 

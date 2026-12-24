@@ -72,7 +72,7 @@ public class ViewSearchBenchmark {
         Bare.set(WorldObject.class, player, "objectId", id);
         Bare.set(WorldObject.class, player, "location", new Location(random.nextInt(SIDE), random.nextInt(SIDE), 0));
         Bare.set(WorldObject.class, player, "spawned", true);
-        Bare.set(Player.class, player, "clientView", new ClientView(player));
+        Bare.set(Player.class, player, "clientView", new ClientView(player, id));
         Bare.set(Player.class, player, "client", Bare.of(GameClient.class));
         Bare.set(Player.class, player, "accessLevel", Bare.of(AccessLevel.class));
         final WorldRegion region = World.regionAt(player);

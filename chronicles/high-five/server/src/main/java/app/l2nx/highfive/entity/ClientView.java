@@ -72,10 +72,10 @@ public final class ClientView {
     private List<WorldObject> toLeave;
     private final List<Runnable> whenLeft = new ArrayList<>();
 
-    public ClientView(Player viewer) {
+    public ClientView(Player viewer, int viewerId) {
         this.viewer = viewer;
-        objects = new ViewTables.Seen(viewer.getObjectId());
-        relations = new ViewTables.Told(viewer.getObjectId());
+        objects = new ViewTables.Seen(viewerId);
+        relations = new ViewTables.Told(viewerId);
         relations.defaultReturnValue(NOTHING_TOLD);
     }
 

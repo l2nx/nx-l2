@@ -63,7 +63,7 @@ class PlayerTest {
     class JoinParty {
         @Test
         void joinParty_shouldDoNothing_whenThePlayerIsInAParty() {
-            doReturn(new ClientView(player)).when(player).clientView();
+            doReturn(new ClientView(player, 0)).when(player).clientView();
             final Party first = mock(Party.class);
             final Party other = mock(Party.class);
 

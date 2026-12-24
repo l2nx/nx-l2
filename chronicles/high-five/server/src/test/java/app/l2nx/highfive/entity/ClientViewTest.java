@@ -126,7 +126,7 @@ class ClientViewTest {
 
         try (BusyMassWork work = new BusyMassWork()) {
             inWorld(() -> {
-                final ClientView view = new ClientView(viewerIn(near));
+                final ClientView view = new ClientView(viewerIn(near), OBJECT_ID - 1);
                 idle.set(view);
                 final List<Seen> crowd = new ArrayList<>();
                 for (int i = 0; i < 100; i++) {
