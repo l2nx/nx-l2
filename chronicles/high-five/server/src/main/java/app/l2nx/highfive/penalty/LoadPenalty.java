@@ -55,6 +55,9 @@ public final class LoadPenalty {
         final int level = player.getDietMode()
                 ? 0
                 : stepAt(((player.getCurrentLoad() - player.getBonusWeightPenalty()) * 1_000L) / most);
+        // Asked whatever the step was: within the last one the load goes past the most, and back.
+        player.setOverloaded((level > 0) && (player.getCurrentLoad() > most));
+
         final Step before = STEP.get(player);
         if (level == (before == null ? 0 : before.level())) {
             return;
@@ -66,11 +69,9 @@ public final class LoadPenalty {
                     player,
                     SkillSource.WEIGHT,
                     List.of(SkillData.getInstance().getSkill(CommonSkill.WEIGHT_PENALTY.getId(), level)));
-            player.setOverloaded(player.getCurrentLoad() > most);
         } else {
             STEP.detach(player);
             Skills.revoke(player, SkillSource.WEIGHT);
-            player.setOverloaded(false);
         }
         player.broadcastUserInfo();
         player.showStatusIcons();
