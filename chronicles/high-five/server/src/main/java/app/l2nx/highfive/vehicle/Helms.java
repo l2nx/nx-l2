@@ -33,6 +33,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.siege.CombatFlags;
 import app.l2nx.highfive.vehicle.view.VehicleShown;
 
 /** Who may steer the airship of a clan, and what it burns. */
@@ -108,7 +109,7 @@ public final class Helms {
         if (player.isTransformed()) {
             return MessageKey.YOU_CANNOT_CONTROL_THE_HELM_WHILE_TRANSFORMED;
         }
-        if (player.isCombatFlagEquipped()) {
+        if (CombatFlags.isHeldBy(player)) {
             return MessageKey.YOU_CANNOT_CONTROL_THE_HELM_WHILE_HOLDING_A_FLAG;
         }
         if (Duels.isInDuel(player)) {

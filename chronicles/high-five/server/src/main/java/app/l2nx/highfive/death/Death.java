@@ -51,6 +51,7 @@ import app.l2nx.highfive.movement.Breath;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.PvpFlag;
+import app.l2nx.highfive.siege.CombatFlags;
 import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.skill.Cubics;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
@@ -132,7 +133,7 @@ public final class Death {
             CursedWeaponsManager.getInstance().drop(dead.getCursedWeaponEquippedId(), killer);
             return;
         }
-        if (dead.isCombatFlagEquipped()) {
+        if (CombatFlags.isHeldBy(dead)) {
             dropTheFlag(dead);
             return;
         }
