@@ -117,6 +117,7 @@ public class World {
     private static final int REGIONS_Z = (Math.abs(WORLD_Z_MIN) + Math.abs(WORLD_Z_MAX)) / Z_REGION_SIZE;
 
     private static final Int2ObjectOpenHashMap<Player> allPlayers = new Int2ObjectOpenHashMap<>();
+    private static final Int2ObjectOpenHashMap<Player> loadingPlayers = new Int2ObjectOpenHashMap<>();
     private static final Int2ObjectOpenHashMap<Player> allGoodPlayers = new Int2ObjectOpenHashMap<>();
     private static final Int2ObjectOpenHashMap<Player> allEvilPlayers = new Int2ObjectOpenHashMap<>();
     private static final Int2ObjectOpenHashMap<WorldObject> allObjects = new Int2ObjectOpenHashMap<>();
@@ -230,6 +231,21 @@ public class World {
     public static Collection<Player> getPlayers() {
         WorldPartition.checkOwner();
         return snapshotOf(allPlayers);
+    }
+
+    /** The players on their way to a place, while their clients load it: no zone and no region knows them. */
+    public static Collection<Player> getLoadingPlayers() {
+        WorldPartition.checkOwner();
+        return snapshotOf(loadingPlayers);
+    }
+
+    public static void setLoading(Player player, boolean loading) {
+        WorldPartition.checkOwner();
+        if (loading) {
+            loadingPlayers.put(player.getObjectId(), player);
+        } else if (loadingPlayers.get(player.getObjectId()) == player) {
+            loadingPlayers.remove(player.getObjectId());
+        }
     }
 
     /** The players whose map region is that of the player, himself included. */

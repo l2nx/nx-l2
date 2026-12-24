@@ -287,7 +287,8 @@ public class SiegeZone extends ZoneType {
         WorldPartition.assertOwner();
         try (Snapshot<Player> players = ScratchBuffers.empty()) {
             collectPlayersInside(players);
-            Parting.sendAway(
+            Parting.sendAwayWithLateOnes(
+                    this,
                     players,
                     player -> isCharacterInZone(player) && player.getClanId() != owningClanId,
                     player -> player.teleToLocation(TeleportWhereType.TOWN));

@@ -36,6 +36,19 @@ public final class Parting {
     private Parting() {}
 
     /**
+     * As {@link #sendAway}, and who is loading meanwhile is asked when it arrives, whoever it is and wherever it comes from.
+     *
+     * @param occasion what they are sent away for, such as the zone or the siege
+     * @param stillDue true for nobody but who has to go: the whole condition, asked of any player, on arrival too, when the occasion may
+     *     be over
+     */
+    public static void sendAwayWithLateOnes(
+            Object occasion, Iterable<Player> players, Predicate<Player> stillDue, Consumer<Player> piece) {
+        LateLeavers.expect(occasion, stillDue, piece);
+        sendAway(players, stillDue, piece);
+    }
+
+    /**
      * In turns. Who is on its way already is left alone: its zones let it go only when it arrives.
      *
      * @param stillDue asked at the beginning and when its turn comes; who stays after all is shown to the others again, and they to it

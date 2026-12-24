@@ -28,6 +28,8 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
+import app.l2nx.highfive.entity.LateLeavers;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -71,6 +73,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 
@@ -467,6 +470,34 @@ class FortSiegeTest {
             WorldLoopExtension.runInPass(siege::endSiege);
             verify(zone).setActive(false);
             verify(zone).setSiegeInstance(null);
+        }
+
+        /** The client decides how long it loads, at most as long as the server waits for it. */
+        @ParameterizedTest(name = "still under way: {0}")
+        @ValueSource(booleans = {true, false})
+        void siege_shouldSendAwayAnAttackerWhoArrivesInside_whileItIsUnderWay(boolean underWay) {
+            when(fortSieges.getSiegeLength()).thenReturn(60);
+            final Player late = WorldTestObjects.player(268_439_403);
+            final Clan clan = player.getClan();
+            when(late.getClan()).thenReturn(clan);
+            when(zone.isCharacterInZone(late)).thenReturn(false);
+            when(late.isTeleporting()).thenReturn(true);
+            WorldLoopExtension.runInPass(() -> World.setLoading(late, true));
+            try {
+                WorldLoopExtension.runInPass(siege::startSiege);
+                verify(zone).setActive(true);
+                if (!underWay) {
+                    WorldLoopExtension.runInPass(siege::endSiege);
+                }
+
+                when(late.isTeleporting()).thenReturn(false);
+                when(zone.isCharacterInZone(late)).thenReturn(true);
+                WorldLoopExtension.runInPass(() -> LateLeavers.arrived(late));
+            } finally {
+                WorldLoopExtension.runInPass(() -> World.setLoading(late, false));
+            }
+
+            verify(late, underWay ? times(1) : never()).teleToLocation(TeleportWhereType.TOWN);
         }
 
         private FortSiege restart(Duration begunBefore) {

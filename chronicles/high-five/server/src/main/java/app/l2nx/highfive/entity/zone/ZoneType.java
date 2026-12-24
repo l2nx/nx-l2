@@ -461,7 +461,8 @@ public abstract class ZoneType extends ListenersContainer {
         // A teleport takes the player out of this zone, so the walk runs over a copy.
         try (Snapshot<Player> players = ScratchBuffers.empty()) {
             collectPlayers(players);
-            Parting.sendAway(players, this::isCharacterInZone, player -> player.teleToLocation(TeleportWhereType.TOWN));
+            Parting.sendAwayWithLateOnes(
+                    this, players, this::isCharacterInZone, player -> player.teleToLocation(TeleportWhereType.TOWN));
         }
     }
 }
