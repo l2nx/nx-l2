@@ -145,6 +145,7 @@ public class Orfen extends Script {
         addSkillSeeId(ORFEN_NPC_ID);
         addFactionCallId(ORFEN_NPC_ID, RAIKEL_LEOS_NPC_ID, RIBA_IREN_NPC_ID);
         addAttackId(ORFEN_NPC_ID, RAIKEL_LEOS_NPC_ID, RIBA_IREN_NPC_ID);
+        addKillId(RAIKEL_LEOS_NPC_ID);
     }
 
     @Override
@@ -424,7 +425,7 @@ public class Orfen extends Script {
         final int npcId = npc.getId();
         if ((GrandBossManager.getInstance().getStatus(ORFEN_NPC_ID) == STATUS_ALIVE) && (npcId == RAIKEL_LEOS_NPC_ID)) {
             MINIONS.remove(npc.asAttackable());
-            startQuestTimer(EVENT_SPAWN_MINION, MINION_RESPAWN_DELAY_MS, npc, null);
+            startTimerAfterDeath(EVENT_SPAWN_MINION, MINION_RESPAWN_DELAY_MS, npc, null);
         }
     }
 

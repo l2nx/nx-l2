@@ -1823,17 +1823,17 @@ public class CrystalCaverns extends InstanceScript {
                             for (Player partyMember : members) {
                                 if (partyMember.getInstanceId() == world.getInstanceId()) {
                                     SkillData.getInstance().getSkill(5239, 1).applyEffects(partyMember, partyMember);
-                                    startQuestTimer("Timer2", 300000, npc, partyMember);
+                                    startTimerAfterDeath("Timer2", 300000, npc, partyMember);
                                 }
                             }
                         }
                     } else {
                         SkillData.getInstance().getSkill(5239, 1).applyEffects(player, player);
-                        startQuestTimer("Timer2", 300000, npc, player);
+                        startTimerAfterDeath("Timer2", 300000, npc, player);
                     }
 
                     world.steamTimersOf = npc;
-                    startQuestTimer("Timer21", 300000, npc, null);
+                    startTimerAfterDeath("Timer21", 300000, npc, null);
                 }
 
                 for (Npc gk : world.getKeyKeepers()) {

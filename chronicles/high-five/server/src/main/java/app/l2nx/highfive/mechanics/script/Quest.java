@@ -365,6 +365,15 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
     }
 
     /**
+     * Other timers of an NPC end when its body goes, seven seconds after most deaths. This one ends only with its
+     * instance.
+     * @param dead passed to {@link #onEvent(String, Npc, Player)}, by then out of the world
+     */
+    public void startTimerAfterDeath(String name, long time, Npc dead, Player player) {
+        questTimers.startAfterDeath(name, time, dead, player);
+    }
+
+    /**
      * Get a quest timer that matches the provided name and parameters.
      * @param name the name of the quest timer to get
      * @param npc the NPC associated with the quest timer to get

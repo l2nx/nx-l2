@@ -95,7 +95,7 @@ public class BaseTower extends Script {
                         false);
                 Doors.open(DoorData.getInstance().getDoor(20260003));
                 Doors.open(DoorData.getInstance().getDoor(20260004));
-                startQuestTimer("CLOSE", 60000, npc, null, false);
+                startTimerAfterDeath("CLOSE", 60000, npc, null);
                 break;
             }
             case BODY_DESTROYER: {

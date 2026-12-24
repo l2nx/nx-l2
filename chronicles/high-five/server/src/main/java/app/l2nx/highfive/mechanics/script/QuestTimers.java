@@ -10,17 +10,21 @@ import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
 
 /** Until the quest registers, a timer is only kept, not scheduled: a staged load that fails leaves none running. */
+@Slf4j
 @SingleWriter
 public class QuestTimers {
     private final Quest quest;
     private final Map<String, List<QuestTimer>> timers = new LinkedHashMap<>();
     private boolean registered;
+    private boolean firing;
 
     QuestTimers(Quest quest) {
         this.quest = quest;
@@ -28,8 +32,25 @@ public class QuestTimers {
 
     public void start(String name, long time, Npc npc, Player player, boolean repeating) {
         WorldPartition.assertOwner();
+        start(name, time, npc, player, repeating, true);
+    }
+
+    public void startAfterDeath(String name, long time, Npc dead, Player player) {
+        WorldPartition.assertOwner();
+        start(name, time, dead, player, false, false);
+    }
+
+    private void start(String name, long time, Npc npc, Player player, boolean repeating, boolean endsWithNpc) {
+        // A timer that a timer sets is most often a check that repeats itself, and has to end with the body.
+        if (endsWithNpc && !firing && isGoneBy(npc, time)) {
+            log.error(
+                    "{} never fires its timer {}: it is set on the dead {}, whose body goes before.",
+                    quest.getName(),
+                    name,
+                    npc);
+        }
         if (find(name, npc, player) == null) {
-            final QuestTimer timer = new QuestTimer(quest, this, name, time, npc, player, repeating);
+            final QuestTimer timer = new QuestTimer(this, name, time, npc, player, repeating, endsWithNpc);
             timers.computeIfAbsent(name, _ -> new ArrayList<>()).add(timer);
             if (registered) {
                 timer.schedule();
@@ -78,6 +99,19 @@ public class QuestTimers {
         final List<QuestTimer> all = new ArrayList<>();
         timers.values().forEach(all::addAll);
         return List.copyOf(all);
+    }
+
+    private static boolean isGoneBy(Npc npc, long time) {
+        return (npc != null) && npc.isDead() && (DecayTaskManager.getInstance().getRemainingTime(npc) < time);
+    }
+
+    void fire(String name, Npc npc, Player player) {
+        firing = true;
+        try {
+            quest.notifyEvent(name, npc, player);
+        } finally {
+            firing = false;
+        }
     }
 
     void remove(QuestTimer timer) {
