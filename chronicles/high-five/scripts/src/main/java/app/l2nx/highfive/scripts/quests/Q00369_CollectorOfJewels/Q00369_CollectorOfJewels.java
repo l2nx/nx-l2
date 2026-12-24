@@ -19,19 +19,26 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00369_CollectorOfJewels;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.holders.ItemChanceHolder;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Collector of Jewels (369)
  * @author Adry_85
  */
-public class Q00369_CollectorOfJewels extends Quest {
+@RequiredArgsConstructor
+public final class Q00369_CollectorOfJewels implements Script {
     // NPC
     private static final int NELL = 30376;
 
@@ -41,123 +48,116 @@ public class Q00369_CollectorOfJewels extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 25;
+    private static final int FIRST_BATCH = 50;
+    private static final int SECOND_BATCH = 200;
+
+    /** What a monster drops. */
+    @Builder(toBuilder = true)
+    private record Drop(int item, int count, double chance) {}
 
     // Mobs
-    private static final Map<Integer, ItemChanceHolder> MOBS_DROP_CHANCES = new HashMap<>();
+    private static final Map<Integer, Drop> DROPS = Map.of(
+            20609, flare(0.75, 1), // salamander_lakin
+            20612, flare(0.91, 1), // salamander_rowin
+            20749, flare(1, 2), // death_fire
+            20616, freezing(0.81, 1), // undine_lakin
+            20619, freezing(0.87, 1), // undine_rowin
+            20747, freezing(1, 2)); // roxide
 
-    static {
-        MOBS_DROP_CHANCES.put(20609, new ItemChanceHolder(FLARE_SHARD, 75, 1)); // salamander_lakin
-        MOBS_DROP_CHANCES.put(20612, new ItemChanceHolder(FLARE_SHARD, 91, 1)); // salamander_rowin
-        MOBS_DROP_CHANCES.put(20749, new ItemChanceHolder(FLARE_SHARD, 100, 2)); // death_fire
-        MOBS_DROP_CHANCES.put(20616, new ItemChanceHolder(FREEZING_SHARD, 81, 1)); // undine_lakin
-        MOBS_DROP_CHANCES.put(20619, new ItemChanceHolder(FREEZING_SHARD, 87, 1)); // undine_rowin
-        MOBS_DROP_CHANCES.put(20747, new ItemChanceHolder(FREEZING_SHARD, 100, 2)); // roxide
-    }
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
+    private static final int COLLECT_MORE = 3;
+    private static final int RETURN_MORE = 4;
 
-    public Q00369_CollectorOfJewels() {
-        super(369);
-        addStartNpc(NELL);
-        addTalkId(NELL);
-        addKillId(MOBS_DROP_CHANCES.keySet());
-        registerQuestItems(FLARE_SHARD, FREEZING_SHARD);
-    }
+    /** The first batch is paid at its return step, which stays until the player agrees to go on. */
+    private static final QuestCounter FIRST_BATCH_PAID = QuestCounter.named("firstBatchPaid");
 
-    @Override
-    public boolean checkPartyMember(QuestState qs, Npc npc) {
-        return qs.isMemoState(1) || qs.isMemoState(3);
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 369).items(FLARE_SHARD, FREEZING_SHARD);
 
-        String htmltext = null;
-        switch (event) {
-            case "30376-02.htm": {
-                qs.startQuest();
-                qs.setMemoState(1);
-                htmltext = event;
-                break;
+        quest.start(NELL)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30376-03.html")
+                .offer("30376-01.htm")
+                .accept("30376-02.htm");
+        quest.talk(NELL).atStep(COLLECT, RETURN).run(this::firstReward);
+        quest.talk(NELL).atStep(COLLECT_MORE, RETURN_MORE).run(this::secondReward);
+        quest.link(NELL, "30376-05.html").atAnyStep().open();
+        quest.link(NELL, "30376-06.html").atStep(RETURN).run(click -> {
+            if (isFirstBatchPaid(click.progress())) {
+                click.progress().advanceTo(COLLECT_MORE);
+                click.open("30376-06.html");
             }
-            case "30376-05.html": {
-                htmltext = event;
-                break;
-            }
-            case "30376-06.html": {
-                if (qs.isMemoState(2)) {
-                    qs.setMemoState(3);
-                    qs.setCond(3, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30376-07.html": {
-                qs.exitQuest(true, true);
-                htmltext = event;
-                break;
-            }
-        }
+        });
+        quest.link(NELL, "30376-07.html").atAnyStep().run(click -> {
+            click.progress().finishRepeatable();
+            click.open("30376-07.html");
+        });
 
-        return htmltext;
+        DROPS.forEach((monster, drop) -> quest.kill(monster)
+                .atAnyStep()
+                .byRandomMember(player -> wants(player, drop.item()))
+                .run(kill -> collect(kill, drop)));
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final ItemChanceHolder item = MOBS_DROP_CHANCES.get(npc.getId());
-        if (getRandom(100) < item.getChance()) {
-            final QuestState qs = getRandomPartyMemberState(player, -1, npc);
-            if (qs != null) {
-                final Player luckyPlayer = qs.getPlayer();
-                final int itemCount = (qs.isMemoState(1) ? 50 : 200);
-                final int cond = (qs.isMemoState(1) ? 2 : 4);
-                if (giveItemRandomly(luckyPlayer, npc, item.getId(), item.getCount(), itemCount, 1, true) //
-                        && (getQuestItemsCount(luckyPlayer, FLARE_SHARD, FREEZING_SHARD) >= (itemCount * 2))) {
-                    qs.setCond(cond);
-                }
-            }
+    private static Drop flare(double chance, int count) {
+        return Drop.builder().item(FLARE_SHARD).count(count).chance(chance).build();
+    }
+
+    private static Drop freezing(double chance, int count) {
+        return Drop.builder().item(FREEZING_SHARD).count(count).chance(chance).build();
+    }
+
+    private static boolean isFirstBatchPaid(QuestProgress progress) {
+        return progress.get(FIRST_BATCH_PAID) > 0;
+    }
+
+    private static int batchOf(QuestProgress progress) {
+        return progress.isAtStep(COLLECT_MORE, RETURN_MORE) ? SECOND_BATCH : FIRST_BATCH;
+    }
+
+    private boolean wants(Player player, int shard) {
+        final QuestProgress progress = quests.of(player, getClass());
+        final boolean paid = progress.isAtStep(COLLECT, RETURN) && isFirstBatchPaid(progress);
+        return !paid && (items.count(player, shard) < batchOf(progress));
+    }
+
+    private long shards(Player player) {
+        return items.count(player, FLARE_SHARD) + items.count(player, FREEZING_SHARD);
+    }
+
+    private void collect(QuestKill kill, Drop drop) {
+        final int batch = batchOf(kill.progress());
+        if (items.collect(kill.player(), kill.npc(), drop.item(), drop.count(), batch, drop.chance())
+                && (shards(kill.player()) >= (batch * 2))) {
+            kill.progress().advanceQuietlyTo(batch == FIRST_BATCH ? RETURN : RETURN_MORE);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            htmltext = (player.getLevel() >= MIN_LEVEL) ? "30376-01.htm" : "30376-03.html";
-        } else if (qs.isStarted()) {
-            switch (qs.getMemoState()) {
-                case 1: {
-                    if (getQuestItemsCount(player, FLARE_SHARD, FREEZING_SHARD) >= 100) {
-                        giveAdena(player, 31810, true);
-                        takeItems(player, -1, FLARE_SHARD, FREEZING_SHARD);
-                        qs.setMemoState(2);
-                        htmltext = "30376-04.html";
-                    } else {
-                        htmltext = "30376-08.html";
-                    }
-                    break;
-                }
-                case 2: {
-                    htmltext = "30376-09.html";
-                    break;
-                }
-                case 3: {
-                    if (getQuestItemsCount(player, FLARE_SHARD, FREEZING_SHARD) >= 400) {
-                        giveAdena(player, 84415, true);
-                        takeItems(player, -1, FLARE_SHARD, FREEZING_SHARD);
-                        qs.exitQuest(true, true);
-                        htmltext = "30376-10.html";
-                    } else {
-                        htmltext = "30376-11.html";
-                    }
-                    break;
-                }
-            }
+    private void firstReward(QuestTalk talk) {
+        if (isFirstBatchPaid(talk.progress())) {
+            talk.open("30376-09.html");
+        } else if (shards(talk.player()) < (FIRST_BATCH * 2)) {
+            talk.open("30376-08.html");
+        } else {
+            items.rewardAdena(talk.player(), 31810);
+            items.takeAll(talk.player(), FLARE_SHARD, FREEZING_SHARD);
+            talk.progress().set(FIRST_BATCH_PAID, 1);
+            talk.open("30376-04.html");
+        }
+    }
+
+    private void secondReward(QuestTalk talk) {
+        if (shards(talk.player()) < (SECOND_BATCH * 2)) {
+            talk.open("30376-11.html");
+            return;
         }
 
-        return htmltext;
+        items.rewardAdena(talk.player(), 84415);
+        talk.progress().finishRepeatable();
+        talk.open("30376-10.html");
     }
 }

@@ -19,141 +19,62 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00188_SealRemoval;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q00184_ArtOfPersuasion.Q00184_ArtOfPersuasion;
 import app.l2nx.highfive.scripts.quests.Q00185_NikolasCooperation.Q00185_NikolasCooperation;
 import app.l2nx.highfive.scripts.quests.Q00186_ContractExecution.Q00186_ContractExecution;
+import app.l2nx.highfive.scripts.quests.Q00187_NikolasHeart.NikolasReferral;
+import app.l2nx.highfive.scripts.quests.Q00187_NikolasHeart.NikolasReferral.Referral;
 import app.l2nx.highfive.scripts.quests.Q00187_NikolasHeart.Q00187_NikolasHeart;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Seal Removal (188)
  * @author ivantotov
  */
-public class Q00188_SealRemoval extends Quest {
-    // NPCs
-    private static final int MAESTRO_NIKOLA = 30621;
-    private static final int RESEARCHER_LORAIN = 30673;
-    private static final int DOROTHY_LOCKSMITH = 30970;
-
-    // Items
+@RequiredArgsConstructor
+public final class Q00188_SealRemoval implements Script {
     private static final int LORAINES_CERTIFICATE = 10362;
-    private static final int BROKEN_METAL_PIECES = 10369;
 
-    // Misc
-    private static final int MIN_LEVEL = 41;
-    private static final int MAX_LEVEL_FOR_EXP_SP = 47;
+    private static final Referral REFERRAL = Referral.builder()
+            .questId(188)
+            .helper(30970) // Locksmith Dorothy
+            .find(10369) // Broken Metal Pieces
+            .adena(98583)
+            .nikolasWaitingPage("30621-05.html")
+            .build();
 
-    public Q00188_SealRemoval() {
-        super(188);
-        addStartNpc(RESEARCHER_LORAIN);
-        addTalkId(RESEARCHER_LORAIN, MAESTRO_NIKOLA, DOROTHY_LOCKSMITH);
-        registerQuestItems(BROKEN_METAL_PIECES);
-    }
-
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = null;
-        switch (event) {
-            case "30673-03.htm": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    qs.setMemoState(1);
-                    giveItems(player, BROKEN_METAL_PIECES, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30621-02.html": {
-                if (qs.isMemoState(1)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30621-03.html": {
-                if (qs.isMemoState(1)) {
-                    qs.setMemoState(2);
-                    qs.setCond(2, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30621-04.html": {
-                if (qs.isMemoState(2)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30970-02.html": {
-                if (qs.isMemoState(2)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30970-03.html": {
-                if (qs.isMemoState(2)) {
-                    giveAdena(player, 98583, true);
-                    if (player.getLevel() < MAX_LEVEL_FOR_EXP_SP) {
-                        addExpAndSp(player, 285935, 18711);
-                    }
-
-                    qs.exitQuest(false, true);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final NikolasReferral referral;
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            if ((npc.getId() == RESEARCHER_LORAIN) && !hasQuestItems(player, LORAINES_CERTIFICATE)) {
-                final QuestState q184 = player.getQuestState(Q00184_ArtOfPersuasion.class.getSimpleName());
-                final QuestState q185 = player.getQuestState(Q00185_NikolasCooperation.class.getSimpleName());
-                final QuestState q186 = player.getQuestState(Q00186_ContractExecution.class.getSimpleName());
-                final QuestState q187 = player.getQuestState(Q00187_NikolasHeart.class.getSimpleName());
-                if (((q184 != null) && q184.isCompleted())
-                        || ((q185 != null) && q185.isCompleted() && (q186 == null) && (q187 == null))) {
-                    htmltext = (player.getLevel() >= MIN_LEVEL) ? "30673-01.htm" : "30673-02.htm";
-                }
-            }
-        } else if (qs.isStarted()) {
-            switch (npc.getId()) {
-                case RESEARCHER_LORAIN: {
-                    htmltext = "30673-04.html";
-                    break;
-                }
-                case MAESTRO_NIKOLA: {
-                    if (qs.isMemoState(1)) {
-                        htmltext = "30621-01.html";
-                    } else if (qs.isMemoState(2)) {
-                        htmltext = "30621-05.html";
-                    }
-                    break;
-                }
-                case DOROTHY_LOCKSMITH: {
-                    if (qs.isMemoState(2)) {
-                        htmltext = "30970-01.html";
-                    }
-                    break;
-                }
-            }
-        } else if (qs.isCompleted() && (npc.getId() == RESEARCHER_LORAIN)) {
-            htmltext = getAlreadyCompletedMsg(player);
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = referral.register(on, REFERRAL, this::mayBegin, _ -> {});
+        quest.link(NikolasReferral.MAESTRO_NIKOLA, "30621-04.html")
+                .atStep(NikolasReferral.VISIT_THE_HELPER)
+                .open();
+    }
+
+    /** Who holds Lorain's certificate has other work from her. */
+    private boolean mayBegin(Player player) {
+        if (items.has(player, LORAINES_CERTIFICATE)) {
+            return false;
         }
 
-        return htmltext;
+        return quests.of(player, Q00184_ArtOfPersuasion.class).isCompleted()
+                || (quests.of(player, Q00185_NikolasCooperation.class).isCompleted()
+                        && isNotBegun(quests.of(player, Q00186_ContractExecution.class))
+                        && isNotBegun(quests.of(player, Q00187_NikolasHeart.class)));
+    }
+
+    private static boolean isNotBegun(QuestProgress progress) {
+        return !progress.isStarted() && !progress.isCompleted();
     }
 }

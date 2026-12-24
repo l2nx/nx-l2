@@ -19,22 +19,24 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00062_PathOfTheTrooper;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.message.view.GestureShown;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Path Of The Trooper (62)
  * @author ivantotov
  */
-public class Q00062_PathOfTheTrooper extends Quest {
+@RequiredArgsConstructor
+public final class Q00062_PathOfTheTrooper implements Script {
     // NPCs
     private static final int MASTER_SHUBAIN = 32194;
     private static final int MASTER_GWAIN = 32197;
@@ -55,190 +57,114 @@ public class Q00062_PathOfTheTrooper extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 18;
+    private static final int HEADS_NEEDED = 5;
+    private static final int LEGS_NEEDED = 10;
+    private static final double HEART_CHANCE = 0.5;
 
-    public Q00062_PathOfTheTrooper() {
-        super(62);
-        addStartNpc(MASTER_GWAIN);
-        addTalkId(MASTER_GWAIN, MASTER_SHUBAIN);
-        addKillId(FELIM_LIZARDMAN_WARRIOR, VENOMOUS_SPIDER, TUMRAN_BUGBEAR);
-        registerQuestItems(FELIM_LIZARDMAN_HEAD, VENOMOUS_SPIDERS_LEG, TUMRAN_BUGBEAR_HEART, SHUBAINS_RECOMMENDATION);
-    }
+    private static final int MEET_SHUBAIN = 1;
+    private static final int HUNT_LIZARDMEN = 2;
+    private static final int HUNT_SPIDERS = 3;
+    private static final int RETURN_TO_GWAIN = 4;
+    private static final int HUNT_THE_BUGBEAR = 5;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = null;
-        switch (event) {
-            case "ACCEPT": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    qs.setMemoState(1);
-                    htmltext = "32197-06.htm";
-                }
-                break;
-            }
-            case "32194-02.html": {
-                if (qs.isCond(1)) {
-                    qs.setMemoState(2);
-                    qs.setCond(2, true);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null)
-                && qs.isStarted()
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
-            switch (npc.getId()) {
-                case FELIM_LIZARDMAN_WARRIOR: {
-                    if (qs.isCond(2) && (getQuestItemsCount(killer, FELIM_LIZARDMAN_HEAD) < 5)) {
-                        collectItems(killer, FELIM_LIZARDMAN_HEAD, 1);
-                        if (getQuestItemsCount(killer, FELIM_LIZARDMAN_HEAD) >= 5) {
-                            playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case VENOMOUS_SPIDER: {
-                    if (qs.isCond(3) && (getQuestItemsCount(killer, VENOMOUS_SPIDERS_LEG) < 10)) {
-                        collectItems(killer, VENOMOUS_SPIDERS_LEG, 1);
-                        if (getQuestItemsCount(killer, VENOMOUS_SPIDERS_LEG) >= 10) {
-                            playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case TUMRAN_BUGBEAR: {
-                    if (qs.isCond(5) && !hasQuestItems(killer, TUMRAN_BUGBEAR_HEART) && (getRandom(1000) < 500)) {
-                        giveItems(killer, TUMRAN_BUGBEAR_HEART, 1);
-                        playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                    }
-                    break;
-                }
-            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 62)
+                .items(FELIM_LIZARDMAN_HEAD, VENOMOUS_SPIDERS_LEG, TUMRAN_BUGBEAR_HEART, SHUBAINS_RECOMMENDATION);
+
+        quest.start(MASTER_GWAIN)
+                .requires(player -> player.getRace() == Race.KAMAEL, "32197-04.html")
+                .requires(player -> player.getPlayerClass() == PlayerClass.MALE_SOLDIER, "32197-03.html")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "32197-02.html")
+                .offer("32197-01.htm")
+                .accept("ACCEPT", click -> click.open("32197-06.htm"));
+        quest.talk(MASTER_GWAIN)
+                .atStep(MEET_SHUBAIN, HUNT_LIZARDMEN, HUNT_SPIDERS)
+                .open("32197-07.html");
+        quest.talk(MASTER_GWAIN).atStep(RETURN_TO_GWAIN).run(this::takeTheRecommendation);
+        quest.talk(MASTER_GWAIN).atStep(HUNT_THE_BUGBEAR).run(this::reward);
+        quest.talkAfterwards(MASTER_GWAIN).open("32197-05.html");
+
+        quest.talk(MASTER_SHUBAIN).atStep(MEET_SHUBAIN).open("32194-01.html");
+        quest.link(MASTER_SHUBAIN, "32194-02.html").atStep(MEET_SHUBAIN).run(this::beginTheTraining);
+        quest.talk(MASTER_SHUBAIN).atStep(HUNT_LIZARDMEN).run(this::takeTheHeads);
+        quest.talk(MASTER_SHUBAIN).atStep(HUNT_SPIDERS).run(this::takeTheLegs);
+        quest.talk(MASTER_SHUBAIN).atStep(RETURN_TO_GWAIN).open("32194-07.html");
+        quest.giveAgain(items, MASTER_SHUBAIN, SHUBAINS_RECOMMENDATION, RETURN_TO_GWAIN);
+
+        quest.kill(FELIM_LIZARDMAN_WARRIOR)
+                .atStep(HUNT_LIZARDMEN)
+                .byKiller()
+                .run(kill -> items.collect(kill.player(), kill.npc(), FELIM_LIZARDMAN_HEAD, 1, HEADS_NEEDED));
+        quest.kill(VENOMOUS_SPIDER)
+                .atStep(HUNT_SPIDERS)
+                .byKiller()
+                .run(kill -> items.collect(kill.player(), kill.npc(), VENOMOUS_SPIDERS_LEG, 1, LEGS_NEEDED));
+        quest.kill(TUMRAN_BUGBEAR)
+                .atStep(HUNT_THE_BUGBEAR)
+                .byKiller()
+                .run(kill -> items.collect(kill.player(), kill.npc(), TUMRAN_BUGBEAR_HEART, 1, 1, HEART_CHANCE));
+    }
+
+    private void beginTheTraining(QuestClick click) {
+        click.progress().advanceTo(HUNT_LIZARDMEN);
+        click.open("32194-02.html");
+    }
+
+    private void takeTheHeads(QuestTalk talk) {
+        if (items.count(talk.player(), FELIM_LIZARDMAN_HEAD) < HEADS_NEEDED) {
+            talk.open("32194-03.html");
+        } else {
+            items.takeAll(talk.player(), FELIM_LIZARDMAN_HEAD);
+            talk.progress().advanceTo(HUNT_SPIDERS);
+            talk.open("32194-04.html");
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            if (npc.getId() == MASTER_GWAIN) {
-                if (player.getRace() == Race.KAMAEL) {
-                    if (player.getPlayerClass() == PlayerClass.MALE_SOLDIER) {
-                        if (player.getLevel() >= MIN_LEVEL) {
-                            htmltext = "32197-01.htm";
-                        } else {
-                            htmltext = "32197-02.html";
-                        }
-                    } else {
-                        htmltext = "32197-03.html";
-                    }
-                } else {
-                    htmltext = "32197-04.html";
-                }
-            }
-        } else if (qs.isStarted()) {
-            switch (npc.getId()) {
-                case MASTER_GWAIN: {
-                    switch (qs.getCond()) {
-                        case 1:
-                        case 2:
-                        case 3: {
-                            htmltext = "32197-07.html";
-                            break;
-                        }
-                        case 4: {
-                            takeItems(player, SHUBAINS_RECOMMENDATION, 1);
-                            qs.setMemoState(5);
-                            qs.setCond(5, true);
-                            htmltext = "32197-08.html";
-                            break;
-                        }
-                        case 5: {
-                            if (!hasQuestItems(player, TUMRAN_BUGBEAR_HEART)) {
-                                htmltext = "32197-09.html";
-                            } else {
-                                giveAdena(player, 163800, true);
-                                takeItems(player, TUMRAN_BUGBEAR_HEART, 1);
-                                giveItems(player, GWAINS_RECOMMENDATION, 1);
-                                final int level = player.getLevel();
-                                if (level >= 20) {
-                                    addExpAndSp(player, 320534, 20848);
-                                } else if (level == 19) {
-                                    addExpAndSp(player, 456128, 27546);
-                                } else {
-                                    addExpAndSp(player, 591724, 34244);
-                                }
+    private void takeTheLegs(QuestTalk talk) {
+        if (items.count(talk.player(), VENOMOUS_SPIDERS_LEG) < LEGS_NEEDED) {
+            talk.open("32194-05.html");
+        } else {
+            items.takeAll(talk.player(), VENOMOUS_SPIDERS_LEG);
+            items.give(talk.player(), SHUBAINS_RECOMMENDATION, 1);
+            talk.progress().advanceTo(RETURN_TO_GWAIN);
+            talk.open("32194-06.html");
+        }
+    }
 
-                                qs.exitQuest(false, true);
-                                player.tell(GestureShown.of(player, 3));
-                                htmltext = "32197-10.html";
-                            }
-                            break;
-                        }
-                    }
-                    break;
-                }
-                case MASTER_SHUBAIN: {
-                    switch (qs.getCond()) {
-                        case 1: {
-                            htmltext = "32194-01.html";
-                            break;
-                        }
-                        case 2: {
-                            if (getQuestItemsCount(player, FELIM_LIZARDMAN_HEAD) < 5) {
-                                htmltext = "32194-03.html";
-                            } else {
-                                takeItems(player, FELIM_LIZARDMAN_HEAD, -1);
-                                qs.setMemoState(3);
-                                qs.setCond(3, true);
-                                htmltext = "32194-04.html";
-                            }
-                            break;
-                        }
-                        case 3: {
-                            if (getQuestItemsCount(player, VENOMOUS_SPIDERS_LEG) < 10) {
-                                htmltext = "32194-05.html";
-                            } else {
-                                takeItems(player, VENOMOUS_SPIDERS_LEG, -1);
-                                giveItems(player, SHUBAINS_RECOMMENDATION, 1);
-                                qs.setMemoState(4);
-                                qs.setCond(4, true);
-                                htmltext = "32194-06.html";
-                            }
-                            break;
-                        }
-                        case 4: {
-                            htmltext = "32194-07.html";
-                            break;
-                        }
-                    }
-                    break;
-                }
-            }
-        } else if (qs.isCompleted()) {
-            if (npc.getId() == MASTER_GWAIN) {
-                htmltext = "32197-05.html";
-            }
+    private void takeTheRecommendation(QuestTalk talk) {
+        items.takeAll(talk.player(), SHUBAINS_RECOMMENDATION);
+        talk.progress().advanceTo(HUNT_THE_BUGBEAR);
+        talk.open("32197-08.html");
+    }
+
+    private void reward(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.has(player, TUMRAN_BUGBEAR_HEART)) {
+            talk.open("32197-09.html");
+            return;
         }
 
-        return htmltext;
+        items.rewardAdena(player, 163800);
+        items.give(player, GWAINS_RECOMMENDATION, 1);
+        rewardExperience(player);
+        talk.progress().finish();
+        quests.celebrate(player);
+        talk.open("32197-10.html");
+    }
+
+    /** The higher the level, the less. */
+    private void rewardExperience(Player player) {
+        final int level = player.getLevel();
+        if (level >= 20) {
+            quests.rewardExperience(player, 320534, 20848);
+        } else if (level == 19) {
+            quests.rewardExperience(player, 456128, 27546);
+        } else {
+            quests.rewardExperience(player, 591724, 34244);
+        }
     }
 }

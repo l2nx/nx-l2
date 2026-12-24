@@ -19,17 +19,21 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00362_BardsMandolin;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Bard's Mandolin (362)
  * @author Adry_85
  */
-public class Q00362_BardsMandolin extends Quest {
+@RequiredArgsConstructor
+public final class Q00362_BardsMandolin implements Script {
     // NPCs
     private static final int WOODROW = 30837;
     private static final int NANARIN = 30956;
@@ -44,121 +48,75 @@ public class Q00362_BardsMandolin extends Quest {
     // Misc
     private static final int MIN_LEVEL = 15;
 
-    public Q00362_BardsMandolin() {
-        super(362);
-        addStartNpc(SWAN);
-        addTalkId(SWAN, GALION, WOODROW, NANARIN);
-        registerQuestItems(SWANS_FLUTE, SWANS_LETTER);
-    }
+    private static final int ASK_FOR_THE_FLUTE = 1;
+    private static final int FETCH_THE_FLUTE = 2;
+    private static final int SHOW_THE_FLUTE = 3;
+    private static final int DELIVER_FLUTE_AND_LETTER = 4;
+    private static final int TELL_HER_ANSWER = 5;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 362).items(SWANS_FLUTE, SWANS_LETTER);
 
-        String htmltext = null;
-        switch (event) {
-            case "30957-02.htm": {
-                qs.startQuest();
-                qs.setMemoState(1);
-                htmltext = event;
-                break;
-            }
-            case "30957-07.html":
-            case "30957-08.html": {
-                if (qs.isMemoState(5)) {
-                    giveAdena(player, 10000, true);
-                    rewardItems(player, THEME_OF_JOURNEY, 1);
-                    qs.exitQuest(true, true);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
+        quest.start(SWAN)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30957-03.html")
+                .offer("30957-01.htm")
+                .accept("30957-02.htm");
+        quest.talk(SWAN).atStep(ASK_FOR_THE_FLUTE, FETCH_THE_FLUTE).open("30957-04.html");
+        quest.talk(SWAN).atStep(SHOW_THE_FLUTE).run(this::receiveLetter);
+        quest.talk(SWAN).atStep(DELIVER_FLUTE_AND_LETTER).open("30957-05.html");
+        quest.giveAgain(items, SWAN, SWANS_LETTER, DELIVER_FLUTE_AND_LETTER);
+        quest.talk(SWAN).atStep(TELL_HER_ANSWER).open("30957-06.html");
+        quest.link(SWAN, "30957-07.html").atStep(TELL_HER_ANSWER).run(click -> reward(click, "30957-07.html"));
+        quest.link(SWAN, "30957-08.html").atStep(TELL_HER_ANSWER).run(click -> reward(click, "30957-08.html"));
 
-        return htmltext;
+        quest.talk(WOODROW).atStep(ASK_FOR_THE_FLUTE).run(talk -> {
+            talk.progress().advanceTo(FETCH_THE_FLUTE);
+            talk.open("30837-01.html");
+        });
+        quest.talk(WOODROW).atStep(FETCH_THE_FLUTE).open("30837-02.html");
+        quest.talk(WOODROW)
+                .atStep(SHOW_THE_FLUTE, DELIVER_FLUTE_AND_LETTER, TELL_HER_ANSWER)
+                .open("30837-03.html");
+
+        quest.talk(GALION).atStep(FETCH_THE_FLUTE).run(talk -> {
+            talk.progress().advanceTo(SHOW_THE_FLUTE);
+            items.give(talk.player(), SWANS_FLUTE, 1);
+            talk.open("30958-01.html");
+        });
+        quest.talk(GALION)
+                .atStep(SHOW_THE_FLUTE, DELIVER_FLUTE_AND_LETTER, TELL_HER_ANSWER)
+                .open("30958-02.html");
+        quest.giveAgain(items, GALION, SWANS_FLUTE, SHOW_THE_FLUTE, DELIVER_FLUTE_AND_LETTER);
+
+        quest.talk(NANARIN).atStep(DELIVER_FLUTE_AND_LETTER).run(this::deliver);
+        quest.talk(NANARIN).atStep(TELL_HER_ANSWER).open("30956-02.html");
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                if (npc.getId() == SWAN) {
-                    htmltext = (player.getLevel() >= MIN_LEVEL) ? "30957-01.htm" : "30957-03.html";
-                }
-                break;
-            }
-            case State.STARTED: {
-                switch (npc.getId()) {
-                    case SWAN: {
-                        switch (qs.getMemoState()) {
-                            case 1:
-                            case 2: {
-                                htmltext = "30957-04.html";
-                                break;
-                            }
-                            case 3: {
-                                qs.setCond(4, true);
-                                qs.setMemoState(4);
-                                giveItems(player, SWANS_LETTER, 1);
-                                htmltext = "30957-05.html";
-                                break;
-                            }
-                            case 4: {
-                                htmltext = "30957-05.html";
-                                break;
-                            }
-                            case 5: {
-                                htmltext = "30957-06.html";
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case GALION: {
-                        if (qs.isMemoState(2)) {
-                            qs.setMemoState(3);
-                            qs.setCond(3, true);
-                            giveItems(player, SWANS_FLUTE, 1);
-                            htmltext = "30958-01.html";
-                        } else if (qs.getMemoState() >= 3) {
-                            htmltext = "30958-02.html";
-                        }
-                        break;
-                    }
-                    case WOODROW: {
-                        if (qs.isMemoState(1)) {
-                            qs.setMemoState(2);
-                            qs.setCond(2, true);
-                            htmltext = "30837-01.html";
-                        } else if (qs.isMemoState(2)) {
-                            htmltext = "30837-02.html";
-                        } else if (qs.getMemoState() >= 3) {
-                            htmltext = "30837-03.html";
-                        }
-                        break;
-                    }
-                    case NANARIN: {
-                        if (qs.isMemoState(4) && hasQuestItems(player, SWANS_FLUTE, SWANS_LETTER)) {
-                            qs.setMemoState(5);
-                            qs.setCond(5, true);
-                            takeItems(player, SWANS_FLUTE, -1);
-                            takeItems(player, SWANS_LETTER, -1);
-                            htmltext = "30956-01.html";
-                        } else if (qs.getMemoState() >= 5) {
-                            htmltext = "30956-02.html";
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
+    private void receiveLetter(QuestTalk talk) {
+        talk.progress().advanceTo(DELIVER_FLUTE_AND_LETTER);
+        items.give(talk.player(), SWANS_LETTER, 1);
+        talk.open("30957-05.html");
+    }
+
+    private void deliver(QuestTalk talk) {
+        if (!items.hasAll(talk.player(), SWANS_FLUTE, SWANS_LETTER)) {
+            talk.openNothingHere();
+            return;
         }
 
-        return htmltext;
+        talk.progress().advanceTo(TELL_HER_ANSWER);
+        items.takeAll(talk.player(), SWANS_FLUTE, SWANS_LETTER);
+        talk.open("30956-01.html");
+    }
+
+    private void reward(QuestClick click, String page) {
+        items.rewardAdena(click.player(), 10000);
+        items.reward(click.player(), THEME_OF_JOURNEY, 1);
+        click.progress().finishRepeatable();
+        click.open(page);
     }
 }
