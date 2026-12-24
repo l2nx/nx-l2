@@ -551,19 +551,15 @@ public class Fort extends AbstractResidence {
         WorldPartition.assertOwner();
         return (player != null)
                 && ResidenceFunctions.payFor(
-                        player, lease, persistentId, () -> changeFunction(type, level, lease, rate, addNew));
-    }
-
-    private void changeFunction(int type, int level, int lease, long rate, boolean addNew) {
-        if (addNew) {
-            function.put(new FortFunction(type, level, lease, rate, 0, false));
-        } else if ((level == 0) && (lease == 0)) {
-            removeFunction(type);
-        } else if ((lease - function.get(type).getLease()) > 0) {
-            function.put(new FortFunction(type, level, lease, rate, -1, false));
-        } else {
-            function.get(type).change(level, lease);
-        }
+                        player,
+                        lease,
+                        persistentId,
+                        () -> function.change(
+                                type,
+                                level,
+                                lease,
+                                addNew,
+                                endTime -> new FortFunction(type, level, lease, rate, endTime, false)));
     }
 
     public void activateInstance() {
