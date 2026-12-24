@@ -7,6 +7,7 @@ package app.l2nx.load.app.seed.model;
 import app.l2nx.load.app.seed.place.SiegePlaces;
 import app.l2nx.load.bot.model.Position;
 import java.util.List;
+import java.util.stream.IntStream;
 
 /**
  * Who is who in a siege, by the index of a load bot. The first is the marshal, a game master who begins the siege and
@@ -26,6 +27,8 @@ public final class SiegeArmy {
 
     /** {@code AltMaxNumOfClansInAlly} of the server. */
     static final int ALLIANCE = 3;
+
+    private static final int PARTY = 9;
 
     private static final int PERCENT = 100;
 
@@ -76,6 +79,15 @@ public final class SiegeArmy {
 
     public int clanOf(int index) {
         return (index - FIRST_SOLDIER) / clanSize;
+    }
+
+    /** Neighbours of one clan, the leader of the party first; the last party of a clan is smaller. */
+    public List<Integer> partyOf(int index) {
+        final int clan = clanOf(index);
+        final int leader = index - (index - leaderOf(clan)) % PARTY;
+        return IntStream.range(leader, Math.min(leader + PARTY, endOf(clan)))
+                .boxed()
+                .toList();
     }
 
     public int leaderOf(int clan) {

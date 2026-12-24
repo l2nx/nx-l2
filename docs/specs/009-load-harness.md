@@ -174,9 +174,11 @@ A real siege of a real castle, with walls, two sides and people who do not all f
 - **The dead lie there for 10 to 40 s.** A healer may raise them on the spot; otherwise attackers get up at the
   headquarters their leader has put up before the wall, and walk in again, as in a real siege: the nearest town is almost
   three minutes away. Defenders get up where they lie, since only a gatekeeper leads out of the hall of the castle.
+- **Everybody is in a party of nine of its clan,** the last one of a clan smaller. The leader invites whoever is missing, by
+  name, one every 2 s. So every change of HP also goes to the party, as in a real siege.
 - **`heal-percent` (10) are healers,** in the snapshot too, since a healer is a class. They raise the nearest of their
-  side who lies dead, or heal the nearest one, without asking who is hurt: a load bot does not know, and the cast costs
-  the server the same.
+  side who lies dead, and otherwise heal whoever of their party is hurt most, below 80% of the HP. They see the health of
+  nobody else, as a player does.
 - **Of 100 load bots `fight-percent` (50) fight at the rates of `load-battle`, `walk-percent` (20) walk every 4 s, the others
   stand.** The shares are settings and an assumption, not measured.
 - **Walks lead to places known to be good** (`siegePlaces`), since a random point may lie in a wall.
