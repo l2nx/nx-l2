@@ -294,6 +294,17 @@ public class CastleManager {
                 characterId -> itemRepository.deleteByOwner(characterId, circletId));
     }
 
+    /** Those of castles the clan of the player does not have: a crash may have come before all former owners lost theirs. */
+    public void removeCircletsOfOthers(Player player) {
+        WorldPartition.assertOwner();
+        final int own = player.getClan() == null ? 0 : player.getClan().getCastleId();
+        for (int castleId = 1; castleId < castleCirclets.length; castleId++) {
+            if (castleId != own) {
+                removeCirclet(player, castleCirclets[castleId]);
+            }
+        }
+    }
+
     private static void removeCirclet(Player player, int circletId) {
         if (player.getInventory().getItemByItemId(circletId) != null) {
             Items.charge(ItemProcessType.DESTROY, player, circletId, 1, player);
