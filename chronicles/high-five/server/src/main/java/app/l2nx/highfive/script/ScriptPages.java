@@ -8,12 +8,16 @@ import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.HtmlDialog;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 
 /** The pages in the folder of one script. */
 @RequiredArgsConstructor
 final class ScriptPages {
     private static final String QUEST_PAGE = ".htm";
+    private static final Pattern PLACE = Pattern.compile("%(\\w+)%");
 
     private final String folder;
 
@@ -32,16 +36,28 @@ final class ScriptPages {
         return HtmCache.getInstance().getHtm(null, path(page)) != null;
     }
 
-    void open(Player player, Npc npc, String page) {
+    /** @param values by the name of their place, without the percent signs; shown as text, whatever they hold */
+    void open(Player player, Npc npc, String page, Map<String, String> values) {
         final int npcHandle = npc.getObjectId();
         // The client has a window of its own for the offer of a quest; its pages are told by the ending.
         final HtmlDialog dialog = (questId != 0) && page.endsWith(QUEST_PAGE)
                 ? HtmlDialog.ofQuest(npcHandle, questId)
                 : new HtmlDialog(npcHandle);
         dialog.setFile(player, path(page));
-        dialog.replace("%objectId%", npcHandle);
-        dialog.replace("%playername%", player.getName());
+        // In one go: a value that looks like a place stays as it is.
+        dialog.setHtml(PLACE.matcher(dialog.getHtml())
+                .replaceAll(place -> Matcher.quoteReplacement(
+                        switch (place.group(1)) {
+                            case "objectId" -> String.valueOf(npcHandle);
+                            case "playername" -> player.getName();
+                            default ->
+                                values.containsKey(place.group(1)) ? asText(values.get(place.group(1))) : place.group();
+                        })));
         player.showHtml(dialog);
+    }
+
+    private static String asText(String value) {
+        return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
     private String path(String page) {

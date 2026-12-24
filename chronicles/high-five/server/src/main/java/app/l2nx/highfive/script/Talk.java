@@ -7,6 +7,7 @@ package app.l2nx.highfive.script;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Quest;
+import java.util.Map;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 
@@ -31,6 +32,11 @@ public final class Talk {
     }
 
     public void open(String page) {
-        pages.open(player, npc, page);
+        open(page, Map.of());
+    }
+
+    /** @param values for the places of the page, by name without the percent signs: {@code clanName} for %clanName% */
+    public void open(String page, Map<String, String> values) {
+        pages.open(player, npc, page, values);
     }
 }
