@@ -5,16 +5,19 @@
 package app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.AbyssGaze;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.gracia.SeedOfInfinity;
+import app.l2nx.highfive.gracia.GraciaSeedsFixture;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.io.IOException;
@@ -28,7 +31,6 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -53,12 +55,9 @@ class AbyssGazeTest {
         final Player player = mock(Player.class);
         when(player.getQuestState(anyString())).thenReturn(mock(QuestState.class));
 
-        final String page;
-        try (MockedStatic<SeedOfInfinity> seed = mockStatic(SeedOfInfinity.class)) {
-            seed.when(SeedOfInfinity::getCurrentStage).thenReturn(stage);
-            seed.when(SeedOfInfinity::isSeedOpen).thenReturn(stage == 3);
-            page = WorldLoopExtension.callInPass(() -> script.onEvent("request_permission", mock(Npc.class), player));
-        }
+        GraciaSeedsFixture.infinityIsAt(stage);
+        final String page =
+                WorldLoopExtension.callInPass(() -> script.onEvent("request_permission", mock(Npc.class), player));
 
         assertThat(entranceOf(Files.readString(PAGES.resolve(page)))).isEqualTo(expected);
     }
@@ -70,15 +69,12 @@ class AbyssGazeTest {
         final Player player = mock(Player.class);
         when(player.getQuestState(anyString())).thenReturn(mock(QuestState.class));
 
-        try (MockedStatic<SeedOfInfinity> seed = mockStatic(SeedOfInfinity.class)) {
-            seed.when(SeedOfInfinity::isSeedOpen).thenReturn(open);
+        GraciaSeedsFixture.infinityIsAt(open ? 3 : 4);
 
-            final String page =
-                    WorldLoopExtension.callInPass(() -> script.onEvent("enter_seed", mock(Npc.class), player));
+        final String page = WorldLoopExtension.callInPass(() -> script.onEvent("enter_seed", mock(Npc.class), player));
 
-            assertThat(page).isEqualTo(expected);
-            seed.verify(() -> SeedOfInfinity.teleportInSeed(player), times(led));
-        }
+        assertThat(page).isEqualTo(expected);
+        verify(player, times(led)).teleToLocation(any(Location.class), eq(false));
     }
 
     private static String entranceOf(String page) {

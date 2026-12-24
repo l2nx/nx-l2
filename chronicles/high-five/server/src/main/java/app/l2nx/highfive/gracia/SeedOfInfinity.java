@@ -26,6 +26,7 @@
  */
 package app.l2nx.highfive.gracia;
 
+import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GraciaSeedsConfig;
 import app.l2nx.highfive.data.holders.InstanceReenterTimeHolder;
@@ -34,20 +35,28 @@ import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.ZoneManager;
-import app.l2nx.highfive.mechanics.events.EventDispatcher;
-import app.l2nx.highfive.mechanics.events.holders.OnSeedOfInfinityStage;
+import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.reflection.Reentries;
+import java.time.Duration;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.time.DateFormatUtils;
+import org.springframework.stereotype.Component;
 
+/**
+ * The Seed of Infinity goes through five stages a week: the Halls of Suffering and Erosion are attacked (1), the Heart of Infinity is
+ * attacked (2), the seed stands open for a day (3), the halls are defended (4), then the heart (5).
+ */
 @Slf4j
+@Component
 public class SeedOfInfinity {
-
-    private static final long SOI_OPEN_TIME = 24 * 60 * 60 * 1000;
-
-    private static final Location[] openSeedTeleportLocs = {
+    private static final int OPEN = 3;
+    private static final long OPEN_MILLIS = Duration.ofDays(1).toMillis();
+    private static final int GATE = 14240102;
+    private static final int INSIDE = 60010;
+    private static final Location BEFORE_THE_GATE = new Location(-183285, 205996, -12896);
+    private static final Location[] PLACES_INSIDE = {
         new Location(-179537, 209551, -15504),
         new Location(-179779, 212540, -15520),
         new Location(-177028, 211135, -15520),
@@ -68,24 +77,25 @@ public class SeedOfInfinity {
         new Location(-173727, 218169, -9536)
     };
 
-    protected SeedOfInfinity() {
+    /** Goes on where the server has stopped, and makes up for a day it was down at. */
+    @StartupPass
+    public void resume() {
         keepTheCycle();
-        if (isSeedOpen()) {
-            openSeed(getOpenedTime());
-        } else if (getCurrentStage() == 3) {
+        if (isOpen()) {
+            open();
+        } else if (stage() == OPEN) {
             // The day was over while the server was down.
-            setCurrentStage(4);
+            begin(4);
         }
 
-        log.info("Seed of Infinity Manager: Loaded. Current stage is: {}", getCurrentStage());
+        log.info("The Seed of Infinity is at stage {}", stage());
     }
 
-    /** The start of the server makes up for a day it was down at. */
-    private static void keepTheCycle() {
+    private void keepTheCycle() {
         final long next = state().cycleEndsAt();
         if (next <= ClockBridge.wallMillis()) {
             if (next > 0) {
-                setCurrentStage(1);
+                begin(1);
             }
             final long cycleEndsAt = Reentries.nextReset(new InstanceReenterTimeHolder(
                     GraciaSeedsConfig.SOI_CYCLE_DAY, GraciaSeedsConfig.SOI_CYCLE_HOUR, 0));
@@ -94,39 +104,32 @@ public class SeedOfInfinity {
                     state().toBuilder().cycleEndsAt(cycleEndsAt).build());
         }
         WorldPartition.loop()
-                .schedule(
-                        SeedOfInfinity::keepTheCycle,
-                        state().cycleEndsAt() - ClockBridge.wallMillis(),
-                        TimeUnit.MILLISECONDS);
+                .schedule(this::keepTheCycle, state().cycleEndsAt() - ClockBridge.wallMillis(), TimeUnit.MILLISECONDS);
     }
 
     private static SeedState state() {
         return GraciaSeeds.of(GraciaSeed.INFINITY);
     }
 
-    public static int getCurrentStage() {
+    public int stage() {
         return state().stage();
     }
 
-    public static long getOpenedTime() {
-        if (getCurrentStage() != 3) {
-            return 0;
-        }
-
-        return state().stageBeganAt() + SOI_OPEN_TIME - ClockBridge.wallMillis();
+    public boolean isOpen() {
+        return openForMillis() > 0;
     }
 
-    public static void setCurrentStage(int stage) {
-        if (getCurrentStage() == stage) {
+    private long openForMillis() {
+        return stage() == OPEN ? state().stageBeganAt() + OPEN_MILLIS - ClockBridge.wallMillis() : 0;
+    }
+
+    /** Does nothing when the seed is at this stage already. */
+    public void begin(int stage) {
+        if (stage() == stage) {
             return;
         }
 
-        if (stage == 3) {
-            openSeed(SOI_OPEN_TIME);
-        } else if (isSeedOpen()) {
-            closeSeed();
-        }
-
+        final boolean wasOpen = isOpen();
         GraciaSeeds.set(
                 GraciaSeed.INFINITY,
                 state().toBuilder()
@@ -134,64 +137,64 @@ public class SeedOfInfinity {
                         .kills(0)
                         .stageBeganAt(ClockBridge.wallMillis())
                         .build());
-        EventDispatcher.getInstance().notifyEvent(new OnSeedOfInfinityStage(stage));
-        log.info("Seed of Infinity Manager: Set to stage {}", stage);
-    }
-
-    public static boolean isSeedOpen() {
-        return getOpenedTime() > 0;
-    }
-
-    public static void openSeed(long time) {
-        if (time <= 0) {
-            return;
+        if (stage == OPEN) {
+            open();
+        } else if (wasOpen) {
+            close();
         }
+        log.info("The Seed of Infinity begins stage {}", stage);
+        DomainEvents.publish(new SeedOfInfinityStageBegan(stage));
+    }
 
-        final long closeTime = ClockBridge.wallMillis() + time;
+    private void open() {
+        final long millis = openForMillis();
         log.info(
-                "Seed of Infinity Manager: Opening the seed until {}",
-                DateFormatUtils.format(closeTime, "dd/MM/yyyy HH:mm:ss"));
-        Doors.open(DoorData.getInstance().getDoor(14240102));
+                "The Seed of Infinity is open until {}",
+                DateFormatUtils.format(ClockBridge.wallMillis() + millis, "dd/MM/yyyy HH:mm:ss"));
+        Doors.open(DoorData.getInstance().getDoor(GATE));
 
         WorldPartition.loop()
                 .schedule(
                         () -> {
                             // Closed by a game master before, or opened again meanwhile.
-                            if ((getCurrentStage() == 3) && !isSeedOpen()) {
-                                closeSeed();
-                                setCurrentStage(4);
+                            if ((stage() == OPEN) && !isOpen()) {
+                                close();
+                                begin(4);
                             }
                         },
-                        time,
+                        millis,
                         TimeUnit.MILLISECONDS);
     }
 
-    public static void closeSeed() {
-        log.info("Seed of Infinity Manager: Closing the seed.");
-
-        Doors.close(DoorData.getInstance().getDoor(14240102));
-        for (Player ch : ZoneManager.getInstance().getZoneById(60010).getPlayersInside()) {
-            if (ch != null) {
-                ch.teleToLocation(-183285, 205996, -12896);
-            }
-        }
+    private static void close() {
+        log.info("The Seed of Infinity closes");
+        Doors.close(DoorData.getInstance().getDoor(GATE));
+        ZoneManager.getInstance()
+                .getZoneById(INSIDE)
+                .getPlayersInside()
+                .forEach(player -> player.teleToLocation(BEFORE_THE_GATE));
     }
 
-    public static void notifyCohemenesKill() {
+    /** At one of its places, by chance. */
+    public void enter(Player player) {
+        player.teleToLocation(PLACES_INSIDE[ClockBridge.random().nextInt(PLACES_INSIDE.length)], false);
+    }
+
+    public void countCohemenes() {
         count(1, GraciaSeedsConfig.SOI_COHEMENES_KILL_COUNT);
     }
 
-    public static void notifyEkimusKill() {
+    public void countEkimus() {
         count(2, GraciaSeedsConfig.SOI_EKIMUS_KILL_COUNT);
     }
 
-    public static void notifyHoEDefSuccess() {
+    public void countDefenceOfErosion() {
         count(4, GraciaSeedsConfig.SOI_EROSION_DEFENCE_COUNT);
     }
 
     /** The last one needed ends the stage. */
-    private static void count(int stage, int needed) {
-        if (getCurrentStage() != stage) {
+    private void count(int stage, int needed) {
+        if (stage() != stage) {
             return;
         }
 
@@ -200,31 +203,15 @@ public class SeedOfInfinity {
             GraciaSeeds.set(
                     GraciaSeed.INFINITY, state().toBuilder().kills(count).build());
         } else {
-            setCurrentStage(stage + 1);
+            begin(stage + 1);
         }
     }
 
-    public static int getCohemenesCount() {
-        return getCurrentStage() == 1 ? state().kills() : 0;
+    public int cohemenesKills() {
+        return stage() == 1 ? state().kills() : 0;
     }
 
-    public static int getEkimusCount() {
-        return getCurrentStage() == 2 ? state().kills() : 0;
-    }
-
-    public static void teleportInSeed(Player player) {
-        player.teleToLocation(openSeedTeleportLocs[ClockBridge.random().nextInt(openSeedTeleportLocs.length)], false);
-    }
-
-    /**
-     * Gets the single instance of {@code GraciaSeedsManager}.
-     * @return single instance of {@code GraciaSeedsManager}
-     */
-    public static SeedOfInfinity getInstance() {
-        return SingletonHolder.INSTANCE;
-    }
-
-    private static class SingletonHolder {
-        protected static final SeedOfInfinity INSTANCE = new SeedOfInfinity();
+    public int ekimusKills() {
+        return stage() == 2 ? state().kills() : 0;
     }
 }
