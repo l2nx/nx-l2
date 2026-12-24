@@ -18,6 +18,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 import java.util.random.RandomGenerator;
 
 /**
@@ -45,10 +46,14 @@ final class MarchBehaviour implements LoadBehaviour {
     private final List<Position> stops;
     private final Intent errand;
     private final BooleanSupplier wayOpen;
+    private final Supplier<LoadBehaviour> assault;
     private final LoadBehaviour part;
     private final ActionSchedule schedule;
     private int reached;
     private Position leg;
+    /** Begun anew after a death, which the server answers by forgetting the blow. */
+    private LoadBehaviour assaulting;
+
     private long legNanos;
     private long walkedNanos;
     private long failedWalks;
@@ -57,10 +62,16 @@ final class MarchBehaviour implements LoadBehaviour {
     private long failedReturns;
     private boolean returning;
 
-    private MarchBehaviour(List<Position> stops, Intent errand, BooleanSupplier wayOpen, LoadBehaviour part) {
+    private MarchBehaviour(
+            List<Position> stops,
+            Intent errand,
+            BooleanSupplier wayOpen,
+            Supplier<LoadBehaviour> assault,
+            LoadBehaviour part) {
         this.stops = stops;
         this.errand = errand;
         this.wayOpen = wayOpen;
+        this.assault = assault;
         this.part = part;
         // Whoever only stands has to march there all the same.
         schedule = part.schedule()
@@ -74,13 +85,19 @@ final class MarchBehaviour implements LoadBehaviour {
      * @param stops the front first
      * @param errand done once at the front; {@code null} for none
      * @param wayOpen nobody goes on from the front before
+     * @param assault what it does at the front until then
      */
-    static MarchBehaviour attacker(List<Position> stops, Intent errand, BooleanSupplier wayOpen, LoadBehaviour part) {
-        return new MarchBehaviour(stops, errand, wayOpen, part);
+    static MarchBehaviour attacker(
+            List<Position> stops,
+            Intent errand,
+            BooleanSupplier wayOpen,
+            Supplier<LoadBehaviour> assault,
+            LoadBehaviour part) {
+        return new MarchBehaviour(stops, errand, wayOpen, assault, part);
     }
 
     static MarchBehaviour defender(LoadBehaviour part) {
-        return new MarchBehaviour(List.of(), null, () -> true, part);
+        return new MarchBehaviour(List.of(), null, () -> true, LoadBehaviour::idle, part);
     }
 
     @Override
@@ -121,8 +138,14 @@ final class MarchBehaviour implements LoadBehaviour {
                 errandDone = true;
                 return errand;
             }
-            if (bot.casting() || !wayOpen.getAsBoolean()) {
+            if (bot.casting()) {
                 return null;
+            }
+            if (!wayOpen.getAsBoolean()) {
+                if (assaulting == null) {
+                    assaulting = assault.get();
+                }
+                return assaulting.schedule().isEmpty() ? null : assaulting.next(bot, random);
             }
         }
         final Position from = leg == null ? bot.position() : leg;
@@ -132,6 +155,7 @@ final class MarchBehaviour implements LoadBehaviour {
 
     private Intent rest(LoadBotView bot, RandomGenerator random) {
         leg = null;
+        assaulting = null;
         if (restNanos == NOT_DEAD) {
             restNanos = random.nextLong(LEAST_REST.toNanos(), LONGEST_REST.toNanos());
             failedReturns = bot.failedIntents(IntentKind.REVIVE_AT_RESTART_POINT);

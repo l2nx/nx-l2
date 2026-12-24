@@ -9,6 +9,7 @@ import app.l2nx.load.bot.model.LoadBotIdentity;
 import app.l2nx.load.bot.model.LoadBotState;
 import app.l2nx.load.bot.model.Position;
 import app.l2nx.load.bot.model.Union;
+import app.l2nx.load.bot.observation.DoorSeen;
 import app.l2nx.load.bot.observation.ObjectSeen;
 import java.util.Collection;
 
@@ -48,6 +49,9 @@ public interface LoadBotView {
 
     /** @return {@code null} when the object is out of view */
     ObjectSeen visibleObject(int objectId);
+
+    /** @return {@code null} for a door the load bot has not seen */
+    DoorSeen door(int doorId);
 
     long failedIntents(IntentKind kind);
 

@@ -24,6 +24,7 @@ import app.l2nx.load.bot.model.Union;
 import app.l2nx.load.bot.observation.CastStarted;
 import app.l2nx.load.bot.observation.ClanShown;
 import app.l2nx.load.bot.observation.Died;
+import app.l2nx.load.bot.observation.DoorSeen;
 import app.l2nx.load.bot.observation.Invited;
 import app.l2nx.load.bot.observation.ObjectGone;
 import app.l2nx.load.bot.observation.ObjectMoved;
@@ -94,6 +95,11 @@ final class GameWorld {
     private static final int PLEDGE_SHOW_MEMBER_LIST_ALL = 0x5A;
     private static final int ASK_JOIN_ALLIANCE = 0xBB;
     private static final int CONFIRM_DLG = 0xF3;
+    private static final int DOOR_STATUS_UPDATE = 0x4D;
+    private static final int STATIC_OBJECT = 0x9F;
+
+    /** Of the static objects; the others are thrones, signs and the like. */
+    private static final int DOOR = 1;
 
     /** The restart point the protocol library has no name for. */
     private static final int SIEGE_HEADQUARTERS = 4;
@@ -281,12 +287,36 @@ final class GameWorld {
                 listener.observed(
                         new WeightPenaltyShown(body.skipBytes(Integer.BYTES).readIntLE()));
             case CONFIRM_DLG -> asked(body);
+            case STATIC_OBJECT -> staticObject(body);
+            case DOOR_STATUS_UPDATE -> doorChanged(body);
             case ASK_JOIN_PLEDGE -> listener.observed(new Invited(Union.CLAN));
             case ASK_JOIN_ALLIANCE -> listener.observed(new Invited(Union.ALLIANCE));
             case JOIN_PLEDGE -> listener.acknowledged(IntentKind.ACCEPT_INVITATION, Union.CLAN);
             case PLEDGE_SHOW_MEMBER_LIST_ALL -> listener.observed(new ClanShown());
             default -> {}
         }
+    }
+
+    private void staticObject(ByteBuf body) {
+        final int id = body.readIntLE();
+        final int objectId = body.readIntLE();
+        if (body.readIntLE() == DOOR) {
+            // Whether it can be selected, and its mesh.
+            body.skipBytes(2 * Integer.BYTES);
+            final boolean closed = body.readIntLE() != 0;
+            // Whether it is an enemy's.
+            body.skipBytes(Integer.BYTES);
+            listener.observed(new DoorSeen(id, objectId, closed && body.readIntLE() > 0));
+        }
+    }
+
+    private void doorChanged(ByteBuf body) {
+        final int objectId = body.readIntLE();
+        final boolean closed = body.readIntLE() != 0;
+        // How damaged it is, and whether it is an enemy's.
+        body.skipBytes(2 * Integer.BYTES);
+        final int id = body.readIntLE();
+        listener.observed(new DoorSeen(id, objectId, closed && body.readIntLE() > 0));
     }
 
     /** The number of the question comes last, behind parameters of many kinds. */
