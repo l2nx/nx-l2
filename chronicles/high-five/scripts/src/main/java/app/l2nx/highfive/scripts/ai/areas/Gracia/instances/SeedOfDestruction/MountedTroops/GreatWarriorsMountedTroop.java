@@ -26,294 +26,41 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Gracia.instances.SeedOfDestruction.MountedTroops;
 
-import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.ScratchBuffers;
-import app.l2nx.highfive.entity.actor.Attackable;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.Monster;
-import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.entity.instancezone.Instance;
-import app.l2nx.highfive.entity.instancezone.InstanceWorld;
-import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.mechanics.script.InstanceScript;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.reflection.EntryRefusals;
-import app.l2nx.highfive.reflection.Reentries;
-import app.l2nx.highfive.scripts.quests.Q00693_DefeatingDragonkinRemnants.Q00693_DefeatingDragonkinRemnants;
-import app.l2nx.highfive.util.LocationUtil;
-import app.l2nx.highfive.util.PolygonTerritory;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Map.Entry;
+import java.util.List;
 
 /**
  * Gracia SoD Great Warriors Mounted Troop Instance
  * @author Lomka, Mobius
  */
-public final class GreatWarriorsMountedTroop extends InstanceScript {
+public final class GreatWarriorsMountedTroop extends MountedTroop {
     private static final int TEMPLATE_ID = 126;
-    private static final int MAX_PLAYERS = 9;
-    private static final int MIN_LEVEL = 75;
-    private static final int EDRIC = 32527;
 
-    private static final int DEFEATED_TROOPS_WHITE_DRAGON_LEADER = 18785;
-    private static final int DEFEATED_TROOPS_HEALER = 18790;
-    private static final int DEFEATED_TROOPS_BATALION_COMMANDER = 18784;
-    private static final int DEFEATED_TROOPS_COMMANDER = 18783;
-    private static final int DEFEATED_TROOPS_MAGIC_LEADER = 18787;
-
-    private static final int DOORMAN = DEFEATED_TROOPS_COMMANDER;
-
-    private static final int REMNANT_MACHINE = 18703;
-    private static final int SEED_CONTROLLER = 32602;
-
-    private static final int[] DOORS = {12240001, 12240002};
-
-    private static final Location ENTER_TELEPORT_LOC = new Location(-242754, 219982, -10011);
-    private static final Location DOORMAN_SPAWN_LOC = new Location(-239504, 219984, -10112, 32767);
-    private static final Location REMNANT_MACHINE_LOC = new Location(-238320, 219983, -10112, 0);
-
-    private static final PolygonTerritory hallZone1 = new PolygonTerritory(1);
-    private static final PolygonTerritory hallZone2 = new PolygonTerritory(2);
-
-    private static final Map<Integer, Integer> HALL_1_SPAWNS = new HashMap<>();
-
-    static {
-        HALL_1_SPAWNS.put(DEFEATED_TROOPS_HEALER, 2);
-        HALL_1_SPAWNS.put(DEFEATED_TROOPS_MAGIC_LEADER, 2);
-        HALL_1_SPAWNS.put(DEFEATED_TROOPS_BATALION_COMMANDER, 2);
-        HALL_1_SPAWNS.put(DEFEATED_TROOPS_COMMANDER, 3);
-    }
-
-    private static final Map<Integer, Integer> HALL_2_SPAWNS = new HashMap<>();
-
-    static {
-        HALL_2_SPAWNS.put(DEFEATED_TROOPS_MAGIC_LEADER, 2);
-        HALL_2_SPAWNS.put(DEFEATED_TROOPS_WHITE_DRAGON_LEADER, 5);
-        HALL_2_SPAWNS.put(DEFEATED_TROOPS_BATALION_COMMANDER, 2);
-    }
-
-    // @formatter:off
-    private static final int[][] HALL_ZONE_1_COORDINATES = {
-        {-240766, 219168, -10178, -9978},
-        {-240755, 220795, -10178, -9978},
-        {-240667, 220889, -10178, -9978},
-        {-239595, 220886, -10178, -9978},
-        {-239487, 220765, -10178, -9978},
-        {-239490, 219170, -10178, -9978},
-        {-239583, 219059, -10178, -9978},
-        {-240665, 219065, -10178, -9978},
-    };
-
-    private static final int[][] HALL_ZONE_2_COORDINATES = {
-        {-238353, 219165, -10175, -9975},
-        {-238340, 220788, -10175, -9975},
-        {-238431, 220888, -10175, -9975},
-        {-238933, 220890, -10175, -9975},
-        {-239027, 220789, -10175, -9975},
-        {-239034, 219195, -10175, -9975},
-        {-238924, 219067, -10175, -9975},
-        {-238445, 219065, -10175, -9975},
-    };
-    // @formatter:on
-
-    public GreatWarriorsMountedTroop() {
-        addStartNpc(EDRIC);
-        addTalkId(EDRIC);
-        addKillId(DOORMAN, REMNANT_MACHINE);
-        for (int[] coord : HALL_ZONE_1_COORDINATES) {
-            hallZone1.add(coord[0], coord[1], coord[2], coord[3], 0);
-        }
-
-        for (int[] coord : HALL_ZONE_2_COORDINATES) {
-            hallZone2.add(coord[0], coord[1], coord[2], coord[3], 0);
-        }
+    @Override
+    protected int template() {
+        return TEMPLATE_ID;
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        switch (event) {
-            case "enter": {
-                if ((npc.getId() == EDRIC) && checkConditions(player)) {
-                    // It moves the whole party and then locks the template for everybody inside.
-                    enterInstance(player, TEMPLATE_ID);
-                    return "32527-entrance.html";
-                }
-                break;
-            }
-            case "DOORMAN_KILLED": {
-                openDoor(DOORS[0], npc.getInstanceId());
-                openDoor(DOORS[1], npc.getInstanceId());
-                break;
-            }
-        }
-
-        return null;
+    protected int difficulty() {
+        return 4;
     }
 
     @Override
-    protected boolean checkConditions(Player player) {
-        final Party party = player.getParty();
-        if (party == null) {
-            player.tell(MessageKey.YOU_ARE_NOT_CURRENTLY_IN_A_PARTY_SO_YOU_CANNOT_ENTER);
-            return false;
-        }
-
-        if (party.getLeader() != player) {
-            player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
-            return false;
-        }
-
-        if (party.getMemberCount() > MAX_PLAYERS) {
-            player.tell(MessageKey.YOU_CANNOT_ENTER_DUE_TO_THE_PARTY_HAVING_EXCEEDED_THE_LIMIT);
-            return false;
-        }
-
-        try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-            party.collectMembers(members);
-            for (Player partyMember : members) {
-                if (partyMember.getLevel() < MIN_LEVEL) {
-                    final MessageShownBuilder sm = MessageShown.builder(
-                            MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
-                    sm.player(partyMember.getAppearance().getVisibleName());
-                    EntryRefusals.tell(player, party, sm.build());
-                    return false;
-                }
-
-                if (!LocationUtil.checkIfInRange(1000, player, partyMember, true)) {
-                    final MessageShownBuilder sm = MessageShown.builder(
-                            MessageKey.C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED);
-                    sm.player(partyMember.getAppearance().getVisibleName());
-                    EntryRefusals.tell(player, party, sm.build());
-                    return false;
-                }
-
-                if (ClockBridge.wallMillis() < Reentries.lockedUntil(partyMember, TEMPLATE_ID)) {
-                    final HtmlDialog packet = new HtmlDialog();
-                    packet.setHtml(getHtm(player, "32527-instance-lock.html"));
-                    player.showHtml(packet);
-
-                    final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_MAY_NOT_RE_ENTER_YET);
-                    sm.player(partyMember.getAppearance().getVisibleName());
-                    EntryRefusals.tell(player, party, sm.build());
-                    return false;
-                }
-
-                if (partyMember.isFlyingMounted()) {
-                    partyMember.tell(MessageKey.YOU_CANNOT_ENTER_A_SEED_WHILE_IN_A_FLYING_TRANSFORMATION_STATE);
-                    return false;
-                }
-            }
-        }
-
-        return true;
+    protected int doorman() {
+        return COMMANDER;
     }
 
     @Override
-    public void onEnterInstance(Player player, InstanceWorld world, boolean firstEntrance) {
-        world.addAllowed(player);
-        if (firstEntrance) {
-            final Party party = player.getParty();
-            final Attackable doorMan =
-                    (Attackable) addSpawn(DOORMAN, DOORMAN_SPAWN_LOC, false, 0, false, world.getInstanceId());
-            doorMan.setRandomWalking(true);
-            world.setParameter("doorMan", doorMan);
-
-            final Attackable remnantMachine =
-                    (Attackable) addSpawn(REMNANT_MACHINE, REMNANT_MACHINE_LOC, false, 0, false, world.getInstanceId());
-            remnantMachine.disableCoreAI(true);
-            remnantMachine.setImmobilized(true);
-            world.setParameter("remnantMachine", remnantMachine);
-
-            // Spawn mobs in the 1st hall.
-            for (Entry<Integer, Integer> entry : HALL_1_SPAWNS.entrySet()) {
-                for (int i = 0; i < entry.getValue(); i++) {
-                    final Location location = hallZone1.getRandomPoint();
-                    location.setHeading(getRandom(65536));
-                    final Attackable spawn =
-                            (Attackable) addSpawn(entry.getKey(), location, false, 0, false, world.getInstanceId());
-                    spawn.setRandomWalking(true);
-                }
-            }
-
-            // Spawn mobs in the 2nd hall.
-            for (Entry<Integer, Integer> entry : HALL_2_SPAWNS.entrySet()) {
-                for (int i = 0; i < entry.getValue(); i++) {
-                    final Location location = hallZone2.getRandomPoint();
-                    location.setHeading(getRandom(65536));
-                    final Attackable spawn =
-                            (Attackable) addSpawn(entry.getKey(), location, false, 0, false, world.getInstanceId());
-                    spawn.setRandomWalking(true);
-                }
-            }
-
-            // Spawn temporary teleporter.
-            addSpawn(SEED_CONTROLLER, ENTER_TELEPORT_LOC, false, 0, false, world.getInstanceId());
-            closeDoor(DOORS[0], world.getInstanceId());
-            closeDoor(DOORS[1], world.getInstanceId());
-
-            if (party != null) {
-                try (ScratchBuffers.Snapshot<Player> groupMembers = ScratchBuffers.empty()) {
-                    party.collectMembers(groupMembers);
-                    for (Player players : groupMembers) {
-                        final QuestState qs =
-                                players.getQuestState(Q00693_DefeatingDragonkinRemnants.class.getSimpleName());
-                        if (qs != null) {
-                            qs.set("difficulty", 4);
-                            qs.setMemoState(2);
-                            qs.set("members", party.getMemberCount());
-                            world.addAllowed(players);
-                            teleportPlayer(players, ENTER_TELEPORT_LOC, world.getInstanceId(), true);
-                        }
-                    }
-                }
-            }
-        }
+    protected List<Group> firstHall() {
+        return List.of(
+                new Group(HEALER, 2),
+                new Group(MAGIC_LEADER, 2),
+                new Group(BATALION_COMMANDER, 2),
+                new Group(COMMANDER, 3));
     }
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final InstanceWorld world = InstanceManager.getInstance().getWorld(npc.getInstanceId());
-        if (world == null) {
-            return;
-        }
-
-        final Attackable doorMan = world.getParameters().getObject("doorMan", Attackable.class);
-        if (npc == doorMan) {
-            startQuestTimer("DOORMAN_KILLED", 2000, npc, null);
-        }
-
-        if (npc.getId() == REMNANT_MACHINE) {
-            for (Monster monster : world.getAliveNpcs(Monster.class)) {
-                monster.deleteMe();
-            }
-
-            final Party party = killer.getParty();
-            if (party != null) {
-                try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                    party.collectMembers(members);
-                    for (Player member : members) {
-                        final QuestState qs =
-                                member.getQuestState(Q00693_DefeatingDragonkinRemnants.class.getSimpleName());
-                        if ((qs != null) && (member.getInstanceId() == world.getInstanceId())) {
-                            qs.setMemoState(3);
-                        }
-                    }
-                }
-            }
-
-            final Instance instance = InstanceManager.getInstance().getInstance(npc.getInstanceId());
-            if (instance != null) {
-                instance.setDuration(GeneralConfig.INSTANCE_FINISH_TIME);
-                instance.setEmptyDestroyTime(0);
-            }
-        }
+    protected List<Group> secondHall() {
+        return List.of(new Group(MAGIC_LEADER, 2), new Group(WHITE_DRAGON_LEADER, 5), new Group(BATALION_COMMANDER, 2));
     }
 }
