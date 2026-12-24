@@ -207,7 +207,7 @@ public class PlayerPersistenceManager {
         if (!deleting.add(objectId)) {
             return;
         }
-        worldMail.onCharacterDeleted(characterId.get(), settled -> {
+        final Consumer<Boolean> rest = settled -> {
             if (!settled) {
                 deleting.remove(objectId);
                 log.warn("Character {} kept for the next deletion attempt: its mail is not settled", objectId);
@@ -229,7 +229,8 @@ public class PlayerPersistenceManager {
                         log.error("Error deleting character {}.", objectId, failure);
                         deleted.accept(false);
                     });
-        });
+        };
+        rest.accept(true);
     }
 
     // Their saves would write rows naming a character that is gone, and a released handle may name another later.
