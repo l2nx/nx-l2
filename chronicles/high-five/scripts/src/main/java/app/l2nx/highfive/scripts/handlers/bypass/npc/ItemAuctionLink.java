@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.auction.ItemAuction;
 import app.l2nx.highfive.entity.item.auction.ItemAuctionInstance;
 import app.l2nx.highfive.handler.IBypassHandler;
+import app.l2nx.highfive.itemauction.AuctionNews;
 import app.l2nx.highfive.itemauction.view.ItemAuctionShown;
 import app.l2nx.highfive.managers.ItemAuctionManager;
 import app.l2nx.highfive.message.MessageKey;
@@ -78,7 +79,7 @@ public class ItemAuctionLink implements IBypassHandler {
                     return false;
                 }
 
-                if (player.isItemAuctionPolling()) {
+                if (AuctionNews.isFollowedBy(player)) {
                     return false;
                 }
 
