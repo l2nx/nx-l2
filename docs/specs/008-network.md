@@ -281,26 +281,24 @@ before authentication it reads nothing but the login (§5).
   - Rejected: a class per event, twenty lines around one constructor call. Rejected: one table per protocol, which every
     slice would edit.
   - TODO: the older mappers (`OutboundMapper`) move into the tables slice by slice; the interface goes with the last.
-- **A `p267` mapper may return a legacy packet class:** `p267` only keeps the features of ported slices until `p557`
-  replaces it. Any other adapter takes records only.
+- **A `p267` mapper may return a packet class of the server:** they are there and proven, and `p267` stays (see below). Any
+  other adapter takes records only.
 - **Completeness is tested:** every command a client can send has a handler, every view event a mapper or an explicit
   drop. For `p557` the test names the events that still wait, a list that only shrinks. An event neither mapped nor
   dropped is counted (`l2nx.network.unsupported`).
 - **A further protocol** gets its packets in `nx-gs-adapter` and its server adapter here. `p267` serves the High Five
   client (versions 267, 268, 271 and 273).
 
-### Target client `p557`
+### Two clients: `p557` and `p267`
 
-The game is played with the client of protocol 557 over High Five content (owner, 2026-12-21,
-[#28](https://github.com/l2nx/nx-l2/issues/28)); no other client is offered at launch. Content does not change: what the
-newer client can show and High Five does not have stays empty.
+The game is played with two clients in one world, by the same rules: that of protocol 557
+(owner, 2026-12-21, [#28](https://github.com/l2nx/nx-l2/issues/28)) and that of High Five, `p267`. Content does not change:
+what the newer client can show and High Five does not have stays empty.
 
-- **`p267` stays playable until a real 557 client plays against this server,** since until then the High Five client is
-  the only real one that can check a change. A slice keeps its feature there the cheapest way: no new `p267` records, no
-  redesign. Rejected: deleting the `p267` side with the slice, since bots read the server's own records and nothing
-  would show what a real client makes of a change.
-- **Its removal comes in one piece,** once a real 557 client plays and a baseline of `load-crowd-pvp` is taken with both
-  bots on one commit.
+- **`p267` stays for good** (owner, 2026-12-24; before, it was to go once a real 557 client plays). So every command and every
+  view event has a decoder and a mapper for both, and a change is complete only when both clients play it.
+- **`p267` keeps its packets where they are:** a mapper may build a packet class of the server, no records of our own are
+  written for it. A redesign of a side that works would bring its players nothing.
 - **What an adapter cannot serve is counted, never sent and never an error** (`l2nx.network.unsupported`). For `p557`
   the meter is the list of the work left. Its `type` comes from closed lists only, never from bytes the client sent.
 - **The inbound table routes every opcode the client can send,** the unsupported ones as `IGNORE`: a missing one counts

@@ -12,8 +12,8 @@ test server (stage 6) is what guards data and stability, and the rest waits unti
 - **Before the test server:** E6 part 2, E4, E3 as far as the test server needs it, E0, the hardening of login and
   network.
 - **After launch, one slice at a time:** E10 moves a slice, E8 turns its packets into view events and E7 puts its timers
-  on deadlines, in one pass per slice. The ports carry the target client protocol 557
-  ([008 §8](../008-network.md#target-client-p557)).
+  on deadlines, in one pass per slice. The ports carry protocol 557 beside High Five
+  ([008 §8](../008-network.md#two-clients-p557-and-p267)).
 - **Frozen until measured:** E9, E11, the replication budgets.
 
 ## Status
