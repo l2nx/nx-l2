@@ -23,6 +23,7 @@
 package app.l2nx.highfive.taskmanagers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.autoplay.AutoPlayChoices;
 import app.l2nx.highfive.config.custom.AutoPlayConfig;
 import app.l2nx.highfive.data.xml.PetSkillData;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -114,7 +115,7 @@ public class AutoUseTaskManager {
 
                     if (AutoPlayConfig.ENABLE_AUTO_ITEM && !isInPeaceZone) {
                         try (IntSnapshot itemIds = ScratchBuffers.intEmpty()) {
-                            player.getAutoUseSettings().collectAutoSupplyItems(itemIds);
+                            AutoPlayChoices.useOf(player).collectAutoSupplyItems(itemIds);
                             ITEMS:
                             for (int i = 0; i < itemIds.size(); i++) {
                                 final int itemId = itemIds.getInt(i);
@@ -125,14 +126,14 @@ public class AutoUseTaskManager {
                                 final Item item = player.getInventory().getItemByItemId(itemId);
                                 if (item == null) {
                                     if (!player.getInventory().holdsIncludingPending(itemId)) {
-                                        player.getAutoUseSettings().removeAutoSupplyItem(itemId);
+                                        AutoPlayChoices.useOf(player).removeAutoSupplyItem(itemId);
                                     }
 
                                     continue ITEMS;
                                 }
 
                                 if (item.isOlyRestrictedItem() && OlympiadMatches.isInArena(player)) {
-                                    player.getAutoUseSettings().removeAutoSupplyItem(itemId);
+                                    AutoPlayChoices.useOf(player).removeAutoSupplyItem(itemId);
                                     continue ITEMS;
                                 }
 
@@ -175,13 +176,13 @@ public class AutoUseTaskManager {
                     if (AutoPlayConfig.ENABLE_AUTO_POTION
                             && !isInPeaceZone
                             && (player.getCurrentHpPercent()
-                                    < player.getAutoPlaySettings().getAutoPotionPercent())) {
-                        final int itemId = player.getAutoUseSettings().getAutoPotionItem();
+                                    < AutoPlayChoices.huntOf(player).getAutoPotionPercent())) {
+                        final int itemId = AutoPlayChoices.useOf(player).getAutoPotionItem();
                         if (itemId > 0) {
                             final Item item = player.getInventory().getItemByItemId(itemId);
                             if (item == null) {
                                 if (!player.getInventory().holdsIncludingPending(itemId)) {
-                                    player.getAutoUseSettings().setAutoPotionItem(0);
+                                    AutoPlayChoices.useOf(player).setAutoPotionItem(0);
                                 }
                             } else {
                                 final int reuseDelay = item.getReuseDelay();
@@ -201,7 +202,7 @@ public class AutoUseTaskManager {
 
                     if (AutoPlayConfig.ENABLE_AUTO_SKILL) {
                         try (IntSnapshot buffIds = ScratchBuffers.intEmpty()) {
-                            player.getAutoUseSettings().collectAutoBuffs(buffIds);
+                            AutoPlayChoices.useOf(player).collectAutoBuffs(buffIds);
                             BUFFS:
                             for (int i = 0; i < buffIds.size(); i++) {
                                 final int skillId = buffIds.getInt(i);
@@ -237,7 +238,7 @@ public class AutoUseTaskManager {
                                     }
 
                                     if (skill == null) {
-                                        player.getAutoUseSettings().removeAutoBuff(skillId);
+                                        AutoPlayChoices.useOf(player).removeAutoBuff(skillId);
                                         continue BUFFS;
                                     }
                                 }
@@ -274,7 +275,7 @@ public class AutoUseTaskManager {
                             continue;
                         }
 
-                        final int count = player.getAutoUseSettings().getAutoSkillCount();
+                        final int count = AutoPlayChoices.useOf(player).getAutoSkillCount();
                         SKILLS:
                         for (int i = 0; i < count; i++) {
                             if (player.isCastingNow()) {
@@ -287,7 +288,7 @@ public class AutoUseTaskManager {
 
                             Playable pet = null;
                             final WorldObject target = player.getTarget();
-                            final int skillId = player.getAutoUseSettings().getNextSkillId();
+                            final int skillId = AutoPlayChoices.useOf(player).getNextSkillId();
                             Skill skill = player.getKnownSkill(skillId);
                             if (skill == null) {
                                 if (player.hasServitor() || player.hasPet()) {
@@ -304,8 +305,8 @@ public class AutoUseTaskManager {
                                 }
 
                                 if (skill == null) {
-                                    player.getAutoUseSettings().removeAutoSkill(skillId);
-                                    player.getAutoUseSettings().resetSkillOrder();
+                                    AutoPlayChoices.useOf(player).removeAutoSkill(skillId);
+                                    AutoPlayChoices.useOf(player).resetSkillOrder();
                                     break SKILLS;
                                 }
                             }
@@ -326,13 +327,13 @@ public class AutoUseTaskManager {
 
                             if (target instanceof Guard) {
                                 final int targetMode =
-                                        player.getAutoPlaySettings().getNextTargetMode();
+                                        AutoPlayChoices.huntOf(player).getNextTargetMode();
                                 if ((targetMode != 3 /* NPC */) && (targetMode != 0 /* Any Target */)) {
                                     break SKILLS;
                                 }
                             }
 
-                            player.getAutoUseSettings().incrementSkillOrder();
+                            AutoPlayChoices.useOf(player).incrementSkillOrder();
 
                             final Playable caster = pet != null ? pet : player;
                             if (!canUseMagic(caster, target, skill)) {
@@ -439,7 +440,7 @@ public class AutoUseTaskManager {
 
     public void stopAutoUseTask(Player player) {
         WorldPartition.assertOwner();
-        player.getAutoUseSettings().resetSkillOrder();
+        AutoPlayChoices.useOf(player).resetSkillOrder();
         for (ObjectLinkedOpenHashSet<Player> pool : pools) {
             if (pool.remove(player)) {
                 return;

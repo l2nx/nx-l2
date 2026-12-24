@@ -23,6 +23,7 @@
  */
 package app.l2nx.highfive.subclass;
 
+import app.l2nx.highfive.autoplay.AutoPlayChoices;
 import app.l2nx.highfive.clan.ClanSkillGrants;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.LostExp;
@@ -272,8 +273,8 @@ public final class Subclasses {
             player.getParty().recalculatePartyLevel();
         }
 
-        player.getAutoUseSettings().clearAutoSkills();
-        player.getAutoUseSettings().clearAutoBuffs();
+        AutoPlayChoices.useOf(player).clearAutoSkills();
+        AutoPlayChoices.useOf(player).clearAutoBuffs();
 
         player.stopAllEffectsExceptThoseThatLastThroughDeath();
         player.stopAllEffectsNotStayOnSubclassChange();

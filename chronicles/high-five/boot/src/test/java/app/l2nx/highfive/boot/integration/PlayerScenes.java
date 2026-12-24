@@ -20,6 +20,7 @@ import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.timer.TimeBase;
 import app.l2nx.engine.core.session.command.Command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
+import app.l2nx.highfive.autoplay.AutoPlayChoices;
 import app.l2nx.highfive.boot.integration.recording.Ground;
 import app.l2nx.highfive.boot.integration.recording.KarmaDeath;
 import app.l2nx.highfive.boot.integration.recording.RecordedFight;
@@ -1256,7 +1257,7 @@ abstract class PlayerScenes extends HighFiveServerTest {
                     fight.play(Duration.ofSeconds(1));
                     fight.act(() -> {
                         final Player hero = fight.creature("hero");
-                        hero.getAutoUseSettings().addAutoAction(ATTACK);
+                        AutoPlayChoices.useOf(hero).addAutoAction(ATTACK);
                         AutoPlayTaskManager.getInstance().startAutoPlay(hero);
                         assertThat(hero.isAutoPlaying()).isTrue();
                     });
