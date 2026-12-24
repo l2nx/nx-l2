@@ -34,9 +34,6 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public enum ExClientPackets {
     REQUEST_MANOR_LIST(0x01, RequestManorList::new, GameContext.CHARACTER),
-    REQUEST_PROCEDURE_CROP_LIST(0x02, RequestProcureCropList::new),
-    REQUEST_SET_SEED(0x03, RequestSetSeed::new),
-    REQUEST_SET_CROP(0x04, RequestSetCrop::new),
     REQUEST_EX_FISH_RANKING(0x18, RequestExFishRanking::new),
     REQUEST_PCCAFE_COUPON_USE(0x19, null),
     REQUEST_SERVER_LOGIN(0x1A, null),
