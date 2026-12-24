@@ -26,6 +26,7 @@ import app.l2nx.highfive.message.view.SoundPlayedAt;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.vehicle.BoatManager;
 import app.l2nx.highfive.vehicle.VehiclePathPoint;
+import app.l2nx.highfive.vehicle.Voyages;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -142,7 +143,7 @@ public class BoatGiranTalking extends Script implements Runnable {
                                             .THE_FERRY_FROM_GIRAN_HARBOR_WILL_BE_ARRIVING_AT_TALKING_ISLAND_IN_APPROXIMATELY_15_MINUTES);
                     Replication.emit(boat, giranSound);
                     boat.payForRide(3946, 1, 46763, 187041, -3451);
-                    boat.executePath(GIRAN_TO_TALKING);
+                    Voyages.follow(boat, GIRAN_TO_TALKING);
                     boat.runEngine(250000);
                     break;
                 }
@@ -194,7 +195,7 @@ public class BoatGiranTalking extends Script implements Runnable {
                         return;
                     }
 
-                    boat.executePath(TALKING_DOCK);
+                    Voyages.follow(boat, TALKING_DOCK);
                     break;
                 }
                 case 8: {
@@ -242,7 +243,7 @@ public class BoatGiranTalking extends Script implements Runnable {
                             .announce(TALKING_DOCK[0], GIRAN_DOCK, MessageKey.THE_FERRY_IS_LEAVING_FOR_GIRAN_HARBOR);
                     Replication.emit(boat, talkingSound);
                     boat.payForRide(3945, 1, -96777, 258970, -3623);
-                    boat.executePath(TALKING_TO_GIRAN);
+                    Voyages.follow(boat, TALKING_TO_GIRAN);
                     boat.runEngine(200000);
                     break;
                 }

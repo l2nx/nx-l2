@@ -35,7 +35,7 @@ import java.util.function.Consumer;
  * Ships of a scene. They sail in an instance of their own, or the scene would meet the ships of the server on the same
  * routes, and the monsters along them.
  */
-final class Voyages {
+final class VoyageStage {
     private static final String APPEARS = "3a";
     private static final Duration PLAYER_CADENCE = Duration.ofMillis(50);
     private static final Duration NPC_CADENCE = Duration.ofMillis(100);
@@ -45,12 +45,12 @@ final class Voyages {
     private final List<Player> travellers = new ArrayList<>();
     private final List<Vehicle> ships = new ArrayList<>();
 
-    private Voyages(RecordedFight fight, int instance) {
+    private VoyageStage(RecordedFight fight, int instance) {
         this.fight = fight;
         this.instance = instance;
     }
 
-    static void sail(RecordedFight fight, Consumer<Voyages> scene) {
+    static void sail(RecordedFight fight, Consumer<VoyageStage> scene) {
         final MovementSystems ofTheServer = (MovementSystems) read(Movement.class, null, "systems");
         final Int2IntMap docks = (Int2IntMap) read(BoatManager.class, manager(fight), "heldDocks");
         final Int2IntMap heldByTheServer = new Int2IntOpenHashMap(docks);
@@ -63,7 +63,7 @@ final class Voyages {
             PlayerConfig.MAX_OFFSET_ON_TELEPORT = 0;
             instance[0] = InstanceManager.getInstance().createDynamicInstance(0).getId();
         });
-        final Voyages voyages = new Voyages(fight, instance[0]);
+        final VoyageStage voyages = new VoyageStage(fight, instance[0]);
         try {
             scene.accept(voyages);
         } finally {

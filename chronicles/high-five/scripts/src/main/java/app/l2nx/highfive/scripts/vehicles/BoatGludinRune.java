@@ -26,6 +26,7 @@ import app.l2nx.highfive.message.view.SoundPlayedAt;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.vehicle.BoatManager;
 import app.l2nx.highfive.vehicle.VehiclePathPoint;
+import app.l2nx.highfive.vehicle.Voyages;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -154,7 +155,7 @@ public class BoatGludinRune extends Script implements Runnable {
                                     MessageKey.WE_ARE_NOW_DEPARTING_FOR_GLUDIN_HARBOR_HOLD_ON_AND_ENJOY_THE_RIDE);
                     Replication.emit(boat, gludinSound);
                     boat.payForRide(7905, 1, -90015, 150422, -3610);
-                    boat.executePath(GLUDIN_TO_RUNE);
+                    Voyages.follow(boat, GLUDIN_TO_RUNE);
                     boat.runEngine(250000);
                     break;
                 }
@@ -216,7 +217,7 @@ public class BoatGludinRune extends Script implements Runnable {
                         return;
                     }
 
-                    boat.executePath(RUNE_DOCK);
+                    Voyages.follow(boat, RUNE_DOCK);
                     break;
                 }
                 case 9: {
@@ -267,7 +268,7 @@ public class BoatGludinRune extends Script implements Runnable {
                                     MessageKey.WE_ARE_NOW_DEPARTING_FOR_GLUDIN_HARBOR_HOLD_ON_AND_ENJOY_THE_RIDE);
                     Replication.emit(boat, runeSound);
                     boat.payForRide(7904, 1, 34513, -38009, -3640);
-                    boat.executePath(RUNE_TO_GLUDIN);
+                    Voyages.follow(boat, RUNE_TO_GLUDIN);
                     boat.runEngine(60000);
                     break;
                 }
@@ -329,7 +330,7 @@ public class BoatGludinRune extends Script implements Runnable {
                         return;
                     }
 
-                    boat.executePath(GLUDIN_DOCK);
+                    Voyages.follow(boat, GLUDIN_DOCK);
                     break;
                 }
                 case 19: {

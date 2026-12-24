@@ -26,6 +26,7 @@ import app.l2nx.highfive.message.view.SoundPlayedAt;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.vehicle.BoatManager;
 import app.l2nx.highfive.vehicle.VehiclePathPoint;
+import app.l2nx.highfive.vehicle.Voyages;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -123,7 +124,7 @@ public class BoatTalkingGludin extends Script implements Runnable {
                                     TALKING_DOCK[0], GLUDIN_DOCK[0], MessageKey.THE_FERRY_IS_LEAVING_FOR_GLUDIN_HARBOR);
                     Replication.emit(boat, talkingSound);
                     boat.payForRide(1074, 1, -96777, 258970, -3623);
-                    boat.executePath(TALKING_TO_GLUDIN);
+                    Voyages.follow(boat, TALKING_TO_GLUDIN);
                     boat.runEngine(300000);
                     break;
                 }
@@ -175,7 +176,7 @@ public class BoatTalkingGludin extends Script implements Runnable {
                         return;
                     }
 
-                    boat.executePath(GLUDIN_DOCK);
+                    Voyages.follow(boat, GLUDIN_DOCK);
                     break;
                 }
                 case 8: {
@@ -228,7 +229,7 @@ public class BoatTalkingGludin extends Script implements Runnable {
                                     MessageKey.THE_FERRY_IS_LEAVING_FOR_TALKING_ISLAND_HARBOR);
                     Replication.emit(boat, gludinSound);
                     boat.payForRide(1075, 1, -90015, 150422, -3610);
-                    boat.executePath(GLUDIN_TO_TALKING);
+                    Voyages.follow(boat, GLUDIN_TO_TALKING);
                     boat.runEngine(150000);
                     break;
                 }
@@ -280,7 +281,7 @@ public class BoatTalkingGludin extends Script implements Runnable {
                         return;
                     }
 
-                    boat.executePath(TALKING_DOCK);
+                    Voyages.follow(boat, TALKING_DOCK);
                     break;
                 }
                 case 17: {
