@@ -15,6 +15,7 @@ import lombok.Builder;
  * @param readyAfterRestart how long the clans have to come back before the fight begins anew
  * @param gatesCanBeAttacked by the clans that take part
  * @param onlyAtNight a siege whose hour comes by day of the game waits for midnight
+ * @param contest the clans compete and do not fight each other: no guards come, and the siege zone stays at peace
  * @param gathering {@code null} when the fight begins at once
  */
 @Builder(toBuilder = true)
@@ -25,6 +26,7 @@ public record HallSiegeKind(
         Duration readyAfterRestart,
         boolean gatesCanBeAttacked,
         boolean onlyAtNight,
+        boolean contest,
         Gathering gathering) {
     /** The hall is stormed, and goes to who fells its lord. */
     public static final HallSiegeKind STORM = builder()
