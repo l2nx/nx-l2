@@ -15,6 +15,7 @@
 - A full ship puts its passengers ashore in portions. Whoever waits for its turn is on board by every rule, and the ship does not leave before the last one has gone.
 - Commands and view events of ships, for both clients.
 - The fuel of a clan airship lives in its licence and is saved with it (#638).
+- A clan does not pay again for the airship it lost with the server, and passengers come back ashore (#705).
 
 ## Impact
 
@@ -22,7 +23,7 @@
 - **Code:** the slice `vehicle`, the two managers, ten scripts, the packets of ships, `Player`, movement.
 - **Players with the High Five client:** the same ways, times and packets, but for the fuel and what is listed in tasks, section 3.
 - **Players with the other client:** ships appear.
-- **Data:** none; the row of a licence keeps its form.
+- **Data:** the row of a licence gets a column, whether its summon is paid (#705); no NPC, item or skill changes.
 
 ## Out of scope
 
