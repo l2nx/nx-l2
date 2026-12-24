@@ -19,123 +19,56 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00606_BattleAgainstVarkaSilenos;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import java.util.HashMap;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.tribewar.TribeWar;
+import app.l2nx.highfive.scripts.quests.tribewar.TribeWarCourse;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Battle against Varka Silenos (606)
  * @author malyelfik
  */
-public class Q00606_BattleAgainstVarkaSilenos extends Quest {
+@RequiredArgsConstructor
+public final class Q00606_BattleAgainstVarkaSilenos implements Script {
     // NPC
     private static final int KADUN = 31370;
 
     // Monsters
-    private static final Map<Integer, Integer> MOBS = new HashMap<>();
-
-    static {
-        MOBS.put(21350, 500); // Varka Silenos Recruit
-        MOBS.put(21353, 510); // Varka Silenos Scout
-        MOBS.put(21354, 522); // Varka Silenos Hunter
-        MOBS.put(21355, 519); // Varka Silenos Shaman
-        MOBS.put(21357, 529); // Varka Silenos Priest
-        MOBS.put(21358, 529); // Varka Silenos Warrior
-        MOBS.put(21360, 539); // Varka Silenos Medium
-        MOBS.put(21362, 539); // Varka Silenos Officer
-        MOBS.put(21364, 558); // Varka Silenos Seer
-        MOBS.put(21365, 568); // Varka Silenos Great Magus
-        MOBS.put(21366, 568); // Varka Silenos General
-        MOBS.put(21368, 568); // Varka Silenos Great Seer
-        MOBS.put(21369, 664); // Varka's Commander
-        MOBS.put(21371, 713); // Varka's Head Magus
-        MOBS.put(21373, 738); // Varka's Prophet
-    }
+    private static final Map<Integer, Double> CHANCES_OF_A_TROPHY = Map.ofEntries(
+            Map.entry(21350, 0.5), // Varka Silenos Recruit
+            Map.entry(21353, 0.51), // Varka Silenos Scout
+            Map.entry(21354, 0.522), // Varka Silenos Hunter
+            Map.entry(21355, 0.519), // Varka Silenos Shaman
+            Map.entry(21357, 0.529), // Varka Silenos Priest
+            Map.entry(21358, 0.529), // Varka Silenos Warrior
+            Map.entry(21360, 0.539), // Varka Silenos Medium
+            Map.entry(21362, 0.539), // Varka Silenos Officer
+            Map.entry(21364, 0.558), // Varka Silenos Seer
+            Map.entry(21365, 0.568), // Varka Silenos Great Magus
+            Map.entry(21366, 0.568), // Varka Silenos General
+            Map.entry(21368, 0.568), // Varka Silenos Great Seer
+            Map.entry(21369, 0.664), // Varka's Commander
+            Map.entry(21371, 0.713), // Varka's Head Magus
+            Map.entry(21373, 0.738)); // Varka's Prophet
 
     // Items
-    private static final int HORN = 7186;
     private static final int MANE = 7233;
+    private static final int HORN = 7186;
 
-    // Misc
-    private static final int MIN_LEVEL = 74;
-    private static final int MANE_COUNT = 100;
+    private static final TribeWar WAR = TribeWar.builder()
+            .questId(606)
+            .npc(KADUN)
+            .monsters(CHANCES_OF_A_TROPHY)
+            .trophy(MANE)
+            .currency(HORN)
+            .build();
 
-    public Q00606_BattleAgainstVarkaSilenos() {
-        super(606);
-        addStartNpc(KADUN);
-        addTalkId(KADUN);
-        addKillId(MOBS.keySet());
-        registerQuestItems(MANE);
-    }
-
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = event;
-        switch (event) {
-            case "31370-03.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "31370-06.html": {
-                break;
-            }
-            case "31370-07.html": {
-                if (getQuestItemsCount(player, MANE) < MANE_COUNT) {
-                    return "31370-08.html";
-                }
-
-                takeItems(player, MANE, MANE_COUNT);
-                giveItems(player, HORN, 20);
-                break;
-            }
-            case "31370-09.html": {
-                qs.exitQuest(true, true);
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final TribeWarCourse course;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, 1, npc);
-        if ((qs != null) && (getRandom(1000) < MOBS.get(npc.getId()))) {
-            final Player member = qs.getPlayer();
-            collectItems(member, MANE, 1);
-            playSound(member, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-        }
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getLevel() >= MIN_LEVEL) ? "31370-01.htm" : "31370-02.htm";
-                break;
-            }
-            case State.STARTED: {
-                htmltext = (hasQuestItems(player, MANE)) ? "31370-04.html" : "31370-05.html";
-                break;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        course.register(on, WAR);
     }
 }

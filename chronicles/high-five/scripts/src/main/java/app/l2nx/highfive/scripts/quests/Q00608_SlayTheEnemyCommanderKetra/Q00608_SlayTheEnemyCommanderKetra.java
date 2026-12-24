@@ -19,19 +19,18 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00608_SlayTheEnemyCommanderKetra;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.commander.Commander;
+import app.l2nx.highfive.scripts.quests.commander.CommanderCourse;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Slay the Enemy Commander! (Ketra) (608)
  * @author malyelfik
  */
-public class Q00608_SlayTheEnemyCommanderKetra extends Quest {
+@RequiredArgsConstructor
+public final class Q00608_SlayTheEnemyCommanderKetra implements Script {
     // NPC
     private static final int KADUN = 31370;
 
@@ -43,82 +42,19 @@ public class Q00608_SlayTheEnemyCommanderKetra extends Quest {
     private static final int WISDOM_TOTEM = 7220;
     private static final int KETRA_ALLIANCE_FOUR = 7214;
 
-    // Misc
-    private static final int MIN_LEVEL = 75;
+    private static final Commander COMMANDER = Commander.builder()
+            .questId(608)
+            .npc(KADUN)
+            .monster(MOS)
+            .head(MOS_HEAD)
+            .reward(WISDOM_TOTEM)
+            .alliance(KETRA_ALLIANCE_FOUR)
+            .build();
 
-    public Q00608_SlayTheEnemyCommanderKetra() {
-        super(608);
-        addStartNpc(KADUN);
-        addTalkId(KADUN);
-        addKillId(MOS);
-        registerQuestItems(MOS_HEAD);
-    }
-
-    @Override
-    public void actionForEachPlayer(Player player, Npc npc, boolean isSummon) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null)
-                && qs.isCond(1)
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, player, false)) {
-            giveItems(player, MOS_HEAD, 1);
-            qs.setCond(2, true);
-        }
-    }
+    private final CommanderCourse course;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = event;
-        switch (event) {
-            case "31370-04.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "31370-07.html": {
-                if (hasQuestItems(player, MOS_HEAD) && qs.isCond(2)) {
-                    giveItems(player, WISDOM_TOTEM, 1);
-                    addExpAndSp(player, 10000, 0);
-                    qs.exitQuest(true, true);
-                } else {
-                    htmltext = getNoQuestMsg(player);
-                }
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
-        }
-
-        return htmltext;
-    }
-
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        executeForEachPlayer(killer, npc, isSummon, true, false);
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getLevel() >= MIN_LEVEL)
-                        ? (hasQuestItems(player, KETRA_ALLIANCE_FOUR)) ? "31370-01.htm" : "31370-02.htm"
-                        : "31370-03.htm";
-                break;
-            }
-            case State.STARTED: {
-                htmltext = (qs.isCond(2) && hasQuestItems(player, MOS_HEAD)) ? "31370-05.html" : "31370-06.html";
-                break;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        course.register(on, COMMANDER);
     }
 }

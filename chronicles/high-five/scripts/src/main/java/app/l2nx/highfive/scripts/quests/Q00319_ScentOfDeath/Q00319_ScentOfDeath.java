@@ -19,21 +19,22 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00319_ScentOfDeath;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.item.Inventory;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Scent of Death (319)
  * @author Zoey76
  */
-public class Q00319_ScentOfDeath extends Quest {
+@RequiredArgsConstructor
+public final class Q00319_ScentOfDeath implements Script {
     // NPC
     private static final int MINALESS = 30138;
 
@@ -41,88 +42,47 @@ public class Q00319_ScentOfDeath extends Quest {
     private static final int MARSH_ZOMBIE = 20015;
     private static final int MARSH_ZOMBIE_LORD = 20020;
 
-    // Item
+    // Items
     private static final int ZOMBIES_SKIN = 1045;
-    private static final ItemHolder LESSER_HEALING_POTION = new ItemHolder(1060, 1);
+    private static final int LESSER_HEALING_POTION = 1060;
 
     // Misc
     private static final int MIN_LEVEL = 11;
-    private static final int MIN_CHANCE = 7;
+    private static final double CHANCE = 0.2;
     private static final int REQUIRED_ITEM_COUNT = 5;
+    private static final int ADENA_REWARD = 3350;
 
-    public Q00319_ScentOfDeath() {
-        super(319);
-        addStartNpc(MINALESS);
-        addTalkId(MINALESS);
-        addKillId(MARSH_ZOMBIE, MARSH_ZOMBIE_LORD);
-        registerQuestItems(ZOMBIES_SKIN);
-    }
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = null;
-        if (player.getLevel() >= MIN_LEVEL) {
-            switch (event) {
-                case "30138-04.htm": {
-                    qs.startQuest();
-                    htmltext = event;
-                    break;
-                }
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null)
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, false)
-                && (getQuestItemsCount(killer, ZOMBIES_SKIN) < REQUIRED_ITEM_COUNT)
-                && (getRandom(10) > MIN_CHANCE)) {
-            collectItems(killer, ZOMBIES_SKIN, 1);
-            if (getQuestItemsCount(killer, ZOMBIES_SKIN) < REQUIRED_ITEM_COUNT) {
-                playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            } else {
-                qs.setCond(2, true);
-            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 319).items(ZOMBIES_SKIN);
+
+        quest.start(MINALESS)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30138-02.htm")
+                .offer("30138-03.htm")
+                .accept("30138-04.htm");
+        quest.talk(MINALESS).atStep(COLLECT).open("30138-05.html");
+        quest.talk(MINALESS).atStep(RETURN).run(this::reward);
+
+        quest.kill(MARSH_ZOMBIE, MARSH_ZOMBIE_LORD).atStep(COLLECT).byKiller().run(this::collect);
+    }
+
+    private void collect(QuestKill kill) {
+        if (items.collect(kill.player(), kill.npc(), ZOMBIES_SKIN, 1, REQUIRED_ITEM_COUNT, CHANCE)) {
+            kill.progress().advanceQuietlyTo(RETURN);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = player.getLevel() >= MIN_LEVEL ? "30138-03.htm" : "30138-02.htm";
-                break;
-            }
-            case State.STARTED: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        htmltext = "30138-05.html";
-                        break;
-                    }
-                    case 2: {
-                        giveAdena(player, 3350, false);
-                        giveItems(player, LESSER_HEALING_POTION);
-                        takeItems(player, ZOMBIES_SKIN, -1);
-                        qs.exitQuest(true, true);
-                        htmltext = "30138-06.html";
-                        break;
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    private void reward(QuestTalk talk) {
+        // Not a rated reward: the amounts are paid as written.
+        items.give(talk.player(), Inventory.ADENA_ID, ADENA_REWARD);
+        items.give(talk.player(), LESSER_HEALING_POTION, 1);
+        talk.progress().finishRepeatable();
+        talk.open("30138-06.html");
     }
 }

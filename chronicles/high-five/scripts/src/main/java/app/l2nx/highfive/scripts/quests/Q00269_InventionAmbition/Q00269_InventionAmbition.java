@@ -19,110 +19,82 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00269_InventionAmbition;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Invention Ambition (269)
  * @author xban1x
  */
-public class Q00269_InventionAmbition extends Quest {
+@RequiredArgsConstructor
+public final class Q00269_InventionAmbition implements Script {
     // NPC
     private static final int INVENTOR_MARU = 32486;
 
-    // Items
+    // Item
     private static final int ENERGY_ORE = 10866;
 
     // Monsters
-    private static final Map<Integer, Double> MONSTERS = new HashMap<>();
-
-    static {
-        MONSTERS.put(21124, 0.46); // Red Eye Barbed Bat
-        MONSTERS.put(21125, 0.48); // Northern Trimden
-        MONSTERS.put(21126, 0.5); // Kerope Werewolf
-        MONSTERS.put(21127, 0.64); // Northern Goblin
-        MONSTERS.put(21128, 0.66); // Spine Golem
-        MONSTERS.put(21129, 0.68); // Kerope Werewolf Chief
-        MONSTERS.put(21130, 0.76); // Northern Goblin Leader
-        MONSTERS.put(21131, 0.78); // Enchanted Spine Golem
-    }
+    private static final Map<Integer, Double> CHANCES = Map.of(
+            21124, 0.46, // Red Eye Barbed Bat
+            21125, 0.48, // Northern Trimden
+            21126, 0.5, // Kerope Werewolf
+            21127, 0.64, // Northern Goblin
+            21128, 0.66, // Spine Golem
+            21129, 0.68, // Kerope Werewolf Chief
+            21130, 0.76, // Northern Goblin Leader
+            21131, 0.78); // Enchanted Spine Golem
 
     // Misc
     private static final int MIN_LEVEL = 18;
+    private static final int NO_LIMIT = 0;
 
-    public Q00269_InventionAmbition() {
-        super(269);
-        addStartNpc(INVENTOR_MARU);
-        addTalkId(INVENTOR_MARU);
-        addKillId(MONSTERS.keySet());
-        registerQuestItems(ENERGY_ORE);
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 269).items(ENERGY_ORE);
 
-        String htmltext = null;
-        switch (event) {
-            case "32486-03.htm": {
-                if (player.getLevel() >= MIN_LEVEL) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32486-04.htm": {
-                if (player.getLevel() >= MIN_LEVEL) {
-                    qs.startQuest();
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32486-07.html": {
-                qs.exitQuest(true, true);
-                htmltext = event;
-                break;
-            }
-            case "32486-08.html": {
-                htmltext = event;
-                break;
-            }
-        }
+        quest.start(INVENTOR_MARU)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "32486-02.html")
+                .offer("32486-01.htm")
+                .pages("32486-03.htm")
+                .accept("32486-04.htm");
+        quest.talk(INVENTOR_MARU).atAnyStep().run(this::reward);
+        quest.link(INVENTOR_MARU, "32486-07.html").atAnyStep().run(this::quit);
+        quest.link(INVENTOR_MARU, "32486-08.html").atAnyStep().open();
 
-        return htmltext;
+        CHANCES.forEach((monster, chance) ->
+                quest.kill(monster).atAnyStep().byRandomMember().run(kill -> collect(kill, chance)));
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, -1, 3, npc);
-        if (qs != null) {
-            giveItemRandomly(qs.getPlayer(), npc, ENERGY_ORE, 1, 0, MONSTERS.get(npc.getId()), true);
-        }
+    private void collect(QuestKill kill, double chance) {
+        items.collect(kill.player(), kill.npc(), ENERGY_ORE, 1, NO_LIMIT, chance);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            htmltext = (player.getLevel() >= MIN_LEVEL) ? "32486-01.htm" : "32486-02.html";
-        } else if (qs.isStarted()) {
-            if (hasQuestItems(player, ENERGY_ORE)) {
-                final long count = getQuestItemsCount(player, ENERGY_ORE);
-                giveAdena(player, (count * 50) + (count >= 10 ? 2044 : 0), true);
-                takeItems(player, ENERGY_ORE, -1);
-                htmltext = "32486-06.html";
-            } else {
-                htmltext = "32486-05.html";
-            }
+    private void reward(QuestTalk talk) {
+        final long count = items.count(talk.player(), ENERGY_ORE);
+        if (count == 0) {
+            talk.open("32486-05.html");
+            return;
         }
 
-        return htmltext;
+        items.rewardAdena(talk.player(), (count * 50) + (count >= 10 ? 2044 : 0));
+        items.takeAll(talk.player(), ENERGY_ORE);
+        talk.open("32486-06.html");
+    }
+
+    private void quit(QuestClick click) {
+        click.progress().finishRepeatable();
+        click.open("32486-07.html");
     }
 }
