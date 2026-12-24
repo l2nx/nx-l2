@@ -19,23 +19,28 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00222_TestOfTheDuelist;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.SecondClassDiamonds;
-import app.l2nx.highfive.util.LocationUtil;
+import java.util.Map;
+import java.util.Set;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Test Of The Duelist (222)
  * @author ivantotov
  */
-public class Q00222_TestOfTheDuelist extends Quest {
+@RequiredArgsConstructor
+public final class Q00222_TestOfTheDuelist implements Script {
     // NPC
     private static final int DUELIST_KAIEN = 30623;
 
@@ -83,561 +88,184 @@ public class Q00222_TestOfTheDuelist extends Quest {
     private static final int TAMLIN_ORC_ARCHER = 20602;
     private static final int LAKIN = 20604;
 
+    /** What each monster of the five territories leaves. */
+    private static final Map<Integer, Integer> TERRITORIES = Map.of(
+            PUNCHER, PUNCHERS_SHARD,
+            NOBLE_ANT_LEADER, NOBLE_ANTS_FEELER,
+            MARSH_STAKATO_DRONE, DRONES_CHITIN,
+            DEAD_SEEKER, DEAD_SEEKER_FANG,
+            BREKA_ORC_OVERLORD, OVERLORD_NECKLACE,
+            FETTERED_SOUL, FETTERED_SOULS_CHAIN,
+            LETO_LIZARDMAN_OVERLORD, CHIEDS_AMULET,
+            ENCHANTED_MONSTEREYE, ENCHANTED_EYE_MEAT,
+            TAMLIN_ORC, TAMRIN_ORCS_RING,
+            TAMLIN_ORC_ARCHER, TAMRIN_ORCS_ARROW);
+
+    private static final int VICTORIES_IN_A_TERRITORY = 10;
+
+    /** What each monster of the final order leaves. */
+    private static final Map<Integer, Integer> KINGDOM = Map.of(
+            EXCURO, EXCUROS_SKIN,
+            KRATOR, KRATORS_SHARD,
+            GRANDIS, GRANDIS_SKIN,
+            TIMAK_ORC_OVERLORD, TIMAK_ORCS_BELT,
+            LAKIN, LAKINS_MACE);
+
+    private static final int VICTORIES_IN_THE_KINGDOM = 3;
+
     // Misc
     private static final int MIN_LEVEL = 39;
+    private static final Set<PlayerClass> CLASSES =
+            Set.of(PlayerClass.WARRIOR, PlayerClass.ELVEN_KNIGHT, PlayerClass.PALUS_KNIGHT, PlayerClass.ORC_MONK);
 
-    public Q00222_TestOfTheDuelist() {
-        super(222);
-        addStartNpc(DUELIST_KAIEN);
-        addTalkId(DUELIST_KAIEN);
-        addKillId(
-                PUNCHER,
-                NOBLE_ANT_LEADER,
-                DEAD_SEEKER,
-                EXCURO,
-                KRATOR,
-                MARSH_STAKATO_DRONE,
-                BREKA_ORC_OVERLORD,
-                FETTERED_SOUL,
-                GRANDIS,
-                ENCHANTED_MONSTEREYE,
-                LETO_LIZARDMAN_OVERLORD,
-                TIMAK_ORC_OVERLORD,
-                TAMLIN_ORC,
-                TAMLIN_ORC_ARCHER,
-                LAKIN);
-        registerQuestItems(
-                ORDER_GLUDIO,
-                ORDER_DION,
-                ORDER_GIRAN,
-                ORDER_OREN,
-                ORDER_ADEN,
-                PUNCHERS_SHARD,
-                NOBLE_ANTS_FEELER,
-                DRONES_CHITIN,
-                DEAD_SEEKER_FANG,
-                OVERLORD_NECKLACE,
-                FETTERED_SOULS_CHAIN,
-                CHIEDS_AMULET,
-                ENCHANTED_EYE_MEAT,
-                TAMRIN_ORCS_RING,
-                TAMRIN_ORCS_ARROW,
-                FINAL_ORDER,
-                EXCUROS_SKIN,
-                KRATORS_SHARD,
-                GRANDIS_SKIN,
-                TIMAK_ORCS_BELT,
-                LAKINS_MACE);
-    }
+    private static final int HEAR_THE_LIST = 1;
+    private static final int HUNT_IN_THE_TERRITORIES = 2;
+    private static final int RETURN_FROM_THE_TERRITORIES = 3;
+    private static final int FINAL_TEST = 4;
+    private static final int RETURN = 5;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 222)
+                .items(
+                        ORDER_GLUDIO,
+                        ORDER_DION,
+                        ORDER_GIRAN,
+                        ORDER_OREN,
+                        ORDER_ADEN,
+                        PUNCHERS_SHARD,
+                        NOBLE_ANTS_FEELER,
+                        DRONES_CHITIN,
+                        DEAD_SEEKER_FANG,
+                        OVERLORD_NECKLACE,
+                        FETTERED_SOULS_CHAIN,
+                        CHIEDS_AMULET,
+                        ENCHANTED_EYE_MEAT,
+                        TAMRIN_ORCS_RING,
+                        TAMRIN_ORCS_ARROW,
+                        FINAL_ORDER,
+                        EXCUROS_SKIN,
+                        KRATORS_SHARD,
+                        GRANDIS_SKIN,
+                        TIMAK_ORCS_BELT,
+                        LAKINS_MACE);
 
-        String htmltext = null;
-        switch (event) {
-            case "ACCEPT": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    qs.setMemoState(1);
-                    giveItems(player, ORDER_GLUDIO, 1);
-                    giveItems(player, ORDER_DION, 1);
-                    giveItems(player, ORDER_GIRAN, 1);
-                    giveItems(player, ORDER_OREN, 1);
-                    giveItems(player, ORDER_ADEN, 1);
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                    if (SecondClassDiamonds.areDueTo(player)) {
-                        if (player.getPlayerClass() == PlayerClass.PALUS_KNIGHT) {
-                            giveItems(player, DIMENSIONAL_DIAMOND, 104);
-                        } else {
-                            giveItems(player, DIMENSIONAL_DIAMOND, 72);
-                        }
+        quest.start(DUELIST_KAIEN)
+                .requires(player -> CLASSES.contains(player.getPlayerClass()), "30623-02.html")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30623-01.html")
+                .offer("30623-03.htm")
+                .link("30623-04.htm", player -> player.getRace() == Race.ORC ? "30623-05.htm" : "30623-04.htm")
+                .pages("30623-06.htm")
+                .accept("ACCEPT", this::begin);
 
-                        SecondClassDiamonds.given(player);
-                        htmltext = "30623-07a.htm";
-                    } else {
-                        htmltext = "30623-07.htm";
-                    }
-                }
-                break;
-            }
-            case "30623-04.htm": {
-                if (player.getRace() != Race.ORC) {
-                    htmltext = event;
-                } else {
-                    htmltext = "30623-05.htm";
-                }
-                break;
-            }
-            case "30623-06.htm":
-            case "30623-07.html":
-            case "30623-09.html":
-            case "30623-10.html":
-            case "30623-11.html":
-            case "30623-12.html":
-            case "30623-15.html": {
-                htmltext = event;
-                break;
-            }
-            case "30623-08.html": {
-                qs.setCond(2, true);
-                htmltext = event;
-                break;
-            }
-            case "30623-16.html": {
-                if (!hasQuestItems(player, ORDER_GLUDIO, ORDER_DION, ORDER_GIRAN, ORDER_OREN, ORDER_ADEN)
-                        || (getQuestItemsCount(
-                                        player,
-                                        PUNCHERS_SHARD,
-                                        NOBLE_ANTS_FEELER,
-                                        DRONES_CHITIN,
-                                        DEAD_SEEKER_FANG,
-                                        OVERLORD_NECKLACE,
-                                        FETTERED_SOULS_CHAIN,
-                                        CHIEDS_AMULET,
-                                        ENCHANTED_EYE_MEAT,
-                                        TAMRIN_ORCS_RING,
-                                        TAMRIN_ORCS_ARROW)
-                                != 100)) {
-                    return null;
-                }
+        quest.talk(DUELIST_KAIEN).atStep(HEAR_THE_LIST).open("30623-07.html");
+        quest.link(DUELIST_KAIEN, "30623-08.html")
+                .atStep(HEAR_THE_LIST, HUNT_IN_THE_TERRITORIES, RETURN_FROM_THE_TERRITORIES)
+                .run(this::hearTheList);
+        quest.link(DUELIST_KAIEN, "30623-07.html", "30623-09.html", "30623-10.html", "30623-11.html", "30623-12.html")
+                .atStep(HEAR_THE_LIST, HUNT_IN_THE_TERRITORIES, RETURN_FROM_THE_TERRITORIES)
+                .open();
+        quest.talk(DUELIST_KAIEN)
+                .atStep(HUNT_IN_THE_TERRITORIES, RETURN_FROM_THE_TERRITORIES)
+                .run(talk -> talk.open(
+                        hasEach(talk.player(), TERRITORIES, VICTORIES_IN_A_TERRITORY)
+                                ? "30623-13.html"
+                                : "30623-14.html"));
+        quest.link(DUELIST_KAIEN, "30623-15.html")
+                .atStep(HUNT_IN_THE_TERRITORIES, RETURN_FROM_THE_TERRITORIES)
+                .open();
+        quest.link(DUELIST_KAIEN, "30623-16.html")
+                .atStep(HUNT_IN_THE_TERRITORIES, RETURN_FROM_THE_TERRITORIES)
+                .run(this::takeTheFinalOrder);
+        quest.talk(DUELIST_KAIEN).atStep(FINAL_TEST, RETURN).run(this::reward);
 
-                takeItems(player, PUNCHERS_SHARD, -1);
-                takeItems(player, NOBLE_ANTS_FEELER, -1);
-                takeItems(player, DEAD_SEEKER_FANG, -1);
-                takeItems(player, DRONES_CHITIN, -1);
-                takeItems(player, OVERLORD_NECKLACE, -1);
-                takeItems(player, FETTERED_SOULS_CHAIN, -1);
-                takeItems(player, CHIEDS_AMULET, -1);
-                takeItems(player, ENCHANTED_EYE_MEAT, -1);
-                takeItems(player, TAMRIN_ORCS_RING, -1);
-                takeItems(player, TAMRIN_ORCS_ARROW, -1);
-                takeItems(player, ORDER_GLUDIO, 1);
-                takeItems(player, ORDER_DION, 1);
-                takeItems(player, ORDER_GIRAN, 1);
-                takeItems(player, ORDER_OREN, 1);
-                takeItems(player, ORDER_ADEN, 1);
-                giveItems(player, FINAL_ORDER, 1);
-                qs.setMemoState(2);
-                qs.setCond(4, true);
-                htmltext = event;
-                break;
-            }
-        }
-
-        return htmltext;
+        TERRITORIES.forEach((monster, trophy) -> quest.kill(monster)
+                .atStep(HEAR_THE_LIST, HUNT_IN_THE_TERRITORIES, RETURN_FROM_THE_TERRITORIES)
+                .byKiller()
+                .run(kill -> winInATerritory(kill, trophy)));
+        // Kaien allows friends to help with the final test, so theirs may be the last blow.
+        KINGDOM.forEach((monster, trophy) -> quest.kill(monster)
+                .atStep(FINAL_TEST, RETURN)
+                .byRandomMember(player -> items.count(player, trophy) < VICTORIES_IN_THE_KINGDOM)
+                .run(kill -> winInTheKingdom(kill, trophy)));
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null)
-                && qs.isStarted()
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
-            switch (npc.getId()) {
-                case PUNCHER: {
-                    if (qs.isMemoState(1) && hasQuestItems(killer, ORDER_GLUDIO)) {
-                        final int i0 = qs.getMemoStateEx(1);
-                        qs.setMemoStateEx(1, i0 + 1);
-                        if (giveItemRandomly(killer, npc, PUNCHERS_SHARD, 1, 10, 1, true)
-                                && (getQuestItemsCount(
-                                                killer,
-                                                NOBLE_ANTS_FEELER,
-                                                DRONES_CHITIN,
-                                                DEAD_SEEKER_FANG,
-                                                OVERLORD_NECKLACE,
-                                                FETTERED_SOULS_CHAIN,
-                                                CHIEDS_AMULET,
-                                                ENCHANTED_EYE_MEAT,
-                                                TAMRIN_ORCS_RING,
-                                                TAMRIN_ORCS_ARROW)
-                                        == 90)) {
-                            if (i0 >= 9) {
-                                qs.setCond(3);
-                            }
-
-                            qs.setMemoStateEx(1, 0);
-                        }
-                    }
-                    break;
-                }
-                case NOBLE_ANT_LEADER: {
-                    if (qs.isMemoState(1) && hasQuestItems(killer, ORDER_GLUDIO)) {
-                        final int i0 = qs.getMemoStateEx(1);
-                        qs.setMemoStateEx(1, i0 + 1);
-                        if (giveItemRandomly(killer, npc, NOBLE_ANTS_FEELER, 1, 10, 1, true)
-                                && (getQuestItemsCount(
-                                                killer,
-                                                PUNCHERS_SHARD,
-                                                DRONES_CHITIN,
-                                                DEAD_SEEKER_FANG,
-                                                OVERLORD_NECKLACE,
-                                                FETTERED_SOULS_CHAIN,
-                                                CHIEDS_AMULET,
-                                                ENCHANTED_EYE_MEAT,
-                                                TAMRIN_ORCS_RING,
-                                                TAMRIN_ORCS_ARROW)
-                                        == 90)) {
-                            if (i0 >= 9) {
-                                qs.setCond(3);
-                            }
-
-                            qs.setMemoStateEx(1, 0);
-                        }
-                    }
-                    break;
-                }
-                case DEAD_SEEKER: {
-                    if (qs.isMemoState(1) && hasQuestItems(killer, ORDER_DION)) {
-                        final int i0 = qs.getMemoStateEx(1);
-                        qs.setMemoStateEx(1, i0 + 1);
-                        if (giveItemRandomly(killer, npc, DEAD_SEEKER_FANG, 1, 10, 1, true)
-                                && (getQuestItemsCount(
-                                                killer,
-                                                PUNCHERS_SHARD,
-                                                NOBLE_ANTS_FEELER,
-                                                DRONES_CHITIN,
-                                                OVERLORD_NECKLACE,
-                                                FETTERED_SOULS_CHAIN,
-                                                CHIEDS_AMULET,
-                                                ENCHANTED_EYE_MEAT,
-                                                TAMRIN_ORCS_RING,
-                                                TAMRIN_ORCS_ARROW)
-                                        == 90)) {
-                            if (i0 >= 9) {
-                                qs.setCond(3);
-                            }
-
-                            qs.setMemoStateEx(1, 0);
-                        }
-                    }
-                    break;
-                }
-                case EXCURO: {
-                    if (qs.isMemoState(2) && hasQuestItems(killer, FINAL_ORDER)) {
-                        final int i0 = qs.getMemoStateEx(1);
-                        qs.setMemoStateEx(1, i0 + 1);
-                        if (giveItemRandomly(killer, npc, EXCUROS_SKIN, 1, 3, 1, true)
-                                && (getQuestItemsCount(
-                                                killer, KRATORS_SHARD, LAKINS_MACE, GRANDIS_SKIN, TIMAK_ORCS_BELT)
-                                        == 12)) {
-                            if (i0 >= 5) {
-                                qs.setCond(5);
-                            }
-
-                            qs.setMemoStateEx(1, 0);
-                        }
-                    }
-                    break;
-                }
-                case KRATOR: {
-                    if (qs.isMemoState(2) && hasQuestItems(killer, FINAL_ORDER)) {
-                        final int i0 = qs.getMemoStateEx(1);
-                        qs.setMemoStateEx(1, i0 + 1);
-                        if (giveItemRandomly(killer, npc, KRATORS_SHARD, 1, 3, 1, true)
-                                && (getQuestItemsCount(killer, EXCUROS_SKIN, LAKINS_MACE, GRANDIS_SKIN, TIMAK_ORCS_BELT)
-                                        == 12)) {
-                            if (i0 >= 5) {
-                                qs.setCond(5);
-                            }
-
-                            qs.setMemoStateEx(1, 0);
-                        }
-                    }
-                    break;
-                }
-                case MARSH_STAKATO_DRONE: {
-                    if (qs.isMemoState(1) && hasQuestItems(killer, ORDER_DION)) {
-                        final int i0 = qs.getMemoStateEx(1);
-                        qs.setMemoStateEx(1, i0 + 1);
-                        if (giveItemRandomly(killer, npc, DRONES_CHITIN, 1, 10, 1, true)
-                                && (getQuestItemsCount(
-                                                killer,
-                                                PUNCHERS_SHARD,
-                                                NOBLE_ANTS_FEELER,
-                                                DEAD_SEEKER_FANG,
-                                                OVERLORD_NECKLACE,
-                                                FETTERED_SOULS_CHAIN,
-                                                CHIEDS_AMULET,
-                                                ENCHANTED_EYE_MEAT,
-                                                TAMRIN_ORCS_RING,
-                                                TAMRIN_ORCS_ARROW)
-                                        == 90)) {
-                            if (i0 >= 9) {
-                                qs.setCond(3);
-                            }
-
-                            qs.setMemoStateEx(1, 0);
-                        }
-                    }
-                    break;
-                }
-                case BREKA_ORC_OVERLORD: {
-                    if (qs.isMemoState(1) && hasQuestItems(killer, ORDER_GIRAN)) {
-                        final int i0 = qs.getMemoStateEx(1);
-                        qs.setMemoStateEx(1, i0 + 1);
-                        if (giveItemRandomly(killer, npc, OVERLORD_NECKLACE, 1, 10, 1, true)
-                                && (getQuestItemsCount(
-                                                killer,
-                                                PUNCHERS_SHARD,
-                                                NOBLE_ANTS_FEELER,
-                                                DRONES_CHITIN,
-                                                DEAD_SEEKER_FANG,
-                                                FETTERED_SOULS_CHAIN,
-                                                CHIEDS_AMULET,
-                                                ENCHANTED_EYE_MEAT,
-                                                TAMRIN_ORCS_RING,
-                                                TAMRIN_ORCS_ARROW)
-                                        == 90)) {
-                            if (i0 >= 9) {
-                                qs.setCond(3);
-                            }
-
-                            qs.setMemoStateEx(1, 0);
-                        }
-                    }
-                    break;
-                }
-                case FETTERED_SOUL: {
-                    if (qs.isMemoState(1) && hasQuestItems(killer, ORDER_GIRAN)) {
-                        final int i0 = qs.getMemoStateEx(1);
-                        qs.setMemoStateEx(1, i0 + 1);
-                        if (giveItemRandomly(killer, npc, FETTERED_SOULS_CHAIN, 1, 10, 1, true)
-                                && (getQuestItemsCount(
-                                                killer,
-                                                PUNCHERS_SHARD,
-                                                NOBLE_ANTS_FEELER,
-                                                DRONES_CHITIN,
-                                                DEAD_SEEKER_FANG,
-                                                OVERLORD_NECKLACE,
-                                                CHIEDS_AMULET,
-                                                ENCHANTED_EYE_MEAT,
-                                                TAMRIN_ORCS_RING,
-                                                TAMRIN_ORCS_ARROW)
-                                        == 90)) {
-                            if (i0 >= 9) {
-                                qs.setCond(3);
-                            }
-
-                            qs.setMemoStateEx(1, 0);
-                        }
-                    }
-                    break;
-                }
-                case GRANDIS: {
-                    if (qs.isMemoState(2) && hasQuestItems(killer, FINAL_ORDER)) {
-                        final int i0 = qs.getMemoStateEx(1);
-                        qs.setMemoStateEx(1, i0 + 1);
-                        if (giveItemRandomly(killer, npc, GRANDIS_SKIN, 1, 3, 1, true)
-                                && (getQuestItemsCount(
-                                                killer, EXCUROS_SKIN, KRATORS_SHARD, LAKINS_MACE, TIMAK_ORCS_BELT)
-                                        == 12)) {
-                            if (i0 >= 5) {
-                                qs.setCond(5);
-                            }
-
-                            qs.setMemoStateEx(1, 0);
-                        }
-                    }
-                    break;
-                }
-                case ENCHANTED_MONSTEREYE: {
-                    if (qs.isMemoState(1) && hasQuestItems(killer, ORDER_OREN)) {
-                        final int i0 = qs.getMemoStateEx(1);
-                        qs.setMemoStateEx(1, i0 + 1);
-                        if (giveItemRandomly(killer, npc, ENCHANTED_EYE_MEAT, 1, 10, 1, true)
-                                && (getQuestItemsCount(
-                                                killer,
-                                                PUNCHERS_SHARD,
-                                                NOBLE_ANTS_FEELER,
-                                                DRONES_CHITIN,
-                                                DEAD_SEEKER_FANG,
-                                                OVERLORD_NECKLACE,
-                                                FETTERED_SOULS_CHAIN,
-                                                CHIEDS_AMULET,
-                                                TAMRIN_ORCS_RING,
-                                                TAMRIN_ORCS_ARROW)
-                                        == 90)) {
-                            if (i0 >= 9) {
-                                qs.setCond(3);
-                            }
-
-                            qs.setMemoStateEx(1, 0);
-                        }
-                    }
-                    break;
-                }
-                case LETO_LIZARDMAN_OVERLORD: {
-                    if (qs.isMemoState(1) && hasQuestItems(killer, ORDER_OREN)) {
-                        final int i0 = qs.getMemoStateEx(1);
-                        qs.setMemoStateEx(1, i0 + 1);
-                        if (giveItemRandomly(killer, npc, CHIEDS_AMULET, 1, 10, 1, true)
-                                && (getQuestItemsCount(
-                                                killer,
-                                                PUNCHERS_SHARD,
-                                                NOBLE_ANTS_FEELER,
-                                                DRONES_CHITIN,
-                                                DEAD_SEEKER_FANG,
-                                                OVERLORD_NECKLACE,
-                                                FETTERED_SOULS_CHAIN,
-                                                ENCHANTED_EYE_MEAT,
-                                                TAMRIN_ORCS_RING,
-                                                TAMRIN_ORCS_ARROW)
-                                        == 90)) {
-                            if (i0 >= 9) {
-                                qs.setCond(3);
-                            }
-
-                            qs.setMemoStateEx(1, 0);
-                        }
-                    }
-                    break;
-                }
-                case TIMAK_ORC_OVERLORD: {
-                    if (qs.isMemoState(2) && hasQuestItems(killer, FINAL_ORDER)) {
-                        final int i0 = qs.getMemoStateEx(1);
-                        qs.setMemoStateEx(1, i0 + 1);
-                        if (giveItemRandomly(killer, npc, TIMAK_ORCS_BELT, 1, 3, 1, true)
-                                && (getQuestItemsCount(killer, EXCUROS_SKIN, KRATORS_SHARD, LAKINS_MACE, GRANDIS_SKIN)
-                                        == 12)) {
-                            if (i0 >= 5) {
-                                qs.setCond(5);
-                            }
-
-                            qs.setMemoStateEx(1, 0);
-                        }
-                    }
-                    break;
-                }
-                case TAMLIN_ORC: {
-                    if (qs.isMemoState(1) && hasQuestItems(killer, ORDER_ADEN)) {
-                        final int i0 = qs.getMemoStateEx(1);
-                        qs.setMemoStateEx(1, i0 + 1);
-                        if (giveItemRandomly(killer, npc, TAMRIN_ORCS_RING, 1, 10, 1, true)
-                                && (getQuestItemsCount(
-                                                killer,
-                                                PUNCHERS_SHARD,
-                                                NOBLE_ANTS_FEELER,
-                                                DRONES_CHITIN,
-                                                DEAD_SEEKER_FANG,
-                                                OVERLORD_NECKLACE,
-                                                FETTERED_SOULS_CHAIN,
-                                                CHIEDS_AMULET,
-                                                ENCHANTED_EYE_MEAT,
-                                                TAMRIN_ORCS_ARROW)
-                                        == 90)) {
-                            if (i0 >= 9) {
-                                qs.setCond(3);
-                            }
-
-                            qs.setMemoStateEx(1, 0);
-                        }
-                    }
-                    break;
-                }
-                case TAMLIN_ORC_ARCHER: {
-                    if (qs.isMemoState(1) && hasQuestItems(killer, ORDER_ADEN)) {
-                        final int i0 = qs.getMemoStateEx(1);
-                        qs.setMemoStateEx(1, i0 + 1);
-                        if (giveItemRandomly(killer, npc, TAMRIN_ORCS_ARROW, 1, 10, 1, true)
-                                && (getQuestItemsCount(
-                                                killer,
-                                                PUNCHERS_SHARD,
-                                                NOBLE_ANTS_FEELER,
-                                                DRONES_CHITIN,
-                                                DEAD_SEEKER_FANG,
-                                                OVERLORD_NECKLACE,
-                                                FETTERED_SOULS_CHAIN,
-                                                CHIEDS_AMULET,
-                                                ENCHANTED_EYE_MEAT,
-                                                TAMRIN_ORCS_RING)
-                                        == 90)) {
-                            if (i0 >= 9) {
-                                qs.setCond(3);
-                            }
-
-                            qs.setMemoStateEx(1, 0);
-                        }
-                    }
-                    break;
-                }
-                case LAKIN: {
-                    if (qs.isMemoState(2) && hasQuestItems(killer, FINAL_ORDER)) {
-                        final int i0 = qs.getMemoStateEx(1);
-                        qs.setMemoStateEx(1, i0 + 1);
-                        if (giveItemRandomly(killer, npc, LAKINS_MACE, 1, 3, 1, true)
-                                && (getQuestItemsCount(
-                                                killer, EXCUROS_SKIN, KRATORS_SHARD, GRANDIS_SKIN, TIMAK_ORCS_BELT)
-                                        == 12)) {
-                            if (i0 >= 5) {
-                                qs.setCond(5);
-                            }
-
-                            qs.setMemoStateEx(1, 0);
-                        }
-                    }
-                    break;
-                }
-            }
+    private void begin(QuestClick click) {
+        final Player player = click.player();
+        items.give(player, ORDER_GLUDIO, 1);
+        items.give(player, ORDER_DION, 1);
+        items.give(player, ORDER_GIRAN, 1);
+        items.give(player, ORDER_OREN, 1);
+        items.give(player, ORDER_ADEN, 1);
+        quests.playMilestone(player);
+        if (SecondClassDiamonds.areDueTo(player)) {
+            items.give(player, DIMENSIONAL_DIAMOND, player.getPlayerClass() == PlayerClass.PALUS_KNIGHT ? 104 : 72);
+            SecondClassDiamonds.given(player);
+            click.open("30623-07a.htm");
+        } else {
+            click.open("30623-07.htm");
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            if ((player.getPlayerClass() == PlayerClass.WARRIOR)
-                    || (player.getPlayerClass() == PlayerClass.ELVEN_KNIGHT)
-                    || (player.getPlayerClass() == PlayerClass.PALUS_KNIGHT)
-                    || (player.getPlayerClass() == PlayerClass.ORC_MONK)) {
-                if (player.getLevel() >= MIN_LEVEL) {
-                    htmltext = "30623-03.htm";
-                } else {
-                    htmltext = "30623-01.html";
-                }
-            } else {
-                htmltext = "30623-02.html";
-            }
-        } else if (qs.isStarted()) {
-            if (hasQuestItems(player, ORDER_GLUDIO, ORDER_DION, ORDER_GIRAN, ORDER_OREN, ORDER_ADEN)) {
-                if (getQuestItemsCount(
-                                player,
-                                PUNCHERS_SHARD,
-                                NOBLE_ANTS_FEELER,
-                                DRONES_CHITIN,
-                                DEAD_SEEKER_FANG,
-                                OVERLORD_NECKLACE,
-                                FETTERED_SOULS_CHAIN,
-                                CHIEDS_AMULET,
-                                ENCHANTED_EYE_MEAT,
-                                TAMRIN_ORCS_RING,
-                                TAMRIN_ORCS_ARROW)
-                        == 100) {
-                    htmltext = "30623-13.html";
-                } else {
-                    htmltext = "30623-14.html";
-                }
-            } else if (hasQuestItems(player, FINAL_ORDER)) {
-                if (getQuestItemsCount(player, EXCUROS_SKIN, KRATORS_SHARD, LAKINS_MACE, GRANDIS_SKIN, TIMAK_ORCS_BELT)
-                        == 15) {
-                    giveAdena(player, 161806, true);
-                    giveItems(player, MARK_OF_DUELIST, 1);
-                    addExpAndSp(player, 894888, 61408);
-                    qs.exitQuest(false, true);
-                    player.tell(GestureShown.of(player, 3));
-                    htmltext = "30623-18.html";
-                } else {
-                    htmltext = "30623-17.html";
-                }
-            }
-        } else if (qs.isCompleted()) {
-            htmltext = getAlreadyCompletedMsg(player);
+    /** The last page of the list leads back to its first one. */
+    private void hearTheList(QuestClick click) {
+        if (click.progress().isAtStep(HEAR_THE_LIST)) {
+            click.progress().advanceTo(HUNT_IN_THE_TERRITORIES);
+        }
+        click.open("30623-08.html");
+    }
+
+    private void winInATerritory(QuestKill kill, int trophy) {
+        final Player player = kill.player();
+        if (items.collect(player, kill.npc(), trophy, 1, VICTORIES_IN_A_TERRITORY)
+                && hasEach(player, TERRITORIES, VICTORIES_IN_A_TERRITORY)) {
+            kill.progress().advanceQuietlyTo(RETURN_FROM_THE_TERRITORIES);
+        }
+    }
+
+    private void takeTheFinalOrder(QuestClick click) {
+        final Player player = click.player();
+        if (!hasEach(player, TERRITORIES, VICTORIES_IN_A_TERRITORY)) {
+            click.openNothingHere();
+            return;
         }
 
-        return htmltext;
+        items.takeAll(
+                player,
+                TERRITORIES.values().stream().mapToInt(Integer::intValue).toArray());
+        items.takeAll(player, ORDER_GLUDIO, ORDER_DION, ORDER_GIRAN, ORDER_OREN, ORDER_ADEN);
+        items.give(player, FINAL_ORDER, 1);
+        click.progress().advanceTo(FINAL_TEST);
+        click.open("30623-16.html");
+    }
+
+    private void winInTheKingdom(QuestKill kill, int trophy) {
+        final Player player = kill.player();
+        if (items.collect(player, kill.npc(), trophy, 1, VICTORIES_IN_THE_KINGDOM)
+                && hasEach(player, KINGDOM, VICTORIES_IN_THE_KINGDOM)) {
+            kill.progress().advanceQuietlyTo(RETURN);
+        }
+    }
+
+    private void reward(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!hasEach(player, KINGDOM, VICTORIES_IN_THE_KINGDOM)) {
+            talk.open("30623-17.html");
+            return;
+        }
+
+        items.rewardAdena(player, 161_806);
+        items.give(player, MARK_OF_DUELIST, 1);
+        quests.rewardExperience(player, 894_888, 61_408);
+        talk.progress().finish();
+        quests.celebrate(player);
+        talk.open("30623-18.html");
+    }
+
+    private boolean hasEach(Player player, Map<Integer, Integer> trophies, int victories) {
+        return trophies.values().stream().allMatch(trophy -> items.count(player, trophy) >= victories);
     }
 }
