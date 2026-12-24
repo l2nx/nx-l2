@@ -40,6 +40,7 @@ import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.replication.ChangedState;
 import app.l2nx.highfive.replication.ReplicationLane;
 import app.l2nx.highfive.repository.siege.model.ClanHallSiegeAttacker;
@@ -319,11 +320,13 @@ class ClanHallSiegeTest {
 
             try (BusyMassWork work = new BusyMassWork()) {
                 WorldLoopExtension.runInPass(engine::endSiege);
-                verify(player, never()).startPvPFlag();
+                assertThat(WorldLoopExtension.<Byte>callInPass(() -> PvpFlag.of(player)))
+                        .isZero();
                 work.end();
             }
 
-            verify(player).startPvPFlag();
+            assertThat(WorldLoopExtension.<Byte>callInPass(() -> PvpFlag.of(player)))
+                    .isOne();
         }
 
         /** The last clan of a battle may be told that the others are gone while the siege ends without a winner. */

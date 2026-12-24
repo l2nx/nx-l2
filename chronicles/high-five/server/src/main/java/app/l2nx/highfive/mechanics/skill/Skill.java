@@ -51,6 +51,7 @@ import app.l2nx.highfive.mechanics.stats.TraitType;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.world.casting.CastRules;
@@ -654,7 +655,7 @@ public class Skill {
                     return false;
                 }
 
-                if (player.isAutoPlaying() && ((targetPlayer.getPvpFlag() == 0) || (targetPlayer.getKarma() < 1))) {
+                if (player.isAutoPlaying() && ((PvpFlag.of(targetPlayer) == 0) || (targetPlayer.getKarma() < 1))) {
                     final int targetMode = player.getAutoPlaySettings().getNextTargetMode();
                     if ((targetMode != 0 /* Any Target */) && (targetMode != 2 /* Characters */)) {
                         return false;

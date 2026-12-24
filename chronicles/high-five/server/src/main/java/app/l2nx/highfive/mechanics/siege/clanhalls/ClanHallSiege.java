@@ -51,6 +51,7 @@ import app.l2nx.highfive.partition.InTurns;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.siege.SiegeNews;
 import app.l2nx.highfive.siege.SiegeSides;
 import java.time.Duration;
@@ -534,7 +535,7 @@ public class ClanHallSiege<B extends HallBattle> implements Siegable {
         registrations.attackers().forEach(SiegeClan::removeFlags);
         // Each before the zone lets it go, which waits for its turn as well.
         for (Player player : hall.getSiegeZone().getPlayersInside()) {
-            MassWork.run(Kind.CROWD, player, player::startPvPFlag);
+            MassWork.run(Kind.CROWD, player, () -> PvpFlag.raiseWithoutTime(player));
         }
         hall.updateSiegeZone(false);
         hall.updateNextSiege();

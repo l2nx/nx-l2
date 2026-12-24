@@ -42,6 +42,7 @@ import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.siege.SiegeSides;
 
 /**
@@ -357,7 +358,7 @@ public final class Hostility {
     }
 
     private static boolean isFlaggedOrKiller(Player target) {
-        return (target.getKarma() > 0) || (target.getPvpFlag() > 0);
+        return (target.getKarma() > 0) || (PvpFlag.of(target) > 0);
     }
 
     private static boolean isKiller(Creature target) {

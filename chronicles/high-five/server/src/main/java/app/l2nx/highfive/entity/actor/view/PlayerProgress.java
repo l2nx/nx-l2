@@ -7,6 +7,7 @@ package app.l2nx.highfive.entity.actor.view;
 import app.l2nx.highfive.clan.ClanMemberships;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.pvp.Kills;
 import app.l2nx.highfive.recipe.RecipeBooks;
 import app.l2nx.highfive.vitality.Recommendations;
 import app.l2nx.highfive.vitality.Vitality;
@@ -52,12 +53,12 @@ public record PlayerProgress(Player player) implements ProgressView {
 
     @Override
     public int pkKills() {
-        return player.getPkKills();
+        return Kills.murders(player);
     }
 
     @Override
     public int pvpKills() {
-        return player.getPvpKills();
+        return Kills.won(player);
     }
 
     @Override

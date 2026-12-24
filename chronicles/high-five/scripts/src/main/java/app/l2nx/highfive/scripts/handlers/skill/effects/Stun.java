@@ -24,6 +24,7 @@ import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectFlag;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -54,7 +55,7 @@ public class Stun extends AbstractEffect {
         effected.stopStunning(false);
         if (effected.isSummon()) {
             if ((effector != null) && !effector.isDead()) {
-                if (effector.isPlayable() && (effected.asPlayer().getPvpFlag() == 0)) {
+                if (effector.isPlayable() && (PvpFlag.of(effected.asPlayer()) == 0)) {
                     effected.getAI().setIntentionMoveTo(effected.asPlayer());
                 } else {
                     effected.asSummon().doSummonAttack(effector);

@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.skill;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -39,6 +40,7 @@ import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.pvp.PvpFlag;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -230,6 +232,10 @@ class HitsOnOthersTest {
 
     @Nested
     class TheFlagOfTheCaster {
+        private int flag() {
+            return WorldLoopExtension.callInPass(() -> (int) PvpFlag.of(caster));
+        }
+
         @AfterEach
         void theHitCameToItsEnd() {
             verifyTheHitCameToItsEnd();
@@ -240,7 +246,7 @@ class HitsOnOthersTest {
         void hit_shouldFlagTheOneBehindTheStrikeAtAPlayer(boolean byTheServitor) {
             hit(byTheServitor ? servitor : caster, strike(), other);
 
-            verify(caster).updatePvPStatus(other);
+            assertThat(flag()).isOne();
             verify(other.getAI()).clientStartAutoAttack();
         }
 
@@ -248,7 +254,7 @@ class HitsOnOthersTest {
         void hit_shouldNotFlag_whenTheStrikeIsAtTheCasterItself() {
             hit(caster, strike(), caster);
 
-            verify(caster, never()).updatePvPStatus(any());
+            assertThat(flag()).isZero();
         }
 
         @Test
@@ -257,7 +263,7 @@ class HitsOnOthersTest {
 
             hit(caster, strike(), servitor);
 
-            verify(caster, never()).updatePvPStatus(any());
+            assertThat(flag()).isZero();
         }
 
         @Test
@@ -268,25 +274,25 @@ class HitsOnOthersTest {
 
             hit(trap, strike(), other);
 
-            verify(caster, never()).updatePvPStatus(any());
+            assertThat(flag()).isZero();
         }
 
         @ParameterizedTest(name = "helped, flagged {0}, karma {1}: {2}")
         @CsvSource({"1, 0, 1", "0, 100, 1", "0, 0, 0"})
-        void hit_shouldFlagWhoHelpsAPlayerThatIsFlaggedOrAMurderer(int flag, int karma, int times) {
-            when(other.getPvpFlag()).thenReturn((byte) flag);
+        void hit_shouldFlagWhoHelpsAPlayerThatIsFlaggedOrAMurderer(int flagOfTheOther, int karma, int times) {
+            WorldLoopExtension.runInPass(() -> PvpFlag.set(other, flagOfTheOther));
             when(other.getKarma()).thenReturn(karma);
 
             hit(caster, heal(), other);
 
-            verify(caster, times(times)).updatePvPStatus();
+            assertThat(flag()).isEqualTo(times);
         }
 
         @Test
         void hit_shouldFlagWhoHelpsAMonster() {
             hit(caster, heal(), monster);
 
-            verify(caster).updatePvPStatus();
+            assertThat(flag()).isOne();
         }
 
         @ParameterizedTest(name = "a raid {0}, the setting for raids {1}, for champions {2}: {3}")
@@ -299,7 +305,7 @@ class HitsOnOthersTest {
 
             hit(caster, strike(), raid ? boss : monster);
 
-            verify(caster, times(times)).updatePvPStatus();
+            assertThat(flag()).isEqualTo(times);
         }
 
         @ParameterizedTest(name = "the setting for servitors: {0}")
@@ -310,7 +316,7 @@ class HitsOnOthersTest {
 
             hit(servitor, strike(), boss);
 
-            verify(caster, times(set ? 1 : 0)).updatePvPStatus();
+            assertThat(flag()).isEqualTo(set ? 1 : 0);
         }
     }
 

@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.handler.ITargetTypeHandler;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
+import app.l2nx.highfive.pvp.PvpFlag;
 import java.util.Collections;
 import java.util.List;
 
@@ -47,7 +48,7 @@ public class EnemySummon implements ITargetTypeHandler {
                 final Player player = creature.asPlayer();
                 if ((player.getSummon() != targetSummon) && !targetSummon.isDead()) {
                     final Player targetOwner = targetSummon.getOwner();
-                    if ((targetOwner.getPvpFlag() != 0) || (targetOwner.getKarma() > 0)) {
+                    if ((PvpFlag.of(targetOwner) != 0) || (targetOwner.getKarma() > 0)) {
                         return Collections.singletonList(targetSummon);
                     }
 

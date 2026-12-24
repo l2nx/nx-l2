@@ -32,6 +32,7 @@ import app.l2nx.highfive.managers.DuelManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadGameTask;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
+import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.replication.RelationUpdates;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -158,7 +159,7 @@ public final class RelationScenes {
                             player.teleToLocation(player.getLocation(), false);
                             player.onTeleported();
                         })));
-        events.put("a player gets the PvP flag", new Event(_ -> {}, four -> four.rival.updatePvPFlag(1)));
+        events.put("a player gets the PvP flag", new Event(_ -> {}, four -> PvpFlag.set(four.rival, 1)));
         events.put("a player gets karma", new Event(_ -> {}, four -> four.rival.setKarma(100)));
         events.put(
                 "two players enter a PvP zone",
@@ -252,7 +253,7 @@ public final class RelationScenes {
     private static void twoPartiesWithAFlag(Four four) {
         party(four.hero, four.mate);
         party(four.rival, four.stranger);
-        four.rival.updatePvPFlag(1);
+        PvpFlag.set(four.rival, 1);
     }
 
     private static Clan clanOf(Player leader) {

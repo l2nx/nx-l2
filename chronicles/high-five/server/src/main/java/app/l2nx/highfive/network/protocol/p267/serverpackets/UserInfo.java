@@ -45,6 +45,8 @@ import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.P267Looks;
 import app.l2nx.highfive.playerclass.PlayerClasses;
+import app.l2nx.highfive.pvp.Kills;
+import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.recipe.RecipeBooks;
 import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.skill.Cubics;
@@ -143,7 +145,7 @@ public class UserInfo extends ServerPacket {
         buffer.writeInt(player.getMAtkSpd());
         buffer.writeInt((int) player.getPAtkSpd());
         buffer.writeInt((int) player.getMDef(null, null));
-        buffer.writeInt(player.getPvpFlag());
+        buffer.writeInt(PvpFlag.of(player));
         buffer.writeInt(player.getKarma());
         buffer.writeInt(runSpd);
         buffer.writeInt(walkSpd);
@@ -181,8 +183,8 @@ public class UserInfo extends ServerPacket {
         buffer.writeByte(Mounts.typeOf(player).ordinal());
         buffer.writeByte(PrivateStores.kindOf(player).getId());
         buffer.writeByte(RecipeBooks.dwarvenCraftLevelOf(player) > 0);
-        buffer.writeInt(player.getPkKills());
-        buffer.writeInt(player.getPvpKills());
+        buffer.writeInt(Kills.murders(player));
+        buffer.writeInt(Kills.won(player));
 
         final int[] cubicIds = Cubics.idsOf(player);
         buffer.writeShort(cubicIds.length);

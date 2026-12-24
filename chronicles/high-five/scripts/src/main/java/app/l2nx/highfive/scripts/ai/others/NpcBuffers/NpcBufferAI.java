@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.actor.instance.TamedBeast;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.world.combat.Hostility;
 import java.util.concurrent.TimeUnit;
@@ -98,7 +99,7 @@ public class NpcBufferAI implements Runnable {
                             if (isEnemy(player, target) && !target.isDead()) {
                                 // Update PvP status
                                 if (target.isPlayable()) {
-                                    player.updatePvPStatus(target);
+                                    PvpFlag.raiseAgainst(player, target);
                                 }
 
                                 skill.applyEffects(target, target);
@@ -173,7 +174,7 @@ public class NpcBufferAI implements Runnable {
         if (target.isPlayable()) {
             final Player targetPlayer = target.asPlayer();
             if (!isFriendly(player, targetPlayer)) {
-                if (targetPlayer.getPvpFlag() != 0) {
+                if (PvpFlag.of(targetPlayer) != 0) {
                     return true;
                 }
 

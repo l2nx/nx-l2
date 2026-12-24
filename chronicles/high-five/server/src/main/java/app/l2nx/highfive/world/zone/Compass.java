@@ -9,6 +9,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.message.Surroundings;
 import app.l2nx.highfive.message.view.SurroundingsShown;
+import app.l2nx.highfive.pvp.PvpFlag;
 
 /** Tells a player what kind of place they have come to. */
 public final class Compass {
@@ -37,7 +38,7 @@ public final class Compass {
 
     /** The zone itself flags who leaves during the siege; this also reaches who was inside when the siege ended. */
     private static void flagAfterSiege(Player player) {
-        player.updatePvPStatus();
+        PvpFlag.raise(player);
     }
 
     private static Surroundings surroundingsOf(Player player) {

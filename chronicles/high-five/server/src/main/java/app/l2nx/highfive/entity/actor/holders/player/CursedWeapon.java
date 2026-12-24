@@ -53,6 +53,7 @@ import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.RedSkyShown;
 import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.pvp.Kills;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
@@ -269,7 +270,7 @@ public class CursedWeapon {
             player.abortAttack();
 
             player.setKarma(playerKarma);
-            player.setPkKills(playerPkKills);
+            Kills.setMurders(player, playerPkKills);
             player.setCursedWeaponEquippedId(0);
             removeSkill();
 
@@ -357,7 +358,7 @@ public class CursedWeapon {
             final Item held = this.player.getInventory().getItemByItemId(itemId);
             lying = held == null ? null : GroundItems.putAtTheFeet(this.player, held, killer);
             this.player.setKarma(playerKarma);
-            this.player.setPkKills(playerPkKills);
+            Kills.setMurders(this.player, playerPkKills);
             this.player.setCursedWeaponEquippedId(0);
             removeSkill();
             this.player.abortAttack();
@@ -482,12 +483,12 @@ public class CursedWeapon {
         this.player = player;
         playerId = this.player.getObjectId();
         playerKarma = this.player.getKarma();
-        playerPkKills = this.player.getPkKills();
+        playerPkKills = Kills.murders(this.player);
         saveData();
 
         this.player.setCursedWeaponEquippedId(itemId);
         this.player.setKarma(9999999);
-        this.player.setPkKills(0);
+        Kills.setMurders(this.player, 0);
         if (this.player.isInParty()) {
             this.player.getParty().removePartyMember(this.player, PartyMessageType.EXPELLED);
         }
@@ -544,7 +545,7 @@ public class CursedWeapon {
         nbKills++;
 
         if ((player != null) && player.isOnline()) {
-            player.setPkKills(nbKills);
+            Kills.setMurders(player, nbKills);
             player.updateUserInfo();
             if (((nbKills % stageKills) == 0) && (nbKills <= (stageKills * (skillMaxLevel - 1)))) {
                 giveSkill();

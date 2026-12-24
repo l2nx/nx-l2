@@ -6,7 +6,6 @@ package app.l2nx.highfive.duel;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.duel.Duels.DuelRefusal;
@@ -17,7 +16,6 @@ import app.l2nx.highfive.entity.actor.status.PlayerStatus;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.fishing.FishingPlayers;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.trade.PrivateStores;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -86,19 +84,19 @@ class DuelsTest {
 
     @Nested
     class End {
+        /** The blow that defeated them has frozen them. */
         @Test
-        void end_shouldThawADefeatedDuelist() {
+        void end_shouldSayThatOnlyADefeatedDuelistStandsFrozen() {
             WorldLoopExtension.runInPass(() -> {
                 Duels.begin(one, 1);
                 Duels.defeat(one);
-                Cooldowns.turnSkillsOff(one);
-                Duels.end(one, 1);
-
+                assertThat(Duels.end(one, 1)).isTrue();
                 assertThat(Duels.isEngaged(one)).isFalse();
-                assertThat(Cooldowns.areSkillsOff(one)).isFalse();
-            });
 
-            verify(one.getStatus()).startHpMpRegeneration();
+                Duels.begin(one, 1);
+                Duels.win(one);
+                assertThat(Duels.end(one, 1)).isFalse();
+            });
         }
 
         @Test
@@ -108,18 +106,6 @@ class DuelsTest {
                 Duels.end(one, 2);
 
                 assertThat(Duels.isFighting(one)).isTrue();
-            });
-        }
-
-        @Test
-        void end_shouldLeaveTheSkillsOfAWinnerAlone() {
-            WorldLoopExtension.runInPass(() -> {
-                Duels.begin(one, 1);
-                Duels.win(one);
-                Cooldowns.turnSkillsOff(one);
-                Duels.end(one, 1);
-
-                assertThat(Cooldowns.areSkillsOff(one)).isTrue();
             });
         }
     }

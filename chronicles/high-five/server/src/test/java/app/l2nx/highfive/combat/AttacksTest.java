@@ -40,6 +40,7 @@ import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import java.time.Duration;
 import java.util.List;
@@ -75,6 +76,10 @@ class AttacksTest {
         when(enemy.isTargetable()).thenReturn(true);
     }
 
+    private int flag() {
+        return WorldLoopExtension.callInPass(() -> (int) PvpFlag.of(attacker));
+    }
+
     @Test
     void start_shouldLastUntilTheNextSwing() {
         attack(enemy);
@@ -90,12 +95,12 @@ class AttacksTest {
 
     @ParameterizedTest(name = "in a PvP zone {0}: flagged {1}")
     @CsvSource({"false, 1", "true, 0"})
-    void start_shouldFlagWhoAttacksAPlayer_outsideAPvpZone(boolean inside, int times) {
+    void start_shouldFlagWhoAttacksAPlayer_outsideAPvpZone(boolean inside, int flag) {
         when(attacker.isInsideZone(ZoneId.PVP)).thenReturn(inside);
 
         attack(enemy);
 
-        verify(attacker, times(times)).updatePvPStatus(enemy);
+        assertThat(flag()).isEqualTo(flag);
     }
 
     @Test
@@ -106,7 +111,7 @@ class AttacksTest {
 
         attack(summon);
 
-        verify(attacker, never()).updatePvPStatus(any());
+        assertThat(flag()).isZero();
     }
 
     @ParameterizedTest(name = "cursed weapon {0}, invulnerable {1}, hero {2} against a cursed one {3}: {4}")
@@ -230,7 +235,7 @@ class AttacksTest {
 
         assertThat(WorldLoopExtension.callInPass(() -> Attacks.isAttacking(attacker)))
                 .isFalse();
-        verify(attacker, never()).updatePvPStatus(any());
+        assertThat(flag()).isZero();
     }
 
     /** The bow of the client is drawn as long as the server takes to reload it. */

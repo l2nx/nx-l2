@@ -30,6 +30,7 @@ import app.l2nx.highfive.message.Gauge;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.GaugeShown;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.util.LocationUtil;
@@ -353,9 +354,9 @@ public final class Attacks {
         }
         if ((enemy.isRaid() && PvpConfig.FLAG_PLAYER_ON_RAID_ATTACK)
                 || (enemy.isChampion() && PvpConfig.FLAG_PLAYER_ON_CHAMPION_ATTACK)) {
-            player.updatePvPStatus();
+            PvpFlag.raise(player);
         } else {
-            player.updatePvPStatus(enemy);
+            PvpFlag.raiseAgainst(player, enemy);
         }
     }
 

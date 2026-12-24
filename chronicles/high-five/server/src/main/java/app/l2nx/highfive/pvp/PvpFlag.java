@@ -1,0 +1,131 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.pvp;
+
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.config.PvpConfig;
+import app.l2nx.highfive.config.custom.FactionSystemConfig;
+import app.l2nx.highfive.duel.Duels;
+import app.l2nx.highfive.entity.ComponentKey;
+import app.l2nx.highfive.entity.WorldObject;
+import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.replication.RelationUpdates;
+
+/** Who fights players may be attacked by everybody for a while. The client shows the name purple, and lets it blink at the end. */
+public final class PvpFlag {
+    private static final ComponentKey<Flag> FLAG = ComponentKey.of(Flag.class);
+    private static final int NONE = 0;
+    private static final int STEADY = 1;
+    private static final int BLINKING = 2;
+    private static final int BLINKS_FOR = 20_000;
+
+    private PvpFlag() {}
+
+    /** @param until game time in milliseconds */
+    private record Flag(byte value, long until) {
+        private static final Flag DOWN = new Flag((byte) NONE, 0);
+    }
+
+    /** @return as the client is told: 0 for none */
+    public static byte of(Player player) {
+        return flagOf(player).value();
+    }
+
+    /** A servitor, a pet and a trap show the flag of their owner. */
+    public static byte of(WorldObject object) {
+        final Player player = object.controller();
+        return player == null ? NONE : of(player);
+    }
+
+    /** @return game time in milliseconds */
+    public static long until(Player player) {
+        return flagOf(player).until();
+    }
+
+    private static Flag flagOf(Player player) {
+        final Flag flag = FLAG.get(player);
+        return flag == null ? Flag.DOWN : flag;
+    }
+
+    /** For a blow at the target, or anything else that does it harm. */
+    public static void raiseAgainst(Player player, Creature target) {
+        final Player enemy = target.controller();
+        if ((enemy == null) || (player == enemy)) {
+            return;
+        }
+        if (FactionSystemConfig.FACTION_SYSTEM_ENABLED
+                && target.isPlayer()
+                && ((player.isGood() && enemy.isEvil()) || (player.isEvil() && enemy.isGood()))) {
+            return;
+        }
+        if (Duels.areInOneDuel(player, enemy)
+                || (player.isInsideZone(ZoneId.PVP) && target.isInsideZone(ZoneId.PVP))
+                || (enemy.getKarma() != 0)) {
+            return;
+        }
+        raiseFor(player, isFairFight(player, enemy) ? PvpConfig.PVP_PVP_TIME : PvpConfig.PVP_NORMAL_TIME);
+    }
+
+    /** For help to somebody who may be attacked, and for whatever else exposes the player. */
+    public static void raise(Player player) {
+        if (!player.isInsideZone(ZoneId.PVP)) {
+            raiseFor(player, PvpConfig.PVP_NORMAL_TIME);
+        }
+    }
+
+    public static void raiseFor(Player player, int millis) {
+        FLAG.attach(player, new Flag(of(player), ClockBridge.gameMillis() + millis));
+        if (of(player) == NONE) {
+            raiseWithoutTime(player);
+        }
+    }
+
+    /** Until the time that is set already, which may be over. */
+    public static void raiseWithoutTime(Player player) {
+        set(player, STEADY);
+        PvpFlagWatch.getInstance().add(player);
+    }
+
+    /** What the client is shown; the time stays as it is. */
+    public static void set(Player player, int value) {
+        final Flag before = flagOf(player);
+        if (before.value() == value) {
+            return;
+        }
+        FLAG.attach(player, new Flag((byte) value, before.until()));
+
+        player.updateUserInfo();
+        if (player.hasSummon()) {
+            RelationUpdates.tell(player.getSummon(), player);
+        }
+        RelationUpdates.tellViewers(player);
+    }
+
+    static void follow(Player player, long now) {
+        final long left = until(player) - now;
+        if (left < 0) {
+            end(player);
+        } else {
+            set(player, left < BLINKS_FOR ? BLINKING : STEADY);
+        }
+    }
+
+    public static void end(Player player) {
+        leaveTheGame(player);
+        set(player, NONE);
+        FLAG.detach(player);
+    }
+
+    public static void leaveTheGame(Player player) {
+        PvpFlagWatch.getInstance().remove(player);
+    }
+
+    /** The other one is flagged, and neither is a murderer. */
+    static boolean isFairFight(Player player, Player enemy) {
+        return (player.getKarma() == 0) && (enemy.getKarma() == 0) && (of(enemy) != NONE);
+    }
+}

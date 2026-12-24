@@ -22,6 +22,7 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.pvp.Kills;
 import app.l2nx.highfive.util.StatSet;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -235,7 +236,7 @@ class DeathDropsTest {
 
     private void murderer() {
         when(dead.getKarma()).thenReturn(1_000);
-        when(dead.getPkKills()).thenReturn(5);
+        WorldLoopExtension.runInPass(() -> Kills.setMurders(dead, 5));
     }
 
     private static Arguments death(String name, Consumer<DeathDropsTest> death, boolean byAPlayer, int lost) {

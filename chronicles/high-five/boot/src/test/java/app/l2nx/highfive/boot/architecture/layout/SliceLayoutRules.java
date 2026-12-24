@@ -58,6 +58,7 @@ public final class SliceLayoutRules {
             "couple",
             "death",
             "duel",
+            "pvp",
             "fishing",
             "friend",
             "gracia",

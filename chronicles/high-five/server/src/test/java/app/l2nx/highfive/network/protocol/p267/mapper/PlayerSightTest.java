@@ -26,6 +26,7 @@ import app.l2nx.highfive.mount.Riders;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.playerclass.PlayerClasses;
+import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.replication.view.PlayerShown;
 import app.l2nx.highfive.skill.Cubics;
 import app.l2nx.highfive.vitality.model.Recommendation;
@@ -204,7 +205,7 @@ class PlayerSightTest {
                 .thenAnswer(call -> 2_000 + call.<Integer>getArgument(0));
         when(player.getInventory().getTalismanSlots()).thenReturn(4);
         when(player.getInventory().canEquipCloak()).thenReturn(true);
-        when(player.getPvpFlag()).thenReturn((byte) 1);
+        WorldLoopExtension.runInPass(() -> PvpFlag.set(player, 1));
         when(player.getKarma()).thenReturn(5);
         when(player.getMAtkSpd()).thenReturn(333);
         when(player.getPAtkSpd()).thenReturn(444.9);

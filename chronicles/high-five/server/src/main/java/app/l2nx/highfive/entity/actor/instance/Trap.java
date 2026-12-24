@@ -44,6 +44,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.world.combat.Disposition;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
@@ -195,7 +196,7 @@ public class Trap extends Npc {
                 return true;
             }
 
-            if ((player == null) || ((player.getPvpFlag() == 0) && (player.getKarma() == 0))) {
+            if ((player == null) || ((PvpFlag.of(player) == 0) && (player.getKarma() == 0))) {
                 return false;
             }
         }
@@ -230,11 +231,6 @@ public class Trap extends Npc {
     public int getKarma() {
         WorldPartition.assertOwner();
         return owner != null ? owner.getKarma() : 0;
-    }
-
-    public byte getPvpFlag() {
-        WorldPartition.assertOwner();
-        return owner != null ? owner.getPvpFlag() : 0;
     }
 
     @Override
@@ -301,7 +297,7 @@ public class Trap extends Npc {
             return;
         }
 
-        if ((owner != null) && (owner.getPvpFlag() == 0) && (owner.getKarma() == 0)) {
+        if ((owner != null) && (PvpFlag.of(owner) == 0) && (owner.getKarma() == 0)) {
             return;
         }
 

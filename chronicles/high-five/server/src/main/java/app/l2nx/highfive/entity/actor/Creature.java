@@ -131,6 +131,7 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.skill.Casts;
@@ -2474,7 +2475,7 @@ public abstract non-sealed class Creature extends Damageable {
             if ((attackerPlayer != null)
                     && (attackerPlayer.getKarma() > 0)
                     && (player != null)
-                    && (player.getPvpFlag() > 0)) {
+                    && (PvpFlag.of(player) > 0)) {
                 return false;
             }
         }
@@ -2544,10 +2545,6 @@ public abstract non-sealed class Creature extends Damageable {
     }
 
     private boolean coreAIDisabled = false;
-
-    public void updatePvPFlag(int value) {
-        WorldPartition.assertOwner();
-    }
 
     public double getRandomDamageMultiplier() {
         WorldPartition.assertOwner();

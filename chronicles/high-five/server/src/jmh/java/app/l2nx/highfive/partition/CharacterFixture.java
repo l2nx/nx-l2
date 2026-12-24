@@ -69,6 +69,7 @@ import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.SkillOperateType;
 import app.l2nx.highfive.network.StateViews;
+import app.l2nx.highfive.pvp.Kills;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.quest.repository.CharacterQuestRepository;
 import app.l2nx.highfive.quest.repository.QuestTable;
@@ -379,7 +380,7 @@ final class CharacterFixture implements AutoCloseable {
             held.get(i).setCount(held.get(i).getCount() + 1);
         }
         player.getQuestState("Q00000_Bench").setInternal("cond", "2");
-        player.setPvpKills(player.getPvpKills() + 1);
+        Kills.setWon(player, Kills.won(player) + 1);
     }
 
     private StoredCharacter stored(UUID characterId) {

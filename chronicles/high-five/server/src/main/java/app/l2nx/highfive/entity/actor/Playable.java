@@ -48,6 +48,7 @@ import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.pvp.Kills;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.siege.SiegeSides;
 
@@ -169,55 +170,12 @@ public abstract class Playable extends Creature {
         if (killer != null) {
             final Player killerPlayer = killer.controller();
             if (killerPlayer != null) {
-                killerPlayer.onKillUpdatePvPKarma(this);
+                Kills.count(killerPlayer, this);
             }
         }
 
         getAI().notifyActionDeath();
         updateEffectIcons();
-        return true;
-    }
-
-    public boolean checkIfPvP(Creature target) {
-        WorldPartition.assertOwner();
-        if (target == null) {
-            return false;
-        }
-
-        if (target == this) {
-            return false;
-        }
-
-        if (!target.isPlayable()) {
-            return false;
-        }
-
-        final Player player = controller();
-        if (player == null) {
-            return false;
-        }
-
-        if (player.getKarma() != 0) {
-            return false;
-        }
-
-        final Player targetPlayer = target.controller();
-        if (targetPlayer == null) {
-            return false;
-        }
-
-        if (targetPlayer == this) {
-            return false;
-        }
-
-        if (targetPlayer.getKarma() != 0) {
-            return false;
-        }
-
-        if (targetPlayer.getPvpFlag() == 0) {
-            return false;
-        }
-
         return true;
     }
 
@@ -280,8 +238,6 @@ public abstract class Playable extends Creature {
         return Items.charge(
                 ItemProcessType.NONE, controller(), skill.getItemConsumeId(), skill.getItemConsumeCount(), null);
     }
-
-    public abstract byte getPvpFlag();
 
     public abstract boolean useMagic(Skill skill, boolean forceUse, boolean dontMove);
 

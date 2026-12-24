@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.pvp.Kills;
 
 /**
  * @author St3eT
@@ -62,12 +63,12 @@ public class FameManager extends Script {
                 break;
             }
             case "decreasePk": {
-                if (player.getPkKills() > 0) {
+                if (Kills.murders(player) > 0) {
                     if ((player.getFame() >= DECREASE_COST)
                             && (player.getLevel() >= MIN_LEVEL)
                             && (player.getPlayerClass().level() >= CLASS_LEVEL)) {
                         player.setFame(player.getFame() - DECREASE_COST);
-                        player.setPkKills(player.getPkKills() - 1);
+                        Kills.setMurders(player, Kills.murders(player) - 1);
                         player.updateUserInfo();
                         htmltext = npc.getId() + "-06.html";
                     } else {

@@ -42,6 +42,7 @@ import app.l2nx.highfive.network.protocol.p267.clientpackets.ClientPacket;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.SceneLoop;
 import app.l2nx.highfive.partition.SceneLoop.Budgets;
+import app.l2nx.highfive.pvp.PvpFlagWatch;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.system.ReplicationMetrics;
 import app.l2nx.highfive.replication.system.ReplicationProperties;
@@ -57,7 +58,6 @@ import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import app.l2nx.highfive.taskmanagers.ItemLifeTimeTaskManager;
 import app.l2nx.highfive.taskmanagers.ItemManaTaskManager;
 import app.l2nx.highfive.taskmanagers.ItemsAutoDestroyTaskManager;
-import app.l2nx.highfive.taskmanagers.PvpFlagTaskManager;
 import app.l2nx.highfive.taskmanagers.RandomAnimationTaskManager;
 import app.l2nx.highfive.taskmanagers.RespawnTaskManager;
 import app.l2nx.protocol.codec.Frames;
@@ -171,7 +171,7 @@ public final class RecordedFight {
         ItemLifeTimeTaskManager.getInstance();
         ItemManaTaskManager.getInstance();
         ItemsAutoDestroyTaskManager.getInstance();
-        PvpFlagTaskManager.getInstance();
+        PvpFlagWatch.getInstance();
         RandomAnimationTaskManager.getInstance();
         RespawnTaskManager.getInstance();
         final StateReplication replication = new StateReplication(
@@ -662,7 +662,7 @@ public final class RecordedFight {
     private void everySecond() {
         AttackStanceTaskManager.getInstance().run();
         DecayTaskManager.getInstance().run();
-        PvpFlagTaskManager.getInstance().run();
+        PvpFlagWatch.getInstance().run();
         if (living != null) {
             CreatureSeeTaskManager.getInstance().run();
             RespawnTaskManager.getInstance().run();
@@ -764,7 +764,7 @@ public final class RecordedFight {
         if (creature instanceof Player player) {
             // Without a client it counts as gone: its worn items no longer lose mana.
             player.setClient(null);
-            PvpFlagTaskManager.getInstance().remove(player);
+            PvpFlagWatch.getInstance().remove(player);
             World.removePet(player.getObjectId());
         }
         creature.abortCast();

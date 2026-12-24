@@ -28,6 +28,7 @@ import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.pvp.PvpFlag;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 
@@ -189,7 +190,7 @@ public final class Hits {
                         final Creature targetCreature = target.asCreature();
                         if (((targetCreature.isRaid() && PvpConfig.FLAG_PLAYER_ON_RAID_ATTACK)
                                 || (targetCreature.isChampion() && PvpConfig.FLAG_PLAYER_ON_CHAMPION_ATTACK))) {
-                            actingPlayer.updatePvPStatus();
+                            PvpFlag.raise(actingPlayer);
                             break;
                         }
                     }
@@ -221,7 +222,7 @@ public final class Hits {
                         if ((player.getSummon() != target)
                                 && !caster.isTrap()
                                 && !((skill.getEffectPoint() == 0) && (skill.getAffectRange() > 0))) {
-                            player.updatePvPStatus(target.asCreature());
+                            PvpFlag.raiseAgainst(player, target.asCreature());
                         }
                     }
                 } else if (target.isAttackable()) {
@@ -245,17 +246,17 @@ public final class Hits {
             } else {
                 if (target instanceof Player other) {
                     if (!(other.equals(caster) || other.equals(player))
-                            && ((other.getPvpFlag() > 0) || (other.getKarma() > 0))) {
-                        player.updatePvPStatus();
+                            && ((PvpFlag.of(other) > 0) || (other.getKarma() > 0))) {
+                        PvpFlag.raise(player);
                     }
                 } else if (target.isAttackable()) {
-                    player.updatePvPStatus();
+                    PvpFlag.raise(player);
                 }
             }
         }
 
         if (target.isFakePlayer() && !FakePlayersConfig.FAKE_PLAYER_AUTO_ATTACKABLE) {
-            player.updatePvPStatus();
+            PvpFlag.raise(player);
         }
     }
 
