@@ -18,7 +18,6 @@ import app.l2nx.highfive.movement.view.Teleported;
 import app.l2nx.highfive.movement.view.TurnEnded;
 import app.l2nx.highfive.movement.view.TurnStarted;
 import app.l2nx.highfive.movement.view.Turned;
-import app.l2nx.highfive.movement.view.WentAshore;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.world.view.PlaceView;
 import app.l2nx.protocol.game.p557.serverpackets.SMoveToLocation;
@@ -92,7 +91,6 @@ final class MovementMappers implements P557Table {
                                 .z(event.place().z())
                                 .build()),
                 // Nor is this client shown the boat.
-                shared(WentAshore.class, _ -> null),
                 shared(SeatTaken.class, event -> new SChairSit(event.handle(), event.seat())),
                 shared(
                         TurnStarted.class,

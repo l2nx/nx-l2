@@ -19,14 +19,12 @@
  */
 package app.l2nx.highfive.scripts.vehicles;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.entity.actor.holders.creature.VehiclePathPoint;
 import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.managers.BoatManager;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.SoundPlayedAt;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
 import app.l2nx.highfive.replication.Replication;
 import lombok.extern.slf4j.Slf4j;
 
@@ -89,98 +87,8 @@ public class BoatGiranTalking extends Script implements Runnable {
     private int cycle = 0;
     private int shoutCount = 0;
 
-    private final CreatureSay ARRIVED_AT_GIRAN;
-    private final CreatureSay ARRIVED_AT_GIRAN_2;
-    private final CreatureSay LEAVE_GIRAN5;
-    private final CreatureSay LEAVE_GIRAN1;
-    private final CreatureSay LEAVE_GIRAN0;
-    private final CreatureSay LEAVING_GIRAN;
-    private final CreatureSay ARRIVED_AT_TALKING;
-    private final CreatureSay ARRIVED_AT_TALKING_2;
-    private final CreatureSay LEAVE_TALKING5;
-    private final CreatureSay LEAVE_TALKING1;
-    private final CreatureSay LEAVE_TALKING0;
-    private final CreatureSay LEAVING_TALKING;
-    private final CreatureSay BUSY_TALKING;
-
-    private final CreatureSay ARRIVAL_TALKING15;
-    private final CreatureSay ARRIVAL_TALKING10;
-    private final CreatureSay ARRIVAL_TALKING5;
-    private final CreatureSay ARRIVAL_TALKING1;
-    private final CreatureSay ARRIVAL_GIRAN20;
-    private final CreatureSay ARRIVAL_GIRAN15;
-    private final CreatureSay ARRIVAL_GIRAN10;
-    private final CreatureSay ARRIVAL_GIRAN5;
-    private final CreatureSay ARRIVAL_GIRAN1;
-
     private SoundPlayedAt giranSound;
     private SoundPlayedAt talkingSound;
-
-    public BoatGiranTalking() {
-
-        ARRIVED_AT_GIRAN = new CreatureSay(ChatType.BOAT, 801, MessageKey.THE_FERRY_HAS_ARRIVED_AT_GIRAN_HARBOR);
-        ARRIVED_AT_GIRAN_2 = new CreatureSay(
-                ChatType.BOAT,
-                801,
-                MessageKey.THE_FERRY_WILL_LEAVE_FOR_TALKING_ISLAND_HARBOR_AFTER_ANCHORING_FOR_TEN_MINUTES);
-        LEAVE_GIRAN5 = new CreatureSay(
-                ChatType.BOAT, 801, MessageKey.THE_FERRY_WILL_LEAVE_FOR_TALKING_ISLAND_HARBOR_IN_FIVE_MINUTES);
-        LEAVE_GIRAN1 = new CreatureSay(
-                ChatType.BOAT, 801, MessageKey.THE_FERRY_WILL_LEAVE_FOR_TALKING_ISLAND_HARBOR_IN_ONE_MINUTE);
-        LEAVE_GIRAN0 = new CreatureSay(
-                ChatType.BOAT, 801, MessageKey.THE_FERRY_WILL_BE_LEAVING_SOON_FOR_TALKING_ISLAND_HARBOR);
-        LEAVING_GIRAN = new CreatureSay(ChatType.BOAT, 801, MessageKey.THE_FERRY_IS_LEAVING_FOR_TALKING_ISLAND_HARBOR);
-        ARRIVED_AT_TALKING =
-                new CreatureSay(ChatType.BOAT, 801, MessageKey.THE_FERRY_HAS_ARRIVED_AT_TALKING_ISLAND_HARBOR);
-        ARRIVED_AT_TALKING_2 = new CreatureSay(
-                ChatType.BOAT, 801, MessageKey.THE_FERRY_WILL_LEAVE_FOR_GIRAN_HARBOR_AFTER_ANCHORING_FOR_TEN_MINUTES);
-        LEAVE_TALKING5 =
-                new CreatureSay(ChatType.BOAT, 801, MessageKey.THE_FERRY_WILL_LEAVE_FOR_GIRAN_HARBOR_IN_FIVE_MINUTES);
-        LEAVE_TALKING1 =
-                new CreatureSay(ChatType.BOAT, 801, MessageKey.THE_FERRY_WILL_LEAVE_FOR_GIRAN_HARBOR_IN_ONE_MINUTE);
-        LEAVE_TALKING0 =
-                new CreatureSay(ChatType.BOAT, 801, MessageKey.THE_FERRY_WILL_BE_LEAVING_SOON_FOR_GIRAN_HARBOR);
-        LEAVING_TALKING = new CreatureSay(ChatType.BOAT, 801, MessageKey.THE_FERRY_IS_LEAVING_FOR_GIRAN_HARBOR);
-        BUSY_TALKING = new CreatureSay(
-                ChatType.BOAT, 801, MessageKey.THE_FERRY_FROM_GIRAN_HARBOR_TO_TALKING_ISLAND_HAS_BEEN_DELAYED);
-
-        ARRIVAL_TALKING15 = new CreatureSay(
-                ChatType.BOAT,
-                801,
-                MessageKey.THE_FERRY_FROM_GIRAN_HARBOR_WILL_BE_ARRIVING_AT_TALKING_ISLAND_IN_APPROXIMATELY_15_MINUTES);
-        ARRIVAL_TALKING10 = new CreatureSay(
-                ChatType.BOAT,
-                801,
-                MessageKey.THE_FERRY_FROM_GIRAN_HARBOR_WILL_BE_ARRIVING_AT_TALKING_ISLAND_IN_APPROXIMATELY_10_MINUTES);
-        ARRIVAL_TALKING5 = new CreatureSay(
-                ChatType.BOAT,
-                801,
-                MessageKey.THE_FERRY_FROM_GIRAN_HARBOR_WILL_BE_ARRIVING_AT_TALKING_ISLAND_IN_APPROXIMATELY_5_MINUTES);
-        ARRIVAL_TALKING1 = new CreatureSay(
-                ChatType.BOAT,
-                801,
-                MessageKey.THE_FERRY_FROM_GIRAN_HARBOR_WILL_BE_ARRIVING_AT_TALKING_ISLAND_IN_APPROXIMATELY_1_MINUTE);
-        ARRIVAL_GIRAN20 = new CreatureSay(
-                ChatType.BOAT,
-                801,
-                MessageKey.THE_FERRY_FROM_TALKING_ISLAND_WILL_BE_ARRIVING_AT_GIRAN_HARBOR_IN_APPROXIMATELY_20_MINUTES);
-        ARRIVAL_GIRAN15 = new CreatureSay(
-                ChatType.BOAT,
-                801,
-                MessageKey.THE_FERRY_FROM_TALKING_ISLAND_WILL_BE_ARRIVING_AT_GIRAN_HARBOR_IN_APPROXIMATELY_15_MINUTES);
-        ARRIVAL_GIRAN10 = new CreatureSay(
-                ChatType.BOAT,
-                801,
-                MessageKey.THE_FERRY_FROM_TALKING_ISLAND_WILL_BE_ARRIVING_AT_GIRAN_HARBOR_IN_APPROXIMATELY_10_MINUTES);
-        ARRIVAL_GIRAN5 = new CreatureSay(
-                ChatType.BOAT,
-                801,
-                MessageKey.THE_FERRY_FROM_TALKING_ISLAND_WILL_BE_ARRIVING_AT_GIRAN_HARBOR_IN_APPROXIMATELY_5_MINUTES);
-        ARRIVAL_GIRAN1 = new CreatureSay(
-                ChatType.BOAT,
-                801,
-                MessageKey.THE_FERRY_FROM_TALKING_ISLAND_WILL_BE_ARRIVING_AT_GIRAN_HARBOR_IN_APPROXIMATELY_1_MINUTE);
-    }
 
     @Override
     public void onActivate() {
@@ -198,23 +106,40 @@ public class BoatGiranTalking extends Script implements Runnable {
         try {
             switch (cycle) {
                 case 0: {
-                    BoatManager.getInstance().broadcastPacket(GIRAN_DOCK, TALKING_DOCK[0], LEAVE_GIRAN5);
+                    BoatManager.getInstance()
+                            .announce(
+                                    GIRAN_DOCK,
+                                    TALKING_DOCK[0],
+                                    MessageKey.THE_FERRY_WILL_LEAVE_FOR_TALKING_ISLAND_HARBOR_IN_FIVE_MINUTES);
                     boat.runEngine(240000);
                     break;
                 }
                 case 1: {
-                    BoatManager.getInstance().broadcastPacket(GIRAN_DOCK, TALKING_DOCK[0], LEAVE_GIRAN1);
+                    BoatManager.getInstance()
+                            .announce(
+                                    GIRAN_DOCK,
+                                    TALKING_DOCK[0],
+                                    MessageKey.THE_FERRY_WILL_LEAVE_FOR_TALKING_ISLAND_HARBOR_IN_ONE_MINUTE);
                     boat.runEngine(40000);
                     break;
                 }
                 case 2: {
-                    BoatManager.getInstance().broadcastPacket(GIRAN_DOCK, TALKING_DOCK[0], LEAVE_GIRAN0);
+                    BoatManager.getInstance()
+                            .announce(
+                                    GIRAN_DOCK,
+                                    TALKING_DOCK[0],
+                                    MessageKey.THE_FERRY_WILL_BE_LEAVING_SOON_FOR_TALKING_ISLAND_HARBOR);
                     boat.runEngine(20000);
                     break;
                 }
                 case 3: {
                     BoatManager.getInstance()
-                            .broadcastPackets(GIRAN_DOCK, TALKING_DOCK[0], LEAVING_GIRAN, ARRIVAL_TALKING15);
+                            .announce(
+                                    GIRAN_DOCK,
+                                    TALKING_DOCK[0],
+                                    MessageKey.THE_FERRY_IS_LEAVING_FOR_TALKING_ISLAND_HARBOR,
+                                    MessageKey
+                                            .THE_FERRY_FROM_GIRAN_HARBOR_WILL_BE_ARRIVING_AT_TALKING_ISLAND_IN_APPROXIMATELY_15_MINUTES);
                     Replication.emit(boat, giranSound);
                     boat.payForRide(3946, 1, 46763, 187041, -3451);
                     boat.executePath(GIRAN_TO_TALKING);
@@ -222,23 +147,42 @@ public class BoatGiranTalking extends Script implements Runnable {
                     break;
                 }
                 case 4: {
-                    BoatManager.getInstance().broadcastPacket(TALKING_DOCK[0], GIRAN_DOCK, ARRIVAL_TALKING10);
+                    BoatManager.getInstance()
+                            .announce(
+                                    TALKING_DOCK[0],
+                                    GIRAN_DOCK,
+                                    MessageKey
+                                            .THE_FERRY_FROM_GIRAN_HARBOR_WILL_BE_ARRIVING_AT_TALKING_ISLAND_IN_APPROXIMATELY_10_MINUTES);
                     boat.runEngine(300000);
                     break;
                 }
                 case 5: {
-                    BoatManager.getInstance().broadcastPacket(TALKING_DOCK[0], GIRAN_DOCK, ARRIVAL_TALKING5);
+                    BoatManager.getInstance()
+                            .announce(
+                                    TALKING_DOCK[0],
+                                    GIRAN_DOCK,
+                                    MessageKey
+                                            .THE_FERRY_FROM_GIRAN_HARBOR_WILL_BE_ARRIVING_AT_TALKING_ISLAND_IN_APPROXIMATELY_5_MINUTES);
                     boat.runEngine(240000);
                     break;
                 }
                 case 6: {
-                    BoatManager.getInstance().broadcastPacket(TALKING_DOCK[0], GIRAN_DOCK, ARRIVAL_TALKING1);
+                    BoatManager.getInstance()
+                            .announce(
+                                    TALKING_DOCK[0],
+                                    GIRAN_DOCK,
+                                    MessageKey
+                                            .THE_FERRY_FROM_GIRAN_HARBOR_WILL_BE_ARRIVING_AT_TALKING_ISLAND_IN_APPROXIMATELY_1_MINUTE);
                     break;
                 }
                 case 7: {
                     if (BoatManager.getInstance().dockBusy(BoatManager.TALKING_ISLAND)) {
                         if (shoutCount == 0) {
-                            BoatManager.getInstance().broadcastPacket(TALKING_DOCK[0], GIRAN_DOCK, BUSY_TALKING);
+                            BoatManager.getInstance()
+                                    .announce(
+                                            TALKING_DOCK[0],
+                                            GIRAN_DOCK,
+                                            MessageKey.THE_FERRY_FROM_GIRAN_HARBOR_TO_TALKING_ISLAND_HAS_BEEN_DELAYED);
                         }
 
                         shoutCount++;
@@ -256,29 +200,46 @@ public class BoatGiranTalking extends Script implements Runnable {
                 case 8: {
                     BoatManager.getInstance().holdDock(boat, BoatManager.TALKING_ISLAND);
                     BoatManager.getInstance()
-                            .broadcastPackets(TALKING_DOCK[0], GIRAN_DOCK, ARRIVED_AT_TALKING, ARRIVED_AT_TALKING_2);
+                            .announce(
+                                    TALKING_DOCK[0],
+                                    GIRAN_DOCK,
+                                    MessageKey.THE_FERRY_HAS_ARRIVED_AT_TALKING_ISLAND_HARBOR,
+                                    MessageKey.THE_FERRY_WILL_LEAVE_FOR_GIRAN_HARBOR_AFTER_ANCHORING_FOR_TEN_MINUTES);
                     Replication.emit(boat, talkingSound);
                     boat.runEngine(300000);
                     break;
                 }
                 case 9: {
-                    BoatManager.getInstance().broadcastPacket(TALKING_DOCK[0], GIRAN_DOCK, LEAVE_TALKING5);
+                    BoatManager.getInstance()
+                            .announce(
+                                    TALKING_DOCK[0],
+                                    GIRAN_DOCK,
+                                    MessageKey.THE_FERRY_WILL_LEAVE_FOR_GIRAN_HARBOR_IN_FIVE_MINUTES);
                     boat.runEngine(240000);
                     break;
                 }
                 case 10: {
-                    BoatManager.getInstance().broadcastPacket(TALKING_DOCK[0], GIRAN_DOCK, LEAVE_TALKING1);
+                    BoatManager.getInstance()
+                            .announce(
+                                    TALKING_DOCK[0],
+                                    GIRAN_DOCK,
+                                    MessageKey.THE_FERRY_WILL_LEAVE_FOR_GIRAN_HARBOR_IN_ONE_MINUTE);
                     boat.runEngine(40000);
                     break;
                 }
                 case 11: {
-                    BoatManager.getInstance().broadcastPacket(TALKING_DOCK[0], GIRAN_DOCK, LEAVE_TALKING0);
+                    BoatManager.getInstance()
+                            .announce(
+                                    TALKING_DOCK[0],
+                                    GIRAN_DOCK,
+                                    MessageKey.THE_FERRY_WILL_BE_LEAVING_SOON_FOR_GIRAN_HARBOR);
                     boat.runEngine(20000);
                     break;
                 }
                 case 12: {
                     BoatManager.getInstance().releaseDock(boat);
-                    BoatManager.getInstance().broadcastPackets(TALKING_DOCK[0], GIRAN_DOCK, LEAVING_TALKING);
+                    BoatManager.getInstance()
+                            .announce(TALKING_DOCK[0], GIRAN_DOCK, MessageKey.THE_FERRY_IS_LEAVING_FOR_GIRAN_HARBOR);
                     Replication.emit(boat, talkingSound);
                     boat.payForRide(3945, 1, -96777, 258970, -3623);
                     boat.executePath(TALKING_TO_GIRAN);
@@ -286,32 +247,62 @@ public class BoatGiranTalking extends Script implements Runnable {
                     break;
                 }
                 case 13: {
-                    BoatManager.getInstance().broadcastPacket(GIRAN_DOCK, TALKING_DOCK[0], ARRIVAL_GIRAN20);
+                    BoatManager.getInstance()
+                            .announce(
+                                    GIRAN_DOCK,
+                                    TALKING_DOCK[0],
+                                    MessageKey
+                                            .THE_FERRY_FROM_TALKING_ISLAND_WILL_BE_ARRIVING_AT_GIRAN_HARBOR_IN_APPROXIMATELY_20_MINUTES);
                     boat.runEngine(300000);
                     break;
                 }
                 case 14: {
-                    BoatManager.getInstance().broadcastPacket(GIRAN_DOCK, TALKING_DOCK[0], ARRIVAL_GIRAN15);
+                    BoatManager.getInstance()
+                            .announce(
+                                    GIRAN_DOCK,
+                                    TALKING_DOCK[0],
+                                    MessageKey
+                                            .THE_FERRY_FROM_TALKING_ISLAND_WILL_BE_ARRIVING_AT_GIRAN_HARBOR_IN_APPROXIMATELY_15_MINUTES);
                     boat.runEngine(300000);
                     break;
                 }
                 case 15: {
-                    BoatManager.getInstance().broadcastPacket(GIRAN_DOCK, TALKING_DOCK[0], ARRIVAL_GIRAN10);
+                    BoatManager.getInstance()
+                            .announce(
+                                    GIRAN_DOCK,
+                                    TALKING_DOCK[0],
+                                    MessageKey
+                                            .THE_FERRY_FROM_TALKING_ISLAND_WILL_BE_ARRIVING_AT_GIRAN_HARBOR_IN_APPROXIMATELY_10_MINUTES);
                     boat.runEngine(300000);
                     break;
                 }
                 case 16: {
-                    BoatManager.getInstance().broadcastPacket(GIRAN_DOCK, TALKING_DOCK[0], ARRIVAL_GIRAN5);
+                    BoatManager.getInstance()
+                            .announce(
+                                    GIRAN_DOCK,
+                                    TALKING_DOCK[0],
+                                    MessageKey
+                                            .THE_FERRY_FROM_TALKING_ISLAND_WILL_BE_ARRIVING_AT_GIRAN_HARBOR_IN_APPROXIMATELY_5_MINUTES);
                     boat.runEngine(240000);
                     break;
                 }
                 case 17: {
-                    BoatManager.getInstance().broadcastPacket(GIRAN_DOCK, TALKING_DOCK[0], ARRIVAL_GIRAN1);
+                    BoatManager.getInstance()
+                            .announce(
+                                    GIRAN_DOCK,
+                                    TALKING_DOCK[0],
+                                    MessageKey
+                                            .THE_FERRY_FROM_TALKING_ISLAND_WILL_BE_ARRIVING_AT_GIRAN_HARBOR_IN_APPROXIMATELY_1_MINUTE);
                     break;
                 }
                 case 18: {
                     BoatManager.getInstance()
-                            .broadcastPackets(GIRAN_DOCK, TALKING_DOCK[0], ARRIVED_AT_GIRAN, ARRIVED_AT_GIRAN_2);
+                            .announce(
+                                    GIRAN_DOCK,
+                                    TALKING_DOCK[0],
+                                    MessageKey.THE_FERRY_HAS_ARRIVED_AT_GIRAN_HARBOR,
+                                    MessageKey
+                                            .THE_FERRY_WILL_LEAVE_FOR_TALKING_ISLAND_HARBOR_AFTER_ANCHORING_FOR_TEN_MINUTES);
                     Replication.emit(boat, giranSound);
                     boat.runEngine(300000);
                     break;

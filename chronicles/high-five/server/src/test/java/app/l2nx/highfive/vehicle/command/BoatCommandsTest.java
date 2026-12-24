@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.network.protocol.p267.clientpackets;
+package app.l2nx.highfive.vehicle.command;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -21,24 +21,25 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.session.command.Command;
+import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.engine.geo.GeoEngine;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.ai.PlayerAI;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.BoatManager;
-import app.l2nx.highfive.movement.view.WentAshore;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.PacketLimit;
-import io.netty.buffer.ByteBuf;
-import io.netty.buffer.Unpooled;
+import app.l2nx.highfive.vehicle.view.WentAshore;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -64,8 +65,19 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-class BoatPacketsTest {
+class BoatCommandsTest {
     private static final int BOAT = 268_439_200;
+    private static final BoardBoat BOARD = new BoardBoat(BOAT, 0, 1, 2);
+    private static final LeaveBoat LEAVE = new LeaveBoat(BOAT, 0, 1, 2);
+    private static final WalkOnBoat STEP = WalkOnBoat.builder()
+            .boatHandle(BOAT)
+            .x(0)
+            .y(1)
+            .z(2)
+            .originX(3)
+            .originY(4)
+            .originZ(5)
+            .build();
 
     private final Player player = mock(Player.class);
     private final Boat boat = mock(Boat.class);
@@ -74,7 +86,11 @@ class BoatPacketsTest {
 
     @BeforeEach
     void playerStandsNextToAWaitingBoat() {
-        when(client.getPlayer()).thenReturn(player);
+        when(player.getClient()).thenReturn(client);
+        when(player.getPort()).thenReturn(ClientPort.DETACHED);
+        doAnswer(call -> when(player.getInVehiclePosition()).thenReturn(call.getArgument(0)))
+                .when(player)
+                .setInVehiclePosition(any(Location.class));
         when(player.isOnline()).thenReturn(true);
         when(stat.getMoveSpeed()).thenReturn(100.0);
         when(player.getStat()).thenReturn(stat);
@@ -126,8 +142,8 @@ class BoatPacketsTest {
     void run_shouldLeaveThePlayerAshore_whenItCannotBoard(BiConsumer<Player, Boat> stranger) {
         stranger.accept(player, boat);
 
-        run(new RequestMoveToLocationInVehicle(), 6);
-        run(new RequestGetOnVehicle(), 3);
+        run(STEP);
+        run(BOARD);
 
         verify(player, never()).setVehicle(any());
         verify(player, never()).setXYZ(anyInt(), anyInt(), anyInt());
@@ -141,7 +157,7 @@ class BoatPacketsTest {
         when(player.isInBoat()).thenReturn(true);
         when(player.getBoat()).thenReturn(boat);
 
-        run(new RequestGetOnVehicle(), 3);
+        run(BOARD);
 
         verify(player, never()).setXYZ(anyInt(), anyInt(), anyInt());
     }
@@ -149,7 +165,7 @@ class BoatPacketsTest {
     /** A click at the side of the boat counted as boarding, and the client said nothing any more. */
     @Test
     void step_shouldLeaveThePlayerAshore_andTellItSo_whenItDoesNotGetOn() {
-        run(new RequestMoveToLocationInVehicle(), 6);
+        run(STEP);
         verify(player, never()).setVehicle(any());
 
         assertThat(toldAshoreAfter(Duration.ofMillis(1_900))).isZero();
@@ -158,8 +174,8 @@ class BoatPacketsTest {
 
     @Test
     void getOn_shouldKeepThePlayerOnDeck_afterItsStep() {
-        run(new RequestMoveToLocationInVehicle(), 6);
-        run(new RequestGetOnVehicle(), 3);
+        run(STEP);
+        run(BOARD);
 
         assertThat(toldAshoreAfter(Duration.ofSeconds(3))).isZero();
         verify(player).setVehicle(boat);
@@ -168,7 +184,7 @@ class BoatPacketsTest {
     /** The side of the boat drops the client into the water, and it says so only after it has been told that it is ashore. */
     @Test
     void unitsToMissedDeck_shouldLetTheClientSayOnce_whereItCameTo() {
-        run(new RequestMoveToLocationInVehicle(), 6);
+        run(STEP);
         toldAshoreAfter(Duration.ofMillis(2_200));
 
         assertThat(unitsToMissedDeck()).isPositive();
@@ -178,7 +194,7 @@ class BoatPacketsTest {
     @ParameterizedTest(name = "by the boat: {0}, {1} ms after it was told")
     @CsvSource({"false,0", "true,2100"})
     void unitsToMissedDeck_shouldBeZero_whenThePlaceIsNotByTheBoat_orTheWordIsLate(boolean near, int late) {
-        run(new RequestMoveToLocationInVehicle(), 6);
+        run(STEP);
         toldAshoreAfter(Duration.ofMillis(2_200));
         when(boat.isNear(anyInt(), anyInt(), anyInt())).thenReturn(near);
         WorldLoopExtension.passAfter(Duration.ofMillis(late));
@@ -201,10 +217,10 @@ class BoatPacketsTest {
     void step_shouldBeRefused_whenThePlayerHasNoSpeed() {
         when(stat.getMoveSpeed()).thenReturn(0.0);
 
-        run(new RequestMoveToLocationInVehicle(), 6);
+        run(STEP);
 
         verify(boat, never()).expect(any(), anyDouble());
-        verify(player, never()).broadcastPacket(any());
+        verify(player, never()).forEachViewerPort(any());
         verify(player).tell(ActionCancelled.INSTANCE);
     }
 
@@ -219,36 +235,41 @@ class BoatPacketsTest {
         return told.stream().filter(WentAshore.class::isInstance).count();
     }
 
-    static Stream<Named<ClientPacket>> boarding() {
-        return Stream.of(
-                Named.of("a step on the deck", new RequestMoveToLocationInVehicle()),
-                Named.of("boarding", new RequestGetOnVehicle()));
+    static Stream<Named<Command>> boarding() {
+        return Stream.of(Named.of("a step on the deck", STEP), Named.of("boarding", BOARD));
     }
 
     @Test
     void getOn_shouldPutThePlayerOnDeck_whenItStandsNextToTheWaitingBoat() {
-        run(new RequestGetOnVehicle(), 3);
+        run(BOARD);
 
         verify(player).setVehicle(boat);
     }
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("boarding")
-    void run_shouldLetAPassengerWalkOnDeck_whileTheBoatIsAtSea(ClientPacket packet) {
+    void run_shouldLetAPassengerWalkOnDeck_whileTheBoatIsAtSea(Command command) {
         when(boat.isMoving()).thenReturn(true);
         when(boat.getPassengers()).thenReturn(Set.of(player));
         when(player.isInBoat()).thenReturn(true);
         when(player.getBoat()).thenReturn(boat);
 
-        run(packet, packet instanceof RequestGetOnVehicle ? 3 : 6);
+        run(command);
 
         verify(player, times(1)).setInVehiclePosition(any());
     }
 
+    static Stream<Named<Command>> besideTheDeck() {
+        return Stream.of(
+                Named.of("a step", STEP.toBuilder().x(5_000).build()),
+                Named.of("a step from there", STEP.toBuilder().originX(5_000).build()),
+                Named.of("boarding", new BoardBoat(BOAT, 5_000, 1, 2)));
+    }
+
     @ParameterizedTest(name = "{0}")
-    @MethodSource("boarding")
-    void run_shouldRefuseAPlaceThatIsNotOnTheDeck(ClientPacket packet) {
-        run(packet, packet instanceof RequestGetOnVehicle ? 3 : 6, 5_000);
+    @MethodSource("besideTheDeck")
+    void run_shouldRefuseAPlaceThatIsNotOnTheDeck(Command command) {
+        run(command);
 
         verify(player, never()).setInVehiclePosition(any());
     }
@@ -263,7 +284,7 @@ class BoatPacketsTest {
         stranger.accept(player, boat);
         final boolean atSea = boat.isMoving();
 
-        run(new RequestGetOnVehicle(), 3);
+        run(BOARD);
 
         verify(player, times(atSea ? 1 : 0)).setXYZ(anyInt(), anyInt(), anyInt());
     }
@@ -278,6 +299,7 @@ class BoatPacketsTest {
             when(player.isInBoat()).thenReturn(true);
             when(player.getBoat()).thenReturn(boat);
             when(player.getAI()).thenReturn(ai);
+            when(player.getInVehiclePosition()).thenReturn(new Location(0, 0, 0));
             when(player.isInsideRadius3D(anyInt(), anyInt(), anyInt(), anyInt()))
                     .thenReturn(true);
             WorldLoopExtension.runInPass(() -> Geo.bind(geo, null));
@@ -296,14 +318,14 @@ class BoatPacketsTest {
             when(geo.height(anyInt(), anyInt(), anyInt()))
                     .thenAnswer(call -> pier && (call.<Integer>getArgument(1) <= -10) ? 2 : -900);
 
-            run(new RequestGetOffVehicle(), 3);
+            run(LEAVE);
 
             verify(player).setXYZ(0, y, 2);
         }
 
         @Test
         void getOff_shouldPutThePlayerAshore() {
-            run(new RequestGetOffVehicle(), 3);
+            run(LEAVE);
 
             verify(player).setVehicle(null);
             verify(player).setXYZ(0, 1, 2);
@@ -315,7 +337,7 @@ class BoatPacketsTest {
         void getOff_shouldRefuseAPlaceFarFromTheBoat() {
             when(boat.isNear(anyInt(), anyInt(), anyInt())).thenReturn(false);
 
-            run(new RequestGetOffVehicle(), 3);
+            run(LEAVE);
 
             verify(player, never()).setVehicle(any());
             verify(player, never()).setXYZ(anyInt(), anyInt(), anyInt());
@@ -326,7 +348,7 @@ class BoatPacketsTest {
         void getOff_shouldEndTheWalkInSilence() {
             when(player.isMoving()).thenReturn(true);
 
-            run(new RequestGetOffVehicle(), 3);
+            run(LEAVE);
 
             final InOrder order = inOrder(player, ai);
             order.verify(ai).setIntentionIdle();
@@ -336,25 +358,19 @@ class BoatPacketsTest {
         }
     }
 
-    private void run(ClientPacket packet, int places) {
-        run(packet, places, 0);
-    }
-
-    /** @param places the coordinates after the id of the boat, all different */
-    private void run(ClientPacket packet, int places, int offset) {
-        final ByteBuf frame = Unpooled.buffer().writeIntLE(BOAT);
-        for (int i = 0; i < places; i++) {
-            frame.writeIntLE(offset + i);
-        }
-
+    private void run(Command command) {
         final BoatManager boats = mock(BoatManager.class);
         when(boats.getBoat(BOAT)).thenReturn(boat);
-        try (MockedStatic<BoatManager> bound = mockStatic(BoatManager.class)) {
-            bound.when(BoatManager::getInstance).thenReturn(boats);
-            packet.decode(client, frame);
-            WorldLoopExtension.runInPass(packet::run);
-        } finally {
-            frame.release();
-        }
+        WorldLoopExtension.runInPass(() -> {
+            try (MockedStatic<BoatManager> bound = mockStatic(BoatManager.class)) {
+                bound.when(BoatManager::getInstance).thenReturn(boats);
+                switch (command) {
+                    case BoardBoat board -> new BoardBoatHandler().handle(player, board);
+                    case LeaveBoat leave -> new LeaveBoatHandler().handle(player, leave);
+                    case WalkOnBoat step -> new WalkOnBoatHandler().handle(player, step);
+                    default -> throw new IllegalArgumentException(command.toString());
+                }
+            }
+        });
     }
 }
