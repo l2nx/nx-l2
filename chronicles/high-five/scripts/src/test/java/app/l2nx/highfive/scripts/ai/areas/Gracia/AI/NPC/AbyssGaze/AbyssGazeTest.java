@@ -14,7 +14,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.SeedOfInfinityManager;
+import app.l2nx.highfive.gracia.SeedOfInfinity;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.io.IOException;
@@ -54,9 +54,9 @@ class AbyssGazeTest {
         when(player.getQuestState(anyString())).thenReturn(mock(QuestState.class));
 
         final String page;
-        try (MockedStatic<SeedOfInfinityManager> seed = mockStatic(SeedOfInfinityManager.class)) {
-            seed.when(SeedOfInfinityManager::getCurrentStage).thenReturn(stage);
-            seed.when(SeedOfInfinityManager::isSeedOpen).thenReturn(stage == 3);
+        try (MockedStatic<SeedOfInfinity> seed = mockStatic(SeedOfInfinity.class)) {
+            seed.when(SeedOfInfinity::getCurrentStage).thenReturn(stage);
+            seed.when(SeedOfInfinity::isSeedOpen).thenReturn(stage == 3);
             page = WorldLoopExtension.callInPass(() -> script.onEvent("request_permission", mock(Npc.class), player));
         }
 
@@ -70,14 +70,14 @@ class AbyssGazeTest {
         final Player player = mock(Player.class);
         when(player.getQuestState(anyString())).thenReturn(mock(QuestState.class));
 
-        try (MockedStatic<SeedOfInfinityManager> seed = mockStatic(SeedOfInfinityManager.class)) {
-            seed.when(SeedOfInfinityManager::isSeedOpen).thenReturn(open);
+        try (MockedStatic<SeedOfInfinity> seed = mockStatic(SeedOfInfinity.class)) {
+            seed.when(SeedOfInfinity::isSeedOpen).thenReturn(open);
 
             final String page =
                     WorldLoopExtension.callInPass(() -> script.onEvent("enter_seed", mock(Npc.class), player));
 
             assertThat(page).isEqualTo(expected);
-            seed.verify(() -> SeedOfInfinityManager.teleportInSeed(player), times(led));
+            seed.verify(() -> SeedOfInfinity.teleportInSeed(player), times(led));
         }
     }
 
