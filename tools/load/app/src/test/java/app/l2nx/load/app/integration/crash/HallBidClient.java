@@ -20,8 +20,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * The leader of a clan that bids for a clan hall with the adena of its warehouse, and takes the bid back. All methods are
- * called on the event loop.
+ * The leader of a clan that bids for clan halls with the adena of its warehouse, takes the bid back and bids for another
+ * one, or sells the hall of the clan. All methods are called on the event loop.
  */
 final class HallBidClient extends TownClient {
     static final int AUCTIONEER = 30_767;
@@ -40,27 +40,38 @@ final class HallBidClient extends TownClient {
     private static final long PATIENCE_NANOS = TimeUnit.SECONDS.toNanos(10);
 
     private final SplittableRandom random;
-    private final int hall;
     private final List<Told<HeldBids>> told = new ArrayList<>();
     /** The links that are still to be followed, each once the page before it is there. */
     private final Deque<String> links = new ArrayDeque<>();
 
     private HeldBids has;
-    private boolean playing;
-    private boolean bidIsDue;
+    /** What it still has to do, in this order. */
+    private final Deque<Deed> due = new ArrayDeque<>();
+    /** The halls it bids for at random once nothing is due; empty while it does not play. */
+    private List<Integer> played = List.of();
+
+    private Deed deed;
+    private int listPage;
     /** What the clan has once the server agrees, {@code null} while nothing is asked for. */
     private HeldBids asked;
 
-    private boolean bids;
-    private boolean busy;
     private long since;
     private String page = "";
     private Integer answer;
 
-    HallBidClient(EventLoop loop, String name, SplittableRandom random, int hall) {
+    /** @param hall of a bid, 0 for the rest: a clan has one bid and one hall */
+    private record Deed(Kind kind, int hall) {}
+
+    private enum Kind {
+        BID,
+        TAKE_BACK,
+        SELL,
+        CANCEL_THE_SALE
+    }
+
+    HallBidClient(EventLoop loop, String name, SplittableRandom random) {
         super(loop, name, null, 0);
         this.random = random;
-        this.hall = hall;
     }
 
     void begin(HeldBids stored) {
@@ -68,21 +79,41 @@ final class HallBidClient extends TownClient {
         turnLater(this::turn, PAUSE_MS);
     }
 
-    /** From now on it bids and takes the bid back at random. */
-    void play() {
-        playing = true;
+    /** From now on it bids for these halls and takes the bid back at random. */
+    void play(List<Integer> halls) {
+        played = List.copyOf(halls);
     }
 
     void rest() {
-        playing = false;
+        played = List.of();
     }
 
-    void bid() {
-        bidIsDue = true;
+    /** Has a bid for this hall in the end, and none for another one. */
+    void settleOn(int hall) {
+        if (has.bids().containsKey(hall)) {
+            return;
+        }
+        if (!has.bids().isEmpty()) {
+            due.add(new Deed(Kind.TAKE_BACK, 0));
+        }
+        due.add(new Deed(Kind.BID, hall));
+    }
+
+    void sell() {
+        due.add(new Deed(Kind.SELL, 0));
+    }
+
+    void cancelTheSale() {
+        due.add(new Deed(Kind.CANCEL_THE_SALE, 0));
+    }
+
+    /** The seller has cancelled the sale it had a bid for. */
+    void bidWasReturned() {
+        tell(afterTakingBack());
     }
 
     boolean isIdle() {
-        return !busy && !bidIsDue;
+        return deed == null && due.isEmpty();
     }
 
     HeldBids has() {
@@ -102,23 +133,32 @@ final class HallBidClient extends TownClient {
         if (stopped().isDone()) {
             return;
         }
-        if (busy) {
+        if (deed != null) {
             goOn();
-        } else if (bidIsDue || playing) {
-            begin(bidIsDue || !has.bids().containsKey(hall) || random.nextInt(4) > 0);
-            bidIsDue = false;
+        } else if (!due.isEmpty()) {
+            begin(due.removeFirst());
+        } else if (!played.isEmpty()) {
+            final int hall =
+                    has.bids().keySet().stream().findAny().orElseGet(() -> played.get(random.nextInt(played.size())));
+            begin(
+                    has.bids().isEmpty() || random.nextInt(3) > 0
+                            ? new Deed(Kind.BID, hall)
+                            : new Deed(Kind.TAKE_BACK, 0));
         }
         turnLater(this::turn, PAUSE_MS);
     }
 
-    private void begin(boolean toBid) {
-        busy = true;
-        bids = toBid;
+    private void begin(Deed next) {
+        deed = next;
         links.clear();
         links.addAll(
-                bids
-                        ? List.of("list", "bidding " + hall, "bid1 " + hall)
-                        : List.of("selectedItems", "cancelBid", "doCancelBid"));
+                switch (deed.kind()) {
+                    case BID -> List.of("list", "bidding " + deed.hall(), "bid1 " + deed.hall());
+                    case TAKE_BACK -> List.of("selectedItems", "cancelBid", "doCancelBid");
+                    case SELL -> List.of("selectedItems", "sale", "sale2");
+                    case CANCEL_THE_SALE -> List.of("selectedItems", "cancelAuction", "doCancelAuction");
+                });
+        listPage = 1;
         page = "";
         answer = null;
         since = System.nanoTime();
@@ -133,34 +173,68 @@ final class HallBidClient extends TownClient {
                 tell(asked);
             }
             asked = null;
-            busy = false;
-        } else if (asked == null && !links.isEmpty() && page.contains("_" + links.getFirst() + "\"")) {
-            final String link = links.removeFirst();
-            if (links.isEmpty() && !bids) {
-                asked = afterTakingBack();
-            }
-            page = "";
-            follow(AUCTIONEER, link);
-        } else if (asked == null && links.isEmpty() && bids) {
+            deed = null;
+        } else if (asked == null && !links.isEmpty() && isOffered(links.getFirst())) {
+            followTheNextLink();
+        } else if (asked == null && !links.isEmpty() && isOffered("list " + (listPage + 1))) {
+            // A sale that has begun since the start of the server is on the last page.
+            listPage++;
+            open("list " + listPage);
+        } else if (asked == null && links.isEmpty() && deed.kind() == Kind.BID) {
             offerMoreThanThePageAsksFor();
+        } else if (asked == null && links.isEmpty() && deed.kind() == Kind.SELL) {
+            offerForSale();
         } else if (System.nanoTime() - since > PATIENCE_NANOS) {
-            throw new IllegalStateException(
-                    "%s does not get on, it bids: %s, has %s, still to follow %s after the page %s"
-                            .formatted(account(), bids, has, links, page));
+            throw new IllegalStateException("%s does not get on with %s, has %s, still to follow %s after the page %s"
+                    .formatted(account(), deed, has, links, page));
         }
+    }
+
+    private void followTheNextLink() {
+        final String link = links.removeFirst();
+        if (links.isEmpty() && deed.kind() == Kind.TAKE_BACK) {
+            asked = afterTakingBack();
+        }
+        open(link);
+        if (links.isEmpty() && deed.kind() == Kind.CANCEL_THE_SALE) {
+            // The server answers with a text; the scene looks into the database.
+            deed = null;
+        }
+    }
+
+    private void open(String link) {
+        page = "";
+        follow(AUCTIONEER, link);
+    }
+
+    private boolean isOffered(String link) {
+        return page.contains("_" + link + "\"");
     }
 
     private void offerMoreThanThePageAsksFor() {
         final Matcher lowest = LOWEST_BID.matcher(page);
         if (lowest.find()) {
+            final int hall = deed.hall();
             final long offered = Long.parseLong(lowest.group(1)) + 1 + random.nextInt(LARGEST_RAISE);
             asked = new HeldBids(has.adena() - offered + has.bids().getOrDefault(hall, 0L), Map.of(hall, offered));
             follow(AUCTIONEER, "bid " + hall + " " + offered);
         }
     }
 
+    /** For the shortest time, which is a day. The page after it has the link that confirms the sale, which nothing answers. */
+    private void offerForSale() {
+        if (isOffered("auction $day $minbid")) {
+            open("auction 1 " + HallScenes.STARTING_BID);
+        } else if (isOffered("confirmAuction")) {
+            open("confirmAuction");
+            tell(new HeldBids(has.adena() - HallScenes.LEASE, has.bids()));
+            deed = null;
+        }
+    }
+
     private HeldBids afterTakingBack() {
-        return new HeldBids(has.adena() + HallLaws.returned(has.bids().get(hall)), Map.of());
+        final long bid = has.bids().values().iterator().next();
+        return new HeldBids(has.adena() + HallLaws.returned(bid), Map.of());
     }
 
     private void tell(HeldBids state) {
