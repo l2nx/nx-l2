@@ -26,14 +26,16 @@ import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.hellbound.Hellbound;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.HellboundEngine;
 
 /**
  * Natives AI.
  * @author DS, GKR
  */
 public class Natives extends Script {
+    private static final Hellbound HELLBOUND = new Hellbound();
+
     // NPCs
     private static final int NATIVE = 32362;
     private static final int INSURGENT = 32363;
@@ -63,7 +65,7 @@ public class Natives extends Script {
     @Override
     public String onFirstTalk(Npc npc, Player player) {
         String htmltext = null;
-        final int hellboundLevel = HellboundEngine.getInstance().getLevel();
+        final int hellboundLevel = HELLBOUND.level();
         switch (npc.getId()) {
             case NATIVE: {
                 htmltext = hellboundLevel > 5 ? "32362-01.htm" : "32362.htm";
@@ -96,7 +98,7 @@ public class Natives extends Script {
                 if (getQuestItemsCount(player, MARK_OF_BETRAYAL) >= 10) {
                     takeItems(player, MARK_OF_BETRAYAL, 10);
                     npc.say(ChatType.NPC_GENERAL, NpcStringId.ALRIGHT_NOW_LEODAS_IS_YOURS);
-                    HellboundEngine.getInstance().updateTrust(-50, true);
+                    HELLBOUND.addTrust(-50);
 
                     for (int doorId : DOORS) {
                         final Door door = DoorData.getInstance().getDoor(doorId);
@@ -128,7 +130,7 @@ public class Natives extends Script {
                 if (getQuestItemsCount(player, BADGES) >= 5) {
                     takeItems(player, BADGES, 5);
                     npc.setBusy(true); // Prevent Native from take items more, than once
-                    HellboundEngine.getInstance().updateTrust(100, true);
+                    HELLBOUND.addTrust(100);
                     htmltext = "32357-02.htm";
                     startQuestTimer("delete_me", 3000, npc, null);
                 } else {
@@ -146,7 +148,7 @@ public class Natives extends Script {
 
     @Override
     public void onSpawn(Npc npc) {
-        if ((npc.getId() == NATIVE) && (HellboundEngine.getInstance().getLevel() < 6)) {
+        if ((npc.getId() == NATIVE) && (HELLBOUND.level() < 6)) {
             startQuestTimer("hungry_death", 600000, npc, null);
         }
     }

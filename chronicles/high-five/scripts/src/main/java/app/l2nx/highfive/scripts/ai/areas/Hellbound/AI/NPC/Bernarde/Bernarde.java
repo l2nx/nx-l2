@@ -21,15 +21,17 @@ package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Bernarde;
 
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.hellbound.Hellbound;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.HellboundEngine;
 
 /**
  * Bernarde AI.
  * @author DS
  */
 public class Bernarde extends Script {
+    private static final Hellbound HELLBOUND = new Hellbound();
+
     // NPCs
     private static final int BERNARDE = 32300;
 
@@ -53,7 +55,7 @@ public class Bernarde extends Script {
     public String onEvent(String event, Npc npc, Player player) {
         switch (event) {
             case "HolyWater": {
-                if (HellboundEngine.getInstance().getLevel() != 2) {
+                if (HELLBOUND.level() != 2) {
                     return "32300-02c.htm";
                 }
 
@@ -64,9 +66,8 @@ public class Bernarde extends Script {
                 };
             }
             case "Treasure": {
-                if ((HellboundEngine.getInstance().getLevel() == 3) && hasQuestItems(player, TREASURE)) {
-                    HellboundEngine.getInstance()
-                            .updateTrust((int) (getQuestItemsCount(player, TREASURE) * 1000), true);
+                if ((HELLBOUND.level() == 3) && hasQuestItems(player, TREASURE)) {
+                    HELLBOUND.addTrust(getQuestItemsCount(player, TREASURE) * 1000);
                     takeItems(player, TREASURE, -1);
                     return "32300-02d.htm";
                 }
@@ -74,7 +75,7 @@ public class Bernarde extends Script {
                 return "32300-02e.htm";
             }
             case "rumors": {
-                return "32300-" + HellboundEngine.getInstance().getLevel() + "r.htm";
+                return "32300-" + HELLBOUND.level() + "r.htm";
             }
         }
 
@@ -83,7 +84,7 @@ public class Bernarde extends Script {
 
     @Override
     public String onFirstTalk(Npc npc, Player player) {
-        switch (HellboundEngine.getInstance().getLevel()) {
+        switch (HELLBOUND.level()) {
             case 0:
             case 1: {
                 return isTransformed(player) ? "32300-01a.htm" : "32300-01.htm";
