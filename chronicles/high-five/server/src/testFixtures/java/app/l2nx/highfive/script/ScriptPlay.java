@@ -51,6 +51,7 @@ import java.util.List;
 import java.util.Map;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
+import org.mockito.Mockito;
 
 /**
  * Plays one script without the datapack: every NPC, item and page it names exists, a page is its own path.
@@ -64,6 +65,7 @@ public final class ScriptPlay implements AutoCloseable {
     private final Scripts scripts = new Scripts(guard, ScriptEventsFixture.events(), facts);
     private final Map<Integer, NpcTemplate> templates = new HashMap<>();
     private final List<MockedStatic<?>> statics = new ArrayList<>();
+    private final List<Object> mocks = new ArrayList<>();
     private final Map<String, String> texts = new HashMap<>();
 
     public ScriptPlay(Script script) {
@@ -84,21 +86,21 @@ public final class ScriptPlay implements AutoCloseable {
     }
 
     private void stubTheDatapack() {
-        final NpcData npcs = mock(NpcData.class);
+        final NpcData npcs = mocked(NpcData.class);
         when(npcs.getTemplate(anyInt())).thenAnswer(call -> templateOf(call.getArgument(0)));
         final MockedStatic<NpcData> npcData = mockStatic(NpcData.class);
         npcData.when(NpcData::getInstance).thenReturn(npcs);
         statics.add(npcData);
 
-        final ItemTemplate anyItem = mock(ItemTemplate.class);
+        final ItemTemplate anyItem = mocked(ItemTemplate.class);
         when(anyItem.isQuestItem()).thenReturn(true);
-        final ItemData items = mock(ItemData.class);
+        final ItemData items = mocked(ItemData.class);
         when(items.getTemplate(anyInt())).thenReturn(anyItem);
         final MockedStatic<ItemData> itemData = mockStatic(ItemData.class);
         itemData.when(ItemData::getInstance).thenReturn(items);
         statics.add(itemData);
 
-        final HtmCache pages = mock(HtmCache.class);
+        final HtmCache pages = mocked(HtmCache.class);
         when(pages.getHtm(any(), anyString())).thenAnswer(call -> {
             final String path = call.getArgument(1);
             return texts.getOrDefault(path.substring(path.lastIndexOf('/') + 1), path);
@@ -120,12 +122,13 @@ public final class ScriptPlay implements AutoCloseable {
 
     /** A player whose quest progress is real; everything else is for the test to stub. */
     public Player player() {
-        final PlayerInventory inventory = mock(PlayerInventory.class);
-        final Player player = mock(Player.class);
+        final PlayerInventory inventory = mocked(PlayerInventory.class);
+        final Player player = mocked(Player.class);
+        final ClientPort port = mocked(ClientPort.class);
         when(player.getName()).thenReturn("Player");
         when(player.isOnline()).thenReturn(true);
         when(player.getInventory()).thenReturn(inventory);
-        when(player.getPort()).thenReturn(mock(ClientPort.class));
+        when(player.getPort()).thenReturn(port);
         when(player.getQuestState(anyString()))
                 .thenAnswer(call -> QuestLog.stateOf(player, call.<String>getArgument(0)));
         WorldLoopExtension.runInPass(() -> QuestStates.KEY.attach(player, new QuestStates(List.of())));
@@ -248,7 +251,7 @@ public final class ScriptPlay implements AutoCloseable {
     /** Every call is another NPC of this kind. */
     public Attackable npc(int npcId) {
         final NpcTemplate template = templateOf(npcId);
-        final Attackable npc = mock(Attackable.class);
+        final Attackable npc = mocked(Attackable.class);
         when(npc.getId()).thenReturn(npcId);
         when(npc.getTemplate()).thenReturn(template);
         when(npc.getObjectId()).thenReturn(npcId);
@@ -292,8 +295,22 @@ public final class ScriptPlay implements AutoCloseable {
                 .isNull();
     }
 
+    private <T> T mocked(Class<T> type) {
+        final T mock = mock(type);
+        mocks.add(mock);
+        return mock;
+    }
+
+    /**
+     * Mockito keeps a mock whose own answer leads back to it, with every call it has seen, until the JVM ends: over all
+     * tests of the scripts that is more than their heap.
+     */
     @Override
     public void close() {
         statics.forEach(MockedStatic::close);
+        statics.clear();
+        mocks.forEach(Mockito::reset);
+        mocks.clear();
+        templates.clear();
     }
 }
