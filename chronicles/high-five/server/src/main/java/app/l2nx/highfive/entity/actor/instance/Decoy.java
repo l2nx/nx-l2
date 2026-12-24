@@ -60,7 +60,7 @@ public class Decoy extends Creature {
         this.owner = owner;
         setXYZInvisible(owner.getX(), owner.getY(), owner.getZ());
         setInvul(false);
-        decoyLifeTask = WorldPartition.loop().schedule(() -> unSummon(owner), totalLifeTime, TimeUnit.MILLISECONDS);
+        decoyLifeTask = WorldPartition.loop().schedule(this::unSummon, totalLifeTime, TimeUnit.MILLISECONDS);
         if (aggressive) {
             final int hateSpamSkillId = 5272;
             final int skilllevel = Math.min(
@@ -92,7 +92,7 @@ public class Decoy extends Creature {
             hateSpam = null;
         }
 
-        unSummon(owner);
+        unSummon();
         DecayTaskManager.getInstance().add(this);
         return true;
     }
@@ -118,7 +118,7 @@ public class Decoy extends Creature {
         }
     }
 
-    public void unSummon(Player owner) {
+    public void unSummon() {
         WorldPartition.assertOwner();
         if (hateSpam != null) {
             hateSpam.cancel(true);
@@ -127,7 +127,6 @@ public class Decoy extends Creature {
 
         if (isSpawned() && !isDead()) {
             ZoneManager.getInstance().getRegion(this).removeFromZones(this);
-            owner.setDecoy(null);
             decayMe();
         }
 
@@ -158,7 +157,7 @@ public class Decoy extends Creature {
     @Override
     public void onDecay() {
         WorldPartition.assertOwner();
-        deleteMe(owner);
+        decayMe();
     }
 
     @Override
@@ -195,12 +194,6 @@ public class Decoy extends Creature {
     public int getLevel() {
         WorldPartition.assertOwner();
         return getTemplate().getLevel();
-    }
-
-    public void deleteMe(Player owner) {
-        WorldPartition.assertOwner();
-        decayMe();
-        owner.setDecoy(null);
     }
 
     @Override
