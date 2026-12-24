@@ -28,11 +28,11 @@ final class SupplyLaws {
 
     static final long STONES = (long) ARMOURS.size() * STONES_OF_AN_ARMOUR;
 
-    /** A bastard sword, for crystals of grade D. */
-    static final int WEAPON = 69;
+    /** A dagger of mana, for crystals of grade D. No bot has one: they follow each weapon of theirs, of which there is one. */
+    static final int WEAPON = 238;
 
     static final int CRYSTAL = 1_458;
-    static final long CRYSTALS_OF_A_WEAPON = 915;
+    static final long CRYSTALS_OF_A_WEAPON = 1_373;
 
     /** A pack of feathers of blessing. */
     static final int BOX = 13_082;
