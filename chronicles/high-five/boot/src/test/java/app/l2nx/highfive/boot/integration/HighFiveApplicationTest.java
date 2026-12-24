@@ -1592,6 +1592,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 run.setInstance(InstanceManager.getInstance().createDynamicInstance(template));
                 InstanceManager.getInstance().addWorld(run);
                 run.addAllowed(whoLeft);
+                // As the entry of a party leaves it: the script of Freya reads it after her death.
+                run.setParameter("playersInside", List.of());
                 final Location place = new Location(116_033, 17_447, 10_107);
                 final Npc boss = Quest.addSpawn(
                         bossId, place.getX(), place.getY(), place.getZ(), 0, false, 0, false, run.getInstanceId());
