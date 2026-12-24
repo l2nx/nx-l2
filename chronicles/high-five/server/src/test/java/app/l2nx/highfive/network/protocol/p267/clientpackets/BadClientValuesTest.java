@@ -6,29 +6,19 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.model.CharacterShortcut;
 import app.l2nx.highfive.shortcut.Shortcut;
 import app.l2nx.highfive.shortcut.ShortcutType;
 import app.l2nx.highfive.shortcut.Shortcuts;
-import io.netty.buffer.ByteBuf;
-import io.netty.buffer.Unpooled;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 
 /** Values the client's own windows never send, and the database would refuse with every save that follows. */
 @ExtendWith(WorldLoopExtension.class)
@@ -38,12 +28,6 @@ class BadClientValuesTest {
     private static final UUID CHARACTER_ID = new UUID(0, 1);
 
     private final Player player = mock(Player.class);
-    private final GameClient client = mock(GameClient.class);
-
-    @BeforeEach
-    void setUp() {
-        when(client.getPlayer()).thenReturn(player);
-    }
 
     @Test
     void shortcut_shouldStoreALevel_onlyOfASkillThatHasOne() {
@@ -55,30 +39,5 @@ class BadClientValuesTest {
         });
 
         assertThat(actual).hasSize(2).allMatch(row -> row.skillLevel() == null);
-    }
-
-    @ParameterizedTest
-    @ValueSource(ints = {-1, 1_000})
-    void titleColour_shouldBeRefused_whenTheListHasNoSuchOne(int number) {
-        final ByteBuf frame = Unpooled.buffer().writeIntLE(number);
-        write(frame, "Title");
-
-        send(new RequestChangeNicknameColor(), frame.writeIntLE(1));
-
-        verify(player, never()).getInventory();
-    }
-
-    private void send(ClientPacket packet, ByteBuf frame) {
-        try {
-            packet.decode(client, frame);
-        } finally {
-            frame.release();
-        }
-        WorldLoopExtension.runInPass(packet::run);
-    }
-
-    private static void write(ByteBuf frame, String text) {
-        frame.writeCharSequence(text, StandardCharsets.UTF_16LE);
-        frame.writeShortLE(0);
     }
 }

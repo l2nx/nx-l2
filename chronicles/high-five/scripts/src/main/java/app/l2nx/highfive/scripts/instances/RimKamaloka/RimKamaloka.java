@@ -27,6 +27,7 @@
 package app.l2nx.highfive.scripts.instances.RimKamaloka;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.character.view.PcCafePointsShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
@@ -52,7 +53,6 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.ServerTextShown;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPCCafePointInfo;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.scripts.ScriptText;
@@ -825,7 +825,7 @@ public class RimKamaloka extends Script {
             }
 
             player.setPcCafePoints(points - 1000);
-            player.sendPacket(new ExPCCafePointInfo(player.getPcCafePoints(), -1000, 0));
+            player.tell(new PcCafePointsShown(player.getPcCafePoints(), -1000, 0));
         }
 
         return true;

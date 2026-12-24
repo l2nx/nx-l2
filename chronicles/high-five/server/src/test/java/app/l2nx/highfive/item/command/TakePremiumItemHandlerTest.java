@@ -2,10 +2,11 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.network.protocol.p267.clientpackets;
+package app.l2nx.highfive.item.command;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -19,8 +20,11 @@ import app.l2nx.highfive.entity.item.holders.PremiumItem;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.util.FloodProtectors;
+import app.l2nx.highfive.util.PacketLimit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
@@ -33,7 +37,7 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-class RequestWithDrawPremiumItemTest {
+class TakePremiumItemHandlerTest {
     private static final int ENTRY = 3;
 
     private final long maxAdena = PlayerConfig.MAX_ADENA;
@@ -48,7 +52,7 @@ class RequestWithDrawPremiumItemTest {
 
     @ParameterizedTest(name = "holds {0} of 1000, asks for 100")
     @CsvSource({"900, 1000", "901, 901"})
-    void withdraw_shouldKeepTheEntry_whenTheAdenaDoesNotFit(long held, long after) {
+    void handle_shouldKeepTheEntry_whenTheAdenaDoesNotFit(long held, long after) {
         PlayerConfig.MAX_ADENA = 1_000;
         final boolean fits = after != held;
         final Player player = items.player(80, 80, 1_000);
@@ -57,9 +61,15 @@ class RequestWithDrawPremiumItemTest {
         when(player.getPremiumItem(ENTRY)).thenReturn(new PremiumItem(Inventory.ADENA_ID, 100, "Event"));
         WorldLoopExtension.runInPass(() -> items.hold(player.getInventory(), adena, held));
 
+        final FloodProtectors limits = mock(FloodProtectors.class);
+        when(limits.admits(PacketLimit.TRANSACTION)).thenReturn(true);
+        final GameClient client = mock(GameClient.class);
+        when(client.getFloodProtectors()).thenReturn(limits);
+        when(player.getClient()).thenReturn(client);
         try (MockedStatic<NpcServices> services = mockStatic(NpcServices.class)) {
             services.when(() -> NpcServices.admits(any(), any())).thenReturn(true);
-            Packets.send(player, new RequestWithDrawPremiumItem(), ENTRY, player.getObjectId(), 100, 0);
+            WorldLoopExtension.runInPass(() ->
+                    new TakePremiumItemHandler().handle(player, new TakePremiumItem(ENTRY, player.getObjectId(), 100)));
         }
 
         final long actual = WorldLoopExtension.<Long>callInPass(player.getInventory()::getAdena);

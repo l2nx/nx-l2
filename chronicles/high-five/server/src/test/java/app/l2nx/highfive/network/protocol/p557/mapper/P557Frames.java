@@ -26,6 +26,7 @@ public final class P557Frames {
                     new QuestMappers(),
                     new ReplicationMappers(),
                     new ManorMappers(new P557Items(Weapons.ONE)),
+                    new AccountMappers(),
                     new OlympiadMappers(),
                     new RecordMappers(),
                     new SecondaryPasswordMappers(),

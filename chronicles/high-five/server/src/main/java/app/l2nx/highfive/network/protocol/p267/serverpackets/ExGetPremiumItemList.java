@@ -19,33 +19,29 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.holders.PremiumItem;
+import app.l2nx.highfive.item.view.PremiumItemsShown;
+import app.l2nx.highfive.item.view.PremiumItemsShown.Row;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.Map;
-import java.util.Map.Entry;
 
 public class ExGetPremiumItemList extends ServerPacket {
-    private final Player player;
+    private final PremiumItemsShown event;
 
-    public ExGetPremiumItemList(Player player) {
-        this.player = player;
+    public ExGetPremiumItemList(PremiumItemsShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_GET_PREMIUM_ITEM_LIST.writeId(this, buffer);
-        final Map<Integer, PremiumItem> premiumItems = player.getPremiumItemList();
-        buffer.writeInt(premiumItems.size());
-        for (Entry<Integer, PremiumItem> entry : premiumItems.entrySet()) {
-            final PremiumItem item = entry.getValue();
-            buffer.writeInt(entry.getKey());
-            buffer.writeInt(player.getObjectId());
-            buffer.writeInt(item.getItemId());
-            buffer.writeLong(item.getCount());
+        buffer.writeInt(event.rows().size());
+        for (Row row : event.rows()) {
+            buffer.writeInt(row.number());
+            buffer.writeInt(event.ownerHandle());
+            buffer.writeInt(row.itemTemplateId());
+            buffer.writeLong(row.count());
             buffer.writeInt(0);
-            buffer.writeString(item.getSender());
+            buffer.writeString(row.sender());
         }
     }
 }
