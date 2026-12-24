@@ -74,7 +74,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        round: [ground-not-saved, come-backs-ground-not-saved, late-commits, open-commit, ground-saved, come-backs-ground-saved, smith, castle, castle-lord]
+        round: [ground-not-saved, come-backs-ground-not-saved, late-commits, open-commit, ground-saved, come-backs-ground-saved, smith, castle, castle-lord, castle-siege]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -131,7 +131,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        castle-round: [castle, castle-lord]
+        castle-round: [castle, castle-lord, castle-siege]
         seed: [2, 3, 4, 5, 6]
     runs-on: ubuntu-latest
     steps:
