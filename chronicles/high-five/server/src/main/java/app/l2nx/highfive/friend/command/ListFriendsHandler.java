@@ -10,6 +10,7 @@ import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.friend.FriendLists;
+import app.l2nx.highfive.friend.Friendships;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -36,7 +37,7 @@ class ListFriendsHandler implements ContextCommandHandler<Player, ListFriends> {
             if (name != null) {
                 final Player friend = World.getPlayer(handle);
                 player.tell(MessageShown.builder(
-                                (friend != null) && friend.isOnline()
+                                Friendships.isKnownOnline(friend)
                                         ? MessageKey.S1_CURRENTLY_ONLINE
                                         : MessageKey.S1_CURRENTLY_OFFLINE)
                         .text(name)
