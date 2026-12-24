@@ -18,10 +18,10 @@ import org.junit.jupiter.api.TestReporter;
  * classes and what only the compiler adds. After a class shrinks, lower its limits to the sizes this test reports.
  */
 class EntityFacadeSizeTest {
-    private static final int PLAYER_FIELDS = 61;
-    private static final int PLAYER_METHODS = 266;
+    private static final int PLAYER_FIELDS = 59;
+    private static final int PLAYER_METHODS = 262;
     private static final int CREATURE_FIELDS = 39;
-    private static final int CREATURE_METHODS = 286;
+    private static final int CREATURE_METHODS = 284;
     private static final String REMEDY =
             "never raise the limit: new state goes into a component of its slice, new logic into its system";
 
