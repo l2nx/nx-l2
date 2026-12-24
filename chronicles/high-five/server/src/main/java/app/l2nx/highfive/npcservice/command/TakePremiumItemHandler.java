@@ -6,7 +6,6 @@ package app.l2nx.highfive.npcservice.command;
 
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.PremiumItem;
@@ -14,11 +13,12 @@ import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.item.view.PremiumItemsShown;
-import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.npcservice.ImpossibleRequest;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
+import app.l2nx.highfive.npcservice.RefusalLog;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.util.PacketLimit;
 import org.springframework.stereotype.Component;
@@ -43,11 +43,11 @@ class TakePremiumItemHandler implements ContextCommandHandler<Player, TakePremiu
             return;
         }
         if (player.getObjectId() != command.ownerHandle()) {
-            punish(player, " names another owner");
+            RefusalLog.write(player, ImpossibleRequest.PREMIUM_ITEM, "names another owner");
             return;
         }
         if (!player.hasPremiumItems()) {
-            punish(player, " takes an item from an empty list");
+            RefusalLog.write(player, ImpossibleRequest.PREMIUM_ITEM, "takes an item from an empty list");
             return;
         }
         if ((player.getWeightPenalty() >= 3) || !player.isInventoryUnder90(false)) {
@@ -84,9 +84,5 @@ class TakePremiumItemHandler implements ContextCommandHandler<Player, TakePremiu
         } else {
             player.tell(MessageKey.THERE_ARE_NO_MORE_DIMENSIONAL_ITEMS_TO_BE_FOUND);
         }
-    }
-
-    private static void punish(Player player, String why) {
-        PunishmentManager.handleIllegalPlayerAction(player, player.getName() + why, GeneralConfig.DEFAULT_PUNISH);
     }
 }

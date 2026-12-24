@@ -34,9 +34,9 @@ import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.FortSiegeManager;
-import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mount.Riders;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.npcservice.RefusalLog;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.trade.PrivateStores;
@@ -78,7 +78,7 @@ class RefusalsTest {
     private final MockedStatic<EnchantWindows> windows = mockStatic(EnchantWindows.class);
     private final MockedStatic<Angling> angling = mockStatic(Angling.class);
     private final MockedStatic<Cooldowns> cooldowns = mockStatic(Cooldowns.class);
-    private final MockedStatic<PunishmentManager> punishments = mockStatic(PunishmentManager.class);
+    private final MockedStatic<RefusalLog> refusalLog = mockStatic(RefusalLog.class);
     private final MockedStatic<CursedWeaponsManager> cursed = mockStatic(CursedWeaponsManager.class);
     private final MockedStatic<FortSiegeManager> fortSieges = mockStatic(FortSiegeManager.class);
     private final FortSiegeManager forts = mock(FortSiegeManager.class);
@@ -122,7 +122,7 @@ class RefusalsTest {
     @AfterEach
     void releaseStatics() {
         GeneralConfig.ALLOW_DISCARDITEM = discarding;
-        List.of(exchanges, stores, windows, angling, cooldowns, punishments, cursed, fortSieges)
+        List.of(exchanges, stores, windows, angling, cooldowns, refusalLog, cursed, fortSieges)
                 .forEach(MockedStatic::close);
     }
 

@@ -14,8 +14,12 @@ between two packets. **Wants:** items or adena of another player, or a service w
 **Second attacker,** for §3.7 only: the same client with the login password of someone else's account.
 **Out of scope:** the server host, the database, game masters, other players' machines.
 
-**Baseline:** the server decides everything of value, the client only asks. A client that breaks this is refused; it is
-punished only where an honest client could not have sent the packet.
+**Baseline:** the server decides everything of value, the client only asks. A client that breaks this is refused before
+anything changes, and never punished (owner, 2026-12-24): a kick on top of the refusal defended nothing and hit honest
+players whose client was a moment behind ([#775](https://github.com/l2nx/nx-l2/issues/775)). What no honest client sends
+(`ImpossibleRequest`) leaves a line in the log, one a minute for a player and a reason, with the number of the others
+(`RefusalLog`). A flood is cut off by the limits of the network ([spec 008 §5](008-network.md#5-inbound-pipeline)),
+which look at no content.
 
 ## 2. What the framework gives and what stays own
 

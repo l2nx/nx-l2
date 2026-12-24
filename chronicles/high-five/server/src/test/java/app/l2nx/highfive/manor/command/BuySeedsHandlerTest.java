@@ -138,6 +138,17 @@ class BuySeedsHandlerTest {
                 assertHeld(1000, 0, 10);
             });
         }
+
+        @Test
+        void handle_shouldChangeNothing_whenTheLinesTogetherCostMoreThanAnybodyMayHold() {
+            PlayerConfig.MAX_ADENA = 400;
+
+            WorldLoopExtension.runInPass(() -> {
+                items.hold(inventory, adena, 400);
+                buy(5, 5);
+                assertHeld(400, 0, 10);
+            });
+        }
     }
 
     private void assertHeld(long money, long seeds, long left) {

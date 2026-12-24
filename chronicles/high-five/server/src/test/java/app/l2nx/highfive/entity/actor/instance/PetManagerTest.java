@@ -28,7 +28,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.ItemTransfers;
-import app.l2nx.highfive.managers.PunishmentManager;
+import app.l2nx.highfive.npcservice.RefusalLog;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.ArrayList;
 import java.util.List;
@@ -78,7 +78,7 @@ class PetManagerTest {
         mocked(NpcData.class).when(NpcData::getInstance).thenReturn(mock(NpcData.class));
         mocked(HtmCache.class).when(HtmCache::getInstance).thenReturn(mock(HtmCache.class));
         mocked(Health.class);
-        mocked(PunishmentManager.class);
+        mocked(RefusalLog.class);
         mocked(Pet.class).when(() -> Pet.spawnPet(any(), any(), any())).thenAnswer(call -> {
             spawnedFrom = call.<Item>getArgument(2).getId();
             return newPet;

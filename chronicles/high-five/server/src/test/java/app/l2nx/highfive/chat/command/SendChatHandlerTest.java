@@ -18,7 +18,6 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.character.CharacterService;
-import app.l2nx.highfive.character.view.WorldLeft;
 import app.l2nx.highfive.chat.ChatChannels;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.Whispers;
@@ -229,16 +228,16 @@ class SendChatHandlerTest {
 
         @ParameterizedTest(name = "text \"{0}\" on channel {1}")
         @CsvSource({"x,", "'',GENERAL"})
-        void handle_shouldCancelAndLeaveTheWorld_whenThePacketIsForged(String text, ChatType type) {
-            final Disconnection disconnection = mock(Disconnection.class);
+        void handle_shouldCancelTheLineAndKeepThePlayer_whenThePacketIsForged(String text, ChatType type) {
             try (MockedStatic<Disconnection> disconnections = mockStatic(Disconnection.class)) {
-                disconnections.when(() -> Disconnection.of(player)).thenReturn(disconnection);
+                WorldLoopExtension.runInPass(() -> handler.handle(
+                        player, SendChat.builder().text(text).type(type).build()));
 
-                handler.handle(player, SendChat.builder().text(text).type(type).build());
+                disconnections.verifyNoInteractions();
             }
 
             verify(port).emit(ActionCancelled.INSTANCE);
-            verify(disconnection).dropWith(WorldLeft.INSTANCE);
+            verifyNoInteractions(channels);
         }
     }
 

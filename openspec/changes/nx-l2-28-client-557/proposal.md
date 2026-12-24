@@ -18,7 +18,7 @@
 - **Players with the High Five client:** the same, but for the numbers above, which arrive with the next update of the own state.
 - **A refusal is always told,** where it was silent before: a name for a pet that is not there, trying on with karma, an item that cannot be crystallized. The client waits for an answer.
 - **The lists of a siege** leave out a clan that is dissolved: it broke the count of the attackers, and the list of the defenders was not sent.
-- **Trying on** goes by the rule of what a race may wear: a Kamael sees the weapons of its race on itself, others do not. A forged list is punished like any other that does not exist.
+- **Trying on** goes by the rule of what a race may wear: a Kamael sees the weapons of its race on itself, others do not. A forged list is refused like any other that does not exist.
 - **The other matches of the Olympiad** open for a viewer who asks for them in the arena. The request had no handler.
 - **The words of a hero** are stored without the spaces around them, and only then their length counts.
 - **The crops a player may sell** are listed by their id. The order used to be that of a hash table.

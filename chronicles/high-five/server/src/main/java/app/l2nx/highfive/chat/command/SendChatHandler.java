@@ -26,7 +26,6 @@ import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.character.CharacterService;
-import app.l2nx.highfive.character.view.WorldLeft;
 import app.l2nx.highfive.chat.ChatBans;
 import app.l2nx.highfive.chat.ChatChannels;
 import app.l2nx.highfive.chat.ChatRefusal;
@@ -41,10 +40,10 @@ import app.l2nx.highfive.handler.IVoicedCommandHandler;
 import app.l2nx.highfive.handler.VoicedCommandHandler;
 import app.l2nx.highfive.html.CommandLine;
 import app.l2nx.highfive.managers.PetitionManager;
-import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.network.Disconnection;
+import app.l2nx.highfive.npcservice.ImpossibleRequest;
+import app.l2nx.highfive.npcservice.RefusalLog;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.util.PacketLimit;
 import java.util.EnumSet;
@@ -126,16 +125,14 @@ class SendChatHandler implements ContextCommandHandler<Player, SendChat> {
         String text = command.text();
         final String target = command.target();
         if (chatType == null) {
-            log.warn("Disconnecting {}: chat on a channel the client does not have", player.getName());
+            RefusalLog.write(player, ImpossibleRequest.CHAT_CHANNEL, "a channel the client does not have");
             player.getPort().emit(ActionCancelled.INSTANCE);
-            Disconnection.of(player).dropWith(WorldLeft.INSTANCE);
             return;
         }
 
         if (text.isEmpty()) {
-            log.warn("{}: sending empty text. Possible packet hack!", player.getName());
+            RefusalLog.write(player, ImpossibleRequest.CHAT_WITHOUT_TEXT, chatType);
             player.getPort().emit(ActionCancelled.INSTANCE);
-            Disconnection.of(player).dropWith(WorldLeft.INSTANCE);
             return;
         }
 
@@ -152,8 +149,7 @@ class SendChatHandler implements ContextCommandHandler<Player, SendChat> {
         }
 
         if (WalkerBotProtectionConfig.L2WALKER_PROTECTION && (chatType == ChatType.WHISPER) && isWalkerCommand(text)) {
-            PunishmentManager.handleIllegalPlayerAction(
-                    player, "Client Emulator Detect: " + player + " using L2Walker.", GeneralConfig.DEFAULT_PUNISH);
+            RefusalLog.write(player, ImpossibleRequest.COMMAND_OF_A_WALKER, "a client emulator");
             return;
         }
 

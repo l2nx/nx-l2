@@ -23,7 +23,6 @@
 package app.l2nx.highfive.config;
 
 import app.l2nx.highfive.entity.actor.enums.player.ChatBroadcastType;
-import app.l2nx.highfive.entity.actor.enums.player.IllegalActionPunishmentType;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.function.IntPredicate;
@@ -147,8 +146,6 @@ public class GeneralConfig {
     public static int RIFT_ENTER_COST_CAPTAIN;
     public static int RIFT_ENTER_COST_COMMANDER;
     public static int RIFT_ENTER_COST_HERO;
-    public static IllegalActionPunishmentType DEFAULT_PUNISH;
-    public static long DEFAULT_PUNISH_PARAM;
     public static boolean ONLY_GM_ITEMS_FREE;
     public static boolean JAIL_IS_PVP;
     public static boolean JAIL_DISABLE_CHAT;
@@ -307,11 +304,6 @@ public class GeneralConfig {
         RIFT_ENTER_COST_CAPTAIN = config.getInt("CaptainCost", 27);
         RIFT_ENTER_COST_COMMANDER = config.getInt("CommanderCost", 30);
         RIFT_ENTER_COST_HERO = config.getInt("HeroCost", 33);
-        DEFAULT_PUNISH = IllegalActionPunishmentType.findByName(config.getString("DefaultPunish", "KICK"));
-        DEFAULT_PUNISH_PARAM = config.getLong("DefaultPunishParam", 0);
-        if (DEFAULT_PUNISH_PARAM == 0) {
-            DEFAULT_PUNISH_PARAM = 3155695200L; // One hundred years in seconds.
-        }
         ONLY_GM_ITEMS_FREE = config.getBoolean("OnlyGMItemsFree", true);
         JAIL_IS_PVP = config.getBoolean("JailIsPvp", false);
         JAIL_DISABLE_CHAT = config.getBoolean("JailDisableChat", true);

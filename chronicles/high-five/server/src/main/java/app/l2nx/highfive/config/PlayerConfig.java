@@ -22,7 +22,6 @@
  */
 package app.l2nx.highfive.config;
 
-import app.l2nx.highfive.entity.actor.enums.player.IllegalActionPunishmentType;
 import app.l2nx.highfive.entity.groups.PartyExpType;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -134,7 +133,6 @@ public class PlayerConfig {
     public static double ENCHANT_CHANCE_ELEMENT_ENERGY;
     public static int[] ENCHANT_BLACKLIST;
     public static boolean OVER_ENCHANT_PROTECTION;
-    public static IllegalActionPunishmentType OVER_ENCHANT_PUNISHMENT;
     public static int AUGMENTATION_NG_SKILL_CHANCE;
     public static int AUGMENTATION_NG_GLOW_CHANCE;
     public static int AUGMENTATION_MID_SKILL_CHANCE;
@@ -351,8 +349,6 @@ public class PlayerConfig {
         }
         Arrays.sort(ENCHANT_BLACKLIST);
         OVER_ENCHANT_PROTECTION = config.getBoolean("OverEnchantProtection", true);
-        OVER_ENCHANT_PUNISHMENT =
-                IllegalActionPunishmentType.findByName(config.getString("OverEnchantPunishment", "JAIL"));
         AUGMENTATION_NG_SKILL_CHANCE = config.getInt("AugmentationNGSkillChance", 15);
         AUGMENTATION_NG_GLOW_CHANCE = config.getInt("AugmentationNGGlowChance", 0);
         AUGMENTATION_MID_SKILL_CHANCE = config.getInt("AugmentationMidSkillChance", 30);

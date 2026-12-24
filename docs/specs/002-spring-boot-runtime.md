@@ -201,7 +201,7 @@ and `systemctl stop` are not restarted.
     log nothing in two minutes and 1,000 logins log 1,000 events.
 - **Audit events stay asynchronous.** Log4j recommends logging audit messages synchronously, and offers it for a
   configuration that mixes `AsyncRoot` with synchronous loggers. Here `item`, `accounting` and `audit` are written on the
-  world loop (item creation and changes, character selection and logout, `IllegalPlayerActionTask`), as is `gmaudit`, so
+  world loop (item creation and changes, character selection and logout, `AuditLog`), as is `gmaudit`, so
   a synchronous logger would put file I/O into every pass of the loop, which must not block.
   - **Accepted loss:** a process killed without a shutdown (`SIGKILL`, a JVM crash, the exit on `OutOfMemoryError`)
     loses the events still in the ring and the queues, normally the last milliseconds.

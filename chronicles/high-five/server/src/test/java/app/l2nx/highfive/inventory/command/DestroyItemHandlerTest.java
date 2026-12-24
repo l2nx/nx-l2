@@ -6,7 +6,6 @@ package app.l2nx.highfive.inventory.command;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.inOrder;
@@ -24,11 +23,12 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
-import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.npcservice.ImpossibleRequest;
+import app.l2nx.highfive.npcservice.RefusalLog;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.skill.Casts;
 import app.l2nx.highfive.trade.PrivateStores;
@@ -57,7 +57,7 @@ class DestroyItemHandlerTest {
     private final MockedStatic<Exchanges> exchanges = mockStatic(Exchanges.class);
     private final MockedStatic<PrivateStores> stores = mockStatic(PrivateStores.class);
     private final MockedStatic<EnchantWindows> windows = mockStatic(EnchantWindows.class);
-    private final MockedStatic<PunishmentManager> punishments = mockStatic(PunishmentManager.class);
+    private final MockedStatic<RefusalLog> refusals = mockStatic(RefusalLog.class);
     private final MockedStatic<CursedWeaponsManager> cursed = mockStatic(CursedWeaponsManager.class);
     private final PlayerInventory inventory = mock(PlayerInventory.class);
     private final Player player = mock(Player.class);
@@ -86,7 +86,7 @@ class DestroyItemHandlerTest {
 
     @AfterEach
     void releaseStatics() {
-        List.of(exchanges, stores, windows, punishments, cursed).forEach(MockedStatic::close);
+        List.of(exchanges, stores, windows, refusals, cursed).forEach(MockedStatic::close);
     }
 
     @ParameterizedTest(name = "{0} of 10")
@@ -144,12 +144,12 @@ class DestroyItemHandlerTest {
 
     @ParameterizedTest(name = "{0}, stackable {1}")
     @CsvSource({"-1, true", "2, false"})
-    void handle_shouldPunishACountTheClientNeverSends(long count, boolean stackable) {
+    void handle_shouldRefuseACountTheClientNeverSends(long count, boolean stackable) {
         when(arrows.isStackable()).thenReturn(stackable);
 
         destroy(count);
 
-        punishments.verify(() -> PunishmentManager.handleIllegalPlayerAction(eq(player), anyString(), any()));
+        refusals.verify(() -> RefusalLog.write(eq(player), eq(ImpossibleRequest.DESTROY_COUNT), any()));
         verify(inventory, never()).destroyItem(any(), any(Item.class), anyLong(), any(), any());
     }
 
