@@ -37,6 +37,8 @@ import app.l2nx.highfive.mechanics.siege.Fort;
  * @author Sacrifice
  */
 public class Q00711_PathToBecomingALordInnadril extends Quest {
+    private static final String CONFIDANT = "confidantId";
+
     private static final int NEURATH = 35316;
     private static final int IASON_HEINE = 30969;
 
@@ -85,7 +87,7 @@ public class Q00711_PathToBecomingALordInnadril extends Quest {
                 if (isLordAvailable(2, qs)) {
                     castleOwner
                             .getQuestState(getName())
-                            .set("confidant", String.valueOf(qs.getPlayer().getObjectId()));
+                            .set(CONFIDANT, player.getCharacterId().toString());
                     castleOwner.getQuestState(getName()).setCond(3);
                     qs.setState(State.STARTED);
                 } else {
@@ -181,15 +183,17 @@ public class Q00711_PathToBecomingALordInnadril extends Quest {
             case IASON_HEINE: {
                 if ((qs.getState() == State.STARTED) && qs.isCond(0)) {
                     if (isLordAvailable(3, qs)) {
-                        if (castleOwner.getQuestState(getName()).getInt("confidant")
-                                == qs.getPlayer().getObjectId()) {
+                        if (castleOwner
+                                .getQuestState(getName())
+                                .remembers(CONFIDANT, qs.getPlayer().getCharacterId())) {
                             htmltext = "30969-01.html";
                         } else {
                             htmltext = "30969-00.html";
                         }
                     } else if (isLordAvailable(4, qs)) {
-                        if (castleOwner.getQuestState(getName()).getInt("confidant")
-                                == qs.getPlayer().getObjectId()) {
+                        if (castleOwner
+                                .getQuestState(getName())
+                                .remembers(CONFIDANT, qs.getPlayer().getCharacterId())) {
                             htmltext = "30969-03.html";
                         } else {
                             htmltext = "30969-00.html";
