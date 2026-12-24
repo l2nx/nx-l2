@@ -67,7 +67,7 @@ public class Q00712_PathToBecomingALordOren extends Quest {
         }
 
         final QuestState qs = player.getQuestState(getName());
-        final Player castleOwner = castle.getOwner().getLeader().getPlayer();
+        final Player castleOwner = castle.getOwner().getLeaderPlayer();
         switch (event) {
             case "35226-03.html": {
                 qs.startQuest();
@@ -139,7 +139,7 @@ public class Q00712_PathToBecomingALordOren extends Quest {
 
         final QuestState qs = getQuestState(talker, true);
         String htmltext = getNoQuestMsg(talker);
-        final Player castleOwner = castle.getOwner().getLeader().getPlayer();
+        final Player castleOwner = castle.getOwner().getLeaderPlayer();
 
         switch (npc.getId()) {
             case BRASSEUR: {
@@ -215,9 +215,8 @@ public class Q00712_PathToBecomingALordOren extends Quest {
     private boolean isLordAvailable(int cond, QuestState qs) {
         final Castle castle = CastleManager.getInstance().getCastleById(OREN_CASTLE);
         final Clan owner = castle.getOwner();
-        final Player castleOwner = castle.getOwner().getLeader().getPlayer();
-        return (owner != null)
-                && (castleOwner != null)
+        final Player castleOwner = owner == null ? null : owner.getLeaderPlayer();
+        return (castleOwner != null)
                 && (castleOwner != qs.getPlayer())
                 && (owner == qs.getPlayer().getClan())
                 && (castleOwner.getQuestState(getName()) != null)

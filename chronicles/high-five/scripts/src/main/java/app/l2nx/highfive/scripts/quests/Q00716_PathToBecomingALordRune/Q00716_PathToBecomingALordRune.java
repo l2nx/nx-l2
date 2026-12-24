@@ -81,7 +81,7 @@ public class Q00716_PathToBecomingALordRune extends Quest {
             return "Castle has no lord.";
         }
 
-        final Player castleOwner = castle.getOwner().getLeader().getPlayer();
+        final Player castleOwner = castle.getOwner().getLeaderPlayer();
         switch (event) {
             case "35509-03.html": {
                 qs.startQuest();
@@ -132,7 +132,7 @@ public class Q00716_PathToBecomingALordRune extends Quest {
 
         final QuestState qs = getQuestState(player, true);
         String htmltext = getNoQuestMsg(player);
-        final Player castleOwner = castle.getOwner().getLeader().getPlayer();
+        final Player castleOwner = castle.getOwner().getLeaderPlayer();
 
         switch (npc.getId()) {
             case FREDERICK: {
@@ -276,7 +276,7 @@ public class Q00716_PathToBecomingALordRune extends Quest {
 
         final Clan owner =
                 CastleManager.getInstance().getCastleById(RUNE_CASTLE).getOwner();
-        final Player castleOwner = owner == null ? null : owner.getLeader().getPlayer();
+        final Player castleOwner = owner == null ? null : owner.getLeaderPlayer();
         if ((qs.getState() == State.STARTED)
                 && qs.isCond(0)
                 && (castleOwner != null)
