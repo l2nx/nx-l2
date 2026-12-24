@@ -65,7 +65,7 @@ public class AdminPetition implements IAdminCommandHandler {
             }
 
             if (!PetitionManager.getInstance().acceptPetition(activeChar, petitionId)) {
-                activeChar.tell(MessageKey.NOT_UNDER_PETITION_CONSULTATION);
+                activeChar.sendSysMessage("The petition is gone, or its player talks in another one.");
             }
         } else if (command.startsWith("admin_reject_petition")) {
             if (!PetitionManager.getInstance().rejectPetition(activeChar, petitionId)) {

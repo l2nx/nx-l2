@@ -121,6 +121,24 @@ class PetitionManagerTest {
             verify(petitioner).tell(PetitionRatingAsked.INSTANCE);
         }
 
+        /** With two consultations at once both votes named one game master, and the lines went to one as well. */
+        @Test
+        void acceptPetition_shouldBeRefused_whileThePetitionerTalksToAnotherGameMaster() {
+            final Player another = player(268_435_459, "Another");
+            WorldLoopExtension.runInPass(() -> {
+                try (MockedStatic<PetitionManager> managers = mockStatic(PetitionManager.class)) {
+                    managers.when(PetitionManager::getInstance).thenReturn(manager);
+                    final int waiting = manager.submitPetition(petitioner, "Forced", 1);
+
+                    assertThat(manager.acceptPetition(another, waiting)).isFalse();
+                    assertThat(manager.isPlayerInConsultation(another)).isFalse();
+
+                    manager.endActivePetition(gm);
+                    assertThat(manager.acceptPetition(another, waiting)).isTrue();
+                }
+            });
+        }
+
         @ParameterizedTest
         @ValueSource(booleans = {true, false})
         void vote_shouldNotOpen_whenNobodyHasAnsweredThePetition(boolean rejected) {
