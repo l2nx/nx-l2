@@ -6,6 +6,7 @@ package app.l2nx.highfive.scripts.quests.Q00727_HopeWithinTheDarkness;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -13,8 +14,10 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -26,10 +29,13 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.item.HeldItems;
+import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
+import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.scripts.quests.QuestProgress;
+import app.l2nx.highfive.util.LocationUtil;
 import java.time.Duration;
 import java.util.Collection;
 import java.util.List;
@@ -89,6 +95,7 @@ class Q00727_HopeWithinTheDarknessTest {
         });
         when(manager.getWorld(any(Npc.class))).thenReturn(world);
         final Party party = mock(Party.class);
+        when(party.getLeader()).thenReturn(killer);
         doAnswer(call -> call.<Collection<Player>>getArgument(0).addAll(List.of(killer, member)))
                 .when(party)
                 .collectMembers(any());
@@ -153,6 +160,37 @@ class Q00727_HopeWithinTheDarknessTest {
                         () -> killer.getInventory().getInventoryItemCount(KNIGHTS_EPAULETTE, -1)))
                 .isEqualTo(epaulettes);
         assertThat(ofTheKiller.hasEnded()).isEqualTo(epaulettes > 0);
+    }
+
+    @ParameterizedTest(name = "the clan of the member: {0}")
+    @CsvSource({"none", "of another castle"})
+    void warden_shouldAskTheClanOfEachMember(String clan) {
+        final Clan strangers = mock(Clan.class);
+        when(strangers.getCastleId()).thenReturn(CASTLE + 1);
+        when(member.getClan()).thenReturn(clan.equals("none") ? null : strangers);
+        when(member.getName()).thenReturn("Stranger");
+        doReturn("%player% is not of the clan").when(quest).getHtm(any(), eq("CastleWarden-11.html"));
+        final Castle castle = mock(Castle.class);
+        when(castle.getResidenceId()).thenReturn(CASTLE);
+        final Npc warden = mock(Npc.class);
+        when(warden.getId()).thenReturn(WARDEN);
+        when(warden.getCastle()).thenReturn(castle);
+        final Fort fortress = mock(Fort.class);
+        when(fortress.getContractedCastleId()).thenReturn(CASTLE);
+        final FortManager fortresses = mock(FortManager.class);
+        when(fortresses.getForts()).thenReturn(List.of(fortress));
+
+        final String page;
+        try (MockedStatic<FortManager> forts = mockStatic(FortManager.class);
+                MockedStatic<LocationUtil> places = mockStatic(LocationUtil.class)) {
+            forts.when(FortManager::getInstance).thenReturn(fortresses);
+            places.when(() -> LocationUtil.checkIfInRange(anyInt(), any(), any(), anyBoolean()))
+                    .thenReturn(true);
+            page = WorldLoopExtension.callInPass(() -> quest.onEvent("enter", warden, killer));
+        }
+
+        assertThat(page).isEqualTo("Stranger is not of the clan");
+        verify(manager, never()).createDynamicInstance(anyInt());
     }
 
     @ParameterizedTest(name = "{1}")
