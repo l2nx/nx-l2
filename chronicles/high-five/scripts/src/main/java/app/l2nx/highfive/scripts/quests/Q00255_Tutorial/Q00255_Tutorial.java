@@ -1201,7 +1201,7 @@ public class Q00255_Tutorial extends Quest {
     private void selectFromMenu(Player talker, int reply) {
         switch (reply) {
             case 1: {
-                showTutorialHTML(talker, "tutorial-22g.html");
+                showTutorialHTML(talker, "tutorial-22wg.html");
                 break;
             }
             case 2: {
@@ -1303,11 +1303,11 @@ public class Q00255_Tutorial extends Quest {
             case 26: {
                 switch (talker.getPlayerClass()) {
                     case WARRIOR: {
-                        showTutorialHTML(talker, "tutorial-22.html");
+                        showTutorialHTML(talker, "tutorial-22a.html");
                         break;
                     }
                     case KNIGHT: {
-                        showTutorialHTML(talker, "tutorial-22a.html");
+                        showTutorialHTML(talker, "tutorial-22.html");
                         break;
                     }
                     case ROGUE: {
@@ -1705,10 +1705,6 @@ public class Q00255_Tutorial extends Quest {
                 showTutorialHTML(talker, "tutorial-14.html");
                 break;
             }
-            case 21: {
-                showTutorialHTML(talker, "tutorial-newbie-001.html");
-                break;
-            }
             case 22: {
                 showTutorialHTML(talker, "tutorial-14.html");
                 break;
@@ -1844,7 +1840,7 @@ public class Q00255_Tutorial extends Quest {
                         break;
                     }
                     case 58: {
-                        showTutorialHTML(talker, "tw-shuttgart.html");
+                        showTutorialHTML(talker, "tw-schuttgart.html");
                         break;
                     }
                     case 68: {

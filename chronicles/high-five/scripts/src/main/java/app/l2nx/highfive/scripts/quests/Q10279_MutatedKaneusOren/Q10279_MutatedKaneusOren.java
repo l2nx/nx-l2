@@ -111,7 +111,7 @@ public class Q10279_MutatedKaneusOren extends Quest {
                         break;
                     }
                     case State.COMPLETED: {
-                        htmltext = "30916-06.htm";
+                        htmltext = "30196-06.htm";
                         break;
                     }
                 }
