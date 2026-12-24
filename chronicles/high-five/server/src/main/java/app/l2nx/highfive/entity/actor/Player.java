@@ -146,7 +146,6 @@ import app.l2nx.highfive.entity.zone.type.BossZone;
 import app.l2nx.highfive.fame.Fame;
 import app.l2nx.highfive.friend.FriendLists;
 import app.l2nx.highfive.geo.Geo;
-import app.l2nx.highfive.geo.PathSearchLimit;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.html.DialogWindows;
 import app.l2nx.highfive.html.HtmlDialog;
@@ -291,7 +290,6 @@ import app.l2nx.highfive.world.casting.CastRules;
 import app.l2nx.highfive.world.casting.PressedSkills;
 import app.l2nx.highfive.world.combat.Hostility;
 import app.l2nx.highfive.world.zone.Compass;
-import io.github.bucket4j.Bucket;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
 import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
@@ -3565,11 +3563,6 @@ public class Player extends Playable {
         return true;
     }
 
-    public Bucket getPathSearches() {
-        WorldPartition.assertOwner();
-        return pathSearches;
-    }
-
     @Override
     public Player controller() {
         WorldPartition.assertOwner();
@@ -3633,8 +3626,6 @@ public class Player extends Playable {
                         .hasPunishment(getObjectId(), PunishmentAffect.CHARACTER, PunishmentType.PARTY_BAN) //
                 || isAffected(EffectFlag.PARTY_BLOCKED);
     }
-
-    private final Bucket pathSearches = PathSearchLimit.newBucket();
 
     public void setCharmOfCourage(boolean value) {
         WorldPartition.assertOwner();
