@@ -23,7 +23,7 @@ GameGuard reply · command-line login (Ess).
 
 Entry points
 
-- `nx-l2:login/server/src/main/java/app/l2nx/login/controller/LoginController.java`, `nx-l2:login/server/src/main/java/app/l2nx/login/network/clientpackets/RequestAuthLogin.java`, `nx-l2:login/server/src/main/java/app/l2nx/login/LoginServer.java`
+- `nx-l2:login/server/src/main/java/app/l2nx/login/session/LoginController.java`, `nx-l2:login/server/src/main/java/app/l2nx/login/protocol/c621/handler/RequestAuthLoginHandler.java`, `nx-l2:login/server/src/main/java/app/l2nx/login/LoginServer.java`
 - `mobius-il:java/org/l2jmobius/loginserver/controller/LoginController.java`, `mobius-il:java/org/l2jmobius/loginserver/network/clientpackets/RequestAuthLogin.java`
 - `mobius-ess:java/org/l2jmobius/loginserver/controller/LoginController.java`, `mobius-ess:java/org/l2jmobius/loginserver/network/clientpackets/RequestAuthLogin.java`
 
@@ -57,7 +57,7 @@ Sub-features: status/online/limit · age marker · last server · characters on 
 
 Entry points
 
-- `nx-l2:login/server/src/main/java/app/l2nx/login/network/serverpackets/ServerList.java`, `nx-l2:login/server/src/main/java/app/l2nx/login/network/clientpackets/RequestServerList.java`, `nx-l2:login/server/src/main/java/app/l2nx/login/GameServerListener.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/admin/AdminLogin.java`
+- `nx-l2:login/server/src/main/java/app/l2nx/login/protocol/c621/ServerListMapper.java`, `nx-l2:login/server/src/main/java/app/l2nx/login/protocol/c621/handler/RequestServerListHandler.java`, `nx-l2:login/server/src/main/java/app/l2nx/login/gameserver/GameServerRegistry.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/admin/AdminLogin.java`
 - `mobius-il:java/org/l2jmobius/loginserver/network/serverpackets/ServerList.java`, `mobius-il:dist/game/data/scripts/handlers/chat/commands/admin/AdminLogin.java`
 - `mobius-ess:java/org/l2jmobius/loginserver/network/serverpackets/ServerList.java`, `mobius-ess:dist/game/data/scripts/handlers/chat/commands/admin/AdminLogin.java`
 
@@ -90,7 +90,7 @@ server status · change access level · change password relay.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/LoginServerThread.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/loginserverpackets/send/PlayerAuthRequest.java`, `nx-l2:login/server/src/main/java/app/l2nx/login/GameServerThread.java`, `nx-l2:login/server/src/main/java/app/l2nx/login/network/gameserverpackets/receive/GameServerAuth.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/gslink/LoginServerLink.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/login/command/AuthenticateHandler.java`, `nx-l2:login/server/src/main/java/app/l2nx/login/gslink/GameServerLink.java`, `nx-l2:login/server/src/main/java/app/l2nx/login/gslink/GsLinkService.java`
 - `mobius-il:java/org/l2jmobius/gameserver/LoginServerThread.java`, `mobius-il:java/org/l2jmobius/loginserver/GameServerThread.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/LoginServerThread.java`, `mobius-ess:java/org/l2jmobius/loginserver/GameServerThread.java`
 
@@ -122,7 +122,7 @@ Sub-features: kick old session · AccountKicked reasons · same-account guard on
 
 Entry points
 
-- `nx-l2:login/server/src/main/java/app/l2nx/login/network/serverpackets/AccountKicked.java`, `nx-l2:login/server/src/main/java/app/l2nx/login/enums/AccountKickedReason.java`, `nx-l2:login/server/src/main/java/app/l2nx/login/controller/LoginController.java`
+- `nx-l2:login/server/src/main/java/app/l2nx/login/session/LoginController.java`
 - `mobius-il:java/org/l2jmobius/loginserver/network/serverpackets/AccountKicked.java`
 - `mobius-ess:java/org/l2jmobius/loginserver/network/serverpackets/AccountKicked.java`
 
@@ -154,7 +154,7 @@ Sub-features: create · verify · change · attempt limit + ban time · strong-p
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/security/SecondaryPasswordAuth.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/SecondaryAuthData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/serverpackets/Ex2ndPasswordCheck.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/security/SecondaryPasswordAuth.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/SecondaryAuthData.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/protocol/p267/serverpackets/Ex2ndPasswordCheck.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/security/SecondaryPasswordAuth.java`
 
 Packets
@@ -183,7 +183,7 @@ Sub-features: voiced command · validation · login relay (ChangePassword / Chan
 
 Entry points
 
-- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/voiced/ChangePassword.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/PasswordChangeConfig.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/loginserverpackets/send/ChangePassword.java`
+- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/voiced/ChangePassword.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/PasswordChangeConfig.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/login/LoginService.java` (`changePassword`), `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/login/command/PasswordChangeResultHandler.java`
 - `mobius-il:dist/game/data/scripts/handlers/chat/commands/voiced/ChangePassword.java`
 - `mobius-ess:dist/game/data/scripts/handlers/chat/commands/voiced/ChangePassword.java`
 

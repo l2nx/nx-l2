@@ -133,7 +133,7 @@ Sub-features: tutorial quest · client events · question mark · link / pass-co
 
 Entry points
 
-- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/quests/Q00255_Tutorial/Q00255_Tutorial.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/quests/Dummy/Q00201_HumanFighterTutorial.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/bypass/npc/TutorialClose.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/serverpackets/{ExCaptureOrc.java,ExSearchOrc.java}`
+- `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/quests/Q00255_Tutorial/Q00255_Tutorial.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/quests/Dummy/Q00201_HumanFighterTutorial.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/bypass/npc/TutorialClose.java`
 - `mobius-il:dist/game/data/scripts/quests/Q00255_Tutorial`, `mobius-il:dist/game/data/scripts/quests/Q00999_T0Tutorial/Q00999_T0Tutorial.java`, `mobius-il:java/org/l2jmobius/gameserver/network/serverpackets/{ExCaptureOrc.java,ExShowSlideshowKamael.java}`
 - `mobius-ess:dist/game/data/scripts/handlers/bypass/npc/TutorialClose.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/serverpackets/ExSearchOrc.java`
 
