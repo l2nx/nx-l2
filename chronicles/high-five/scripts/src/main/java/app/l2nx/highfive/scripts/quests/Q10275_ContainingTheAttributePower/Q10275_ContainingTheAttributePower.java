@@ -190,7 +190,7 @@ public class Q10275_ContainingTheAttributePower extends Quest {
                 break;
             }
             case WATER: {
-                if (((qs.getCond() >= 3) || (qs.getCond() <= 5))
+                if ((qs.isCond(3) || qs.isCond(5))
                         && (getItemEquipped(player, Inventory.PAPERDOLL_RHAND) == YINSWORD)
                         && (getQuestItemsCount(player, SOULPIECEWATER) < 6)
                         && (getRandom(100) < 30)) {

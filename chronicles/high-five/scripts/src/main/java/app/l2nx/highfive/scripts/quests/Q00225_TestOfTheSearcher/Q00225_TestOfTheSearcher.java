@@ -294,7 +294,7 @@ public class Q00225_TestOfTheSearcher extends Quest {
                 case DELU_LIZARDMAN_SHAMAN: {
                     if (hasQuestItems(killer, LEIRYNNS_1ST_ORDER) && (getQuestItemsCount(killer, DELU_TOTEM) < 10)) {
                         collectItems(killer, DELU_TOTEM, 1);
-                        if (getQuestItemsCount(killer, RED_SPORE_DUST) >= 10) {
+                        if (getQuestItemsCount(killer, DELU_TOTEM) >= 10) {
                             qs.setCond(4, true);
                         } else {
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);

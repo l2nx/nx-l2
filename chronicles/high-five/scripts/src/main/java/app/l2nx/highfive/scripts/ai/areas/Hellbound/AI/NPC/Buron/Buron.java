@@ -21,7 +21,6 @@ package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Buron;
 
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.HellboundEngine;
@@ -31,6 +30,8 @@ import app.l2nx.highfive.scripts.ai.areas.Hellbound.HellboundEngine;
  * @author DS
  */
 public class Buron extends Script {
+    private static final Items ITEMS = new Items();
+
     private static final int BURON = 32345;
     private static final int HELMET = 9669;
     private static final int TUNIC = 9670;
@@ -45,31 +46,22 @@ public class Buron extends Script {
 
     @Override
     public String onEvent(String event, Npc npc, Player player) {
-        String htmltext;
-        if ("Rumor".equalsIgnoreCase(event)) {
-            htmltext = "32345-" + HellboundEngine.getInstance().getLevel() + "r.htm";
-        } else {
-            if (HellboundEngine.getInstance().getLevel() < 2) {
-                htmltext = "32345-lowlvl.htm";
-            } else {
-                if (getQuestItemsCount(player, DARION_BADGE) >= 10) {
-                    takeItems(player, DARION_BADGE, 10);
-                    if (event.equalsIgnoreCase("Tunic")) {
-                        Items.grant(ItemProcessType.QUEST, player, TUNIC, 1, npc);
-                    } else if (event.equalsIgnoreCase("Helmet")) {
-                        Items.grant(ItemProcessType.QUEST, player, HELMET, 1, npc);
-                    } else if (event.equalsIgnoreCase("Pants")) {
-                        Items.grant(ItemProcessType.QUEST, player, PANTS, 1, npc);
-                    }
+        final int level = HellboundEngine.getInstance().getLevel();
+        return switch (event) {
+            case "Rumor" -> "32345-" + level + "r.htm";
+            case "Helmet" -> craft(player, HELMET, level);
+            case "Tunic" -> craft(player, TUNIC, level);
+            case "Pants" -> craft(player, PANTS, level);
+            // The way back from a refusal.
+            default -> onFirstTalk(npc, player);
+        };
+    }
 
-                    htmltext = null;
-                } else {
-                    htmltext = "32345-noitems.htm";
-                }
-            }
+    private static String craft(Player player, int itemId, int level) {
+        if (level < 2) {
+            return "32345-lowlvl.htm";
         }
-
-        return htmltext;
+        return ITEMS.exchange(player, Items.item(DARION_BADGE, 10), Items.item(itemId, 1)) ? null : "32345-noitems.htm";
     }
 
     @Override
