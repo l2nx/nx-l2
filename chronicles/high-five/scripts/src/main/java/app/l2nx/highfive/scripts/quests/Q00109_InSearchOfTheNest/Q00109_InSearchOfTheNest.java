@@ -19,17 +19,20 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00109_InSearchOfTheNest;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * In Search of the Nest (109)
  * @author Adry_85
  */
-public class Q00109_InSearchOfTheNest extends Quest {
+@RequiredArgsConstructor
+public final class Q00109_InSearchOfTheNest implements Script {
     // NPCs
     private static final int PIERCE = 31553;
     private static final int SCOUTS_CORPSE = 32015;
@@ -38,107 +41,53 @@ public class Q00109_InSearchOfTheNest extends Quest {
     // Items
     private static final int SCOUTS_NOTE = 14858;
 
-    public Q00109_InSearchOfTheNest() {
-        super(109);
-        addStartNpc(PIERCE);
-        addTalkId(PIERCE, SCOUTS_CORPSE, KAHMAN);
-        registerQuestItems(SCOUTS_NOTE);
-    }
+    // Misc
+    private static final int MIN_LEVEL = 81;
+
+    private static final int FIND_THE_SCOUT = 1;
+    private static final int RETURN_TO_PIERCE = 2;
+    private static final int GO_TO_KAHMAN = 3;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return getNoQuestMsg(player);
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 109).items(SCOUTS_NOTE);
 
-        switch (event) {
-            case "31553-0.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "32015-2.html": {
-                if (qs.getCond() != 1) {
-                    return null;
-                }
+        quest.start(PIERCE)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "31553-0a.htm")
+                .offer("31553-0b.htm")
+                .accept("31553-0.htm");
+        quest.talk(PIERCE).atStep(FIND_THE_SCOUT).open("31553-1.html");
+        quest.talk(PIERCE).atStep(RETURN_TO_PIERCE).open("31553-2.html");
+        quest.talk(PIERCE).atStep(GO_TO_KAHMAN).open("31553-3a.html");
+        quest.link(PIERCE, "31553-3.html").atStep(RETURN_TO_PIERCE).run(this::handOverTheNote);
 
-                giveItems(player, SCOUTS_NOTE, 1);
-                qs.setCond(2, true);
-                break;
-            }
-            case "31553-3.html": {
-                takeItems(player, SCOUTS_NOTE, -1);
-                qs.setCond(3, true);
-                break;
-            }
-            case "31554-2.html": {
-                if (qs.getCond() != 3) {
-                    return null;
-                }
+        quest.talk(SCOUTS_CORPSE).atStep(FIND_THE_SCOUT).open("32015-1.html");
+        quest.talk(SCOUTS_CORPSE).atStep(RETURN_TO_PIERCE).open("32015-3.html");
+        quest.link(SCOUTS_CORPSE, "32015-2.html").atStep(FIND_THE_SCOUT).run(this::takeTheNote);
 
-                giveAdena(player, 161500, true);
-                addExpAndSp(player, 701500, 50000);
-                qs.exitQuest(false, true);
-                break;
-            }
-        }
-
-        return event;
+        quest.talk(KAHMAN).atStep(GO_TO_KAHMAN).open("31554-1.html");
+        quest.link(KAHMAN, "31554-2.html").atStep(GO_TO_KAHMAN).run(this::reward);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case PIERCE: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        htmltext = (player.getLevel() < 81) ? "31553-0a.htm" : "31553-0b.htm";
-                        break;
-                    }
-                    case State.STARTED: {
-                        switch (qs.getCond()) {
-                            case 1: {
-                                htmltext = "31553-1.html";
-                                break;
-                            }
-                            case 2: {
-                                htmltext = "31553-2.html";
-                                break;
-                            }
-                            case 3: {
-                                htmltext = "31553-3a.html";
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = getAlreadyCompletedMsg(player);
-                        break;
-                    }
-                }
-                break;
-            }
-            case SCOUTS_CORPSE: {
-                if (qs.isStarted()) {
-                    if (qs.isCond(1)) {
-                        htmltext = "32015-1.html";
-                    } else if (qs.isCond(2)) {
-                        htmltext = "32015-3.html";
-                    }
-                }
-                break;
-            }
-            case KAHMAN: {
-                if (qs.isStarted() && qs.isCond(3)) {
-                    htmltext = "31554-1.html";
-                }
-                break;
-            }
-        }
+    private void takeTheNote(QuestClick click) {
+        items.give(click.player(), SCOUTS_NOTE, 1);
+        click.progress().advanceTo(RETURN_TO_PIERCE);
+        click.open("32015-2.html");
+    }
 
-        return htmltext;
+    private void handOverTheNote(QuestClick click) {
+        items.takeAll(click.player(), SCOUTS_NOTE);
+        click.progress().advanceTo(GO_TO_KAHMAN);
+        click.open("31553-3.html");
+    }
+
+    private void reward(QuestClick click) {
+        items.rewardAdena(click.player(), 161500);
+        quests.rewardExperience(click.player(), 701500, 50000);
+        click.progress().finish();
+        click.open("31554-2.html");
     }
 }

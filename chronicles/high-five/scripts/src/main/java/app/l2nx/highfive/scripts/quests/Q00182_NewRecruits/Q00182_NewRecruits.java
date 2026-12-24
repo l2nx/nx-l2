@@ -19,94 +19,73 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00182_NewRecruits;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * New Recruits (182)
  * @author Gnacik
  * @version 2010-10-15 Based on official server Naia
  */
-public class Q00182_NewRecruits extends Quest {
+@RequiredArgsConstructor
+public final class Q00182_NewRecruits implements Script {
     // NPCs
     private static final int KEKROPUS = 32138;
     private static final int MENACING_MACHINE = 32258;
 
-    public Q00182_NewRecruits() {
-        super(182);
-        addStartNpc(KEKROPUS);
-        addTalkId(KEKROPUS, MENACING_MACHINE);
-    }
+    // Rewards
+    private static final int EARRINGS = 847;
+    private static final int RINGS = 890;
+
+    // Misc
+    private static final int MIN_LEVEL = 17;
+    private static final int MAX_LEVEL = 21;
+
+    private static final int GO_TO_N = 1;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final String htmltext = event;
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return htmltext;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 182);
 
-        if (npc.getId() == KEKROPUS) {
-            if (event.equalsIgnoreCase("32138-03.html")) {
-                qs.startQuest();
-            }
-        } else if (npc.getId() == MENACING_MACHINE) {
-            if (!qs.isStarted()) {
-                return null;
-            }
+        quest.start(KEKROPUS)
+                .requires(player -> player.getRace() != Race.KAMAEL, "32138-00.html")
+                .requires(this::canHelp, "32138-00b.html")
+                .offer("32138-01.htm")
+                .pages("32138-02.htm")
+                .accept("32138-03.html");
+        quest.talk(KEKROPUS).atStep(GO_TO_N).open("32138-04.html");
 
-            if (event.equalsIgnoreCase("32258-04.html")) {
-                giveItems(player, 847, 2);
-                qs.exitQuest(false, true);
-            } else if (event.equalsIgnoreCase("32258-05.html")) {
-                giveItems(player, 890, 2);
-                qs.exitQuest(false, true);
-            }
-        }
-
-        return htmltext;
+        quest.talk(MENACING_MACHINE).atStep(GO_TO_N).open("32258-01.html");
+        quest.link(MENACING_MACHINE, "32258-02.html", "32258-03.html")
+                .atStep(GO_TO_N)
+                .open();
+        quest.link(MENACING_MACHINE, "32258-04.html")
+                .atStep(GO_TO_N)
+                .run(click -> reward(click, EARRINGS, "32258-04.html"));
+        quest.link(MENACING_MACHINE, "32258-05.html")
+                .atStep(GO_TO_N)
+                .run(click -> reward(click, RINGS, "32258-05.html"));
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
+    private boolean canHelp(Player player) {
+        return (player.getLevel() >= MIN_LEVEL)
+                && (player.getLevel() <= MAX_LEVEL)
+                && (player.getPlayerClass().level() == 0);
+    }
 
-        final int npcId = npc.getId();
-        if (npcId == KEKROPUS) {
-            switch (qs.getState()) {
-                case State.CREATED: {
-                    final int level = player.getLevel();
-                    if (player.getRace() == Race.KAMAEL) {
-                        htmltext = "32138-00.html";
-                    } else if ((level >= 17)
-                            && (level <= 21)
-                            && (player.getPlayerClass().level() == 0)) {
-                        htmltext = "32138-01.htm";
-                    } else {
-                        htmltext = "32138-00b.html";
-                    }
-                    break;
-                }
-                case State.STARTED: {
-                    if (qs.isCond(1)) {
-                        htmltext = "32138-04.html";
-                    }
-                    break;
-                }
-                case State.COMPLETED: {
-                    htmltext = getAlreadyCompletedMsg(player);
-                    break;
-                }
-            }
-        } else if ((npcId == MENACING_MACHINE) && qs.isStarted()) {
-            htmltext = "32258-01.html";
-        }
-
-        return htmltext;
+    private void reward(QuestClick click, int jewel, String page) {
+        items.give(click.player(), jewel, 2);
+        click.progress().finish();
+        click.open(page);
     }
 }

@@ -22,19 +22,20 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00029_ChestCaughtWithABaitOfEarth;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q00052_WilliesSpecialBait.Q00052_WilliesSpecialBait;
+import app.l2nx.highfive.scripts.quests.baitchest.BaitChest;
+import app.l2nx.highfive.scripts.quests.baitchest.BaitChestCourse;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Chest Caught With A Bait Of Earth (29)<br>
  * Original Jython script by Skeleton.
  * @author nonom
  */
-public class Q00029_ChestCaughtWithABaitOfEarth extends Quest {
+@RequiredArgsConstructor
+public final class Q00029_ChestCaughtWithABaitOfEarth implements Script {
     // NPCs
     private static final int WILLIE = 31574;
     private static final int ANABEL = 30909;
@@ -44,98 +45,34 @@ public class Q00029_ChestCaughtWithABaitOfEarth extends Quest {
     private static final int SMALL_GLASS_BOX = 7627;
     private static final int PLATED_LEATHER_GLOVES = 2455;
 
-    public Q00029_ChestCaughtWithABaitOfEarth() {
-        super(29);
-        addStartNpc(WILLIE);
-        addTalkId(WILLIE, ANABEL);
-        registerQuestItems(SMALL_GLASS_BOX);
-    }
+    private static final int MIN_LEVEL = 48;
+
+    private static final BaitChest CHEST = BaitChest.builder()
+            .questId(29)
+            .fisher(WILLIE)
+            .receiver(ANABEL)
+            .baitQuest(Q00052_WilliesSpecialBait.class)
+            .minLevel(MIN_LEVEL)
+            .chest(PURPLE_TREASURE_BOX)
+            .delivery(SMALL_GLASS_BOX)
+            .reward(PLATED_LEATHER_GLOVES)
+            .refusalPage("31574-02.htm")
+            .offerPage("31574-01.htm")
+            .acceptPage("31574-04.htm")
+            .chestPage("31574-05.htm")
+            .noChestPage("31574-06.htm")
+            .openLink("31574-08.htm")
+            .openedPage("31574-07.htm")
+            .deliveringPage("31574-09.htm")
+            .receiverPage("30909-01.htm")
+            .deliverLink("30909-03.htm")
+            .deliveredPage("30909-02.htm")
+            .build();
+
+    private final BaitChestCourse course;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = event;
-        final QuestState st = getQuestState(player, false);
-        if (st == null) {
-            return htmltext;
-        }
-
-        switch (event) {
-            case "31574-04.htm": {
-                st.startQuest();
-                break;
-            }
-            case "31574-08.htm": {
-                if (st.isCond(1) && hasQuestItems(player, PURPLE_TREASURE_BOX)) {
-                    giveItems(player, SMALL_GLASS_BOX, 1);
-                    takeItems(player, PURPLE_TREASURE_BOX, -1);
-                    st.setCond(2, true);
-                    htmltext = "31574-07.htm";
-                }
-                break;
-            }
-            case "30909-03.htm": {
-                if (st.isCond(2) && hasQuestItems(player, SMALL_GLASS_BOX)) {
-                    giveItems(player, PLATED_LEATHER_GLOVES, 1);
-                    st.exitQuest(false, true);
-                    htmltext = "30909-02.htm";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState st = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        final int npcId = npc.getId();
-
-        switch (st.getState()) {
-            case State.COMPLETED: {
-                htmltext = getAlreadyCompletedMsg(player);
-                break;
-            }
-            case State.CREATED: {
-                final QuestState qs = player.getQuestState(Q00052_WilliesSpecialBait.class.getSimpleName());
-                if (npcId == WILLIE) {
-                    htmltext = "31574-02.htm";
-                    if (qs != null) {
-                        htmltext = ((player.getLevel() >= 48) && qs.isCompleted()) ? "31574-01.htm" : htmltext;
-                    }
-                }
-                break;
-            }
-            case State.STARTED: {
-                switch (npcId) {
-                    case WILLIE: {
-                        switch (st.getCond()) {
-                            case 1: {
-                                htmltext = "31574-06.htm";
-                                if (hasQuestItems(player, PURPLE_TREASURE_BOX)) {
-                                    htmltext = "31574-05.htm";
-                                }
-                                break;
-                            }
-                            case 2: {
-                                htmltext = "31574-09.htm";
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case ANABEL: {
-                        if (st.isCond(2)) {
-                            htmltext = "30909-01.htm";
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        course.register(on, CHEST);
     }
 }

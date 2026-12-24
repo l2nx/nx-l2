@@ -19,17 +19,21 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00119_LastImperialPrince;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Last Imperial Prince (119)
  * @author Adry_85
  */
-public class Q00119_LastImperialPrince extends Quest {
+@RequiredArgsConstructor
+public final class Q00119_LastImperialPrince implements Script {
     // NPCs
     private static final int NAMELESS_SPIRIT = 31453;
     private static final int DEVORIN = 32009;
@@ -40,97 +44,63 @@ public class Q00119_LastImperialPrince extends Quest {
     // Misc
     private static final int MIN_LEVEL = 74;
 
-    public Q00119_LastImperialPrince() {
-        super(119);
-        addStartNpc(NAMELESS_SPIRIT);
-        addTalkId(NAMELESS_SPIRIT, DEVORIN);
-    }
+    private static final int GO_TO_NURSE_DEVORIN = 1;
+    private static final int RETURN_TO_THE_NAMELESS_SPIRIT = 2;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 119);
 
-        String htmltext = null;
-        switch (event) {
-            case "31453-02.htm":
-            case "31453-03.htm":
-            case "31453-10.html": {
-                htmltext = event;
-                break;
-            }
-            case "31453-04.html": {
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "31453-11.html": {
-                if (qs.isCond(2)) {
-                    giveAdena(player, 150292, true);
-                    addExpAndSp(player, 902439, 90067);
-                    qs.exitQuest(false, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "brooch": {
-                htmltext = hasQuestItems(player, ANTIQUE_BROOCH) ? "32009-02.html" : "32009-03.html";
-                break;
-            }
-            case "32009-04.html": {
-                if (qs.isCond(1) && hasQuestItems(player, ANTIQUE_BROOCH)) {
-                    qs.setCond(2, true);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
+        quest.start(NAMELESS_SPIRIT)
+                .requires(
+                        player -> (player.getLevel() >= MIN_LEVEL) && items.has(player, ANTIQUE_BROOCH),
+                        "31453-05.html")
+                .offer("31453-01.htm")
+                .pages("31453-02.htm", "31453-03.htm")
+                .accept("31453-04.html");
+        quest.talk(NAMELESS_SPIRIT).atStep(GO_TO_NURSE_DEVORIN).run(this::askAboutTheBrooch);
+        quest.talk(NAMELESS_SPIRIT).atStep(RETURN_TO_THE_NAMELESS_SPIRIT).open("31453-09.html");
+        quest.link(NAMELESS_SPIRIT, "31453-10.html")
+                .atStep(RETURN_TO_THE_NAMELESS_SPIRIT)
+                .open();
+        quest.link(NAMELESS_SPIRIT, "31453-11.html")
+                .atStep(RETURN_TO_THE_NAMELESS_SPIRIT)
+                .run(this::reward);
+        quest.talkAfterwards(NAMELESS_SPIRIT).open("31453-06.html");
 
-        return htmltext;
+        quest.talk(DEVORIN).atStep(GO_TO_NURSE_DEVORIN).open("32009-01.html");
+        quest.talk(DEVORIN).atStep(RETURN_TO_THE_NAMELESS_SPIRIT).open("32009-05.html");
+        quest.link(DEVORIN, "brooch").atStep(GO_TO_NURSE_DEVORIN).run(this::showTheBrooch);
+        quest.link(DEVORIN, "32009-04.html").atStep(GO_TO_NURSE_DEVORIN).run(this::hearTheLullaby);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.COMPLETED: {
-                if (npc.getId() == NAMELESS_SPIRIT) {
-                    htmltext = "31453-06.html";
-                }
-                break;
-            }
-            case State.CREATED: {
-                htmltext = ((player.getLevel() >= MIN_LEVEL) && hasQuestItems(player, ANTIQUE_BROOCH))
-                        ? "31453-01.htm"
-                        : "31453-05.html";
-                break;
-            }
-            case State.STARTED: {
-                if (npc.getId() == NAMELESS_SPIRIT) {
-                    if (qs.isCond(1)) {
-                        if (hasQuestItems(player, ANTIQUE_BROOCH)) {
-                            htmltext = "31453-07.html";
-                        } else {
-                            htmltext = "31453-08.html";
-                            qs.exitQuest(true);
-                        }
-                    } else if (qs.isCond(2)) {
-                        htmltext = "31453-09.html";
-                    }
-                } else if (npc.getId() == DEVORIN) {
-                    if (qs.isCond(1)) {
-                        htmltext = "32009-01.html";
-                    } else if (qs.isCond(2)) {
-                        htmltext = "32009-05.html";
-                    }
-                }
-                break;
-            }
+    private void askAboutTheBrooch(QuestTalk talk) {
+        if (items.has(talk.player(), ANTIQUE_BROOCH)) {
+            talk.open("31453-07.html");
+        } else {
+            talk.progress().drop();
+            talk.open("31453-08.html");
         }
+    }
 
-        return htmltext;
+    private void showTheBrooch(QuestClick click) {
+        click.open(items.has(click.player(), ANTIQUE_BROOCH) ? "32009-02.html" : "32009-03.html");
+    }
+
+    private void hearTheLullaby(QuestClick click) {
+        if (items.has(click.player(), ANTIQUE_BROOCH)) {
+            click.progress().advanceTo(RETURN_TO_THE_NAMELESS_SPIRIT);
+            click.open("32009-04.html");
+        }
+    }
+
+    private void reward(QuestClick click) {
+        items.rewardAdena(click.player(), 150292);
+        quests.rewardExperience(click.player(), 902439, 90067);
+        click.progress().finish();
+        click.open("31453-11.html");
     }
 }

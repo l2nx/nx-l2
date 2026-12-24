@@ -19,17 +19,23 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00020_BringUpWithLove;
 
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Bring Up With Love (20)
  * @author Adry_85
  */
-public class Q00020_BringUpWithLove extends Quest {
+@RequiredArgsConstructor
+public final class Q00020_BringUpWithLove implements Script {
     // NPC
     private static final int TUNATUN = 31537;
 
@@ -39,90 +45,61 @@ public class Q00020_BringUpWithLove extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 82;
+    private static final double JEWEL_CHANCE = 0.05;
 
-    public Q00020_BringUpWithLove() {
-        super(20);
-        addStartNpc(TUNATUN);
-        addTalkId(TUNATUN);
-    }
+    private static final int RAISE_A_BEAST = 1;
+    private static final int RETURN = 2;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = null;
-        switch (event) {
-            case "31537-02.htm":
-            case "31537-03.htm":
-            case "31537-04.htm":
-            case "31537-05.htm":
-            case "31537-06.htm":
-            case "31537-07.htm":
-            case "31537-08.htm":
-            case "31537-09.htm":
-            case "31537-10.htm":
-            case "31537-12.htm": {
-                htmltext = event;
-                break;
-            }
-            case "31537-11.html": {
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "31537-16.html": {
-                if (qs.isCond(2) && hasQuestItems(player, INNOCENCE_JEWEL)) {
-                    giveItems(player, WATER_CRYSTAL, 1);
-                    takeItems(player, INNOCENCE_JEWEL, -1);
-                    qs.exitQuest(false, true);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.COMPLETED: {
-                htmltext = getAlreadyCompletedMsg(player);
-                break;
-            }
-            case State.CREATED: {
-                htmltext = player.getLevel() >= MIN_LEVEL ? "31537-01.htm" : "31537-13.html";
-                break;
-            }
-            case State.STARTED: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        htmltext = "31537-14.html";
-                        break;
-                    }
-                    case 2: {
-                        htmltext = !hasQuestItems(player, INNOCENCE_JEWEL) ? "31537-14.html" : "31537-15.html";
-                        break;
-                    }
-                }
-                break;
-            }
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 20).items(INNOCENCE_JEWEL);
 
-        return htmltext;
+        quest.start(TUNATUN)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "31537-13.html")
+                .offer("31537-01.htm")
+                .pages(
+                        "31537-02.htm",
+                        "31537-03.htm",
+                        "31537-04.htm",
+                        "31537-05.htm",
+                        "31537-06.htm",
+                        "31537-07.htm",
+                        "31537-08.htm",
+                        "31537-09.htm",
+                        "31537-10.htm",
+                        "31537-12.htm")
+                .accept("31537-11.html");
+        quest.talk(TUNATUN).atStep(RAISE_A_BEAST).open("31537-14.html");
+        quest.talk(TUNATUN)
+                .atStep(RETURN)
+                .run(talk -> talk.open(items.has(talk.player(), INNOCENCE_JEWEL) ? "31537-15.html" : "31537-14.html"));
+        quest.link(TUNATUN, "31537-16.html").atStep(RETURN).run(this::reward);
     }
 
+    private void reward(QuestClick click) {
+        if (items.has(click.player(), INNOCENCE_JEWEL)) {
+            items.give(click.player(), WATER_CRYSTAL, 1);
+            click.progress().finish();
+            click.open("31537-16.html");
+        }
+    }
+
+    /** For the scripts of the Beast Farm, which call it when a beast is tamed and have no instance of this one. */
     public static void checkJewelOfInnocence(Player player) {
-        final QuestState qs = player.getQuestState(Q00020_BringUpWithLove.class.getSimpleName());
-        if ((qs != null) && qs.isCond(1) && !hasQuestItems(player, INNOCENCE_JEWEL) && (getRandom(100) < 5)) {
-            giveItems(player, INNOCENCE_JEWEL, 1);
-            qs.setCond(2, true);
+        findTheJewel(player, new Quests(), new Items());
+    }
+
+    static void findTheJewel(Player player, Quests quests, Items items) {
+        final QuestProgress progress = quests.of(player, Q00020_BringUpWithLove.class);
+        // Also at the next step: Tunatun sends who has lost the jewel back to the beasts.
+        if (progress.isAtStep(RAISE_A_BEAST, RETURN)
+                && !items.has(player, INNOCENCE_JEWEL)
+                && ClockBridge.random().nextDouble() < JEWEL_CHANCE) {
+            items.give(player, INNOCENCE_JEWEL, 1);
+            progress.advanceTo(RETURN);
         }
     }
 }
