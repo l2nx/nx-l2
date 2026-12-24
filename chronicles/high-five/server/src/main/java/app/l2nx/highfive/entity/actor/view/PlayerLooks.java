@@ -10,6 +10,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.enums.player.MountType;
 import app.l2nx.highfive.mount.Mounts;
+import app.l2nx.highfive.pet.Agathions;
 import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.skill.Cubics;
 import app.l2nx.highfive.world.view.LooksView;
@@ -79,7 +80,7 @@ public record PlayerLooks(Player player) implements LooksView {
 
     @Override
     public Integer agathionId() {
-        return nullIfZero(player.getAgathionId());
+        return nullIfZero(Agathions.of(player));
     }
 
     @Override

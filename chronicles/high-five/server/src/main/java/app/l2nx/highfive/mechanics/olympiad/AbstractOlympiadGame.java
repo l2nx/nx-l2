@@ -54,6 +54,7 @@ import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.olympiad.view.OlympiadModeChanged;
 import app.l2nx.highfive.olympiad.view.OlympiadModeChanged.Mode;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.pet.Agathions;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.shape.Shapes;
@@ -294,8 +295,8 @@ public abstract class AbstractOlympiadGame {
             }
 
             // Remove Agathion
-            if (player.getAgathionId() > 0) {
-                player.setAgathionId(0);
+            if (Agathions.of(player) > 0) {
+                Agathions.dismiss(player);
                 player.broadcastUserInfo();
             }
 
@@ -341,9 +342,7 @@ public abstract class AbstractOlympiadGame {
             player.stopAllEffectsExceptThoseThatLastThroughDeath();
             Souls.clear(player);
             Charges.clear(player);
-            if (player.getAgathionId() > 0) {
-                player.setAgathionId(0);
-            }
+            Agathions.dismiss(player);
 
             final Summon summon = player.getSummon();
             if ((summon != null) && !summon.isDead()) {
