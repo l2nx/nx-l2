@@ -78,16 +78,19 @@ final class Viewers {
      * few of hundreds, and a list made anew makes the ports of all its groups anew, for the next broadcast.
      *
      * @param chosen each once
+     * @return how many came or went
      */
-    void become(Iterable<Player> chosen) {
+    int become(Iterable<Player> chosen) {
         final BitSet now = new BitSet();
         collectNumbers(now);
         final BitSet next = new BitSet();
         for (Player viewer : chosen) {
             next.set(numberOf(viewer));
         }
-        if (now.equals(next)) {
-            return;
+        final BitSet changed = (BitSet) now.clone();
+        changed.xor(next);
+        if (changed.isEmpty()) {
+            return 0;
         }
         // First who comes: a group that nobody is left in loses its port.
         for (Player viewer : chosen) {
@@ -102,6 +105,7 @@ final class Viewers {
             }
         });
         gone.forEach(viewer -> remove(viewer, viewer.clientView().lane()));
+        return changed.cardinality();
     }
 
     /** @param lane the one the viewer was added with: a player that leaves has no client to ask any more */
