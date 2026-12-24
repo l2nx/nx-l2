@@ -19,78 +19,44 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.managers.TerritoryWarManager;
-import app.l2nx.highfive.managers.TerritoryWarManager.Territory;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.network.protocol.TerritoryNames;
+import app.l2nx.highfive.territory.view.TerritoryView;
+import app.l2nx.highfive.territory.view.TerritoryWarShown;
+import app.l2nx.highfive.territory.view.TerritoryWarShown.Owner;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.List;
 
 /**
  * @author GodKratos
  */
 public class ExShowDominionRegistry extends ServerPacket {
-    private static final int MINID = 80;
+    private final TerritoryWarShown event;
 
-    private final int castleId;
-    private int clanReq = 0;
-    private int mercReq = 0;
-    private boolean mercRegistered = false;
-    private boolean clanRegistered = false;
-    private int warTime = (int) (ClockBridge.wallMillis() / 1000);
-    private final int currentTime = (int) (ClockBridge.wallMillis() / 1000);
-
-    public ExShowDominionRegistry(int castleId, Player player) {
-        this.castleId = castleId;
-        final List<Clan> clans = TerritoryWarManager.getInstance().getRegisteredClans(castleId);
-        clanReq = clans.size();
-        clanRegistered = (player.getClan() != null) && clans.contains(player.getClan());
-
-        final List<Integer> mercenaries = TerritoryWarManager.getInstance().getRegisteredMercenaries(castleId);
-        mercReq = mercenaries.size();
-        mercRegistered = mercenaries.contains(player.getObjectId());
-
-        warTime = (int) (TerritoryWarManager.getInstance().getTWStartTimeInMillis() / 1000);
+    public ExShowDominionRegistry(TerritoryWarShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_SHOW_DOMINION_REGISTRY.writeId(this, buffer);
-        buffer.writeInt(MINID + castleId);
-        if (TerritoryWarManager.getInstance().getTerritory(castleId) == null) {
-            buffer.writeString("No Owner");
-            buffer.writeString("No Owner");
-            buffer.writeString("No Ally");
-        } else {
-            final Clan clan =
-                    TerritoryWarManager.getInstance().getTerritory(castleId).getOwnerClan();
-            if (clan == null) {
-                buffer.writeString("No Owner");
-                buffer.writeString("No Owner");
-                buffer.writeString("No Ally");
-            } else {
-                buffer.writeString(clan.getName());
-                buffer.writeString(clan.getLeaderName());
-                buffer.writeString(clan.getAllyName());
-            }
-        }
-
-        buffer.writeInt(clanReq);
-        buffer.writeInt(mercReq);
-        buffer.writeInt(warTime);
-        buffer.writeInt(currentTime);
-        buffer.writeInt(clanRegistered); // is Cancel clan registration
-        buffer.writeInt(mercRegistered); // is Cancel mercenaries registration
+        final Owner owner = TerritoryNames.ownerOf(event);
+        buffer.writeInt(event.territoryId());
+        buffer.writeString(owner.clan());
+        buffer.writeString(owner.leader());
+        buffer.writeString(owner.alliance());
+        buffer.writeInt(event.clans());
+        buffer.writeInt(event.mercenaries());
+        buffer.writeInt((int) event.start().getEpochSecond());
+        buffer.writeInt((int) event.now().getEpochSecond());
+        buffer.writeInt(event.clanRegistered()); // is Cancel clan registration
+        buffer.writeInt(event.playerRegistered()); // is Cancel mercenaries registration
         buffer.writeInt(1); // unknown
-        final List<Territory> territoryList = TerritoryWarManager.getInstance().getAllTerritories();
-        buffer.writeInt(territoryList.size());
-        for (Territory t : territoryList) {
-            buffer.writeInt(t.getTerritoryId());
-            buffer.writeInt(t.getOwnedWardIds().size()); // wards are sent as emblems
-            for (int i : t.getOwnedWardIds()) {
-                buffer.writeInt(i);
+        buffer.writeInt(event.territories().size());
+        for (TerritoryView territory : event.territories()) {
+            buffer.writeInt(territory.id());
+            buffer.writeInt(territory.wards().size()); // wards are sent as emblems
+            for (int ward : territory.wards()) {
+                buffer.writeInt(ward);
             }
         }
     }
