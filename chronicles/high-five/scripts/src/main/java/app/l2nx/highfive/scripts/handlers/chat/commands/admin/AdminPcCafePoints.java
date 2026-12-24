@@ -33,7 +33,9 @@ import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.PcCafePointsManager;
 import app.l2nx.highfive.util.FormatUtil;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 import java.util.Set;
 import java.util.StringTokenizer;
 
@@ -80,6 +82,7 @@ public class AdminPcCafePoints implements IAdminCommandHandler {
                             return false;
                         }
 
+                        ValueDeed.changes(target);
                         target.setPcCafePoints(value);
                         target.sendMessage("Admin set your PC Cafe point(s) to " + value + "!");
                         activeChar.sendSysMessage(
@@ -97,6 +100,7 @@ public class AdminPcCafePoints implements IAdminCommandHandler {
                         target.sendMessage("Admin increased your PC Cafe point(s) by " + value + "!");
                         activeChar.sendSysMessage(
                                 "You increased PC Cafe point(s) of " + target.getName() + " by " + value);
+                        ValueDeed.changes(target);
                         PcCafePointsManager.change(target, value);
                         break;
                     }
@@ -110,6 +114,7 @@ public class AdminPcCafePoints implements IAdminCommandHandler {
                         target.sendMessage("Admin decreased your PC Cafe point(s) by " + value + "!");
                         activeChar.sendSysMessage(
                                 "You decreased PC Cafe point(s) of " + target.getName() + " by " + value);
+                        ValueDeed.changes(target);
                         PcCafePointsManager.change(target, -value);
                         break;
                     }
@@ -121,12 +126,12 @@ public class AdminPcCafePoints implements IAdminCommandHandler {
                         }
 
                         if (range <= 0) {
-                            final int count = increaseForAll(World.getPlayers(), value);
+                            final int count = increaseForAll(World.getPlayers(), value, false);
                             activeChar.sendSysMessage("You increased PC Cafe point(s) of all online players (" + count
                                     + ") by " + value + ".");
                         } else if (range > 0) {
                             final int count = increaseForAll(
-                                    World.getVisibleObjectsInRange(activeChar, Player.class, range), value);
+                                    World.getVisibleObjectsInRange(activeChar, Player.class, range), value, true);
                             activeChar.sendSysMessage("You increased PC Cafe point(s) of all players (" + count
                                     + ") in range " + range + " by " + value + ".");
                         }
@@ -141,28 +146,36 @@ public class AdminPcCafePoints implements IAdminCommandHandler {
         return true;
     }
 
-    private int increaseForAll(Collection<Player> playerList, int value) {
-        int counter = 0;
-        for (Player temp : playerList) {
-            if ((temp != null) && (temp.isOnlineInt() == 1)) {
-                if (temp.getPcCafePoints() == Integer.MAX_VALUE) {
-                    continue;
-                }
+    /** @param named whether the audit names everybody who got it, or only how many did */
+    private int increaseForAll(Collection<Player> playerList, int value, boolean named) {
+        final List<String> served = new ArrayList<>();
+        final List<String> without = new ArrayList<>();
+        try {
+            for (Player temp : playerList) {
+                if ((temp != null) && (temp.isOnlineInt() == 1)) {
+                    if (temp.getPcCafePoints() == Integer.MAX_VALUE) {
+                        without.add(temp.getName());
+                        continue;
+                    }
 
-                int pcCafeCount = Math.min(temp.getPcCafePoints() + value, Integer.MAX_VALUE);
-                if (pcCafeCount < 0) {
-                    pcCafeCount = Integer.MAX_VALUE;
-                }
+                    int pcCafeCount = Math.min(temp.getPcCafePoints() + value, Integer.MAX_VALUE);
+                    if (pcCafeCount < 0) {
+                        pcCafeCount = Integer.MAX_VALUE;
+                    }
 
-                temp.setPcCafePoints(pcCafeCount);
-                temp.sendMessage("Admin increased your PC Cafe point(s) by " + value + "!");
-                temp.tell(new PcCafePointsShown(pcCafeCount, value, 0));
-                counter++;
+                    temp.setPcCafePoints(pcCafeCount);
+                    served.add(temp.getName());
+                    temp.sendMessage("Admin increased your PC Cafe point(s) by " + value + "!");
+                    temp.tell(new PcCafePointsShown(pcCafeCount, value, 0));
+                }
             }
+        } finally {
+            // Also for a gift that breaks off in the middle.
+            ValueDeed.add("%d PC cafe points each, to %s, not to %s"
+                    .formatted(value, named ? served : served.size() + " players", without));
         }
 
-        ValueDeed.add("%d PC cafe points each to %d players".formatted(value, counter));
-        return counter;
+        return served.size();
     }
 
     private Player getTarget(Player activeChar) {

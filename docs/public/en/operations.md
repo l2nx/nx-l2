@@ -393,10 +393,20 @@ parameters. Punishments given from the punishment menu, instance zone commands a
 whatever the setting says. In every channel, line breaks inside an entry are written as `\r` and `\n`. Older versions wrote a file per Game Master to
 `log/GMAudit/`; those files are left as they are.
 
-`gmvalues.log` gets one line for every command of a Game Master that gives or takes values: items, adena, experience,
-levels, points, skills, a rank. It does not depend on `GMAudit`:
-`[21 Dec 20:15:04] Name [object id]>receiver [object id]>command>item 57 #268435622: 10 -> 110`. The last field names
-everything that is another value after the command, or says `nothing changed`, `failed` or `refused`.
+`gmvalues.log` records every command of a Game Master that gives or takes values: items, adena, experience, levels,
+points, skills, a rank, a clan or a residence. It does not depend on `GMAudit`. The fields are separated by a tab:
+
+- who: `Name [object id]`;
+- whom it changes: `Name [object id]`, or `-` when the line is not about one player;
+- the command as it was typed;
+- what changed: `item 57 #268435622: 10 -> 110; karma: 0 -> 11`, or `nothing changed`, `failed: ...`, `refused: ...`.
+
+A command has a line for each player it changes and further lines for what no single player holds, such as a gift to
+everybody or the former owner of a castle. An action that is only a question to the server, such as `//pledge info`,
+leaves `nothing changed`. Some commands are answered later (premium, a new clan, a fort): they leave `asked` at once and
+the answer in a line of its own. No second line means that it was not done. Not recorded: what is bought in a shop that a
+command has opened, what a siege or an event gives by its own rules after a command has started or ended it, and
+punishments and access rights.
 
 Each log file and the console have a queue of their own, written out in the background: 16,384 lines, for `item.log`
 262,144. An ordinary stop writes the queues out first; a killed or crashed process loses what is still in them, audit channels

@@ -7,6 +7,7 @@ package app.l2nx.highfive.boot.architecture;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.highfive.clan.ClanLeadership;
 import app.l2nx.highfive.combat.LostExp;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
@@ -35,7 +36,8 @@ class AdminValueArchitectureTest {
             ItemTransfers.class.getName(),
             Items.class.getName(),
             LearnedSkills.class.getName(),
-            LostExp.class.getName());
+            LostExp.class.getName(),
+            ClanLeadership.class.getName());
 
     /** Of a player, a pet, an item, a clan or a residence. */
     private static final Set<String> SETTERS = Set.of(
@@ -64,10 +66,7 @@ class AdminValueArchitectureTest {
 
     private static final Set<String> PREMIUM = Set.of("addPremiumTime", "removePremiumStatus");
 
-    /**
-     * Sees what a handler calls itself, and not through another class. A second command of a handler that names one already
-     * is asked for in the scenes of the server, by the list of those that are left out.
-     */
+    /** Sees what a handler calls itself. The scenes of the server ask for a mark or a reason for every single command. */
     @ArchTest
     static final ArchRule commandsThatMoveValues = classes()
             .that()

@@ -26,6 +26,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.character.CharacterService;
 import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.combat.Health;
@@ -80,6 +81,7 @@ import java.util.Set;
 import java.util.StringJoiner;
 import java.util.StringTokenizer;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
 
@@ -208,6 +210,7 @@ public class AdminEditChar implements IAdminCommandHandler {
                 final WorldObject target = activeChar.getTarget();
                 if ((target != null) && target.isPlayer()) {
                     final Player player = target.asPlayer();
+                    ValueDeed.changes(player);
                     player.setPkKills(pk);
                     player.broadcastUserInfo();
                     player.sendMessage("A GM changed your PK count to " + pk);
@@ -225,6 +228,7 @@ public class AdminEditChar implements IAdminCommandHandler {
                 final WorldObject target = activeChar.getTarget();
                 if ((target != null) && target.isPlayer()) {
                     final Player player = target.asPlayer();
+                    ValueDeed.changes(player);
                     player.setPvpKills(pvp);
                     player.updatePvpTitleAndColor(false);
                     player.broadcastUserInfo();
@@ -248,6 +252,7 @@ public class AdminEditChar implements IAdminCommandHandler {
                 final WorldObject target = activeChar.getTarget();
                 if ((target != null) && target.isPlayer()) {
                     final Player player = target.asPlayer();
+                    ValueDeed.changes(player);
                     player.setFame(fame);
                     player.broadcastUserInfo();
                     player.sendMessage("A GM changed your Reputation points to " + fame);
@@ -265,6 +270,7 @@ public class AdminEditChar implements IAdminCommandHandler {
                 final WorldObject target = activeChar.getTarget();
                 if ((target != null) && target.isPlayer()) {
                     final Player player = target.asPlayer();
+                    ValueDeed.changes(player);
                     Recommendations.setReceived(player, recVal);
                     player.broadcastUserInfo();
                     if (PlayerConfig.NEVIT_ENABLED) {
@@ -301,6 +307,7 @@ public class AdminEditChar implements IAdminCommandHandler {
                 if (valid && (player.getPlayerClass().getId() != classidval)) {
                     final Race race = player.getRace();
                     final boolean isMage = player.isMageClass();
+                    ValueDeed.changes(player);
                     ClassTransfers.transfer(player, classidval);
                     // Sex checks.
                     boolean sexChange = false;
@@ -508,8 +515,13 @@ public class AdminEditChar implements IAdminCommandHandler {
 
                 final boolean changeCreateExpiryTime = st.nextToken().equalsIgnoreCase("create");
                 final String playerName = st.nextToken();
-                OfflineRows.whenSettled(
-                        playerName, () -> removeClanPenalty(activeChar, playerName, changeCreateExpiryTime));
+                final Consumer<String> audit = ValueDeed.answerLater();
+                OfflineRows.whenSettled(playerName, () -> {
+                    if (removeClanPenalty(activeChar, playerName, changeCreateExpiryTime)) {
+                        audit.accept(
+                                playerName + " may " + (changeCreateExpiryTime ? "found" : "join") + " a clan again");
+                    }
+                });
             } catch (Exception e) {
                 log.warn("Problem with AdminEditChar: {}", e.getMessage());
             }
@@ -599,6 +611,7 @@ public class AdminEditChar implements IAdminCommandHandler {
         } else if (command.startsWith("admin_summon_setlvl")) {
             final WorldObject target = activeChar.getTarget();
             if ((target != null) && target.isPet()) {
+                ValueDeed.changes(target.controller());
                 final Pet pet = target.asPet();
                 try {
                     final String val = command.substring(20);
@@ -664,6 +677,7 @@ public class AdminEditChar implements IAdminCommandHandler {
             }
 
             if (player != null) {
+                ValueDeed.changes(player);
                 player.setNoble(!player.isNoble());
                 if (player.getObjectId() != activeChar.getObjectId()) {
                     activeChar.sendSysMessage("You've changed nobless status of: " + player.getName());
@@ -740,7 +754,7 @@ public class AdminEditChar implements IAdminCommandHandler {
         return true;
     }
 
-    private static void removeClanPenalty(Player activeChar, String playerName, boolean createPenalty) {
+    private static boolean removeClanPenalty(Player activeChar, String playerName, boolean createPenalty) {
         final Player player = World.getPlayer(playerName);
         if (player == null) {
             final boolean found = createPenalty
@@ -750,7 +764,7 @@ public class AdminEditChar implements IAdminCommandHandler {
                             .clearClanJoinPenalty(playerName, loaded -> loaded.setClanJoinExpiryTime(0));
             if (!found) {
                 activeChar.sendSysMessage("Character not found: " + playerName);
-                return;
+                return false;
             }
         } else if (createPenalty) {
             player.setClanCreateExpiryTime(0);
@@ -759,6 +773,7 @@ public class AdminEditChar implements IAdminCommandHandler {
         }
 
         activeChar.sendSysMessage("Clan penalty successfully removed to character: " + playerName);
+        return true;
     }
 
     @Override
@@ -774,7 +789,11 @@ public class AdminEditChar implements IAdminCommandHandler {
                 "admin_setfame",
                 "admin_setclass",
                 "admin_setnoble",
-                "admin_summon_setlvl");
+                "admin_summon_setlvl",
+                "admin_setpk",
+                "admin_setpvp",
+                "admin_rec",
+                "admin_remove_clan_penalty");
     }
 
     private void listCharacters(Player activeChar, int page) {
@@ -949,6 +968,7 @@ public class AdminEditChar implements IAdminCommandHandler {
             final int oldKarma = player.getKarma();
 
             // update karma
+            ValueDeed.changes(player);
             player.setKarma(newKarma);
 
             // Common character information

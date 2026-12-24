@@ -296,7 +296,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.TreeSet;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -10129,18 +10128,171 @@ class HighFiveApplicationTest extends BootSmokeTest {
     class ValuesOfGameMasters {
         private static final int SWORD = 52;
         private static final String END = "end of the scene";
-        private static final String MOVE_NO_VALUES = """
-                add_attacker add_defender add_exp_sp_to_character add_fortattacker admin admin1 admin2 admin3
-                admin4 admin5 admin6 admin7 changename character_info character_list checkolympiad clanhall
-                clanhallclosedoors clanhallopendoors clanhallteleportself clear_fortsiege_list clear_siege_list
-                config_server count_game_points current_player cw_goto cw_info cw_info_menu diet edit_character
-                enchant endfortsiege endolympiad endsiege find_account find_character find_dualbox find_ip
-                fortsiege fullfood gamepoints gmlistoff gmliston gmon itemcreate list_fortsiege_clans
-                list_siege_clans move_defenders partyinfo premium_info premium_menu rec remove_clan_penalty
-                res_monster set_cp set_hp set_mod set_mp set_pvp_flag setcolor setconfig setpk setpvp setsex
-                setsiegetime settcolor settitle show_characters show_pet_inv show_skills siege silence
-                skill_add_list skill_class skill_index skill_list skill_race spawn_doors spawn_fortdoors
-                startfortsiege startsiege strict_find_dualbox summon_info tracert tradeoff unsummon
+        private static final Pattern ITEM = Pattern.compile("\\{(\\d+)}");
+        /** One of each slot, in the order the client shows them. */
+        private static final List<Integer> CLOTHES =
+                List.of(41, 21, 28, 48, 35, 1, 102, 112, 112, 116, 116, 118, 21_580, 614, 13_526);
+
+        /** What comes before, the command, whom the line must name and what it must say. A number in braces is an item. */
+        private static final String SCENES = """
+                                                           | admin_create_item 57 10          | master | item 57 #
+                                                           | admin_create_item 52 1 4         | master | : - -> 1 +4
+                                                           | admin_create_coin adena 10       | master | item 57 #
+                                                           | admin_give_item_target 57 10     | other  | item 57 #
+                admin_give_item_target 57 10               | admin_delete_item {57} 4         | other  | : 10 -> 6
+                admin_give_item_target 57 10               | admin_delete_item  {57} 4        | other  | : 10 -> 6
+                admin_give_item_target 1060 5              | admin_use_item {1060}            | other  | : 5 -> 4
+                admin_create_item 57 10                    | admin_destroy_items              | master | : 10 -> -
+                admin_create_item 57 10                    | admin_destroy_all_items          | master | : 10 -> -
+                admin_create_item 57 10                    | admin_destroyitems               | master | : 10 -> -
+                admin_create_item 57 10                    | admin_destroyallitems            | master | : 10 -> -
+                                                           | admin_augment 1 131073                | other  | augmented 131073
+                                                           | admin_seteh 5                    | other  | item 41 #
+                                                           | admin_setec 5                    | other  | item 21 #
+                                                           | admin_seteg 5                    | other  | item 48 #
+                                                           | admin_setel 5                    | other  | item 28 #
+                                                           | admin_seteb 5                    | other  | item 35 #
+                                                           | admin_setew 5                    | other  | item 1 #
+                                                           | admin_setes 5                    | other  | item 102 #
+                                                           | admin_setle 5                    | other  | item 112 #
+                                                           | admin_setre 5                    | other  | item 112 #
+                                                           | admin_setlf 5                    | other  | item 116 #
+                                                           | admin_setrf 5                    | other  | item 116 #
+                                                           | admin_seten 5                    | other  | item 118 #
+                                                           | admin_setun 5                    | other  | item 21580 #
+                                                           | admin_setba 5                    | other  | item 614 #
+                                                           | admin_setbe 5                    | other  | item 13526 #
+                                                           | admin_setlh fire 20              | other  | elements [0, 20]
+                                                           | admin_setlc fire 20              | other  | elements [0, 20]
+                                                           | admin_setll fire 20              | other  | elements [0, 20]
+                                                           | admin_setlg fire 20              | other  | elements [0, 20]
+                                                           | admin_setlb fire 20              | other  | elements [0, 20]
+                                                           | admin_setlw fire 20              | other  | elements [0, 20]
+                                                           | admin_setls fire 20              | other  | elements [0, 20]
+                admin_setkarma 11                          | admin_nokarma                    | other  | karma: 11 -> 0
+                                                           | admin_setkarma 11                | other  | karma: 0 -> 11
+                                                           | admin_setpk 3                    | other  | PK kills: 0 -> 3
+                                                           | admin_setpvp 3                   | other  | PvP kills: 0 -> 3
+                                                           | admin_setfame 9                  | other  | fame: 0 -> 9
+                                                           | admin_rec 5                      | other  | recommendations: 0 -> 5
+                                                           | admin_setclass 2                 | other  | class: WARRIOR -> GLADIATOR
+                                                           | admin_setnoble                   | other  | noble:
+                                                           | admin_remove_clan_penalty join other | -      | other may join a clan again
+                                                           | admin_sethero                    | other  | hero:
+                                                           | admin_add_exp_sp 0 5             | other  | sp:
+                                                           | admin_remove_exp_sp 1 0          | other  | exp:
+                                                           | admin_add_level 1                | other  | level: 40 -> 41
+                                                           | admin_set_level 1                | other  | level: 40 -> 1
+                                                           | admin_add_game_points 100        | other  | mall points: 0 -> 100
+                                                           | admin_set_game_points 7          | other  | mall points: 0 -> 7
+                admin_set_game_points 7                    | admin_subtract_game_points 3     | other  | mall points: 7 -> 4
+                                                           | admin_pccafepoints set 3         | other  | PC cafe points: 0 -> 3
+                                                           | admin_pccafepoints increase 3    | other  | PC cafe points: 0 -> 3
+                admin_pccafepoints set 3                   | admin_pccafepoints decrease 1    | other  | PC cafe points: 3 -> 2
+                                                           | admin_pccafepoints rewardOnline 5 | -      | 5 PC cafe points each, to
+                                                           | admin_pccafepoints rewardOnline 5 100 | -      | other
+                                                           | admin_add_skill 3 1              | other  | LEARNED skill 3: - -> 1
+                admin_add_skill 3 1                        | admin_remove_skill 3             | other  | LEARNED skill 3: 1 -> -
+                admin_add_skill 3 1                        | admin_remove_all_skills          | other  | LEARNED skill 3: 1 -> -
+                admin_add_skill 3 1                        | admin_get_skills                 | master | LEARNED skill 3: - -> 1
+                admin_add_skill 3 1; admin_get_skills      | admin_reset_skills               | master | LEARNED skill 3: 1 -> -
+                                                           | admin_setskill 3 1               | master | GAME_MASTER skill 3: - -> 1
+                                                           | admin_give_all_skills            | other  | LEARNED skill
+                                                           | admin_give_all_skills_fs         | other  | LEARNED skill
+                admin_setconfig RateSp 2                   | admin_setconfig RateSp 1         | -      | RateSp of the server: 2.0 -> 1.0
+                                                           | admin_set_vitality 1000          | other  | vitality:
+                                                           | admin_set_vitality_level 2       | other  | vitality:
+                                                           | admin_full_vitality              | other  | vitality:
+                admin_full_vitality                        | admin_empty_vitality             | other  | vitality:
+                admin_kill other                           | admin_res                        | other  | exp:
+                                                           | admin_kill other                 | other  | exp:
+                                                           | admin_kill_monster               | other  | exp:
+                                                           | admin_kill 500                   | -      | players killed: [other]
+                                                           | admin_add_game_points 0          | other  | nothing changed
+                                                           | admin_give_item_target 99999999  | -      | nothing changed
+                """;
+
+        /** Of what the tests of the handlers play: it asks for a clan, a residence, a pet or the database. */
+        private static final String PLAYED_ELSEWHERE = """
+                add_clan_skill clan_changeleader clan_force_pending clanhalldel clanhallset cw_add
+                cw_remove endolympiad give_all_clan_skills give_clan_skills give_item_to_all givehero
+                pledge premium_add1 premium_add2 premium_add3 premium_remove removecastle removefort
+                setcastle setcharquest setfort summon_setlvl
+                """;
+
+        /** Why a command is not written down. A new one is marked, or gets its reason here. */
+        private static final String WITHOUT_VALUES = """
+                only shows a page or a list:
+                    add_exp_sp_to_character admin admin1 admin2 admin3 admin4 admin5 admin6 admin7 announces
+                    char_manage character_info character_list charquestmenu checkolympiad
+                    chsiege_listAttackers chsiege_siegablehall clan_info clan_show_pending clanhall commands
+                    config_server count_game_points current_player cw_info cw_info_menu debug earthquake_menu
+                    edit_character effect_menu enchant event_menu fcs fight_calculator fight_calculator_show
+                    find_account find_character find_dualbox find_ip forge forge_values fortsiege gamepoints
+                    geo_can_move geo_can_see geo_pos geo_spawn_pos geogrid geomap get_vitality getbuffs
+                    getbuffs_ps gracia_seeds grandboss hellbound help html hwid hwinfo instance_spawns
+                    instancezones invis_menu itemcreate list_fortsiege_clans list_pools list_positions
+                    list_siege_clans list_spawns listfence listinstances loadhtml mammon_find manor npc_index
+                    online partyinfo path_find premium_info premium_menu punishment quest_info region regions
+                    reload_menu remove_skills scan search serverinfo show_characters show_moves
+                    show_moves_other show_npcs show_pet_inv show_quests show_region show_regions show_skills
+                    show_spawns show_teleport showdoors showregion showregions siege skill_add_list
+                    skill_class skill_index skill_list skill_race social_menu spawn_debug_menu
+                    spawn_debug_print spawn_debug_print_menu spawn_index spawn_misc spawnmisc speed_menu
+                    strict_find_dualbox summon_info superhaste_menu territory_war territory_wards_list
+                    top_spawn_count topspawncount tracert transform_menu view_petition view_petitions
+                    viewblockedeffects viewskilleffects viewskilleffects_ps zone_check zone_visual
+                    zone_visual_clear
+                says or shows something to players:
+                    announce announce_crit announce_screen atmosphere atmosphere_menu cam cam3 camex
+                    earthquake effect gmchat gmchat_menu msg msgx play_sound play_sounds snoop social
+                    targetsay
+                is about the game master alone, and gives nothing that can be kept:
+                    clanhallteleportself cw_goto diet gmlistoff gmliston gmon gmspeed godown goeast gofence
+                    gonorth gosouth goto goup gowest hide instant_move invis invisible invul move_to ride_bike
+                    ride_horse ride_strider ride_wolf ride_wyvern silence speed superhaste switch_gm_buffs
+                    target tele teleport_to_character teleportto teleto tradeoff unride unride_strider
+                    unride_wolf unride_wyvern vis visible walk
+                does nothing:
+                    set_mod
+                changes how somebody looks or is called:
+                    ave_abnormal ave_event ave_special bighead changename clearteams set_displayeffect
+                    set_displayeffect_menu setcolor setinvis setsex settcolor setteam setteam_close settitle
+                    shrinkhead transform untransform
+                changes a state that passes:
+                    areacancel buff fullfood heal para para_all para_all_menu para_menu removereuse
+                    res_monster set_cp set_hp set_mp set_pvp_flag setinvul skill_test stopallbuffs stopbuff
+                    unpara unpara_all unpara_all_menu unpara_menu unsummon
+                moves somebody:
+                    goto_char_menu move_defenders recall recall_char_menu recall_clan_menu recall_party_menu
+                    sendhome setinstance teleport_character teleport_character_to_menu
+                runs another command, which leaves the line:
+                    kill_menu summon
+                opens a shop: what is bought there is not written down:
+                    buy gmshop
+                is a punishment or an access right, which is no value:
+                    ban_acc ban_char ban_chat ban_hwid ban_menu changelvl character_disconnect gm instancezone
+                    instancezone_clear jail kick kick_menu kick_non_gm punishment_add punishment_remove
+                    unban_acc unban_char unban_chat unban_hwid unban_menu unjail
+                starts, stops or changes something of the world, whose own rules give the rewards:
+                    add_attacker add_defender add_fortattacker addfence chsiege_addAttacker
+                    chsiege_clearAttackers chsiege_endsSiege chsiege_forwardSiege chsiege_removeAttacker
+                    chsiege_setSiegeDate chsiege_startSiege circlespawn clanhallclosedoors clanhallopendoors
+                    clear_fortsiege_list clear_siege_list close closeall createinstance destroyinstance
+                    endfortsiege endsiege event_bypass event_start event_start_menu event_stop event_stop_menu
+                    event_trigger grandboss_abort grandboss_minions grandboss_respawn grandboss_skip
+                    hellbound_setlevel kill_tiat mammon_respawn open openall region_clear regionclear
+                    regions_clear regionsclear removefence set_sodstate set_soistage setfencestate
+                    setsiegetime spawn spawn_doors spawn_fortdoors spawn_monster spawn_once spawnat spawnday
+                    spawnnight startfortsiege startsiege territory_war_end territory_war_start
+                    territory_war_time
+                serves the server or its data:
+                    accept_petition de dn ds dw ee en es ew force_peti forge_send ge geocell geodisableeast
+                    geodisablenorth geodisablesouth geodisablewest geoedit geoenableeast geoenablenorth
+                    geoenablesouth geoenablewest geomap_reload geosave geosaveall reject_petition reload
+                    repair reset_petitions restore server_abort server_all server_gm_only server_list_age
+                    server_list_type server_login server_max_player server_restart server_shutdown zone_build
+                    zone_build_clear zone_build_delete zone_build_save zone_build_toggle
                 """;
 
         /** @return the lines of one command after another, the game master aims at the other player */
@@ -10163,9 +10315,16 @@ class HighFiveApplicationTest extends BootSmokeTest {
                         fight -> fight.act(() -> {
                             final Player master = fight.player("master", PlayerClass.WARRIOR, 1);
                             final Player other = fight.player("other", PlayerClass.WARRIOR, 2);
-                            for (String command : commands) {
-                                master.setTarget(other);
-                                run(master, command);
+                            // Some commands name the player.
+                            CharInfoTable.getInstance().addName(other);
+                            try {
+                                CLOTHES.forEach(template -> fight.equip(other, template));
+                                for (String command : commands) {
+                                    master.setTarget(other);
+                                    run(master, withTheItemOf(other, command));
+                                }
+                            } finally {
+                                CharInfoTable.getInstance().removeName(other.getObjectId());
                             }
                         })));
                 // The logger writes in the background, in the order of the lines.
@@ -10178,91 +10337,103 @@ class HighFiveApplicationTest extends BootSmokeTest {
             return lines.subList(0, lines.indexOf(END));
         }
 
+        private static String withTheItemOf(Player player, String command) {
+            return ITEM.matcher(command)
+                    .replaceAll(item -> Integer.toString(player.getInventory()
+                            .getItemByItemId(Integer.parseInt(item.group(1)))
+                            .getObjectId()));
+        }
+
         private static void run(Player master, String command) {
             final IAdminCommandHandler handler =
                     AdminCommandHandler.getInstance().getHandler(command);
-            ValueDeed.run(
-                    master, handler.valueReceiver(command, master), command, () -> handler.onCommand(command, master));
+            ValueDeed.run(master, command, () -> handler.onCommand(command, master));
         }
 
-        @ParameterizedTest(name = "{0}")
-        @CsvSource(delimiter = '|', textBlock = """
-                admin_add_game_points 100        | other  | mall points: 0 -> 100
-                admin_set_game_points 7          | other  | mall points: 0 -> 7
-                admin_add_exp_sp 0 5             | other  | sp:
-                admin_set_level 1                | other  | level:
-                admin_setfame 9                  | other  | fame: 0 -> 9
-                admin_setkarma 11                | other  | karma: 0 -> 11
-                admin_setnoble                   | other  | noble:
-                admin_sethero                    | other  | hero:
-                admin_pccafepoints set 3         | other  | PC cafe points: 0 -> 3
-                admin_give_item_target 57 10     | other  | item 57 #
-                admin_create_item 57 10          | master | item 57 #
-                admin_create_coin adena 10       | master | item 57 #
-                admin_add_skill 3 1              | other  | LEARNED skill 3: - -> 1
-                admin_add_game_points 0          | other  | nothing changed
-                admin_setfort 101                | other  | nothing changed
-                admin_res                        | master | nothing changed
-                admin_give_item_target 99999999  | other  | nothing changed
-                admin_delete_item 1 1            | master | nothing changed
-                """)
-        void command_shouldLeaveALineWithWhatItHasChanged(String command, String receiver, String change) {
-            final List<String> lines = linesOf(List.of(command));
+        @ParameterizedTest(name = "{1}, after {0}")
+        @CsvSource(delimiter = '|', textBlock = SCENES)
+        void command_shouldNameWhomItHasChanged_andWhat(String before, String command, String receiver, String change) {
+            final List<String> commands = new ArrayList<>(before == null ? List.of() : List.of(before.split("; ")));
+            commands.add(command);
+            final String name = command.split(" ")[0];
+
+            assertThat(linesOf(commands))
+                    .filteredOn(line -> line.split("\t")[2].split(" ")[0].equals(name))
+                    .anySatisfy(line -> {
+                        final String[] parts = line.split("\t");
+                        assertThat(parts).hasSize(4);
+                        assertThat(parts[0]).startsWith("master [");
+                        assertThat(parts[1]).startsWith(receiver);
+                        assertThat(parts[3]).contains(change);
+                    });
+        }
+
+        @Test
+        void everyMarkedCommand_shouldBePlayed() {
+            final Set<String> played = Stream.concat(
+                            SCENES.lines()
+                                    .map(scene -> scene.split("\\|")[1].strip().split(" ")[0]),
+                            words(PLAYED_ELSEWHERE))
+                    .collect(Collectors.toSet());
+
+            assertThat(played).containsExactlyInAnyOrderElementsOf(commands(true));
+        }
+
+        @Test
+        void everyOtherCommand_shouldHaveAReason() {
+            final String withoutTheReasons =
+                    WITHOUT_VALUES.lines().filter(line -> !line.endsWith(":")).collect(Collectors.joining(" "));
+
+            assertThat(words(withoutTheReasons)).containsExactlyInAnyOrderElementsOf(commands(false));
+        }
+
+        private static Stream<String> words(String text) {
+            return Stream.of(text.strip().split("\\s+")).map("admin_"::concat);
+        }
+
+        private static Set<String> commands(boolean marked) {
+            return StatCalculation.onLoop(() -> {
+                final Map<?, ?> handlers =
+                        (Map<?, ?>) ReflectionTestUtils.getField(AdminCommandHandler.getInstance(), "datatable");
+                return handlers.entrySet().stream()
+                        .filter(entry -> marked
+                                == ((IAdminCommandHandler) entry.getValue())
+                                        .valueCommands()
+                                        .contains((String) entry.getKey()))
+                        .map(entry -> (String) entry.getKey())
+                        .collect(Collectors.toSet());
+            });
+        }
+
+        @Test
+        void cursedWeapon_shouldBeInTheLines_whenItComesAndGoes() {
+            final List<String> lines = linesOf(List.of("admin_cw_add 8190", "admin_cw_remove 8190"));
 
             assertThat(lines)
-                    .singleElement()
-                    .satisfies(line -> assertThat(line)
-                            .startsWith("master [")
-                            .contains(">" + receiver + " [", ">" + command + ">", change));
-        }
-
-        /** Two of one kind side by side are told apart. */
-        @Test
-        void enchant_shouldNameTheItemAndBothLevels() {
-            assertThat(linesOf(List.of("admin_create_item " + SWORD + " 1 4", "admin_destroy_all_items")))
-                    .anySatisfy(line -> assertThat(line).contains("item " + SWORD + " #", ": - -> 1 +4"))
-                    .anySatisfy(line -> assertThat(line).contains("item " + SWORD + " #", ": 1 +4 -> -"));
+                    .anySatisfy(line -> assertThat(line)
+                            .contains("\tother [", "\tadmin_cw_add 8190\t", "karma: 0 -> 9999999", "item 8190 #"))
+                    .anySatisfy(line -> assertThat(line)
+                            .contains("\tother [", "\tadmin_cw_remove 8190\t", "karma: 9999999 -> 0", "item 8190 #"));
         }
 
         @Test
-        void resurrection_shouldNameWhoGotTheExperienceBack() {
-            final List<String> lines = linesOf(List.of("admin_set_level 40", "admin_kill", "admin_res"));
+        void quest_shouldBeInTheLine_whenItIsBegunAndMovedOn() {
+            final List<String> lines = linesOf(List.of(
+                    "admin_setcharquest other 257 state CREATE",
+                    "admin_setcharquest other Q00257_TheGuardIsBusy cond 2",
+                    "admin_setcharquest other Q00257_TheGuardIsBusy state DELETE"));
 
-            assertThat(lines.getLast()).contains(">admin_res>other [", "] exp: ");
+            assertThat(lines).hasSize(3).allMatch(line -> line.contains("Q00257_TheGuardIsBusy of other"));
+            assertThat(lines.get(0)).endsWith("quest Q00257_TheGuardIsBusy of other, state: - -> Started");
+            assertThat(lines.get(1)).endsWith("quest Q00257_TheGuardIsBusy of other, cond: 1 -> 2");
+            assertThat(lines.get(2)).endsWith("quest Q00257_TheGuardIsBusy of other, state: Started -> -");
         }
 
         @Test
         void gift_shouldLeaveOneLine_forEverybodyWhoGotIt() {
             assertThat(linesOf(List.of("admin_give_item_to_all 57 5")))
-                    .anySatisfy(line -> assertThat(line).contains("item 57, 5 each, to ", " players, not to ["));
-        }
-
-        /**
-         * What is marked is a command of its handler, and a new command beside it is asked about here: it moves values and is
-         * marked, or it joins the list.
-         */
-        @Test
-        void commandsBesideTheMarkedOnes_shouldAllBeKnownToMoveNoValues() {
-            final Set<String> without = StatCalculation.onLoop(() -> {
-                final Map<?, ?> handlers =
-                        (Map<?, ?>) ReflectionTestUtils.getField(AdminCommandHandler.getInstance(), "datatable");
-                final Set<String> beside = new TreeSet<>();
-                for (Object each : Set.copyOf(handlers.values())) {
-                    final IAdminCommandHandler handler = (IAdminCommandHandler) each;
-                    final Set<String> marked = handler.valueCommands();
-                    final List<String> all = List.of(handler.getCommandList());
-                    assertThat(all).containsAll(marked);
-                    if (!marked.isEmpty()) {
-                        all.stream()
-                                .filter(command -> !marked.contains(command))
-                                .map(command -> command.substring("admin_".length()))
-                                .forEach(beside::add);
-                    }
-                }
-                return beside;
-            });
-
-            assertThat(without).containsExactlyInAnyOrder(MOVE_NO_VALUES.split("\\s+"));
+                    .anySatisfy(line ->
+                            assertThat(line).contains("item 57, 5 each, to ", " players, not or not all of it to ["));
         }
     }
 

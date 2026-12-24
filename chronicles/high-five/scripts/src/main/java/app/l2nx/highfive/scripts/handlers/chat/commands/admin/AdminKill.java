@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.combat.Damage;
 import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
 import app.l2nx.highfive.entity.World;
@@ -31,6 +32,9 @@ import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.message.MessageKey;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
 import java.util.StringTokenizer;
 
 /**
@@ -46,6 +50,8 @@ public class AdminKill implements IAdminCommandHandler {
         if (command.startsWith("admin_kill")) {
             final StringTokenizer st = new StringTokenizer(command, " ");
             st.nextToken(); // skip command
+            // Whoever kills gets what a kill brings.
+            ValueDeed.changes(activeChar);
             if (st.hasMoreTokens()) {
                 final String firstParam = st.nextToken();
                 final Player plyr = World.getPlayer(firstParam);
@@ -53,13 +59,7 @@ public class AdminKill implements IAdminCommandHandler {
                     if (st.hasMoreTokens()) {
                         try {
                             final int radius = Integer.parseInt(st.nextToken());
-                            World.forEachVisibleObjectInRange(plyr, Creature.class, radius, knownChar -> {
-                                if (knownChar == activeChar) {
-                                    return;
-                                }
-
-                                kill(activeChar, knownChar);
-                            });
+                            killAround(activeChar, plyr, radius);
 
                             activeChar.sendSysMessage("Killed all characters within a " + radius + " unit radius.");
                             return true;
@@ -69,17 +69,12 @@ public class AdminKill implements IAdminCommandHandler {
                         }
                     }
 
+                    ValueDeed.changes(plyr);
                     kill(activeChar, plyr);
                 } else {
                     try {
                         final int radius = Integer.parseInt(firstParam);
-                        World.forEachVisibleObjectInRange(activeChar, Creature.class, radius, wo -> {
-                            if (wo == activeChar) {
-                                return;
-                            }
-
-                            kill(activeChar, wo);
-                        });
+                        killAround(activeChar, activeChar, radius);
 
                         activeChar.sendSysMessage("Killed all characters within a " + radius + " unit radius.");
                         return true;
@@ -95,12 +90,31 @@ public class AdminKill implements IAdminCommandHandler {
                 } else if ((obj == null) || !obj.isCreature()) {
                     activeChar.tell(MessageKey.INVALID_TARGET);
                 } else {
+                    if (obj.controller() != null) {
+                        ValueDeed.changes(obj.controller());
+                    }
                     kill(activeChar, obj.asCreature());
                 }
             }
         }
 
         return true;
+    }
+
+    private void killAround(Player activeChar, Creature centre, int radius) {
+        final List<String> players = new ArrayList<>();
+        try {
+            World.forEachVisibleObjectInRange(centre, Creature.class, radius, near -> {
+                if (near != activeChar) {
+                    if (near.isPlayer()) {
+                        players.add(near.getName());
+                    }
+                    kill(activeChar, near);
+                }
+            });
+        } finally {
+            ValueDeed.add("players killed: " + players);
+        }
     }
 
     private void kill(Player activeChar, Creature target) {
@@ -129,5 +143,10 @@ public class AdminKill implements IAdminCommandHandler {
     @Override
     public String[] getCommandList() {
         return ADMIN_COMMANDS;
+    }
+
+    @Override
+    public Set<String> valueCommands() {
+        return Set.of("admin_kill", "admin_kill_monster");
     }
 }

@@ -67,12 +67,6 @@ public class AdminRes implements IAdminCommandHandler {
         return Set.of("admin_res");
     }
 
-    /** Those who rise, one or all around, are told one by one. */
-    @Override
-    public Player valueReceiver(String command, Player player) {
-        return player;
-    }
-
     private void handleRes(Player activeChar) {
         handleRes(activeChar, null);
     }
@@ -150,10 +144,8 @@ public class AdminRes implements IAdminCommandHandler {
         // If the target is a player, then restore the XP lost on death.
         if (targetChar.isPlayer()) {
             final Player player = targetChar.asPlayer();
-            final long before = player.getExp();
+            ValueDeed.changes(player);
             LostExp.giveBack(player, 100.0);
-            ValueDeed.add(
-                    player.getName() + " [" + player.getObjectId() + "] exp: " + before + " -> " + player.getExp());
         } else {
             DecayTaskManager.getInstance().cancel(targetChar);
         }

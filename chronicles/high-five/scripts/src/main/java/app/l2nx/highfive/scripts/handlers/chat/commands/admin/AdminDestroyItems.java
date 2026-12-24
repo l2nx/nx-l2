@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -40,6 +41,7 @@ public class AdminDestroyItems implements IAdminCommandHandler {
 
     @Override
     public boolean onCommand(String command, Player activeChar) {
+        ValueDeed.changes(activeChar);
         final PlayerInventory inventory = activeChar.getInventory();
         for (Item item : inventory.getItems()) {
             if (item.isEquipped() && !command.contains("all")) {
@@ -60,11 +62,5 @@ public class AdminDestroyItems implements IAdminCommandHandler {
     @Override
     public Set<String> valueCommands() {
         return Set.of(ADMIN_COMMANDS);
-    }
-
-    /** The bag of the game master, whatever the target is. */
-    @Override
-    public Player valueReceiver(String command, Player player) {
-        return player;
     }
 }

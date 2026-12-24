@@ -120,6 +120,9 @@ public class AdminCommandHandler implements IHandler<IAdminCommandHandler, Strin
                 if (!player.isOnline()
                         || !player.isGM()
                         || !AdminData.getInstance().hasAccess(command, player.getAccessLevel())) {
+                    if (handler.valueCommands().contains(command)) {
+                        ValueDeed.refused(player, fullCommand);
+                    }
                     return;
                 }
 
@@ -133,11 +136,7 @@ public class AdminCommandHandler implements IHandler<IAdminCommandHandler, Strin
                     }
 
                     if (handler.valueCommands().contains(command)) {
-                        ValueDeed.run(
-                                player,
-                                handler.valueReceiver(fullCommand, player),
-                                fullCommand,
-                                () -> handler.onCommand(fullCommand, player));
+                        ValueDeed.run(player, fullCommand, () -> handler.onCommand(fullCommand, player));
                     } else {
                         handler.onCommand(fullCommand, player);
                     }

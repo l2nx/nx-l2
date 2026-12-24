@@ -23,6 +23,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
@@ -36,7 +37,9 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.quest.view.QuestMarked;
 import java.util.Map;
+import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 
 /**
  * TODO: Rework and cleanup.
@@ -115,7 +118,12 @@ public class AdminShowQuests implements IAdminCommandHandler {
                     val[3] = cmdParams[5];
                 }
 
+                ValueDeed.changes(target);
+                final String quest = nameOf(val[0]);
+                final String before = shown(target, quest, val[1]);
                 setQuestVar(target, activeChar, val);
+                ValueDeed.add("quest %s of %s, %s: %s -> %s"
+                        .formatted(quest, target.getName(), val[1], before, shown(target, quest, val[1])));
             } else {
                 return false;
             }
@@ -392,5 +400,26 @@ public class AdminShowQuests implements IAdminCommandHandler {
     @Override
     public String[] getCommandList() {
         return ADMIN_COMMANDS;
+    }
+
+    @Override
+    public Set<String> valueCommands() {
+        return Set.of("admin_setcharquest");
+    }
+
+    /** A quest that is begun is named by its number, any other by its name. */
+    private static String nameOf(String quest) {
+        return StringUtils.isNumeric(quest)
+                ? ScriptManager.getInstance().getQuest(Integer.parseInt(quest)).getName()
+                : quest;
+    }
+
+    private static String shown(Player target, String quest, String variable) {
+        final QuestState state = target.getQuestState(quest);
+        if (state == null) {
+            return "-";
+        }
+        final String value = variable.equals("state") ? State.getStateName(state.getState()) : state.get(variable);
+        return value == null ? "-" : value;
     }
 }
