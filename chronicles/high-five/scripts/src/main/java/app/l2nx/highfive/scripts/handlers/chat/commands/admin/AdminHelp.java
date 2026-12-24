@@ -47,7 +47,7 @@ public class AdminHelp implements IAdminCommandHandler {
             AdminHtml.showAdminHtml(activeChar, "help.htm");
         } else if (command.startsWith("admin_commands")) {
             final int page = Integer.parseInt(
-                    command.contains("page") ? command.substring(15).replace("page=", "") : "1");
+                    command.contains("page") ? command.substring(15).replace("page=", "") : "0");
             final PageResult result = PageBuilder.newBuilder(
                             AdminData.getInstance().getAdminCommandAccessRights(), 5, "bypass -h admin_commands")
                     .currentPage(page)
@@ -78,7 +78,7 @@ public class AdminHelp implements IAdminCommandHandler {
             activeChar.showHtml(html);
         } else if (command.startsWith("admin_instancezones")) {
             final int page = Integer.parseInt(
-                    command.contains("page") ? command.substring(20).replace("page=", "") : "1");
+                    command.contains("page") ? command.substring(20).replace("page=", "") : "0");
             final PageResult result = PageBuilder.newBuilder(
                             InstanceManager.getInstance().getInstanceTemplateNames(),
                             10,
