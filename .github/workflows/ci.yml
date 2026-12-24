@@ -23,18 +23,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { ref: 8578cfcb012a923c7b20a179468d693b0467c03b, name: 8578cfcb01, seed: 3 }
-          - { ref: 8578cfcb012a923c7b20a179468d693b0467c03b, name: 8578cfcb01, seed: 4 }
-          - { ref: 036c8d3a67896bd21aaf5fcb045f4a2ac51be250, name: 036c8d3a67, seed: 3 }
-          - { ref: 036c8d3a67896bd21aaf5fcb045f4a2ac51be250, name: 036c8d3a67, seed: 4 }
-          - { ref: 6c4df80636e54d09fae1ef57f4f633809ce0a5ee, name: 6c4df80636, seed: 3 }
-          - { ref: 6c4df80636e54d09fae1ef57f4f633809ce0a5ee, name: 6c4df80636, seed: 4 }
-          - { ref: 78187d023d70573870c55240e00edd6024da2585, name: 78187d023d, seed: 3 }
-          - { ref: 78187d023d70573870c55240e00edd6024da2585, name: 78187d023d, seed: 4 }
-          - { ref: c7bfde268f6b61438bf23385f316e6e0f0940f02, name: c7bfde268f, seed: 3 }
-          - { ref: c7bfde268f6b61438bf23385f316e6e0f0940f02, name: c7bfde268f, seed: 4 }
-          - { ref: 57dbaa655e1031a2f6a3ccf177f0328f483c8af8, name: probe, seed: 3 }
-          - { ref: 57dbaa655e1031a2f6a3ccf177f0328f483c8af8, name: probe, seed: 4 }
+          - { ref: d9a86eb6d0e6a578b6cf389019ad48f2f6b3ef6a, name: mine, seed: 1 }
+          - { ref: d9a86eb6d0e6a578b6cf389019ad48f2f6b3ef6a, name: mine, seed: 3 }
+          - { ref: d9a86eb6d0e6a578b6cf389019ad48f2f6b3ef6a, name: mine, seed: 4 }
+          - { ref: d9a86eb6d0e6a578b6cf389019ad48f2f6b3ef6a, name: mine, seed: 5 }
+          - { ref: 13f2ab46554a73fd491aa9bfe71e219afa619763, name: train, seed: 1 }
+          - { ref: 13f2ab46554a73fd491aa9bfe71e219afa619763, name: train, seed: 3 }
+          - { ref: 13f2ab46554a73fd491aa9bfe71e219afa619763, name: train, seed: 4 }
+          - { ref: 13f2ab46554a73fd491aa9bfe71e219afa619763, name: train, seed: 5 }
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
