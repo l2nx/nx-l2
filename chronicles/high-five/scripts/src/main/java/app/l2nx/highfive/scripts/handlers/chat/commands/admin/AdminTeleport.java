@@ -373,14 +373,9 @@ public class AdminTeleport implements IAdminCommandHandler {
         if (player.getObjectId() == activeChar.getObjectId()) {
             player.tell(MessageKey.YOU_CANNOT_USE_THIS_ON_YOURSELF);
         } else {
-            // move to targets instance
-            activeChar.setInstanceId(target.getInstanceId());
-
-            final int x = player.getX();
-            final int y = player.getY();
-            final int z = player.getZ();
             activeChar.getAI().setIntentionIdle();
-            activeChar.teleToLocation(new Location(x, y, z), true);
+            // It names the instance as well.
+            activeChar.teleToLocation(player.getLocation(), true);
             activeChar.sendSysMessage("You have teleported to character " + player.getName() + ".");
         }
     }
