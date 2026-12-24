@@ -97,6 +97,8 @@ public final class Q00413_PathOfTheShillienOracle implements Script {
                 .offer("30330-01.htm")
                 .link("ACCEPT", this::answerToTheWish)
                 .accept("30330-06.htm", this::begin);
+        quest.talkAfterwards(MAGISTER_SIDRA, player -> items.has(player, ORB_OF_ABYSS))
+                .open("30330-04.htm");
         // At any step: the items tell how far the player is.
         quest.talk(MAGISTER_SIDRA).atAnyStep().run(this::talkToSidra);
         quest.talk(PRIEST_ADONIUS).atAnyStep().run(this::talkToAdonius);

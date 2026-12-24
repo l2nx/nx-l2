@@ -100,6 +100,8 @@ public final class Q00405_PathOfTheCleric implements Script {
                 .requires(click -> click.player().getPlayerClass() == PlayerClass.MAGE, "30022-02.htm")
                 .requires(click -> click.player().getLevel() >= MIN_LEVEL, "30022-03.htm")
                 .accept("ACCEPT", this::begin);
+        quest.talkAfterwards(ZIGAUNT, player -> items.has(player, MARK_OF_FAITH))
+                .open("30022-04.htm");
         quest.talk(ZIGAUNT).atStep(COLLECT_THE_BOOKS, BRING_THE_BOOKS).run(this::takeTheBooks);
         quest.talk(ZIGAUNT)
                 .atStep(MEET_LIONEL, MEET_GALLINT, BRING_THE_CERTIFICATE)

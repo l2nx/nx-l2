@@ -126,7 +126,8 @@ public final class Q00409_PathOfTheElvenOracle implements Script {
                 .open("30293-07.html");
         quest.talk(PRIEST_MANUEL).atStep(RETURN).run(this::reward);
 
-        quest.talkAfterwards(PRIEST_MANUEL).open("30293-04.htm");
+        quest.talkAfterwards(PRIEST_MANUEL, player -> items.has(player, LEAF_OF_ORACLE))
+                .open("30293-04.htm");
 
         quest.talk(ALLANA).atStep(MEET_ALLANA, FIGHT_FOR_ALLANA, TRY_AGAIN).run(this::askForHelp);
         quest.link(ALLANA, "30424-07.html", "30424-08.html", "30424-09.html")
