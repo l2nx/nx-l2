@@ -399,9 +399,6 @@ public class Player extends Playable {
         }
     });
 
-    /** Bitmask used to keep track of one-time/newbie quest rewards */
-    private int newbie;
-
     private boolean noble = false;
 
     private boolean hero = false;
@@ -697,11 +694,6 @@ public class Player extends Playable {
         return warehouse;
     }
 
-    public void setNewbie(int newbie) {
-        WorldPartition.assertOwner();
-        this.newbie = newbie;
-    }
-
     public boolean isNoble() {
         WorldPartition.assertOwner();
         return noble;
@@ -934,8 +926,6 @@ public class Player extends Playable {
         player.setCreateDate(ClockBridge.calendar());
 
         PlayerClasses.setBase(player, player.getPlayerClass().getId());
-
-        player.setNewbie(1);
 
         player.characterId = IdManager.getInstance().assignId(player.getObjectId());
         return player;
@@ -2027,7 +2017,6 @@ public class Player extends Playable {
                 .sp(getStat().getBaseSp())
                 .maxHp(getMaxHp())
                 .currentHp((int) Math.round(getCurrentHp()))
-                .maxCp(getMaxCp())
                 .currentCp((int) Math.round(getCurrentCp()))
                 .maxMp(getMaxMp())
                 .currentMp((int) Math.round(getCurrentMp()))
@@ -2042,7 +2031,6 @@ public class Player extends Playable {
                 // Persists the character's own level, not the server-wide EverybodyHasAdminRights override.
                 .accessLevel(accessLevel == null ? 0 : accessLevel.getLevel())
                 .onlineTimeSeconds(PlayTimes.secondsOf(this, savedAt))
-                .newbie(newbie)
                 .noble(noble)
                 .inSevenSignsDungeon(SevenSignsDungeon.holds(this))
                 .faction(faction)
@@ -2128,7 +2116,6 @@ public class Player extends Playable {
         Kills.setWon(player, character.pvpKills());
         Kills.setMurders(player, character.pkKills());
         PlayTimes.startWith(player, character.onlineTimeSeconds(), character.lastAccessAt());
-        player.setNewbie(character.newbie());
         player.setNoble(character.noble());
 
         if (character.faction() == Faction.GOOD) {
