@@ -112,6 +112,7 @@ public final class P267StatePackets implements StateSender, AppearanceSender {
         final boolean newShape = crowd != null && crowd.changeShape(player);
         final CrowdEvent.Kind kind = newShape ? CrowdEvent.Kind.SHAPE : CrowdEvent.Kind.APPEARANCE;
         Audience.emit(PlayerShown.of(player), send -> Replication.toViewers(player, kind, send));
+        app.l2nx.highfive.entity.ClientView.ASKED[3]++;
         RelationUpdates.tellViewersIfChanged(player);
     }
 

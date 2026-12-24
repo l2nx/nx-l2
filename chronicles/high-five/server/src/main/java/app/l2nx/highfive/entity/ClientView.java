@@ -40,6 +40,8 @@ public final class ClientView {
     private static final BitSet TAKEN_NUMBERS = new BitSet();
     private static final int NO_NUMBER = -1;
     private static final int NOTHING_TOLD = -1;
+    /** Temporary: questions, first answers, new answers. */
+    public static final long[] ASKED = new long[4];
 
     private final Player viewer;
     private final ViewTables.Seen objects = new ViewTables.Seen();
@@ -178,9 +180,12 @@ public final class ClientView {
     public boolean learnRelation(Player shown, Relations told, boolean attackable) {
         WorldPartition.assertOwner();
         final int answer = (told.bits() << 1) | (attackable ? 1 : 0);
-        if (relations.get(shown.getObjectId()) == answer) {
+        ASKED[0]++;
+        final int before = relations.get(shown.getObjectId());
+        if (before == answer) {
             return false;
         }
+        ASKED[before == NOTHING_TOLD ? 1 : 2]++;
         if (objects.contains(shown)) {
             relations.put(shown.getObjectId(), answer);
         }

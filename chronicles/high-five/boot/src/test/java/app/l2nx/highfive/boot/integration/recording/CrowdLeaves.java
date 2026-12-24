@@ -7,10 +7,13 @@ package app.l2nx.highfive.boot.integration.recording;
 import app.l2nx.engine.core.session.Session;
 import app.l2nx.engine.core.session.SessionState;
 import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.highfive.combat.Health;
+import app.l2nx.highfive.combat.view.AttackStanceChanged;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.skill.Hits;
+import app.l2nx.highfive.entity.ClientView;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.PlayerLifecycles;
 import app.l2nx.highfive.entity.groups.Party;
@@ -550,6 +553,7 @@ public final class CrowdLeaves {
         settle(100);
         final ColdPasses passes = recorded ? new ColdPasses() : null;
         for (int wave = 1; wave <= 4; wave++) {
+            java.util.Arrays.fill(ClientView.ASKED, 0);
             final List<Player> some = List.copyOf(all.subList(0, 100));
             if (!kind.equals("hit")) {
                 all.removeAll(some);
@@ -590,6 +594,13 @@ public final class CrowdLeaves {
                     at = number;
                 }
             }
+            final long[] stunned = new long[2];
+            fight.act(() -> all.forEach(player -> {
+                stunned[0] += player.isStunned() ? 1 : 0;
+                stunned[1] += player.getCurrentHp() < 2 ? 1 : 0;
+            }));
+            System.out.println("COLD " + kind + " wave " + wave + " appearances sent " + ClientView.ASKED[3] + ", relations asked " + ClientView.ASKED[0]
+                    + ", first answers " + ClientView.ASKED[1] + ", changed answers " + ClientView.ASKED[2] + ", stunned " + stunned[0] + ", with 1 HP " + stunned[1]);
             if (kind.equals("hit")) {
                 // The fight is over for everybody, and the next hit finds the world as the first one did.
                 for (int from = 0; from < all.size(); from += 25) {
@@ -597,8 +608,12 @@ public final class CrowdLeaves {
                     fight.act(() -> part.forEach(player -> {
                         player.stopAllEffects();
                         AttackStanceTaskManager.getInstance().removeAttackStanceTask(player);
+                        // As the manager of the stances does when its time is over.
+                        Replication.emit(player, AttackStanceChanged.over(player));
+                        player.getAI().setAutoAttacking(false);
+                        Health.fillHpMp(player);
                     }));
-                    settle(2);
+                    settle(6);
                 }
                 settle(400);
             }
