@@ -46,6 +46,7 @@ class WyvernManagerTest {
     private static final int MANAGER_OF_SHANTY = 36457;
     private static final int WIND_STRIDER = 12526;
     private static final int WYVERN = 12621;
+    private static final int CRYSTAL_B_GRADE = 1460;
     private static final int CLAN = 7;
 
     private final boolean always = FeatureConfig.ALLOW_WYVERN_ALWAYS;
@@ -65,11 +66,12 @@ class WyvernManagerTest {
         when(lord.isClanLeader()).thenReturn(true);
         when(lord.getClanId()).thenReturn(CLAN);
         when(besieged.isActive()).thenReturn(true);
-        when(items.take(any(), anyInt(), anyLong())).thenReturn(true);
+        when(items.count(lord, CRYSTAL_B_GRADE)).thenReturn(25L);
         mounts = mockStatic(Mounts.class);
         mounts.when(() -> Mounts.npcIdOf(lord)).thenReturn(WIND_STRIDER);
         mounts.when(() -> Mounts.levelOf(lord)).thenReturn(55);
         mounts.when(() -> Mounts.typeOf(lord)).thenReturn(MountType.STRIDER);
+        mounts.when(() -> Mounts.mount(lord, WYVERN, true)).thenReturn(true);
     }
 
     @AfterEach
@@ -87,7 +89,19 @@ class WyvernManagerTest {
         play.click(lord, manager, "RideWyvern");
 
         mounts.verify(() -> Mounts.mount(lord, WYVERN, true));
+        verify(items).take(lord, CRYSTAL_B_GRADE, 25);
         assertThat(play.pagesOf(lord)).containsExactly("wyvernmanager-04.html");
+    }
+
+    @Test
+    void lord_shouldNotPay_whenTheWyvernCannotBeMounted() {
+        final Npc manager = managerOfACastleOf(CLAN);
+        mounts.when(() -> Mounts.mount(lord, WYVERN, true)).thenReturn(false);
+
+        play.click(lord, manager, "RideWyvern");
+
+        verify(items, never()).take(any(), anyInt(), anyLong());
+        assertThat(play.pagesOf(lord)).isEmpty();
     }
 
     @Test
