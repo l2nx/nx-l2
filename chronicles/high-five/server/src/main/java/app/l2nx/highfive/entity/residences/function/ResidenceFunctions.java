@@ -5,6 +5,7 @@
 package app.l2nx.highfive.entity.residences.function;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.IntSnapshot;
 import app.l2nx.highfive.entity.actor.Player;
@@ -73,17 +74,15 @@ public final class ResidenceFunctions<F extends AbstractResidenceFunction> {
      * What a paid order makes of the functions: one is added, takes the place of a cheaper one, is turned down, or is
      * removed by level and lease 0.
      *
-     * @param endingAt makes the function by its end; -1, for one in the place of a cheaper one, makes its first renewal
-     *     free
+     * @param endingAt makes the function by the end of the period the order pays for: saved apart from the fee, the
+     *     period would be asked for again after a crash between the two saves
      */
-    public void change(int type, int level, int lease, boolean added, LongFunction<F> endingAt) {
+    public void change(int type, int level, int lease, long rate, boolean added, LongFunction<F> endingAt) {
         WorldPartition.assertOwner();
-        if (added) {
-            put(endingAt.apply(0));
-        } else if ((level == 0) && (lease == 0)) {
+        if (!added && (level == 0) && (lease == 0)) {
             remove(type);
-        } else if (lease > byType.get(type).getLease()) {
-            put(endingAt.apply(-1));
+        } else if (added || (lease > byType.get(type).getLease())) {
+            put(endingAt.apply(ClockBridge.wallMillis() + rate));
         } else {
             byType.get(type).change(level, lease);
         }

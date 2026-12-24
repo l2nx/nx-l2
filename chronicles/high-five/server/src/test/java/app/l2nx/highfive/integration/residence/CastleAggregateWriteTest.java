@@ -41,6 +41,7 @@ import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.residence.CastleDoorUpgradeRepository;
 import app.l2nx.highfive.repository.residence.CastleFunctionRepository;
 import app.l2nx.highfive.repository.residence.CastleStateRepository;
+import app.l2nx.highfive.repository.residence.model.CastleFunctionRow;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -192,12 +193,25 @@ class CastleAggregateWriteTest extends RepositoryTest {
                 castle.setDoorUpgrade(firstDoor, 3);
                 castle.setDoorUpgrade(secondDoor, 2);
             });
-            // The new function takes its first renewal before the save, so the save sees its end time.
-            WorldLoopExtension.passAfter(Duration.ZERO);
 
             save();
 
             assertStoredAsMemoryHolds();
+        }
+
+        /** The window of the castle ends in the pass of the payment, ahead of every timer the payment has set. */
+        @Test
+        void save_shouldStoreTheEndOfThePaidPeriod_whenItComesRightAfterThePayment() {
+            WorldLoopExtension.runInPass(() -> {
+                castle.updateFunctions(mock(Player.class), Castle.FUNC_RESTORE_MP, 1, 0, RATE, true);
+                WorldPartition.writeBehind().save(castle.getPersistentId(), CommitMode.SYNCHRONOUS, outcomes::add);
+            });
+
+            assertThat(functionRows.findAllByCastleId(castleId))
+                    .filteredOn(row -> row.id().functionType() == Castle.FUNC_RESTORE_MP)
+                    .singleElement()
+                    .extracting(CastleFunctionRow::endsAt)
+                    .isNotNull();
         }
 
         @Test
