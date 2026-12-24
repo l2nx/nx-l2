@@ -431,7 +431,13 @@ public final class RecordedFight {
     }
 
     public void playOn(Ground ground) {
-        act(() -> groundOfTheServer = ground.enter());
+        act(() -> {
+            final Geodata before = ground.enter();
+            // A scene may change its ground again.
+            if (groundOfTheServer == null) {
+                groundOfTheServer = before;
+            }
+        });
     }
 
     /** What a script has brought into the world and takes out of it again, to be named in a packet. */
