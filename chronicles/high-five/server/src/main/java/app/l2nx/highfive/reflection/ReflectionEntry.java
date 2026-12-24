@@ -56,17 +56,19 @@ public final class ReflectionEntry {
      * @param mayCreate asked before a new instance is made; it tells the player what is missing
      */
     public static void enter(Player player, int templateId, Predicate<Player> mayCreate, Arrival arrival) {
-        final InstanceWorld existingWorld = InstanceManager.getInstance().getPlayerWorld(player);
-        if (existingWorld != null) {
-            if (existingWorld.getTemplateId() != templateId) {
-                if (existingWorld.getPlayersCount() > 0) {
-                    player.getPort().emit(MessageShown.of(MessageKey.IN_ANOTHER_INSTANCE_ZONE));
-                    return;
-                }
-
-                existingWorld.destroy();
+        InstanceWorld existingWorld = InstanceManager.getInstance().getPlayerWorld(player);
+        if (existingWorld != null && existingWorld.getTemplateId() != templateId) {
+            if (existingWorld.getPlayersCount() > 0) {
+                player.getPort().emit(MessageShown.of(MessageKey.IN_ANOTHER_INSTANCE_ZONE));
+                return;
             }
 
+            // Everybody has left it.
+            InstanceManager.getInstance().destroyInstance(existingWorld.getInstanceId());
+            existingWorld = null;
+        }
+
+        if (existingWorld != null) {
             arrival.arrive(player, existingWorld, false);
 
             final Instance instance = InstanceManager.getInstance().getInstance(existingWorld.getInstanceId());
