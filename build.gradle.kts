@@ -33,6 +33,8 @@ sonar {
         property("sonar.organization", "l2nx")
         property("sonar.projectKey", "l2nx_nx-l2")
         property("sonar.scanner.javaOpts", "-Xmx6g")
+        // In seconds; the upload of the report did not fit into the default of 60.
+        property("sonar.scanner.responseTimeout", "300")
         // From the build in CI, which has run the tests already.
         property("sonar.coverage.jacoco.xmlReportPaths", coverageReport.get().asFile.path)
         // Tables of ids written by a script.
