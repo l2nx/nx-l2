@@ -75,7 +75,7 @@ public final class Q00360_PlunderTheirSupplies implements Script {
         quest.talk(COLEMAN).atAnyStep().run(this::reward);
         quest.link(COLEMAN, "30873-09.html").atAnyStep().open();
         quest.link(COLEMAN, "30873-10.html").atAnyStep().run(click -> {
-            click.progress().finish();
+            click.progress().finishRepeatable();
             click.open("30873-10.html");
         });
 
