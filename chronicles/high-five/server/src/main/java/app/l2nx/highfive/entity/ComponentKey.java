@@ -5,7 +5,6 @@
 package app.l2nx.highfive.entity;
 
 import app.l2nx.highfive.partition.WorldPartition;
-import java.util.Arrays;
 import java.util.Objects;
 
 /**
@@ -13,19 +12,19 @@ import java.util.Objects;
  * or in the {@code model} package of its slice, so other slices cannot reach the state.
  */
 public final class ComponentKey<T> {
-    /**
-     * Chosen once so that what is asked at each step and blow shares no mark with what most players have. After a rename
-     * they may share one, which costs time only.
-     */
-    private static final int SALT = 0x0E4F65E5;
+    /** A test of the build holds the number of keys well below it. */
+    public static final int MOST = 3 * Long.SIZE;
+
+    private static int numbered;
 
     private final Class<T> type;
-    /** One bit. Several keys may have the same: a missing mark says that there is no component, a set one says nothing. */
-    private final long mark;
+    // Given with the first component, on the loop: a class with a key may be initialized on any thread. Until then no
+    // object has one, which a bit of zero says as well.
+    private int word;
+    private long bit;
 
     private ComponentKey(Class<T> type) {
         this.type = type;
-        mark = 1L << ((type.getName().hashCode() * SALT) >>> 26);
     }
 
     public static <T> ComponentKey<T> of(Class<T> type) {
@@ -33,13 +32,14 @@ public final class ComponentKey<T> {
     }
 
     /** @return {@code null} when the object has no such component */
+    @SuppressWarnings("unchecked") // Only attach writes, and it takes a T.
     public T get(WorldObject object) {
         WorldPartition.assertOwner();
-        if ((object.componentMarks & mark) == 0) {
+        if (!isIn(object)) {
             return null;
         }
-        final int at = indexIn(object.components);
-        return at < 0 ? null : type.cast(object.components[at + 1]);
+        final Object components = object.components;
+        return (T) (areSeveral(components) ? ((Object[]) components)[placeIn(object)] : components);
     }
 
     /** Of a component every such object has, or that the caller has just seen. */
@@ -54,53 +54,94 @@ public final class ComponentKey<T> {
     public void attach(WorldObject object, T component) {
         WorldPartition.assertOwner();
         Objects.requireNonNull(component);
-        object.componentMarks |= mark;
-        final Object[] components = object.components;
-        final int at = indexIn(components);
-        if (at >= 0) {
-            components[at + 1] = component;
+        if (bit == 0) {
+            number(numbered++);
+        }
+        final Object before = object.components;
+        if (isIn(object)) {
+            if (areSeveral(before)) {
+                ((Object[]) before)[placeIn(object)] = component;
+            } else {
+                object.components = component;
+            }
             return;
         }
-        final int end = components == null ? 0 : components.length;
-        final Object[] grown = components == null ? new Object[2] : Arrays.copyOf(components, end + 2);
-        grown[end] = this;
-        grown[end + 1] = component;
-        object.components = grown;
+        object.components = before == null ? component : with(before, placeIn(object), component);
+        flip(object);
+    }
+
+    private static Object[] with(Object before, int place, Object component) {
+        if (!areSeveral(before)) {
+            return place == 0 ? new Object[] {component, before} : new Object[] {before, component};
+        }
+        final Object[] several = (Object[]) before;
+        final Object[] grown = new Object[several.length + 1];
+        System.arraycopy(several, 0, grown, 0, place);
+        grown[place] = component;
+        System.arraycopy(several, place, grown, place + 1, several.length - place);
+        return grown;
     }
 
     public void detach(WorldObject object) {
         WorldPartition.assertOwner();
-        final Object[] components = object.components;
-        final int at = indexIn(components);
-        if (at < 0) {
+        if (!isIn(object)) {
             return;
         }
-        final int last = components.length - 2;
-        components[at] = components[last];
-        components[at + 1] = components[last + 1];
-        object.components = last == 0 ? null : Arrays.copyOf(components, last);
-        object.componentMarks = marksOf(object.components);
+        final Object before = object.components;
+        object.components = areSeveral(before) ? without((Object[]) before, placeIn(object)) : null;
+        flip(object);
     }
 
-    private static long marksOf(Object[] components) {
-        long marks = 0;
-        if (components != null) {
-            for (int i = 0; i < components.length; i += 2) {
-                marks |= ((ComponentKey<?>) components[i]).mark;
-            }
+    private static Object without(Object[] before, int place) {
+        if (before.length == 2) {
+            return before[1 - place];
         }
-        return marks;
+        final Object[] left = new Object[before.length - 1];
+        System.arraycopy(before, 0, left, 0, place);
+        System.arraycopy(before, place + 1, left, place, left.length - place);
+        return left;
     }
 
-    // An object has few components: a walk over them beats a hash and needs no numbering of keys.
-    private int indexIn(Object[] components) {
-        if (components != null) {
-            for (int i = 0; i < components.length; i += 2) {
-                if (components[i] == this) {
-                    return i;
-                }
-            }
+    // No component is an Object[] itself: each is a class of its slice.
+    private static boolean areSeveral(Object components) {
+        return components != null && components.getClass() == Object[].class;
+    }
+
+    void number(int number) {
+        if (number >= MOST) {
+            throw new IllegalStateException("No number is left for the component " + type.getName());
         }
-        return -1;
+        word = number / Long.SIZE;
+        bit = 1L << number;
+    }
+
+    private boolean isIn(WorldObject object) {
+        return (wordOf(object) & bit) != 0;
+    }
+
+    private long wordOf(WorldObject object) {
+        return switch (word) {
+            case 0 -> object.components0;
+            case 1 -> object.components1;
+            default -> object.components2;
+        };
+    }
+
+    /** As many come before it as there are lower numbers. */
+    private int placeIn(WorldObject object) {
+        final int inTheWord = Long.bitCount(wordOf(object) & (bit - 1));
+        return switch (word) {
+            case 0 -> inTheWord;
+            case 1 -> Long.bitCount(object.components0) + inTheWord;
+            default -> Long.bitCount(object.components0) + Long.bitCount(object.components1) + inTheWord;
+        };
+    }
+
+    private void flip(WorldObject object) {
+        switch (word) {
+            case 0 -> object.components0 ^= bit;
+            case 1 -> object.components1 ^= bit;
+            default -> object.components2 ^= bit;
+        }
     }
 }
