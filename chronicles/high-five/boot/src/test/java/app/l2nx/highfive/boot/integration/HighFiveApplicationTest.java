@@ -7203,6 +7203,22 @@ class HighFiveApplicationTest extends BootSmokeTest {
             });
         }
 
+        /** A siege or a cursed weapon has taken the rented one before its time. */
+        @Test
+        void rent_shouldEndWithTheRide_andLeaveTheNextOneAlone() {
+            ride(fight -> {
+                fight.act(() -> {
+                    rider(fight).mount(STRIDER, 0, false);
+                    rider(fight).startRentPet(60);
+                    rider(fight).dismount();
+                    assertThat(rider(fight).isRentedPet()).isFalse();
+                    rider(fight).mount(STRIDER, 0, false);
+                });
+                fight.play(Duration.ofSeconds(61));
+                fight.act(() -> assertThat(isRiding(fight)).isTrue());
+            });
+        }
+
         /** What keeps the rider from its strider, in the order it is told. */
         private static Map<Integer, Consumer<RecordedFight>> hindrances() {
             final Map<Integer, Consumer<RecordedFight>> hindrances = new LinkedHashMap<>();
