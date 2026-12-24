@@ -772,7 +772,6 @@ public class TerritoryWarManager implements Siegable {
                         .getClan(CastleManager.getInstance()
                                 .getCastleById(castleId)
                                 .getOwnerId()));
-                t.npcsOf(OF_THE_TOWN).forEach(t::bring);
             }
 
             // A territory without a stored state still holds its own ward.
@@ -1433,9 +1432,16 @@ public class TerritoryWarManager implements Siegable {
             return ownerClan;
         }
 
+        /** The managers and the captain in the town serve a castle that has an owner, whoever that is. */
         public void setOwnerClan(Clan ownerClan) {
             WorldPartition.assertOwner();
+            final boolean hadOwner = this.ownerClan != null;
             this.ownerClan = ownerClan;
+            if (!hadOwner && ownerClan != null) {
+                npcsOf(OF_THE_TOWN).forEach(this::bring);
+            } else if (hadOwner && ownerClan == null) {
+                npcsOf(OF_THE_TOWN).forEach(npc -> npc.setNPC(null));
+            }
         }
 
         public List<TerritoryNPCSpawn> getSpawnList() {
