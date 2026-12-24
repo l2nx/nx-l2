@@ -53,7 +53,7 @@ class ScriptsTest {
     private static final int OTHER_NPC = 30_002;
 
     private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
-    private final Scripts scripts = new Scripts(new ScriptGuard(meters));
+    private final Scripts scripts = new Scripts(new ScriptGuard(meters), ScriptEventsFixture.events());
     private final NpcTemplate template = new NpcTemplate(new StatSet(Map.of("id", NPC, "baseHpMax", 1_000)));
     private final List<String> heard = new ArrayList<>();
     private MockedStatic<NpcData> npcs;
@@ -110,7 +110,7 @@ class ScriptsTest {
 
     @Test
     void react_shouldAskQuestsByNumber_thenTheOtherScriptsByName() {
-        final Scripts several = new Scripts(new ScriptGuard(meters));
+        final Scripts several = new Scripts(new ScriptGuard(meters), ScriptEventsFixture.events());
         heard.clear();
         WorldLoopExtension.runInPass(() -> {
             for (Killing script : List.of(
@@ -135,7 +135,7 @@ class ScriptsTest {
     @CsvSource({"true, false", "true, true", "false, false"})
     void firstTalk_shouldAnswerTheClick(boolean inScope, boolean fails) {
         final Player player = mock(Player.class);
-        final Scripts several = new Scripts(new ScriptGuard(meters));
+        final Scripts several = new Scripts(new ScriptGuard(meters), ScriptEventsFixture.events());
 
         WorldLoopExtension.runInPass(() -> {
             several.register(
@@ -168,7 +168,7 @@ class ScriptsTest {
         final List<ZoneVisit> came = new ArrayList<>();
         final List<ZoneVisit> left = new ArrayList<>();
         final List<String> mistakes = new ArrayList<>();
-        final Scripts several = new Scripts(new ScriptGuard(meters));
+        final Scripts several = new Scripts(new ScriptGuard(meters), ScriptEventsFixture.events());
 
         try (MockedStatic<ZoneManager> manager = mockStatic(ZoneManager.class)) {
             manager.when(ZoneManager::getInstance).thenReturn(zones);
@@ -202,7 +202,7 @@ class ScriptsTest {
         final Npc caller = mock(Npc.class);
         final Player attacker = mock(Player.class);
         final List<CallForHelp> calls = new ArrayList<>();
-        final Scripts several = new Scripts(new ScriptGuard(meters));
+        final Scripts several = new Scripts(new ScriptGuard(meters), ScriptEventsFixture.events());
 
         WorldLoopExtension.runInPass(() -> {
             several.register(on -> on.npc(NPC).calledForHelp(calls::add), "", new ArrayList<>());

@@ -15,16 +15,16 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.html.DialogAction.ScriptEvent;
+import app.l2nx.highfive.html.DialogAction.FollowScriptLink;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
-class ScriptEventHandlerTest {
+class FollowScriptLinkHandlerTest {
     private final Scripts scripts = mock(Scripts.class);
-    private final ScriptEventHandler handler = new ScriptEventHandler(scripts);
+    private final FollowScriptLinkHandler handler = new FollowScriptLinkHandler(scripts);
     private final Player player = mock(Player.class);
     private final Npc npc = mock(Npc.class);
 
@@ -44,7 +44,7 @@ class ScriptEventHandlerTest {
     void follow_shouldClickInTheNewScript_whenItOwnsTheName() {
         when(scripts.owns("Vault")).thenReturn(true);
 
-        handler.follow(player, npc, new ScriptEvent("Vault", "open"), null);
+        handler.follow(player, npc, new FollowScriptLink("Vault", "open"), null);
 
         verify(scripts).click("Vault", "open", player, npc);
         old.verifyNoInteractions();
@@ -54,7 +54,7 @@ class ScriptEventHandlerTest {
     void follow_shouldDoNothing_whenANewScriptIsNamedOnAPageOfNoNpc() {
         when(scripts.owns("Vault")).thenReturn(true);
 
-        handler.follow(player, null, new ScriptEvent("Vault", "open"), null);
+        handler.follow(player, null, new FollowScriptLink("Vault", "open"), null);
 
         verify(scripts, never()).click(anyString(), anyString(), any(), any());
         old.verifyNoInteractions();
@@ -62,7 +62,7 @@ class ScriptEventHandlerTest {
 
     @Test
     void follow_shouldPassTheInputInTheEvent_whenTheScriptIsAnOldOne() {
-        handler.follow(player, npc, new ScriptEvent("Vault", "withdraw"), "5");
+        handler.follow(player, npc, new FollowScriptLink("Vault", "withdraw"), "5");
 
         old.verify(() -> OldScriptEvents.send(player, "Vault", "withdraw 5", npc));
     }
@@ -73,7 +73,7 @@ class ScriptEventHandlerTest {
             final EventDispatcher dispatcher = mock(EventDispatcher.class);
             dispatchers.when(EventDispatcher::getInstance).thenReturn(dispatcher);
 
-            handler.follow(player, null, new ScriptEvent("ClassMaster", "clanlevelup"), null);
+            handler.follow(player, null, new FollowScriptLink("ClassMaster", "clanlevelup"), null);
 
             old.verify(() -> OldScriptEvents.send(player, "ClassMaster", "clanlevelup", null));
             verifyNoInteractions(dispatcher);

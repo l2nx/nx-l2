@@ -25,6 +25,7 @@ package app.l2nx.highfive.html;
 
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.html.DialogAction.AdminCommand;
+import app.l2nx.highfive.html.DialogAction.FollowScriptLink;
 import app.l2nx.highfive.html.DialogAction.LearnSkills;
 import app.l2nx.highfive.html.DialogAction.ListPremiumItems;
 import app.l2nx.highfive.html.DialogAction.ListQuests;
@@ -33,7 +34,6 @@ import app.l2nx.highfive.html.DialogAction.OpenMultisell;
 import app.l2nx.highfive.html.DialogAction.OpenPage;
 import app.l2nx.highfive.html.DialogAction.OpenShop;
 import app.l2nx.highfive.html.DialogAction.OpenTalk;
-import app.l2nx.highfive.html.DialogAction.ScriptEvent;
 import app.l2nx.highfive.html.DialogAction.TalkToScript;
 import app.l2nx.highfive.html.DialogAction.Unparsed;
 import java.util.Locale;
@@ -95,7 +95,7 @@ public final class DialogLinks {
         final CommandLine script = CommandLine.parse(rest);
         return script.rest() == null
                 ? new TalkToScript(script.name())
-                : ScriptEvent.builder()
+                : FollowScriptLink.builder()
                         .script(script.name())
                         .event(script.rest())
                         .build();

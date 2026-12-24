@@ -59,7 +59,7 @@ import org.mockito.MockedStatic;
 public final class ScriptPlay implements AutoCloseable {
     private final Script script;
     private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
-    private final Scripts scripts = new Scripts(new ScriptGuard(meters));
+    private final Scripts scripts = new Scripts(new ScriptGuard(meters), ScriptEventsFixture.events());
     private final Map<Integer, NpcTemplate> templates = new HashMap<>();
     private final List<MockedStatic<?>> statics = new ArrayList<>();
     private final Map<String, String> texts = new HashMap<>();
@@ -253,7 +253,7 @@ public final class ScriptPlay implements AutoCloseable {
 
     /** Lets the script react as the server does, without a play: the caller provides what it names. World loop only. */
     public static void register(Script script) {
-        final Scripts scripts = new Scripts(new ScriptGuard(new SimpleMeterRegistry()));
+        final Scripts scripts = new Scripts(new ScriptGuard(new SimpleMeterRegistry()), ScriptEventsFixture.events());
         final List<String> mistakes = new ArrayList<>();
         scripts.register(script, "", mistakes);
         mistakes.addAll(scripts.react());

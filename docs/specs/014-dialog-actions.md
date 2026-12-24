@@ -13,7 +13,7 @@ scripts name do not exist ([#357](https://github.com/l2nx/nx-l2/issues/357)).
 
 | Action type | Links | Handler |
 | --- | --- | --- |
-| `ListQuests`, `TalkToScript`, `ScriptEvent` | 15,243 | delivery 3, with the script API |
+| `ListQuests`, `TalkToScript`, `FollowScriptLink` | 15,243 | delivery 3, with the script API |
 | `AdminCommand` | 3,167 | `handler` |
 | `OpenTalk` | 1,307 | `handler` |
 | `OpenPage` | 769 | `html` |
@@ -29,7 +29,7 @@ public sealed interface DialogAction {
     /** The quests and scripts this NPC offers. */
     record ListQuests() implements DialogAction {}
     record TalkToScript(String script) implements DialogAction {}
-    record ScriptEvent(String script, String event) implements DialogAction {}
+    record FollowScriptLink(String script, String event) implements DialogAction {}
     record OpenTalk(int page) implements DialogAction {}
     record OpenPage(String path) implements DialogAction {}
     record OpenShop(int list) implements DialogAction {}
@@ -66,7 +66,7 @@ public sealed interface DialogAction {
     client builds itself. They pass without a lookup, parsed into a `ClientCommand`, also when a page holds one;
     one with a missing or wrong value does nothing.
 - **D4. An action is data, the module that owns the meaning runs it.** `html` knows no shop and no script: `shop`
-  registers the handler of `OpenShop`, the script API that of `ScriptEvent`. Two handlers for one type fail the start.
+  registers the handler of `OpenShop`, the script API that of `FollowScriptLink`. Two handlers for one type fail the start.
   A type without a handler goes the old way by its text (`UntypedLinks`), until delivery 3 empties it.
 - **D5. Every link of the datapack is checked by a test** that reads all pages: a shop or multisell list exists, a page exists,
   a script exists. The count of `Unparsed` links is pinned and may only fall.
@@ -117,4 +117,4 @@ sent, as before. No work grows with the players online.
    the dead links it finds are fixed or deleted (#357). The handler of `OpenPage`.
 2. Handlers of `OpenTalk`, `OpenShop`, `OpenMultisell`, `LearnSkills`, `AdminCommand`; their branches in
    `LinkCommandRoute` and their bypass handlers are deleted.
-3. `ScriptEvent` with the script API.
+3. `FollowScriptLink` with the script API.
