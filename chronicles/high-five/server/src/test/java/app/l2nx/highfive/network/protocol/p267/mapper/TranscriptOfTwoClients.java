@@ -8,7 +8,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -173,7 +172,6 @@ abstract class TranscriptOfTwoClients {
             doReturn(inventory).when(player).getInventory();
             doReturn(80).when(player).getInventoryLimit();
             doReturn(1_000).when(player).getMaxLoad();
-            doNothing().when(player).refreshOverloaded();
             doReturn(game).when(player).getClient();
             doReturn(new Recorder(this)).when(player).getPort();
         }

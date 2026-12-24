@@ -50,6 +50,7 @@ import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.penalty.LoadPenalty;
 import app.l2nx.highfive.security.SecondaryPasswordAuth;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.sevensigns.view.SevenSignsSkyShown;
@@ -256,7 +257,7 @@ class SelectCharacterHandler implements ContextCommandHandler<GameClient, Select
     private void selected(GameClient client, Player cha) {
         cha.setRunning();
         cha.standUp();
-        cha.refreshOverloaded();
+        LoadPenalty.refresh(cha);
         cha.refreshExpertisePenalty();
         CharInfoTable.getInstance().addName(cha);
 

@@ -16,4 +16,6 @@ public interface PlayerInventoryHook {
     default boolean allowsToPutOn(Player player) {
         return true;
     }
+
+    default void weightChanged(Player player) {}
 }

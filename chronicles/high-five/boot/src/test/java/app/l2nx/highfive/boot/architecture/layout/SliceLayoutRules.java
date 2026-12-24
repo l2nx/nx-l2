@@ -61,6 +61,7 @@ public final class SliceLayoutRules {
             "pvp",
             "fame",
             "autoshot",
+            "penalty",
             "fishing",
             "friend",
             "gracia",

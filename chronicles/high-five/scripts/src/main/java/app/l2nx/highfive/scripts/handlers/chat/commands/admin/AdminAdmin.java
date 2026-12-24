@@ -37,6 +37,7 @@ import app.l2nx.highfive.mechanics.olympiad.Hero;
 import app.l2nx.highfive.mechanics.olympiad.Olympiad;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.penalty.LoadPenalty;
 import java.util.Set;
 import java.util.StringTokenizer;
 import java.util.concurrent.TimeUnit;
@@ -230,7 +231,7 @@ public class AdminAdmin implements IAdminCommandHandler {
                     activeChar.sendSysMessage("Diet mode on");
                 }
             } finally {
-                activeChar.refreshOverloaded();
+                LoadPenalty.refresh(activeChar);
             }
 
             AdminHtml.showAdminHtml(activeChar, "gm_menu.htm");
