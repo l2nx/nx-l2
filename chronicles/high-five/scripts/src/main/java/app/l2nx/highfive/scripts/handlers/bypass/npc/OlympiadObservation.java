@@ -29,7 +29,7 @@ import app.l2nx.highfive.mechanics.olympiad.Olympiad;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadGameManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadGameTask;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMatchList;
+import app.l2nx.highfive.olympiad.view.OlympiadMatchesShown;
 import app.l2nx.highfive.scripts.ScriptText;
 import lombok.extern.slf4j.Slf4j;
 
@@ -51,7 +51,7 @@ public class OlympiadObservation implements IBypassHandler {
                     return false;
                 }
 
-                player.sendPacket(new ExOlympiadMatchList());
+                player.tell(OlympiadMatchesShown.now());
             } else {
                 if ((olymanager == null) || !(olymanager instanceof OlympiadManager)) {
                     return false;
