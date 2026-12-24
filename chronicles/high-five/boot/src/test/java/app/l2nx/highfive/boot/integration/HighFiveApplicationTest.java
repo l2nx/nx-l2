@@ -692,6 +692,158 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
     }
 
+    /** #661: the goal of the approach lay inside the door, and the door barred the way to it. */
+    @Nested
+    @Order(3)
+    class ApproachToADoor {
+        private static final int DUAL_SWORDS = 2_516;
+        private static final int BOW = 13;
+        private static final int ARROWS = 17;
+        private static final int WIND_STRIKE = 1_177;
+        private static final int KAT = 14_111;
+
+        /** Their boxes are so deep that a weapon reaches the place of the door only from inside, or from an angle. */
+        private enum Goal {
+            SCHUTTGART(22_130_011, 74_780, -152_613, -40, 0, 1),
+            GODDARD(24_160_017, 150_256, -48_549, -1_768, 0, 1),
+            FORTRESS(18_200_001, -54_253, 89_640, -2_864, 0, 1),
+            /** Stands in the Seed of Destruction. */
+            SHIELD(12_240_005, -241_094, 218_059, -12_400, 1, 0);
+
+            private final int door;
+            /** The middle of its face, on the side of the attacker. */
+            private final Location face;
+
+            private final int outX;
+            private final int outY;
+
+            Goal(int door, int x, int y, int floor, int outX, int outY) {
+                this.door = door;
+                face = new Location(x, y, floor);
+                this.outX = outX;
+                this.outY = outY;
+            }
+
+            private Location from(int steps, int angle) {
+                final int forward = (int) (steps * Math.cos(Math.toRadians(angle)));
+                final int aside = (int) (steps * Math.sin(Math.toRadians(angle)));
+                return new Location(
+                        face.getX() + (outX * forward) + (outY * aside),
+                        face.getY() + (outY * forward) + (outX * aside),
+                        face.getZ());
+            }
+        }
+
+        static Stream<Arguments> approaches() {
+            final Stream<Arguments> bySword = Stream.of(Goal.values())
+                    .flatMap(goal -> IntStream.of(134, 600)
+                            .boxed()
+                            .flatMap(
+                                    steps -> Stream.of(0, 60).map(angle -> Arguments.of(goal, "sword", steps, angle))));
+            // No magic hurts the shield.
+            final Stream<Arguments> otherwise = Stream.of(
+                            Arguments.of(Goal.FORTRESS, "bow"),
+                            Arguments.of(Goal.SHIELD, "bow"),
+                            Arguments.of(Goal.FORTRESS, "summon"),
+                            Arguments.of(Goal.SHIELD, "summon"),
+                            Arguments.of(Goal.FORTRESS, "skill"),
+                            Arguments.of(Goal.SCHUTTGART, "skill"))
+                    .map(Arguments::get)
+                    .flatMap(who ->
+                            Stream.of(Arguments.of(who[0], who[1], 134, 0), Arguments.of(who[0], who[1], 600, 60)));
+            return Stream.concat(bySword, otherwise);
+        }
+
+        @ParameterizedTest(name = "{0} by {1} from {2} steps at {3} degrees")
+        @MethodSource("approaches")
+        void attacker_shouldGoToADoorAndStrikeIt_andStandWhoReachesIt(Goal goal, String by, int steps, int angle) {
+            final Location start = goal.from(steps, angle);
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final Door[] door = new Door[1];
+                fight.playOn(new Ground(start.getX(), start.getY(), start.getZ(), List.of()));
+                fight.act(() -> {
+                    final Player hero =
+                            fight.player("hero", by.equals("skill") ? PlayerClass.MAGE : PlayerClass.WARRIOR, 0);
+                    hero.setInvul(true);
+                    door[0] = goal == Goal.SHIELD
+                            ? ShieldsOfTheSeedOfDestruction.enter(hero)
+                            : DoorData.getInstance().getDoor(goal.door);
+                    door[0].setIsAttackableDoor(true);
+                    fight.name("door", door[0]);
+                    hero.teleToLocation(start.getX(), start.getY(), start.getZ());
+                    hero.onTeleported();
+                    switch (by) {
+                        case "sword" -> fight.equip(hero, DUAL_SWORDS);
+                        case "bow" -> {
+                            fight.equip(hero, BOW);
+                            fight.give(hero, ARROWS, 100);
+                        }
+                        case "skill" ->
+                            Skills.add(
+                                    hero,
+                                    SkillSource.LEARNED,
+                                    SkillData.getInstance().getSkill(WIND_STRIKE, 1));
+                        default -> summon(fight, hero, door[0]);
+                    }
+                });
+                try {
+                    if (by.equals("skill")) {
+                        // Past the rule that a skill is for a door under siege only.
+                        fight.act(() -> {
+                            final Player hero = fight.creature("hero");
+                            hero.setTarget(door[0]);
+                            hero.getAI()
+                                    .setIntentionCast(SkillData.getInstance().getSkill(WIND_STRIKE, 1), door[0]);
+                        });
+                    } else if (!by.equals("summon")) {
+                        fight.send("hero", "1f <door> 00000000 00000000 00000000 00");
+                        fight.play(Duration.ofSeconds(1));
+                        fight.send("hero", "1f <door> 00000000 00000000 00000000 00");
+                    }
+                    fight.playUntil(() -> door[0].getCurrentHp() < door[0].getMaxHp());
+
+                    final Player hero = fight.creature("hero");
+                    fight.require(
+                            "the hero has not gone into the door",
+                            () -> !DoorData.getInstance()
+                                    .checkIfDoorsBetween(
+                                            start.getX(),
+                                            start.getY(),
+                                            start.getZ() + 20,
+                                            hero.getX(),
+                                            hero.getY(),
+                                            start.getZ() + 20,
+                                            hero.getInstanceId(),
+                                            false));
+                    final boolean reached = by.equals("skill") || (by.equals("bow") && (steps == 134));
+                    fight.require(
+                            reached ? "the hero stands where it stood" : "the hero or its summon has come nearer",
+                            () -> by.equals("summon") || (reached == (hero.calculateDistance2D(start) < 1)));
+                } finally {
+                    fight.act(() -> {
+                        Health.setHp(door[0], door[0].getMaxHp());
+                        if (goal == Goal.SHIELD) {
+                            InstanceManager.getInstance().destroyInstance(door[0].getInstanceId());
+                        } else {
+                            door[0].setIsAttackableDoor(false);
+                        }
+                    });
+                }
+            }));
+        }
+
+        private static void summon(RecordedFight fight, Player hero, Door door) {
+            final Servitor kat = new Servitor(NpcData.getInstance().getTemplate(KAT), hero);
+            kat.setLifeTime((int) Duration.ofHours(1).toMillis());
+            hero.setPet(kat);
+            Health.fillHpMp(kat);
+            fight.place("kat", kat, 0);
+            kat.setInstanceId(hero.getInstanceId());
+            kat.teleToLocation(hero.getX(), hero.getY(), hero.getZ());
+            kat.getAI().setIntentionAttack(door);
+        }
+    }
+
     @Nested
     @Order(2)
     class DeathOfABoss {
