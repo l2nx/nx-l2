@@ -32,6 +32,7 @@ import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.partition.WorldPartition;
 import java.util.Collection;
 import java.util.Locale;
 import java.util.StringTokenizer;
@@ -179,11 +180,7 @@ public class AdminCursedWeapons implements IAdminCommandHandler {
                         activeChar.sendSysMessage("The player cannot get off the mount here.");
                         return false;
                     }
-                    CursedWeaponsManager.getInstance()
-                            .activate(holder, Items.grant(ItemProcessType.QUEST, holder, id, 1, holder));
-
-                    cw.setEndTime(ClockBridge.wallMillis() + (cw.getDuration() * 60000));
-                    cw.reActivate();
+                    give(cw, holder);
                 }
             } else {
                 activeChar.sendSysMessage("Unknown command.");
@@ -191,6 +188,17 @@ public class AdminCursedWeapons implements IAdminCommandHandler {
         }
 
         return true;
+    }
+
+    /** One move: the weapon commits with its row, without which the next start takes it from the holder. */
+    private static void give(CursedWeapon weapon, Player holder) {
+        WorldPartition.writeBehind().move(() -> {
+            final int itemId = weapon.getItemId();
+            CursedWeaponsManager.getInstance()
+                    .activate(holder, Items.grant(ItemProcessType.QUEST, holder, itemId, 1, holder));
+            weapon.setEndTime(ClockBridge.wallMillis() + (weapon.getDuration() * 60000));
+            weapon.reActivate();
+        });
     }
 
     @Override
