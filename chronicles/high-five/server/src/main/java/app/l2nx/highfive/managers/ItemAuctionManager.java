@@ -212,7 +212,13 @@ public class ItemAuctionManager implements CharacterRowHolder {
         WorldPartition.assertOwner();
         for (HeldAuctions auctions : held.values()) {
             for (ItemAuction auction : auctions.auctions.values()) {
+                final boolean won = auction.isWonBy(handle);
                 if (auction.forgetBidder(handle)) {
+                    if (won) {
+                        // The key of the deleted winner is gone from the row as well.
+                        auctions.auctionPart.committedElsewhere(
+                                Map.of(auction.getAuctionId(), auction.row()), List.of());
+                    }
                     auctions.bidPart.committedElsewhere(
                             Map.of(),
                             List.of(BidOfAuction.Key.builder()

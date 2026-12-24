@@ -88,11 +88,22 @@ public class ItemAuction {
 
     private int lastBidPlayerObjId;
 
+    // The only one whose bid is not given back after the end; null when nobody has won or the character is deleted.
+    private Integer winnerId;
+
     // The bidding has ended and the finish transaction writes FINISHED: until it commits, saves keep the stored state.
     private boolean finishPending;
 
     public ItemAuction(int auctionId, int instanceId, long startingTime, long endingTime, AuctionItem auctionItem) {
-        this(auctionId, instanceId, startingTime, endingTime, auctionItem, new ArrayList<>(), ItemAuctionState.CREATED);
+        this(
+                auctionId,
+                instanceId,
+                startingTime,
+                endingTime,
+                auctionItem,
+                new ArrayList<>(),
+                ItemAuctionState.CREATED,
+                null);
     }
 
     public ItemAuction(
@@ -102,7 +113,8 @@ public class ItemAuction {
             long endingTime,
             AuctionItem auctionItem,
             List<ItemAuctionBid> auctionBids,
-            ItemAuctionState auctionState) {
+            ItemAuctionState auctionState,
+            Integer winnerId) {
         this.auctionId = auctionId;
         this.instanceId = instanceId;
         persistentId = AggregateIds.named(ItemAuctionAggregate.TYPE, instanceId);
@@ -111,6 +123,7 @@ public class ItemAuction {
         this.auctionItem = auctionItem;
         this.auctionBids = auctionBids;
         this.auctionState = auctionState;
+        this.winnerId = winnerId;
         scheduledAuctionEndingExtendState = ItemAuctionExtendState.INITIAL;
         auctionEndingExtendState = ItemAuctionExtendState.INITIAL;
 
@@ -125,7 +138,7 @@ public class ItemAuction {
     private static ItemAuctionBid highest(List<ItemAuctionBid> bids) {
         ItemAuctionBid highest = null;
         for (ItemAuctionBid bid : bids) {
-            if ((highest == null) || (highest.getLastBid() < bid.getLastBid())) {
+            if (!bid.isCanceled() && ((highest == null) || (highest.getLastBid() < bid.getLastBid()))) {
                 highest = bid;
             }
         }
@@ -195,6 +208,7 @@ public class ItemAuction {
     public void endBidding() {
         WorldPartition.assertOwner();
         auctionState = ItemAuctionState.FINISHED;
+        winnerId = highestBid.getPlayerObjId();
         finishPending = true;
     }
 
@@ -214,6 +228,7 @@ public class ItemAuction {
                 .startingTime(instantOrNull(startingTime))
                 .endingTime(instantOrNull(endingTime))
                 .state(finishPending ? ItemAuctionState.STARTED : auctionState)
+                .winnerId(finishPending ? null : winnerId)
                 .build();
     }
 
@@ -232,6 +247,11 @@ public class ItemAuction {
         return rows;
     }
 
+    public boolean isWonBy(int playerObjId) {
+        WorldPartition.assertOwner();
+        return (winnerId != null) && (winnerId == playerObjId);
+    }
+
     /** @return whether the character had a bid here */
     public boolean forgetBidder(int playerObjId) {
         WorldPartition.assertOwner();
@@ -239,6 +259,9 @@ public class ItemAuction {
             return false;
         }
         highestBid = highest(auctionBids);
+        if (isWonBy(playerObjId)) {
+            winnerId = null;
+        }
         return true;
     }
 
@@ -288,7 +311,7 @@ public class ItemAuction {
             return;
         }
 
-        if ((highestBid != null) && (newBid < highestBid.getLastBid())) {
+        if ((highestBid != null) && (newBid <= highestBid.getLastBid())) {
             player.tell(MessageKey.YOUR_BID_MUST_BE_HIGHER_THAN_THE_CURRENT_HIGHEST_BID);
             return;
         }
@@ -305,11 +328,6 @@ public class ItemAuction {
             auctionBids.add(bid);
         } else {
             if (!bid.isCanceled()) {
-                if (newBid < bid.getLastBid()) {
-                    player.tell(MessageKey.YOUR_BID_MUST_BE_HIGHER_THAN_THE_CURRENT_HIGHEST_BID);
-                    return;
-                }
-
                 if (!reduceItemCount(player, newBid - bid.getLastBid())) {
                     player.tell(MessageKey.YOU_DO_NOT_HAVE_ENOUGH_ADENA_FOR_THIS_BID);
                     return;
@@ -428,21 +446,12 @@ public class ItemAuction {
             }
         }
 
-        if (highestBid == null) {
-            return false;
-        }
-
         final ItemAuctionBid bid = findBid(player.getObjectId());
-        if (bid == null) {
+        if ((bid == null) || isWonBy(player.getObjectId())) {
             return false;
         }
 
-        if (bid.getPlayerObjId() == highestBid.getPlayerObjId()) {
-            // Can't return winning bid.
-            if (auctionState == ItemAuctionState.FINISHED) {
-                return false;
-            }
-
+        if ((bid == highestBid) && (auctionState == ItemAuctionState.STARTED)) {
             player.tell(MessageKey.YOU_CURRENTLY_HAVE_THE_HIGHEST_BID_BUT_THE_RESERVE_HAS_NOT_BEEN_MET);
             return true;
         }
@@ -463,6 +472,7 @@ public class ItemAuction {
             // A canceled bid is kept until the auction ends.
             if (auctionState == ItemAuctionState.FINISHED) {
                 auctionBids.remove(bid);
+                highestBid = highest(auctionBids);
             }
             WorldPartition.writeBehind().join(persistentId);
         });
