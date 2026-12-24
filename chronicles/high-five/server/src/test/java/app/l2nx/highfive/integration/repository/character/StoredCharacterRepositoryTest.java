@@ -13,7 +13,6 @@ import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.repository.item.model.ItemAugmentation;
 import app.l2nx.highfive.repository.item.model.ItemElemental;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
-import app.l2nx.highfive.repository.item.model.ItemVariable;
 import app.l2nx.highfive.repository.pet.model.PetEntity;
 import app.l2nx.highfive.repository.pet.model.PetSkillSave;
 import java.util.List;
@@ -53,7 +52,7 @@ class StoredCharacterRepositoryTest extends RepositoryTest {
             JDBC.sql("INSERT INTO item_elementals (item_id, element, element_value) VALUES (?, 0, 120)")
                     .param(sword)
                     .update();
-            JDBC.sql("INSERT INTO item_variables (item_id, name, content) VALUES (?, 'transmogId', '6580')")
+            JDBC.sql("UPDATE items SET transmog_id = 6580 WHERE id = ?")
                     .param(sword)
                     .update();
             registry.handleOf(character);
@@ -71,11 +70,7 @@ class StoredCharacterRepositoryTest extends RepositoryTest {
                                 .element((byte) 0)
                                 .value(120)
                                 .build());
-                assertThat(item.variables())
-                        .containsExactly(ItemVariable.builder()
-                                .name("transmogId")
-                                .content("6580")
-                                .build());
+                assertThat(item.transmogId()).isEqualTo(6580);
             });
             assertThat(actual.warehouse()).extracting(ItemEntity::id).containsExactly(stored);
             assertThat(actual.freight()).extracting(ItemEntity::id).containsExactly(sent);

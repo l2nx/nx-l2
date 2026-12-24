@@ -32,7 +32,6 @@ import app.l2nx.highfive.repository.item.model.GroundPlace;
 import app.l2nx.highfive.repository.item.model.ItemAugmentation;
 import app.l2nx.highfive.repository.item.model.ItemElemental;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
-import app.l2nx.highfive.repository.item.model.ItemVariable;
 import app.l2nx.highfive.repository.pet.model.PetEntity;
 import app.l2nx.highfive.util.StatSet;
 import it.unimi.dsi.fastutil.ints.IntList;
@@ -141,10 +140,7 @@ class ItemsPartTest {
                     .version(9)
                     .augmentation(new ItemAugmentation(10))
                     .elementals(Set.of(new ItemElemental((byte) 1, 11)))
-                    .variables(Set.of(ItemVariable.builder()
-                            .name("visualId")
-                            .content("12")
-                            .build()))
+                    .transmogId(12)
                     .pet(PetEntity.builder().name("Wolf").level(13).build())
                     .build();
         }
@@ -232,7 +228,7 @@ class ItemsPartTest {
                 final Item given = stored();
                 final UUID givenId = given.getPersistentId();
                 owned.addAll(List.of(kept, given));
-                kept.getVariables().set("visualId", 1);
+                kept.setTransmogId(1);
                 final Map<UUID, ItemEntity> expected = Map.of(
                         kept.getPersistentId(),
                         kept.toEntity(kept.getPersistentId(), characterId),
@@ -241,7 +237,7 @@ class ItemsPartTest {
                 final Snapshot<UUID, ItemEntity> taken = items.take();
 
                 kept.setCount(5);
-                kept.getVariables().set("visualId", 2);
+                kept.setTransmogId(2);
                 owned.remove(given);
                 ItemManager.destroyItem(ItemProcessType.DESTROY, given, null, null);
                 owned.add(stored());
@@ -590,7 +586,7 @@ class ItemsPartTest {
             final Item item = holder.bag.get(value % holder.bag.size());
             switch (action) {
                 case 1 -> item.setCount(value);
-                case 2 -> item.getVariables().set("visualId", value);
+                case 2 -> item.setTransmogId(value);
                 case 3 -> {
                     holder.bag.remove(item);
                     ItemManager.destroyItem(ItemProcessType.DESTROY, item, null, null);

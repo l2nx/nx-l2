@@ -9,12 +9,9 @@ import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.repository.item.model.ItemAugmentation;
 import app.l2nx.highfive.repository.item.model.ItemElemental;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
-import app.l2nx.highfive.repository.item.model.ItemVariable;
 import app.l2nx.highfive.repository.pet.model.PetEntity;
 import java.time.Instant;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import lombok.Builder;
@@ -40,23 +37,19 @@ public record CommittedItem(
         int customType2,
         Integer manaLeft,
         Instant expiresAt,
+        Integer transmogId,
         Integer augmentationId,
         List<ItemElemental> elementals,
-        Map<String, String> variables,
         PetEntity pet,
         Long arrived,
         long version)
         implements CommittedItemRow {
     public CommittedItem {
         elementals = List.copyOf(elementals);
-        variables = variables == null ? Map.of() : Map.copyOf(variables);
     }
 
     /** The row as the character's load reads it. */
     public ItemEntity entity() {
-        final Set<ItemVariable> rows = new HashSet<>();
-        variables.forEach((name, content) ->
-                rows.add(ItemVariable.builder().name(name).content(content).build()));
         return ItemEntity.builder()
                 .id(itemId)
                 .ownerId(ownerId)
@@ -69,10 +62,10 @@ public record CommittedItem(
                 .customType2(customType2)
                 .manaLeft(manaLeft)
                 .expiresAt(expiresAt)
+                .transmogId(transmogId)
                 .version(version)
                 .augmentation(augmentationId == null ? null : new ItemAugmentation(augmentationId))
                 .elementals(Set.copyOf(elementals))
-                .variables(rows)
                 .pet(pet)
                 .build();
     }

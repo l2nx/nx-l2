@@ -17,7 +17,6 @@ import app.l2nx.highfive.repository.item.model.GroundPlace;
 import app.l2nx.highfive.repository.item.model.ItemAugmentation;
 import app.l2nx.highfive.repository.item.model.ItemElemental;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
-import app.l2nx.highfive.repository.item.model.ItemVariable;
 import app.l2nx.highfive.repository.item.model.LotteryTicket;
 import app.l2nx.highfive.repository.pet.PetRepository;
 import app.l2nx.highfive.repository.pet.model.PetEntity;
@@ -64,12 +63,7 @@ class ItemRepositoryTest extends RepositoryTest {
             final ItemEntity weapon = repository.save(entity(owner, 0).toBuilder()
                     .augmentation(new ItemAugmentation(12_345))
                     .elementals(Set.of(elemental(0, 150), elemental(2, 30)))
-                    .variables(Set.of(
-                            ItemVariable.builder()
-                                    .name("transmogId")
-                                    .content("6")
-                                    .build(),
-                            ItemVariable.builder().name("bound").content("1").build()))
+                    .transmogId(6)
                     .build());
             final ItemEntity collar = repository.save(
                     entity(owner, 0).toBuilder().locationSlot(1).pet(pet()).build());
@@ -237,20 +231,12 @@ class ItemRepositoryTest extends RepositoryTest {
             final ItemEntity item = entity(insertCharacter(), 0).toBuilder()
                     .augmentation(new ItemAugmentation(12_345))
                     .elementals(Set.of(elemental(0, 150), elemental(2, 30)))
-                    .variables(Set.of(
-                            ItemVariable.builder()
-                                    .name("transmogId")
-                                    .content("6")
-                                    .build(),
-                            ItemVariable.builder().name("bound").content("1").build()))
+                    .transmogId(6)
                     .build();
             final ItemEntity changed = repository.save(item).toBuilder()
                     .augmentation(null)
                     .elementals(Set.of(elemental(2, 40)))
-                    .variables(Set.of(ItemVariable.builder()
-                            .name("transmogId")
-                            .content("7")
-                            .build()))
+                    .transmogId(7)
                     .build();
 
             repository.save(changed);
@@ -356,8 +342,6 @@ class ItemRepositoryTest extends RepositoryTest {
             return switch (part.getName()) {
                 case "augmentation" -> new ItemAugmentation(12_345);
                 case "elementals" -> Set.of(elemental(0, 150));
-                case "variables" ->
-                    Set.of(ItemVariable.builder().name("bound").content("1").build());
                 case "pet" -> pet();
                 case "ground" -> new GroundPlace(1, 2, 3, NOW, true);
                 default -> throw new AssertionError("Give the test another value for " + part);
@@ -438,8 +422,6 @@ class ItemRepositoryTest extends RepositoryTest {
             return entity(owner, 0).toBuilder()
                     .augmentation(new ItemAugmentation(12_345))
                     .elementals(Set.of(elemental(0, 150)))
-                    .variables(Set.of(
-                            ItemVariable.builder().name("bound").content("1").build()))
                     .build();
         }
     }

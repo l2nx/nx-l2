@@ -42,22 +42,20 @@ public record ItemEntity(
         @Column("custom_type2") int customType2,
         Integer manaLeft,
         Instant expiresAt,
+        Integer transmogId,
         @Version long version,
         @MappedCollection(idColumn = "item_id") ItemAugmentation augmentation,
         @MappedCollection(idColumn = "item_id") Set<ItemElemental> elementals,
-        @MappedCollection(idColumn = "item_id") Set<ItemVariable> variables,
         @MappedCollection(idColumn = "item_id") PetEntity pet,
         @MappedCollection(idColumn = "item_id") GroundPlace ground) {
     public ItemEntity {
         elementals = elementals == null ? Set.of() : Set.copyOf(elementals);
-        variables = variables == null ? Set.of() : Set.copyOf(variables);
     }
 
     /** Whether the rows beside the one of the item are the same. */
     public boolean hasTheChildrenOf(ItemEntity other) {
         return Objects.equals(augmentation, other.augmentation)
                 && elementals.equals(other.elementals)
-                && variables.equals(other.variables)
                 && Objects.equals(pet, other.pet)
                 && Objects.equals(ground, other.ground);
     }
@@ -104,6 +102,7 @@ public record ItemEntity(
                 .customType2(columns.customType2())
                 .manaLeft(columns.manaLeft())
                 .expiresAt(columns.expiresAt())
+                .transmogId(columns.transmogId())
                 .version(version)
                 .build();
     }

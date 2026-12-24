@@ -66,7 +66,6 @@ import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.mechanics.options.EnchantOptions;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.mechanics.variables.ItemVariables;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
@@ -138,8 +137,6 @@ public class Item {
     private Elementals[] elementals = null;
 
     // Of the row, read when first asked for.
-    private ItemVariables variables;
-
     private int shotsMask = 0;
 
     public Item(int objectId, int itemId) {
@@ -187,10 +184,9 @@ public class Item {
     /** The only way to change what is stored of the item; an equal row changes nothing. */
     private void store(ItemRow changed) {
         if (!changed.equals(row)) {
-            // The client sees neither the variables of an item nor the pet of a control item, which changes with every
-            // save.
+            // Who changes the looks tells the client, and the pet of a control item changes with every save.
             if ((holder != null)
-                    && (changed.variables() == row.variables())
+                    && Objects.equals(changed.transmogId(), row.transmogId())
                     && Objects.equals(changed.pet(), row.pet())) {
                 holder.beforeChange(this);
             }
@@ -1298,35 +1294,19 @@ public class Item {
         return DEFAULT_ENCHANT_OPTIONS;
     }
 
-    public ItemVariables getVariables() {
-        WorldPartition.assertOwner();
-        if (variables == null) {
-            variables = new ItemVariables(row.variables(), this::storeVariables);
-        }
-        return variables;
-    }
-
-    private void storeVariables() {
-        store(row.toBuilder().variables(variables.rows()).build());
-    }
-
     public int getTransmogId() {
         WorldPartition.assertOwner();
-        if (!TransmogConfig.ENABLE_TRANSMOG) {
-            return 0;
-        }
-
-        return getVariables().getInt(ItemVariables.TRANSMOG_ID, 0);
+        return TransmogConfig.ENABLE_TRANSMOG && (row.transmogId() != null) ? row.transmogId() : 0;
     }
 
     public void setTransmogId(int transmogId) {
         WorldPartition.assertOwner();
-        getVariables().set(ItemVariables.TRANSMOG_ID, transmogId);
+        store(row.toBuilder().transmogId(transmogId).build());
     }
 
     public void removeTransmog() {
         WorldPartition.assertOwner();
-        getVariables().remove(ItemVariables.TRANSMOG_ID);
+        store(row.toBuilder().transmogId(null).build());
     }
 
     @Override

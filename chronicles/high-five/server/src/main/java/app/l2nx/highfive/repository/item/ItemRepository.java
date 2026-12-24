@@ -13,7 +13,6 @@ import app.l2nx.highfive.repository.item.model.ItemAugmentation;
 import app.l2nx.highfive.repository.item.model.ItemColumns;
 import app.l2nx.highfive.repository.item.model.ItemElemental;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
-import app.l2nx.highfive.repository.item.model.ItemVariable;
 import app.l2nx.highfive.repository.item.model.LotteryTicket;
 import app.l2nx.highfive.repository.pet.PetRepository;
 import app.l2nx.highfive.repository.pet.model.PetEntity;
@@ -52,7 +51,7 @@ public class ItemRepository implements PartWriter<ItemEntity> {
     // An item in the bag of a pet has no slot, and those come before the equipped ones.
     private static final String SELECT_ITEMS = """
         SELECT id, owner_id, mail_id, item_template_id, count, location, location_slot, enchant_level,
-               custom_type1, custom_type2, mana_left, expires_at, version
+               custom_type1, custom_type2, mana_left, expires_at, transmog_id, version
         FROM items
         WHERE %s
         ORDER BY location_slot NULLS FIRST\
@@ -65,8 +64,6 @@ public class ItemRepository implements PartWriter<ItemEntity> {
             "SELECT item_id, augmentation_id FROM item_augmentations WHERE item_id IN (:items)";
     private static final String SELECT_ELEMENTALS =
             "SELECT item_id, element, element_value FROM item_elementals WHERE item_id IN (:items)";
-    private static final String SELECT_VARIABLES =
-            "SELECT item_id, name, content FROM item_variables WHERE item_id IN (:items)";
     private static final String SELECT_VERSION = "SELECT version FROM items WHERE id = ?";
     private static final String SELECT_OWNER_BY_TEMPLATE =
             "SELECT owner_id FROM items WHERE item_template_id = ? AND owner_id IS NOT NULL LIMIT 1";
@@ -79,16 +76,16 @@ public class ItemRepository implements PartWriter<ItemEntity> {
     private static final String INSERT_ITEM = """
         INSERT INTO items (
             id, owner_id, mail_id, item_template_id, count, location, location_slot, enchant_level,
-            custom_type1, custom_type2, mana_left, expires_at)
+            custom_type1, custom_type2, mana_left, expires_at, transmog_id)
         VALUES (:id, :ownerId, :mailId, :itemTemplateId, :count, :location, :locationSlot, :enchantLevel,
-                :customType1, :customType2, :manaLeft, :expiresAt)
+                :customType1, :customType2, :manaLeft, :expiresAt, :transmogId)
         ON CONFLICT (id) DO NOTHING\
         """;
     private static final String UPDATE_ITEM = """
         UPDATE items SET
             owner_id = :ownerId, mail_id = :mailId, item_template_id = :itemTemplateId, count = :count, location = :location,
             location_slot = :locationSlot, enchant_level = :enchantLevel, custom_type1 = :customType1, custom_type2 = :customType2,
-            mana_left = :manaLeft, expires_at = :expiresAt, version = version + 1
+            mana_left = :manaLeft, expires_at = :expiresAt, transmog_id = :transmogId, version = version + 1
         WHERE id = :id AND version = :version\
         """;
     // Equipped items only: other locations have no slot to keep.
@@ -203,7 +200,8 @@ public class ItemRepository implements PartWriter<ItemEntity> {
                 .addValue("customType1", item.customType1())
                 .addValue("customType2", item.customType2())
                 .addValue("manaLeft", item.manaLeft(), Types.INTEGER)
-                .addValue("expiresAt", JdbcTimes.utc(item.expiresAt()), Types.TIMESTAMP_WITH_TIMEZONE);
+                .addValue("expiresAt", JdbcTimes.utc(item.expiresAt()), Types.TIMESTAMP_WITH_TIMEZONE)
+                .addValue("transmogId", item.transmogId(), Types.INTEGER);
     }
 
     @Override
@@ -267,6 +265,7 @@ public class ItemRepository implements PartWriter<ItemEntity> {
                         .param("customType2", columns.customType2())
                         .param("manaLeft", columns.manaLeft())
                         .param("expiresAt", JdbcTimes.utc(columns.expiresAt()))
+                        .param("transmogId", columns.transmogId())
                         .update()
                 == 1;
     }
@@ -419,20 +418,12 @@ public class ItemRepository implements PartWriter<ItemEntity> {
                         .element(rs.getByte("element"))
                         .value(rs.getInt("element_value"))
                         .build());
-        final Map<UUID, Set<ItemVariable>> variables = children(
-                SELECT_VARIABLES,
-                itemIds,
-                (rs, rowNum) -> ItemVariable.builder()
-                        .name(rs.getString("name"))
-                        .content(rs.getString("content"))
-                        .build());
         final Map<UUID, PetEntity> petsByItem = pets.findByItems(itemIds);
         final Map<UUID, GroundPlace> places = places(items);
         return items.stream()
                 .map(item -> item.toBuilder()
                         .augmentation(augmentations.get(item.id()))
                         .elementals(elementals.getOrDefault(item.id(), Set.of()))
-                        .variables(variables.getOrDefault(item.id(), Set.of()))
                         .pet(petsByItem.get(item.id()))
                         .ground(places.get(item.id()))
                         .build())
@@ -500,6 +491,7 @@ public class ItemRepository implements PartWriter<ItemEntity> {
                 .customType2(rs.getInt("custom_type2"))
                 .manaLeft(rs.getObject("mana_left", Integer.class))
                 .expiresAt(JdbcTimes.instant(rs, "expires_at"))
+                .transmogId(rs.getObject("transmog_id", Integer.class))
                 .version(rs.getLong("version"))
                 .build();
     }

@@ -82,7 +82,7 @@ public class ItemRowRepository implements ItemRows {
             "SELECT count(*) FROM items WHERE owner_id = :ownerId AND location = :location";
     private static final String SELECT_ROWS = """
         SELECT i.id, i.owner_id, i.location, i.location_slot, i.item_template_id, i.count, i.enchant_level,
-               i.custom_type1, i.custom_type2, i.mana_left, i.expires_at, i.version, a.augmentation_id
+               i.custom_type1, i.custom_type2, i.mana_left, i.expires_at, i.transmog_id, i.version, a.augmentation_id
         FROM items i
         LEFT JOIN item_augmentations a ON a.item_id = i.id
         WHERE i.id IN (:ids)\
@@ -92,8 +92,6 @@ public class ItemRowRepository implements ItemRows {
         WHERE item_id IN (:ids)
         ORDER BY item_id, element\
         """;
-    private static final String SELECT_VARIABLES =
-            "SELECT item_id, name, content FROM item_variables WHERE item_id IN (:ids)";
 
     private final JdbcClient jdbcClient;
     private final ItemRepository itemRepository;
@@ -343,12 +341,6 @@ public class ItemRowRepository implements ItemRows {
                             .value(rs.getInt("element_value"))
                             .build());
         });
-        final Map<UUID, Map<String, String>> variables = new HashMap<>();
-        jdbcClient.sql(SELECT_VARIABLES).param("ids", itemIds).query(rs -> {
-            variables
-                    .computeIfAbsent(rs.getObject("item_id", UUID.class), id -> new HashMap<>())
-                    .put(rs.getString("name"), rs.getString("content"));
-        });
         final Map<UUID, PetEntity> petsByItem = pets.findByItems(itemIds);
         final Map<UUID, CommittedItem> rows = new HashMap<>();
         jdbcClient.sql(SELECT_ROWS).param("ids", itemIds).query(rs -> {
@@ -356,7 +348,6 @@ public class ItemRowRepository implements ItemRows {
             rows.put(
                     id,
                     toRow(rs, elementalsByItem.getOrDefault(id, List.of())).toBuilder()
-                            .variables(variables.get(id))
                             .pet(petsByItem.get(id))
                             .build());
         });
@@ -465,6 +456,7 @@ public class ItemRowRepository implements ItemRows {
                 .customType2(rs.getInt("custom_type2"))
                 .manaLeft(rs.getObject("mana_left", Integer.class))
                 .expiresAt(JdbcTimes.instant(rs, "expires_at"))
+                .transmogId(rs.getObject("transmog_id", Integer.class))
                 .augmentationId(rs.getObject("augmentation_id", Integer.class))
                 .elementals(elementals)
                 .version(rs.getLong("version"))

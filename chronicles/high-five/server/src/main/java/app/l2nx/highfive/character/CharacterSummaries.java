@@ -16,7 +16,6 @@ import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.punishment.PunishmentAffect;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
-import app.l2nx.highfive.mechanics.variables.ItemVariables;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.model.CharacterSlotRow;
 import app.l2nx.highfive.repository.character.model.CharacterSubclass;
@@ -106,7 +105,7 @@ public class CharacterSummaries {
 
     private static int displayId(ItemEntity item) {
         if (TransmogConfig.ENABLE_TRANSMOG) {
-            return new ItemVariables(item.variables()).getInt(ItemVariables.TRANSMOG_ID, item.itemTemplateId());
+            return item.transmogId() == null ? item.itemTemplateId() : item.transmogId();
         }
         final ItemTemplate template = ItemData.getInstance().getTemplate(item.itemTemplateId());
         return template == null ? item.itemTemplateId() : template.getDisplayId();

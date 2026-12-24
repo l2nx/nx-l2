@@ -35,12 +35,10 @@ import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
-import app.l2nx.highfive.mechanics.variables.ItemVariables;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
-import app.l2nx.highfive.repository.item.model.ItemVariable;
 import app.l2nx.highfive.repository.pet.model.PetEntity;
 import app.l2nx.highfive.util.StatSet;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -52,7 +50,6 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
@@ -1164,10 +1161,7 @@ class ItemContainerTest {
                             .location(ItemLocation.CLANWH)
                             .manaLeft(-1)
                             .version(1)
-                            .variables(Set.of(ItemVariable.builder()
-                                    .name(ItemVariables.TRANSMOG_ID)
-                                    .content("7")
-                                    .build()))
+                            .transmogId(7)
                             .pet(pet)
                             .build()));
             final ItemData data = mock(ItemData.class);
@@ -1179,8 +1173,9 @@ class ItemContainerTest {
                     final Vault vault = new Vault(owner);
                     vault.restore();
                     final Item restored = vault.getItemByObjectId(collar);
-                    final List<Object> loaded =
-                            List.of(restored.getPet(), restored.getVariables().getInt(ItemVariables.TRANSMOG_ID, 0));
+                    final List<Object> loaded = List.of(
+                            restored.getPet(),
+                            restored.toEntity(collarId, ownerId).transmogId());
                     vault.discard();
                     return loaded;
                 }
