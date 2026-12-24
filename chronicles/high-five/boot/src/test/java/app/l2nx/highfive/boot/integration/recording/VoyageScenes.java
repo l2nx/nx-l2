@@ -35,6 +35,8 @@ public final class VoyageScenes {
     private static final String OPEN_THE_MAP = "56 45000000 00000000 00";
     private static final String LEAVE_THE_SHIP = "56 46000000 00000000 00";
 
+    private static final String TO_THE_VILLAGE = "7d 00000000";
+
     private VoyageScenes() {}
 
     public static Map<String, Consumer<RecordedFight>> all() {
@@ -54,6 +56,7 @@ public final class VoyageScenes {
         scenes.put("ferry Rune Primeval Isle", fight -> ferry(fight, "BoatRunePrimeval", rune, primeval, 8_925, 8_924));
         scenes.put("ferry around Innadril", fight -> ferry(fight, "BoatInnadrilTour", innadril, innadril, 0, 0));
         scenes.put("ferry left in the middle of the sea", VoyageScenes::leavesTheGame);
+        scenes.put("ferry with a dead passenger", VoyageScenes::dies);
         scenes.put("airship Gludio Gracia", VoyageScenes::airship);
         scenes.put("airship of a clan", VoyageScenes::airshipOfAClan);
         return scenes;
@@ -130,6 +133,37 @@ public final class VoyageScenes {
                         .formatted(quitter.getX(), quitter.getY(), quitter.getZ()));
             });
             fight.play(A_MOMENT);
+            voyages.log(ship[0]);
+        });
+    }
+
+    private static void dies(RecordedFight fight) {
+        final Location pier = new Location(111264, 226240, -3610);
+        Voyages.sail(fight, voyages -> {
+            final Vehicle[] ship = new Vehicle[1];
+            fight.act(() -> {
+                ship[0] = voyages.shipOf(voyages.begin("vehicles.BoatInnadrilTour"), "boat");
+                voyages.player("rider", PlayerClass.WARRIOR, beside(pier, 200));
+                voyages.player("victim", PlayerClass.MAGE, beside(pier, 220));
+            });
+            fight.play(BEFORE_BOARDING);
+            board(fight, "rider");
+            board(fight, "victim");
+            fight.record();
+            fight.playUntil(Duration.ofMinutes(10), ship[0]::isMoving);
+            fight.play(A_MINUTE);
+            voyages.log(ship[0]);
+            fight.act(() -> fight.<Player>creature("victim").doDie(null));
+            fight.play(A_MINUTE);
+            voyages.log(ship[0]);
+            fight.act(() -> {
+                final Player victim = fight.creature("victim");
+                fight.note("- victim lies at %d %d %d".formatted(victim.getX(), victim.getY(), victim.getZ()));
+            });
+            fight.send("victim", TO_THE_VILLAGE);
+            fight.play(A_MOMENT);
+            voyages.appear("victim");
+            fight.play(A_MINUTE);
             voyages.log(ship[0]);
         });
     }
