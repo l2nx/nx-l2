@@ -169,8 +169,6 @@ class ClanHallAggregateWriteTest extends RepositoryTest {
                 hall.removeFunction(ClanHall.FUNC_RESTORE_HP);
                 hall.updateFunctions(mock(Player.class), ClanHall.FUNC_RESTORE_MP, 1, 0, RATE, true);
             });
-            // The new function takes its first renewal before the save, so the save sees its end time.
-            WorldLoopExtension.passAfter(Duration.ZERO);
 
             save();
 
