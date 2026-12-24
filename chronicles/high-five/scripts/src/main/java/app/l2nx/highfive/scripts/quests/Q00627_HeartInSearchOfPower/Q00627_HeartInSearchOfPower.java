@@ -110,6 +110,7 @@ public final class Q00627_HeartInSearchOfPower implements Script {
         quest.talk(MYSTERIOUS_NECROMANCER).atStep(COLLECT_BEADS).open("31518-03.html");
         quest.talk(MYSTERIOUS_NECROMANCER).atStep(BRING_BEADS).open("31518-04.html");
         quest.talk(MYSTERIOUS_NECROMANCER).atStep(FIND_ENFEUX).open("31518-07.html");
+        quest.giveAgain(items, MYSTERIOUS_NECROMANCER, SEAL_OF_LIGHT, FIND_ENFEUX);
         quest.talk(MYSTERIOUS_NECROMANCER).atStep(BRING_THE_REMAINS).open("31518-08.html");
         quest.link(MYSTERIOUS_NECROMANCER, "31518-06.html").atStep(BRING_BEADS).run(this::makeTheSeal);
         quest.link(MYSTERIOUS_NECROMANCER, "31518-09.html")
@@ -122,10 +123,13 @@ public final class Q00627_HeartInSearchOfPower implements Script {
 
         quest.talk(ENFEUX).atStep(FIND_ENFEUX).open("31519-01.html");
         quest.talk(ENFEUX).atStep(BRING_THE_REMAINS).open("31519-03.html");
+        quest.giveAgain(items, ENFEUX, GEM_OF_SAINTS, BRING_THE_REMAINS);
         quest.link(ENFEUX, "31519-02.html").atStep(FIND_ENFEUX).run(this::insertTheSeal);
 
-        CHANCES_OF_A_BEAD.forEach((monster, chance) ->
-                quest.kill(monster).atStep(COLLECT_BEADS).byRandomMember().run(kill -> collect(kill, chance)));
+        CHANCES_OF_A_BEAD.forEach((monster, chance) -> quest.kill(monster)
+                .atStep(COLLECT_BEADS, BRING_BEADS)
+                .byRandomMember(player -> items.count(player, BEAD_OF_OBEDIENCE) < BEADS)
+                .run(kill -> collect(kill, chance)));
     }
 
     private void collect(QuestKill kill, double chance) {

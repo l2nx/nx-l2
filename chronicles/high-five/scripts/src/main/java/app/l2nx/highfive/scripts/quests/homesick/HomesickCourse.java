@@ -90,6 +90,7 @@ public class HomesickCourse {
                 .offer("30097-01.htm")
                 .accept("30097-04.htm", this::begin);
         quest.talk(GALLADUCCI).atStep(VISIT_GENTLER).open("30097-05.html");
+        quest.giveAgain(items, GALLADUCCI, GALLADUCCIS_ORDER_1, VISIT_GENTLER);
         quest.talk(GALLADUCCI).atStep(VISIT_SANDRA).open("30097-09.html");
         quest.talk(GALLADUCCI).atStep(VISIT_DUSTIN).open("30097-13.html");
 
@@ -144,6 +145,7 @@ public class HomesickCourse {
     private void swap(QuestRegistration quest, Swap swap) {
         quest.talk(swap.npc()).atStep(swap.step()).run(talk -> openIfHolds(talk, swap.taken(), swap.askPage()));
         quest.link(swap.npc(), swap.donePage()).atStep(swap.step()).run(click -> handOver(click, swap));
+        quest.giveAgain(items, swap.npc(), swap.given(), swap.step() + 1);
     }
 
     private void openIfHolds(QuestTalk talk, int item, String page) {

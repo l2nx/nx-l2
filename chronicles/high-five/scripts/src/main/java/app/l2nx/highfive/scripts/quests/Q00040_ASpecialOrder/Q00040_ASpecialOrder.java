@@ -96,12 +96,14 @@ public final class Q00040_ASpecialOrder implements Script {
         quest.talk(OFULLE).atStep(TO_OFULLE).open("31572-01.html");
         quest.talk(OFULLE).atStep(GET_FISH).run(this::packTheFish);
         quest.talk(OFULLE).atStep(BRING_FISH).open("31572-06.html");
+        quest.giveAgain(items, OFULLE, BOX_OF_FISH, BRING_FISH);
         quest.link(OFULLE, "31572-02.html").atStep(TO_OFULLE).open();
         quest.link(OFULLE, "31572-03.html").atStep(TO_OFULLE).run(click -> agree(click, GET_FISH, "31572-03.html"));
 
         quest.talk(GESTO).atStep(TO_GESTO).open("30511-01.html");
         quest.talk(GESTO).atStep(GET_SEEDS).run(this::packTheSeeds);
         quest.talk(GESTO).atStep(BRING_SEEDS).open("30511-06.html");
+        quest.giveAgain(items, GESTO, BOX_OF_SEED, BRING_SEEDS);
         quest.link(GESTO, "30511-02.html").atStep(TO_GESTO).open();
         quest.link(GESTO, "30511-03.html").atStep(TO_GESTO).run(click -> agree(click, GET_SEEDS, "30511-03.html"));
     }

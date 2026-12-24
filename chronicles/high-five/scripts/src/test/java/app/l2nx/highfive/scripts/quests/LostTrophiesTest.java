@@ -21,13 +21,18 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptPlay;
+import app.l2nx.highfive.scripts.quests.Q00032_AnObviousLie.Q00032_AnObviousLie;
+import app.l2nx.highfive.scripts.quests.Q00034_InSearchOfCloth.Q00034_InSearchOfCloth;
 import app.l2nx.highfive.scripts.quests.Q00035_FindGlitteringJewelry.Q00035_FindGlitteringJewelry;
+import app.l2nx.highfive.scripts.quests.Q00038_DragonFangs.Q00038_DragonFangs;
 import app.l2nx.highfive.scripts.quests.Q00042_HelpTheUncle.Q00042_HelpTheUncle;
 import app.l2nx.highfive.scripts.quests.Q00102_SeaOfSporesFever.Q00102_SeaOfSporesFever;
 import app.l2nx.highfive.scripts.quests.Q00152_ShardsOfGolem.Q00152_ShardsOfGolem;
 import app.l2nx.highfive.scripts.quests.Q00298_LizardmensConspiracy.Q00298_LizardmensConspiracy;
+import app.l2nx.highfive.scripts.quests.Q00299_GatherIngredientsForPie.Q00299_GatherIngredientsForPie;
 import app.l2nx.highfive.scripts.quests.Q00461_RumbleInTheBase.Q00461_RumbleInTheBase;
 import app.l2nx.highfive.scripts.quests.Q00618_IntoTheFlame.Q00618_IntoTheFlame;
+import app.l2nx.highfive.scripts.quests.Q00627_HeartInSearchOfPower.Q00627_HeartInSearchOfPower;
 import app.l2nx.highfive.scripts.quests.petticket.PetTicketCourse;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -57,7 +62,13 @@ class LostTrophiesTest {
                 Arguments.of(new Q00152_ShardsOfGolem(new Quests(), bag), 3, 20016, 1010),
                 Arguments.of(new Q00035_FindGlitteringJewelry(new Quests(), bag), 3, 20135, 7162),
                 Arguments.of(new Q00102_SeaOfSporesFever(new Quests(), bag), 3, 20013, 966),
-                Arguments.of(new Q00618_IntoTheFlame(new Quests(), bag), 3, 21274, 7265));
+                Arguments.of(new Q00618_IntoTheFlame(new Quests(), bag), 3, 21274, 7265),
+                Arguments.of(new Q00032_AnObviousLie(new Quests(), bag), 4, 20135, 7166),
+                Arguments.of(new Q00034_InSearchOfCloth(new Quests(), bag), 5, 20560, 7528),
+                Arguments.of(new Q00038_DragonFangs(new Quests(), bag), 2, 21100, 7173),
+                Arguments.of(new Q00038_DragonFangs(new Quests(), bag), 7, 21101, 7175),
+                Arguments.of(new Q00299_GatherIngredientsForPie(new Quests(), bag), 2, 20934, 7138),
+                Arguments.of(new Q00627_HeartInSearchOfPower(new Quests(), bag), 2, 21520, 7171));
     }
 
     @ParameterizedTest(name = "{0}")
