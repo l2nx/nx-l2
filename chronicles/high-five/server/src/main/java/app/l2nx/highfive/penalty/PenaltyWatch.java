@@ -14,4 +14,9 @@ class PenaltyWatch implements PlayerInventoryHook {
     public void weightChanged(Player player) {
         LoadPenalty.refresh(player);
     }
+
+    @Override
+    public void wornChanged(Player player) {
+        GradePenalty.refresh(player);
+    }
 }

@@ -52,6 +52,10 @@ public class PlayerInventoryHooks implements WorldSystem {
         slices.forEach(slice -> slice.weightChanged(player));
     }
 
+    public void wornChanged(Player player) {
+        slices.forEach(slice -> slice.wornChanged(player));
+    }
+
     public ItemSkills skills() {
         return skills;
     }
