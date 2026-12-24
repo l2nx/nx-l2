@@ -9,6 +9,7 @@ import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.PetitionFeedbackManager;
+import app.l2nx.highfive.petition.PetitionRatings;
 import app.l2nx.highfive.repository.world.model.PetitionFeedback;
 import app.l2nx.highfive.session.GameContexts;
 import java.time.Instant;
@@ -28,18 +29,18 @@ class RatePetitionHandler implements ContextCommandHandler<Player, RatePetition>
 
     @Override
     public void handle(Player player, RatePetition command) {
-        if ((player.getLastPetitionGmId() == 0) || (command.rating() < 0) || (command.rating() > BEST)) {
+        final Integer gameMasterId = PetitionRatings.whomToRate(player);
+        if ((gameMasterId == null) || (command.rating() < 0) || (command.rating() > BEST)) {
             return;
         }
         PetitionFeedbackManager.getInstance()
                 .save(PetitionFeedback.builder()
                         .objectId(player.getObjectId())
-                        .gmObjectId(player.getLastPetitionGmId())
+                        .gmObjectId(gameMasterId)
                         .rating(command.rating())
                         .message(StringUtils.truncate(command.comment(), MAX_LENGTH))
                         .createdAt(Instant.ofEpochMilli(ClockBridge.wallMillis()))
                         .build());
-        // One rating for one consultation.
-        player.setLastPetitionGmId(0);
+        PetitionRatings.rated(player);
     }
 }

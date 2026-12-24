@@ -29,13 +29,14 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.PetitionFeedbackManager;
 import app.l2nx.highfive.managers.PetitionManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.petition.PetitionRatings;
 import app.l2nx.highfive.repository.world.model.PetitionFeedback;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -50,10 +51,10 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
-@ExtendWith(ClockBridgeExtension.class)
+@ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock("PlayerConfig")
-@ResourceLock(ClockBridgeExtension.LOCK)
+@ResourceLock(WorldLoopExtension.LOCK)
 class PetitionHandlersTest {
     private final Player player = mock(Player.class);
 
@@ -129,7 +130,9 @@ class PetitionHandlersTest {
         @BeforeEach
         void aConsultationIsOver() {
             managers.when(PetitionFeedbackManager::getInstance).thenReturn(feedbacks);
-            when(player.getLastPetitionGmId()).thenReturn(7);
+            final Player gameMaster = mock(Player.class);
+            when(gameMaster.getObjectId()).thenReturn(7);
+            WorldLoopExtension.runInPass(() -> PetitionRatings.await(player, gameMaster));
         }
 
         @AfterEach
@@ -138,7 +141,8 @@ class PetitionHandlersTest {
         }
 
         private void rate(int rating, String comment) {
-            new RatePetitionHandler().handle(player, new RatePetition(rating, comment));
+            WorldLoopExtension.runInPass(
+                    () -> new RatePetitionHandler().handle(player, new RatePetition(rating, comment)));
         }
 
         @Test
@@ -149,7 +153,8 @@ class PetitionHandlersTest {
             verify(feedbacks).save(saved.capture());
             assertThat(saved.getValue().gmObjectId()).isEqualTo(7);
             assertThat(saved.getValue().message()).isNull();
-            verify(player).setLastPetitionGmId(0);
+            assertThat(WorldLoopExtension.<Integer>callInPass(() -> PetitionRatings.whomToRate(player)))
+                    .isNull();
         }
 
         @Test
@@ -165,7 +170,7 @@ class PetitionHandlersTest {
         void handle_shouldSaveNothing_whenTheRatingIsNoneOrNobodyWasConsulted() {
             rate(5, null);
             rate(-1, null);
-            when(player.getLastPetitionGmId()).thenReturn(0);
+            WorldLoopExtension.runInPass(() -> PetitionRatings.rated(player));
             rate(4, null);
 
             verify(feedbacks, never()).save(any());
