@@ -22,6 +22,7 @@ package app.l2nx.highfive.entity.actor.tasks.cubics;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.actor.instance.Cubic;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.skill.Cubics;
 
 /**
  * Cubic disappear task.
@@ -39,8 +40,7 @@ public class CubicDisappear implements Runnable {
     public void run() {
         WorldPartition.assertOwner();
         if (cubic != null) {
-            cubic.getOwner().removeCubic(cubic.getId());
-            cubic.getOwner().broadcastUserInfo();
+            Cubics.dismiss(cubic);
         }
     }
 }
