@@ -19,8 +19,10 @@ import app.l2nx.highfive.boot.integration.recording.RecordedFight;
 import app.l2nx.highfive.boot.integration.recording.VoyageScenes;
 import app.l2nx.highfive.boot.integration.recording.VoyageSpeeds;
 import app.l2nx.highfive.boot.integration.recording.WornScenes;
+import app.l2nx.highfive.combat.Damage;
 import app.l2nx.highfive.combat.DeathPenalty;
 import app.l2nx.highfive.combat.Health;
+import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.NpcData;
@@ -54,6 +56,13 @@ import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogin;
 import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
+import app.l2nx.highfive.mechanics.olympiad.AbstractOlympiadGame;
+import app.l2nx.highfive.mechanics.olympiad.Olympiad;
+import app.l2nx.highfive.mechanics.olympiad.OlympiadGameManager;
+import app.l2nx.highfive.mechanics.olympiad.OlympiadGameNonClassed;
+import app.l2nx.highfive.mechanics.olympiad.OlympiadGameTask;
+import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
+import app.l2nx.highfive.mechanics.olympiad.Participant;
 import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.EffectScope;
@@ -81,8 +90,10 @@ import app.l2nx.highfive.subclass.Subclasses;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.vehicle.VehicleKind;
+import app.l2nx.highfive.world.combat.Hostility;
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.reflect.Constructor;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -96,6 +107,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.regex.Matcher;
@@ -114,6 +126,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.test.util.ReflectionTestUtils;
 
 /** Blows, casts, buffs and what they are reckoned from. */
 abstract class CombatScenes extends HighFiveServerTest {
@@ -1254,6 +1267,163 @@ abstract class CombatScenes extends HighFiveServerTest {
 
         private static boolean isUnder(RecordedFight fight, String name) {
             return fight.<Player>creature(name).isAffectedBySkill(SUBLIME_SELF_SACRIFICE);
+        }
+    }
+
+    /** What a player is in the olympiad, from the port to the arena until they are back. */
+    @Nested
+    @Order(3)
+    class MatchOfTheOlympiad {
+        private static final int STADIUM = 0;
+        private static final String OUTSIDE = "fe7c0000";
+        private static final String FIGHTS = "fe7c0002";
+        private static final String WATCHES = "fe7c0003";
+        private static final String POINTS = "olympiad_points";
+        private static final String WON = "competitions_won";
+        private static final String LOST = "competitions_lost";
+
+        private static StatSet noble(Player player) {
+            final StatSet stats = new StatSet();
+            stats.set("class_id", player.getPlayerClass().getId());
+            stats.set(POINTS, 30);
+            for (String count : List.of(
+                    "competitions_done",
+                    WON,
+                    LOST,
+                    "competitions_drawn",
+                    "competitions_done_week",
+                    "competitions_done_week_classed",
+                    "competitions_done_week_non_classed",
+                    "competitions_done_week_team")) {
+                stats.set(count, 0);
+            }
+            ReflectionTestUtils.invokeMethod(Olympiad.getInstance(), "addNobleStats", player.getObjectId(), stats);
+            return stats;
+        }
+
+        /** Two nobles are drawn for a match; the wait in the town is cut to a second. */
+        @SuppressWarnings("unchecked")
+        private List<String> match(BiConsumer<RecordedFight, List<StatSet>> scene) {
+            final int wait = OlympiadConfig.OLYMPIAD_WAIT_TIME;
+            try {
+                OlympiadConfig.OLYMPIAD_WAIT_TIME = 1;
+                return onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                    final List<StatSet> nobles = new ArrayList<>();
+                    fight.record();
+                    fight.act(() -> {
+                        final Player hero = fight.player("hero", PlayerClass.DUELIST, 1);
+                        final Player rival = fight.player("rival", PlayerClass.DUELIST, 40);
+                        nobles.add(noble(hero));
+                        nobles.add(noble(rival));
+                        final Participant[] opponents = {new Participant(hero, 1), new Participant(rival, 2)};
+                        task().attachGame(gameOf(opponents));
+                    });
+                    fight.playUntil(() -> fight.<Player>creature("rival").isTeleporting());
+                    fight.act(() -> {
+                        fight.<Player>creature("hero").onTeleported();
+                        fight.<Player>creature("rival").onTeleported();
+                    });
+                    scene.accept(fight, nobles);
+                    fight.play(Duration.ofSeconds(45));
+                    fight.require("the stadium is free", () -> !task().isRunning());
+                    // They are no characters of the database, so nothing of them can be stored.
+                    fight.act(() -> {
+                        final Map<Integer, StatSet> known = (Map<Integer, StatSet>)
+                                ReflectionTestUtils.getField(Olympiad.getInstance(), "nobleStats");
+                        known.values().removeAll(nobles);
+                    });
+                }));
+            } finally {
+                OlympiadConfig.OLYMPIAD_WAIT_TIME = wait;
+            }
+        }
+
+        private static OlympiadGameTask task() {
+            return OlympiadGameManager.getInstance().getOlympiadTask(STADIUM);
+        }
+
+        private static AbstractOlympiadGame gameOf(Participant[] opponents) {
+            try {
+                final Constructor<OlympiadGameNonClassed> game =
+                        OlympiadGameNonClassed.class.getDeclaredConstructor(int.class, Participant[].class);
+                game.setAccessible(true);
+                return game.newInstance(STADIUM, opponents);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+
+        private static boolean mayStrike(RecordedFight fight) {
+            final boolean[] may = new boolean[1];
+            fight.act(() -> may[0] = Hostility.attacksOnClick(fight.creature("hero"), fight.<Player>creature("rival")));
+            return may[0];
+        }
+
+        private static List<String> modes(List<String> lines, String name) {
+            return lines.stream()
+                    .filter(line -> line.contains(" " + name + " gets fe7c00"))
+                    .map(line -> line.substring(line.indexOf("fe7c00")))
+                    .toList();
+        }
+
+        @Test
+        void rivals_shouldFightFromTheStartOn_andBeBackAfterwards() {
+            final List<StatSet> results = new ArrayList<>();
+            final List<String> lines = match((fight, nobles) -> {
+                results.addAll(nobles);
+                assertThat(mayStrike(fight)).as("before the start").isFalse();
+
+                fight.play(Duration.ofSeconds(80));
+                assertThat(mayStrike(fight)).as("after the start").isTrue();
+
+                fight.act(() -> {
+                    final Player rival = fight.creature("rival");
+                    Health.setCp(rival, 0);
+                    Damage.strike(rival, rival.getMaxHp() + 1, fight.<Player>creature("hero"), null);
+                });
+                fight.play(Duration.ofSeconds(3));
+            });
+
+            assertThat(modes(lines, "hero")).containsExactly(FIGHTS, OUTSIDE);
+            assertThat(modes(lines, "rival")).containsExactly(FIGHTS, OUTSIDE);
+            assertThat(results.getFirst().getInt(WON)).isEqualTo(1);
+            assertThat(results.getLast().getInt(LOST)).isEqualTo(1);
+            assertThat(results.getFirst().getInt(POINTS)).isGreaterThan(30);
+            assertThat(results.getLast().getInt(POINTS)).isLessThan(30);
+        }
+
+        @Test
+        void match_shouldBeLost_byWhoLeavesTheGame() {
+            final List<StatSet> results = new ArrayList<>();
+            match((fight, nobles) -> {
+                results.addAll(nobles);
+                fight.play(Duration.ofSeconds(80));
+
+                fight.act(() -> OlympiadManager.getInstance().removeDisconnectedCompetitor(fight.creature("rival")));
+                fight.play(Duration.ofSeconds(3));
+            });
+
+            assertThat(results.getFirst().getInt(WON)).isEqualTo(1);
+            assertThat(results.getLast().getInt(LOST)).isEqualTo(1);
+        }
+
+        @Test
+        void spectator_shouldWatch_untilTheyLeave() {
+            final List<String> lines = onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                fight.act(() -> fight.player("hero", PlayerClass.DUELIST, 1));
+                fight.record();
+                fight.act(() -> {
+                    final Player hero = fight.creature("hero");
+                    hero.enterOlympiadObserverMode(new Location(300, 1, 0), STADIUM, 0);
+                    hero.onTeleported();
+                    hero.leaveOlympiadObserverMode();
+                    hero.onTeleported();
+                    // Whoever watches nothing leaves nothing.
+                    hero.leaveOlympiadObserverMode();
+                });
+            }));
+
+            assertThat(modes(lines, "hero")).containsExactly(WATCHES, OUTSIDE);
         }
     }
 
