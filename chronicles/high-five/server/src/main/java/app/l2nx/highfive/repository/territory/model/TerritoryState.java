@@ -9,10 +9,13 @@ import lombok.Builder;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.relational.core.mapping.Table;
 
-/** The wards a territory owns. A territory without a row owns only its own ward. */
+/**
+ * The wards a territory owns, and what it has done in the last war. A territory without a row owns only its own ward.
+ */
 @Table("territory_states")
 @Builder(toBuilder = true)
-public record TerritoryState(@Id int territoryId, List<Integer> ownedWardTerritoryIds) {
+public record TerritoryState(
+        @Id int territoryId, List<Integer> ownedWardTerritoryIds, int npcKillCount, int capturedWardCount) {
     public TerritoryState {
         ownedWardTerritoryIds = List.copyOf(ownedWardTerritoryIds);
     }
