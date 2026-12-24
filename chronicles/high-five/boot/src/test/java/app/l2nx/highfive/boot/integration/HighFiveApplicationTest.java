@@ -1238,7 +1238,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
     }
 
-    /** Tully's Workshop: its doors and the seventh floor. */
+    /** Tully's Workshop: its doors, the seventh floor and what Tully leaves behind him. */
     @Nested
     @Order(3)
     class TullysWorkshop {
@@ -1248,6 +1248,12 @@ class HighFiveApplicationTest extends BootSmokeTest {
         private static final int CUBE = 32_467;
         private static final Location SEVENTH_FLOOR = new Location(-12_501, 281_397, -11_936);
         private static final int EIGHTH_FLOOR = -10_492;
+        private static final int TULLY = 25_544;
+        private static final Location HIS_ROOM = new Location(-12_557, 273_901, -9_000);
+        private static final int[] DOORS_OF_HIS_ROOM = {19_260_051, 19_260_052};
+        private static final int CONTRAPTION = 32_371;
+        private static final int TOMBSTONE = 32_344;
+        private static final int[] MEDALS = {10_427, 10_428, 10_429, 10_430, 10_431};
 
         @Test
         void doorman_shouldOpenItsDoors_andShutThemTwoMinutesLater() {
@@ -1293,6 +1299,66 @@ class HighFiveApplicationTest extends BootSmokeTest {
                             "the masters are back", () -> seen(fight, FOLLOWERS).size() == 3);
                 } finally {
                     fight.act(() -> forget(hero(fight)));
+                }
+            }));
+        }
+
+        @Test
+        void tully_shouldLeaveFiveMedals_whichOpenTheWayOut() {
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final List<String> names = List.of("hero", "second", "third", "fourth", "fifth");
+                fight.act(() -> {
+                    Party party = null;
+                    for (String name : names) {
+                        final Player member = fight.player(name, PlayerClass.WARRIOR, 0);
+                        member.setInvul(true);
+                        moveTo(member, HIS_ROOM);
+                        if (party == null) {
+                            party = new Party(member, PartyDistributionType.FINDERS_KEEPERS);
+                            member.setParty(party);
+                        } else {
+                            member.joinParty(party);
+                        }
+                    }
+                    final Npc tully = Quest.addSpawn(TULLY, HIS_ROOM);
+                    tully.reduceCurrentHp(tully.getMaxHp() + 1, hero(fight), null);
+                });
+                try {
+                    fight.play(Duration.ofSeconds(10));
+                    fight.require("his room is open", () -> areOpen(DOORS_OF_HIS_ROOM));
+                    // They fight the golems first, and the detonator gives them ten minutes.
+                    fight.play(Duration.ofMinutes(2));
+                    fight.require(
+                            "five contraptions wait",
+                            () -> seen(fight, CONTRAPTION).size() == MEDALS.length);
+                    fight.act(() -> {
+                        final List<Npc> contraptions = seen(fight, CONTRAPTION);
+                        for (int i = 0; i < names.size(); i++) {
+                            script().onEvent("take_reward", contraptions.get(i), fight.creature(names.get(i)));
+                        }
+                    });
+                    fight.require(
+                            "each of the five has its own medal",
+                            () -> IntStream.of(MEDALS)
+                                    .allMatch(medal -> names.stream()
+                                                    .mapToLong(name -> ((Player) fight.creature(name))
+                                                            .getInventory()
+                                                            .getInventoryItemCount(medal, -1))
+                                                    .sum()
+                                            == 1));
+                    fight.act(() -> {
+                        final Npc tombstone = seen(fight, TOMBSTONE).getFirst();
+                        names.forEach(name -> moveTo(fight.creature(name), tombstone.getLocation()));
+                        script().onTalk(tombstone, hero(fight));
+                        names.forEach(name -> ((Player) fight.creature(name)).onTeleported());
+                    });
+                    fight.require(
+                            "they are out",
+                            () -> names.stream()
+                                    .allMatch(name ->
+                                            ((Player) fight.creature(name)).isInsideRadius2D(26_612, 248_567, 0, 200)));
+                } finally {
+                    fight.act(() -> names.forEach(name -> forget(fight.creature(name))));
                 }
             }));
         }
