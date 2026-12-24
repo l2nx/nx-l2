@@ -19,17 +19,21 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00303_CollectArrowheads;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Collect Arrowheads (303)
  * @author ivantotov
  */
-public class Q00303_CollectArrowheads extends Quest {
+@RequiredArgsConstructor
+public final class Q00303_CollectArrowheads implements Script {
     // NPC
     private static final int MINIA = 30029;
 
@@ -42,68 +46,43 @@ public class Q00303_CollectArrowheads extends Quest {
 
     // Monster
     private static final int TUNATH_ORC_MARKSMAN = 20361;
+    private static final double CHANCE = 0.4;
 
-    public Q00303_CollectArrowheads() {
-        super(303);
-        addStartNpc(MINIA);
-        addTalkId(MINIA);
-        addKillId(TUNATH_ORC_MARKSMAN);
-        registerQuestItems(ORCISH_ARROWHEAD);
-    }
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && event.equals("30029-04.htm")) {
-            qs.startQuest();
-            return event;
-        }
-
-        return null;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, 1, npc);
-        if (qs != null) {
-            final Player partyMember = qs.getPlayer();
-            if (giveItemRandomly(partyMember, npc, ORCISH_ARROWHEAD, 1, REQUIRED_ITEM_COUNT, 0.4, true)) {
-                qs.setCond(2);
-            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 303).items(ORCISH_ARROWHEAD);
+
+        quest.start(MINIA)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30029-02.htm")
+                .offer("30029-03.htm")
+                .accept("30029-04.htm");
+        quest.talk(MINIA).atStep(COLLECT).open("30029-05.html");
+        quest.talk(MINIA).atStep(RETURN).run(this::reward);
+
+        quest.kill(TUNATH_ORC_MARKSMAN).atStep(COLLECT).byRandomMember().run(this::collect);
+    }
+
+    private void collect(QuestKill kill) {
+        if (items.collect(kill.player(), kill.npc(), ORCISH_ARROWHEAD, 1, REQUIRED_ITEM_COUNT, CHANCE)) {
+            kill.progress().advanceQuietlyTo(RETURN);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = player.getLevel() >= MIN_LEVEL ? "30029-03.htm" : "30029-02.htm";
-                break;
-            }
-            case State.STARTED: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        if (getQuestItemsCount(player, ORCISH_ARROWHEAD) < REQUIRED_ITEM_COUNT) {
-                            htmltext = "30029-05.html";
-                        }
-                        break;
-                    }
-                    case 2: {
-                        if (getQuestItemsCount(player, ORCISH_ARROWHEAD) >= REQUIRED_ITEM_COUNT) {
-                            giveAdena(player, 1000, true);
-                            addExpAndSp(player, 2000, 0);
-                            qs.exitQuest(true, true);
-                            htmltext = "30029-06.html";
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
+    private void reward(QuestTalk talk) {
+        if (items.count(talk.player(), ORCISH_ARROWHEAD) < REQUIRED_ITEM_COUNT) {
+            talk.open("30029-05.html");
+            return;
         }
 
-        return htmltext;
+        items.rewardAdena(talk.player(), 1000);
+        quests.rewardExperience(talk.player(), 2000, 0);
+        talk.progress().finishRepeatable();
+        talk.open("30029-06.html");
     }
 }

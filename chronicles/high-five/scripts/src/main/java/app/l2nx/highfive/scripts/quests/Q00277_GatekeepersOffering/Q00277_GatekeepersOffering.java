@@ -19,18 +19,21 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00277_GatekeepersOffering;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Gatekeeper's Offering (277)
  * @author malyelfik
  */
-public class Q00277_GatekeepersOffering extends Quest {
+@RequiredArgsConstructor
+public final class Q00277_GatekeepersOffering implements Script {
     // NPC
     private static final int TAMIL = 30576;
 
@@ -43,65 +46,42 @@ public class Q00277_GatekeepersOffering extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 15;
-    private static final int STARSTONE_COUT = 20;
+    private static final int STARSTONE_COUNT = 20;
 
-    public Q00277_GatekeepersOffering() {
-        super(277);
-        addStartNpc(TAMIL);
-        addTalkId(TAMIL);
-        addKillId(GREYSTONE_GOLEM);
-        registerQuestItems(STARSTONE);
-    }
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && event.equalsIgnoreCase("30576-03.htm")) {
-            if (player.getLevel() < MIN_LEVEL) {
-                return "30576-01.htm";
-            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 277).items(STARSTONE);
 
-            qs.startQuest();
-            return event;
-        }
+        quest.start(TAMIL)
+                .offer("30576-02.htm")
+                .requires(click -> click.player().getLevel() >= MIN_LEVEL, "30576-01.htm")
+                .accept("30576-03.htm");
+        quest.talk(TAMIL).atStep(COLLECT).open("30576-04.html");
+        quest.talk(TAMIL).atStep(RETURN).run(this::reward);
 
-        return null;
+        quest.kill(GREYSTONE_GOLEM).atStep(COLLECT).byKiller().run(this::collect);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null) && qs.isStarted() && (getQuestItemsCount(killer, STARSTONE) < STARSTONE_COUT)) {
-            collectItems(killer, STARSTONE, 1);
-            if (getQuestItemsCount(killer, STARSTONE) >= STARSTONE_COUT) {
-                qs.setCond(2, true);
-            } else {
-                playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            }
+    private void collect(QuestKill kill) {
+        if (items.collect(kill.player(), kill.npc(), STARSTONE, 1, STARSTONE_COUNT)) {
+            kill.progress().advanceQuietlyTo(RETURN);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = "30576-02.htm";
-                break;
-            }
-            case State.STARTED: {
-                if (qs.isCond(1)) {
-                    htmltext = "30576-04.html";
-                } else if (qs.isCond(2) && (getQuestItemsCount(player, STARSTONE) >= STARSTONE_COUT)) {
-                    giveItems(player, GATEKEEPER_CHARM, 2);
-                    qs.exitQuest(true, true);
-                    htmltext = "30576-05.html";
-                }
-                break;
-            }
+    private void reward(QuestTalk talk) {
+        if (items.count(talk.player(), STARSTONE) < STARSTONE_COUNT) {
+            talk.open("30576-04.html");
+            return;
         }
 
-        return htmltext;
+        items.give(talk.player(), GATEKEEPER_CHARM, 2);
+        talk.progress().finishRepeatable();
+        talk.open("30576-05.html");
     }
 }

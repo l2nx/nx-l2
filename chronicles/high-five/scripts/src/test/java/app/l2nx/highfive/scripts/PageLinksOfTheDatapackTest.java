@@ -53,6 +53,8 @@ class PageLinksOfTheDatapackTest {
     private static final Path SERVER = Path.of("../server/src/main/java");
     private static final Pattern PAGE_OF_AN_NPC = Pattern.compile("(\\d{4,6})\\D.*");
     private static final Pattern SUPERCLASS = Pattern.compile("class \\w+ extends (\\w+)");
+    // Its pages lie with the scripts that take it.
+    private static final Pattern SHARED_PART = Pattern.compile("private final (\\w+) \\w+;");
     private static final Pattern WORD = Pattern.compile("\"([^\" ;:?\\n]+)");
 
     private static final List<Offer> OFFERS = new ArrayList<>();
@@ -150,6 +152,10 @@ class PageLinksOfTheDatapackTest {
                 unanswered.add(offer);
             } else if (!event.isEmpty()) {
                 final ScriptSource source = sources.computeIfAbsent(script, _ -> source(scripts, script));
+                // What a script registers is asked on a started server; its source may put a link together.
+                if (source.registersItsLinks()) {
+                    continue;
+                }
                 // A script that does not know the event opens the page of that name.
                 final boolean opened = !event.matches("\\S+\\.html?")
                         || source.compares(event)
@@ -176,11 +182,11 @@ class PageLinksOfTheDatapackTest {
                 .collect(Collectors.toSet());
         final Map<String, List<Path>> heirs = new HashMap<>();
         for (Path file : files(SCRIPTS, ".java")) {
-            final Matcher superclass = SUPERCLASS.matcher(read(file));
-            if (superclass.find()) {
-                heirs.computeIfAbsent(superclass.group(1), _ -> new ArrayList<>())
-                        .add(file);
-            }
+            final String code = read(file);
+            Stream.of(SUPERCLASS, SHARED_PART)
+                    .flatMap(user -> user.matcher(code).results())
+                    .forEach(used -> heirs.computeIfAbsent(used.group(1), _ -> new ArrayList<>())
+                            .add(file));
         }
 
         final List<String> missing = new ArrayList<>();

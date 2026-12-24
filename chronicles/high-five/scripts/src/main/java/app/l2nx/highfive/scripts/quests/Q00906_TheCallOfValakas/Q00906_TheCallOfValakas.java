@@ -19,21 +19,21 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00906_TheCallOfValakas;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.QuestType;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * The Call of Valakas (906)
  * @author Zoey76
  */
-public class Q00906_TheCallOfValakas extends Quest {
+@RequiredArgsConstructor
+public final class Q00906_TheCallOfValakas implements Script {
     // NPC
     private static final int KLEIN = 31540;
 
@@ -48,102 +48,37 @@ public class Q00906_TheCallOfValakas extends Quest {
     // Misc
     private static final int MIN_LEVEL = 83;
 
-    public Q00906_TheCallOfValakas() {
-        super(906);
-        addStartNpc(KLEIN);
-        addTalkId(KLEIN);
-        addKillId(LAVASAURUS_ALPHA);
-        registerQuestItems(LAVASAURUS_ALPHA_FRAGMENT);
-    }
+    private static final int KILL_THE_ALPHA = 1;
+    private static final int RETURN = 2;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void actionForEachPlayer(Player player, Npc npc, boolean isSummon) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, player, false)) {
-            giveItems(player, LAVASAURUS_ALPHA_FRAGMENT, 1);
-            playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            qs.setCond(2, true);
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 906).items(LAVASAURUS_ALPHA_FRAGMENT);
+
+        quest.start(KLEIN)
+                .daily("31540-02.html")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "31540-03.html")
+                .requires(player -> items.has(player, VACUALITE_FLOATING_STONE), "31540-04.html")
+                .offer("31540-01.htm")
+                .pages("31540-05.htm")
+                .accept("31540-06.html");
+        quest.talk(KLEIN).atStep(KILL_THE_ALPHA).open("31540-07.html");
+        quest.talk(KLEIN).atStep(RETURN).run(this::reward);
+
+        quest.kill(LAVASAURUS_ALPHA).atStep(KILL_THE_ALPHA).byEveryMember().run(this::giveAFragment);
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = null;
-        if ((player.getLevel() >= MIN_LEVEL) && hasQuestItems(player, VACUALITE_FLOATING_STONE)) {
-            switch (event) {
-                case "31540-05.htm": {
-                    htmltext = event;
-                    break;
-                }
-                case "31540-06.html": {
-                    qs.startQuest();
-                    htmltext = event;
-                    break;
-                }
-            }
-        }
-
-        return htmltext;
+    private void giveAFragment(QuestKill kill) {
+        items.giveQuestItem(kill.player(), LAVASAURUS_ALPHA_FRAGMENT, 1);
+        kill.progress().advanceTo(RETURN);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        executeForEachPlayer(killer, npc, isSummon, true, false);
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                if (player.getLevel() < MIN_LEVEL) {
-                    htmltext = "31540-03.html";
-                } else if (!hasQuestItems(player, VACUALITE_FLOATING_STONE)) {
-                    htmltext = "31540-04.html";
-                } else {
-                    htmltext = "31540-01.htm";
-                }
-                break;
-            }
-            case State.STARTED: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        htmltext = "31540-07.html";
-                        break;
-                    }
-                    case 2: {
-                        giveItems(player, SCROLL_VALAKAS_CALL, 1);
-                        playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        qs.exitQuest(QuestType.DAILY, true);
-                        htmltext = "31540-08.html";
-                        break;
-                    }
-                }
-                break;
-            }
-            case State.COMPLETED: {
-                if (!qs.isNowAvailable()) {
-                    htmltext = "31540-02.html";
-                } else {
-                    qs.setState(State.CREATED);
-                    if (player.getLevel() < MIN_LEVEL) {
-                        htmltext = "31540-03.html";
-                    } else if (!hasQuestItems(player, VACUALITE_FLOATING_STONE)) {
-                        htmltext = "31540-04.html";
-                    } else {
-                        htmltext = "31540-01.htm";
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    private void reward(QuestTalk talk) {
+        items.giveQuestItem(talk.player(), SCROLL_VALAKAS_CALL, 1);
+        talk.progress().finish();
+        talk.open("31540-08.html");
     }
 }
