@@ -51,6 +51,10 @@ and 1005 MIT Java files in the core, plus 924 GPLv3 and 367 MIT scripts.
 - **A conversion to the new script API is no rewrite.** The file of a script keeps the license and the copyright of its
   source. What several scripts share takes them from the scripts its logic or numbers come from, of different ones the
   stricter: one GPLv3 source makes it GPLv3. Apache 2.0 is only for what is derived from no upstream file.
+- **How moved code was found, 2026-12-24:** the tree as it was imported is compared with today's Apache files, and every
+  commit is followed: what is gone from a file with a Mobius header and new in an Apache file in the same commit has
+  moved. Two rare traces (a statement with logic, a run of calls, a number, a message) make a file derived, one makes it
+  doubtful, and a doubtful one takes the header of the source too. To be repeated before each release.
 - **While GPLv3 files remain, the build is distributed under GPLv3:** anyone may distribute and modify it, with
   the source. Running a server without handing the build to anyone is not distribution and carries no obligation.
 - **Inbound = outbound:** a contribution comes under the license of the file it touches, so no relicensing right
