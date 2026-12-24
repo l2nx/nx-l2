@@ -116,6 +116,8 @@ public class Loop {
     private long passWallTime;
 
     private long passCpuStart;
+    // Behind the earliest timer or system. A stop of the thread before a pass within its budget is logged nowhere.
+    private long passLateMillis;
 
     // Far enough in the past that pass-min never holds back the first pass.
     private long lastPassStart = Long.MIN_VALUE / 2;
@@ -550,6 +552,7 @@ public class Loop {
         slowestNanos = 0;
         systems.beginPass();
         Arrays.fill(phaseNanos, 0);
+        passLateMillis = Math.max(0, now - nextDeadlineAt());
         passCpuStart = THREADS.getCurrentThreadCpuTime();
         final long start = metrics.monotonicTime();
         long mark = start;
@@ -820,12 +823,13 @@ public class Loop {
         if (durationNanos > passBudgetNanos) {
             metrics.overBudget();
             log.warn(
-                    "Loop {} pass {} took {} ms, over the {} ms budget: {}; on the CPU {} ms; {}",
+                    "Loop {} pass {} took {} ms, over the {} ms budget: {}; began {} ms late; on the CPU {} ms; {}",
                     name,
                     pass,
                     LoopMetrics.millis(durationNanos),
                     settings.passBudget().toMillis(),
                     breakdown(phaseNanos),
+                    passLateMillis,
                     LoopMetrics.millis(THREADS.getCurrentThreadCpuTime() - passCpuStart),
                     slowestOfThePass());
         }
