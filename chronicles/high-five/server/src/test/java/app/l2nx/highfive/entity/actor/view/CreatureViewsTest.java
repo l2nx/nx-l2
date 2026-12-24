@@ -25,10 +25,12 @@ import org.mockito.MockedStatic;
 
 class CreatureViewsTest {
     private final Player player = mock(Player.class);
+    private final MockedStatic<Vehicle> ships = mockStatic(Vehicle.class);
     private final MockedStatic<Helm> helm = mockStatic(Helm.class);
 
     @AfterEach
     void closeStatics() {
+        ships.close();
         helm.close();
     }
 
@@ -139,7 +141,7 @@ class CreatureViewsTest {
         void vehicle_shouldBeTheHandleOfTheBoat() {
             final Vehicle boat = mock(Vehicle.class);
             when(boat.getObjectId()).thenReturn(9);
-            when(player.getVehicle()).thenReturn(boat);
+            ships.when(() -> Vehicle.of(player)).thenReturn(boat);
 
             assertThat(new ObjectPlace(player).vehicle()).isEqualTo(9);
         }

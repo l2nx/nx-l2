@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.vehicle.view;
 
+import app.l2nx.highfive.movement.view.MovementEvent;
 import app.l2nx.highfive.vehicle.VehicleKind;
 import lombok.Builder;
 
@@ -20,4 +21,4 @@ public record PassengerWalked(
         int originY,
         int originZ,
         int heading)
-        implements VehicleEvent {}
+        implements MovementEvent {}

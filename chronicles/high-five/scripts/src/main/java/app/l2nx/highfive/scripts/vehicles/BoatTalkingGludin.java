@@ -125,8 +125,11 @@ public class BoatTalkingGludin extends Script implements Runnable {
                             .announce(
                                     TALKING_DOCK[0], GLUDIN_DOCK[0], MessageKey.THE_FERRY_IS_LEAVING_FOR_GLUDIN_HARBOR);
                     Replication.emit(boat, talkingSound);
-                    Passengers.takeFares(boat, 1074, 1, new Location(-96777, 258970, -3623));
-                    Voyages.follow(boat, TALKING_TO_GLUDIN);
+                    Passengers.takeFares(
+                            boat,
+                            1074,
+                            new Location(-96777, 258970, -3623),
+                            () -> Voyages.follow(boat, TALKING_TO_GLUDIN));
                     Voyages.callTimetable(boat, 300000);
                     break;
                 }
@@ -230,8 +233,11 @@ public class BoatTalkingGludin extends Script implements Runnable {
                                     GLUDIN_DOCK[0],
                                     MessageKey.THE_FERRY_IS_LEAVING_FOR_TALKING_ISLAND_HARBOR);
                     Replication.emit(boat, gludinSound);
-                    Passengers.takeFares(boat, 1075, 1, new Location(-90015, 150422, -3610));
-                    Voyages.follow(boat, GLUDIN_TO_TALKING);
+                    Passengers.takeFares(
+                            boat,
+                            1075,
+                            new Location(-90015, 150422, -3610),
+                            () -> Voyages.follow(boat, GLUDIN_TO_TALKING));
                     Voyages.callTimetable(boat, 150000);
                     break;
                 }

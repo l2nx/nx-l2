@@ -44,6 +44,7 @@ class TurnHandlersTest {
     private final Player player = mock(Player.class);
     private final FloodProtectors limits = mock(FloodProtectors.class);
     private final boolean configured = PlayerConfig.ENABLE_KEYBOARD_MOVEMENT;
+    private final MockedStatic<Vehicle> ships = mockStatic(Vehicle.class);
     private final MockedStatic<Helm> helm = mockStatic(Helm.class);
     private MockedStatic<Replication> replication;
 
@@ -60,6 +61,7 @@ class TurnHandlersTest {
 
     @AfterEach
     void tearDown() {
+        ships.close();
         replication.close();
         helm.close();
         PlayerConfig.ENABLE_KEYBOARD_MOVEMENT = configured;
@@ -90,7 +92,7 @@ class TurnHandlersTest {
         final Vehicle ship = mock(Vehicle.class);
         when(ship.getObjectId()).thenReturn(SHIP);
         when(ship.getHeading()).thenReturn(100);
-        when(player.getVehicle()).thenReturn(ship);
+        ships.when(() -> Vehicle.of(player)).thenReturn(ship);
         helm.when(() -> Helm.isHeldBy(player)).thenReturn(true);
 
         new EndTurnHandler().handle(player, new EndTurn(100));

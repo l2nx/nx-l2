@@ -28,6 +28,7 @@ import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.view.ScreenTextShown;
 import app.l2nx.highfive.config.custom.OfflinePlayConfig;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.handler.IVoicedCommandHandler;
 import app.l2nx.highfive.mechanics.events.Containers;
@@ -98,7 +99,7 @@ public class OfflinePlay implements IVoicedCommandHandler {
             return false;
         }
 
-        if (player.isInVehicle() || player.isInsideZone(ZoneId.PEACE)) {
+        if (Vehicle.isAboard(player) || player.isInsideZone(ZoneId.PEACE)) {
             player.tell(ScreenTextShown.of(ServerText.CANNOT_LOG_OUT_HERE, Duration.ofSeconds(5)));
             player.tell(MessageKey.YOU_MAY_NOT_LOG_OUT_FROM_THIS_LOCATION);
             player.tell(ActionCancelled.INSTANCE);

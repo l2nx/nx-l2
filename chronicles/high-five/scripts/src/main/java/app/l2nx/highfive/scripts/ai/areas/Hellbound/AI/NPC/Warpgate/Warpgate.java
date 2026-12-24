@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
@@ -99,7 +100,7 @@ public class Warpgate extends Script {
             return;
         }
 
-        if (player.isInVehicle() && player.getVehicle().isWith(player)) {
+        if (Vehicle.isAboard(player) && Vehicle.of(player).isWith(player)) {
             startQuestTimer(TELEPORT, TELEPORT_DELAY, null, player);
         } else {
             player.teleToLocation(REMOVE_LOC, true);

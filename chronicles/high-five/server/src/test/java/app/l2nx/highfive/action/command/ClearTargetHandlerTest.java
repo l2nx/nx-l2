@@ -16,9 +16,11 @@ import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.action.Targets;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.session.GameContexts;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
@@ -30,6 +32,12 @@ class ClearTargetHandlerTest {
     private final Player player = mock(Player.class);
     private final ClientPort port = mock(ClientPort.class);
     private final ClearTargetHandler handler = new ClearTargetHandler();
+    private final MockedStatic<Vehicle> ships = mockStatic(Vehicle.class);
+
+    @AfterEach
+    void closeStatics() {
+        ships.close();
+    }
 
     @BeforeEach
     void setUp() {
@@ -84,7 +92,7 @@ class ClearTargetHandlerTest {
     @Test
     void handle_shouldReleaseTheHelm_whenThePlayerOfAnAirshipHasNoTarget() {
         when(player.getTarget()).thenReturn(null);
-        when(player.isInAirShip()).thenReturn(true);
+        ships.when(() -> Vehicle.isOnAirship(player)).thenReturn(true);
 
         try (MockedStatic<Targets> targets = mockStatic(Targets.class)) {
             handler.handle(player, AT_ONCE);
