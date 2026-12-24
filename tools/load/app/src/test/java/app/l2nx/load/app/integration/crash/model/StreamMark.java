@@ -34,6 +34,8 @@ public enum StreamMark {
     CERTIFIED_STORED,
     /** Dimensional items wait for their character, and it has taken none. */
     GIFTS_STORED,
+    /** The leader of a clan with a licence is there with its stones, and no airship is out. */
+    CAPTAIN_STORED,
     /** Who uses its things up is there with all of them. */
     SUPPLIES_STORED,
     /** Who registers clans for sieges is there, and no clan is registered. */
