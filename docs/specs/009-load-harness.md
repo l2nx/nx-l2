@@ -87,7 +87,7 @@ arrive when, the gate settings what passes. So one scenario runs at any size and
 | `load-battle-heavy` | at higher rates, with area skills, slows and bots that leave and come back; its capacity is recorded, no target (§5.1) |
 | `load-boss` | the crowd of `load-battle` around one epic boss (§5.2) |
 | `load-gathering` | everybody walks every 4 s and nobody hits (§5.2) |
-| `load-siege` | the siege of a castle whose gates have fallen: defenders inside, attackers who walk up from their camp (§5.4) |
+| `load-siege` | the siege of a castle: attackers walk up from their camp, strike the gate and go inside, where the defenders are (§5.4) |
 | `load-town` | most stand, `l2nx.load.town.walk-percent` walk, `buff-percent` cast on themselves (§5.2) |
 
 - **`Attack` is sent only without a live target:** the server repeats it by itself, and a second click would be
@@ -156,18 +156,21 @@ table.
 - **Groups:** 40 % alone, 24 % in pairs, 36 % in parties of 5 to 9, an assumption. 632 places are enough for about 1,100
   bots; with more, later groups share one and the shares no longer hold.
 
-### 5.4 `load-siege`: a castle whose gates have fallen
+### 5.4 `load-siege`: the siege of a castle
 
 A real siege of a real castle, with walls, two sides and people who do not all fight. Needs a snapshot with
 `l2nx.load.siege.castle` (§6), and the run the same settings of the siege and as many load bots.
 
-- **The marshal begins the siege as soon as he is in the game and opens the gates 10 s later,** since the start of a siege
-  puts them up again. The start sends everybody but the owners away, so it comes before the others.
-- **Attackers walk from their camp to the wall, wait there for the gates, and go inside,** in legs the path search of the
-  server can span, past the stairs behind the gate. Give them a warm-up of a minute and a half.
+- **The marshal begins the siege as soon as he is in the game,** since the start sends everybody but the owners away.
+- **Attackers walk from their camp to the wall, and those who fight strike the outer gate,** half of them each wing: the
+  whole crowd sees every blow at it and its HP. The others wait at the wall.
+- **The marshal opens the gates that still stand** once the outer one has fallen, or `gates-stand` (3 min) after the
+  beginning: a small army without weapons never breaks it. `0s` gives a run of the fight inside alone, a time longer than
+  the run one of the gate alone.
+- **Nobody strikes a wall:** only a siege weapon hurts one, and its blow costs the server what any other does.
+- **Then the attackers go inside,** in legs the path search of the server can span, past the stairs behind the gate.
 - **Both sides meet inside because attackers cannot fight each other:** until the castle falls for the first time they are
-  allies. A blow at the gate itself, which the whole crowd sees, is not in it yet
-  ([#72](https://github.com/l2nx/nx-l2/issues/72)).
+  allies.
 - **The dead lie there for 10 to 40 s.** A healer may raise them on the spot; otherwise attackers get up at the
   headquarters their leader has put up before the wall, and walk in again, as in a real siege: the nearest town is almost
   three minutes away. Defenders get up where they lie, since only a gatekeeper leads out of the hall of the castle.

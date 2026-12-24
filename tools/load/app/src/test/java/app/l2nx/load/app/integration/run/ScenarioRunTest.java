@@ -167,8 +167,12 @@ class ScenarioRunTest {
         assertThat(crowd.intents().get(IntentKind.USE_SKILL).acknowledged())
                 .as("casts")
                 .isPositive();
-        // The attackers walk up from their camp first.
-        assertFought(summary(play(SiegeLoadScenario.ID, "--l2nx.load.siege.castle=giran", "--l2nx.load.warm-up=60s")));
+        // The attackers walk up from their camp first, strike the gate, and go inside once it is open.
+        assertFought(summary(play(
+                SiegeLoadScenario.ID,
+                "--l2nx.load.siege.castle=giran",
+                "--l2nx.load.siege.gates-stand=60s",
+                "--l2nx.load.warm-up=60s")));
 
         final RunSummary p557 = summary(playOn(
                 P557Protocol.ID,

@@ -34,7 +34,9 @@ final class SiegePlacesGenerator {
             .way(List.of(at(107_500, 145_000, -3_450), at(109_500, 145_000, -2_900), at(111_500, 145_000, -2_824)))
             // Behind the outer gate, past the stairs that stand right in the way.
             .entrance(at(114_000, 144_200, -2_784))
-            // The two wings of the outer gate and of the inner one.
+            // The gate stands at 112,857.
+            .beforeGate(new Area(112_200, 144_500, 112_800, 145_260, -2_850, 60, 40))
+            .outerGate(List.of(23_220_001, 23_220_002))
             .gates(List.of(23_220_001, 23_220_002, 23_220_005, 23_220_006))
             .build());
 
@@ -60,8 +62,10 @@ final class SiegePlacesGenerator {
             lines.add(castle.name() + " entrance " + text(castle.entrance()));
             lines.add(castle.name() + " camp " + generator.points(castle.camp(), camp, front));
             lines.add(castle.name() + " front " + generator.points(castle.front(), front, front));
-            lines.add(castle.name() + " gates "
-                    + castle.gates().stream().map(String::valueOf).collect(Collectors.joining(";")));
+            lines.add(castle.name() + " before-gate "
+                    + generator.points(castle.beforeGate(), castle.entrance(), castle.entrance()));
+            lines.add(castle.name() + " outer-gate " + text(castle.outerGate()));
+            lines.add(castle.name() + " gates " + text(castle.gates()));
         }
         Files.writeString(Path.of(args[1]), String.join("\n", lines) + "\n");
         lines.forEach(line -> System.out.println(
@@ -101,6 +105,10 @@ final class SiegePlacesGenerator {
         return points.stream().map(SiegePlacesGenerator::text).collect(Collectors.joining(";"));
     }
 
+    private static String text(List<Integer> doors) {
+        return doors.stream().map(String::valueOf).collect(Collectors.joining(";"));
+    }
+
     private static String text(Position point) {
         return point.x() + "," + point.y() + "," + point.z();
     }
@@ -123,6 +131,8 @@ final class SiegePlacesGenerator {
             Area camp,
             Area front,
             List<Position> way,
+            Area beforeGate,
+            List<Integer> outerGate,
             List<Integer> gates) {}
 
     /** @param slope how far the ground may lie from {@code z}, up or down */

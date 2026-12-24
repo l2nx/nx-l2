@@ -111,13 +111,15 @@ public record LoadProperties(
      * @param fightPercent of 100 load bots of {@code load-siege} so many fight and {@code walkPercent} walk about; the
      *     others stand
      * @param healPercent of 100 so many are healers, in the snapshot too
+     * @param gatesStand so long after the beginning the gates are opened, unless blows have broken the outer one before
      */
     public record Siege(
             String castle,
             @Min(2) int defendingEvery,
             @PositiveOrZero int fightPercent,
             @PositiveOrZero int walkPercent,
-            @PositiveOrZero int healPercent) {
+            @PositiveOrZero int healPercent,
+            @NotNull @DurationMin(nanos = 0) Duration gatesStand) {
         public Siege {
             castle = StringUtils.trimToNull(castle);
         }
