@@ -57,7 +57,6 @@ public enum ClientPackets {
     REQUEST_REMAIN_TIME(0xB2, null),
     REQUEST_RECIPE_SHOP_MANAGE_LIST(0xB9, null),
     REQUEST_RECIPE_SHOP_MANAGE_CANCEL(0xBD, null),
-    OBSERVER_RETURN(0xC1, ObserverReturn::new),
     REQUEST_EVALUATE(0xC2, null),
     REQUEST_BUY_SEED(0xC5, RequestBuySeed::new),
     REQUEST_SSQ_STATUS(0xC8, RequestSSQStatus::new),

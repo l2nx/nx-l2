@@ -250,13 +250,12 @@ import app.l2nx.highfive.movement.view.PositionCorrected;
 import app.l2nx.highfive.movement.view.PostureChanged;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMode;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ObservationMode;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ObservationReturn;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.npcservice.RefusalLog;
+import app.l2nx.highfive.olympiad.view.OlympiadModeChanged;
+import app.l2nx.highfive.olympiad.view.OlympiadModeChanged.Mode;
 import app.l2nx.highfive.partition.LoadedGameAccounts;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -304,6 +303,8 @@ import app.l2nx.highfive.taskmanagers.AutoUseTaskManager;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.taskmanagers.PvpFlagTaskManager;
 import app.l2nx.highfive.teleport.Bookmarks;
+import app.l2nx.highfive.teleport.view.ObservationEnded;
+import app.l2nx.highfive.teleport.view.ObservationStarted;
 import app.l2nx.highfive.trade.BuffSales;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.trade.StoreWindows;
@@ -4454,7 +4455,7 @@ public class Player extends Playable {
         startParalyze();
         setInvul(true);
         setInvisible(true);
-        sendPacket(new ObservationMode(loc));
+        tell(new ObservationStarted(loc.getX(), loc.getY(), loc.getZ()));
         teleToLocation(loc, false);
         broadcastUserInfo();
     }
@@ -4506,7 +4507,7 @@ public class Player extends Playable {
         setInvul(true);
         setInvisible(true);
         teleToLocation(loc, instanceId, 0);
-        sendPacket(new ExOlympiadMode(3));
+        tell(new OlympiadModeChanged(Mode.WATCHES));
         broadcastUserInfo();
     }
 
@@ -4516,7 +4517,7 @@ public class Player extends Playable {
 
         teleToLocation(lastLocation, false);
         unsetLastLocation();
-        sendPacket(new ObservationReturn(getLocation()));
+        tell(new ObservationEnded(getX(), getY(), getZ()));
         setParalyzed(false);
         if (!isGM()) {
             setInvisible(false);
@@ -4541,7 +4542,7 @@ public class Player extends Playable {
         olympiadGameId = -1;
         observerMode = false;
         setTarget(null);
-        sendPacket(new ExOlympiadMode(0));
+        tell(new OlympiadModeChanged(Mode.OUTSIDE));
         setInstanceId(0);
         teleToLocation(lastLocation, true);
         if (!isGM()) {

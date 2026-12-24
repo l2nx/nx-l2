@@ -10,7 +10,6 @@ import static org.mockito.Mockito.mock;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.mechanics.siege.Siegable;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.function.Consumer;
 import java.util.function.IntFunction;
@@ -70,9 +69,9 @@ class ZoneTypesOwnershipTest {
                         OlympiadStadiumZone::new,
                         OlympiadStadiumZone::getSpectatorSpawns),
                 call(
-                        "OlympiadStadiumZone.broadcastPacket",
+                        "OlympiadStadiumZone.tell",
                         OlympiadStadiumZone::new,
-                        (OlympiadStadiumZone z) -> z.broadcastPacket(mock(ServerPacket.class))),
+                        (OlympiadStadiumZone z) -> z.tell(mock(ViewEvent.class))),
                 call(
                         "OlympiadStadiumZone.tellSpectators",
                         OlympiadStadiumZone::new,
