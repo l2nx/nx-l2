@@ -39,6 +39,7 @@ import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.movement.Breath;
 import app.l2nx.highfive.movement.Falls;
+import app.l2nx.highfive.movement.LastPlace;
 import app.l2nx.highfive.movement.Movement;
 import app.l2nx.highfive.movement.ReportedPlaces;
 import app.l2nx.highfive.movement.system.MovementSystems;
@@ -144,7 +145,7 @@ class SwimBehindTheServerTest {
         doReturn(false).when(player).isFlying();
         doReturn(false).when(player).isFlyingMounted();
         doReturn(false).when(player).isBlinkActive();
-        doNothing().when(player).setLastServerPosition(anyInt(), anyInt(), anyInt());
+        WorldLoopExtension.runInPass(() -> LastPlace.keepPresent(player));
         doNothing().when(player).broadcastMoveToLocation(anyBoolean());
         doNothing().when(player).revalidateZone(anyBoolean());
         doAnswer(_ -> {

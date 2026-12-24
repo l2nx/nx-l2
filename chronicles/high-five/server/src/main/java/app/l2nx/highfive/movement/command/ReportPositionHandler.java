@@ -31,6 +31,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.movement.Falls;
+import app.l2nx.highfive.movement.LastPlace;
 import app.l2nx.highfive.movement.ReportedPlaces;
 import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.movement.WaysOnBoard;
@@ -132,7 +133,7 @@ class ReportPositionHandler implements ContextCommandHandler<Player, ReportPosit
 
     private static void keepLastPlace(Player player, GeoPoint before, GeoPoint reported) {
         if (!Geo.obstructed(before, reported, player.getInstanceId())) {
-            player.setLastServerPosition(before.x(), before.y(), before.z());
+            LastPlace.keep(player, before);
         }
     }
 
@@ -168,13 +169,10 @@ class ReportPositionHandler implements ContextCommandHandler<Player, ReportPosit
     private static int ground(Player player, int z) {
         final int x = player.getX();
         final int y = player.getY();
-        final Location last = player.getLastServerPosition();
-        if (last != null) {
-            final Location walked =
-                    Geo.reachable(last.getX(), last.getY(), last.getZ(), x, y, z, player.getInstanceId());
-            if ((walked.getX() == x) && (walked.getY() == y)) {
-                return walked.getZ();
-            }
+        final GeoPoint last = LastPlace.of(player);
+        final Location walked = Geo.reachable(last.x(), last.y(), last.z(), x, y, z, player.getInstanceId());
+        if ((walked.getX() == x) && (walked.getY() == y)) {
+            return walked.getZ();
         }
         return Geo.height(x, y, player.getZ());
     }
