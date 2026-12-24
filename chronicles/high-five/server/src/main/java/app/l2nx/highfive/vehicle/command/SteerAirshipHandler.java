@@ -10,13 +10,13 @@ import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.holders.creature.VehiclePathPoint;
 import app.l2nx.highfive.entity.actor.instance.AirShip;
-import app.l2nx.highfive.managers.AirShipManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.util.PacketLimit;
+import app.l2nx.highfive.vehicle.AirShipManager;
 import app.l2nx.highfive.vehicle.Steering;
+import app.l2nx.highfive.vehicle.VehiclePathPoint;
 import org.springframework.stereotype.Component;
 
 @Component
