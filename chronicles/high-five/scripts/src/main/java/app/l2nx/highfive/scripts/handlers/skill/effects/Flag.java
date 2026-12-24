@@ -23,6 +23,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.pvp.PvpFlag;
+import app.l2nx.highfive.pvp.PvpFlag.Keeper;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -41,11 +42,11 @@ public class Flag extends AbstractEffect {
 
     @Override
     public void onExit(Creature effector, Creature effected, Skill skill) {
-        PvpFlag.set(effected.asPlayer(), 0);
+        PvpFlag.release(effected.asPlayer(), Keeper.skill(skill.getId()));
     }
 
     @Override
     public void onStart(Creature effector, Creature effected, Skill skill) {
-        PvpFlag.set(effected.asPlayer(), 1);
+        PvpFlag.hold(effected.asPlayer(), Keeper.skill(skill.getId()));
     }
 }

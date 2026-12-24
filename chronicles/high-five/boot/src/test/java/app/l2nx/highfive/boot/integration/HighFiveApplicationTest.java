@@ -10171,6 +10171,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
     class FightsOfPlayers {
         private static final int ONE_DUEL = 1;
         private static final int ANOTHER_DUEL = 2;
+        private static final int BOT_PENALTY = 6_040;
 
         /** One fight: the first deals the blow. The words say what is unusual about the two. */
         private static final class Pair {
@@ -10342,6 +10343,37 @@ class HighFiveApplicationTest extends BootSmokeTest {
                         return flagOf(pair.first);
                     }))
                     .isEqualTo("60");
+        }
+
+        /** Five minutes, whatever blow was dealt before; it goes on through death, and one laid over another is still one. */
+        @Test
+        void penaltyOfABot_shouldKeepTheFlag_asLongAsItLasts() {
+            final List<String> flags = new ArrayList<>();
+            StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                final Runnable punish = () -> {
+                    final Player player = fight.creature("reported");
+                    SkillData.getInstance().getSkill(BOT_PENALTY, 1).applyEffects(player, player);
+                };
+                fight.act(() -> {
+                    final Player player = fight.player("reported", PlayerClass.WARRIOR, 1);
+                    PvpFlag.raiseAgainst(player, fight.player("other", PlayerClass.WARRIOR, 20));
+                    punish.run();
+                });
+                fight.play(Duration.ofMinutes(1));
+                fight.act(punish);
+                fight.play(Duration.ofMinutes(3));
+                fight.act(() -> {
+                    final Player player = fight.creature("reported");
+                    flags.add("after the time of the blow " + PvpFlag.of(player));
+                    player.doDie(null);
+                });
+                fight.play(Duration.ofMinutes(1));
+                fight.act(() -> flags.add("dead " + PvpFlag.of(fight.<Player>creature("reported"))));
+                fight.play(Duration.ofMinutes(2));
+                fight.act(() -> flags.add("after the penalty " + PvpFlag.of(fight.<Player>creature("reported"))));
+            }));
+
+            assertThat(flags).containsExactly("after the time of the blow 1", "dead 1", "after the penalty 0");
         }
 
         private static String flagOf(Player player) {
