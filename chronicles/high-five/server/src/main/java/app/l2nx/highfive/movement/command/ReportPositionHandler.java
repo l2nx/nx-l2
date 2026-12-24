@@ -37,10 +37,8 @@ import app.l2nx.highfive.movement.ReportedPlaces;
 import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.movement.WaysOnBoard;
 import app.l2nx.highfive.movement.view.PositionCorrected;
-import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.session.GameContexts;
-import java.util.concurrent.TimeUnit;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -49,7 +47,6 @@ class ReportPositionHandler implements ContextCommandHandler<Player, ReportPosit
     private static final int FLOATING_DRIFT = 300;
     private static final int GROUND_DRIFT = 150;
     private static final int HEIGHT_DRIFT = 200;
-    private static final int BLINK_RESET_MILLIS = 100;
 
     private final ReportedPlaces places;
 
@@ -109,7 +106,7 @@ class ReportPositionHandler implements ContextCommandHandler<Player, ReportPosit
             keepLastPlace(player, before, reported);
         } else if (Flights.isInFlight(player)) {
             // The client is still on its way to where a skill has put the player.
-            WorldPartition.loop().schedule(() -> Flights.land(player), BLINK_RESET_MILLIS, TimeUnit.MILLISECONDS);
+            Flights.landSoon(player);
             keepLastPlace(player, before, reported);
         } else if (player.isCursorKeyMovement()) {
             if (follow(player, reported)) {

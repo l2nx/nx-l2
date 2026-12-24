@@ -10908,6 +10908,21 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
 
         @Test
+        void report_shouldNotBeJudged_inASecondFlightRightAfterTheFirst() {
+            final List<String> lines = played(fight -> {
+                fight.act(() ->
+                        Flights.show(fight.creature("hero"), new Location(BEHIND_THE_FENCE, 1, 0), FlyType.CHARGE));
+                report(fight, 900);
+                fight.play(Duration.ofMillis(50));
+                fight.act(() -> Flights.show(fight.creature("hero"), new Location(300, 1, 0), FlyType.CHARGE));
+                fight.play(Duration.ofMillis(50));
+                report(fight, 900);
+            });
+
+            assertThat(lines).noneMatch(line -> line.contains(CORRECTED));
+        }
+
+        @Test
         void click_shouldBeRefusedForAWhile_afterAWordWithAnNpc_whenTheServerWantsIt() {
             final int asSet = PlayerConfig.PLAYER_MOVEMENT_BLOCK_TIME;
             try {
