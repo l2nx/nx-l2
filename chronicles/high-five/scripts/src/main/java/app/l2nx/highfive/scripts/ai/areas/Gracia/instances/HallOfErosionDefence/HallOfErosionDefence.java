@@ -556,13 +556,8 @@ public class HallOfErosionDefence extends Script {
                     world.tell(ScreenLineShown.of(
                             NpcStringId.S1_S_PARTY_HAS_MOVED_TO_A_DIFFERENT_LOCATION_THROUGH_THE_CRACK_IN_THE_TUMOR,
                             Duration.ofSeconds(8)));
-                    try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                        party.collectMembers(members);
-                        for (Player partyMember : members) {
-                            if (partyMember.isInsideRadius3D(player, 500)) {
-                                partyMember.teleToLocation(loc, true);
-                            }
-                        }
+                    for (Player partyMember : party.membersNear(player, 500)) {
+                        partyMember.teleToLocation(loc, true);
                     }
                 }
             }

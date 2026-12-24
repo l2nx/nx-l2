@@ -69,6 +69,49 @@ class PartyTest {
     }
 
     @Nested
+    class MembersNear {
+        private static final int RANGE = 500;
+
+        @BeforeEach
+        void standTogether() {
+            for (Player member : List.of(leader, second, third)) {
+                when(member.isInsideRadius3D(leader, RANGE)).thenReturn(true);
+            }
+        }
+
+        private List<Player> nearTheLeader() {
+            final Party party = partyOfThree();
+            return WorldLoopExtension.callInPass(() -> party.membersNear(leader, RANGE));
+        }
+
+        @Test
+        void membersNear_shouldBeThePlayerAndAllAround() {
+            assertThat(nearTheLeader()).containsExactly(leader, second, third);
+        }
+
+        @Test
+        void membersNear_shouldLeaveOutTheFarTheDeadAndThoseOfAnotherInstance() {
+            when(second.isInsideRadius3D(leader, RANGE)).thenReturn(false);
+            when(third.isDead()).thenReturn(true);
+            assertThat(nearTheLeader()).containsExactly(leader);
+
+            when(third.isDead()).thenReturn(false);
+            when(third.getInstanceId()).thenReturn(1);
+            assertThat(nearTheLeader()).containsExactly(leader);
+        }
+
+        /** The leader comes first and is gone when the others would be measured. */
+        @Test
+        void membersNear_shouldHaveMeasuredAll_beforeTheFirstIsMoved() {
+            final List<Player> near = nearTheLeader();
+            when(second.isInsideRadius3D(leader, RANGE)).thenReturn(false);
+            when(third.isInsideRadius3D(leader, RANGE)).thenReturn(false);
+
+            assertThat(near).containsExactly(leader, second, third);
+        }
+    }
+
+    @Nested
     class DistributeXpAndSp {
         private final PartyExpType method = PlayerConfig.PARTY_XP_CUTOFF_METHOD;
         private final int[][] gaps = PlayerConfig.PARTY_XP_CUTOFF_GAPS;
