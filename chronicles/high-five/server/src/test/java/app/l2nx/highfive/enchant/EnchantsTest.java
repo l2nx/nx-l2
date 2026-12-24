@@ -34,6 +34,7 @@ import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.PlayerInventoryHooksExtension;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.conditions.Condition;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.trade.PrivateStores;
@@ -541,22 +542,40 @@ class EnchantsTest {
     }
 
     @Test
+    void putItem_shouldRefuseAnItemThatIsGone_withoutPunishment_andWaitForAnother() {
+        final int gone = 1;
+
+        try (MockedStatic<PunishmentManager> punishments = mockStatic(PunishmentManager.class)) {
+            final boolean enchanting = WorldLoopExtension.callInPass(() -> {
+                EnchantWindows.openWithScroll(player, scrolls);
+                Enchants.putItem(player, gone);
+                assertThat(EnchantWindows.isEnchanting(player)).isFalse();
+
+                Enchants.putItem(player, sword.getObjectId());
+                return EnchantWindows.isEnchanting(player);
+            });
+
+            assertThat(enchanting).isTrue();
+            punishments.verifyNoInteractions();
+        }
+        verify(player).tell(MessageKey.INAPPROPRIATE_ENCHANT_CONDITIONS);
+        verify(player).tell(new EnchantItemPlaced(0));
+    }
+
+    @Test
     void window_shouldTakeOnlyWhatThePlayerHas() {
         final int ofSomebodyElse = 1;
         final int swordHandle = WorldLoopExtension.callInPass(sword::getObjectId);
-        try (MockedStatic<PunishmentManager> punishments = mockStatic(PunishmentManager.class)) {
-            WorldLoopExtension.runInPass(() -> {
-                Enchants.putSupport(player, ofSomebodyElse, swordHandle);
-                assertThat(EnchantWindows.supportOf(player)).isNull();
+        WorldLoopExtension.runInPass(() -> {
+            Enchants.putSupport(player, ofSomebodyElse, swordHandle);
+            assertThat(EnchantWindows.supportOf(player)).isNull();
 
-                EnchantWindows.openWithScroll(player, scrolls);
-                Enchants.putItem(player, ofSomebodyElse);
-                assertThat(EnchantWindows.isEnchanting(player)).isFalse();
+            EnchantWindows.openWithScroll(player, scrolls);
+            Enchants.putItem(player, ofSomebodyElse);
+            assertThat(EnchantWindows.isEnchanting(player)).isFalse();
 
-                Enchants.enchant(player, ofSomebodyElse, false, false);
-            });
-            punishments.verify(() -> PunishmentManager.handleIllegalPlayerAction(any(), any(), any()));
-        }
+            Enchants.enchant(player, ofSomebodyElse, false, false);
+        });
 
         assertThat(held(SCROLL)).isEqualTo(10);
         assertThat(told()).isEqualTo(new ScrollEnchantCancelled());
