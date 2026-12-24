@@ -333,8 +333,6 @@ public class Player extends Playable {
 
     private Summon summon = null;
     private Trap trap = null;
-    private int agathionId = 0;
-
     // A player can hold a summon and tamed beasts at once, and several beasts since Freya.
     private ObjectLinkedOpenHashSet<TamedBeast> trainedBeasts = null;
 
@@ -477,16 +475,6 @@ public class Player extends Playable {
     public void setTrap(Trap trap) {
         WorldPartition.assertOwner();
         this.trap = trap;
-    }
-
-    public int getAgathionId() {
-        WorldPartition.assertOwner();
-        return agathionId;
-    }
-
-    public void setAgathionId(int agathionId) {
-        WorldPartition.assertOwner();
-        this.agathionId = agathionId;
     }
 
     /** @return a snapshot of the tamed beasts, {@code null} when the player never had one */

@@ -23,6 +23,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.pet.Agathions;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -43,7 +44,7 @@ public class UnsummonAgathion extends AbstractEffect {
     public void onStart(Creature effector, Creature effected, Skill skill) {
         final Player player = effector.asPlayer();
         if (player != null) {
-            player.setAgathionId(0);
+            Agathions.dismiss(player);
             player.broadcastUserInfo();
         }
     }
