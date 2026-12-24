@@ -30,10 +30,15 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 public final class MassWork {
-    /** Each has a queue of its own, and they take turns: a castle that is emptied does not hold up a traveller. */
+    /**
+     * Each has a queue of its own. What decides a fight goes first: a blow may not wait until five hundred have gone home. The others
+     * keep a quarter of the time while a fight lasts, and take turns: a castle that is emptied does not hold up a traveller.
+     */
     public enum Kind {
-        /** One player on its own: arrives, goes to a village, leaves the game. */
+        /** One player on its own who looks at a screen meanwhile: arrives, goes to a village or back to its characters. */
         PLAYER,
+        /** One player whose connection is gone: nobody waits for the end of it. */
+        LEAVING,
         /** A character read from the database is built: after a restart everybody comes back at once. */
         LOGIN,
         /**
@@ -64,6 +69,9 @@ public final class MassWork {
     /** Of an interval, for all of it together, and a small part of what the timers of a pass may take. */
     static final Duration SHARE = Duration.ofMillis(5);
 
+    /** The others have one part in so many. */
+    private static final int OTHERS_PART = 4;
+
     private static final int LONG_QUEUE = 100;
     private static final Duration LONG_WAIT = Duration.ofSeconds(1);
 
@@ -75,12 +83,25 @@ public final class MassWork {
             .<Deque<Piece>>map(_ -> new ArrayDeque<>())
             .toList();
     private final int[] waiting = new int[Kind.values().length];
-    private int turn;
+    private final Turns fight = new Turns(Kind.HIT, Kind.FLAG, Kind.WAY);
+    // Whoever looks at a screen has three turns while those who are gone have one.
+    private final Turns others = new Turns(
+            Kind.PLAYER,
+            Kind.CROWD,
+            Kind.LOGIN,
+            Kind.PLAYER,
+            Kind.LOOT,
+            Kind.PLAYER,
+            Kind.HOUR,
+            Kind.CRAFT,
+            Kind.LEAVING);
     private long intervalUntil = Long.MIN_VALUE;
     private long spentNanos;
     private long caughtUpAt = Long.MIN_VALUE;
     private final RateLimitedLog rate = RateLimitedLog.everyTenSeconds();
     private boolean running;
+    // The kind of the piece that runs now, null between them.
+    private Kind runs;
     private boolean wakeUpDue;
     private boolean stopping;
 
@@ -147,6 +168,15 @@ public final class MassWork {
     }
 
     /**
+     * The rest of the exit that runs now, before all others of its kind: whoever is waited for at a screen is gone before the next one
+     * begins. Outside of a piece it is of {@link Kind#LEAVING}.
+     */
+    public static void goOnLeaving(Runnable rest) {
+        WorldPartition.assertOwner();
+        runNext(installed.runs == null ? Kind.LEAVING : installed.runs, null, rest);
+    }
+
+    /**
      * Gives the player what is due before something that would cost it: its death, its leaving.
      *
      * @param of {@code null} for nobody
@@ -162,7 +192,7 @@ public final class MassWork {
                 own.stream().sorted(Comparator.comparing(piece -> piece.kind)).toList()) {
             if (!piece.done) {
                 installed.leave(piece);
-                runOne(piece);
+                installed.runOne(piece);
             }
         }
     }
@@ -316,7 +346,9 @@ public final class MassWork {
         try {
             runOne(piece);
         } finally {
-            spentNanos += nanoClock.getAsLong() - start;
+            final long spent = nanoClock.getAsLong() - start;
+            spentNanos += spent;
+            (fight.kinds.contains(piece.kind) ? fight : others).nanos += spent;
         }
     }
 
@@ -367,23 +399,52 @@ public final class MassWork {
         return false;
     }
 
-    /** @return the first of the kind whose turn it is, {@code null} when nothing waits */
+    /** @return {@code null} when nothing waits */
     private Piece next() {
-        for (int i = 0; i < queues.size(); i++) {
-            turn = (turn + 1) % queues.size();
-            final Piece piece = take(Kind.values()[turn]);
-            if (piece != null) {
-                return piece;
-            }
+        if (!fight.isWaiting() || !others.isWaiting()) {
+            fight.nanos = 0;
+            others.nanos = 0;
+            return fight.isWaiting() ? fight.next() : others.next();
         }
-        return null;
+        return others.nanos * (OTHERS_PART - 1) < fight.nanos ? others.next() : fight.next();
     }
 
-    private static void runOne(Piece piece) {
+    private final class Turns {
+        private final List<Kind> kinds;
+        private int turn;
+        // Since both of them wait.
+        private long nanos;
+
+        private Turns(Kind... kinds) {
+            this.kinds = List.of(kinds);
+        }
+
+        private boolean isWaiting() {
+            return kinds.stream().anyMatch(kind -> waiting(kind) > 0);
+        }
+
+        /** @return the first of the kind whose turn it is, {@code null} when none of them waits */
+        private Piece next() {
+            for (int i = 0; i < kinds.size(); i++) {
+                final Piece piece = take(kinds.get(turn));
+                turn = (turn + 1) % kinds.size();
+                if (piece != null) {
+                    return piece;
+                }
+            }
+            return null;
+        }
+    }
+
+    private void runOne(Piece piece) {
+        final Kind before = runs;
+        runs = piece.kind;
         try {
             piece.work.run();
         } catch (RuntimeException | StackOverflowError | LinkageError e) {
             log.error("A piece of mass work failed", e);
+        } finally {
+            runs = before;
         }
     }
 
