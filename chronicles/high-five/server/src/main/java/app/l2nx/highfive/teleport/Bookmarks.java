@@ -135,6 +135,10 @@ public class Bookmarks implements PlayerLifecycle {
     }
 
     public static void teleport(Player player, int id) {
+        // The request sent again before the first teleport ends must not cost a second scroll.
+        if (player.isTeleporting()) {
+            return;
+        }
         final MessageKey refusal = refusalToTeleport(player);
         if (refusal != null) {
             tell(player, refusal);
