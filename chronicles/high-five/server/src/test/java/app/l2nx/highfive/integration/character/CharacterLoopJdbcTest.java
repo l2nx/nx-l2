@@ -58,6 +58,9 @@ import app.l2nx.highfive.shortcut.Shortcut;
 import app.l2nx.highfive.shortcut.ShortcutType;
 import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.subclass.Subclasses;
+import app.l2nx.highfive.territory.WarDeed;
+import app.l2nx.highfive.territory.WarDeedsOfPlayers;
+import app.l2nx.highfive.territory.model.WarDeeds;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -78,6 +81,7 @@ import org.mockito.ArgumentCaptor;
 @ExtendWith(PlayerInventoryHooksExtension.class)
 class CharacterLoopJdbcTest extends CharacterLoopFixture {
     private static final String QUEST = "Q00999_Progress";
+    private static final Instant WAR = WorldLoopExtension.WALL_START.minusSeconds(3_600);
     private static final Instant UNLOCKED = WorldLoopExtension.WALL_START.plusSeconds(3_600);
 
     private final MailItems mailItems = WorldMailItemsAccess.create(registry);
@@ -322,8 +326,67 @@ class CharacterLoopJdbcTest extends CharacterLoopFixture {
                 .isZero();
     }
 
+    /** What a window of the character stores, without a logout. */
+    @Test
+    void warDeeds_shouldBeThereAfterAKill_inTheMiddleOfAWar() {
+        final Player player = login(storedCharacter());
+        final UUID characterId = WorldLoopExtension.callInPass(player::getCharacterId);
+
+        WorldLoopExtension.runInPass(() -> {
+            WarDeedsOfPlayers.add(player, WAR, 81, WarDeed.PLAYER_KILL);
+            WorldPartition.writeBehind().save(characterId, CommitMode.PERIODIC, _ -> {});
+        });
+        WorldLoopExtension.settle(executor);
+
+        assertThat(pointRows.findById(characterId).orElseThrow().deeds())
+                .isEqualTo(WarDeeds.builder()
+                        .warStartedAt(WAR)
+                        .territoryId(81)
+                        .playerKills(1)
+                        .build());
+    }
+
     @Nested
     class AKillBetweenTwoWrites {
+        /** The character is in a move with another one at that moment, as after a trade. */
+        @Test
+        void warDeeds_shouldGoWithWhatIsGivenForThem_thoughTheCharacterHasJustTraded() {
+            final Player player = login(storedCharacter());
+            final Player partner = login(storedCharacter());
+            final UUID characterId = WorldLoopExtension.callInPass(player::getCharacterId);
+            WorldLoopExtension.runInPass(() -> {
+                WarDeedsOfPlayers.add(player, WAR, 81, WarDeed.WARD);
+                WorldPartition.writeBehind().save(characterId, CommitMode.PERIODIC, _ -> {});
+            });
+            WorldLoopExtension.settle(executor);
+            final long before = stored(characterId, STONE_ID);
+
+            WorldLoopExtension.runInPass(() -> {
+                WorldPartition.writeBehind().link(List.of(characterId, partner.getCharacterId()), List.of());
+                player.getInventory().addItem(ItemProcessType.REWARD, STONE_ID, 8, player, null);
+                WarDeedsOfPlayers.take(player);
+            });
+
+            for (int pass = 0; pass < 20; pass++) {
+                WorldLoopExtension.runInPass(() -> {});
+                while (!executor.isEmpty()) {
+                    executor.poll().run();
+                    assertThat(pointRows.existsById(characterId))
+                            .as("either the deeds or what is given for them")
+                            .isEqualTo(stored(characterId, STONE_ID) == before);
+                }
+            }
+            assertThat(pointRows.existsById(characterId)).isFalse();
+        }
+
+        private static long stored(UUID characterId, int template) {
+            return JDBC.sql("SELECT coalesce(sum(count), 0) FROM items WHERE owner_id = ? AND item_template_id = ?")
+                    .param(characterId)
+                    .param(template)
+                    .query(Long.class)
+                    .single();
+        }
+
         /** After each write the server could die: what the database holds then is what both have after the start. */
         private void writeOneByOne(UUID player, UUID friend) {
             for (int pass = 0; pass < 20; pass++) {

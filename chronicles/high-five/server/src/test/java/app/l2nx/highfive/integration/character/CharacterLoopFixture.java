@@ -108,6 +108,9 @@ import app.l2nx.highfive.shortcut.repository.CharacterMacroRepository;
 import app.l2nx.highfive.shortcut.repository.MacroTable;
 import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import app.l2nx.highfive.taskmanagers.ItemsAutoDestroyTaskManager;
+import app.l2nx.highfive.territory.WarDeedsOfPlayers;
+import app.l2nx.highfive.territory.repository.CharacterTerritoryPointsRepository;
+import app.l2nx.highfive.territory.repository.TerritoryPointsTable;
 import app.l2nx.highfive.util.StatSet;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.ArrayDeque;
@@ -223,6 +226,8 @@ abstract class CharacterLoopFixture extends RepositoryTest {
     final CharacterInstanceTimeRepository reentryRows = data.repository(CharacterInstanceTimeRepository.class);
     private final ReentryTable reentries = new ReentryTable(reentryRows);
     private final MacroTable macros = new MacroTable(data.repository(CharacterMacroRepository.class));
+    final CharacterTerritoryPointsRepository pointRows = data.repository(CharacterTerritoryPointsRepository.class);
+    private final TerritoryPointsTable points = new TerritoryPointsTable(pointRows);
     final List<MockedStatic<?>> bound = new ArrayList<>();
     private final List<Player> loggedIn = new ArrayList<>();
     private CharacterLoader loader;
@@ -270,8 +275,11 @@ abstract class CharacterLoopFixture extends RepositoryTest {
                 data.template());
         new AccountVariablesManager(data.template(), data.repository(AccountVariableRepository.class));
         bindStaticData();
-        final PlayerLifecycles slices = new PlayerLifecycles(
-                List.of(new QuestLog(quests), new Reentries(reentries, reentryRows), new Macros(macros)));
+        final PlayerLifecycles slices = new PlayerLifecycles(List.of(
+                new QuestLog(quests),
+                new Reentries(reentries, reentryRows),
+                new Macros(macros),
+                new WarDeedsOfPlayers(points)));
         final MockedStatic<PlayerLifecycles> lifecycles = mockStatic(PlayerLifecycles.class, CALLS_REAL_METHODS);
         lifecycles.when(PlayerLifecycles::current).thenReturn(slices);
         bound.add(lifecycles);
@@ -287,7 +295,7 @@ abstract class CharacterLoopFixture extends RepositoryTest {
         WorldLoopExtension.installWriteBehind(
                 new AggregateWriter(jdbcTemplate, transactions, executor::add, new SimpleMeterRegistry()));
         loader = new CharacterLoader(
-                StoredCharacterRepositories.of(jdbc, jdbcTemplate, registry, quests, reentries, macros),
+                StoredCharacterRepositories.of(jdbc, jdbcTemplate, registry, quests, reentries, macros, points),
                 parts(),
                 registry,
                 characterInfo,
@@ -401,7 +409,7 @@ abstract class CharacterLoopFixture extends RepositoryTest {
                 data.repository(CharacterSubclassRepository.class),
                 data.repository(CharacterSkillRepository.class),
                 data.repository(CharacterSkillSaveRepository.class),
-                List.of(quests, reentries, macros),
+                List.of(quests, reentries, macros, points),
                 data.repository(CharacterVariableRepository.class),
                 data.repository(CharacterContactRepository.class),
                 data.repository(CharacterRelationRepository.class),
