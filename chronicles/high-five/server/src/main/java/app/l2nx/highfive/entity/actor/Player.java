@@ -2927,6 +2927,7 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         if (isFlyingMounted() && (loc.getZ() < -1005)) {
             super.teleToLocation(loc.getX(), loc.getY(), -1005, loc.getHeading(), loc.getInstanceId());
+            return;
         }
 
         super.teleToLocation(loc, allowRandomOffset);
