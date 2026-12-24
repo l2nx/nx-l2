@@ -76,12 +76,11 @@ public final class TownLoadScenario implements LoadScenario {
             return LoadBehaviour.idle();
         }
         if (place < walkPercent) {
-            return new WalkBehaviour(CharacterPlan.RING_CENTER, CharacterPlan.RING_RADIUS, walkEvery);
+            return new WalkBehaviour(Ground.ring(CharacterPlan.RING_CENTER, CharacterPlan.RING_RADIUS), walkEvery);
         }
         final CharacterKit kit = CharacterKit.of(index);
         return new BattleBehaviour(
-                CharacterPlan.RING_CENTER,
-                CharacterPlan.RING_RADIUS,
+                Ground.ring(CharacterPlan.RING_CENTER, CharacterPlan.RING_RADIUS),
                 kit.toBuilder().selfBuffSkillId(kit.townSkillId()).build(),
                 BattleRates.BUFFS_ONLY,
                 _ -> false);

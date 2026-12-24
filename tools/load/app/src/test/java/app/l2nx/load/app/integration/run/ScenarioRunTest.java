@@ -19,6 +19,7 @@ import app.l2nx.load.app.scenario.CrowdPvpLoadScenario;
 import app.l2nx.load.app.scenario.LoginStormLoadScenario;
 import app.l2nx.load.app.scenario.PveLoadScenario;
 import app.l2nx.load.app.scenario.RoamLoadScenario;
+import app.l2nx.load.app.scenario.SiegeLoadScenario;
 import app.l2nx.load.app.seed.model.CharacterKit;
 import app.l2nx.load.app.seed.model.CharacterPlan;
 import app.l2nx.load.bot.intent.IntentKind;
@@ -104,7 +105,7 @@ class ScenarioRunTest {
     }
 
     @Test
-    @Timeout(value = 12, unit = TimeUnit.MINUTES)
+    @Timeout(value = 15, unit = TimeUnit.MINUTES)
     void run_shouldPlayEveryScenario_onASeededDatabase() throws Exception {
         assertThat(harness("db-create")).isZero();
 
@@ -116,11 +117,12 @@ class ScenarioRunTest {
                 "--l2nx.load.steady=90s",
                 "--l2nx.load.ramp-down=0s",
                 "--l2nx.load.siege.castle=giran");
+        assertThat(seedExit).isZero();
+        // The servers are killed here, and the last thing the seed does is still on its way to the database.
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(this::assertSeededSiege);
         stopServers();
 
-        assertThat(seedExit).isZero();
         assertSeededCharacters();
-        assertSeededSiege();
         assertThat(harness("db-snapshot")).isZero();
 
         final Path roam = play(RoamLoadScenario.ID);
@@ -165,8 +167,10 @@ class ScenarioRunTest {
         assertThat(crowd.intents().get(IntentKind.USE_SKILL).acknowledged())
                 .as("casts")
                 .isPositive();
+        // The attackers walk up from their camp first.
+        assertFought(summary(play(SiegeLoadScenario.ID, "--l2nx.load.siege.castle=giran", "--l2nx.load.warm-up=60s")));
 
-        final RunSummary p557 = summary(play(
+        final RunSummary p557 = summary(playOn(
                 P557Protocol.ID,
                 LoginStormLoadScenario.ID,
                 "--l2nx.load.login-storm.final-state=" + LoadBotState.ENTERING));
@@ -252,11 +256,11 @@ class ScenarioRunTest {
                 .isPositive();
     }
 
-    private Path play(String scenario) throws IOException, InterruptedException {
-        return play(P267Protocol.ID, scenario);
+    private Path play(String scenario, String... options) throws IOException, InterruptedException {
+        return playOn(P267Protocol.ID, scenario, options);
     }
 
-    private Path play(String protocol, String scenario, String... options) throws IOException, InterruptedException {
+    private Path playOn(String protocol, String scenario, String... options) throws IOException, InterruptedException {
         assertThat(harness("db-reset")).isZero();
         startServers(scenario, "load");
         final List<String> arguments = new ArrayList<>(List.of(
@@ -269,7 +273,11 @@ class ScenarioRunTest {
                 // A Windows timer tick alone can exceed the default, and this test is about the servers.
                 "--l2nx.load.max-generator-lag-p99=1s",
                 "--l2nx.load.prometheus.max-clock-skew=5s"));
-        arguments.addAll(List.of(options));
+        for (String option : options) {
+            final String key = option.substring(0, option.indexOf('=') + 1);
+            arguments.removeIf(argument -> argument.startsWith(key));
+            arguments.add(option);
+        }
         final int exit = harness(protocol, "run", arguments);
         stopServers();
         assertThat(exit).isZero();
@@ -373,7 +381,7 @@ class ScenarioRunTest {
         return SpringApplication.exit(SpringApplication.run(LoadApplication.class, arguments.toArray(String[]::new)));
     }
 
-    /** Of 20 load bots five clans of four: an alliance of three that defends, the first of them the owner, and one of two. */
+    /** A marshal and five clans of four, the last of three: an alliance that defends, its first clan the owner, and one that attacks. */
     private void assertSeededSiege() throws SQLException {
         try (Connection connection = connect();
                 Statement statement = connection.createStatement();
@@ -395,12 +403,12 @@ class ScenarioRunTest {
                         " ", row.getString(1), row.getString(2), row.getString(3), row.getString(4), row.getString(5)));
             }
             assertThat(clans)
-                    .containsExactly(
-                            "loads0 5 4 LoadClan0 OWNER",
-                            "loads4 5 4 LoadClan0 DEFENDER",
-                            "loads8 5 4 LoadClan0 DEFENDER",
-                            "loads12 5 4 LoadClan3 ATTACKER",
-                            "loads16 5 4 LoadClan3 ATTACKER");
+                    .containsExactlyInAnyOrder(
+                            "loads1 5 4 LoadClan0 OWNER",
+                            "loads5 5 4 LoadClan0 DEFENDER",
+                            "loads9 5 4 LoadClan0 DEFENDER",
+                            "loads13 5 4 LoadClan3 ATTACKER",
+                            "loads17 5 3 LoadClan3 ATTACKER");
         }
     }
 

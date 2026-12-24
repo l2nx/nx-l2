@@ -101,7 +101,8 @@ class BattleBehaviourTest {
             bot.see(enemy(1, 40));
 
             final List<Intent> actual = slots(
-                    new BattleBehaviour(CENTER, RADIUS, FIGHTER, BattleRates.WALKS_ONLY, seen -> false), 4 * MINUTE);
+                    new BattleBehaviour(Ground.ring(CENTER, RADIUS), FIGHTER, BattleRates.WALKS_ONLY, seen -> false),
+                    4 * MINUTE);
 
             assertThat(actual).hasOnlyElementsOfType(MoveTo.class).hasSizeBetween(59, 60);
         }
@@ -197,7 +198,8 @@ class BattleBehaviourTest {
     }
 
     private static BattleBehaviour behaviour(CharacterKit kit, BattleRates rates) {
-        return new BattleBehaviour(CENTER, RADIUS, kit, rates, seen -> seen.kind() == ObjectSeen.Kind.CHARACTER);
+        return new BattleBehaviour(
+                Ground.ring(CENTER, RADIUS), kit, rates, seen -> seen.kind() == ObjectSeen.Kind.CHARACTER);
     }
 
     private List<Intent> slots(BattleBehaviour behaviour, int slots) {
