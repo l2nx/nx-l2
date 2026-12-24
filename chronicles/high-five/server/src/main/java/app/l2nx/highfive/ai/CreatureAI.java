@@ -67,6 +67,7 @@ import org.jspecify.annotations.Nullable;
  */
 public class CreatureAI extends AbstractAI {
     private OnNpcMoveFinished onNpcMoveFinished = null;
+    private boolean noNearer;
 
     protected static final int FEAR_RANGE = 500;
 
@@ -1166,6 +1167,28 @@ public class CreatureAI extends AbstractAI {
     }
 
     /**
+     * The follower has tried to come nearer to its target and still stands: the target is on a pedestal or in a cell no way
+     * leads to.
+     */
+    public void notifyNoNearer() {
+        noNearer = true;
+        try {
+            notifyActionArrived();
+        } finally {
+            noNearer = false;
+        }
+    }
+
+    private boolean mayReachFarther(WorldObject target) {
+        if ((getIntention() != Intention.ATTACK) && (getIntention() != Intention.CAST)) {
+            return true;
+        }
+        // Looked at once a second only: whoever runs away would never be near enough at that moment.
+        return ((target instanceof Creature running) && running.isMoving())
+                || (noNearer && !actor.isMovementDisabled());
+    }
+
+    /**
      * Manage the Move to Pawn action in function of the distance and of the Interact area.<br>
      * <br>
      * <b><u>Actions</u>:</b>
@@ -1202,8 +1225,7 @@ public class CreatureAI extends AbstractAI {
         if (!actor.isInsideRadius2D(target, offsetWithCollision)) {
             // Caller should be Playable and thinkAttack/thinkCast/thinkInteract/thinkPickUp.
             if (isFollowing()) {
-                // Allow larger hit range when the target is moving (check is run only once per second).
-                if (!actor.isInsideRadius2D(target, offsetWithCollision + 100)) {
+                if (!mayReachFarther(target) || !actor.isInsideRadius2D(target, offsetWithCollision + 100)) {
                     return true;
                 }
 
