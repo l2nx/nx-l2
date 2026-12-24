@@ -9,6 +9,7 @@ import app.l2nx.highfive.chat.view.ChatMessage;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.friend.FriendLists;
+import app.l2nx.highfive.replication.Replication;
 import java.util.Collection;
 import org.springframework.stereotype.Component;
 
@@ -67,6 +68,10 @@ public class ChatService {
      *
      * @param speaker the name shown before the line, {@code null} for none
      */
+    public static void notice(Iterable<Player> receivers, ChatType type, String speaker, String text) {
+        Replication.tell(receivers, ChatMessage.ofServer(type, speaker, text));
+    }
+
     public static void notice(Player receiver, ChatType type, String speaker, String text) {
         receiver.getPort().emit(ChatMessage.ofServer(type, speaker, text));
     }

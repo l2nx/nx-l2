@@ -339,9 +339,8 @@ public class PetitionManager {
         pendingPetitions.put(newPetitionId, newPetition);
 
         final String msgContent = petitioner.getName() + " has submitted a new petition.";
-        GmListTable.getInstance()
-                .getAllGms(true)
-                .forEach(gm -> ChatService.notice(gm, ChatType.HERO_VOICE, "Petition System", msgContent));
+        ChatService.notice(
+                GmListTable.getInstance().getAllGms(true), ChatType.HERO_VOICE, "Petition System", msgContent);
         return newPetitionId;
     }
 

@@ -26,6 +26,7 @@
  */
 package app.l2nx.highfive.scripts.conquerablehalls;
 
+import app.l2nx.engine.core.session.outbound.Audience;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
@@ -150,7 +151,10 @@ public final class RainbowGames implements HallBattle {
         word = RainbowWord.values()[roll(RainbowWord.values().length)];
         final ScreenLineShown line = ScreenLineShown.of(word.name(), Duration.ofSeconds(5));
         for (Arena arena : arenas) {
-            World.forEachVisibleObjectInRange(arena.yeti, Player.class, 750, player -> player.tell(line));
+            Audience.emit(
+                    line,
+                    send -> World.forEachVisibleObjectInRange(
+                            arena.yeti, Player.class, 750, player -> send.accept(player.getPort())));
         }
     }
 

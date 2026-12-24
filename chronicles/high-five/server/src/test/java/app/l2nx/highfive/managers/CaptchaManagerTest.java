@@ -7,12 +7,16 @@ package app.l2nx.highfive.managers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.clan.view.CrestShown;
 import app.l2nx.highfive.config.custom.CaptchaConfig;
+import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.clan.enums.CrestType;
@@ -25,6 +29,7 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import java.awt.image.BufferedImage;
 import java.lang.reflect.Field;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Future;
 import org.junit.jupiter.api.AfterEach;
@@ -39,6 +44,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
+import org.mockito.MockedStatic;
 
 @ExtendWith({WorldLoopExtension.class, BackgroundTasksExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -191,6 +197,29 @@ class CaptchaManagerTest {
         @AfterEach
         void restore() {
             CaptchaConfig.CAPTCHA_ATTEMPTS = attempts;
+        }
+
+        @Test
+        void banPunishment_shouldTellTheGameMastersWithOneMessage() {
+            final int former = CaptchaConfig.PUNISHMENT;
+            CaptchaConfig.PUNISHMENT = 2;
+            final Player gameMaster = mock(Player.class);
+            final ClientPort port = mock(ClientPort.class);
+            when(gameMaster.getPort()).thenReturn(port);
+            final GmListTable gameMasters = mock(GmListTable.class);
+            when(gameMasters.getAllGms(true)).thenReturn(List.of(gameMaster));
+
+            WorldLoopExtension.runInPass(() -> {
+                try (MockedStatic<GmListTable> tables = mockStatic(GmListTable.class)) {
+                    tables.when(GmListTable::getInstance).thenReturn(gameMasters);
+                    manager.banPunishment(player);
+                } finally {
+                    CaptchaConfig.PUNISHMENT = former;
+                }
+            });
+
+            verify(port).emitShared(any());
+            verifyNoMoreInteractions(port);
         }
 
         @Test
