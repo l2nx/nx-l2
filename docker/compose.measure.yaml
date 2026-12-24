@@ -4,3 +4,4 @@ services:
     environment:
       JAVA_OPTS: >-
         -Xlog:safepoint=info,gc=info:stdout:timemillis,tags
+        -Xlog:class+load=info:file=/dev/shm/classes.log:timemillis:filecount=0
