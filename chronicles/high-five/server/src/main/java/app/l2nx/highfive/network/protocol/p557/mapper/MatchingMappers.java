@@ -6,6 +6,8 @@ package app.l2nx.highfive.network.protocol.p557.mapper;
 
 import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
+import app.l2nx.highfive.config.ServerConfig;
+import app.l2nx.highfive.matching.view.PartyRoomAnnounced;
 import app.l2nx.highfive.matching.view.RoomClosed;
 import app.l2nx.highfive.matching.view.RoomInvited;
 import app.l2nx.highfive.matching.view.RoomMemberChanged;
@@ -20,6 +22,7 @@ import app.l2nx.protocol.game.p557.wire.SExAskJoinPartyRoom;
 import app.l2nx.protocol.game.p557.wire.SExClosePartyRoom;
 import app.l2nx.protocol.game.p557.wire.SExListPartyMatchingWaitingRoom;
 import app.l2nx.protocol.game.p557.wire.SExManagePartyRoomMember;
+import app.l2nx.protocol.game.p557.wire.SExPartyRoomAnnounce;
 import app.l2nx.protocol.game.p557.wire.SExPartyRoomMember;
 import app.l2nx.protocol.game.p557.wire.SListPartyWaiting;
 import app.l2nx.protocol.game.p557.wire.SPartyRoomInfo;
@@ -44,6 +47,7 @@ final class MatchingMappers implements P557Table {
                         RoomMemberChanged.class,
                         event -> new SExManagePartyRoomMember(event.change().ordinal(), member(event.member()))),
                 shared(RoomClosed.class, _ -> new SExClosePartyRoom()),
+                shared(PartyRoomAnnounced.class, MatchingMappers::announcement),
                 shared(
                                 RoomsListed.class,
                                 event -> new SListPartyWaiting(
@@ -61,6 +65,19 @@ final class MatchingMappers implements P557Table {
                                                 .map(MatchingMappers::seeker)
                                                 .toList()))
                         .sizeHint(4_096));
+    }
+
+    private static SExPartyRoomAnnounce announcement(PartyRoomAnnounced event) {
+        final RoomShown room = event.room();
+        return SExPartyRoomAnnounce.builder()
+                .ownerName(event.ownerName())
+                .title(room.title())
+                .serverId(ServerConfig.SERVER_ID)
+                .roomId(room.id())
+                .minLevel(room.minLevel())
+                .maxLevel(room.maxLevel())
+                .memberCount(event.memberCount())
+                .build();
     }
 
     private static SPartyRoomInfo room(RoomShown room) {

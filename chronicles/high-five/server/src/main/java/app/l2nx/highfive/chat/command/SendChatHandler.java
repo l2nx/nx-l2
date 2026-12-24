@@ -27,11 +27,13 @@ import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.character.CharacterService;
 import app.l2nx.highfive.character.view.WorldLeft;
+import app.l2nx.highfive.chat.ChatBans;
 import app.l2nx.highfive.chat.ChatChannels;
+import app.l2nx.highfive.chat.ChatRefusal;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.Whispers;
+import app.l2nx.highfive.chat.WordFilter;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.config.custom.WalkerBotProtectionConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -40,7 +42,6 @@ import app.l2nx.highfive.handler.VoicedCommandHandler;
 import app.l2nx.highfive.html.CommandLine;
 import app.l2nx.highfive.managers.PetitionManager;
 import app.l2nx.highfive.managers.PunishmentManager;
-import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.Disconnection;
@@ -156,18 +157,10 @@ class SendChatHandler implements ContextCommandHandler<Player, SendChat> {
             return;
         }
 
-        if (player.isChatBanned()) {
-            if (player.getEffectList().getFirstEffect(EffectType.CHAT_BLOCK) != null) {
-                player.getPort().emit(MessageShown.of(MessageKey.CHAT_BLOCKED_ILLEGAL_PROGRAM));
-            } else {
-                player.getPort().emit(MessageShown.of(MessageKey.CHAT_PROHIBITED));
-            }
-            return;
-        }
-
         // Who sits in jail talks to those around him only.
-        if (GeneralConfig.JAIL_DISABLE_CHAT && player.isJailed() && !player.isGM() && (chatType != ChatType.GENERAL)) {
-            player.getPort().emit(MessageShown.of(MessageKey.CHAT_PROHIBITED));
+        final ChatRefusal ban = ChatBans.of(player);
+        if ((ban != null) && (player.isChatBanned() || (chatType != ChatType.GENERAL))) {
+            ban.tell(player);
             return;
         }
 
@@ -205,9 +198,7 @@ class SendChatHandler implements ContextCommandHandler<Player, SendChat> {
             return;
         }
 
-        if (GeneralConfig.USE_SAY_FILTER) {
-            text = filtered(text);
-        }
+        text = WordFilter.filtered(text);
 
         if (chatType == ChatType.WHISPER) {
             whispers.say(player, target, text);
@@ -235,14 +226,6 @@ class SendChatHandler implements ContextCommandHandler<Player, SendChat> {
             }
         }
         return false;
-    }
-
-    private static String filtered(String text) {
-        String filteredText = text;
-        for (String pattern : ServerConfig.FILTER_LIST) {
-            filteredText = filteredText.replaceAll("(?i)" + pattern, GeneralConfig.CHAT_FILTER_CHARS);
-        }
-        return filteredText;
     }
 
     /** Publishes every item the text links; a link to an item the player does not own refuses the whole line. */

@@ -5,9 +5,18 @@
 package app.l2nx.highfive.network.protocol.p267.mapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.view.ChatMessage;
+import app.l2nx.highfive.matching.view.PartyRoomAnnounced;
+import app.l2nx.highfive.matching.view.RoomEvents;
+import app.l2nx.highfive.message.MessageParam;
+import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.network.protocol.ViewMapping;
+import app.l2nx.highfive.network.protocol.text.ServerTexts;
 import app.l2nx.protocol.codec.Frames;
 import app.l2nx.protocol.codec.test.GoldenBytes;
 import app.l2nx.protocol.game.p267.ChatChannel;
@@ -81,5 +90,36 @@ class ChatMappersTest {
                 frame.release();
             }
         }
+    }
+
+    @Test
+    void announcement_shouldBeAShoutOfTheOwner_inTheLanguageOfTheReader() {
+        final ServerTexts texts = mock(ServerTexts.class);
+        final List<MessageParam> words = List.of(
+                new MessageParam.Text("A"),
+                new MessageParam.Numeric(2),
+                new MessageParam.Numeric(3),
+                new MessageParam.Numeric(4),
+                new MessageParam.Numeric(9));
+        when(texts.text(ServerText.PARTY_ROOM_ANNOUNCED, words, "ru")).thenReturn("Hunters wanted");
+        final GameClient reader = mock(GameClient.class);
+        when(reader.language()).thenReturn("ru");
+        final PartyRoomAnnounced event = new PartyRoomAnnounced(17, "B", RoomEvents.SHOWN, 4);
+        final ViewMapping<?> row = new ChatMappers(texts)
+                .rows().stream()
+                        .filter(mapping -> mapping.event() == PartyRoomAnnounced.class)
+                        .findFirst()
+                        .orElseThrow();
+
+        assertThat(row.map(event, reader))
+                .isEqualTo(SSay2.builder()
+                        .senderId(17)
+                        .channel(ChatChannel.SHOUT)
+                        .senderName("B")
+                        .messageId(SSay2.NO_MESSAGE)
+                        .text("Hunters wanted")
+                        .parameters(List.of())
+                        .build());
+        assertThat(row.variant(event, reader)).isEqualTo("ru");
     }
 }

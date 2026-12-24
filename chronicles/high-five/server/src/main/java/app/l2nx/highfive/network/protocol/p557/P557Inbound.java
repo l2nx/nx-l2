@@ -136,6 +136,7 @@ import app.l2nx.highfive.manor.command.ListManorCastles;
 import app.l2nx.highfive.manor.command.PlanCrops;
 import app.l2nx.highfive.manor.command.PlanSeeds;
 import app.l2nx.highfive.manor.command.SellCrops;
+import app.l2nx.highfive.matching.command.AnnouncePartyRoom;
 import app.l2nx.highfive.matching.command.AnswerPartyRoomInvitation;
 import app.l2nx.highfive.matching.command.DismissChannelRoom;
 import app.l2nx.highfive.matching.command.DismissPartyRoom;
@@ -525,6 +526,7 @@ final class P557Inbound {
     private static final int SKILL_LIST = 0x50;
     private static final int REENTRY_LOCKS = 0xBD;
     private static final int PARTY_ROOMS = 0x7F;
+    private static final int ANNOUNCE_PARTY_ROOM = 0x2D4;
     private static final int LIST_CHANNEL_ROOMS = 0x5A;
     private static final int MANAGE_CHANNEL_ROOM = 0x5B;
     private static final int ENTER_CHANNEL_ROOM = 0x5C;
@@ -973,6 +975,8 @@ final class P557Inbound {
         table.exCommand(INVITE_TO_PARTY_ROOM, InviteToPartyRoom.class, MatchingDecoders::invite);
         table.exCommand(ANSWER_PARTY_ROOM_INVITATION, AnswerPartyRoomInvitation.class, MatchingDecoders::answer);
         table.exCommand(PARTY_SEEKERS, ListPartySeekers.class, MatchingDecoders::listSeekers);
+        table.exCommand(
+                ANNOUNCE_PARTY_ROOM, AnnouncePartyRoom.class, (frame, connection) -> AnnouncePartyRoom.INSTANCE);
         table.exCommand(STOP_SEEKING_PARTY, StopSeekingParty.class, MatchingDecoders::stopSeeking);
         // The server looks through every room, or everybody who seeks a party.
         table.extraCost(PARTY_ROOMS, COSTLY);
