@@ -200,8 +200,8 @@ objects. Key exchange and authentication run outside of it on a bounded executor
 ## 7. Backpressure and protection
 
 - **Slow readers:** pending bytes over `outbound-limit` close the connection at once, being unwritable for
-  `slow-client-timeout` too. Dropping cosmetic events is the replication budget
-  ([replication.md §5](003-engine-core/replication.md#5-priority-and-budgets)).
+  `slow-client-timeout` too. Sending it less instead would be a byte budget, which is not
+  built ([replication.md §5](003-engine-core/replication.md#5-priority-and-budgets)).
 - **Floods:** the edge rate limit and the bounded queue (§5), and `packets-per-pass`, which keeps a fast client from
   delaying others.
 - **Every guard by source counts an IPv6 address as its /64,** since one host holds a whole one (RFC 6177): connection
