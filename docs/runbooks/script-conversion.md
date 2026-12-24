@@ -99,6 +99,7 @@ those scripts, GPLv3 when one of them has it, and adds the L2NX line ([spec 001]
 | fields and `static` fields of one fight | one object for the fight, made at its begin |
 | `InstanceManager.getWorld(npc)` and a check for `null` | `reflections.of(...)` in the constructor, `scope.npc(on, ..)` in `register`; its handlers run only inside |
 | `npc.say`, `teleToLocation`, `doCast`, `deleteMe`, `addSpawn` | `speech`, `movements`, `casting` or `ai`, `spawns` |
+| `npc.setRunning()` | `movements.run(npc)` |
 | `sendPacket(SystemMessageId.X)`, `new SystemMessage(SystemMessageId.X)` with `addInt`, `addItemName` … | `player.tell(MessageKey.X)`, `MessageShown.builder(MessageKey.X)` with `number`, `item` … and `build()` |
 | `player.sendMessage("…")` for a player | a key with its text in every language file: `player.tell(ServerText.X)`, `ServerTextShown.builder(ServerText.X)` with parameters |
 | `sendPacket(ActionFailed.STATIC_PACKET)` | `player.tell(ActionCancelled.INSTANCE)` |

@@ -63,6 +63,25 @@ class MovementsTest {
     }
 
     @Test
+    void run_shouldSetItRunning() {
+        movements.run(npc);
+
+        verify(npc).setRunning();
+    }
+
+    @Test
+    void reachable_shouldLookFromTheHeightTheNpcStandsAt() {
+        final Location reached = new Location(1, 2, 3);
+        when(npc.getZ()).thenReturn(70);
+
+        try (MockedStatic<Geo> ground = mockStatic(Geo.class)) {
+            ground.when(() -> Geo.reachable(npc, 10, 20, 70)).thenReturn(reached);
+
+            assertThat(movements.reachable(npc, 10, 20)).isSameAs(reached);
+        }
+    }
+
+    @Test
     void teleportNear_shouldLeaveRoomForTheNextOne() {
         final Player player = mock(Player.class);
         final Location gate = new Location(1, 2, 3);
