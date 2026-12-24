@@ -23,6 +23,7 @@
  */
 package app.l2nx.highfive.entity.actor;
 
+import app.l2nx.highfive.block.Silence;
 import app.l2nx.highfive.clan.ClanWindows;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.PlayerLifecycles;
@@ -50,7 +51,7 @@ public final class HiddenGameMasters {
         if (!player.isGM() || (player.hasEnteredWorld() && (player.isInvisible() == hide))) {
             return false;
         }
-        player.setSilenceMode(hide);
+        Silence.keep(player, hide);
         player.setInvul(hide);
         player.setInvisible(hide);
         if (hide && player.hasEnteredWorld()) {

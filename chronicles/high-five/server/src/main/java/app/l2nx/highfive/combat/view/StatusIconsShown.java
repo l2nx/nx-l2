@@ -25,6 +25,7 @@ package app.l2nx.highfive.combat.view;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.block.BlockLists;
+import app.l2nx.highfive.block.Silence;
 import app.l2nx.highfive.combat.DeathPenalty;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
@@ -65,7 +66,7 @@ public record StatusIconsShown(
                 .weaponPenalty(player.getSkillLevel(CommonSkill.WEAPON_GRADE_PENALTY.getId()))
                 .armorPenalty(player.getSkillLevel(CommonSkill.ARMOR_GRADE_PENALTY.getId()))
                 .deathPenalty(DeathPenalty.levelOf(player))
-                .chatBlocked(BlockLists.refusesAll(player) || player.isChatBanned() || player.isSilenceMode())
+                .chatBlocked(BlockLists.refusesAll(player) || player.isChatBanned() || Silence.isKeptBy(player))
                 .dangerArea(player.isInsideZone(ZoneId.DANGER_AREA))
                 .charmOfCourage(player.hasCharmOfCourage())
                 .build();
