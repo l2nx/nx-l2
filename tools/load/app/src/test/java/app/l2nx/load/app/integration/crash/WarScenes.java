@@ -106,6 +106,7 @@ final class WarScenes {
 
     /** No server is running, and the next one begins the war. Somebody has registered for it, whom the end forgets. */
     void letItBegin() throws SQLException {
+        execute("DELETE FROM game.territory_wars WHERE course = 'PLANNED'");
         execute("INSERT INTO game.territory_wars (begins_at, course) VALUES (now() - interval '1 minute', 'PLANNED')");
         execute("""
             INSERT INTO game.territory_registrations (castle_id, registrant_id, registrant_type)
