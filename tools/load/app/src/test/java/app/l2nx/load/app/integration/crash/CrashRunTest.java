@@ -442,7 +442,10 @@ class CrashRunTest {
             } catch (Exception | AssertionError e) {
                 // A failed run is judged by its commits, and by what the bots asked for and saw.
                 for (Evidence part : List.<Evidence>of(
-                        () -> commits.drain(connection), () -> writeJournal(loop), () -> keepItemLog(e))) {
+                        () -> commits.drain(connection),
+                        () -> writeJournal(loop),
+                        () -> keepItemLog(e),
+                        this::keepAccountingLog)) {
                     try {
                         part.keep();
                     } catch (Exception unwritten) {
@@ -780,6 +783,12 @@ class CrashRunTest {
 
     private interface Leaving {
         void leave() throws Exception;
+    }
+
+    private void keepAccountingLog() throws IOException {
+        if (Files.exists(servers.accountingLog())) {
+            Files.copy(servers.accountingLog(), evidence.resolve("accounting.txt"));
+        }
     }
 
     /** Next to the rest of the evidence; what it says of an item that was lost goes into the failure. */
@@ -2326,16 +2335,21 @@ class CrashRunTest {
         loop.submit(seller::wakeUp).sync();
 
         final CrashBot depositor = atRest(loop, bots, 1).getFirst();
-        await(depositor.account() + " has left after a deposit for its clan", () -> {
-            loop.submit(() -> {
-                        if (depositor.isIdle() && !depositor.hasLeft()) {
-                            depositor.putPartOfAStackAwayAndLeave();
-                        }
-                    })
-                    .sync();
-            TimeUnit.MILLISECONDS.sleep(DIALOG_PAUSE.toMillis());
-            return depositor.stopped().isDone();
-        });
+        await(
+                depositor.account() + " has left after a deposit for its clan",
+                () -> {
+                    loop.submit(() -> {
+                                if (depositor.isIdle() && !depositor.hasLeft()) {
+                                    depositor.putPartOfAStackAwayAndLeave();
+                                }
+                            })
+                            .sync();
+                    TimeUnit.MILLISECONDS.sleep(DIALOG_PAUSE.toMillis());
+                    return depositor.stopped().isDone()
+                            ? ""
+                            : loop.submit(depositor::unfinished).get();
+                },
+                String::isEmpty);
         playAgain(loop, bots, returnWithBag(connection, loop, depositor, () -> {}), journal, duties, round);
 
         comeBackDuringTheLastSave(connection, loop, bots, journal, duties, round);

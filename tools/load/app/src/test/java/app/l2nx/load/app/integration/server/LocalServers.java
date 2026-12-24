@@ -95,6 +95,11 @@ public final class LocalServers implements AutoCloseable {
         return gameDistribution.resolve("log").resolve("item.log");
     }
 
+    /** Who came into the world, who left it and why: the server writes it anyway. */
+    public Path accountingLog() {
+        return gameDistribution.resolve("log").resolve("accounting.log");
+    }
+
     /** The checks of its own code, such as who may touch the state of a loop. Takes effect at the next start. */
     public void enableGameAssertions() {
         gameJvmOptions.add("-ea:app.l2nx...");
