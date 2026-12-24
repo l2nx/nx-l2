@@ -37,6 +37,7 @@ import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
+import app.l2nx.highfive.script.CharacterValue;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
 
@@ -45,7 +46,6 @@ import app.l2nx.highfive.skill.Skills;
  * @author Zoey76
  */
 public class SkillTransfer extends Script {
-    private static final String HOLY_POMANDER = "HOLY_POMANDER_";
     private static final ItemHolder[] PORMANDERS = {
         // Cardinal (97)
         new ItemHolder(15307, 1),
@@ -53,6 +53,13 @@ public class SkillTransfer extends Script {
         new ItemHolder(15308, 1),
         // Shillen Saint (112)
         new ItemHolder(15309, 4)
+    };
+
+    /** Whether the class got its pomanders, in the order above: once, until the profession is cancelled. */
+    private static final CharacterValue[] GIVEN = {
+        CharacterValue.named("SkillTransfer", "givenToCardinal"),
+        CharacterValue.named("SkillTransfer", "givenToEvaSaint"),
+        CharacterValue.named("SkillTransfer", "givenToShillienSaint")
     };
 
     private SkillTransfer() {
@@ -68,9 +75,8 @@ public class SkillTransfer extends Script {
             return;
         }
 
-        final String name = HOLY_POMANDER + player.getPlayerClass().getId();
-        if (!player.getVariables().getBoolean(name, false)) {
-            player.getVariables().set(name, true);
+        if (GIVEN[index].of(player) == 0) {
+            GIVEN[index].set(player, 1);
             giveItems(player, PORMANDERS[index]);
         }
     }
@@ -93,9 +99,7 @@ public class SkillTransfer extends Script {
             ItemTransfers.take(ItemProcessType.DESTROY, player, itemI, itemI.getCount(), null);
         }
 
-        // remove holy pomander variable
-        final String name = HOLY_POMANDER + event.classId();
-        player.getVariables().remove(name);
+        GIVEN[index].set(player, 0);
     }
 
     @Override
