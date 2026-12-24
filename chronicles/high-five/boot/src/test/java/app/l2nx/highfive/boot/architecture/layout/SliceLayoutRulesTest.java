@@ -15,6 +15,7 @@ import java.util.Set;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 class SliceLayoutRulesTest {
@@ -59,6 +60,17 @@ class SliceLayoutRulesTest {
         final ArchRule actual = RULES.get(rule).apply(new SliceLayoutRules(BROKEN, List.of("login")));
 
         assertThat(actual.evaluate(classes).hasViolation()).isTrue();
+    }
+
+    @ParameterizedTest(name = "{1}")
+    @CsvSource({"network;wire, false", "network, true"})
+    void everyPackageIsNamed_shouldReport_whenAPackageIsNeitherASliceNorListed(String outside, boolean expected) {
+        final JavaClasses classes = new ClassFileImporter().importPackages(WELLFORMED);
+
+        final ArchRule actual =
+                new SliceLayoutRules(WELLFORMED, List.of("login")).everyPackageIsNamed(List.of(outside.split(";")));
+
+        assertThat(actual.evaluate(classes).hasViolation()).isEqualTo(expected);
     }
 
     @Test
