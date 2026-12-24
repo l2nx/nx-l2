@@ -8,6 +8,7 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Helm;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.util.PacketLimit;
 
 /** Turning on the spot with the keys. */
@@ -24,6 +25,6 @@ public final class Turns {
 
     /** The captain of an airship turns the ship. */
     public static WorldObject steeredBy(Player player) {
-        return Helm.isHeldBy(player) ? player.getVehicle() : player;
+        return Helm.isHeldBy(player) ? Vehicle.of(player) : player;
     }
 }

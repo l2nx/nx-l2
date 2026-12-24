@@ -70,7 +70,13 @@ class PlayerWalkTest {
 
     private final Player player = mock(Player.class, CALLS_REAL_METHODS);
     private final PlayerStat stat = mock(PlayerStat.class);
+    private final MockedStatic<Vehicle> ships = mockStatic(Vehicle.class, CALLS_REAL_METHODS);
     private int passMillis = 100;
+
+    private void putOn(Vehicle ship) {
+        ships.when(() -> Vehicle.isAboard(player)).thenReturn(true);
+        ships.when(() -> Vehicle.of(player)).thenReturn(ship);
+    }
 
     @BeforeEach
     void standingPlayer() {
@@ -88,6 +94,7 @@ class PlayerWalkTest {
 
     @AfterEach
     void unbind() {
+        ships.close();
         WorldLoopExtension.runInPass(() -> Movement.bind(null));
     }
 
@@ -260,7 +267,7 @@ class PlayerWalkTest {
     void moveToLocation_shouldLeaveTheGeodataOut_onlyNextToItsVehicle(boolean near) {
         final Vehicle boat = mock(Vehicle.class);
         when(boat.isNear(100, 0, 0)).thenReturn(near);
-        ReflectionTestUtils.setField(player, "vehicle", boat);
+        putOn(boat);
         final WorldRegion region = mock(WorldRegion.class);
         when(region.areNeighborsActive()).thenReturn(true);
         doReturn(region).when(player).getWorldRegion();
@@ -283,7 +290,7 @@ class PlayerWalkTest {
     @Test
     void updatePosition_shouldEndTheWalk_whereThePlayerLeavesItsVehicleBehind() {
         final Vehicle boat = mock(Vehicle.class);
-        ReflectionTestUtils.setField(player, "vehicle", boat);
+        putOn(boat);
         ReflectionTestUtils.setField(player, "spawned", true);
         doNothing().when(player).revalidateZone(anyBoolean());
         doNothing().when(player).setXYZ(anyInt(), anyInt(), anyInt());
@@ -299,7 +306,7 @@ class PlayerWalkTest {
     @Test
     void updatePosition_shouldEndTheWalk_onceTheVehicleCarriesThePlayer() {
         final Vehicle boat = mock(Vehicle.class);
-        ReflectionTestUtils.setField(player, "vehicle", boat);
+        putOn(boat);
         ReflectionTestUtils.setField(player, "spawned", true);
         WorldLoopExtension.runInPass(() -> player.moveToLocation(1_500, 0, 0, 0));
         when(boat.isMoving()).thenReturn(true);
@@ -314,7 +321,7 @@ class PlayerWalkTest {
     void moveToLocation_shouldLeadNobodyOffAnAirship() {
         final Vehicle ship = mock(Vehicle.class);
         when(ship.isAirShip()).thenReturn(true);
-        ReflectionTestUtils.setField(player, "vehicle", ship);
+        putOn(ship);
         doNothing().when(player).tell(ActionCancelled.INSTANCE);
 
         WorldLoopExtension.runInPass(() -> player.moveToLocation(500, 0, 0, 0));

@@ -141,7 +141,7 @@ public final class Targets {
         if (player.getTargetId() == handle) {
             return player.getTarget();
         }
-        final Vehicle vehicle = player.getVehicle();
+        final Vehicle vehicle = Vehicle.of(player);
         if ((vehicle != null) && (vehicle.helm() != null) && (vehicle.helm().handle() == handle)) {
             return vehicle;
         }

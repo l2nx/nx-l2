@@ -64,7 +64,7 @@ public final class Helm {
     /** Whether the player steers the airship it is on. */
     public static boolean isHeldBy(Player player) {
         WorldPartition.assertOwner();
-        final Vehicle vehicle = player.getVehicle();
+        final Vehicle vehicle = Vehicle.of(player);
         return (vehicle != null) && (vehicle.helm() != null) && (vehicle.helm().captain() == player);
     }
 }
