@@ -214,7 +214,10 @@ public class Items {
         return collect(player, from, itemId, count, limit, 1);
     }
 
-    /** @param chance 1 for always; a champion raises it */
+    /**
+     * @param limit 0 for none
+     * @param chance 1 for always; a champion raises it
+     */
     public boolean collect(Player player, Npc from, int itemId, int count, int limit, double chance) {
         return collect(player, from, itemId, count, count, limit, chance, true);
     }

@@ -34,6 +34,8 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.managers.ScriptManager;
+import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.script.State;
@@ -76,6 +78,8 @@ public final class NewbieGuide extends Script {
     private static final int ADVENTURERS_GUIDE = 32327;
 
     private static final int GUIDE_MISSION = 41;
+    private static final int FIRST_SHOTS = 57;
+    public static final int ERRAND_FOR_SHOTS = 1000;
 
     // Item
     private static final int SOULSHOT_NO_GRADE_FOR_BEGINNERS = 5789;
@@ -152,6 +156,38 @@ public final class NewbieGuide extends Script {
         addStartNpc(newbieList);
         addFirstTalkId(newbieList);
         addTalkId(newbieList);
+    }
+
+    /**
+     * The guide waits for a newcomer who has done an errand of the village; of the same errand it hears once.
+     *
+     * @param errand its place in the number the guide keeps: a power of ten
+     */
+    public static void finishErrand(Player player, int errand, NpcStringId line) {
+        final NewbieGuide guide =
+                (NewbieGuide) ScriptManager.getInstance().getScript(NewbieGuide.class.getSimpleName());
+        final QuestState memory = guide.getQuestState(player, true);
+        final int done = guide.haveNRMemo(memory, GUIDE_MISSION) ? guide.getNRMemoState(memory, GUIDE_MISSION) : 0;
+        if (((done / errand) % 10) != 1) {
+            guide.setNRMemo(memory, GUIDE_MISSION);
+            guide.setNRMemoState(memory, GUIDE_MISSION, done + errand);
+            player.tell(ScreenLineShown.of(line, Duration.ofSeconds(5)));
+        }
+    }
+
+    /** Whether the reward of a newcomer below level 25 comes with shots; the next time it does not. */
+    public static boolean takesTheFirstShots(Player player) {
+        final Quest given = ScriptManager.getInstance().getQuest(FIRST_SHOTS);
+        if ((player.getLevel() >= 25) || (given == null)) {
+            return false;
+        }
+
+        final QuestState flag = given.getQuestState(player, true);
+        final boolean first = !flag.isCompleted();
+        if (first) {
+            flag.setState(State.COMPLETED);
+        }
+        return first;
     }
 
     @Override

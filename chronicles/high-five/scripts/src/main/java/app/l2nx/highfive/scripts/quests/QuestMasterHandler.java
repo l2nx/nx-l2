@@ -251,7 +251,6 @@ import app.l2nx.highfive.scripts.quests.Q00255_Tutorial.Q00255_Tutorial;
 import app.l2nx.highfive.scripts.quests.Q00257_TheGuardIsBusy.Q00257_TheGuardIsBusy;
 import app.l2nx.highfive.scripts.quests.Q00258_BringWolfPelts.Q00258_BringWolfPelts;
 import app.l2nx.highfive.scripts.quests.Q00259_RequestFromTheFarmOwner.Q00259_RequestFromTheFarmOwner;
-import app.l2nx.highfive.scripts.quests.Q00260_OrcHunting.Q00260_OrcHunting;
 import app.l2nx.highfive.scripts.quests.Q00261_CollectorsDream.Q00261_CollectorsDream;
 import app.l2nx.highfive.scripts.quests.Q00262_TradeWithTheIvoryTower.Q00262_TradeWithTheIvoryTower;
 import app.l2nx.highfive.scripts.quests.Q00263_OrcSubjugation.Q00263_OrcSubjugation;
@@ -758,7 +757,6 @@ public class QuestMasterHandler {
         Q00257_TheGuardIsBusy.class,
         Q00258_BringWolfPelts.class,
         Q00259_RequestFromTheFarmOwner.class,
-        Q00260_OrcHunting.class,
         Q00261_CollectorsDream.class,
         Q00262_TradeWithTheIvoryTower.class,
         Q00263_OrcSubjugation.class,

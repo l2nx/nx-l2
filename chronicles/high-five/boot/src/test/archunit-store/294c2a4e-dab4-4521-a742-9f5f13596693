@@ -524,7 +524,6 @@ Class <app.l2nx.highfive.scripts.quests.Q00255_Tutorial.Q00255_Tutorial> is assi
 Class <app.l2nx.highfive.scripts.quests.Q00257_TheGuardIsBusy.Q00257_TheGuardIsBusy> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00257_TheGuardIsBusy.java:0)
 Class <app.l2nx.highfive.scripts.quests.Q00258_BringWolfPelts.Q00258_BringWolfPelts> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00258_BringWolfPelts.java:0)
 Class <app.l2nx.highfive.scripts.quests.Q00259_RequestFromTheFarmOwner.Q00259_RequestFromTheFarmOwner> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00259_RequestFromTheFarmOwner.java:0)
-Class <app.l2nx.highfive.scripts.quests.Q00260_OrcHunting.Q00260_OrcHunting> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00260_OrcHunting.java:0)
 Class <app.l2nx.highfive.scripts.quests.Q00261_CollectorsDream.Q00261_CollectorsDream> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00261_CollectorsDream.java:0)
 Class <app.l2nx.highfive.scripts.quests.Q00262_TradeWithTheIvoryTower.Q00262_TradeWithTheIvoryTower> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00262_TradeWithTheIvoryTower.java:0)
 Class <app.l2nx.highfive.scripts.quests.Q00263_OrcSubjugation.Q00263_OrcSubjugation> is assignable to app.l2nx.highfive.mechanics.script.Quest in (Q00263_OrcSubjugation.java:0)
