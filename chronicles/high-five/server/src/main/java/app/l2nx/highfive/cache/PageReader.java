@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
@@ -44,7 +45,7 @@ class PageReader {
             return;
         }
 
-        final String name = file.getName().toLowerCase();
+        final String name = file.getName().toLowerCase(Locale.ROOT);
         if (!(name.endsWith(".htm") || name.endsWith(".html"))) {
             return;
         }

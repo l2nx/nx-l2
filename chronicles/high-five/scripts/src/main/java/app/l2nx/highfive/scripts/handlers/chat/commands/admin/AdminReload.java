@@ -39,6 +39,7 @@ import app.l2nx.highfive.reload.Reloads;
 import java.io.File;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.StringTokenizer;
 
 /**
@@ -66,7 +67,7 @@ public class AdminReload implements IAdminCommandHandler {
                 return true;
             }
 
-            final String type = st.nextToken().toLowerCase();
+            final String type = st.nextToken().toLowerCase(Locale.ROOT);
             switch (type) {
                 case "access" -> {
                     // The rights of those online follow in the same pass.

@@ -26,6 +26,7 @@ import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
@@ -157,7 +158,7 @@ class CharacterRepositoryTest extends RepositoryTest {
         void findAccessByName_shouldIgnoreCase() {
             final UUID id = insertCharacter();
 
-            final var actual = repository.findAccessByName(name(id).toUpperCase());
+            final var actual = repository.findAccessByName(name(id).toUpperCase(Locale.ROOT));
 
             assertThat(actual).get().isEqualTo(access(registry.handleOf(id), name(id), 0));
         }

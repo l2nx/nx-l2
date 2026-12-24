@@ -46,6 +46,7 @@ import java.util.Arrays;
 import java.util.Enumeration;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Locale;
 import java.util.Properties;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
@@ -311,7 +312,7 @@ public class ServerConfig {
     public static int getServerTypeId(String[] serverTypes) {
         int serverType = 0;
         for (String cType : serverTypes) {
-            switch (cType.trim().toLowerCase()) {
+            switch (cType.trim().toLowerCase(Locale.ROOT)) {
                 case "normal": {
                     serverType |= 0x01;
                     break;

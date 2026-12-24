@@ -42,6 +42,7 @@ import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.shop.Multisells;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import java.util.List;
+import java.util.Locale;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
@@ -75,11 +76,11 @@ public class OlympiadManagerLink implements IBypassHandler {
         }
 
         try {
-            if (command.toLowerCase().startsWith("olympiaddesc")) {
+            if (command.toLowerCase(Locale.ROOT).startsWith("olympiaddesc")) {
                 final int val = Integer.parseInt(command.substring(13, 14));
                 final String suffix = command.substring(14);
                 ((OlympiadManager) target).showChatWindow(player, val, suffix);
-            } else if (command.toLowerCase().startsWith("olympiadnoble")) {
+            } else if (command.toLowerCase(Locale.ROOT).startsWith("olympiadnoble")) {
                 final HtmlDialog html = new HtmlDialog(target.getObjectId());
                 if (player.isCursedWeaponEquipped()) {
                     html.setFile(player, Olympiad.OLYMPIAD_HTML_PATH + "noble_cursed_weapon.htm");
@@ -233,7 +234,7 @@ public class OlympiadManagerLink implements IBypassHandler {
                         break;
                     }
                 }
-            } else if (command.toLowerCase().startsWith("olybuff")) {
+            } else if (command.toLowerCase(Locale.ROOT).startsWith("olybuff")) {
                 int buffCount = player.getOlympiadBuffCount();
                 if (buffCount <= 0) {
                     return false;
@@ -293,7 +294,7 @@ public class OlympiadManagerLink implements IBypassHandler {
                     player.showHtml(html);
                     target.decayMe();
                 }
-            } else if (command.toLowerCase().startsWith("olympiad")) {
+            } else if (command.toLowerCase(Locale.ROOT).startsWith("olympiad")) {
                 final int val = Integer.parseInt(command.substring(9, 10));
                 final HtmlDialog reply = new HtmlDialog(target.getObjectId());
 

@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
@@ -51,7 +52,7 @@ public class FakePlayerData {
             }
 
             final String name = template.getName();
-            final String lowercaseName = name.toLowerCase();
+            final String lowercaseName = name.toLowerCase(Locale.ROOT);
             loadingNames.put(lowercaseName, name);
             if (template.getFakePlayerInfo().isTalkable()) {
                 loadingTalkableNames.add(lowercaseName);
@@ -76,7 +77,7 @@ public class FakePlayerData {
      * @return the correctly formatted name of the fake player, or {@code null} if no match is found
      */
     public String getProperName(String name) {
-        return fakePlayerNames.get(name.toLowerCase());
+        return fakePlayerNames.get(name.toLowerCase(Locale.ROOT));
     }
 
     /**
@@ -85,7 +86,7 @@ public class FakePlayerData {
      * @return {@code true} if the fake player with the given name is talkable, {@code false} otherwise
      */
     public boolean isTalkable(String name) {
-        return talkableFakePlayerNames.contains(name.toLowerCase());
+        return talkableFakePlayerNames.contains(name.toLowerCase(Locale.ROOT));
     }
 
     public static FakePlayerData getInstance() {

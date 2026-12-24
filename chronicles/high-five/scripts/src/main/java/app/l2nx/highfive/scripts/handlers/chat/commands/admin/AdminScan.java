@@ -37,6 +37,7 @@ import app.l2nx.highfive.mechanics.html.formatters.BypassParserFormatter;
 import app.l2nx.highfive.mechanics.html.pagehandlers.NextPrevPageHandler;
 import app.l2nx.highfive.mechanics.html.styles.ButtonsStyle;
 import app.l2nx.highfive.util.FormatUtil;
+import java.util.Locale;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -66,7 +67,7 @@ public class AdminScan implements IAdminCommandHandler {
         if (id > 0) {
             condition = npc -> npc.getId() == id;
         } else if (name != null) {
-            condition = npc -> npc.getName().toLowerCase().startsWith(name.toLowerCase());
+            condition = npc -> npc.getName().toLowerCase(Locale.ROOT).startsWith(name.toLowerCase(Locale.ROOT));
         } else {
             condition = npc -> true;
         }
