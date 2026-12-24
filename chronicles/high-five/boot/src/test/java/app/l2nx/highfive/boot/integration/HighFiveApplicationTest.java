@@ -8881,15 +8881,15 @@ class HighFiveApplicationTest extends BootSmokeTest {
     @Nested
     @Order(3)
     class WandersInAnInstance {
-        /** The guards of the Sanctum of the Lords of Dawn stand still or walk a round; the first Pailaka forbids nothing. */
+        /** The monsters of the Mithril Mine may wander by their own data and walk no round: only the template forbids it. */
         @ParameterizedTest(name = "template {0}: somebody wanders {2}")
-        @CsvSource({"111, save_point1, false", "43, general, true"})
-        void monstersAndGuards_shouldWanderOnlyWhereTheTemplateLetsThem(int template, String group, boolean wander) {
+        @CsvSource({"138, general, false", "43, general, true"})
+        void monsters_shouldWanderOnlyWhereTheTemplateLetsThem(int template, String group, boolean wander) {
             final List<Boolean> wandering = StatCalculation.onLoop(() -> {
                 final Instance instance = InstanceManager.getInstance().createDynamicInstance(template);
                 try {
                     return instance.spawnGroup(group).stream()
-                            .filter(Npc::isAttackable)
+                            .filter(Npc::isMonster)
                             .map(Npc::isRandomWalkingEnabled)
                             .toList();
                 } finally {
