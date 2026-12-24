@@ -17,7 +17,7 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.clock.FixedClockBinding;
 import app.l2nx.highfive.entity.item.instance.LiveItems;
-import app.l2nx.highfive.network.protocol.p267.P267StatePackets;
+import app.l2nx.highfive.network.StateViews;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.system.ReplicationMetrics;
 import app.l2nx.highfive.replication.system.ReplicationProperties;
@@ -237,7 +237,7 @@ public final class WorldLoopExtension
                         .build(),
                 new ReplicationMetrics(new SimpleMeterRegistry()),
                 () -> 0,
-                new P267StatePackets());
+                new StateViews());
         final ViewFilling filling = new ViewFilling(
                 ViewProperties.builder()
                         .fillRate(DataSize.ofMegabytes(36))

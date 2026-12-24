@@ -23,6 +23,7 @@ import app.l2nx.highfive.character.view.TitleColorsOffered;
 import app.l2nx.highfive.chat.NpcLine;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.TimerShown;
+import app.l2nx.highfive.combat.view.AttackSpeedShown;
 import app.l2nx.highfive.communityboard.command.OpenBoard;
 import app.l2nx.highfive.communityboard.command.WriteOnBoard;
 import app.l2nx.highfive.communityboard.view.BoardShown;
@@ -1012,6 +1013,11 @@ class BothClientsTest {
                                 + "46000000240000000a00000046000000230000000a00000046000000220000000a00000046000000170000000a000000460000000e0000000a000000460000001a0000000a000000",
                         "0d 01000000 01000000 12000000"
                                 + "630000002400000001000000630000002300000001000000630000002200000001000000630000001700000001000000630000000e00000001000000630000001a00000001000000"),
+                row(
+                        "the speed of blows and casts",
+                        new AttackSpeedShown(7, 300, 333),
+                        "18 07000000 02000000 12000000 2c010000 18000000 4d010000",
+                        "18 07000000 00000000 00 02 12 2c010000 18 4d010000"),
                 row("the window of a servitor", new SummonWindowShown(false), "b1 01000000", "b1 01000000"),
                 row("the window of a pet", new SummonWindowShown(true), "b1 02000000", "b1 02000000"),
                 row(
