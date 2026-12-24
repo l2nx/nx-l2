@@ -38,11 +38,10 @@ import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.LocationUtil;
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
@@ -267,7 +266,7 @@ public class Q00511_AwlUnderFoot extends Quest {
                 dungeon.getInstanceId(),
                 instanceId,
                 player.getName());
-        WorldPartition.loop().schedule(new spawnRaid((FAUWorld) world), RAID_SPAWN_DELAY, TimeUnit.MILLISECONDS);
+        world.timers().after(Duration.ofMillis(RAID_SPAWN_DELAY), new spawnRaid((FAUWorld) world));
 
         // teleport players
         if (player.getParty() == null) {
@@ -358,7 +357,7 @@ public class Q00511_AwlUnderFoot extends Quest {
                 instanceObj.removeNpcs();
             } else {
                 world.incStatus();
-                WorldPartition.loop().schedule(new spawnRaid(world), RAID_SPAWN_DELAY, TimeUnit.MILLISECONDS);
+                world.timers().after(Duration.ofMillis(RAID_SPAWN_DELAY), new spawnRaid(world));
             }
         }
     }

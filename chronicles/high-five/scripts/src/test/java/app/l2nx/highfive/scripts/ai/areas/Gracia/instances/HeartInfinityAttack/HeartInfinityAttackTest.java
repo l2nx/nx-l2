@@ -49,6 +49,8 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.script.Lives;
+import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.util.StatSet;
 import it.unimi.dsi.fastutil.ints.IntCollection;
 import java.lang.reflect.Method;
@@ -123,6 +125,7 @@ class HeartInfinityAttackTest {
 
         when(manager.getWorld(any(Npc.class))).thenAnswer(invocation -> spawnedIn.get(invocation.getArgument(0)));
         when(manager.getInstance(anyInt())).thenAnswer(invocation -> instances.get(invocation.<Integer>getArgument(0)));
+        when(manager.timersOf(anyInt())).thenAnswer(_ -> ScriptPlay.timers().with(Lives.begin()));
         instanceManager = mockStatic(InstanceManager.class);
         instanceManager.when(InstanceManager::getInstance).thenReturn(manager);
         world = newWorld(1);

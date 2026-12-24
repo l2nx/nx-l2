@@ -131,7 +131,7 @@ public class EffectZoneBenchmark {
         final SplittableRandom random = new SplittableRandom(42L);
         clockBinding = FixedClockBinding.bind(clock, () -> random);
         new IdManager(new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5))));
-        new InstanceManager();
+        new InstanceManager(null);
         // A real skill reads the skill trees and the table of the basic stats.
         ServerConfig.DATAPACK_ROOT = new File("../datapack");
 

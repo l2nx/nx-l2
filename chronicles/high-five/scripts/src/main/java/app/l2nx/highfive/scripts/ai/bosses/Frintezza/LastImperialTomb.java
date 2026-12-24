@@ -52,7 +52,6 @@ import app.l2nx.highfive.message.view.EarthquakeFelt;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.reflection.EntryRefusals;
 import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.replication.Replication;
@@ -65,7 +64,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import org.apache.commons.lang3.ArrayUtils;
 
@@ -183,15 +181,7 @@ public class LastImperialTomb extends InstanceScript {
 
     /** The scenes belong to the run: they go on when the player who has started them leaves. */
     private void later(String event, long millis, InstanceWorld world) {
-        WorldPartition.loop()
-                .schedule(
-                        () -> {
-                            if (InstanceManager.getInstance().getInstance(world.getInstanceId()) != null) {
-                                play(event, null, world);
-                            }
-                        },
-                        millis,
-                        TimeUnit.MILLISECONDS);
+        world.timers().after(Duration.ofMillis(millis), () -> play(event, null, world));
     }
 
     private void play(String event, Npc npc, InstanceWorld world) {
