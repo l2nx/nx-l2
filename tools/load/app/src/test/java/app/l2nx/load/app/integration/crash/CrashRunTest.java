@@ -340,6 +340,7 @@ class CrashRunTest {
     private LordScenes castle;
     private MallScenes mall;
     private ClanScenes growing;
+    private CertificateScenes certifying;
     private CurseScenes cursing;
     private SiegeScenes siege;
     private WarScenes territories;
@@ -356,6 +357,8 @@ class CrashRunTest {
 
     private int castlesTaken;
     private int warsEnded;
+    private int skillsOfCertificates;
+    private int cancelledCertificates;
 
     private SkillPrices classPrices;
     private ClassTrees classTrees;
@@ -698,7 +701,8 @@ class CrashRunTest {
             castle.enter(protocol(servers.loginPort(), servers.serverId()));
             final MallClient customer = mall.enter(protocol(servers.loginPort(), servers.serverId()));
             final ClanClient leader = growing.enter(protocol(servers.loginPort(), servers.serverId()));
-            for (DialogClient<?> client : List.of(castle.lord(), castle.grower(), customer, leader)) {
+            final CertificateClient adept = certifying.enter(protocol(servers.loginPort(), servers.serverId()));
+            for (DialogClient<?> client : List.of(castle.lord(), castle.grower(), customer, leader, adept)) {
                 await(
                         "deeds of " + client.account() + " after the last restart",
                         () -> deeds(loop, client, client::told) >= LAST_DEEDS_AT_THE_CASTLE);
@@ -744,6 +748,12 @@ class CrashRunTest {
         if (rounds.contains(SIEGE_ENDS)) {
             assertThat(siegesEnded).as("ends of one siege over all servers").isOne();
             assertThat(castlesTaken).as("changes of the owner in it").isOne();
+        }
+        if (rounds.contains(CASTLE_LORD)) {
+            assertThat(skillsOfCertificates).as("certificates given for skills").isPositive();
+            assertThat(cancelledCertificates)
+                    .as("cancellations of certificates")
+                    .isPositive();
         }
         if (rounds.contains(WAR_ENDS)) {
             assertThat(warsEnded).as("ends of one war over all servers").isOne();
@@ -801,7 +811,8 @@ class CrashRunTest {
                 GrowerClient.NAME,
                 BadgeClient.NAME,
                 MallClient.NAME,
-                ClanClient.NAME));
+                ClanClient.NAME,
+                CertificateClient.NAME));
         others.addAll(ShopClient.NAMES);
         others.addAll(DeathScenes.NAMES);
         others.addAll(LootScenes.NAMES);
@@ -885,6 +896,10 @@ class CrashRunTest {
         growing = new ClanScenes(loop, connection, random.split());
         growing.store();
         CommitStream.mark(connection, StreamMark.LEADER_STORED);
+        connection.commit();
+        certifying = new CertificateScenes(loop, connection, random.split());
+        certifying.store();
+        CommitStream.mark(connection, StreamMark.CERTIFIED_STORED);
         connection.commit();
         cursing = new CurseScenes(loop, connection, random.split());
         cursing.store();
@@ -1136,6 +1151,7 @@ class CrashRunTest {
         execute(
                 connection,
                 "UPDATE game.characters SET %s WHERE name = '%s'".formatted(BadgeClient.PLACE, BadgeClient.NAME));
+        certifying.place();
         cursing.place();
         siege.place();
         territories.place();
@@ -1215,6 +1231,7 @@ class CrashRunTest {
         castle.enter(protocol(servers.loginPort(), servers.serverId()));
         final MallClient customer = mall.enter(protocol(servers.loginPort(), servers.serverId()));
         final ClanClient leader = growing.enter(protocol(servers.loginPort(), servers.serverId()));
+        final CertificateClient adept = certifying.enter(protocol(servers.loginPort(), servers.serverId()));
         final BadgeClient fighter = enterFighter(loop);
         cursing.enter(protocol(servers.loginPort(), servers.serverId()));
         cursing.play(CASTLE_PLAY);
@@ -1223,7 +1240,7 @@ class CrashRunTest {
         TimeUnit.MILLISECONDS.sleep(random.nextLong(LOSS_ALLOWANCE.toMillis()));
         castle.assertNotBroken();
         cursing.assertNotBroken();
-        for (TownClient client : List.of(fighter, customer, leader)) {
+        for (TownClient client : List.of(fighter, customer, leader, adept)) {
             assertStillThere(client);
         }
         final long killedAtNanos = System.nanoTime();
@@ -1233,6 +1250,7 @@ class CrashRunTest {
         assertOneToldIsStored(loop, castle.grower(), harvest, killedAtNanos);
         assertOneToldIsStored(loop, customer, mall.stored(), killedAtNanos);
         assertOneToldIsStored(loop, leader, growing.stored(), killedAtNanos);
+        assertOneToldIsStored(loop, adept, certifying.stored(), killedAtNanos);
         // Nobody tells the lord of the seeds that are sold.
         final long income = harvest.seeds() * ManorLaws.SEED_PRICE;
         assertOneToldIsStored(
@@ -3540,6 +3558,7 @@ class CrashRunTest {
         final BadgeLaws badges = new BadgeLaws();
         final MallLaws buying = new MallLaws();
         final ClanLaws growth = new ClanLaws();
+        final CertificateLaws certificates = new CertificateLaws();
         final CurseLaws curse = new CurseLaws();
         final SiegeLaws besieging = new SiegeLaws(SiegeClient.CASTLE);
         final TerritoryLaws fighting = new TerritoryLaws();
@@ -3547,8 +3566,8 @@ class CrashRunTest {
             dying.accept(commit);
             war.accept(commit);
             loot.accept(commit);
-            laws.accept(curse.accept(growth.accept(buying.accept(badges.accept(ruling.accept(
-                    sale.accept(bidding.accept(forging.accept(hennas.accept(shopping.accept(commit)))))))))));
+            laws.accept(certificates.accept(curse.accept(growth.accept(buying.accept(badges.accept(ruling.accept(
+                    sale.accept(bidding.accept(forging.accept(hennas.accept(shopping.accept(commit))))))))))));
             learning.accept(commit);
             classes.accept(commit);
             enchants.accept(commit);
@@ -3625,6 +3644,13 @@ class CrashRunTest {
                 .isTrue();
         assertThat(growth.violation()).as("the laws of a growing clan").isEmpty();
         log.info("A clan has grown {} levels", growth.growths());
+        assertThat(certificates.hasBegun())
+                .as("the laws of certificates know the beginning")
+                .isTrue();
+        assertThat(certificates.violation()).as("the laws of certificates").isEmpty();
+        skillsOfCertificates = certificates.skills();
+        cancelledCertificates = certificates.cancellations();
+        log.info("{} certificates given for skills, {} cancellations", skillsOfCertificates, cancelledCertificates);
         assertThat(curse.hasBegun())
                 .as("the laws of a cursed weapon know the beginning")
                 .isTrue();
