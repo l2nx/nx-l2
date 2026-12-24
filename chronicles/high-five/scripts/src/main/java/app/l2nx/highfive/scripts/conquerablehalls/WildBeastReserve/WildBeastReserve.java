@@ -28,6 +28,7 @@ package app.l2nx.highfive.scripts.conquerablehalls.WildBeastReserve;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiege;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripts.conquerablehalls.FlagWar;
 import app.l2nx.highfive.scripts.conquerablehalls.FlagWarHall;
@@ -40,7 +41,7 @@ import java.util.List;
 public class WildBeastReserve extends FlagWar {
     public WildBeastReserve() {
         super(FlagWarHall.builder()
-                .hallId(BEAST_FARM)
+                .hallId(ClanHallSiege.BEAST_FARM)
                 .messenger(35_627)
                 .firstTeleporter(35_612)
                 .flagOfTheOwner(35_606)

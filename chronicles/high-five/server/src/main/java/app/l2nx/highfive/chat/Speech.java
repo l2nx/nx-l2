@@ -13,4 +13,9 @@ public class Speech {
     public void say(Npc npc, NpcStringId line) {
         npc.say(ChatType.NPC_GENERAL, line);
     }
+
+    /** Heard from farther away. */
+    public void shout(Npc npc, NpcStringId line) {
+        npc.say(ChatType.NPC_SHOUT, line);
+    }
 }
