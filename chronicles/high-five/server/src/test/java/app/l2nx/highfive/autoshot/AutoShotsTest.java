@@ -71,6 +71,19 @@ class AutoShotsTest {
         }
 
         @Test
+        void turnOn_shouldWorkAgain_afterTheLastHasBeenTurnedOff() {
+            final List<Boolean> actual = WorldLoopExtension.callInPass(() -> {
+                AutoShots.turnOn(player, 1835);
+                AutoShots.turnOff(player, 1835);
+                final boolean between = AutoShots.isOn(player, 1835);
+                AutoShots.turnOn(player, 2509);
+                return List.of(between, AutoShots.isOn(player, 1835), AutoShots.isOn(player, 2509));
+            });
+
+            assertThat(actual).containsExactly(false, false, true);
+        }
+
+        @Test
         void isOn_shouldAnswerFromTheLiveSet() {
             final List<Boolean> actual = WorldLoopExtension.callInPass(() -> {
                 final boolean before = AutoShots.isOn(player, 1835);
