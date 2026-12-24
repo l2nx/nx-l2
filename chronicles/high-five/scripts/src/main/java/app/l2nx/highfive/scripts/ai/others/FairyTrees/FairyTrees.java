@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -19,60 +23,64 @@
  */
 package app.l2nx.highfive.scripts.ai.others.FairyTrees;
 
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Playable;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.script.Kill;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Fairy Trees AI.
+ * A fairy tree that is felled from nearby sets its guardians on whoever has struck it.
+ *
  * @author Charus
  */
-public class FairyTrees extends Script {
-    // NPC
-    private static final int SOUL_GUARDIAN = 27189; // Soul of Tree Guardian
+@RequiredArgsConstructor
+public final class FairyTrees implements Script {
+    /** Of wind, star, twilight and abyss. */
+    private static final int[] TREES = {27185, 27186, 27187, 27188};
 
-    private static final int[] MOBS = {
-        27185, // Fairy Tree of Wind
-        27186, // Fairy Tree of Star
-        27187, // Fairy Tree of Twilight
-        27188, // Fairy Tree of Abyss
-    };
+    private static final int SOUL_OF_TREE_GUARDIAN = 27189;
+    private static final int GUARDIANS = 20;
+    private static final Duration GUARDIANS_STAY = Duration.ofSeconds(30);
+    private static final SkillHolder VENOMOUS_POISON = new SkillHolder(4243, 1);
+    private static final int NEARBY = 1500;
 
-    // Skill
-    private static final SkillHolder VENOMOUS_POISON = new SkillHolder(4243, 1); // Venomous Poison
-
-    // Misc
-    private static final int MIN_DISTANCE = 1500;
-
-    private FairyTrees() {
-        addKillId(MOBS);
-        addSpawnId(MOBS);
-    }
+    private final Spawns spawns;
+    private final Timers timers;
+    private final NpcAi ai;
+    private final Casting casting;
+    private final Movements movements;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        if (npc.calculateDistance3D(killer) <= MIN_DISTANCE) {
-            for (int i = 0; i < 20; i++) {
-                final Npc guardian = addSpawn(SOUL_GUARDIAN, npc, false, 30000);
-                final Playable attacker = isSummon ? killer.getSummon() : killer;
-                addAttackDesire(guardian, attacker);
-                if (getRandomBoolean()) {
-                    guardian.setTarget(attacker);
-                    guardian.doCast(VENOMOUS_POISON.getSkill());
-                }
+    public void register(ScriptRegistration on) {
+        on.npc(TREES).spawn(this::takeRoot).kill(this::avenge);
+    }
+
+    private void takeRoot(Npc tree) {
+        ai.letWander(tree, false);
+        movements.immobilize(tree);
+    }
+
+    private void avenge(Kill kill) {
+        if (kill.npc().calculateDistance3D(kill.player()) > NEARBY) {
+            return;
+        }
+        for (int i = 0; i < GUARDIANS; i++) {
+            final Npc guardian = spawns.spawn(SOUL_OF_TREE_GUARDIAN, new Location(kill.npc()));
+            timers.with(guardian).after(GUARDIANS_STAY, () -> spawns.despawn(guardian));
+            ai.attack(guardian, kill.attacker());
+            if (ClockBridge.random().nextBoolean()) {
+                casting.cast(guardian, kill.attacker(), VENOMOUS_POISON);
             }
         }
-    }
-
-    @Override
-    public void onSpawn(Npc npc) {
-        npc.setRandomWalking(false);
-        npc.setImmobilized(true);
-    }
-
-    public static void main(String[] args) {
-        new FairyTrees();
     }
 }

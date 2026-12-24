@@ -37,12 +37,14 @@ import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.raidboss.BossFight;
+import app.l2nx.highfive.raidboss.BossStatus;
 import app.l2nx.highfive.scripts.ai.bosses.Baium.Baium;
 import app.l2nx.highfive.util.StatSet;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.Locale;
+import java.util.Set;
 import java.util.StringTokenizer;
 
 /**
@@ -64,6 +66,9 @@ public class AdminGrandBoss implements IAdminCommandHandler {
     private static final int ZAKEN_ZONE = 70053; // Zaken Ship
     private static final int FRINTEZZA = 29045; // Frintezza
     private static final int FRINTEZZA_ZONE = 70054; // Frintezza Hall
+
+    /** Their scripts are of the old API and store a dead one as 1. */
+    private static final Set<Integer> ALIVE_OR_DEAD = Set.of(QUEENANT, CORE, ZAKEN);
 
     private static final String[] ADMIN_COMMANDS = {
         "admin_grandboss",
@@ -199,12 +204,8 @@ public class AdminGrandBoss implements IAdminCommandHandler {
     private void manageHtml(Player activeChar, int grandBossId) {
         if (Arrays.asList(ANTHARAS, VALAKAS, BAIUM, QUEENANT, ORFEN, CORE, ZAKEN, FRINTEZZA)
                 .contains(grandBossId)) {
-            final int bossStatus = GrandBossManager.getInstance().getStatus(grandBossId);
             NoRestartZone bossZone = null;
-            String textColor = null;
-            String text = null;
             String htmlPatch = null;
-            int deadStatus = 0;
 
             switch (grandBossId) {
                 case ANTHARAS: {
@@ -245,54 +246,15 @@ public class AdminGrandBoss implements IAdminCommandHandler {
                 }
             }
 
-            if (Arrays.asList(ANTHARAS, VALAKAS, BAIUM, FRINTEZZA).contains(grandBossId)) {
-                deadStatus = 3;
-                switch (bossStatus) {
-                    case 0: {
-                        textColor = "00FF00"; // Green
-                        text = "Alive";
-                        break;
-                    }
-                    case 1: {
-                        textColor = "FFFF00"; // Yellow
-                        text = "Waiting";
-                        break;
-                    }
-                    case 2: {
-                        textColor = "FF9900"; // Orange
-                        text = "In Fight";
-                        break;
-                    }
-                    case 3: {
-                        textColor = "FF0000"; // Red
-                        text = "Dead";
-                        break;
-                    }
-                }
-            } else {
-                deadStatus = 1;
-                switch (bossStatus) {
-                    case 0: {
-                        textColor = "00FF00"; // Green
-                        text = "Alive";
-                        break;
-                    }
-                    case 1: {
-                        textColor = "FF0000"; // Red
-                        text = "Dead";
-                        break;
-                    }
-                }
-            }
-
+            final BossStatus status = statusOf(grandBossId);
             final StatSet info = GrandBossManager.getInstance().getStatSet(grandBossId);
             final String bossRespawn = RESPAWN_FORMAT.format(Instant.ofEpochMilli(info.getLong("respawn_time"))
                     .atZone(ClockBridge.wallClock().getZone()));
             final HtmlDialog html = HtmlDialog.ofItem(1);
             html.setHtml(HtmCache.getInstance().getHtm(activeChar, htmlPatch));
-            html.replace("%bossStatus%", text);
-            html.replace("%bossColor%", textColor);
-            html.replace("%respawnTime%", bossStatus == deadStatus ? bossRespawn : "Already respawned!");
+            html.replace("%bossStatus%", textOf(status));
+            html.replace("%bossColor%", colorOf(status));
+            html.replace("%respawnTime%", status == BossStatus.DEAD ? bossRespawn : "Already respawned!");
             html.replace(
                     "%playersInside%",
                     bossZone != null ? String.valueOf(bossZone.getPlayerCount()) : "Zone not found!");
@@ -300,6 +262,29 @@ public class AdminGrandBoss implements IAdminCommandHandler {
         } else {
             activeChar.sendSysMessage("Wrong ID!");
         }
+    }
+
+    private static BossStatus statusOf(int bossId) {
+        final int stored = GrandBossManager.getInstance().getStatus(bossId);
+        return ALIVE_OR_DEAD.contains(bossId) && (stored == 1) ? BossStatus.DEAD : BossStatus.values()[stored];
+    }
+
+    private static String textOf(BossStatus status) {
+        return switch (status) {
+            case ALIVE -> "Alive";
+            case WAITING -> "Waiting";
+            case IN_FIGHT -> "In Fight";
+            case DEAD -> "Dead";
+        };
+    }
+
+    private static String colorOf(BossStatus status) {
+        return switch (status) {
+            case ALIVE -> "00FF00";
+            case WAITING -> "FFFF00";
+            case IN_FIGHT -> "FF9900";
+            case DEAD -> "FF0000";
+        };
     }
 
     private static BossFight antharas() {

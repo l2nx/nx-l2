@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -20,257 +24,189 @@
 package app.l2nx.highfive.scripts.ai.areas.SelMahumTrainingGrounds.SelMahumDrill;
 
 import app.l2nx.highfive.ai.Intention;
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.data.SpawnTable;
+import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.spawns.Spawn;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Kill;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.Neighbours;
+import app.l2nx.highfive.world.ai.NpcAi;
 import app.l2nx.highfive.world.combat.Hostility;
+import app.l2nx.highfive.world.movement.Movements;
+import java.time.Duration;
+import java.util.List;
+import java.util.function.Consumer;
 import lombok.AccessLevel;
-import lombok.Getter;
-import org.apache.commons.lang3.ArrayUtils;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Sel Mahum Training Ground AI for drill groups.
+ * On the training grounds of the Sel Mahum the chiefs drill their recruits, who are lost when their chief is dead.
+ *
  * @author GKR
  */
-public class SelMahumDrill extends Script {
-    private static final int[] MAHUM_CHIEFS = {
-        22775, // Sel Mahum Drill Sergeant
-        22776, // Sel Mahum Training Officer
-        22778, // Sel Mahum Drill Sergeant
-    };
-    private static final int[] MAHUM_SOLDIERS = {
-        22780, // Sel Mahum Recruit
-        22782, // Sel Mahum Recruit
-        22783, // Sel Mahum Soldier
-        22784, // Sel Mahum Recruit
-        22785, // Sel Mahum Soldier
-    };
-    private static final int[] CHIEF_SOCIAL_ACTIONS = {1, 4, 5, 7};
-    private static final Actions[] SOLDIER_SOCIAL_ACTIONS = {
-        Actions.SCE_TRAINING_ACTION_A,
-        Actions.SCE_TRAINING_ACTION_B,
-        Actions.SCE_TRAINING_ACTION_C,
-        Actions.SCE_TRAINING_ACTION_D
-    };
-    private static final NpcStringId[] CHIEF_FSTRINGS = {
-        NpcStringId.HOW_DARE_YOU_ATTACK_MY_RECRUITS, NpcStringId.WHO_IS_DISRUPTING_THE_ORDER
-    };
-    private static final NpcStringId[] SOLDIER_FSTRINGS = {
-        NpcStringId.THE_DRILLMASTER_IS_DEAD, NpcStringId.LINE_UP_THE_RANKS
-    };
+@RequiredArgsConstructor
+public final class SelMahumDrill implements Script {
+    private static final int[] CHIEFS = {22775, 22776, 22778};
+    private static final int[] SOLDIERS = {22780, 22782, 22783, 22784, 22785};
+    private static final String DRILL_GROUND = "smtg_drill_group";
 
-    // Chiefs event broadcast range
-    private static final int TRAINING_RANGE = 1500;
+    private static final int HEARD_WITHIN = 1500;
+    private static final int CRY_HEARD_WITHIN = 1000;
+    private static final int RUNS_WITHIN = 800;
+    private static final Duration BETWEEN_TWO_ORDERS = Duration.ofSeconds(15);
+    private static final Duration LOST_FOR = Duration.ofSeconds(5);
+    private static final Duration BACK_IN_THE_RANKS = Duration.ofMinutes(2);
 
-    private enum Actions {
-        SCE_TRAINING_ACTION_A(4, -1, 2, 2333),
-        SCE_TRAINING_ACTION_B(1, -1, 2, 4333),
-        SCE_TRAINING_ACTION_C(6, 5, 4, 1000),
-        SCE_TRAINING_ACTION_D(7, -1, 2, 1000);
+    private static final List<NpcStringId> CHIEF_IS_ANGRY =
+            List.of(NpcStringId.HOW_DARE_YOU_ATTACK_MY_RECRUITS, NpcStringId.WHO_IS_DISRUPTING_THE_ORDER);
+    private static final List<NpcStringId> CHIEF_IS_DEAD =
+            List.of(NpcStringId.THE_DRILLMASTER_IS_DEAD, NpcStringId.LINE_UP_THE_RANKS);
 
-        @Getter(AccessLevel.PROTECTED)
-        private final int socialActionId;
+    private final Speech speech;
+    private final Timers timers;
+    private final NpcAi ai;
+    private final Movements movements;
+    private final Neighbours neighbours;
 
-        @Getter(AccessLevel.PROTECTED)
-        private final int altSocialActionId;
+    private final ScriptState<Soldier> soldiers = ScriptState.of(Soldier.class, Soldier::new);
 
-        @Getter(AccessLevel.PROTECTED)
-        private final int repeatCount;
+    /** What the chief shows, and what his soldiers do then. */
+    @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
+    private enum Exercise {
+        A(1, 4, 0, 2, Duration.ofMillis(2_333)),
+        B(4, 1, 0, 2, Duration.ofMillis(4_333)),
+        C(5, 6, 5, 4, Duration.ofSeconds(1)),
+        D(7, 7, 0, 2, Duration.ofSeconds(1));
 
-        @Getter(AccessLevel.PROTECTED)
-        private final int repeatInterval;
+        private final int shown;
+        private final int gesture;
+        /** Of the clumsy ones, 0 when they only watch. */
+        private final int clumsyGesture;
 
-        private Actions(int socialActionId, int altSocialActionId, int repeatCount, int repeatInterval) {
-            this.socialActionId = socialActionId;
-            this.altSocialActionId = altSocialActionId;
-            this.repeatCount = repeatCount;
-            this.repeatInterval = repeatInterval;
-        }
+        private final int repeats;
+        private final Duration pause;
     }
 
-    private SelMahumDrill() {
-        addAttackId(MAHUM_CHIEFS);
-        addAttackId(MAHUM_SOLDIERS);
-        addKillId(MAHUM_CHIEFS);
-        addEventReceivedId(MAHUM_CHIEFS);
-        addEventReceivedId(MAHUM_SOLDIERS);
-        addSpawnId(MAHUM_CHIEFS);
-        addSpawnId(MAHUM_SOLDIERS);
-
-        // Start global return home timer
-        startQuestTimer("return_home", 120000, null, null, true);
+    private static final class Soldier {
+        private boolean clumsy;
+        private boolean lost;
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        switch (event) {
-            case "do_social_action": {
-                if ((npc != null) && !npc.isDead()) {
-                    if (ArrayUtils.contains(MAHUM_CHIEFS, npc.getId())) {
-                        if ((npc.getVariables().getInt("BUSY_STATE") == 0)
-                                && (npc.getAI().getIntention() == Intention.ACTIVE)
-                                && npc.staysInSpawnLoc()) {
-                            final int idx = getRandom(6);
-                            if (idx <= (CHIEF_SOCIAL_ACTIONS.length - 1)) {
-                                npc.broadcastSocialAction(CHIEF_SOCIAL_ACTIONS[idx]);
-                                npc.getVariables()
-                                        .set(
-                                                "SOCIAL_ACTION_NEXT_INDEX",
-                                                idx); // Pass social action index to soldiers via script value
-                                npc.broadcastEvent("do_social_action", TRAINING_RANGE, null);
-                            }
-                        }
-
-                        startQuestTimer("do_social_action", 15000, npc, null);
-                    } else if (ArrayUtils.contains(MAHUM_SOLDIERS, npc.getId())) {
-                        handleSocialAction(
-                                npc,
-                                SOLDIER_SOCIAL_ACTIONS[npc.getVariables().getInt("SOCIAL_ACTION_NEXT_INDEX")],
-                                false);
-                    }
-                }
-                break;
-            }
-            case "reset_busy_state": {
-                if (npc != null) {
-                    npc.getVariables().remove("BUSY_STATE");
-                    npc.disableCoreAI(false);
-                }
-                break;
-            }
-            case "return_home": {
-                for (int npcId : MAHUM_SOLDIERS) {
-                    for (Spawn npcSpawn : SpawnTable.getInstance().getSpawns(npcId)) {
-                        final Npc soldier = npcSpawn.getLastSpawn();
-                        if ((soldier != null)
-                                && !soldier.isDead()
-                                && (npcSpawn.getName() != null)
-                                && npcSpawn.getName().startsWith("smtg_drill_group")
-                                && !soldier.staysInSpawnLoc()
-                                && ((soldier.getAI().getIntention() == Intention.ACTIVE)
-                                        || (soldier.getAI().getIntention() == Intention.IDLE))) {
-                            soldier.setHeading(npcSpawn.getHeading());
-                            soldier.teleToLocation(npcSpawn.getLocation(), false);
-                        }
-                    }
-                }
-                break;
-            }
-        }
-
-        return super.onEvent(event, npc, player);
+    public void register(ScriptRegistration on) {
+        on.npc(CHIEFS).spawn(this::beginTheDrill).kill(this::chiefDied);
+        on.npc(SOLDIERS).spawn(this::joinTheRanks).attack(this::cryOut);
     }
 
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        if ((getRandom(10) < 1) && (ArrayUtils.contains(MAHUM_SOLDIERS, npc.getId()))) {
-            npc.broadcastEvent("ATTACKED", 1000, null);
+    private void beginTheDrill(Npc chief) {
+        timers.with(chief).every(BETWEEN_TWO_ORDERS, () -> giveAnOrder(chief));
+        ai.resume(chief);
+    }
+
+    private void joinTheRanks(Npc soldier) {
+        soldiers.of(soldier).clumsy = roll(18) == 0;
+        ai.resume(soldier);
+        if (isOfADrillGround(soldier)) {
+            timers.with(soldier).every(BACK_IN_THE_RANKS, () -> goBack(soldier));
         }
     }
 
-    @Override
-    public String onEventReceived(String eventName, Npc sender, Npc receiver, WorldObject reference) {
-        if ((receiver != null) && !receiver.isDead() && receiver.isInMySpawnGroup(sender)) {
-            switch (eventName) {
-                case "do_social_action": {
-                    if (ArrayUtils.contains(MAHUM_SOLDIERS, receiver.getId())) {
-                        final int actionIndex = sender.getVariables().getInt("SOCIAL_ACTION_NEXT_INDEX");
-                        receiver.getVariables().set("SOCIAL_ACTION_NEXT_INDEX", actionIndex);
-                        handleSocialAction(receiver, SOLDIER_SOCIAL_ACTIONS[actionIndex], true);
-                    }
-                    break;
-                }
-                case "CHIEF_DIED": {
-                    if (!receiver.isAttackable()) {
-                        return null;
-                    }
+    private static boolean isOfADrillGround(Npc soldier) {
+        final String group =
+                soldier.getSpawn() == null ? null : soldier.getSpawn().getName();
+        return (group != null) && group.startsWith(DRILL_GROUND);
+    }
 
-                    if (ArrayUtils.contains(MAHUM_SOLDIERS, receiver.getId())) {
-                        if (getRandom(4) < 1) {
-                            receiver.say(ChatType.NPC_GENERAL, SOLDIER_FSTRINGS[getRandom(2)]);
-                        }
-
-                        if (Hostility.mayAttack(receiver)) {
-                            receiver.asAttackable().clearAggroList();
-                        }
-
-                        receiver.disableCoreAI(true);
-                        receiver.getVariables().set("BUSY_STATE", 1);
-                        receiver.setRunning();
-                        receiver.getAI()
-                                .setIntentionMoveTo(new Location(
-                                        (receiver.getX() + getRandom(-800, 800)),
-                                        (receiver.getY() + getRandom(-800, 800)),
-                                        receiver.getZ(),
-                                        receiver.getHeading()));
-                        startQuestTimer("reset_busy_state", 5000, receiver, null);
-                    }
-                    break;
-                }
-                case "ATTACKED": {
-                    if (ArrayUtils.contains(MAHUM_CHIEFS, receiver.getId())) {
-                        receiver.say(ChatType.NPC_GENERAL, CHIEF_FSTRINGS[getRandom(2)]);
-                    }
-                    break;
-                }
-            }
+    private void giveAnOrder(Npc chief) {
+        // In two of six cases he only stands there.
+        final int choice = isDrilling(chief) ? roll(6) : Exercise.values().length;
+        if (choice < Exercise.values().length) {
+            final Exercise exercise = Exercise.values()[choice];
+            Replication.emit(chief, GestureShown.of(chief, exercise.shown));
+            toTheGroupOf(chief, HEARD_WITHIN, SOLDIERS, soldier -> exercise(soldier, exercise, exercise.repeats));
         }
-
-        return super.onEventReceived(eventName, sender, receiver, reference);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        npc.broadcastEvent("CHIEF_DIED", TRAINING_RANGE, null);
+    private boolean isDrilling(Npc npc) {
+        return !npc.isDead() && (ai.intentionOf(npc) == Intention.ACTIVE) && isAtItsPost(npc);
     }
 
-    @Override
-    public void onSpawn(Npc npc) {
-        if (ArrayUtils.contains(MAHUM_CHIEFS, npc.getId())) {
-            cancelQuestTimer("do_social_action", npc, null);
-            startQuestTimer("do_social_action", 15000, npc, null);
-        } else if ((getRandom(18) < 1) && ArrayUtils.contains(MAHUM_SOLDIERS, npc.getId())) {
-            npc.getVariables().set("SOCIAL_ACTION_ALT_BEHAVIOR", 1);
-        }
-
-        // Restore AI handling by core
-        npc.disableCoreAI(false);
+    private static boolean isAtItsPost(Npc npc) {
+        return (npc.getSpawn() != null)
+                && (npc.getSpawn().getX() == npc.getX())
+                && (npc.getSpawn().getY() == npc.getY());
     }
 
-    private void handleSocialAction(Npc npc, Actions action, boolean firstCall) {
-        if ((npc.getVariables().getInt("BUSY_STATE") != 0)
-                || (npc.getAI().getIntention() != Intention.ACTIVE)
-                || !npc.staysInSpawnLoc()) {
+    private void toTheGroupOf(Npc npc, int radius, int[] kinds, Consumer<Npc> what) {
+        neighbours.of(npc, radius, kinds).stream()
+                .filter(other -> other.isInMySpawnGroup(npc))
+                .forEach(what);
+    }
+
+    private void exercise(Npc soldier, Exercise exercise, int repeats) {
+        final int gesture = soldiers.of(soldier).clumsy ? exercise.clumsyGesture : exercise.gesture;
+        if (soldiers.of(soldier).lost || !isDrilling(soldier) || (gesture == 0)) {
             return;
         }
-
-        final int socialActionId = (npc.getVariables().getInt("SOCIAL_ACTION_ALT_BEHAVIOR") == 0)
-                ? action.getSocialActionId()
-                : action.getAltSocialActionId();
-        if (socialActionId < 0) {
-            return;
-        }
-
-        if (firstCall) {
-            npc.getVariables().set("SOCIAL_ACTION_REMAINED_COUNT", action.getRepeatCount());
-        }
-
-        npc.broadcastSocialAction(socialActionId);
-
-        final int remainedCount = npc.getVariables().getInt("SOCIAL_ACTION_REMAINED_COUNT");
-        if (remainedCount > 0) {
-            npc.getVariables().set("SOCIAL_ACTION_REMAINED_COUNT", (remainedCount - 1));
-            startQuestTimer("do_social_action", action.getRepeatInterval(), npc, null);
+        Replication.emit(soldier, GestureShown.of(soldier, gesture));
+        if (repeats > 0) {
+            timers.with(soldier).after(exercise.pause, () -> exercise(soldier, exercise, repeats - 1));
         }
     }
 
-    public static void main(String[] args) {
-        new SelMahumDrill();
+    private void cryOut(Attack attack) {
+        if (roll(10) == 0) {
+            toTheGroupOf(
+                    attack.npc(), CRY_HEARD_WITHIN, CHIEFS, chief -> speech.say(chief, CHIEF_IS_ANGRY.get(roll(2))));
+        }
+    }
+
+    private void chiefDied(Kill kill) {
+        toTheGroupOf(kill.npc(), HEARD_WITHIN, SOLDIERS, this::loseItsHead);
+    }
+
+    private void loseItsHead(Npc soldier) {
+        if (roll(4) == 0) {
+            speech.say(soldier, CHIEF_IS_DEAD.get(roll(2)));
+        }
+        if (Hostility.mayAttack(soldier)) {
+            ai.forgetHate(soldier);
+        }
+        soldiers.of(soldier).lost = true;
+        ai.pause(soldier);
+        movements.runTo(
+                soldier,
+                new Location(soldier.getX() + aside(), soldier.getY() + aside(), soldier.getZ(), soldier.getHeading()));
+        timers.with(soldier).after(LOST_FOR, () -> {
+            soldiers.of(soldier).lost = false;
+            ai.resume(soldier);
+        });
+    }
+
+    private void goBack(Npc soldier) {
+        final Intention intention = ai.intentionOf(soldier);
+        if (!soldier.isDead()
+                && !isAtItsPost(soldier)
+                && ((intention == Intention.ACTIVE) || (intention == Intention.IDLE))) {
+            final Spawn post = soldier.getSpawn();
+            movements.teleport(soldier, new Location(post.getX(), post.getY(), post.getZ(), post.getHeading()));
+        }
+    }
+
+    private static int aside() {
+        return roll((2 * RUNS_WITHIN) + 1) - RUNS_WITHIN;
+    }
+
+    private static int roll(int bound) {
+        return ClockBridge.random().nextInt(bound);
     }
 }
