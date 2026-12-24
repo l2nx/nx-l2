@@ -30,7 +30,6 @@ import app.l2nx.highfive.playerclass.Subclass;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.repository.character.model.CharacterSubclass;
 import app.l2nx.highfive.shortcut.Shortcuts;
-import app.l2nx.highfive.shortcut.view.ShortcutsShown;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.view.CooldownsShown;
 import app.l2nx.highfive.subclass.view.ClassesShown;
@@ -268,7 +267,7 @@ public final class Subclasses {
 
         LostExp.forget(player);
 
-        player.getPort().emit(ShortcutsShown.of(player));
+        Shortcuts.show(player);
         Replication.emit(player, GestureShown.of(player, GestureShown.LEVEL_UP));
         player.tell(CooldownsShown.of(player));
         player.tell(StorageLimitsShown.of(player));
