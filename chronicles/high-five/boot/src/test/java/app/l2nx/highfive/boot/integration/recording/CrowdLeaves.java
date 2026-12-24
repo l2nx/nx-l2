@@ -489,8 +489,16 @@ public final class CrowdLeaves {
         long start = System.nanoTime();
         final long[] calls = new long[1];
         fight.act(() -> {
+            final Player one = lost.getFirst();
+            MassWork.run(MassWork.Kind.PLAYER, () -> Disconnection.throwOut(one, LeaveWorld.STATIC_PACKET));
+            // The first one leaves at once; what grows with the number of players is the rest.
             final long asked = System.nanoTime();
-            lost.forEach(player -> { if (!player.isGM()) { MassWork.run(MassWork.Kind.PLAYER, () -> Disconnection.throwOut(player, LeaveWorld.STATIC_PACKET)); } });
+            for (int i = 1; i < lost.size(); i++) {
+                final Player player = lost.get(i);
+                if (!player.isGM()) {
+                    MassWork.run(MassWork.Kind.PLAYER, () -> Disconnection.throwOut(player, LeaveWorld.STATIC_PACKET));
+                }
+            }
             calls[0] = System.nanoTime() - asked;
         });
         final long first = System.nanoTime() - start;
@@ -516,7 +524,7 @@ public final class CrowdLeaves {
         }
         over[0] = true;
         settle(3);
-        return lost.size() + " players, left " + left + ", pass of the command us " + first / 1_000 + " (its calls " + calls[0] / 1_000 + ")" + ", longest pass us " + longest / 1_000
+        return lost.size() + " players, left " + left + ", pass of the command us " + first / 1_000 + " (to put the others into the queue " + calls[0] / 1_000 + ")" + ", longest pass us " + longest / 1_000
                 + ", over 20 ms " + over20 + ", over 50 ms " + over50 + ", all gone after ms " + (now - begin) + ", other timers late by ms at most " + late[0];
     }
 
