@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.character.command;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
@@ -11,6 +12,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -37,6 +39,7 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.logging.RecordedLogs;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -142,6 +145,20 @@ class CreateCharacterHandlerTest {
 
             verify(port).emit(any(CharacterCreateFailed.class));
             verifyNoInteractions(rows);
+        }
+
+        @Test
+        void handle_shouldReportOnlyWhatTheLimitLetsThrough_whicheverLooksTheClientSends() {
+            when(client.mayReport("CreateCharacter")).thenReturn(true, false);
+
+            try (RecordedLogs logs = RecordedLogs.of(CreateCharacterHandler.class)) {
+                create("Newcomer", -1, 0, 0);
+                create("Newcomer", 0, -1, 0);
+                create("Newcomer", 0, 0, -1);
+
+                assertThat(logs.events()).hasSize(1);
+            }
+            verify(port, times(3)).emit(any(CharacterCreateFailed.class));
         }
 
         @Test
