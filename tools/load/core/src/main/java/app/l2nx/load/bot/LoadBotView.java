@@ -11,6 +11,7 @@ import app.l2nx.load.bot.model.Position;
 import app.l2nx.load.bot.model.Union;
 import app.l2nx.load.bot.observation.DoorSeen;
 import app.l2nx.load.bot.observation.ObjectSeen;
+import app.l2nx.load.bot.observation.PartyMemberShown;
 import java.util.Collection;
 
 /** What a behaviour may read about its load bot: the observations kept so far. Read on the load bot's event loop. */
@@ -43,6 +44,9 @@ public interface LoadBotView {
     Union invitation();
 
     boolean inClan();
+
+    /** The others of the load bot's party; a live, unmodifiable view, empty without a party. */
+    Collection<PartyMemberShown> party();
 
     /** Visible world objects with their latest position and state; a live, unmodifiable view. */
     Collection<ObjectSeen> visibleObjects();

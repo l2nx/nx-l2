@@ -40,6 +40,8 @@ public final class SiegeLoadScenario implements LoadScenario {
 
     private static final Set<IntentKind> REQUIRES = Collections.unmodifiableSet(EnumSet.of(
             IntentKind.ADMIN_COMMAND,
+            IntentKind.INVITE,
+            IntentKind.ACCEPT_INVITATION,
             IntentKind.ATTACK,
             IntentKind.USE_SKILL,
             IntentKind.USE_ITEM,
@@ -52,6 +54,7 @@ public final class SiegeLoadScenario implements LoadScenario {
     private final int fightPercent;
     private final int walkPercent;
     private final Duration gatesStand;
+    private final String accountPrefix;
     private volatile boolean gateFallen;
     private volatile boolean gatesOpen;
 
@@ -60,11 +63,13 @@ public final class SiegeLoadScenario implements LoadScenario {
      * @param fightPercent of the soldiers so many fight and {@code walkPercent} walk about, the others stand
      * @param gatesStand the marshal opens the gates after so long, if no blow has broken the outer one before
      */
-    public SiegeLoadScenario(SiegeArmy army, int fightPercent, int walkPercent, Duration gatesStand) {
+    public SiegeLoadScenario(
+            SiegeArmy army, int fightPercent, int walkPercent, Duration gatesStand, String accountPrefix) {
         this.army = army;
         this.fightPercent = fightPercent;
         this.walkPercent = walkPercent;
         this.gatesStand = gatesStand;
+        this.accountPrefix = accountPrefix;
     }
 
     @Override
@@ -103,6 +108,14 @@ public final class SiegeLoadScenario implements LoadScenario {
         if (index == SiegeArmy.MARSHAL) {
             return new Marshal();
         }
+        final List<Integer> party = army.partyOf(index);
+        return new PartyBehaviour(
+                party.getFirst() == index ? party.subList(1, party.size()) : List.of(),
+                member -> army.characterName(accountPrefix, member),
+                march(index));
+    }
+
+    private LoadBehaviour march(int index) {
         final SiegePlaces places = army.places();
         final LoadBehaviour part = part(index, Ground.of(places.inside()));
         final int clan = army.clanOf(index);
