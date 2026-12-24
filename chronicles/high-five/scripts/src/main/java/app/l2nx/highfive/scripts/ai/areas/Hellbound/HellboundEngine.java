@@ -32,9 +32,9 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.handler.VoicedCommandHandler;
-import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.partition.InTurns;
+import app.l2nx.highfive.script.ServerValue;
 import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminHellbound;
 import app.l2nx.highfive.scripts.handlers.chat.commands.voiced.Hellbound;
@@ -51,6 +51,8 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class HellboundEngine extends Script {
     // @formatter:off
+    private static final ServerValue LEVEL = ServerValue.named("HellboundEngine", "level");
+    private static final ServerValue TRUST = ServerValue.named("HellboundEngine", "trust");
     private static final int[][] DOOR_LIST = {
         {19250001, 5},
         {19250002, 5},
@@ -166,7 +168,7 @@ public class HellboundEngine extends Script {
      * @return the level
      */
     public int getLevel() {
-        return GlobalVariablesManager.getInstance().getInt("HBLevel", 0);
+        return (int) LEVEL.get();
     }
 
     /**
@@ -180,7 +182,7 @@ public class HellboundEngine extends Script {
 
         log.info("Changing level from {} to {}.", getLevel(), lvl);
 
-        GlobalVariablesManager.getInstance().set("HBLevel", lvl);
+        LEVEL.set(lvl);
     }
 
     /**
@@ -188,7 +190,7 @@ public class HellboundEngine extends Script {
      * @return the trust
      */
     public int getTrust() {
-        return GlobalVariablesManager.getInstance().getInt("HBTrust", 0);
+        return (int) TRUST.get();
     }
 
     /**
@@ -196,7 +198,7 @@ public class HellboundEngine extends Script {
      * @param trust the trust to set
      */
     private void setTrust(int trust) {
-        GlobalVariablesManager.getInstance().set("HBTrust", trust);
+        TRUST.set(trust);
     }
 
     /**
