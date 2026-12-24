@@ -91,6 +91,7 @@ public final class Q00036_MakeASewingKit implements Script {
 
     private void takeIron(QuestClick click) {
         if (items.count(click.player(), ENCHANTED_IRON) < IRON_COUNT) {
+            click.openNothingHere();
             return;
         }
 
