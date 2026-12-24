@@ -38,6 +38,7 @@ import app.l2nx.highfive.mount.Riders;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.npcservice.RefusalLog;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.siege.CombatFlags;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.FloodProtectors;
@@ -152,7 +153,7 @@ class RefusalsTest {
                 refusal("arrows", _ -> {}),
                 refusal("a combat flag", it -> {
                     when(it.item.isWeapon()).thenReturn(true);
-                    when(it.player.isCombatFlagEquipped()).thenReturn(true);
+                    WorldLoopExtension.runInPass(() -> CombatFlags.take(it.player));
                 }),
                 refusal("paralysed", it -> when(it.player.isParalyzed()).thenReturn(true)),
                 refusal(
@@ -334,7 +335,7 @@ class RefusalsTest {
                 }),
                 refusal("to put on while holding a combat flag", it -> {
                     when(it.item.isEquipable()).thenReturn(true);
-                    when(it.player.isCombatFlagEquipped()).thenReturn(true);
+                    WorldLoopExtension.runInPass(() -> CombatFlags.take(it.player));
                 }),
                 refusal("a weapon while riding", it -> {
                     when(it.item.isEquipable()).thenReturn(true);

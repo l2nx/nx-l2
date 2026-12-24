@@ -56,6 +56,7 @@ import app.l2nx.highfive.repository.siege.model.FortSiegeClan;
 import app.l2nx.highfive.repository.siege.model.FortSiegeCourse;
 import app.l2nx.highfive.repository.siege.model.FortSiegeHeadquarters;
 import app.l2nx.highfive.repository.siege.model.FortSiegeRuin;
+import app.l2nx.highfive.siege.CombatFlags;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
@@ -358,7 +359,7 @@ public class FortSiegeManager implements PickUpRule {
         }
 
         final Fort fort = FortManager.getInstance().getFort(player);
-        if (player.isCombatFlagEquipped()
+        if (CombatFlags.isHeldBy(player)
                 || (fort == null)
                 || (fort.getSiege().getAttackerClan(player.getClan()) == null)) {
             return MessageShown.builder(MessageKey.YOU_HAVE_FAILED_TO_PICK_UP_S1)

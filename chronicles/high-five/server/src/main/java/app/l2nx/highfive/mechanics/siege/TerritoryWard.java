@@ -36,6 +36,7 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.siege.CombatFlags;
 
 @SingleWriter
 public class TerritoryWard {
@@ -158,7 +159,7 @@ public class TerritoryWard {
 
         // Refresh player stats
         this.player.broadcastUserInfo();
-        this.player.setCombatFlagEquipped(true);
+        CombatFlags.take(this.player);
         this.player.tell(MessageKey.YOU_VE_ACQUIRED_THE_WARD_MOVE_QUICKLY_TO_YOUR_FORCES_OUTPOST);
         TerritoryWarManager.getInstance().giveTWPoint(player, territoryId, 5);
         return true;
@@ -167,7 +168,7 @@ public class TerritoryWard {
     public void dropIt() {
         WorldPartition.assertOwner();
         // Reset player stats
-        player.setCombatFlagEquipped(false);
+        CombatFlags.lose(player);
         Items.charge(ItemProcessType.DESTROY, player, item, item.getCount(), null);
         item = null;
         player.broadcastUserInfo();

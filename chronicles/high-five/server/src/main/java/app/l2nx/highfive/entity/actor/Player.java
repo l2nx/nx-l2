@@ -265,6 +265,7 @@ import app.l2nx.highfive.repository.social.model.CharacterRelation;
 import app.l2nx.highfive.repository.social.model.RelationType;
 import app.l2nx.highfive.shop.Refunds;
 import app.l2nx.highfive.shortcut.Shortcuts;
+import app.l2nx.highfive.siege.CombatFlags;
 import app.l2nx.highfive.skill.Charges;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.Cubics;
@@ -486,8 +487,6 @@ public class Player extends Playable {
     private boolean onEvent = false;
 
     private int cursedWeaponEquippedId = 0;
-
-    private boolean combatFlagEquipped = false;
 
     private boolean canRevive = true;
 
@@ -960,16 +959,6 @@ public class Player extends Playable {
     public void setCursedWeaponEquippedId(int cursedWeaponEquippedId) {
         WorldPartition.assertOwner();
         this.cursedWeaponEquippedId = cursedWeaponEquippedId;
-    }
-
-    public boolean isCombatFlagEquipped() {
-        WorldPartition.assertOwner();
-        return combatFlagEquipped;
-    }
-
-    public void setCombatFlagEquipped(boolean combatFlagEquipped) {
-        WorldPartition.assertOwner();
-        this.combatFlagEquipped = combatFlagEquipped;
     }
 
     public void setCanRevive(boolean canRevive) {
@@ -2105,7 +2094,7 @@ public class Player extends Playable {
             return false;
         }
 
-        if (combatFlagEquipped) {
+        if (CombatFlags.isHeldBy(this)) {
             return false;
         }
 
@@ -3755,7 +3744,7 @@ public class Player extends Playable {
                 } else {
                     Items.charge(ItemProcessType.DESTROY, this, 9819, 1, null);
                 }
-            } else if (combatFlagEquipped) {
+            } else if (CombatFlags.isHeldBy(this)) {
                 TerritoryWarManager.getInstance().dropCombatFlag(this, false, false);
             }
         });
