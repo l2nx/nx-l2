@@ -176,6 +176,7 @@ import app.l2nx.highfive.party.command.LeaveParty;
 import app.l2nx.highfive.party.command.ProposePartyDistribution;
 import app.l2nx.highfive.party.command.ShowPartyOfChannel;
 import app.l2nx.highfive.pet.command.GiveToPet;
+import app.l2nx.highfive.pet.command.NamePet;
 import app.l2nx.highfive.pet.command.SendPetToPickUp;
 import app.l2nx.highfive.pet.command.TakeFromPet;
 import app.l2nx.highfive.pet.command.UsePetItem;
@@ -338,6 +339,7 @@ final class P557Inbound {
     static final int LAST_EX_OPCODE = 0x348;
 
     private static final int ICON_ACTION = 0x56;
+    private static final int NAME_PET = 0x93;
     private static final int ANSWER_COUPLE_ACTION = 0x07A;
     private static final int BOARD_BOAT = 0x53;
     private static final int LEAVE_BOAT = 0x54;
@@ -706,6 +708,7 @@ final class P557Inbound {
         table.command(CGetItemFromPet.OPCODE, TakeFromPet.class, PetDecoders::take);
         table.command(CPetUseItem.OPCODE, UsePetItem.class, PetDecoders::use);
         table.command(CPetGetItem.OPCODE, SendPetToPickUp.class, PetDecoders::pickUp);
+        table.command(NAME_PET, NamePet.class, PetDecoders::name);
     }
 
     // How the owner asks for the windows that fill the lists comes with the actions of a character.

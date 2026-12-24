@@ -23,21 +23,20 @@
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.pet.view.ServitorTimeShown;
 import app.l2nx.network.codec.PacketWriter;
 
 public class SetSummonRemainTime extends ServerPacket {
-    private final int maxTime;
-    private final int remainingTime;
+    private final ServitorTimeShown event;
 
-    public SetSummonRemainTime(int maxTime, int remainingTime) {
-        this.remainingTime = remainingTime;
-        this.maxTime = maxTime;
+    public SetSummonRemainTime(ServitorTimeShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.SET_SUMMON_REMAIN_TIME.writeId(this, buffer);
-        buffer.writeInt(maxTime);
-        buffer.writeInt(remainingTime);
+        buffer.writeInt(event.whole());
+        buffer.writeInt(event.remaining());
     }
 }

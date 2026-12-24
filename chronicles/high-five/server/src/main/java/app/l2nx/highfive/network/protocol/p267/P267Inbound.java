@@ -178,6 +178,7 @@ import app.l2nx.highfive.party.command.LeaveParty;
 import app.l2nx.highfive.party.command.ProposePartyDistribution;
 import app.l2nx.highfive.party.command.ShowPartyOfChannel;
 import app.l2nx.highfive.pet.command.GiveToPet;
+import app.l2nx.highfive.pet.command.NamePet;
 import app.l2nx.highfive.pet.command.SendPetToPickUp;
 import app.l2nx.highfive.pet.command.TakeFromPet;
 import app.l2nx.highfive.pet.command.UsePetItem;
@@ -277,6 +278,7 @@ public final class P267Inbound {
     private static final int REQUEST_PET_USE_ITEM = 0x94;
     private static final int REQUEST_GIVE_ITEM_TO_PET = 0x95;
     private static final int REQUEST_PET_GET_ITEM = 0x98;
+    private static final int NAME_PET = 0x93;
     private static final int REQUEST_START_PLEDGE_WAR = 0x03;
     private static final int REQUEST_STOP_PLEDGE_WAR = 0x05;
     private static final int REQUEST_SURRENDER_PLEDGE_WAR = 0x07;
@@ -622,6 +624,7 @@ public final class P267Inbound {
         table.command(REQUEST_GET_ITEM_FROM_PET, TakeFromPet.class, PetDecoders::take);
         table.command(REQUEST_PET_USE_ITEM, UsePetItem.class, PetDecoders::use);
         table.command(REQUEST_PET_GET_ITEM, SendPetToPickUp.class, PetDecoders::pickUp);
+        table.command(NAME_PET, NamePet.class, PetDecoders::name);
         table.command(SENDABLE_FREIGHT, ShowSendableFreight.class, FreightDecoders::sendable);
         table.command(SEND_FREIGHT, SendFreight.class, FreightDecoders::send);
         table.command(SEND_WARE_HOUSE_DEPOSIT_LIST, DepositItems.class, WarehouseDecoders::deposit);
