@@ -283,6 +283,16 @@ class AntharasTest {
     }
 
     @Test
+    void lastBlow_shouldLeaveThePlayerInTheNest() {
+        fight();
+
+        play.die(boss);
+        play.attack(player, boss, false);
+
+        verify(movements, never()).teleport(eq(player), any());
+    }
+
+    @Test
     void death_shouldStoreTheReturn_andEmptyTheNestLater() {
         fight();
 
