@@ -33,6 +33,7 @@ import app.l2nx.highfive.chat.Whispers;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.LostExp;
+import app.l2nx.highfive.combat.view.StatusIconsShown;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
@@ -119,6 +120,7 @@ import app.l2nx.highfive.minigame.KrateiCube;
 import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.movement.Flights;
 import app.l2nx.highfive.movement.MoveInput;
+import app.l2nx.highfive.movement.Seats;
 import app.l2nx.highfive.movement.command.MoveTo;
 import app.l2nx.highfive.movement.command.ReportPosition;
 import app.l2nx.highfive.network.LoginWarmUp;
@@ -2670,6 +2672,128 @@ abstract class PlayerScenes extends HighFiveServerTest {
                     fight.<Player>creature("seller").deleteMe();
                     assertThat(LiveItems.find(sword)).isNull();
                 });
+            });
+        }
+    }
+
+    /** A player who sits, who watches from outside, who has fallen with a charm. */
+    @Nested
+    @Order(3)
+    class StanceOfThePlayer {
+        private static final int WATCHED = 3_000;
+
+        private List<String> played(Consumer<RecordedFight> scene) {
+            return onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                fight.act(() -> fight.player("hero", PlayerClass.WARRIOR, 1));
+                fight.play(Duration.ofSeconds(1));
+                fight.record();
+                scene.accept(fight);
+            }));
+        }
+
+        private static boolean sits(RecordedFight fight) {
+            final boolean[] sits = new boolean[1];
+            fight.act(() -> sits[0] = fight.<Player>creature("hero").isSitting());
+            return sits[0];
+        }
+
+        private static void press(RecordedFight fight) {
+            fight.act(() -> Seats.sitOrStand(fight.creature("hero")));
+        }
+
+        private static int storedX(RecordedFight fight) {
+            final int[] x = new int[1];
+            fight.act(() -> x[0] = fight.<Player>creature("hero").characterRow().x());
+            return x[0];
+        }
+
+        @Test
+        void player_shouldSitAtOnce_andStandOnlyWhenTheAnimationIsOver() {
+            played(fight -> {
+                press(fight);
+                assertThat(sits(fight)).isTrue();
+                fight.play(Duration.ofSeconds(3));
+
+                press(fight);
+                assertThat(sits(fight)).as("on the way up").isTrue();
+                fight.play(Duration.ofSeconds(3));
+                assertThat(sits(fight)).isFalse();
+            });
+        }
+
+        @Test
+        void player_shouldDoWhatWasAskedForLast_whenTheAnimationIsOver() {
+            played(fight -> {
+                press(fight);
+                press(fight);
+                assertThat(sits(fight)).isTrue();
+
+                fight.play(Duration.ofSeconds(6));
+
+                assertThat(sits(fight)).isFalse();
+            });
+        }
+
+        @Test
+        void observer_shouldBeStoredWhereTheyWere_andComeBackThere() {
+            played(fight -> {
+                fight.act(() -> {
+                    final Player hero = fight.creature("hero");
+                    hero.enterObserverMode(new Location(WATCHED, 1, 0));
+                    hero.onTeleported();
+                    assertThat(hero.inObserverMode()).isTrue();
+                    assertThat(hero.getX()).isGreaterThan(WATCHED - 200);
+                });
+                assertThat(storedX(fight)).isEqualTo(1);
+
+                fight.act(() -> {
+                    final Player hero = fight.creature("hero");
+                    hero.leaveObserverMode();
+                    hero.onTeleported();
+                    assertThat(hero.inObserverMode()).isFalse();
+                    assertThat(hero.getX()).isEqualTo(1);
+                });
+                assertThat(storedX(fight)).isEqualTo(1);
+            });
+        }
+
+        @Test
+        void charmOfCourage_shouldBeSpentByTheDeath() {
+            played(fight -> {
+                fight.act(() -> {
+                    final Player hero = fight.creature("hero");
+                    hero.setCharmOfCourage(true);
+                    assertThat(StatusIconsShown.of(hero).charmOfCourage()).isTrue();
+
+                    hero.doDie(null);
+
+                    assertThat(StatusIconsShown.of(hero).charmOfCourage()).isFalse();
+                });
+            });
+        }
+
+        @Test
+        void fallen_shouldHaveNoWayToAVillage_whereTheirMatchBringsThemBack() {
+            played(fight -> {
+                fight.act(() -> fight.<Player>creature("hero").setCanRevive(false));
+                fight.act(() -> fight.<Player>creature("hero").doDie(null));
+                fight.send("hero", "7d 00000000");
+                fight.play(Duration.ofSeconds(1));
+                fight.act(() ->
+                        assertThat(fight.<Player>creature("hero").isDead()).isTrue());
+
+                // The end of the match takes them out, and the way is offered where they arrive.
+                fight.act(() -> {
+                    final Player hero = fight.creature("hero");
+                    hero.teleToLocation(new Location(WATCHED, 1, 0));
+                    hero.setCanRevive(true);
+                    hero.onTeleported();
+                });
+                fight.send("hero", "7d 00000000");
+                fight.play(Duration.ofSeconds(1));
+                fight.act(() -> assertThat(fight.<Player>creature("hero").isTeleporting()
+                                || !fight.<Player>creature("hero").isDead())
+                        .isTrue());
             });
         }
     }
