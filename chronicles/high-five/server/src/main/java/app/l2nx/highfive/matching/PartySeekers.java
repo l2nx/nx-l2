@@ -10,6 +10,7 @@ import app.l2nx.highfive.entity.actor.HiddenGameMasters;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.party.PartyJoined;
+import app.l2nx.highfive.trade.OfflineTradeStarted;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import java.util.function.Predicate;
 import org.springframework.context.event.EventListener;
@@ -49,6 +50,11 @@ public class PartySeekers implements PlayerLifecycle {
     void on(PartyJoined joined) {
         remove(joined.player());
         remove(joined.inviter());
+    }
+
+    @EventListener
+    void on(OfflineTradeStarted started) {
+        leaving(started.player());
     }
 
     @Override
