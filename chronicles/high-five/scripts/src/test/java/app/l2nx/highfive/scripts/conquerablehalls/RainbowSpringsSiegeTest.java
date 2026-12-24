@@ -221,6 +221,15 @@ class RainbowSpringsSiegeTest {
         verify(hall, never()).free();
     }
 
+    @Test
+    void startSiege_shouldOpenTheRegistrationAgain_whenOneClanIsAlone() {
+        begin(1);
+
+        assertThat(status).isEqualTo(SiegeStatus.REGISTERING);
+        verify(hall).updateNextSiege();
+        assertThat(field).isEmpty();
+    }
+
     /** There are four arenas; the hall has no owner that would take one. */
     @Test
     void loadAttackers_shouldLetOnlyTheFourWithTheMostWarDecreesPlay() {

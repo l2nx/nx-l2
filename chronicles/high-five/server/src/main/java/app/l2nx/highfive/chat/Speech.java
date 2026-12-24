@@ -19,4 +19,9 @@ public class Speech {
     public void whisper(Npc npc, Player player, NpcStringId line) {
         npc.sayTo(player, ChatType.WHISPER, line);
     }
+
+    /** Heard from farther away. */
+    public void shout(Npc npc, NpcStringId line) {
+        npc.say(ChatType.NPC_SHOUT, line);
+    }
 }

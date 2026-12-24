@@ -6,23 +6,26 @@ package app.l2nx.highfive.scripts.conquerablehalls;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.sql.ClanTable;
+import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.spawns.Spawn;
+import app.l2nx.highfive.managers.CHSiegeManager;
+import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.scripts.conquerablehalls.DevastatedCastle.DevastatedCastle;
 import app.l2nx.highfive.scripts.conquerablehalls.FortressOfResistance.FortressOfResistance;
 import app.l2nx.highfive.scripts.conquerablehalls.FortressOfTheDead.FortressOfTheDead;
 import java.util.HashMap;
@@ -33,8 +36,9 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.MockedStatic;
+import org.springframework.beans.BeanUtils;
 import org.springframework.test.util.ReflectionTestUtils;
 
 /** The halls that go to the clan that has hurt their lord most. */
@@ -49,14 +53,11 @@ class DamageOfASiegeTest {
     private final Map<Integer, Clan> known = new HashMap<>();
 
     @ParameterizedTest(name = "{0}")
-    @CsvSource({"RESISTANCE, damageToNurka", "DEAD, damageToLidia", "DEVASTATED, damageToGustav"})
-    void getWinner_shouldForgetTheDamageOfTheSiegeBefore(Hall kind, String damage) {
+    @EnumSource(Hall.class)
+    void getWinner_shouldForgetTheDamageOfTheSiegeBefore(Hall kind) {
         final SiegableHall hall = mock(SiegableHall.class);
         when(hall.isInSiege()).thenReturn(true);
-        final ClanHallSiegeEngine siege = mock(kind.siege, CALLS_REAL_METHODS);
-        ReflectionTestUtils.setField(siege, "hall", hall);
-        ReflectionTestUtils.setField(siege, damage, new HashMap<>());
-        ReflectionTestUtils.setField(siege, "attackers", new HashMap<>());
+        final ClanHallSiegeEngine siege = made(kind, hall);
         if (kind == Hall.RESISTANCE) {
             ReflectionTestUtils.setField(
                     siege, "nurkas", List.of(mock(Spawn.class), mock(Spawn.class), mock(Spawn.class)));
@@ -82,6 +83,21 @@ class DamageOfASiegeTest {
         }
     }
 
+    private static ClanHallSiegeEngine made(Hall kind, SiegableHall hall) {
+        final CHSiegeManager halls = mock(CHSiegeManager.class);
+        when(halls.getSiegableHall(anyInt())).thenReturn(hall);
+        try (MockedStatic<CHSiegeManager> sieges = mockStatic(CHSiegeManager.class);
+                MockedStatic<ScriptManager> scripts = mockStatic(ScriptManager.class);
+                MockedStatic<NpcData> npcs = mockStatic(NpcData.class);
+                MockedStatic<HtmCache> pages = mockStatic(HtmCache.class)) {
+            sieges.when(CHSiegeManager::getInstance).thenReturn(halls);
+            scripts.when(ScriptManager::getInstance).thenReturn(mock(ScriptManager.class));
+            npcs.when(NpcData::getInstance).thenReturn(mock(NpcData.class, RETURNS_DEEP_STUBS));
+            pages.when(HtmCache::getInstance).thenReturn(mock(HtmCache.class));
+            return WorldLoopExtension.callInPass(() -> BeanUtils.instantiateClass(kind.siege));
+        }
+    }
+
     private Player memberOf(int clanId) {
         final Clan clan = mock(Clan.class);
         when(clan.getId()).thenReturn(clanId);
@@ -94,8 +110,7 @@ class DamageOfASiegeTest {
 
     private enum Hall {
         RESISTANCE(FortressOfResistance.class),
-        DEAD(FortressOfTheDead.class),
-        DEVASTATED(DevastatedCastle.class);
+        DEAD(FortressOfTheDead.class);
 
         private final Class<? extends ClanHallSiegeEngine> siege;
 

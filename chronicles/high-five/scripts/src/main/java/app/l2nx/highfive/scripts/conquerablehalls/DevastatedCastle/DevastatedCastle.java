@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -19,103 +23,71 @@
  */
 package app.l2nx.highfive.scripts.conquerablehalls.DevastatedCastle;
 
-import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.data.sql.ClanTable;
-import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
-import app.l2nx.highfive.partition.WorldPartition;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.Map;
+import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiege;
+import app.l2nx.highfive.mechanics.siege.clanhalls.HallSieges;
+import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.conquerablehalls.ClanDamage;
+import app.l2nx.highfive.world.ai.NpcAi;
 
 /**
- * Devastated Castle clan hall siege script.
+ * The siege of the Devastated Castle: the hall goes to the clan that has hurt Gustav most by the time he dies.
+ *
  * @author BiggBoss
  */
-@SingleWriter
-public class DevastatedCastle extends ClanHallSiegeEngine {
+public final class DevastatedCastle implements Script {
     private static final int GUSTAV = 35410;
     private static final int MIKHAIL = 35409;
     private static final int DIETRICH = 35408;
 
-    private final Map<Integer, Integer> damageToGustav = new HashMap<>();
+    /** Fifteen seconds in which he does nothing else. */
+    private static final SkillHolder RETREAT = new SkillHolder(4235, 1);
 
-    private DevastatedCastle() {
-        super(DEVASTATED_CASTLE);
-        addKillId(GUSTAV);
-        addSpawnId(MIKHAIL, DIETRICH);
-        addAttackId(GUSTAV);
+    private final ClanHallSiege<ClanDamage> siege;
+    private final Speech speech;
+    private final NpcAi ai;
+
+    DevastatedCastle(HallSieges sieges, Speech speech, NpcAi ai) {
+        siege = sieges.of(ClanHallSiege.DEVASTATED_CASTLE, ClanDamage::new);
+        this.speech = speech;
+        this.ai = ai;
     }
 
     @Override
-    protected void onSiegeStarts() {
-        damageToGustav.clear();
-        super.onSiegeStarts();
+    public void register(ScriptRegistration on) {
+        on.npc(MIKHAIL)
+                .spawn(npc -> speech.shout(
+                        npc, NpcStringId.GLORY_TO_ADEN_THE_KINGDOM_OF_THE_LION_GLORY_TO_SIR_GUSTAV_OUR_IMMORTAL_LORD));
+        on.npc(DIETRICH)
+                .spawn(npc -> speech.shout(npc, NpcStringId.SOLDIERS_OF_GUSTAV_GO_FORTH_AND_DESTROY_THE_INVADERS));
+        on.npc(GUSTAV)
+                .attack(blow -> siege.inBattle(damage -> struck(damage, blow)))
+                .kill(_ -> siege.inBattle(this::gustavFell));
+        on.whenLoaded(siege::load);
     }
 
-    @Override
-    public void onSpawn(Npc npc) {
-        WorldPartition.assertOwner();
-        if (npc.getId() == MIKHAIL) {
-            npc.say(
-                    ChatType.NPC_SHOUT,
-                    NpcStringId.GLORY_TO_ADEN_THE_KINGDOM_OF_THE_LION_GLORY_TO_SIR_GUSTAV_OUR_IMMORTAL_LORD);
-        } else if (npc.getId() == DIETRICH) {
-            npc.say(ChatType.NPC_SHOUT, NpcStringId.SOLDIERS_OF_GUSTAV_GO_FORTH_AND_DESTROY_THE_INVADERS);
-        }
-    }
-
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        WorldPartition.assertOwner();
-        if (!hall.isInSiege()) {
-            return;
+    private void struck(ClanDamage damage, Attack blow) {
+        final Clan clan = blow.player().getClan();
+        if (siege.checkIsAttacker(clan)) {
+            damage.add(clan, blow.damage());
         }
 
-        final Clan clan = attacker.getClan();
-        if ((clan != null) && checkIsAttacker(clan)) {
-            damageToGustav.merge(clan.getId(), damage, Integer::sum);
-        }
-
-        if (!npc.isCastingNow() && (npc.getCurrentHp() < (npc.getMaxHp() / 12))) {
-            npc.say(
-                    ChatType.NPC_GENERAL,
+        final Npc gustav = blow.npc();
+        if (!gustav.isCastingNow() && (gustav.getCurrentHp() < (gustav.getMaxHp() / 12))) {
+            speech.say(
+                    gustav,
                     NpcStringId.THIS_IS_UNBELIEVABLE_HAVE_I_REALLY_BEEN_DEFEATED_I_SHALL_RETURN_AND_TAKE_YOUR_HEAD);
-            npc.getAI().setIntentionCast(SkillData.getInstance().getSkill(4235, 1), npc);
+            ai.castOnSelf(gustav, RETREAT);
         }
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        WorldPartition.assertOwner();
-        if (!hall.isInSiege()) {
-            return;
-        }
-
-        missionAccomplished = true;
-        cancelSiegeTask();
-        endSiege();
-    }
-
-    @Override
-    public Clan getWinner() {
-        WorldPartition.assertOwner();
-        if (damageToGustav.isEmpty()) {
-            return null;
-        }
-
-        final int clanId = Collections.max(damageToGustav.entrySet(), Map.Entry.comparingByValue())
-                .getKey();
-        return ClanTable.getInstance().getClan(clanId);
-    }
-
-    public static void main(String[] args) {
-        WorldPartition.assertOwner();
-        new DevastatedCastle();
+    private void gustavFell(ClanDamage damage) {
+        damage.most().ifPresentOrElse(siege::wonBy, siege::endInADraw);
     }
 }

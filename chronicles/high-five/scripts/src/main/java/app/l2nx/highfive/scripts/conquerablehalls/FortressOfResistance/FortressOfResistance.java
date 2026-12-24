@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiege;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
@@ -64,7 +65,7 @@ public class FortressOfResistance extends ClanHallSiegeEngine {
     private HtmlDialog messengerMsg;
 
     private FortressOfResistance() {
-        super(FORTRESS_RESSISTANCE);
+        super(ClanHallSiege.FORTRESS_RESSISTANCE);
         addFirstTalkId(MESSENGER);
         addKillId(BLOODY_LORD_NURKA);
         addAttackId(BLOODY_LORD_NURKA);

@@ -23,7 +23,7 @@ import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.FortSiege;
 import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.mechanics.siege.Siege;
-import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
+import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiege;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.ChangedState;
 import app.l2nx.highfive.world.view.StandingView.SiegeSide;
@@ -46,7 +46,7 @@ class SiegeSidesTest {
     private final Siege castleSiege = mock(Siege.class);
     private final Castle castle = mock(Castle.class);
     private final FortSiege fortSiege = mock(FortSiege.class);
-    private final ClanHallSiegeEngine hallSiege = mock(ClanHallSiegeEngine.class);
+    private final ClanHallSiege<?> hallSiege = mock(ClanHallSiege.class);
     private final TerritoryWarManager territories = mock(TerritoryWarManager.class);
     private final Clan clan = mock(Clan.class);
     private final Clan otherClan = mock(Clan.class);

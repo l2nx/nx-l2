@@ -11,7 +11,7 @@ import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.siege.FortSiege;
 import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.mechanics.siege.Siege;
-import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
+import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiege;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.world.view.StandingView.SiegeSide;
@@ -203,7 +203,7 @@ public final class SiegeSides {
     }
 
     private static boolean isOfTheTerritoryWar(Siegable siege) {
-        return (territoryWar != null) && !(siege instanceof ClanHallSiegeEngine);
+        return (territoryWar != null) && !(siege instanceof ClanHallSiege);
     }
 
     private static SiegeSide sideIn(Siegable siege, Player player) {
