@@ -74,6 +74,7 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.movement.view.Teleported;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.party.PartyWindows;
@@ -644,7 +645,7 @@ public abstract class Summon extends Playable {
                 return false;
             }
 
-            if (owner.isInOlympiadMode() && !owner.isOlympiadStart()) {
+            if (OlympiadMatches.isInArena(owner) && !OlympiadMatches.hasBegun(owner)) {
                 tell(ActionCancelled.INSTANCE);
                 return false;
             }
@@ -720,10 +721,10 @@ public abstract class Summon extends Playable {
                 }
             }
 
-            if (owner.isInOlympiadMode()
+            if (OlympiadMatches.isInArena(owner)
                     && (target instanceof Player targetPlayer)
-                    && targetPlayer.isInOlympiadMode()
-                    && (targetPlayer.getOlympiadGameId() == owner.getOlympiadGameId())) {
+                    && OlympiadMatches.isInArena(targetPlayer)
+                    && (OlympiadMatches.idOf(targetPlayer) == OlympiadMatches.idOf(owner))) {
                 OlympiadGameManager.getInstance().notifyCompetitorDamage(getOwner(), damage);
             }
 
@@ -927,7 +928,7 @@ public abstract class Summon extends Playable {
             return false;
         }
 
-        if (owner.isInOlympiadMode() && !owner.isOlympiadStart()) {
+        if (OlympiadMatches.isInArena(owner) && !OlympiadMatches.hasBegun(owner)) {
             owner.tell(ActionCancelled.INSTANCE);
             return false;
         }

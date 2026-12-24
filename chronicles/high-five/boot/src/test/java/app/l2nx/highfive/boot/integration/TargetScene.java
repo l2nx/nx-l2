@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.world.casting.PressedSkills;
@@ -152,10 +153,12 @@ final class TargetScene implements AutoCloseable {
         final Map<String, Integer> sides = Map.of("caster", 1, "mate", 1, "clanMate", 2);
         sides.forEach((name, side) -> {
             final Player player = ((Player) objects.get(name));
-            player.setInOlympiadMode(in);
-            player.setOlympiadGameId(in ? 1 : -1);
-            player.setOlympiadSide(in ? side : -1);
-            player.setOlympiadStart(in);
+            if (in) {
+                OlympiadMatches.enterArena(player, 1, side, 0);
+                OlympiadMatches.begin(player);
+            } else {
+                OlympiadMatches.leave(player);
+            }
         });
     }
 

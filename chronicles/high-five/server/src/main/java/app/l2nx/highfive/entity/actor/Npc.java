@@ -110,6 +110,7 @@ import app.l2nx.highfive.mechanics.variables.NpcVariables;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.Kills;
@@ -916,8 +917,8 @@ public class Npc extends Creature {
                 break;
             }
             case 36402: {
-                if (player.getOlympiadBuffCount() > 0) {
-                    filename = (player.getOlympiadBuffCount() == OlympiadConfig.OLYMPIAD_MAX_BUFFS
+                if (OlympiadMatches.buffsLeft(player) > 0) {
+                    filename = (OlympiadMatches.buffsLeft(player) == OlympiadConfig.OLYMPIAD_MAX_BUFFS
                             ? Olympiad.OLYMPIAD_HTML_PATH + "olympiad_buffs.htm"
                             : Olympiad.OLYMPIAD_HTML_PATH + "olympiad_5buffs.htm");
                 } else {

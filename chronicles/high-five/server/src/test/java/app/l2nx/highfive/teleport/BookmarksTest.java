@@ -51,6 +51,7 @@ import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.movement.Perils;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.sevensigns.SevenSignsDungeon;
 import app.l2nx.highfive.siege.SiegeSides;
@@ -351,7 +352,7 @@ class BookmarksTest {
                         player -> WorldLoopExtension.runInPass(() -> Duels.agree(player)), MessageKey.BOOKMARK_IN_DUEL),
                 obstacle(player -> when(player.isFlying()).thenReturn(true), MessageKey.BOOKMARK_WHILE_FLYING),
                 obstacle(
-                        player -> when(player.isInOlympiadMode()).thenReturn(true),
+                        player -> WorldLoopExtension.runInPass(() -> OlympiadMatches.enterArena(player, 1, 1, 0)),
                         MessageKey.BOOKMARK_IN_THE_OLYMPIAD),
                 obstacle(player -> when(player.isParalyzed()).thenReturn(true), MessageKey.BOOKMARK_WHILE_PARALYZED),
                 obstacle(player -> when(player.isDead()).thenReturn(true), MessageKey.BOOKMARK_WHILE_DEAD),

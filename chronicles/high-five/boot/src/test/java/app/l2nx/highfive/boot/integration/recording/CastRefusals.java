@@ -29,6 +29,7 @@ import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.siege.SiegeSides;
@@ -149,7 +150,7 @@ public final class CastRefusals {
         CIRCUMSTANCES.put(
                 "without a weapon", of(hero -> hero.getInventory().unEquipItemInSlot(Inventory.PAPERDOLL_RHAND)));
         CIRCUMSTANCES.put("in a peace zone", of(hero -> hero.setInsideZone(ZoneId.PEACE, true)));
-        CIRCUMSTANCES.put("before a match of the olympiad", of(hero -> hero.setInOlympiadMode(true)));
+        CIRCUMSTANCES.put("before a match of the olympiad", of(hero -> OlympiadMatches.enterArena(hero, 1, 1, 0)));
         CIRCUMSTANCES.put("beside a siege ally", CastRefusals::fightForOneTerritory);
         CIRCUMSTANCES.put("beside a mate of the party", CastRefusals::shareAParty);
         CIRCUMSTANCES.put(

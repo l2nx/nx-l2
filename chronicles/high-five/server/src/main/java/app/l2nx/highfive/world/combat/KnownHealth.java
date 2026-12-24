@@ -6,6 +6,7 @@ package app.l2nx.highfive.world.combat;
 
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 
 public final class KnownHealth {
     private KnownHealth() {}
@@ -16,8 +17,8 @@ public final class KnownHealth {
                 || player.isGM()
                 || (player.isInParty() && player.getParty().containsPlayer(other))
                 || Duels.areInOneDuel(player, other)
-                || (player.isInOlympiadMode()
-                        && other.isInOlympiadMode()
-                        && (player.getOlympiadGameId() == other.getOlympiadGameId()));
+                || (OlympiadMatches.isInArena(player)
+                        && OlympiadMatches.isInArena(other)
+                        && (OlympiadMatches.idOf(player) == OlympiadMatches.idOf(other)));
     }
 }

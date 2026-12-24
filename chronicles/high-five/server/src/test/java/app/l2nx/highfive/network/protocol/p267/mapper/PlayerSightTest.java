@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.mount.Riders;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.pvp.PvpFlag;
@@ -114,7 +115,7 @@ class PlayerSightTest {
         final Consumer<Player> invisible = player -> when(player.isInvisible()).thenReturn(true);
         final Consumer<Player> dead = player -> when(player.isAlikeDead()).thenReturn(true);
         final Consumer<Player> inOlympiad =
-                player -> when(player.isInOlympiadMode()).thenReturn(true);
+                player -> WorldLoopExtension.runInPass(() -> OlympiadMatches.enterArena(player, 1, 1, 0));
         final Consumer<Player> aboard = PlayerSightTest::aboard;
         final Consumer<Player> flying = player -> when(player.isFlying()).thenReturn(true);
         final Consumer<Player> cursed = player -> {

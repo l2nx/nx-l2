@@ -77,7 +77,6 @@ class BoatPeaceTest {
         doReturn(false).when(player).isJailed();
         doReturn(false).when(player).isAlikeDead();
         doReturn(false).when(player).isCastingNow();
-        doReturn(false).when(player).isInOlympiadMode();
         doReturn(false).when(player).isAttackingNow();
         doReturn(false).when(player).isMovementDisabled();
         doReturn(false).when(player).isTransformed();

@@ -50,6 +50,7 @@ import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.LocationUtil;
@@ -512,7 +513,7 @@ public final class Damage {
     private static void fall(Player player, Creature attacker) {
         player.abortAttack();
         player.abortCast();
-        if (!player.isInOlympiadMode()) {
+        if (!OlympiadMatches.isInArena(player)) {
             player.doDie(attacker);
             return;
         }
