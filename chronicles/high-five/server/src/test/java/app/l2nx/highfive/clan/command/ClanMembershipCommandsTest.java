@@ -46,6 +46,7 @@ import app.l2nx.highfive.request.RequestingPlayers;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -133,6 +134,33 @@ class ClanMembershipCommandsTest {
         annInvitesBobInto(SUBUNIT);
 
         verify(bob, times(founded ? 1 : 0)).tell(new ClanInvited(ann.getObjectId(), "Ann", "Wolves", SUBUNIT, "Guard"));
+    }
+
+    // The level gives an order no room, and nobody has to leave one that has more members than it may take.
+    @ParameterizedTest(name = "{0} members, reinforced {1}: asked {2}")
+    @CsvSource({"9, false, true", "10, false, false", "18, false, false", "18, true, true", "25, true, false"})
+    void invite_shouldAskIntoAnOrderOfKnights_whileItHasRoom(int members, boolean reinforced, boolean asked) {
+        when(ann.hasAccess(ClanAccess.INVITE_MEMBER)).thenReturn(true);
+        when(clan.getLevel()).thenReturn(11);
+        final ClanMember knight = mock(ClanMember.class);
+        when(knight.getPledgeType()).thenReturn(Clan.SUBUNIT_KNIGHT1);
+        when(clan.getMembers()).thenReturn(Collections.nCopies(members, knight));
+        WorldLoopExtension.runInPass(() -> {
+            final ClanSubunit order = new ClanSubunit(Clan.SUBUNIT_KNIGHT1, "Knights", 0);
+            if (reinforced) {
+                order.reinforce();
+            }
+            subunits.add(order);
+        });
+
+        annInvitesBobInto(Clan.SUBUNIT_KNIGHT1);
+
+        verify(bob, times(asked ? 1 : 0))
+                .tell(new ClanInvited(ann.getObjectId(), "Ann", "Wolves", Clan.SUBUNIT_KNIGHT1, "Knights"));
+        verify(ann, times(asked ? 0 : 1))
+                .tell(
+                        MessageKey
+                                .THE_ACADEMY_ROYAL_GUARD_ORDER_OF_KNIGHTS_IS_FULL_AND_CANNOT_ACCEPT_NEW_MEMBERS_AT_THIS_TIME);
     }
 
     @ParameterizedTest(name = "the inviter still has a clan: {0}")

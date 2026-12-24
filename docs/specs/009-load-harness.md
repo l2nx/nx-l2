@@ -612,10 +612,11 @@ and checks that no crash loses or doubles one ([spec 003, persistence §4.3](003
 - **A quest rewards a full bag:** a client of its own hands in 25 teeth for one of five pieces of armour, again and again in each round. An NPC does not talk to somebody
   with more than 72 slots used, so it puts things down, asks for the page, picks them up until all 80 slots are used, and takes the reward as the 81st. In every
   commit the teeth and what was given for the others are worth the same.
-- **One who only learns skills:** a character of its own learns for SP and books at a trainer, and at a clan master for the reputation of its clan and its own items. After every
+- **One who learns skills:** a character of its own learns for SP and books at a trainer, and at a clan master for the reputation of its clan and its own items. After every
   commit what is left and what all learned levels cost make what there was at the beginning (`LearningLaws`): for SP, for the reputation and for each kind of item. The prices are read from the
   skill trees of the datapack, not from what the server says. No stored level is ever lost. The first lesson of its class in each round is for a book while one is on offer. A lesson told longer than the save window plus 5 s before the kill is stored. After each start the client is told every stored level,
-  of its own skills and of the clan's, and is refused one skill of each kind that it asks for although it has paid for it. Not covered: squad skills and the certificates of a subclass.
+  of its own skills and of the clan's, and is refused one skill of each kind that it asks for although it has paid for it. It also has one of the four orders of knights of its clan reinforced, pressed twice after each lesson
+  for the clan: the 5,000 reputation of an order are in the same sum, so they are taken once and together with the reinforcement, and none is ever lost. Not covered: squad skills and the certificates of a subclass.
 - **Two deal with a merchant:** they buy, sell and take back all the time, in the rounds with a ground that is saved and with one that is not. Their clan owns the castle of the town, so a purchase changes the adena, the goods, the stock of the merchant and the
   treasury together. The merchant has a list of the test (`data/buylists/custom`), with prices that are never rounded. Then one sum stays the same after every commit (`ShopLaws`): what the two and their clan are worth, with the
   goods at half their price, and the tax the castle got, each with its factor. Only the fee of a warehouse takes something away. For goods with a limited stock, the pieces held and the stock make what there was at the beginning.
