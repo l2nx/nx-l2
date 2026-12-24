@@ -26,6 +26,7 @@ package app.l2nx.highfive.scripts.ai.others.SupportUnitCaptain;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.script.Click;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
@@ -118,6 +119,10 @@ public final class SupportUnitCaptain implements Script {
         final Player player = click.player();
         if (items.count(player, KNIGHTS_EPAULETTE) < PRICE_OF_A_TALISMAN) {
             click.open("unitcaptain-05.html");
+            return;
+        }
+        if (items.isBagFull(player)) {
+            player.tell(MessageKey.YOUR_INVENTORY_IS_FULL);
             return;
         }
         final int talisman = Talismans.drawInAFortress();
