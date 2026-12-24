@@ -103,7 +103,7 @@ public class Q00179_IntoTheLargeCavern extends Quest {
                 }
                 case State.STARTED: {
                     if (qs.isCond(1)) {
-                        htmltext = "32138-03.htm";
+                        htmltext = "32138-03.html";
                     }
                     break;
                 }

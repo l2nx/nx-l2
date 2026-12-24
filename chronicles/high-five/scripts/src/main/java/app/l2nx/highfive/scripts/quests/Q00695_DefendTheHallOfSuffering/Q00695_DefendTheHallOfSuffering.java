@@ -74,7 +74,7 @@ public class Q00695_DefendTheHallOfSuffering extends Quest {
             case State.CREATED: {
                 if ((player.getLevel() >= 75) && (player.getLevel() <= 82)) {
                     if (SeedOfInfinityManager.getCurrentStage() == 4) {
-                        htmltext = "32603-01.html";
+                        htmltext = "32603-01.htm";
                     } else {
                         htmltext = "32603-04.html";
                     }
