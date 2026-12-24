@@ -22,94 +22,40 @@
  */
 package app.l2nx.highfive.scripts.quests.Q10269_ToTheSeedOfDestruction;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.introduction.Introduction;
+import app.l2nx.highfive.scripts.quests.introduction.IntroductionCourse;
+import lombok.RequiredArgsConstructor;
 
 /**
  * To the Seed of Destruction (10269)<br>
  * Original Jython script by Kerberos.
  * @author nonom
  */
-public class Q10269_ToTheSeedOfDestruction extends Quest {
-    // NPCs
-    private static final int KEUCEREUS = 32548;
+@RequiredArgsConstructor
+public final class Q10269_ToTheSeedOfDestruction implements Script {
+    // NPC
     private static final int ALLENOS = 32526;
 
     // Item
     private static final int INTRODUCTION = 13812;
 
-    public Q10269_ToTheSeedOfDestruction() {
-        super(10269);
-        addStartNpc(KEUCEREUS);
-        addTalkId(KEUCEREUS, ALLENOS);
-        registerQuestItems(INTRODUCTION);
-    }
+    private final IntroductionCourse course;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return getNoQuestMsg(player);
-        }
-
-        if (event.equals("32548-05.html")) {
-            if (!qs.isCreated()) {
-                return null;
-            }
-
-            qs.startQuest();
-            giveItems(player, INTRODUCTION, 1);
-        }
-
-        return event;
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case KEUCEREUS: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        htmltext = (player.getLevel() < 75) ? "32548-00.html" : "32548-01.htm";
-                        break;
-                    }
-                    case State.STARTED: {
-                        htmltext = "32548-06.html";
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = "32548-0a.html";
-                        break;
-                    }
-                }
-                break;
-            }
-            case ALLENOS: {
-                switch (qs.getState()) {
-                    case State.STARTED: {
-                        htmltext = "32526-01.html";
-                        giveAdena(player, 29174, true);
-                        addExpAndSp(player, 176121, 7671);
-                        qs.exitQuest(false, true);
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = "32526-02.html";
-                        break;
-                    }
-                    default: {
-                        break;
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        course.register(
+                on,
+                Introduction.builder()
+                        .questId(10269)
+                        .receiver(ALLENOS)
+                        .letter(INTRODUCTION)
+                        .rewardPage("32526-01.html")
+                        .completedPage("32526-02.html")
+                        .adena(29174)
+                        .exp(176121)
+                        .sp(7671)
+                        .build());
     }
 }
