@@ -16,6 +16,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.session.outbound.RecordingPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.Crowd;
+import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.view.OwnSummonShown;
 import app.l2nx.highfive.replication.view.RelationShown;
@@ -45,6 +46,7 @@ class SummonInCrowdTest {
         final RecordingPort port = new RecordingPort();
         when(viewer.getPort()).thenReturn(port);
         doCallRealMethod().when(viewer).tell(any(ViewEvent.class));
+        WorldTestObjects.place(viewer);
         return viewer;
     }
 

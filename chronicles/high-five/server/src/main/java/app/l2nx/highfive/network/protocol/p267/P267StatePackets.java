@@ -90,7 +90,7 @@ public final class P267StatePackets implements StateSender, AppearanceSender {
             sendSpeed(creature);
         }
         if (changes.contains(StateChange.RELATION_TO_VIEWERS)) {
-            RelationUpdates.tellViewersIfChanged(creature.controller());
+            RelationUpdates.tellViewersIfChanged(creature.asPlayable());
         }
         if (changes.contains(StateChange.STATUS)) {
             sendStatus(creature);
