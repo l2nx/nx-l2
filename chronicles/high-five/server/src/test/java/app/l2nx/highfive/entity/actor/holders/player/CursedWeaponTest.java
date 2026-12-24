@@ -5,16 +5,21 @@
 package app.l2nx.highfive.entity.actor.holders.player;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.data.xml.TransformData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -28,9 +33,11 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.item.CursedWeaponRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -95,6 +102,49 @@ class CursedWeaponTest {
             });
 
             assertThat(actual).containsExactly(false, true, true);
+        }
+    }
+
+    @Nested
+    class DoTransform {
+        private final Player holder = mock(Player.class);
+        private final TransformData forms = mock(TransformData.class);
+
+        /** The holder was transformed before, so the form of the weapon comes half a second later. */
+        private void transform(Consumer<CursedWeapon> meanwhile) {
+            when(holder.isTransformed()).thenReturn(true);
+            final CursedWeapon weapon = weapon();
+            try (MockedStatic<TransformData> transformData = mockStatic(TransformData.class)) {
+                transformData.when(TransformData::getInstance).thenReturn(forms);
+                WorldLoopExtension.runInPass(() -> {
+                    weapon.setPlayer(holder);
+                    weapon.setActivated(true);
+                    weapon.doTransform();
+                    meanwhile.accept(weapon);
+                });
+                WorldLoopExtension.passAfter(Duration.ofMillis(500));
+            }
+        }
+
+        @Test
+        void doTransform_shouldGiveTheFormOfTheWeapon_whenItIsStillHeld() {
+            transform(_ -> {});
+
+            verify(forms).transformPlayer(301, holder);
+        }
+
+        @Test
+        void doTransform_shouldLeaveTheHolderAsItIs_whenTheWeaponHasFallenMeanwhile() {
+            transform(weapon -> weapon.setActivated(false));
+
+            verify(forms, never()).transformPlayer(anyInt(), any());
+        }
+
+        @Test
+        void doTransform_shouldLeaveBothAsTheyAre_whenSomebodyElseHoldsTheWeapon() {
+            transform(weapon -> weapon.setPlayer(mock(Player.class)));
+
+            verify(forms, never()).transformPlayer(anyInt(), any());
         }
     }
 
