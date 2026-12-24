@@ -40,7 +40,8 @@ class PricesOfTheDatapackTest {
         GeneralConfig.CUSTOM_ITEMS_LOAD = general.getBoolean("CustomItemsLoad", false);
         GeneralConfig.CUSTOM_MULTISELL_LOAD = general.getBoolean("CustomMultisellLoad", false);
         GeneralConfig.CUSTOM_BUYLIST_LOAD = general.getBoolean("CustomBuyListLoad", false);
-        GeneralConfig.CORRECT_PRICES = general.getBoolean("CorrectPrices", true);
+        // Else the server would raise a price that is too low, and the list would keep it.
+        GeneralConfig.CORRECT_PRICES = false;
         PlayerConfig.ENCHANT_BLACKLIST = new int[0];
         WorldLoopExtension.runInPass(() -> new ItemData().load());
     }
