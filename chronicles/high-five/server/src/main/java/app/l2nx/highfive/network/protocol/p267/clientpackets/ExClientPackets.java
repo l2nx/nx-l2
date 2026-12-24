@@ -48,8 +48,6 @@ public enum ExClientPackets {
     REQUEST_EX_STOP_SHOW_CRATAE_CUBE_RANK(0x55, null),
     NOTIFY_START_MINI_GAME(0x56, null),
     REQUEST_EX_CLEFT_ENTER(0x59, null),
-    REQUEST_EX_CUBE_GAME_CHANGE_TEAM(0x5A, RequestExCubeGameChangeTeam::new),
-    REQUEST_EX_CUBE_GAME_READY_ANSWER(0x5C, RequestExCubeGameReadyAnswer::new),
     REQUEST_EX_LIST_MPCC_WAITING(0x5D, null),
     REQUEST_EX_MANAGE_MPCC_ROOM(0x5E, null),
     REQUEST_EX_JOIN_MPCC_ROOM(0x5F, null),

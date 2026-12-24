@@ -29,8 +29,8 @@ import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.loot.GroundItems;
 import app.l2nx.highfive.managers.games.BlockCheckerManager;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameChangePoints;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameExtendedChangePoints;
+import app.l2nx.highfive.minigame.view.BlockCheckerShown.Points;
+import app.l2nx.highfive.minigame.view.BlockCheckerShown.PointsOfPlayer;
 import app.l2nx.highfive.partition.WorldPartition;
 
 /**
@@ -107,12 +107,10 @@ public class Block extends Monster {
 
         final int timeLeft = (int) ((eng.getStarterTime() - ClockBridge.gameMillis()) / 1000);
         final boolean isRed = eng.getHolder().getPlayerTeam(player) == 0;
-        final ExCubeGameChangePoints changePoints =
-                new ExCubeGameChangePoints(timeLeft, eng.getBluePoints(), eng.getRedPoints());
-        final ExCubeGameExtendedChangePoints secretPoints = new ExCubeGameExtendedChangePoints(
-                timeLeft, eng.getBluePoints(), eng.getRedPoints(), isRed, player, eng.getPlayerPoints(player, isRed));
-        eng.getHolder().broadCastPacketToTeam(changePoints);
-        eng.getHolder().broadCastPacketToTeam(secretPoints);
+        final Points points = new Points(timeLeft, eng.getBluePoints(), eng.getRedPoints());
+        eng.getHolder().tell(points);
+        eng.getHolder()
+                .tell(new PointsOfPlayer(points, player.getObjectId(), isRed, eng.getPlayerPoints(player, isRed)));
     }
 
     private void dropItem(int id, BlockCheckerManager eng, Player player) {

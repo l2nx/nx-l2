@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
+import app.l2nx.highfive.minigame.view.MatchPointsShown;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
 
@@ -29,15 +30,15 @@ import app.l2nx.network.codec.PacketWriter;
  * @author Mobius
  */
 public class ExPVPMatchCCMyRecord extends ServerPacket {
-    private final int points;
+    private final MatchPointsShown event;
 
-    public ExPVPMatchCCMyRecord(int points) {
-        this.points = points;
+    public ExPVPMatchCCMyRecord(MatchPointsShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_PVP_MATCH_CC_MY_RECORD.writeId(this, buffer);
-        buffer.writeInt(points);
+        buffer.writeInt(event.points());
     }
 }
