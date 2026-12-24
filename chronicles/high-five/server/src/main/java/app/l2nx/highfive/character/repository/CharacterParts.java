@@ -16,6 +16,7 @@ import app.l2nx.highfive.config.custom.TransmogConfig;
 import app.l2nx.highfive.entity.PlayerTable;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.managers.Rebirths;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.repository.character.CharacterItemReuseRepository;
@@ -169,7 +170,7 @@ public class CharacterParts {
                 part(
                         "character_rebirths",
                         rebirthRows(characterId, stored),
-                        () -> player.rebirthRow().stream().toList(),
+                        () -> Rebirths.row(player).stream().toList(),
                         CharacterRows.of(
                                 characterId,
                                 rebirths::findAllById,

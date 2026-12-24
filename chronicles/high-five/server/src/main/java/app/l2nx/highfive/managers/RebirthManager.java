@@ -740,7 +740,7 @@ public final class RebirthManager {
     private void grantRebirth(Player player, int newCount) {
         final int playerId = player.getObjectId();
         final String playerName = player.getName();
-        player.setRebirthCount(newCount);
+        Rebirths.setCount(player, newCount);
 
         try {
             MassWork.finish(player);
@@ -913,14 +913,11 @@ public final class RebirthManager {
 
     public void grantRebirthSkills(Player player) {
         WorldPartition.assertOwner();
-        grantRebirthSkills(player, getSelectedSkills(player));
-    }
-
-    public void grantRebirthSkills(Player player, List<Integer> storedSkillIds) {
-        WorldPartition.assertOwner();
         final Map<Integer, String> skillDefinitionMap = createSkillDefinitionMap(getSkillPool(player), player);
         grantRebirthSkills(
-                player, skillDefinitionMap, validatedSelectedSkills(player, skillDefinitionMap, storedSkillIds));
+                player,
+                skillDefinitionMap,
+                validatedSelectedSkills(player, skillDefinitionMap, Rebirths.skillIds(player)));
     }
 
     private void grantRebirthSkills(
@@ -960,17 +957,17 @@ public final class RebirthManager {
 
     public int getRebirthLevel(Player player) {
         WorldPartition.assertOwner();
-        return player.getRebirthCount();
+        return Rebirths.count(player);
     }
 
     public List<Integer> getSelectedSkills(Player player) {
         WorldPartition.assertOwner();
-        return new ArrayList<>(player.getRebirthSkillIds());
+        return new ArrayList<>(Rebirths.skillIds(player));
     }
 
     public void saveSelectedSkills(Player player, List<Integer> skills) {
         WorldPartition.assertOwner();
-        player.setRebirthSkillIds(skills);
+        Rebirths.setSkillIds(player, skills);
     }
 
     private void displaySkillPreviewWindow(
