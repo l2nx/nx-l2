@@ -54,6 +54,10 @@ public final class Scene {
         List.copyOf(audience.get()).forEach(player -> Movies.play(player, movie));
     }
 
+    public void camera(CameraMoved picture) {
+        show(picture);
+    }
+
     public void gesture(Npc npc, int gesture) {
         show(GestureShown.builder().handle(npc.getObjectId()).gesture(gesture).build());
     }
