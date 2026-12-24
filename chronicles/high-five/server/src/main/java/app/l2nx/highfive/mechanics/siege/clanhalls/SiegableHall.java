@@ -45,6 +45,8 @@ import app.l2nx.highfive.repository.residence.model.ClanHallFunctionRow;
 import app.l2nx.highfive.repository.residence.model.SiegableClanHallState;
 import app.l2nx.highfive.siege.SiegeWindows;
 import app.l2nx.highfive.util.StatSet;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Calendar;
 import java.util.List;
 import java.util.UUID;
@@ -63,15 +65,22 @@ public class SiegableHall extends ClanHall {
 
     private SiegeStatus siegeStatus = SiegeStatus.REGISTERING;
 
+    // Null while no siege is under way. The end is counted from it, over a restart too.
+    private Instant siegeBeganAt;
+
     private ClanHallSiegeEngine siege;
 
     private final UUID persistentId;
 
-    /** @param functions the stored functions of the hall, restored when an owner holds it */
-    public SiegableHall(StatSet set, List<ClanHallFunctionRow> functions) {
+    /**
+     * @param siegeBeganAt the begin of the siege the server went down in, {@code null} when there was none
+     * @param functions the stored functions of the hall, restored when an owner holds it
+     */
+    public SiegableHall(StatSet set, Instant siegeBeganAt, List<ClanHallFunctionRow> functions) {
         super(set);
         persistentId = AggregateIds.named(ClanHallSiegeAggregate.TYPE, getId());
         siegeLength = set.getLong("siegeLength");
+        this.siegeBeganAt = siegeBeganAt;
         scheduleConfig = new int[] {
             set.getInt("scheduleDays"),
             set.getInt("scheduleMonths"),
@@ -82,7 +91,8 @@ public class SiegableHall extends ClanHall {
 
         siegeDate = ClockBridge.calendar();
         final long nextSiege = set.getLong("nextSiege");
-        if ((nextSiege - ClockBridge.wallMillis() - 3600000) < 0) {
+        // A siege whose hour came while the server was down begins late, unless it would be over by now.
+        if ((siegeBeganAt == null) && ((nextSiege + siegeLength) < ClockBridge.wallMillis())) {
             updateNextSiege();
         } else {
             siegeDate.setTimeInMillis(nextSiege);
@@ -105,11 +115,6 @@ public class SiegableHall extends ClanHall {
     public Calendar getSiegeDate() {
         WorldPartition.assertOwner();
         return (Calendar) siegeDate.clone();
-    }
-
-    public long getSiegeLength() {
-        WorldPartition.assertOwner();
-        return siegeLength;
     }
 
     public SiegeStatus getSiegeStatus() {
@@ -150,6 +155,7 @@ public class SiegableHall extends ClanHall {
                 .ownerClanId(
                         ClanTable.getInstance().findPersistentId(getOwnerId()).orElse(null))
                 .nextSiegeAt(instantOrNull(getNextSiegeTime()))
+                .siegeBeganAt(siegeBeganAt)
                 .build());
     }
 
@@ -218,6 +224,23 @@ public class SiegableHall extends ClanHall {
     public void updateSiegeStatus(SiegeStatus status) {
         WorldPartition.assertOwner();
         siegeStatus = status;
+        if (status == SiegeStatus.REGISTERING) {
+            siegeBeganAt = null;
+        } else if ((status == SiegeStatus.RUNNING) && (siegeBeganAt == null)) {
+            siegeBeganAt = Instant.ofEpochMilli(ClockBridge.wallMillis());
+        }
+    }
+
+    /** {@code null} while no siege is under way. */
+    public Instant getSiegeBeganAt() {
+        WorldPartition.assertOwner();
+        return siegeBeganAt;
+    }
+
+    /** Until the usual end of the siege under way; negative when that passed while the server was down. */
+    public Duration getSiegeTimeLeft() {
+        WorldPartition.assertOwner();
+        return Duration.between(Instant.ofEpochMilli(ClockBridge.wallMillis()), siegeBeganAt.plusMillis(siegeLength));
     }
 
     public void updateSiegeZone(boolean active) {

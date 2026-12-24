@@ -167,9 +167,11 @@ import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.InterruptedSiege;
 import app.l2nx.highfive.mechanics.siege.Siege;
+import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
+import app.l2nx.highfive.mechanics.siege.clanhalls.SiegeStatus;
 import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.GroundPoint;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
@@ -1927,6 +1929,16 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         @Test
         void clan_shouldWinTheHall_andKeepNothingOfTheSiegeInTheNextOne() {
+            stage(SiegesOfRainbowSprings::play);
+        }
+
+        /** The clans play from the beginning, those who were in their arena without passing the caretaker again. */
+        @Test
+        void clan_shouldWinTheHall_inTheSiegeThatGoesOnAfterARestart() {
+            stage(SiegesOfRainbowSprings::playOverARestart);
+        }
+
+        private void stage(Consumer<RecordedFight> play) {
             final Map<String, UUID> rows = CLANS.stream().collect(Collectors.toMap(name -> name, _ -> insertClan()));
             StatCalculation.onLoop(() -> {
                 try {
@@ -1936,7 +1948,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                             CLANS.forEach(name -> found(fight, name, rows.get(name)));
                         });
                         try {
-                            play(fight);
+                            play.accept(fight);
                         } finally {
                             fight.act(() -> {
                                 siege().cancelSiegeTask();
@@ -2067,11 +2079,80 @@ class HighFiveApplicationTest extends BootSmokeTest {
             fight.require("with two arenas", () -> (gourd(0) != null) && (gourd(1) != null) && (gourd(2) == null));
             fight.require("and whole gourds", () -> gourd(0).getCurrentHp() == gourd(0).getMaxHp());
             final Duration[] length = new Duration[1];
-            fight.act(() -> length[0] = Duration.ofMillis(hall().getSiegeLength()));
+            fight.act(() -> length[0] = hall().getSiegeTimeLeft());
             fight.skip(length[0]);
             fight.play(Duration.ofSeconds(1));
             fight.require("it ends when its time is over", () -> hall().isRegistering());
             fight.require("and leaves nothing", () -> isEmptyOf(fight, List.of("Gold", "Copper")));
+        }
+
+        private static void playOverARestart(RecordedFight fight) {
+            final List<String> besiegers = List.of("Gold", "Silver");
+            fight.act(() -> {
+                register(fight, "Gold", 40);
+                register(fight, "Silver", 30);
+                siege().prepareOwner();
+                besiegers.forEach(name -> ask(fight, COORDINATOR, "GoToArena", name));
+            });
+            fight.skip(UNTIL_THE_SIEGE);
+            fight.play(Duration.ofSeconds(12));
+            fight.act(() -> {
+                gourd(0).reduceCurrentHp(1_000, leader(fight, "Silver"), null);
+                restart(Duration.ofMinutes(40));
+                party(fight, "Silver")
+                        .forEach(member ->
+                                member.teleToLocation(World.getNpc(MESSENGER).getLocation(), 0, 0));
+            });
+            fight.play(Duration.ofSeconds(1));
+            fight.require("nobody plays yet", () -> hall().isWaitingBattle() && isEmptyOf(fight, besiegers));
+            fight.act(() -> {
+                party(fight, "Silver").forEach(Player::onTeleported);
+                assertThat(ask(fight, COORDINATOR, "GoToArena", "Silver"))
+                        .as("the arenas are open")
+                        .isNull();
+            });
+
+            fight.skip(Duration.ofMinutes(5));
+            fight.play(Duration.ofSeconds(12));
+            fight.require("the siege goes on", () -> hall().isInSiege());
+            fight.require(
+                    "with whole gourds", () -> (gourd(1) != null) && (gourd(0).getCurrentHp() == gourd(0).getMaxHp()));
+            fight.act(() -> {
+                final Duration left = hall().getSiegeTimeLeft();
+                assertThat(left).as("until its usual end").isBetween(Duration.ofMinutes(14), Duration.ofMinutes(15));
+                gourd(0).reduceCurrentHp(gourd(0).getMaxHp() + 1, leader(fight, "Gold"), null);
+            });
+            fight.play(Duration.ofSeconds(8));
+            fight.require(
+                    "who breaks it has the hall",
+                    () -> hall().getOwnerId() == clan(fight, "Gold").getId());
+            fight.play(Duration.ofMinutes(2));
+            fight.act(() -> besiegers.forEach(name -> party(fight, name).forEach(Player::onTeleported)));
+            fight.require(
+                    "everybody is sent to a town",
+                    () -> besiegers.stream()
+                            .flatMap(name -> party(fight, name))
+                            .noneMatch(member ->
+                                    ARENAS.stream().anyMatch(arena -> member.isInsideRadius2D(arena, 1_000))));
+        }
+
+        /** What is left of the siege is its rows: the clans with their War Decrees, and its begin. */
+        @SuppressWarnings("unchecked")
+        private static void restart(Duration afterTheBegin) {
+            final Class<?> type = siege().getClass();
+            final Map<Integer, Long> decrees =
+                    (Map<Integer, Long>) ReflectionTestUtils.getField(type, "warDecreesCount");
+            final Map<Integer, Long> stored = Map.copyOf(decrees);
+            siege().cancelSiegeTask();
+            ((List<Integer>) ReflectionTestUtils.getField(type, "playersOnArena")).clear();
+            ReflectionTestUtils.invokeMethod(siege(), "onSiegeEnds");
+            siege().clearAttackers();
+            hall().updateSiegeZone(false);
+            hall().updateSiegeStatus(SiegeStatus.REGISTERING);
+            decrees.putAll(stored);
+            ReflectionTestUtils.setField(
+                    hall(), "siegeBeganAt", ClockBridge.wallClock().instant().minus(afterTheBegin));
+            siege().onActivate();
         }
 
         /** Its leader and four members, all of them in one party before the messenger. */
@@ -6160,8 +6241,10 @@ class HighFiveApplicationTest extends BootSmokeTest {
     /** The battlefields of Dion and Oren lie on both sides of a line of the zone grid, 32,768 units apart. */
     @Nested
     @Order(3)
-    class CastleSiegeOverARestart {
+    class SiegeOverARestart {
         private static final int GIRAN = 3;
+        private static final int DEVASTATED_CASTLE = 34;
+        private static final int GUSTAV = 35_410;
         private static final Location CAMP = new Location(110_000, 145_000, -2_700);
 
         private final UUID leaderId = EntityIds.next();
@@ -6252,6 +6335,50 @@ class HighFiveApplicationTest extends BootSmokeTest {
             assertThat(before).hasSize(3);
             assertThat(after).containsExactlyInAnyOrderElementsOf(before);
             assertThat(goesOn).startsWith(true, true).endsWith(true, true);
+        }
+
+        /** Its boss and the guards are read from the datapack, the end comes a minute after the start. */
+        @Test
+        void siegeOfAClanHall_shouldGoOnUntilItsUsualEnd() {
+            final List<Object> goesOn = new ArrayList<>();
+            final List<Object> over = new ArrayList<>();
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                fight.act(() -> {
+                    final SiegableHall hall = devastatedCastle();
+                    final ClanHallSiegeEngine siege = hall.getSiege();
+                    siege.cancelSiegeTask();
+                    siege.addAttacker(new SiegeClan(attacker, SiegeClanType.ATTACKER));
+                    ReflectionTestUtils.setField(
+                            hall,
+                            "siegeBeganAt",
+                            ClockBridge.wallClock().instant().minus(Duration.ofMinutes(59)));
+                    siege.onActivate();
+                });
+                fight.play(Duration.ofSeconds(30));
+                fight.act(() -> goesOn.addAll(List.of(
+                        devastatedCastle().isInSiege(),
+                        devastatedCastle().getSiegeZone().isActive(),
+                        devastatedCastle().getSiege().checkIsAttacker(clans().get(attacker)),
+                        gustavStands())));
+                fight.play(Duration.ofSeconds(40));
+                fight.act(() -> over.addAll(List.of(
+                        devastatedCastle().isRegistering(),
+                        devastatedCastle().stateRows().getFirst().siegeBeganAt() == null,
+                        devastatedCastle().getSiege().getAttackerCount(),
+                        gustavStands())));
+            }));
+
+            assertThat(goesOn).containsExactly(true, true, true, true);
+            assertThat(over).containsExactly(true, true, 0, false);
+        }
+
+        private static SiegableHall devastatedCastle() {
+            return CHSiegeManager.getInstance().getSiegableHall(DEVASTATED_CASTLE);
+        }
+
+        private static boolean gustavStands() {
+            return World.getVisibleObjects().stream()
+                    .anyMatch(object -> (object instanceof Npc npc) && (npc.getId() == GUSTAV) && !npc.isDead());
         }
 
         private static SiegeManager sieges() {
