@@ -229,6 +229,11 @@ public final class Vehicle extends WorldObject {
         return player.aboard != null;
     }
 
+    /** Not one that has left its ship without telling, see {@link #isWith}. */
+    public static boolean isStillAboard(Player player) {
+        return isAboard(player) && of(player).isWith(player);
+    }
+
     public static boolean isOnBoat(Player player) {
         WorldPartition.assertOwner();
         final Vehicle vehicle = of(player);

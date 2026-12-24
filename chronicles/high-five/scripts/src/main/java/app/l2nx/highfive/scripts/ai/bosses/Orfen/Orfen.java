@@ -33,6 +33,7 @@ import app.l2nx.highfive.config.GrandBossConfig;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Playable;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
@@ -176,7 +177,7 @@ public final class Orfen implements Script {
         } else if (orfen.isInsideRadius2D(attack.player(), SEES_WITHIN)
                 && !orfen.isInsideRadius2D(attack.player(), LETS_BE_WITHIN)
                 && (roll(10) == 0)) {
-            seize(orfen, attack.player(), THREATS_FOR_A_BLOW);
+            seize(orfen, attack.player(), attack.player(), THREATS_FOR_A_BLOW);
         }
     }
 
@@ -191,13 +192,13 @@ public final class Orfen implements Script {
                 && (seen.skill().getEffectPoint() > 0)
                 && (roll(5) == 0)
                 && orfen.isInsideRadius2D(seen.attacker(), SEES_WITHIN)) {
-            seize(orfen, seen.attacker(), THREATS.size());
+            seize(orfen, seen.attacker(), seen.caster(), THREATS.size());
         }
     }
 
-    /** She pulls it to herself and paralyses it. */
-    private void seize(Npc orfen, Playable victim, int threats) {
-        speech.say(orfen, THREATS.get(roll(threats)), victim.controller().getName());
+    /** She pulls the victim to herself and paralyses it. */
+    private void seize(Npc orfen, Playable victim, Player challenger, int threats) {
+        speech.say(orfen, THREATS.get(roll(threats)), challenger.getName());
         movements.teleport(victim, orfen.getLocation());
         casting.cast(orfen, victim, PARALYSIS);
     }

@@ -87,6 +87,7 @@ class WarpgateTest {
             boolean inside, boolean aboard, boolean ferryIsThere, boolean sentBack, boolean lateron) {
         final Vehicle ferry = mock(Vehicle.class);
         when(hellbound.isCharacterInZone(stranger)).thenReturn(inside);
+        ships.when(() -> Vehicle.isStillAboard(stranger)).thenCallRealMethod();
         ships.when(() -> Vehicle.isAboard(stranger)).thenReturn(aboard);
         ships.when(() -> Vehicle.of(stranger)).thenReturn(ferry);
         when(ferry.isWith(stranger)).thenReturn(ferryIsThere);

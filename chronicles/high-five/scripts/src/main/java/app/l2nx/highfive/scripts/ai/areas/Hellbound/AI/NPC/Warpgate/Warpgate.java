@@ -99,7 +99,7 @@ public final class Warpgate implements Script {
         if (!ZoneManager.getInstance().getZoneById(HELLBOUND).isCharacterInZone(player)) {
             return;
         }
-        if (Vehicle.isAboard(player) && Vehicle.of(player).isWith(player)) {
+        if (Vehicle.isStillAboard(player)) {
             sendBackSoon(player);
         } else {
             movements.teleportNear(player, OUTSIDE);
