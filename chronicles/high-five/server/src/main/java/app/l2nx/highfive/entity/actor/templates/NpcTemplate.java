@@ -155,6 +155,11 @@ public class NpcTemplate extends CreatureTemplate {
     private boolean canBeSown;
 
     @Getter
+    private boolean lethalable;
+
+    private boolean seesThroughSilentMove;
+
+    @Getter
     private int corpseTime;
 
     private AIType aiType;
@@ -271,6 +276,8 @@ public class NpcTemplate extends CreatureTemplate {
         canMove = (set.getDouble("baseWalkSpd", 1d) <= 0.1) || set.getBoolean("canMove", true);
         passableDoor = set.getBoolean("passableDoor", false);
         canBeSown = set.getBoolean("canBeSown", false);
+        lethalable = set.getBoolean("lethalable", true);
+        seesThroughSilentMove = set.getBoolean("seesThroughSilentMove", false);
         corpseTime = set.getInt("corpseTime", NpcConfig.DEFAULT_CORPSE_TIME);
         aiType = set.getEnum("aiType", AIType.class, AIType.FIGHTER);
 
@@ -364,6 +371,10 @@ public class NpcTemplate extends CreatureTemplate {
 
     public boolean canBeSown() {
         return canBeSown;
+    }
+
+    public boolean seesThroughSilentMove() {
+        return seesThroughSilentMove;
     }
 
     public AIType getAIType() {

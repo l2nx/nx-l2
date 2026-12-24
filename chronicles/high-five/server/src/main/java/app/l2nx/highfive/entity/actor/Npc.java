@@ -214,6 +214,7 @@ public class Npc extends Creature {
         collisionHeight = getTemplate().getFCollisionHeight();
         collisionRadius = getTemplate().getFCollisionRadius();
         setFlying(template.isFlying());
+        setLethalable(template.isLethalable());
     }
 
     public Npc(int npcId) {

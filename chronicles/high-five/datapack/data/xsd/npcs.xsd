@@ -344,6 +344,8 @@
 		<xs:attribute name="canMove" type="xs:boolean" />
 		<xs:attribute name="passableDoor" type="xs:boolean" />
 		<xs:attribute name="canBeSown" type="xs:boolean" />
+		<xs:attribute name="lethalable" type="xs:boolean" />
+		<xs:attribute name="seesThroughSilentMove" type="xs:boolean" />
 	</xs:complexType>
 	
 	<xs:complexType name="fakePlayerParams">

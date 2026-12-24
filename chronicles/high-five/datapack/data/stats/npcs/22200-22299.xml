@@ -1453,7 +1453,7 @@
 			</speed>
 			<hitTime>430</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" seesThroughSilentMove="true" />
 		<skillList>
 			<skill id="4084" level="9" /> <!-- Resist Physical Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1573,7 +1573,7 @@
 			</speed>
 			<hitTime>430</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" seesThroughSilentMove="true" />
 		<skillList>
 			<skill id="4084" level="9" /> <!-- Resist Physical Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
@@ -1688,7 +1688,7 @@
 			</speed>
 			<hitTime>430</hitTime>
 		</stats>
-		<status undying="false" />
+		<status undying="false" seesThroughSilentMove="true" />
 		<skillList>
 			<skill id="4084" level="9" /> <!-- Resist Physical Attack -->
 			<skill id="4408" level="1" /> <!-- HP Increase (1x) -->
