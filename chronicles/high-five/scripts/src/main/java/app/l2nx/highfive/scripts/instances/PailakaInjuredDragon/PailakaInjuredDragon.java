@@ -523,7 +523,9 @@ public class PailakaInjuredDragon extends InstanceScript {
             }
         }
 
-        if ((npc.getCurrentHp() < (npc.getMaxHp() * HP_ANGER_ACTIVATION))
+        // The blow that kills her is told as well.
+        if (!npc.isDead()
+                && (npc.getCurrentHp() < (npc.getMaxHp() * HP_ANGER_ACTIVATION))
                 && !npc.getVariables().getBoolean("i_ai0", false)) {
             npc.setTarget(player);
             npc.doCast(ANGER.getSkill());
