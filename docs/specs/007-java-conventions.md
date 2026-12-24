@@ -196,6 +196,8 @@ coverage tools skip them and ArchUnit can find generated builders.
   `L2NX contributors` block and keeps its license.
 - **A defect found during conversion** that the conversion does not fix is filed as a Bug issue (repository
   `CLAUDE.md`), not fixed in passing.
+- **A mock that is called thousands of times** and whose calls no test verifies is made with `withSettings().stubOnly()`:
+  any other keeps every call, mocks that answer each other are never freed, and the heap of the test JVM fills up.
 
 ## 9. Build
 
