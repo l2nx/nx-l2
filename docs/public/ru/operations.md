@@ -62,15 +62,15 @@ Rate в `config/Rates.ini` может быть дробным. У `QuestItemDrop
 spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/l2nx
-    password: l2nx
 server:
   address: 127.0.0.1
 ```
 
 Пользователь и схема задаются для каждого сервера: `l2nx_login` и `login` у сервера логина, `l2nx_game` и `game` у
 игрового (`spring.datasource.username`, `l2nx.database.schema`). Пул содержит 5 соединений на сервере логина и 10 на
-игровом сервере (`spring.datasource.hikari.maximum-pool-size`). Пароль по умолчанию нужен только для локальной
-разработки: задайте свой, прежде чем база станет доступна откуда-то ещё.
+игровом сервере (`spring.datasource.hikari.maximum-pool-size`). Пароля по умолчанию нет:
+задайте `spring.datasource.password` в `config/application.yaml` или `SPRING_DATASOURCE_PASSWORD`. Если база требует
+пароль, а у сервера его нет, сервер останавливается при старте и называет обе настройки.
 
 Сервер логина слушает по порту на каждый вариант клиентского протокола (`l2nx.login.client.ports`, список
 `{port, variant}`; в поставке `2106` для `c621`, клиентов High Five; порт `0` занимает свободный порт и пишет его в лог). Его блокирующая работа (расшифровка учётных

@@ -8,6 +8,8 @@ services:
       POSTGRES_DB: l2nx
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
+      # Of the roles docker/postgres-init.sql creates.
+      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:?copy .env.example to .env}
     ports:
       - "127.0.0.1:5432:5432"
     healthcheck:
@@ -54,6 +56,7 @@ services:
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
+      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:?copy .env.example to .env}
     # Durability stays at the defaults: JDBC on the world loop waits for the commit, which is part of what a run measures.
     # db-reset forces a checkpoint, so these limits keep the next one out of the run instead of in some repeats only.
     command:
@@ -90,6 +93,7 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: ${L2NX_LOAD_SPRING_PROFILES:-load}
       SPRING_DATASOURCE_URL: jdbc:postgresql://load-db:5432/l2nx_load
+      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:?copy .env.example to .env}
       # Reaches no other host: the GS-link stays on the loopback game-server shares with this service.
       L2NX_GSLINK_SECRET: ${L2NX_GSLINK_SECRET:-load-harness-only-secret-never-for-production}
     depends_on:
@@ -130,6 +134,7 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: ${L2NX_LOAD_SPRING_PROFILES:-load}
       SPRING_DATASOURCE_URL: jdbc:postgresql://load-db:5432/l2nx_load
+      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:?copy .env.example to .env}
       # On unless a run measures: the ownership check of every single-writer method (WorldPartition.assertOwner).
       GAME_SERVER_OPTS: ${L2NX_LOAD_GAME_SERVER_OPTS--ea}
       L2NX_GSLINK_SECRET: ${L2NX_GSLINK_SECRET:-load-harness-only-secret-never-for-production}
