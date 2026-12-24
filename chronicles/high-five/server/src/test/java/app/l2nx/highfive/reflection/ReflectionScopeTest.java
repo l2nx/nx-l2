@@ -7,17 +7,25 @@ package app.l2nx.highfive.reflection;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.door.Doors;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.instancezone.Instance;
+import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.script.ScriptState;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
 class ReflectionScopeTest {
@@ -26,6 +34,7 @@ class ReflectionScopeTest {
 
     private final Npc inside = mock(Npc.class);
     private final Instance reflection = mock(Instance.class);
+    private final InstanceWorld world = mock(InstanceWorld.class);
     private final ReflectionScope<Object> scope = new ReflectionScope<>(137, ScriptState.of(Object.class, Object::new));
     private MockedStatic<InstanceManager> manager;
 
@@ -34,6 +43,7 @@ class ReflectionScopeTest {
         when(inside.getInstanceId()).thenReturn(REFLECTION);
         final InstanceManager reflections = mock(InstanceManager.class);
         when(reflections.getInstance(REFLECTION)).thenReturn(reflection);
+        when(reflections.getWorld(REFLECTION)).thenReturn(world);
         manager = mockStatic(InstanceManager.class);
         manager.when(InstanceManager::getInstance).thenReturn(reflections);
     }
@@ -54,5 +64,23 @@ class ReflectionScopeTest {
 
             assertThatThrownBy(() -> scope.openDoor(inside, 1)).hasMessageContaining("No door 1");
         }
+    }
+
+    /** It may be a member of another one too. */
+    @ParameterizedTest(name = "of this template: {0}")
+    @ValueSource(booleans = {true, false})
+    void leave_shouldTakeThePlayerOffTheReflectionItIsIn(boolean ofThisTemplate) {
+        final Player player = mock(Player.class);
+        final InstanceWorld other = mock(InstanceWorld.class);
+        when(player.getInstanceId()).thenReturn(REFLECTION);
+        when(reflection.getTemplateId()).thenReturn(ofThisTemplate ? 137 : 138);
+        when(InstanceManager.getInstance().getPlayerWorld(player)).thenReturn(other);
+        final Location outside = new Location(1, 2, 3);
+
+        scope.leave(player, outside);
+
+        verify(world, times(ofThisTemplate ? 1 : 0)).removeAllowed(player);
+        verify(other, never()).removeAllowed(player);
+        verify(player).teleToLocation(outside, 0, 0);
     }
 }
