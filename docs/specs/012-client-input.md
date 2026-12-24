@@ -21,6 +21,11 @@ players whose client was a moment behind ([#775](https://github.com/l2nx/nx-l2/i
 (`RefusalLog`). A flood is cut off by the limits of the network ([spec 008 §5](008-network.md#5-inbound-pipeline)),
 which look at no content.
 
+An item enchanted above its limit is taken away when its player enters or puts it on, with a line in `log/audit.log`,
+unless `OverEnchantProtection` is off or the player is a game master. Nobody goes to jail for it.
+
+> 🤖 Machine decision, 2026-12-24: the item is taken without a jail, instead of the setting that chose a punishment on top of it. Not validated by a human.
+
 ## 2. What the framework gives and what stays own
 
 - **Spring, Netty:** nothing here. They end at a decoded packet; the rules below are about game state.
@@ -190,6 +195,10 @@ Every command of both protocols is decided on, and `CommandCostArchitectureTest`
   is open once, is bounded by the game, is gathered for the viewers, comes once a session, or belongs to game masters.
 - **Gathered, not refused:** the steps and the target of a player and the movement of its summon
   ([replication](003-engine-core/replication.md)). A refused target would leave the client with one that the server does not have.
+  What a target costs in a crowd is left as it is: 2,500 players in one place who each select once a second take 7 % of the
+  loop on top of their fight ([#647](https://github.com/l2nx/nx-l2/issues/647)).
+
+  > 🤖 Machine decision, 2026-12-24: the targets of others go out in the next pass also in a crowd, instead of only on a grid of 50 ms. Not validated by a human.
 - **The mail and the community board ask the database one query of a player at a time** (`OwnerQueries`): the next waits for the answer, the other
   commands of the player do not. Five may wait.
 - `PacketCostArchitectureTest` refuses an old packet that shows something to others without a limit.
