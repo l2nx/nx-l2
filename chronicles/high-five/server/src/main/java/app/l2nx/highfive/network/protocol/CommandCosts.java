@@ -37,6 +37,7 @@ import app.l2nx.highfive.quest.command.ShowQuestLog;
 import app.l2nx.highfive.recipe.command.OpenRecipeBook;
 import app.l2nx.highfive.recipe.command.ShowWorkshop;
 import app.l2nx.highfive.sevensigns.command.ShowSevenSigns;
+import app.l2nx.highfive.shop.command.ShowMallProducts;
 import app.l2nx.highfive.shortcut.command.DeleteMacro;
 import app.l2nx.highfive.shortcut.command.RemoveShortcut;
 import app.l2nx.highfive.shortcut.command.SaveMacro;
@@ -87,6 +88,7 @@ public final class CommandCosts {
             Map.entry(ShowAlliance.class, COSTLY),
             Map.entry(ShowHennaOffers.class, COSTLY),
             Map.entry(ShowOlympiadMatches.class, COSTLY),
+            Map.entry(ShowMallProducts.class, COSTLY),
             Map.entry(ShowQuestLog.class, COSTLY),
             Map.entry(ShowSendableFreight.class, COSTLY),
             Map.entry(ShowSevenSigns.class, COSTLY),

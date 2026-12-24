@@ -52,7 +52,6 @@ app.l2nx.highfive.scripts.custom.events.CaptureTheFlag.CtF references app.l2nx.h
 app.l2nx.highfive.scripts.custom.events.Deathmatch.Deathmatch references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCRecord
 app.l2nx.highfive.scripts.custom.events.TeamVsTeam.TvT references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCRecord
 app.l2nx.highfive.scripts.handlers.bypass.npc.ClanWarehouse references app.l2nx.highfive.network.protocol.p267.serverpackets.SortedWareHouseWithdrawalList
-app.l2nx.highfive.scripts.handlers.bypass.npc.ItemAuctionLink references app.l2nx.highfive.network.protocol.p267.serverpackets.ExItemAuctionInfoPacket
 app.l2nx.highfive.scripts.handlers.bypass.npc.PrivateWarehouse references app.l2nx.highfive.network.protocol.p267.serverpackets.SortedWareHouseWithdrawalList
 app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminChangeAccessLevel references app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld
 app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminCreateItem references app.l2nx.highfive.network.protocol.p267.serverpackets.GMViewItemList
