@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.itemauction.command;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -20,18 +21,21 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.auction.ItemAuction;
 import app.l2nx.highfive.entity.item.auction.ItemAuctionInstance;
+import app.l2nx.highfive.itemauction.AuctionNews;
 import app.l2nx.highfive.itemauction.view.ItemAuctionShown;
 import app.l2nx.highfive.managers.ItemAuctionManager;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
+import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.PacketLimit;
 import java.util.function.Predicate;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
@@ -39,8 +43,10 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 
+@ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock("PlayerConfig")
+@ResourceLock(WorldLoopExtension.LOCK)
 class ItemAuctionHandlersTest {
     private static final int AUCTIONEER = 32_320;
 
@@ -75,8 +81,12 @@ class ItemAuctionHandlersTest {
             managers.when(ItemAuctionManager::getInstance).thenReturn(manager);
             services.when(() -> NpcServices.admits(eq(player), eq(NpcService.ITEM_AUCTION), any()))
                     .thenAnswer(call -> call.<Predicate<Npc>>getArgument(2).test(auctioneer));
-            handled.run();
+            WorldLoopExtension.runInPass(handled);
         }
+    }
+
+    private boolean isFollowed() {
+        return WorldLoopExtension.callInPass(() -> AuctionNews.isFollowedBy(player));
     }
 
     private void bid(int auctioneerId, long bid) {
@@ -111,7 +121,7 @@ class ItemAuctionHandlersTest {
             withTheAuctions(() -> new ShowItemAuctionHandler().handle(player, new ShowItemAuction(AUCTIONEER)));
         }
 
-        verify(player, times(1)).updateLastItemAuctionRequest();
+        assertThat(isFollowed()).isTrue();
         verify(player, times(1)).tell(shown);
     }
 
@@ -125,6 +135,6 @@ class ItemAuctionHandlersTest {
             new ShowItemAuctionHandler().handle(player, new ShowItemAuction(AUCTIONEER + 1));
         });
 
-        verify(player, never()).updateLastItemAuctionRequest();
+        assertThat(isFollowed()).isFalse();
     }
 }
