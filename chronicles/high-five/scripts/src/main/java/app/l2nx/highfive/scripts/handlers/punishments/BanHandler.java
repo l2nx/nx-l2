@@ -61,7 +61,7 @@ public class BanHandler implements IPunishmentHandler {
      * @param player
      */
     private void applyToPlayer(Player player) {
-        Disconnection.of(player).storeAndDeleteWith(LeaveWorld.STATIC_PACKET);
+        Disconnection.throwOut(player, LeaveWorld.STATIC_PACKET);
     }
 
     @Override
