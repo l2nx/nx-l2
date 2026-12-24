@@ -73,7 +73,7 @@ class UseItemLimitTest {
         verify(player, never()).tell(ActionCancelled.INSTANCE);
         final FloodProtectors limits = player.getClient().getFloodProtectors();
         WorldLoopExtension.runInPass(() -> {
-            assertThat(limits.canPerformPlayerAction()).as("a hit").isTrue();
+            assertThat(limits.admits(PacketLimit.PLAYER_ACTION)).as("a hit").isTrue();
             assertThat(IntStream.range(0, 20)).as("gestures").allMatch(_ -> limits.admits(PacketLimit.GESTURE));
         });
     }
