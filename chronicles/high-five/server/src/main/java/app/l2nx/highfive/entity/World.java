@@ -202,7 +202,7 @@ public class World {
     private static boolean forget(int objectId) {
         final WorldObject forgotten = allObjects.remove(objectId);
         if (forgotten instanceof Npc npc) {
-            npcs.remove(npc);
+            // broken on purpose
         }
         return forgotten != null;
     }
