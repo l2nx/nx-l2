@@ -24,7 +24,7 @@ import java.util.List;
         packages = {"app.l2nx.highfive", "app.l2nx.engine"},
         importOptions = ImportOption.DoNotIncludeTests.class)
 class LegacyRouteArchitectureTest {
-    private static final int LEGACY_INBOUND_OPCODES = 68;
+    private static final int LEGACY_INBOUND_OPCODES = 66;
 
     @ArchTest
     static final ArchRule serverPacketReferences = freeze(LegacyRouteRules.CHRONICLE.serverPacketReferences());

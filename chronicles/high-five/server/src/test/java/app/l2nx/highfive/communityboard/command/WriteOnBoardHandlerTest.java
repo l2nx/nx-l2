@@ -2,11 +2,12 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.network.protocol.p267.clientpackets;
+package app.l2nx.highfive.communityboard.command;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -19,9 +20,7 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.HtmlUtil;
-import io.netty.buffer.ByteBuf;
-import io.netty.buffer.Unpooled;
-import java.nio.charset.StandardCharsets;
+import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -35,7 +34,7 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-class RequestBBSwriteTest {
+class WriteOnBoardHandlerTest {
     private static final String NOTICE_FORM = "<MultiEdit var =\"Content\" width=610 height=100>"
             + "<button value=\"&$140;\" action=\"Write Notice Set _ Content Content Content\">";
     private static final String SEARCH_FORM = "<combobox width=65 var=keyword list=\"Name;Ruler\">"
@@ -53,7 +52,7 @@ class RequestBBSwriteTest {
 
         when(floodProtectors.canUseServerBypass()).thenReturn(true);
         when(client.getFloodProtectors()).thenReturn(floodProtectors);
-        when(client.getPlayer()).thenReturn(player);
+        doReturn(client).when(player).getClient();
 
         boardHandler = mockStatic(CommunityBoardHandler.class);
         boardHandler.when(CommunityBoardHandler::getInstance).thenReturn(boards);
@@ -67,14 +66,14 @@ class RequestBBSwriteTest {
     @Nested
     class BoardWrite {
         @Test
-        void run_shouldNotReachTheBoard_whenTheServerNeverSentTheWriteForm() {
+        void handle_shouldNotReachTheBoard_whenTheServerNeverSentTheWriteForm() {
             WorldLoopExtension.runInPass(() -> write("Notice", "Set", "_", "planted", "planted", "planted"));
 
             verifyNoWrite();
         }
 
         @Test
-        void run_shouldReachTheBoard_whenTheIssuedFormCarriesThePlayersInput() {
+        void handle_shouldReachTheBoard_whenTheIssuedFormCarriesThePlayersInput() {
             WorldLoopExtension.runInPass(() -> {
                 HtmlUtil.sendCBHtml(player, NOTICE_FORM, "old notice");
                 write("Notice", "Set", "_", "new notice", "new notice", "new notice");
@@ -84,7 +83,7 @@ class RequestBBSwriteTest {
         }
 
         @Test
-        void run_shouldReachTheBoard_whenTheFormNamesItsInputsQuotedAndUnquoted() {
+        void handle_shouldReachTheBoard_whenTheFormNamesItsInputsQuotedAndUnquoted() {
             WorldLoopExtension.runInPass(() -> {
                 HtmlUtil.sendCBHtml(player, SEARCH_FORM);
                 write("5", "-1", "0", "Giran Knights", "Name", "Name");
@@ -94,7 +93,7 @@ class RequestBBSwriteTest {
         }
 
         @Test
-        void run_shouldNotReachTheBoard_whenAFixedArgumentDiffersFromTheIssuedForm() {
+        void handle_shouldNotReachTheBoard_whenAFixedArgumentDiffersFromTheIssuedForm() {
             WorldLoopExtension.runInPass(() -> {
                 HtmlUtil.sendCBHtml(player, NOTICE_FORM, "old notice");
                 write("Notice", "Del", "_", "new notice", "new notice", "new notice");
@@ -104,7 +103,7 @@ class RequestBBSwriteTest {
         }
 
         @Test
-        void run_shouldNotReachTheBoard_whenTheFloodProtectorRefuses() {
+        void handle_shouldNotReachTheBoard_whenTheFloodProtectorRefuses() {
             when(floodProtectors.canUseServerBypass()).thenReturn(false);
 
             WorldLoopExtension.runInPass(() -> {
@@ -122,23 +121,7 @@ class RequestBBSwriteTest {
                         any(), anyString(), anyString(), anyString(), anyString(), anyString(), anyString());
     }
 
-    private void write(String url, String... args) {
-        final ByteBuf frame = Unpooled.buffer();
-        writeString(frame, url);
-        for (String arg : args) {
-            writeString(frame, arg);
-        }
-        final RequestBBSwrite packet = new RequestBBSwrite();
-        try {
-            packet.decode(client, frame);
-        } finally {
-            frame.release();
-        }
-        packet.run();
-    }
-
-    private static void writeString(ByteBuf frame, String value) {
-        frame.writeCharSequence(value, StandardCharsets.UTF_16LE);
-        frame.writeShortLE(0);
+    private void write(String board, String... inputs) {
+        new WriteOnBoardHandler().handle(player, new WriteOnBoard(board, List.of(inputs)));
     }
 }
