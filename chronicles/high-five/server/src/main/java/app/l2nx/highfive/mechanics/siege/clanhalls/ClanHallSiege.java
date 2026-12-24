@@ -218,6 +218,10 @@ public class ClanHallSiege<B extends HallBattle> implements Siegable {
 
     public void removeAttacker(int clanId) {
         WorldPartition.assertOwner();
+        final SiegeClan gone = registrations.attacker(clanId);
+        if (gone != null) {
+            gone.removeFlags();
+        }
         registrations.remove(clanId);
         if (battle != null) {
             battle.left(clanId);
@@ -527,6 +531,7 @@ public class ClanHallSiege<B extends HallBattle> implements Siegable {
         finalMsg.text(hall.getName());
         World.broadcastToAllOnlinePlayers(finalMsg.build());
         winner = null;
+        registrations.attackers().forEach(SiegeClan::removeFlags);
         // Each before the zone lets it go, which waits for its turn as well.
         for (Player player : hall.getSiegeZone().getPlayersInside()) {
             MassWork.run(Kind.CROWD, player, player::startPvPFlag);
