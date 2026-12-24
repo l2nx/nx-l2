@@ -37,7 +37,9 @@ import app.l2nx.highfive.entity.ClientView;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PunishmentManager;
+import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.security.SecondaryPasswordAuth;
@@ -60,6 +62,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 
@@ -284,6 +287,50 @@ class SelectCharacterHandlerTest {
             verify(loader, never()).load(any(), any(), any());
             verify(session, never()).release();
             WorldLoopExtension.runInPass(() -> WorldPartition.loadedCharacters().release(characterId, previous));
+        }
+
+        /** Its connection is lost and its time is over, but so many leave that its turn has not come: there must not be two of it. */
+        @ParameterizedTest(name = "is still hit: {0}")
+        @ValueSource(booleans = {true, false})
+        void handle_shouldLoadTheCharacterOnce_whenItStillWaitsForItsTurnToLeave(boolean fights) {
+            final Player previous = mock(Player.class);
+            final boolean[] online = {true};
+            when(previous.getObjectId()).thenReturn(registry.handleOf(characterId));
+            when(previous.clientView()).thenReturn(mock(ClientView.class));
+            when(previous.isOnline()).thenAnswer(_ -> online[0]);
+            doAnswer(_ -> online[0] = false).when(previous).leaveWorld();
+            final AttackStanceTaskManager stances = mock(AttackStanceTaskManager.class);
+            when(stances.hasAttackStanceTask(previous)).thenReturn(fights);
+            when(client.port()).thenReturn(mock(ClientPort.class));
+            when(client.getConnectionState()).thenReturn(SessionState.AUTHED);
+            new IdManager(registry);
+
+            try (MockedStatic<PunishmentManager> punishments = mockStatic(PunishmentManager.class);
+                    MockedStatic<AttackStanceTaskManager> fighters = mockStatic(AttackStanceTaskManager.class);
+                    MockedStatic<HtmCache> pages = mockStatic(HtmCache.class)) {
+                punishments.when(PunishmentManager::getInstance).thenReturn(mock(PunishmentManager.class));
+                fighters.when(AttackStanceTaskManager::getInstance).thenReturn(stances);
+                pages.when(HtmCache::getInstance).thenReturn(mock(HtmCache.class));
+                WorldLoopExtension.runInPass(() -> {
+                    WorldPartition.loadedCharacters().loaded(characterId, previous);
+                    Disconnection.of(previous).onDisconnection();
+                });
+                WorldLoopExtension.passAfter(Duration.ofMillis(AttackStanceTaskManager.COMBAT_TIME - 1));
+                try (BusyMassWork others = new BusyMassWork()) {
+                    WorldLoopExtension.passAfter(Duration.ofMillis(1));
+                    verify(previous, never()).leaveWorld();
+
+                    WorldLoopExtension.runInPass(() -> handler.handle(client, new SelectCharacter(SLOT)));
+
+                    verify(previous, times(fights ? 0 : 1)).leaveWorld();
+                    verify(loader, times(fights ? 0 : 1)).load(eq(characterId), eq(client), any());
+
+                    others.end();
+                }
+            }
+
+            verify(previous).leaveWorld();
+            verify(loader).load(eq(characterId), eq(client), any());
         }
 
         @Test

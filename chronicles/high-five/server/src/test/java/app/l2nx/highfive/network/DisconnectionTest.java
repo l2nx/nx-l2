@@ -17,6 +17,7 @@ import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.PartWriter;
+import app.l2nx.engine.core.session.Session;
 import app.l2nx.highfive.character.CharacterAggregate;
 import app.l2nx.highfive.character.view.WorldLeft;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
@@ -24,6 +25,8 @@ import app.l2nx.highfive.entity.ClientView;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerClose;
+import app.l2nx.highfive.partition.BusyMassWork;
+import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
@@ -41,7 +44,9 @@ import java.util.Optional;
 import java.util.Queue;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 import java.util.function.IntSupplier;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -534,6 +539,74 @@ class DisconnectionTest {
             assertThat(written).containsExactly(2);
         }
 
+        /** A lost line takes the connections of hundreds who fight in one place, and the time of all of them ends together. */
+        @Test
+        void onDisconnection_shouldHoldUpNobodyElse_whenTheTimeOfAWholeCrowdEnds() {
+            final long exitMillis = 8;
+            final long[] spent = new long[1];
+            final Set<Player> gone = new HashSet<>();
+            final List<Player> fighters = IntStream.range(0, 300)
+                    .mapToObj(_ -> fighterWhoseExitTakes(exitMillis, spent, gone))
+                    .toList();
+            final Lateness others = new Lateness();
+            final MassWork previous =
+                    MassWork.swap(new MassWork(() -> Duration.ofMillis(spent[0]).toNanos()));
+            try {
+                WorldLoopExtension.runInPass(() ->
+                        fighters.forEach(fighter -> Disconnection.of(fighter).onDisconnection()));
+                assertThat(gone).isEmpty();
+                WorldLoopExtension.passAfter(Duration.ofMillis(AttackStanceTaskManager.COMBAT_TIME - 1));
+                WorldLoopExtension.runInPass(others::next);
+
+                long pass = 1;
+                long longest = 0;
+                for (int i = 0; (i < 10_000) && (gone.size() < fighters.size()); i++) {
+                    final long before = spent[0];
+                    WorldLoopExtension.passAfter(Duration.ofMillis(pass));
+                    longest = Math.max(longest, spent[0] - before);
+                    // As on a server: the next pass begins when this one is over.
+                    pass = Math.max(1, spent[0] - before);
+                }
+
+                assertThat(gone).hasSameSizeAs(fighters);
+                assertThat(longest).as("the longest pass, ms").isLessThanOrEqualTo(50);
+                assertThat(others.most)
+                        .as("a timer of somebody else is late, ms")
+                        .isLessThanOrEqualTo(100);
+            } finally {
+                MassWork.swap(previous);
+            }
+        }
+
+        private static Player fighterWhoseExitTakes(long millis, long[] spent, Set<Player> gone) {
+            final Player fighter = mock(Player.class);
+            when(fighter.clientView()).thenReturn(mock(ClientView.class));
+            when(fighter.isOnline()).thenReturn(true);
+            when(fighter.deleteMe()).thenAnswer(_ -> {
+                spent[0] += millis;
+                return gone.add(fighter);
+            });
+            return fighter;
+        }
+
+        /** Of a timer that comes back every 20 ms. */
+        private static final class Lateness {
+            private static final long PERIOD_MILLIS = 20;
+            private long most;
+
+            private void next() {
+                final long due = WorldPartition.loop().gameNow() + PERIOD_MILLIS;
+                WorldPartition.loop()
+                        .schedule(
+                                () -> {
+                                    most = Math.max(most, WorldPartition.loop().gameNow() - due);
+                                    next();
+                                },
+                                PERIOD_MILLIS,
+                                TimeUnit.MILLISECONDS);
+            }
+        }
+
         @Test
         void onDisconnection_shouldNotSaveThePlayer_offTheWorldLoop() {
             when(player.canLogout()).thenReturn(true);
@@ -543,6 +616,52 @@ class DisconnectionTest {
             WorldLoopExtension.runInPass(() -> {});
 
             assertThat(written).isEmpty();
+        }
+    }
+
+    @Nested
+    class ThrowOut {
+        private final GameClient client = mock(GameClient.class);
+        private final Session session = mock(Session.class);
+
+        @BeforeEach
+        void connect() {
+            when(player.getClient()).thenReturn(client);
+            when(player.clientView()).thenReturn(mock(ClientView.class));
+            when(player.isOnline()).thenReturn(true);
+            when(client.session()).thenReturn(session);
+            registerChanged();
+        }
+
+        @Test
+        void throwOut_shouldEndTheConnectionAtOnce_andTakeTheCharacterOutInItsTurn() {
+            try (BusyMassWork others = new BusyMassWork()) {
+                WorldLoopExtension.runInPass(() -> Disconnection.throwOut(player, ServerClose.STATIC_PACKET));
+
+                verify(session).hold();
+                verify(client).close(ServerClose.STATIC_PACKET);
+                verify(player, never()).leaveWorld();
+
+                others.end();
+            }
+            WorldLoopExtension.runInPass(() -> {});
+
+            verify(player).leaveWorld();
+            assertThat(written).containsExactly(2);
+        }
+
+        /** A server that stops waits for nobody's turn. */
+        @Test
+        void throwOut_shouldSaveWhoStillWaits_whenTheServerStops() {
+            try (BusyMassWork _ = new BusyMassWork()) {
+                WorldLoopExtension.runInPass(() -> Disconnection.throwOut(player, ServerClose.STATIC_PACKET));
+
+                WorldLoopExtension.runInPass(() -> MassWork.finish());
+                WorldLoopExtension.runInPass(() -> {});
+
+                verify(player).leaveWorld();
+                assertThat(written).containsExactly(2);
+            }
         }
     }
 

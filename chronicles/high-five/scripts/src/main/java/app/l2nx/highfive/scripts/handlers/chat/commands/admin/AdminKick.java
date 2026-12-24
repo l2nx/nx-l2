@@ -52,7 +52,7 @@ public class AdminKick implements IAdminCommandHandler {
             for (Player player : World.getPlayers()) {
                 if (!player.isGM()) {
                     counter++;
-                    Disconnection.of(player).storeAndDeleteWith(LeaveWorld.STATIC_PACKET);
+                    Disconnection.throwOut(player, LeaveWorld.STATIC_PACKET);
                 }
             }
 
