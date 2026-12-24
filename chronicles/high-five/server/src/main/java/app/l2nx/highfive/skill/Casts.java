@@ -531,12 +531,24 @@ public final class Casts {
         }
         caster.tellScriptsOfTheSkill(skill, target);
         if (goesOn && (caster instanceof Player player) && (PressedSkills.current(player) == cast.press)) {
-            final SkillUseHolder queued = PressedSkills.next(player);
             PressedSkills.forgetCurrent(player);
-            if (queued != null) {
-                PressedSkills.forgetNext(player);
-                WorldPartition.loop().execute(new QueuedMagicUseTask(player, queued));
+            if (PressedSkills.next(player) != null) {
+                // By a timer, for in a fight hundreds of casts end together and only timers have a budget.
+                after(0, () -> beginNext(player));
             }
+        }
+    }
+
+    /** It waits until now, so whatever drops it meanwhile, a newer press above all, has dropped it. */
+    private static void beginNext(Player player) {
+        final SkillUseHolder queued = PressedSkills.next(player);
+        if ((queued == null) || player.isCastingNow()) {
+            return;
+        }
+        PressedSkills.forgetNext(player);
+        // It may have left the game or be on its way through a teleport.
+        if (player.isSpawned()) {
+            new QueuedMagicUseTask(player, queued).run();
         }
     }
 
