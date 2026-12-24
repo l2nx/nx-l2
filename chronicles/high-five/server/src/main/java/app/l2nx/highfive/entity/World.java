@@ -1,8 +1,4 @@
 /*
- * SPDX-FileCopyrightText: 2026 L2NX contributors
- * SPDX-License-Identifier: MIT
- */
-/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -53,7 +49,6 @@ import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.highfive.replication.Replication;
-import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
@@ -120,8 +115,6 @@ public class World {
     private static final Int2ObjectOpenHashMap<Player> allGoodPlayers = new Int2ObjectOpenHashMap<>();
     private static final Int2ObjectOpenHashMap<Player> allEvilPlayers = new Int2ObjectOpenHashMap<>();
     private static final Int2ObjectOpenHashMap<WorldObject> allObjects = new Int2ObjectOpenHashMap<>();
-    /** Of {@link #allObjects}. */
-    private static final NpcsByTemplate npcs = new NpcsByTemplate();
     /** Keyed by owner id. */
     private static final Int2ObjectOpenHashMap<Pet> petsInstance = new Int2ObjectOpenHashMap<>();
 
@@ -148,10 +141,7 @@ public class World {
 
     public static void addObject(WorldObject object) {
         WorldPartition.checkOwner();
-        final WorldObject existing = allObjects.putIfAbsent(object.getObjectId(), object);
-        if ((existing == null) && (object instanceof Npc npc)) {
-            npcs.add(npc);
-        }
+        allObjects.putIfAbsent(object.getObjectId(), object);
 
         if (object instanceof Player newPlayer) {
             if (newPlayer.isTeleporting()) // TODO: Drop when we stop removing player from the world while teleporting.
@@ -175,7 +165,7 @@ public class World {
         WorldPartition.checkOwner();
         // Objects of one handle are equal.
         if (allObjects.get(object.getObjectId()) == object) {
-            forget(object.getObjectId());
+            allObjects.remove(object.getObjectId());
         }
         if (object instanceof Player player) {
             if (player.isTeleporting()) // TODO: Drop when we stop removing player from the world while teleporting.
@@ -196,15 +186,6 @@ public class World {
                 }
             }
         }
-    }
-
-    /** @return whether there was one */
-    private static boolean forget(int objectId) {
-        final WorldObject forgotten = allObjects.remove(objectId);
-        if (forgotten instanceof Npc npc) {
-            npcs.remove(npc);
-        }
-        return forgotten != null;
     }
 
     public static WorldObject findObject(int objectId) {
@@ -296,16 +277,16 @@ public class World {
         petsInstance.remove(ownerId);
     }
 
-    /** @return of several the one that has come first, in whatever instance; {@code null} when there is none */
+    /** Scans every visible object. */
     public static Npc getNpc(int npcId) {
         WorldPartition.checkOwner();
-        return npcs.first(npcId);
-    }
+        for (WorldObject wo : allObjects.values()) {
+            if (wo.isNpc() && (wo.getId() == npcId)) {
+                return wo.asNpc();
+            }
+        }
 
-    /** @return how many NPCs there are of each template */
-    public static Int2IntMap npcCounts() {
-        WorldPartition.checkOwner();
-        return npcs.counts();
+        return null;
     }
 
     /** Everybody who has at least one of them in view. */
@@ -1247,7 +1228,7 @@ public class World {
         } else if (object.isSummon()) {
             final Summon summon = object.asSummon();
             summon.unSummon(summon.getOwner());
-        } else if (forget(object.getObjectId())) {
+        } else if (allObjects.remove(object.getObjectId()) != null) {
             if (object.isNpc()) {
                 final Npc npc = object.asNpc();
                 log.warn(
