@@ -260,7 +260,7 @@ public class HellboundEngine extends Script {
         }
 
         if (cachedLevel > 0) {
-            World.broadcastToAllOnlinePlayers(ServerLineShown.announcing(ScriptText.HELLBOUND_LEVEL)
+            World.broadcastToAllOnlinePlayers(ServerLineShown.announcing(ScriptText.HELLBOUND_LEVEL_REACHED)
                     .number(newLevel)
                     .build());
             log.info("New level: {}", newLevel);

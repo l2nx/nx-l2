@@ -5,6 +5,7 @@
 package app.l2nx.highfive.chat.view;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.chat.NpcLine;
 import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.TextKey;
 import app.l2nx.highfive.message.view.ParamSteps;
@@ -38,9 +39,7 @@ public record ScreenTextShown(
 
     /** The line it is once it has words. */
     public ScreenLineShown line(String text) {
-        final ScreenLineShown line = ScreenLineShown.of(text, duration).at(position);
-        final ScreenLineShown faded = fade ? line.fading() : line;
-        return effect ? faded.withEffect() : faded;
+        return new ScreenLineShown(new NpcLine.Text(text), duration, position, fade, effect);
     }
 
     public static class ScreenTextShownBuilder implements ParamSteps<ScreenTextShownBuilder> {}

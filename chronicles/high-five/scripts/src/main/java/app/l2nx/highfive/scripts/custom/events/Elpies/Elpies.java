@@ -131,9 +131,7 @@ public class Elpies extends Event {
         eventTask = WorldPartition.loop()
                 .schedule(
                         () -> {
-                            World.broadcastToAllOnlinePlayers(ServerLineShown.announcing(ScriptText.EVENT_TIME_UP)
-                                    .text(EVENT_NAME)
-                                    .build());
+                            announce(ScriptText.EVENT_TIME_UP, EVENT_NAME);
                             eventStop();
                         },
                         despawnDelay,
@@ -159,9 +157,7 @@ public class Elpies extends Event {
 
         elpies.clear();
 
-        World.broadcastToAllOnlinePlayers(ServerLineShown.announcing(ScriptText.EVENT_OVER)
-                .text(EVENT_NAME)
-                .build());
+        announce(ScriptText.EVENT_OVER, EVENT_NAME);
         return true;
     }
 

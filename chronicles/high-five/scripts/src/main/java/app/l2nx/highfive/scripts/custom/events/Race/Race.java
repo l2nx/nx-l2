@@ -174,9 +174,7 @@ public class Race extends Event {
     protected void StartRace() {
         // Abort race if no players signup.
         if (players.isEmpty()) {
-            World.broadcastToAllOnlinePlayers(ServerLineShown.announcing(ScriptText.EVENT_LACKS_PARTICIPANTS)
-                    .text(EVENT_NAME)
-                    .build());
+            announce(ScriptText.EVENT_LACKS_PARTICIPANTS, EVENT_NAME);
             eventStop();
             return;
         }
@@ -250,9 +248,7 @@ public class Race extends Event {
         npcs.clear();
 
         // Announce event end
-        World.broadcastToAllOnlinePlayers(ServerLineShown.announcing(ScriptText.EVENT_OVER)
-                .text(EVENT_NAME)
-                .build());
+        announce(ScriptText.EVENT_OVER, EVENT_NAME);
         return true;
     }
 

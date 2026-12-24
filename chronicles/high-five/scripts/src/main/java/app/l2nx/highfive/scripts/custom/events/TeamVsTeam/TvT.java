@@ -284,9 +284,7 @@ public class TvT extends Event {
 
                 // Check if there are enough players to start the event.
                 if (PLAYER_LIST.size() < MINIMUM_PARTICIPANT_COUNT) {
-                    World.broadcastToAllOnlinePlayers(ServerLineShown.announcing(ScriptText.EVENT_LACKS_PARTICIPANTS)
-                            .text(EVENT_NAME)
-                            .build());
+                    announce(ScriptText.EVENT_LACKS_PARTICIPANTS, EVENT_NAME);
                     for (Player participant : PLAYER_LIST) {
                         removeListeners(participant);
                         participant.setRegisteredOnEvent(false);
@@ -994,9 +992,7 @@ public class TvT extends Event {
                 .text(EVENT_NAME)
                 .number(REGISTRATION_TIME)
                 .build());
-        World.broadcastToAllOnlinePlayers(ServerLineShown.announcing(ScriptText.EVENT_REGISTER_IN_GIRAN)
-                .text(EVENT_NAME)
-                .build());
+        announce(ScriptText.EVENT_REGISTER_IN_GIRAN, EVENT_NAME);
 
         // @formatter:off
         final int[] warnings = {10, 5, 4, 3, 2, 1};
@@ -1050,9 +1046,7 @@ public class TvT extends Event {
         }
 
         // Send message to players.
-        World.broadcastToAllOnlinePlayers(ServerLineShown.announcing(ScriptText.EVENT_CANCELED)
-                .text(EVENT_NAME)
-                .build());
+        announce(ScriptText.EVENT_CANCELED, EVENT_NAME);
 
         // Set state PARTICIPATING
         setState(EventState.INACTIVE);

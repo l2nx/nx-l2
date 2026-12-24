@@ -176,9 +176,7 @@ public class Rabbits extends Event {
         players.clear();
 
         // Announce event end
-        World.broadcastToAllOnlinePlayers(ServerLineShown.announcing(ScriptText.EVENT_OVER)
-                .text(EVENT_NAME)
-                .build());
+        announce(ScriptText.EVENT_OVER, EVENT_NAME);
         return true;
     }
 
@@ -200,9 +198,7 @@ public class Rabbits extends Event {
                 break;
             }
             case "END_RABBITS_EVENT": {
-                World.broadcastToAllOnlinePlayers(ServerLineShown.announcing(ScriptText.EVENT_TIME_UP)
-                        .text(EVENT_NAME)
-                        .build());
+                announce(ScriptText.EVENT_TIME_UP, EVENT_NAME);
                 eventStop();
                 break;
             }
