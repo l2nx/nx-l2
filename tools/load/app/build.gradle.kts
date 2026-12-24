@@ -60,6 +60,8 @@ val crashTag = "crash"
 
 tasks.test {
     useJUnitPlatform { excludeTags(crashTag) }
+    testLogging.showStandardStreams = true
+    doNotTrackState("measured")
     // CrashRoundsTest reads it.
     inputs.file(rootProject.file(".github/workflows/ci.yml"))
         .withPropertyName("workflow")

@@ -321,6 +321,7 @@ class ScenarioRunTest {
     }
 
     private void startServers(String phase, String profiles) throws IOException, InterruptedException {
+        System.out.println("PHASE startServers " + java.time.Instant.now());
         servers.startLogin(phase, profiles);
         servers.startGame(phase, profiles);
         startPrometheus();
@@ -345,6 +346,7 @@ class ScenarioRunTest {
     }
 
     private void stopServers() throws InterruptedException {
+        System.out.println("PHASE stopServers " + java.time.Instant.now());
         if (prometheus != null) {
             prometheus.stop();
             prometheus = null;
@@ -353,6 +355,7 @@ class ScenarioRunTest {
     }
 
     private int harness(String command, String... options) {
+        System.out.println("PHASE harness " + java.time.Instant.now());
         return harness(P267Protocol.ID, command, List.of(options));
     }
 
