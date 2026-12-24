@@ -14,6 +14,8 @@ public enum StateChange {
     /** Attack and cast speed, for its viewers; {@link #APPEARANCE} covers it. */
     SPEED(ReplicationLane.VIEWERS),
     APPEARANCE(ReplicationLane.VIEWERS),
+    /** What a player is to each of its viewers: who may attack it, whose ally it is. {@link #RELATIONS} is the other way round. */
+    RELATION_TO_VIEWERS(ReplicationLane.VIEWERS),
     /** A player's own full state, for the player alone. */
     OWN_STATE(ReplicationLane.FEW),
     /** What the player has in the inventory, or the pet in its bag, for the player alone. */
