@@ -103,6 +103,12 @@ public final class GameClientGroup implements ClientPort {
         }
     }
 
+    /** For the log of a failed send. */
+    @Override
+    public String toString() {
+        return members.size() + " clients, the first is " + members.get(0);
+    }
+
     private static boolean open(OutboundHandoff handoff) {
         return (handoff != null) && handoff.isOpen();
     }
