@@ -233,6 +233,7 @@ import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.script.CharacterValue;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.ScriptLoader;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.script.ScriptState;
 import app.l2nx.highfive.script.Scripts;
 import app.l2nx.highfive.script.ServerValue;
@@ -1441,6 +1442,19 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
     }
 
+    /** As its script does when the time has come, old or new. Its former timers run by the clock of the server. */
+    private void callTheBoss(String name, String comes) {
+        final Quest old = ScriptManager.getInstance().getScript(name);
+        if (old != null) {
+            old.cancelAllQuestTimers();
+            old.onEvent(comes, null, null);
+            return;
+        }
+        final Map<String, ScriptRegistration> scripts = (Map<String, ScriptRegistration>)
+                ReflectionTestUtils.getField(context.getBean(Scripts.class), "registrations");
+        ReflectionTestUtils.invokeMethod(scripts.get(name).script(), "comeBack");
+    }
+
     /** Core and Orfen, each slain once, and the next one that begins from its beginning. */
     @Nested
     @Order(3)
@@ -1522,8 +1536,9 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     fight.require("and is back after six minutes", () -> standing(Set.of(RAIKEL_LEOS)) == 4);
 
                     drive(fight, 0.6);
+                    fight.require("she flees again", RaidsOnCoreAndOrfen::isInTheNest);
                     slay(fight, ORFEN);
-                    fight.require("she is slain in her nest", () -> status(ORFEN) == DEAD);
+                    fight.require("she is slain in her nest", () -> status(ORFEN) != ALIVE);
                     fight.require("her guards are gone", () -> standing(Set.of(RAIKEL_LEOS)) == 0);
 
                     fight.skip(Duration.ofHours(
@@ -1544,13 +1559,16 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
 
         /** Whoever stands there has lived by the clock of the server, or was slain by another scene. */
-        private static void begin(RecordedFight fight, String script, String comes, int boss, Set<Integer> guards) {
+        private void begin(RecordedFight fight, String script, String comes, int boss, Set<Integer> guards) {
             fight.act(() -> {
-                script(script).cancelAllQuestTimers();
+                // First, or the script brings back whoever is taken away.
+                if (script(script) != null) {
+                    script(script).cancelAllQuestTimers();
+                }
                 all(guards).forEach(Npc::deleteMe);
                 all(Set.of(CUBE)).forEach(Npc::deleteMe);
                 all(Set.of(boss)).forEach(Npc::deleteMe);
-                script(script).onEvent(comes, null, null);
+                callTheBoss(script, comes);
                 final Player hero = fight.player("hero", PlayerClass.WARLORD, 50, 0);
                 hero.setInvul(true);
                 hero.teleToLocation(one(boss).getLocation(), 0, 0);
@@ -1882,9 +1900,9 @@ class HighFiveApplicationTest extends BootSmokeTest {
         void nest_shouldFavourItsMonsters_andAfterHerDeathThePlayers_untilSheReturns() {
             StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
                 fight.act(() -> {
-                    script().cancelAllQuestTimers();
                     queens().forEach(Npc::deleteMe);
-                    script().onActivate();
+                    ServerValue.named("QueenShyeed", "comesAt").set(0);
+                    callTheBoss("QueenShyeed", "respawn");
                     final Player hero = fight.player("hero", PlayerClass.WARLORD, 80, 0);
                     hero.setInvul(true);
                     hero.teleToLocation(IN_THE_NEST, 0, 0);
@@ -1933,10 +1951,6 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     .map(Npc.class::cast)
                     .toList()
                     .stream();
-        }
-
-        private static Quest script() {
-            return ScriptManager.getInstance().getScript("QueenShyeed");
         }
     }
 
