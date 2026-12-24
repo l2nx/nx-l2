@@ -25,6 +25,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneType;
+import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.HellboundEngine;
@@ -50,6 +51,8 @@ public class Warpgate extends Script {
 
     // Misc
     private static final int ZONE = 40101;
+    private static final String TELEPORT = "TELEPORT";
+    private static final int TELEPORT_DELAY = 1000;
 
     public Warpgate() {
         addStartNpc(WARPGATES);
@@ -66,8 +69,8 @@ public class Warpgate extends Script {
             } else {
                 return "Warpgate-03.html";
             }
-        } else if (event.equals("TELEPORT")) {
-            player.teleToLocation(REMOVE_LOC, true);
+        } else if (event.equals(TELEPORT)) {
+            takeAway(player);
         }
 
         return super.onEvent(event, npc, player);
@@ -83,10 +86,23 @@ public class Warpgate extends Script {
         if (creature.isPlayer()) {
             final Player player = creature.asPlayer();
             if (!canEnter(player) && !player.isGM() && !player.isOnEvent()) {
-                startQuestTimer("TELEPORT", 1000, null, player);
+                startQuestTimer(TELEPORT, TELEPORT_DELAY, null, player);
             } else if (!player.isMinimapAllowed() && hasAtLeastOneQuestItem(player, MAP)) {
                 player.setMinimapAllowed(true);
             }
+        }
+    }
+
+    /** The ferry from Giran sails through: its passengers are left alone, and asked again should one go overboard here. */
+    private void takeAway(Player player) {
+        if (!ZoneManager.getInstance().getZoneById(ZONE).isCharacterInZone(player)) {
+            return;
+        }
+
+        if (player.isInVehicle() && player.getVehicle().isWith(player)) {
+            startQuestTimer(TELEPORT, TELEPORT_DELAY, null, player);
+        } else {
+            player.teleToLocation(REMOVE_LOC, true);
         }
     }
 
