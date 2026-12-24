@@ -60,12 +60,12 @@ public final class FortressOfResistance implements Script {
     private static final class Visit implements HallBattle {
         private final ClanDamage damage = new ClanDamage();
         private final Spawns spawns;
-        private int nurkaHandle;
+        private final int nurkaHandle;
 
-        @Override
-        public void begins() {
+        /** He comes as the siege begins. */
+        private static Visit begin(Spawns spawns) {
             final int roll = ClockBridge.random().nextInt(100);
-            nurkaHandle = spawns.spawn(NURKA, placeOfNurka(roll)).getObjectId();
+            return new Visit(spawns, spawns.spawn(NURKA, placeOfNurka(roll)).getObjectId());
         }
 
         @Override
@@ -81,7 +81,7 @@ public final class FortressOfResistance implements Script {
                 ClanHallSiege.FORTRESS_OF_RESISTANCE,
                 HallSiegeKind.STORM.toBuilder().leastClans(0).build(),
                 new PlainRegistrations(ClanHallSiege.FORTRESS_OF_RESISTANCE),
-                () -> new Visit(spawns));
+                () -> Visit.begin(spawns));
     }
 
     @Override
