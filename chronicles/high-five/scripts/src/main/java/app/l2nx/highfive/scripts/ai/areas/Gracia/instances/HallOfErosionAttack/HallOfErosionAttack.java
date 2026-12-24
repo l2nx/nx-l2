@@ -42,9 +42,9 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.gracia.SeedOfInfinity;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.managers.SeedOfInfinityManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -621,7 +621,7 @@ public class HallOfErosionAttack extends Script {
                 world.ended = true;
                 finishInstance(world);
                 stopTumors(world);
-                SeedOfInfinityManager.notifyCohemenesKill();
+                SeedOfInfinity.notifyCohemenesKill();
             }
 
             if (npc.getId() == 18711) {
