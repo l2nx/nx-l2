@@ -19,18 +19,11 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.config.FeatureConfig;
-import app.l2nx.highfive.data.sql.ClanTable;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.entity.residences.ClanHall;
-import app.l2nx.highfive.managers.CHSiegeManager;
-import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.siege.view.SiegeClanView;
+import app.l2nx.highfive.siege.view.SiegeShown;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.Calendar;
-import lombok.extern.slf4j.Slf4j;
+import java.time.Instant;
 
 /**
  * Shows the Siege Info<br>
@@ -48,91 +41,29 @@ import lombok.extern.slf4j.Slf4j;
  * d = (UNKNOW) Siege Time Select Related?
  * @author KenM
  */
-@Slf4j
 public class SiegeInfo extends ServerPacket {
-    private Castle castle;
-    private ClanHall hall;
-    private final Player player;
+    private final SiegeShown event;
 
-    public SiegeInfo(Castle castle, Player player) {
-        this.castle = castle;
-        this.player = player;
-    }
-
-    public SiegeInfo(ClanHall hall, Player player) {
-        this.hall = hall;
-        this.player = player;
+    public SiegeInfo(SiegeShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.CASTLE_SIEGE_INFO.writeId(this, buffer);
-        if (castle != null) {
-            buffer.writeInt(castle.getResidenceId());
-            final int ownerId = castle.getOwnerId();
-            buffer.writeInt((ownerId == player.getClanId()) && (player.isClanLeader()));
-            buffer.writeInt(ownerId);
-            if (ownerId > 0) {
-                final Clan owner = ClanTable.getInstance().getClan(ownerId);
-                if (owner != null) {
-                    buffer.writeString(owner.getName()); // Clan Name
-                    buffer.writeString(owner.getLeaderName()); // Clan Leader Name
-                    buffer.writeInt(owner.getAllyId()); // Ally ID
-                    buffer.writeString(owner.getAllyName()); // Ally Name
-                } else {
-                    log.warn("Null owner for castle: {}", castle.getName());
-                }
-            } else {
-                buffer.writeString(""); // Clan Name
-                buffer.writeString(""); // Clan Leader Name
-                buffer.writeInt(0); // Ally ID
-                buffer.writeString(""); // Ally Name
-            }
-
-            buffer.writeInt((int) (ClockBridge.wallMillis() / 1000));
-            if (!castle.isTimeRegistrationOver()
-                    && player.isClanLeader()
-                    && (player.getClanId() == castle.getOwnerId())) {
-                final Calendar cal = ClockBridge.calendar();
-                cal.setTimeInMillis(castle.getSiegeDate().getTimeInMillis());
-                cal.set(Calendar.MINUTE, 0);
-                cal.set(Calendar.SECOND, 0);
-                buffer.writeInt(0);
-                buffer.writeInt(FeatureConfig.SIEGE_HOUR_LIST.size());
-                for (int hour : FeatureConfig.SIEGE_HOUR_LIST) {
-                    cal.set(Calendar.HOUR_OF_DAY, hour);
-                    buffer.writeInt((int) (cal.getTimeInMillis() / 1000));
-                }
-            } else {
-                buffer.writeInt((int) (castle.getSiegeDate().getTimeInMillis() / 1000));
-                buffer.writeInt(0);
-            }
-        } else {
-            buffer.writeInt(hall.getId());
-            final int ownerId = hall.getOwnerId();
-            buffer.writeInt(((ownerId == player.getClanId()) && (player.isClanLeader())));
-            buffer.writeInt(ownerId);
-            if (ownerId > 0) {
-                final Clan owner = ClanTable.getInstance().getClan(ownerId);
-                if (owner != null) {
-                    buffer.writeString(owner.getName()); // Clan Name
-                    buffer.writeString(owner.getLeaderName()); // Clan Leader Name
-                    buffer.writeInt(owner.getAllyId()); // Ally ID
-                    buffer.writeString(owner.getAllyName()); // Ally Name
-                } else {
-                    log.warn("Null owner for siegable hall: {}", hall.getName());
-                }
-            } else {
-                buffer.writeString(""); // Clan Name
-                buffer.writeString(""); // Clan Leader Name
-                buffer.writeInt(0); // Ally ID
-                buffer.writeString(""); // Ally Name
-            }
-
-            buffer.writeInt((int) (ClockBridge.wallMillis() / 1000));
-            buffer.writeInt((int)
-                    ((CHSiegeManager.getInstance().getSiegableHall(hall.getId()).getNextSiegeTime()) / 1000));
-            buffer.writeInt(0); // number of choices?
+        final SiegeClanView owner = event.owner();
+        buffer.writeInt(event.residenceId());
+        buffer.writeInt(event.lord());
+        buffer.writeInt(owner == null ? 0 : owner.clanId());
+        buffer.writeString(owner == null ? null : owner.name());
+        buffer.writeString(owner == null ? null : owner.leader());
+        buffer.writeInt(owner == null ? 0 : owner.allianceId());
+        buffer.writeString(owner == null ? null : owner.allianceName());
+        buffer.writeInt((int) event.now().getEpochSecond());
+        buffer.writeInt(event.date() == null ? 0 : (int) event.date().getEpochSecond());
+        buffer.writeInt(event.choices().size());
+        for (Instant choice : event.choices()) {
+            buffer.writeInt((int) choice.getEpochSecond());
         }
     }
 }
