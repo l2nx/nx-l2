@@ -46,6 +46,7 @@ import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.item.Inventory;
+import app.l2nx.highfive.managers.Premiums;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.util.MathUtil;
 import app.l2nx.highfive.util.StatSet;
@@ -605,7 +606,7 @@ public class NpcTemplate extends CreatureTemplate {
 
                     // premium chance
                     if (player != null) {
-                        if (PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && player.hasPremiumStatus()) {
+                        if (PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && Premiums.isOn(player)) {
                             if (PremiumSystemConfig.PREMIUM_RATE_DROP_CHANCE_BY_ID.get(itemId) != null) {
                                 rateChance *= PremiumSystemConfig.PREMIUM_RATE_DROP_CHANCE_BY_ID.get(itemId);
                             } else if (item.hasExImmediateEffect()) {
@@ -872,7 +873,7 @@ public class NpcTemplate extends CreatureTemplate {
             // premium amount
             final Player player = killer.controller();
             if (player != null) {
-                if (PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && player.hasPremiumStatus()) {
+                if (PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && Premiums.isOn(player)) {
                     if (PremiumSystemConfig.PREMIUM_RATE_DROP_AMOUNT_BY_ID.get(itemId) != null) {
                         rateAmount *= PremiumSystemConfig.PREMIUM_RATE_DROP_AMOUNT_BY_ID.get(itemId);
                     } else if (item.hasExImmediateEffect()) {
@@ -938,7 +939,7 @@ public class NpcTemplate extends CreatureTemplate {
                 // premium chance
                 final Player player = killer.controller();
                 if (player != null) {
-                    if (PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && player.hasPremiumStatus()) {
+                    if (PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && Premiums.isOn(player)) {
                         if (PremiumSystemConfig.PREMIUM_RATE_DROP_CHANCE_BY_ID.get(itemId) != null) {
                             rateChance *= PremiumSystemConfig.PREMIUM_RATE_DROP_CHANCE_BY_ID.get(itemId);
                         } else if (item.hasExImmediateEffect()) {
@@ -974,7 +975,7 @@ public class NpcTemplate extends CreatureTemplate {
 
                     // premium amount
                     if (player != null) {
-                        if (PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && player.hasPremiumStatus()) {
+                        if (PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && Premiums.isOn(player)) {
                             if (PremiumSystemConfig.PREMIUM_RATE_DROP_AMOUNT_BY_ID.get(itemId) != null) {
                                 rateAmount *= PremiumSystemConfig.PREMIUM_RATE_DROP_AMOUNT_BY_ID.get(itemId);
                             } else if (item.hasExImmediateEffect()) {
@@ -1009,7 +1010,7 @@ public class NpcTemplate extends CreatureTemplate {
                 // premium chance
                 final Player player = killer.controller();
                 if (player != null) {
-                    if (PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && player.hasPremiumStatus()) {
+                    if (PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && Premiums.isOn(player)) {
                         rateChance *= PremiumSystemConfig.PREMIUM_RATE_SPOIL_CHANCE;
                     }
 
@@ -1023,7 +1024,7 @@ public class NpcTemplate extends CreatureTemplate {
                     double rateAmount = RatesConfig.RATE_SPOIL_DROP_AMOUNT_MULTIPLIER;
 
                     // premium amount
-                    if (PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && (player != null) && player.hasPremiumStatus()) {
+                    if (PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && (player != null) && Premiums.isOn(player)) {
                         rateAmount *= PremiumSystemConfig.PREMIUM_RATE_SPOIL_AMOUNT;
                     }
 

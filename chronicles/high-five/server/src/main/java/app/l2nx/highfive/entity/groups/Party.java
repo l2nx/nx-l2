@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.managers.DuelManager;
 import app.l2nx.highfive.managers.PcCafePointsManager;
+import app.l2nx.highfive.managers.Premiums;
 import app.l2nx.highfive.mechanics.sevensigns.DimensionalRift;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
 import app.l2nx.highfive.mechanics.stats.Stat;
@@ -566,7 +567,7 @@ public class Party extends AbstractPlayerGroup {
                 * ClassBalanceConfig.SP_AMOUNT_MULTIPLIERS[
                         player.getPlayerClass().getId()];
 
-        if (player.hasPremiumStatus()) {
+        if (Premiums.isOn(player)) {
             addExp *= PremiumSystemConfig.PREMIUM_RATE_XP;
             addSp *= PremiumSystemConfig.PREMIUM_RATE_SP;
         }

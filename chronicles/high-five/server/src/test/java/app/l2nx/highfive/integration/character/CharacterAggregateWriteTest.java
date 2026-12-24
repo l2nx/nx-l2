@@ -76,6 +76,7 @@ import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
+import app.l2nx.highfive.managers.Premiums;
 import app.l2nx.highfive.managers.Rebirths;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.options.Augmentation;
@@ -565,7 +566,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                 WorldLoopExtension.runInPass(() -> ContactList.of(player).restore(Map.of(otherId, "Other")));
                 when(player.relationRows()).thenReturn(relations);
                 WorldLoopExtension.runInPass(() -> PremiumItems.load(player, premiumItems));
-                when(player.premiumRow()).thenReturn(Optional.of(premium));
+                WorldLoopExtension.runInPass(() -> Premiums.setEnd(player, premium.endsAt()));
                 when(player.getCharacterId()).thenReturn(characterId);
                 WorldLoopExtension.runInPass(
                         () -> Rebirths.load(player, rebirth.rebirthCount(), rebirth.selectedSkillIds()));

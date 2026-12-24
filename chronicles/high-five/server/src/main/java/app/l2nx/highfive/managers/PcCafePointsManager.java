@@ -74,7 +74,7 @@ public class PcCafePointsManager implements PlayerLifecycle {
     }
 
     private static void giveForTime(Player player) {
-        if ((!player.hasPremiumStatus() && PremiumSystemConfig.PC_CAFE_ONLY_PREMIUM) || player.isInOfflineMode()) {
+        if ((!Premiums.isOn(player) && PremiumSystemConfig.PC_CAFE_ONLY_PREMIUM) || player.isInOfflineMode()) {
             return;
         }
 
@@ -123,7 +123,7 @@ public class PcCafePointsManager implements PlayerLifecycle {
         }
 
         // PC-points only premium accounts.
-        if (PremiumSystemConfig.PC_CAFE_ONLY_PREMIUM && !player.hasPremiumStatus()) {
+        if (PremiumSystemConfig.PC_CAFE_ONLY_PREMIUM && !Premiums.isOn(player)) {
             return;
         }
 

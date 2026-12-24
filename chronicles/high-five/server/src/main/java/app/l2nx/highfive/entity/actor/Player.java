@@ -71,7 +71,6 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.AutoPlayConfig;
 import app.l2nx.highfive.config.custom.ExperienceCommandConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
-import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.config.custom.PrivateStoreRangeConfig;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.data.GmListTable;
@@ -161,6 +160,7 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.PcCafePoints;
 import app.l2nx.highfive.managers.PetitionManager;
+import app.l2nx.highfive.managers.Premiums;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.managers.Rebirths;
 import app.l2nx.highfive.managers.SellBuffsManager;
@@ -227,7 +227,6 @@ import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.replication.view.PlayerShown;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterItemReuse;
-import app.l2nx.highfive.repository.character.model.CharacterPremium;
 import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
 import app.l2nx.highfive.repository.character.model.CharacterTransmog;
 import app.l2nx.highfive.repository.character.model.OnlineStatus;
@@ -273,7 +272,6 @@ import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectSets;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collection;
@@ -340,8 +338,6 @@ public class Player extends Playable {
 
     private boolean hero = false;
 
-    private boolean premiumStatus = false;
-
     private Summon summon = null;
     private Decoy decoy = null;
     private Trap trap = null;
@@ -379,7 +375,6 @@ public class Player extends Playable {
 
     private final Map<Integer, CharacterSummon> storedServitors = new HashMap<>();
 
-    private Instant premiumEndsAt;
     private final IntLinkedOpenHashSet transmogItemIds = new IntLinkedOpenHashSet();
 
     protected boolean inventoryDisabled = false;
@@ -499,11 +494,6 @@ public class Player extends Playable {
     public boolean isHero() {
         WorldPartition.assertOwner();
         return hero;
-    }
-
-    public void setPremiumStatus(boolean premiumStatus) {
-        WorldPartition.assertOwner();
-        this.premiumStatus = premiumStatus;
     }
 
     public void setDecoy(Decoy decoy) {
@@ -1569,7 +1559,7 @@ public class Player extends Playable {
         // Before anything asks for them: the lazy getters would read.
         player.addScript(WorldPartition.loadedGameAccounts().attach(player, character.accountId(), stored.account()));
         player.storedWorldEntry = stored.worldEntry();
-        player.premiumEndsAt = stored.worldEntry().premiumEndsAt();
+        Premiums.setEnd(player, stored.worldEntry().premiumEndsAt());
         player.transmogItemIds.addAll(stored.worldEntry().transmogItemIds());
         player.setName(character.name());
 
@@ -1756,22 +1746,6 @@ public class Player extends Playable {
         BlockLists.remove(this, handle);
         ContactList.of(this).forget(deletedId);
         accountChars.remove(handle);
-    }
-
-    /** @return when the character's own premium ends, {@code null} for none */
-    public Instant getPremiumEndsAt() {
-        WorldPartition.assertOwner();
-        return premiumEndsAt;
-    }
-
-    public void setPremiumEndsAt(Instant premiumEndsAt) {
-        WorldPartition.assertOwner();
-        this.premiumEndsAt = premiumEndsAt;
-    }
-
-    public Optional<CharacterPremium> premiumRow() {
-        WorldPartition.assertOwner();
-        return Optional.ofNullable(premiumEndsAt).map(endsAt -> new CharacterPremium(characterId, endsAt));
     }
 
     public void unlockTransmog(int itemTemplateId) {
@@ -2869,11 +2843,6 @@ public class Player extends Playable {
     public void setPetInvItems(boolean haveit) {
         WorldPartition.assertOwner();
         petItems = haveit;
-    }
-
-    public boolean hasPremiumStatus() {
-        WorldPartition.assertOwner();
-        return PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && premiumStatus;
     }
 
     @Override

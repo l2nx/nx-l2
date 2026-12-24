@@ -64,6 +64,7 @@ import app.l2nx.highfive.loot.Loot;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.EventDropManager;
 import app.l2nx.highfive.managers.PcCafePointsManager;
+import app.l2nx.highfive.managers.Premiums;
 import app.l2nx.highfive.managers.WalkingManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
@@ -766,7 +767,7 @@ public class Attackable extends Npc {
         long addExp = Math.round(attacker.calcStat(Stat.EXPSP_RATE, exp, null, null));
         int addSp = (int) attacker.calcStat(Stat.EXPSP_RATE, sp, null, null);
 
-        if (attacker.hasPremiumStatus()) {
+        if (Premiums.isOn(attacker)) {
             addExp *= PremiumSystemConfig.PREMIUM_RATE_XP;
             addSp *= PremiumSystemConfig.PREMIUM_RATE_SP;
         }
