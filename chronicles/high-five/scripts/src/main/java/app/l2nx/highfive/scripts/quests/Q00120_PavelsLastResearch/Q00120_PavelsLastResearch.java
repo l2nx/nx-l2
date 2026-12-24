@@ -402,6 +402,7 @@ public class Q00120_PavelsLastResearch extends Quest {
                 break;
             }
             case "32041-24.html":
+            case "32041-25.html":
             case "32041-26.html": {
                 if (qs.isMemoState(16) && hasQuestItems(player, RESEARCH_REPORT)) {
                     html = event;
@@ -938,7 +939,7 @@ public class Q00120_PavelsLastResearch extends Quest {
                 } else if (qs.isStarted()) {
                     switch (qs.getMemoState()) {
                         case 1: {
-                            html = "32046-09.html";
+                            html = "32046-09.htm";
                             break;
                         }
                         case 2: {
