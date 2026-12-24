@@ -2,9 +2,10 @@
 # boss.sh <order, letters o and n>: load-boss with real connections, a fresh server for each letter. o: before #757, n: the top of 53.
 set -u
 BOTS=${BOTS:-500}
-export L2NX_LOAD_GAME_CPUSET=0-2 L2NX_LOAD_GAME_CPUS=3 L2NX_LOAD_HARNESS_CPUSET=3 L2NX_LOAD_HARNESS_CPUS=1 L2NX_LOAD_SHARED_CPUSET=3
-export L2NX_GEODATA_DIR=/tmp/geodata L2NX_LOAD_GAME_SERVER_OPTS=
-mkdir -p /tmp/geodata build/load; chmod 777 build/load
+export L2NX_LOAD_GAME_CPUSET=${L2NX_LOAD_GAME_CPUSET:-0-2} L2NX_LOAD_GAME_CPUS=${L2NX_LOAD_GAME_CPUS:-3}
+export L2NX_LOAD_HARNESS_CPUSET=${L2NX_LOAD_HARNESS_CPUSET:-3} L2NX_LOAD_HARNESS_CPUS=${L2NX_LOAD_HARNESS_CPUS:-1} L2NX_LOAD_SHARED_CPUSET=${L2NX_LOAD_SHARED_CPUSET:-3}
+export L2NX_GEODATA_DIR=${L2NX_GEODATA_DIR:-/tmp/geodata} L2NX_LOAD_GAME_SERVER_OPTS=
+mkdir -p "$L2NX_GEODATA_DIR" build/load; chmod 777 build/load
 C="docker compose -f compose.yaml -f docker/compose.boss.yaml -f docker/compose.measure.yaml --profile load"
 OLD=94ce20572a NEW=75e3ab2b53
 build() { # letter commit
