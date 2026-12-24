@@ -17,7 +17,7 @@ CREATE TABLE crests (
 
 CREATE TABLE clans (
     id                        uuid PRIMARY KEY,
-    name                      text COLLATE case_insensitive NOT NULL CHECK (name <> ''),
+    name                      text COLLATE case_insensitive NOT NULL CHECK (btrim(name) <> ''),
     clan_level                integer NOT NULL DEFAULT 0 CHECK (clan_level BETWEEN 0 AND 11),
     -- Negative on purpose: a clan in debt loses its skills until the score is back to >= 0.
     reputation_score          integer NOT NULL DEFAULT 0,
@@ -27,7 +27,7 @@ CREATE TABLE clans (
     new_leader_character_id   uuid,
     -- Alliance id is the id of the alliance leader clan; the leader clan points to itself.
     ally_clan_id              uuid REFERENCES clans (id) ON DELETE SET NULL,
-    ally_name                 text COLLATE case_insensitive CHECK (ally_name <> ''),
+    ally_name                 text COLLATE case_insensitive CHECK (btrim(ally_name) <> ''),
     crest_id                  integer REFERENCES crests (id) ON DELETE SET NULL,
     crest_large_id            integer REFERENCES crests (id) ON DELETE SET NULL,
     ally_crest_id             integer REFERENCES crests (id) ON DELETE SET NULL,
@@ -63,8 +63,8 @@ CREATE TABLE characters (
     id                          uuid PRIMARY KEY,
     account_id                  uuid NOT NULL,
     -- No length CHECK: CharacterCreate enforces 16, but admin rename does not, and a failing CHECK would drop the whole save.
-    name                        text COLLATE case_insensitive NOT NULL UNIQUE CHECK (name <> ''),
-    title                       text CHECK (title <> ''),
+    name                        text COLLATE case_insensitive NOT NULL UNIQUE CHECK (btrim(name) <> ''),
+    title                       text CHECK (btrim(title) <> ''),
     title_color                 integer NOT NULL DEFAULT 15530402 CHECK (title_color BETWEEN 0 AND 16777215),
     race                        text NOT NULL CHECK (race IN ('HUMAN', 'ELF', 'DARK_ELF', 'ORC', 'DWARF', 'KAMAEL')),
     sex                         text NOT NULL CHECK (sex IN ('MALE', 'FEMALE')),
@@ -200,7 +200,7 @@ CREATE TABLE ground_items (
 -- No master column: the master is whoever holds the control item, which may also lie in mail or a clan warehouse.
 CREATE TABLE pets (
     item_id uuid PRIMARY KEY REFERENCES items (id) ON DELETE CASCADE,
-    name text COLLATE case_insensitive CHECK (name <> ''),
+    name text COLLATE case_insensitive CHECK (btrim(name) <> ''),
     pet_level integer NOT NULL CHECK (pet_level > 0),
     current_hp integer NOT NULL CHECK (current_hp >= 0),
     current_mp integer NOT NULL CHECK (current_mp >= 0),
@@ -367,7 +367,7 @@ CREATE INDEX cursed_weapons_character_id_idx ON cursed_weapons (character_id);
 CREATE TABLE clan_notices (
     clan_id uuid PRIMARY KEY REFERENCES clans (id) ON DELETE CASCADE,
     enabled boolean NOT NULL DEFAULT false,
-    notice  text CHECK (notice <> '' AND char_length(notice) <= 8192)
+    notice  text CHECK (btrim(notice) <> '' AND char_length(notice) <= 8192)
 );
 
 CREATE TABLE clan_rank_privileges (
@@ -391,7 +391,7 @@ CREATE TABLE clan_skills (
 CREATE TABLE clan_subpledges (
     clan_id             uuid NOT NULL REFERENCES clans (id) ON DELETE CASCADE,
     pledge_type         integer NOT NULL CHECK (pledge_type IN (-1, 100, 200, 1001, 1002, 2001, 2002)),
-    name                text NOT NULL CHECK (name <> ''),
+    name                text NOT NULL CHECK (btrim(name) <> ''),
     leader_character_id uuid,
     -- Paid for with clan reputation: an order of knights then has room for 25 members instead of 10.
     reinforced          boolean NOT NULL DEFAULT false CHECK (NOT reinforced OR pledge_type IN (1001, 1002, 2001, 2002)),
@@ -760,18 +760,18 @@ CREATE TABLE character_macros (
     character_id uuid NOT NULL REFERENCES characters (id) ON DELETE CASCADE,
     macro_id     integer NOT NULL,
     icon         integer NOT NULL,
-    name         text CHECK (name <> ''),
-    description  text CHECK (description <> ''),
-    acronym      text CHECK (acronym <> ''),
+    name         text CHECK (btrim(name) <> ''),
+    description  text CHECK (btrim(description) <> ''),
+    acronym      text CHECK (btrim(acronym) <> ''),
     -- Serialized MacroCmd list: "type,d1,d2[,command];..." as MacroList writes it, a "," or ";" of a text after a "\".
-    commands     text CHECK (commands <> ''),
+    commands     text CHECK (btrim(commands) <> ''),
     PRIMARY KEY (character_id, macro_id)
 );
 
 -- The bytes are the client's own layout: the game stores them and never reads them.
 CREATE TABLE character_key_mappings (
     character_id  uuid NOT NULL REFERENCES characters (id) ON DELETE CASCADE,
-    client_format text NOT NULL CHECK (client_format <> ''),
+    client_format text NOT NULL CHECK (btrim(client_format) <> ''),
     mapping       bytea NOT NULL CHECK (octet_length(mapping) BETWEEN 1 AND 12288),
     PRIMARY KEY (character_id, client_format)
 );
@@ -786,18 +786,18 @@ CREATE TABLE character_hennas (
 
 CREATE TABLE character_quests (
     character_id uuid NOT NULL REFERENCES characters (id) ON DELETE CASCADE,
-    quest_name   text NOT NULL CHECK (quest_name <> ''),
+    quest_name   text NOT NULL CHECK (btrim(quest_name) <> ''),
     -- Quest variable name; the reserved name '<state>' holds the quest state.
-    name         text NOT NULL CHECK (name <> ''),
-    content      text CHECK (content <> ''),
+    name         text NOT NULL CHECK (btrim(name) <> ''),
+    content      text CHECK (btrim(content) <> ''),
     PRIMARY KEY (character_id, quest_name, name)
 );
 
 -- Numbers of the scripts, outside the progress of a quest. A value of 0 has no row.
 CREATE TABLE character_script_values (
     character_id uuid NOT NULL REFERENCES characters (id) ON DELETE CASCADE,
-    script       text NOT NULL CHECK (script <> ''),
-    name         text NOT NULL CHECK (name <> ''),
+    script       text NOT NULL CHECK (btrim(script) <> ''),
+    name         text NOT NULL CHECK (btrim(name) <> ''),
     value        bigint NOT NULL CHECK (value <> 0),
     PRIMARY KEY (character_id, script, name)
 );
@@ -857,8 +857,8 @@ CREATE TABLE character_teleport_bookmarks (
     y            integer NOT NULL,
     z            integer NOT NULL,
     icon         integer NOT NULL,
-    tag          text CHECK (tag <> ''),
-    name         text NOT NULL CHECK (name <> ''),
+    tag          text CHECK (btrim(tag) <> ''),
+    name         text NOT NULL CHECK (btrim(name) <> ''),
     PRIMARY KEY (character_id, bookmark_id)
 );
 
@@ -907,7 +907,7 @@ CREATE TABLE character_premium_items (
     item_num         integer NOT NULL,
     item_template_id integer NOT NULL,
     item_count       bigint NOT NULL CHECK (item_count > 0),
-    sender_name      text NOT NULL CHECK (sender_name <> ''),
+    sender_name      text NOT NULL CHECK (btrim(sender_name) <> ''),
     PRIMARY KEY (character_id, item_num)
 );
 
@@ -996,7 +996,7 @@ CREATE TABLE character_offline_trades (
     character_id uuid PRIMARY KEY REFERENCES characters (id) ON DELETE CASCADE,
     started_at   timestamptz NOT NULL,
     store_type   text NOT NULL CHECK (store_type IN ('SELL', 'PACKAGE_SELL', 'SELL_BUFFS', 'BUY', 'MANUFACTURE')),
-    title        text CHECK (title <> '')
+    title        text CHECK (btrim(title) <> '')
 );
 
 -- Surrogate key: the natural key has a nullable column per store type, so it cannot be the primary key, and change
@@ -1020,7 +1020,7 @@ CREATE INDEX character_offline_trade_items_item_id_idx ON character_offline_trad
 -- Written at once by the secondary password alone, never by the save of an account.
 CREATE TABLE account_secondary_passwords (
     account_id     uuid PRIMARY KEY,
-    password_hash  text NOT NULL CHECK (password_hash <> ''),
+    password_hash  text NOT NULL CHECK (btrim(password_hash) <> ''),
     -- In a row; counted before the password is checked.
     wrong_attempts integer NOT NULL DEFAULT 0 CHECK (wrong_attempts >= 0)
 );
@@ -1040,11 +1040,11 @@ CREATE TABLE account_hardware (
     windows_major_version integer NOT NULL,
     windows_minor_version integer NOT NULL,
     windows_build_number  integer NOT NULL,
-    cpu_name              text CHECK (cpu_name <> ''),
+    cpu_name              text CHECK (btrim(cpu_name) <> ''),
     cpu_speed             integer NOT NULL,
     cpu_core_count        integer NOT NULL,
-    vga_name              text CHECK (vga_name <> ''),
-    vga_driver_version    text CHECK (vga_driver_version <> '')
+    vga_name              text CHECK (btrim(vga_name) <> ''),
+    vga_driver_version    text CHECK (btrim(vga_driver_version) <> '')
 );
 
 CREATE TABLE account_premiums (
@@ -1069,7 +1069,7 @@ CREATE TABLE character_rebirths (
 CREATE TABLE buffer_schemes (
     character_id uuid NOT NULL REFERENCES characters (id) ON DELETE CASCADE,
     -- SchemeBufferTable keys schemes case-insensitively.
-    name         text COLLATE case_insensitive NOT NULL CHECK (name <> ''),
+    name         text COLLATE case_insensitive NOT NULL CHECK (btrim(name) <> ''),
     skill_ids    integer[] NOT NULL DEFAULT '{}',
     PRIMARY KEY (character_id, name)
 );
@@ -1078,8 +1078,8 @@ CREATE TABLE bbs_favorites (
     -- Shown to the client in the "_bbsdelfav_<id>" bypass.
     id           integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     character_id uuid NOT NULL REFERENCES characters (id) ON DELETE CASCADE,
-    title        text NOT NULL CHECK (title <> ''),
-    bypass       text NOT NULL CHECK (bypass <> ''),
+    title        text NOT NULL CHECK (btrim(title) <> ''),
+    bypass       text NOT NULL CHECK (btrim(bypass) <> ''),
     added_at     timestamptz NOT NULL DEFAULT now(),
     UNIQUE (character_id, bypass)
 );
@@ -1179,7 +1179,7 @@ CREATE TABLE heroes (
     hero_count   integer NOT NULL CHECK (hero_count >= 0),
     played       boolean NOT NULL,
     claimed      boolean NOT NULL,
-    message      text    CHECK (message <> '' AND char_length(message) <= 300)
+    message      text    CHECK (btrim(message) <> '' AND char_length(message) <= 300)
 );
 
 CREATE TABLE hero_diary_entries (
@@ -1267,8 +1267,8 @@ CREATE TABLE announcements (
     interval_ms       bigint CHECK (interval_ms >= 10000),
     -- NULL repeats forever.
     repeat_count      integer CHECK (repeat_count > 0),
-    author            text   NOT NULL CHECK (author <> ''),
-    content           text   NOT NULL CHECK (content <> ''),
+    author            text   NOT NULL CHECK (btrim(author) <> ''),
+    content           text   NOT NULL CHECK (btrim(content) <> ''),
     CHECK ((announcement_type IN ('AUTO_NORMAL', 'AUTO_CRITICAL'))
         = (initial_delay_ms IS NOT NULL AND interval_ms IS NOT NULL)),
     CHECK (repeat_count IS NULL OR announcement_type IN ('AUTO_NORMAL', 'AUTO_CRITICAL'))
@@ -1293,15 +1293,15 @@ CREATE TABLE server_periods (
 );
 
 CREATE TABLE server_script_values (
-    script text NOT NULL CHECK (script <> ''),
-    name   text NOT NULL CHECK (name <> ''),
+    script text NOT NULL CHECK (btrim(script) <> ''),
+    name   text NOT NULL CHECK (btrim(name) <> ''),
     value  bigint NOT NULL CHECK (value <> 0),
     PRIMARY KEY (script, name)
 );
 
 CREATE TABLE global_variables (
-    name    text PRIMARY KEY CHECK (name <> ''),
-    content text NOT NULL CHECK (content <> '')
+    name    text PRIMARY KEY CHECK (btrim(name) <> ''),
+    content text NOT NULL CHECK (btrim(content) <> '')
 );
 
 -- Exactly one target column is set, matching affect. Accounts live in another schema: no FK. The game server gives
@@ -1312,12 +1312,12 @@ CREATE TABLE punishments (
     account_id      uuid,
     character_id    uuid        REFERENCES characters (id) ON DELETE CASCADE,
     ip              inet,
-    hwid            text        CHECK (hwid <> ''),
+    hwid            text        CHECK (btrim(hwid) <> ''),
     punishment_type text        NOT NULL CHECK (punishment_type IN ('BAN', 'CHAT_BAN', 'PARTY_BAN', 'JAIL')),
     -- NULL is permanent; ending a punishment early sets it to the end time.
     expires_at      timestamptz,
-    reason          text        CHECK (reason <> ''),
-    punished_by     text        NOT NULL CHECK (punished_by <> ''),
+    reason          text        CHECK (btrim(reason) <> ''),
+    punished_by     text        NOT NULL CHECK (btrim(punished_by) <> ''),
     CHECK (num_nonnulls(account_id, character_id, ip, hwid) = 1),
     CHECK ((affect = 'ACCOUNT') = (account_id IS NOT NULL)),
     CHECK ((affect = 'CHARACTER') = (character_id IS NOT NULL)),
@@ -1337,7 +1337,7 @@ CREATE TABLE login_commands (
     level        integer,
     -- NULL on BANNED_UNTIL lifts the ban.
     banned_until timestamptz,
-    ip           text        CHECK (ip <> ''),
+    ip           text        CHECK (btrim(ip) <> ''),
     -- Strictly increasing per game server: the login server never applies a command over a later one.
     issued_at    timestamptz NOT NULL,
     CHECK ((kind = 'ACCESS_LEVEL') = (level IS NOT NULL)),
@@ -1352,7 +1352,7 @@ CREATE TABLE petition_feedbacks (
     -- The rated GM; the feedback outlives a deleted GM character.
     gm_character_id  uuid        REFERENCES characters (id) ON DELETE SET NULL,
     rating           smallint    NOT NULL CHECK (rating BETWEEN 0 AND 4),
-    message          text        CHECK (message <> ''),
+    message          text        CHECK (btrim(message) <> ''),
     created_at       timestamptz NOT NULL
 );
 
@@ -1365,8 +1365,8 @@ CREATE TABLE memos (
     -- Shown to the client in the "_bbsmemo;read;<id>" bypass.
     id         integer     GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     account_id uuid        NOT NULL,
-    title      text        NOT NULL CHECK (title <> ''),
-    content    text        CHECK (content <> ''),
+    title      text        NOT NULL CHECK (btrim(title) <> ''),
+    content    text        CHECK (btrim(content) <> ''),
     created_at timestamptz NOT NULL
 );
 
