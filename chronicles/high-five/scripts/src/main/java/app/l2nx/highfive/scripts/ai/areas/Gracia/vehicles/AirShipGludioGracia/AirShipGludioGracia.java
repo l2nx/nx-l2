@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.siege.CombatFlags;
 import app.l2nx.highfive.vehicle.AirShipManager;
 import app.l2nx.highfive.vehicle.Passengers;
 import app.l2nx.highfive.vehicle.VehiclePathPoint;
@@ -182,7 +183,7 @@ public class AirShipGludioGracia extends Script implements Runnable {
         } else if (player.isCursedWeaponEquipped()) {
             player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHEN_A_CURSED_WEAPON_IS_EQUIPPED);
             return null;
-        } else if (player.isCombatFlagEquipped()) {
+        } else if (CombatFlags.isHeldBy(player)) {
             player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_HOLDING_A_FLAG);
             return null;
         } else if (player.hasSummon() || player.isMounted()) {

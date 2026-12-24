@@ -53,6 +53,7 @@ import app.l2nx.highfive.question.Question;
 import app.l2nx.highfive.question.Questions;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.scripts.ScriptText;
+import app.l2nx.highfive.siege.CombatFlags;
 import app.l2nx.highfive.skill.Casts;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.util.PacketLimit;
@@ -229,7 +230,7 @@ public class Wedding implements IVoicedCommandHandler {
             return false;
         }
 
-        if (activeChar.isCombatFlagEquipped()) {
+        if (CombatFlags.isHeldBy(activeChar)) {
             activeChar.tell(ScriptText.LOVE_WITH_COMBAT_FLAG);
             return false;
         }

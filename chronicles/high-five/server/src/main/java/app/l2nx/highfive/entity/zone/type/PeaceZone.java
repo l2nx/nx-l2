@@ -31,6 +31,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.managers.TerritoryWarManager;
+import app.l2nx.highfive.siege.CombatFlags;
 import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.vitality.Nevit;
 import app.l2nx.highfive.vitality.Recommendations;
@@ -48,7 +49,7 @@ public class PeaceZone extends ZoneType {
     @Override
     protected void onEnter(Creature creature) {
         if (creature instanceof Player player) {
-            if (player.isCombatFlagEquipped()
+            if (CombatFlags.isHeldBy(player)
                     && TerritoryWarManager.getInstance().isTWInProgress()) {
                 TerritoryWarManager.getInstance().dropCombatFlag(player, false, true);
             }

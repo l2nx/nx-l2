@@ -34,6 +34,7 @@ import app.l2nx.highfive.entity.item.type.ArmorType;
 import app.l2nx.highfive.entity.item.type.WeaponType;
 import app.l2nx.highfive.managers.FortSiegeManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.siege.CombatFlags;
 
 /** Whether a player may put an item on or take it off by using it. */
 public final class EquipChecks {
@@ -62,7 +63,7 @@ public final class EquipChecks {
 
     /** What {@link #admits} asks without telling the player, for a change that has waited. */
     public static boolean isBarred(Player player, Item item) {
-        if (player.isCombatFlagEquipped() || (player.isCursedWeaponEquipped() && (item.getId() == FORMAL_WEAR))) {
+        if (CombatFlags.isHeldBy(player) || (player.isCursedWeaponEquipped() && (item.getId() == FORMAL_WEAR))) {
             return true;
         }
         final ItemTemplate template = item.getTemplate();
