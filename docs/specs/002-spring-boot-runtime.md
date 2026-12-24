@@ -213,7 +213,7 @@ and `systemctl stop` are not restarted.
     to go through the slightly slower mixed mode.
 - **Console:** the Spring Boot default pattern; JSON through Boot's built-in structured logging
   (`logging.structured.format.console: ecs | logstash | gelf`).
-- **Channels:** `accounting`, `audit`, `chat`, `enchant.items`, `enchant.skills`, `gmaudit`, `item`, `olympiad`
+- **Channels:** `accounting`, `audit`, `chat`, `enchant.items`, `enchant.skills`, `gmaudit`, `gmvalues`, `item`, `olympiad`
   are named loggers with `additivity="false"`, each with its own `RollingFile` in `./log/`, rolled daily and by
   size. A class writes to a channel through its own `private static final Logger X_LOG` field (spec 007 §6).
   `PatternLayout` replaces the custom JUL formatters. The layout escapes line breaks (`%enc{%m}{CRLF}`): chat text and
@@ -221,8 +221,17 @@ and `systemctl stop` are not restarted.
 - **A Game Master's action is one line of `gmaudit`** (`GMAudit`): `name>action>target>parameters`, the parameters left
   out when there are none. It used to open and write a file per Game Master on the world loop for every action. Rejected: a file per Game Master through a `RoutingAppender`; the name
   is in the line, and one ordered file shows what several of them did together.
+- **A command that gives or takes values is always one line of `gmvalues`** (`ValueDeed`,
+  [#755](https://github.com/l2nx/nx-l2/issues/755)): items, experience, points, skills, a rank. The setting `GMAudit`
+  does not switch it off. The handler names these commands in `valueCommands()`, and an architecture rule asks for it.
+  The line is `name>receiver>command>changes`, and the changes come from the receiver itself: what they hold is taken
+  before and after the command (`Holdings`), so a command cannot forget them or be wrong about them. An attempt that
+  changed nothing, failed or was refused leaves a line too. A gift to everybody is one line with the number of those
+  who got it and the names of those who did not: ten thousand snapshots in one pass would hold up the world. The
+  channel has a queue of its own, so no other line can push these out. Not seen: a purchase in a shop that a command
+  has opened, and what a timer does later.
 - **`server.log`** takes everything the console shows. Every file in `./log` is rolled daily and at 100 MB and
-  compressed; compressed files older than 30 days are deleted, except those of `gmaudit`: what a Game Master did is
+  compressed; compressed files older than 30 days are deleted, except those of `gmaudit` and `gmvalues`: what a Game Master did is
   asked about later than that, and the files are small.
 - **`error.log`** takes every event at `WARN` and above (`ThresholdFilter`). Mobius kept there only records with
   an exception, through a filter of its own; Log4j2 has no standard filter for that, and the threshold is the

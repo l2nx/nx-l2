@@ -696,4 +696,21 @@ public class AdminSkill implements IAdminCommandHandler {
     public String[] getCommandList() {
         return ADMIN_COMMANDS;
     }
+
+    @Override
+    public Set<String> valueCommands() {
+        return Set.of(
+                "admin_remove_skills",
+                "admin_add_skill",
+                "admin_remove_skill",
+                "admin_get_skills",
+                "admin_reset_skills",
+                "admin_give_all_skills",
+                "admin_give_all_skills_fs",
+                "admin_give_clan_skills",
+                "admin_give_all_clan_skills",
+                "admin_remove_all_skills",
+                "admin_add_clan_skill",
+                "admin_setskill");
+    }
 }

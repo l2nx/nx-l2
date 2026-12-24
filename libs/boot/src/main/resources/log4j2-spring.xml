@@ -36,7 +36,7 @@ SPDX-License-Identifier: Apache-2.0
 			<!-- Retention for every .gz in ./log but the Game Master audit, evaluated on this log's rollover. -->
 			<DefaultRolloverStrategy>
 				<Delete basePath="log" maxDepth="1">
-					<IfFileName regex="(?!gmaudit-).*\.gz"/>
+					<IfFileName regex="(?!gm(audit|values)-).*\.gz"/>
 					<IfLastModified age="30d"/>
 				</Delete>
 			</DefaultRolloverStrategy>
@@ -85,6 +85,13 @@ SPDX-License-Identifier: Apache-2.0
 			</Policies>
 		</RollingFile>
 		<RollingFile name="gmaudit" fileName="log/gmaudit.log" filePattern="log/gmaudit-%d{yyyy-MM-dd}-%i.log.gz" createOnDemand="true">
+			<PatternLayout pattern="${CHANNEL_LOG_PATTERN}"/>
+			<Policies>
+				<TimeBasedTriggeringPolicy/>
+				<SizeBasedTriggeringPolicy size="100 MB"/>
+			</Policies>
+		</RollingFile>
+		<RollingFile name="gmvalues" fileName="log/gmvalues.log" filePattern="log/gmvalues-%d{yyyy-MM-dd}-%i.log.gz" createOnDemand="true">
 			<PatternLayout pattern="${CHANNEL_LOG_PATTERN}"/>
 			<Policies>
 				<TimeBasedTriggeringPolicy/>
@@ -144,6 +151,10 @@ SPDX-License-Identifier: Apache-2.0
 		<Async name="gmaudit.queue" bufferSize="16384" blocking="false" errorRef="gmaudit.lost" shutdownTimeout="60000">
 			<AppenderRef ref="gmaudit"/>
 		</Async>
+		<CountingNoOp name="gmvalues.lost"/>
+		<Async name="gmvalues.queue" bufferSize="16384" blocking="false" errorRef="gmvalues.lost" shutdownTimeout="60000">
+			<AppenderRef ref="gmvalues"/>
+		</Async>
 		<CountingNoOp name="item.lost"/>
 		<Async name="item.queue" bufferSize="262144" blocking="false" errorRef="item.lost" shutdownTimeout="60000">
 			<AppenderRef ref="item"/>
@@ -176,6 +187,9 @@ SPDX-License-Identifier: Apache-2.0
 		</Logger>
 		<Logger name="gmaudit" level="INFO" additivity="false">
 			<AppenderRef ref="gmaudit.queue"/>
+		</Logger>
+		<Logger name="gmvalues" level="INFO" additivity="false">
+			<AppenderRef ref="gmvalues.queue"/>
 		</Logger>
 		<Logger name="item" level="INFO" additivity="false">
 			<AppenderRef ref="item.queue"/>

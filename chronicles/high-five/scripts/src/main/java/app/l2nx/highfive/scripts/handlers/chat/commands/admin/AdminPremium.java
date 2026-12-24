@@ -26,6 +26,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
@@ -36,7 +37,9 @@ import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.PremiumManager;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 
 /**
  * @author Mobius
@@ -101,13 +104,12 @@ public class AdminPremium implements IAdminCommandHandler {
             return;
         }
 
-        PremiumManager.getInstance()
-                .addPremiumTime(
-                        objectId,
-                        months * 30,
-                        TimeUnit.DAYS,
-                        endsAt -> admin.sendMessage(
-                                holder(characterName) + " will now have premium status until " + format(endsAt) + "."));
+        final Consumer<String> audit = ValueDeed.answerLater();
+        PremiumManager.getInstance().addPremiumTime(objectId, months * 30, TimeUnit.DAYS, endsAt -> {
+            final String result = holder(characterName) + " will now have premium status until " + format(endsAt) + ".";
+            admin.sendMessage(result);
+            audit.accept(months * 30 + " days more: " + result);
+        });
     }
 
     private void viewPremiumInfo(Player admin, String characterName) {
@@ -132,12 +134,15 @@ public class AdminPremium implements IAdminCommandHandler {
             return;
         }
 
+        final Consumer<String> audit = ValueDeed.answerLater();
         PremiumManager.getInstance().findPremiumExpiration(objectId, premiumExpiration -> {
             if (premiumExpiration > 0) {
                 PremiumManager.getInstance().removePremiumStatus(objectId);
                 admin.sendMessage(holder(characterName) + " has no longer premium status.");
+                audit.accept(holder(characterName) + " loses the premium until " + format(premiumExpiration));
             } else {
                 admin.sendMessage(holder(characterName) + " has no premium status.");
+                audit.accept("nothing changed, " + holder(characterName) + " has no premium");
             }
         });
     }
@@ -171,5 +176,10 @@ public class AdminPremium implements IAdminCommandHandler {
     @Override
     public String[] getCommandList() {
         return ADMIN_COMMANDS;
+    }
+
+    @Override
+    public Set<String> valueCommands() {
+        return Set.of("admin_premium_add1", "admin_premium_add2", "admin_premium_add3", "admin_premium_remove");
     }
 }

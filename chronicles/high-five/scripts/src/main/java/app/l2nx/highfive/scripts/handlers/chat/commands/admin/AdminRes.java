@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.combat.LostExp;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.World;
@@ -32,6 +33,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
+import java.util.Set;
 
 /**
  * This class handles following admin commands: - res = resurrects target Creature
@@ -58,6 +60,17 @@ public class AdminRes implements IAdminCommandHandler {
     @Override
     public String[] getCommandList() {
         return ADMIN_COMMANDS;
+    }
+
+    @Override
+    public Set<String> valueCommands() {
+        return Set.of("admin_res");
+    }
+
+    /** Those who rise, one or all around, are told one by one. */
+    @Override
+    public Player valueReceiver(String command, Player player) {
+        return player;
     }
 
     private void handleRes(Player activeChar) {
@@ -136,7 +149,11 @@ public class AdminRes implements IAdminCommandHandler {
 
         // If the target is a player, then restore the XP lost on death.
         if (targetChar.isPlayer()) {
-            LostExp.giveBack(targetChar.asPlayer(), 100.0);
+            final Player player = targetChar.asPlayer();
+            final long before = player.getExp();
+            LostExp.giveBack(player, 100.0);
+            ValueDeed.add(
+                    player.getName() + " [" + player.getObjectId() + "] exp: " + before + " -> " + player.getExp());
         } else {
             DecayTaskManager.getInstance().cancel(targetChar);
         }
