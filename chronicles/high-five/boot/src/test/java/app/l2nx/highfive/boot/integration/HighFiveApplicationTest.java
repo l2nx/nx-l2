@@ -1899,6 +1899,149 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
     }
 
+    /** Pailaka with the injured dragon, once in the life of a character: from the shaman to the reward. */
+    @Nested
+    @Order(3)
+    class RescueOfTheInjuredDragon {
+        private static final int TEMPLATE = 45;
+        private static final int SHAMAN = 32_499;
+        private static final int SUPPORTER_AT_THE_ENTRANCE = 32_502;
+        private static final int OFFICER = 32_509;
+        private static final int SUPPORTER_WITH_THE_REWARD = 32_512;
+        private static final int LATANA = 18_660;
+        private static final int SPEAR = 13_052;
+        private static final int ENHANCED_SPEAR = 13_053;
+        private static final int COMPLETE_SPEAR = 13_054;
+        private static final int FIRST_UPGRADE = 13_056;
+        private static final int SECOND_UPGRADE = 13_057;
+        private static final int SHIRT = 13_296;
+        /** Recruits, footmen, warriors, officers, elite guards and their commanders: they carry the first upgrade. */
+        private static final int[] FIRST_WALLS = {18_635, 18_636, 18_642, 18_646, 18_653, 18_654};
+        /** Great magi, generals, head guards, the guards of the prophet and himself: the second one. */
+        private static final int[] LAST_WALLS = {18_649, 18_650, 18_655, 18_657, 18_659};
+        /** Behind the first wall, and where a player lands who walks past it. */
+        private static final Location BEHIND_THE_FIRST_WALL = new Location(121_600, -45_700, -2_908);
+
+        private static final Location BEFORE_THE_FIRST_WALL = new Location(123_167, -45_743, -3_023);
+
+        @Test
+        void player_shouldGrowTheSpear_defeatLatana_andBeRewardedOnce() {
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final InstanceWorld[] run = new InstanceWorld[1];
+                fight.act(() -> {
+                    final Player hero = fight.player("hero", PlayerClass.WARLORD, 75, 0);
+                    hero.setInvul(true);
+                    bring(hero, World.getNpc(SHAMAN).getLocation(), 0);
+                    quest().newQuestState(hero);
+                    quest().onEvent("start", World.getNpc(SHAMAN), hero);
+                    quest().onEvent("3", World.getNpc(SHAMAN), hero);
+                    hero.onTeleported();
+                    run[0] = InstanceManager.getInstance().getWorld(hero);
+                });
+                try {
+                    fight.require("he is in a Pailaka of his own", () -> run[0].getTemplateId() == TEMPLATE);
+                    fight.act(() -> quest().onEvent("2", run[0].getNpc(SUPPORTER_AT_THE_ENTRANCE), hero(fight)));
+                    fight.require("the supporter gives him the spear", () -> count(fight, SPEAR) == 1);
+
+                    fight.act(() -> walkPastTheFirstWall(hero(fight), run[0].getInstanceId()));
+                    fight.play(Duration.ofSeconds(1));
+                    fight.act(() -> hero(fight).onTeleported());
+                    fight.require(
+                            "nobody walks past a wall that stands",
+                            () -> hero(fight).isInsideRadius2D(BEFORE_THE_FIRST_WALL, 300));
+
+                    strikeDown(fight, run[0], FIRST_WALLS);
+                    fight.require("the walls have brought the first upgrade", () -> count(fight, FIRST_UPGRADE) == 1);
+                    fight.act(() -> walkPastTheFirstWall(hero(fight), run[0].getInstanceId()));
+                    fight.play(Duration.ofSeconds(1));
+                    fight.require(
+                            "past a fallen one he may go",
+                            () -> hero(fight).isInsideRadius2D(BEHIND_THE_FIRST_WALL, 300));
+                    fight.act(() -> quest().onEvent("1", run[0].getNpc(OFFICER), hero(fight)));
+                    fight.require(
+                            "the officer enhances the spear",
+                            () -> (count(fight, ENHANCED_SPEAR) == 1) && (count(fight, SPEAR) == 0));
+                    strikeDown(fight, run[0], LAST_WALLS);
+                    fight.require("the last walls have brought the second", () -> count(fight, SECOND_UPGRADE) == 1);
+                    fight.act(() -> quest().onEvent("1", run[0].getNpc(OFFICER), hero(fight)));
+                    fight.require("the spear is complete", () -> count(fight, COMPLETE_SPEAR) == 1);
+
+                    fight.act(() -> bring(hero(fight), new Location(105_600, -41_800, -1_800), run[0].getInstanceId()));
+                    fight.play(Duration.ofSeconds(45));
+                    fight.require(
+                            "after the film Latana fights",
+                            () -> !((Attackable) run[0].getNpc(LATANA)).isCoreAIDisabled());
+                    fight.require(
+                            "with him",
+                            () -> hero(fight) == run[0].getNpc(LATANA).getTarget());
+                    strikeDown(fight, run[0], LATANA);
+                    fight.require(
+                            "with her defeat somebody comes with the reward",
+                            () -> alive(run[0], SUPPORTER_WITH_THE_REWARD) == 1);
+                    fight.act(() -> {
+                        quest().onEvent("1", run[0].getNpc(SUPPORTER_WITH_THE_REWARD), hero(fight));
+                        quest().onEvent("1", run[0].getNpc(SUPPORTER_WITH_THE_REWARD), hero(fight));
+                    });
+                    fight.require("he is rewarded once", () -> count(fight, SHIRT) == 1);
+                    fight.require("and the spear stays there", () -> count(fight, COMPLETE_SPEAR) == 0);
+                    fight.play(Duration.ofMillis(GeneralConfig.INSTANCE_FINISH_TIME)
+                            .plusSeconds(1));
+                    fight.act(() -> hero(fight).onTeleported());
+                    fight.require(
+                            "the run is closed",
+                            () -> InstanceManager.getInstance().getInstance(run[0].getInstanceId()) == null);
+                    fight.require(
+                            "he is with the shaman again",
+                            () -> (hero(fight).getInstanceId() == 0)
+                                    && hero(fight).isInsideRadius2D(World.getNpc(SHAMAN), 300));
+                    fight.act(() -> {
+                        quest().onEvent("start", World.getNpc(SHAMAN), hero(fight));
+                        quest().onEvent("3", World.getNpc(SHAMAN), hero(fight));
+                    });
+                    fight.require(
+                            "who has done it does not enter again",
+                            () -> hero(fight).getInstanceId() == 0);
+                } finally {
+                    fight.act(() -> {
+                        InstanceManager.getInstance().destroyInstance(run[0].getInstanceId());
+                        forget(hero(fight));
+                    });
+                }
+            }));
+        }
+
+        private static void bring(Player player, Location place, int instance) {
+            player.teleToLocation(place, instance, 0);
+            player.onTeleported();
+        }
+
+        /** On foot: who is still loading a place enters no zone. */
+        private static void walkPastTheFirstWall(Player player, int instance) {
+            bring(player, BEFORE_THE_FIRST_WALL, instance);
+            player.setXYZ(BEHIND_THE_FIRST_WALL);
+            player.revalidateZone(true);
+        }
+
+        private static long count(RecordedFight fight, int item) {
+            return hero(fight).getInventory().getInventoryItemCount(item, -1);
+        }
+
+        private static long alive(InstanceWorld run, int id) {
+            return run.getAliveNpcs(id).stream().filter(Npc::isSpawned).count();
+        }
+
+        private static void strikeDown(RecordedFight fight, InstanceWorld run, int... ids) {
+            fight.act(() -> run.getAliveNpcs(ids).stream()
+                    .filter(Npc::isSpawned)
+                    .forEach(npc -> npc.reduceCurrentHp(npc.getMaxHp() + 1, hero(fight), null)));
+            fight.play(Duration.ofSeconds(8));
+        }
+
+        private static Quest quest() {
+            return ScriptManager.getInstance().getScript("Q00144_PailakaInjuredDragon");
+        }
+    }
+
     /** Seer Ugoros receives one guest at a time, who has a pass for him. */
     @Nested
     @Order(3)
