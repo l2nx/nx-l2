@@ -5,6 +5,7 @@
 package app.l2nx.load.protocol.p267.game;
 
 import app.l2nx.load.bot.intent.AcceptInvitation;
+import app.l2nx.load.bot.intent.AcceptRaise;
 import app.l2nx.load.bot.intent.AdminCommand;
 import app.l2nx.load.bot.intent.AdminTeleport;
 import app.l2nx.load.bot.intent.Attack;
@@ -27,6 +28,7 @@ import app.l2nx.load.bot.observation.Invited;
 import app.l2nx.load.bot.observation.ObjectGone;
 import app.l2nx.load.bot.observation.ObjectMoved;
 import app.l2nx.load.bot.observation.ObjectSeen;
+import app.l2nx.load.bot.observation.RaiseOffered;
 import app.l2nx.load.bot.observation.Revived;
 import app.l2nx.load.bot.observation.RunSpeedChanged;
 import app.l2nx.load.bot.observation.StatusChanged;
@@ -86,10 +88,18 @@ final class GameWorld {
     private static final int REQUEST_ANSWER_JOIN_PLEDGE = 0x27;
     private static final int REQUEST_JOIN_ALLY = 0x8C;
     private static final int REQUEST_ANSWER_JOIN_ALLY = 0x8D;
+    private static final int DLG_ANSWER = 0xC6;
     private static final int ASK_JOIN_PLEDGE = 0x2C;
     private static final int JOIN_PLEDGE = 0x2D;
     private static final int PLEDGE_SHOW_MEMBER_LIST_ALL = 0x5A;
     private static final int ASK_JOIN_ALLIANCE = 0xBB;
+    private static final int CONFIRM_DLG = 0xF3;
+
+    /** The restart point the protocol library has no name for. */
+    private static final int SIEGE_HEADQUARTERS = 4;
+
+    /** "Somebody is making an attempt to resurrect you", a question. */
+    private static final int RAISE = 1_510;
 
     /** "You have accepted the alliance". */
     private static final int ALLIANCE_ACCEPTED = 517;
@@ -117,6 +127,10 @@ final class GameWorld {
     private double runSpeed;
     private int selectedTarget;
     private int clickingTarget;
+    /** To be used on the target once it is selected; {@code null} when the click is an attack. */
+    private UseSkill skillOnTarget;
+
+    private int raiseQuestion;
     private ScheduledFuture<?> secondClick;
     private ScheduledFuture<?> validation;
 
@@ -165,9 +179,22 @@ final class GameWorld {
                         .channelCode(ChatChannel.GENERAL.code())
                         .build()::encode);
             case Attack attack -> attack(attack.targetObjectId());
-            case UseSkill skill ->
-                out.accept(CMagicSkillUse.builder().skillId(skill.skillId()).build()::encode);
-            case ReviveAtRestartPoint _ -> revive(IntentKind.REVIVE_AT_RESTART_POINT, CRestartPoint.TO_RESTART_POINT);
+            case UseSkill skill -> useSkill(skill);
+            case ReviveAtRestartPoint restart ->
+                revive(
+                        IntentKind.REVIVE_AT_RESTART_POINT,
+                        switch (restart.point()) {
+                            case TOWN -> CRestartPoint.TO_RESTART_POINT;
+                            case HEADQUARTERS -> SIEGE_HEADQUARTERS;
+                        });
+            case AcceptRaise _ -> {
+                revival = IntentKind.ACCEPT_RAISE;
+                final int question = raiseQuestion;
+                out.accept(frame -> frame.writeByte(DLG_ANSWER)
+                        .writeIntLE(RAISE)
+                        .writeIntLE(1)
+                        .writeIntLE(question));
+            }
             case ResurrectInPlace _ -> revive(IntentKind.RESURRECT_IN_PLACE, CRestartPoint.IN_PLACE);
             case UseItem use -> useItem(use.itemTemplateId());
             case Invite invite -> invite(invite);
@@ -253,11 +280,20 @@ final class GameWorld {
             case ETC_STATUS_UPDATE ->
                 listener.observed(
                         new WeightPenaltyShown(body.skipBytes(Integer.BYTES).readIntLE()));
+            case CONFIRM_DLG -> asked(body);
             case ASK_JOIN_PLEDGE -> listener.observed(new Invited(Union.CLAN));
             case ASK_JOIN_ALLIANCE -> listener.observed(new Invited(Union.ALLIANCE));
             case JOIN_PLEDGE -> listener.acknowledged(IntentKind.ACCEPT_INVITATION, Union.CLAN);
             case PLEDGE_SHOW_MEMBER_LIST_ALL -> listener.observed(new ClanShown());
             default -> {}
+        }
+    }
+
+    /** The number of the question comes last, behind parameters of many kinds. */
+    private void asked(ByteBuf body) {
+        if (body.getIntLE(body.readerIndex()) == RAISE) {
+            raiseQuestion = body.getIntLE(body.writerIndex() - Integer.BYTES);
+            listener.observed(new RaiseOffered());
         }
     }
 
@@ -317,6 +353,23 @@ final class GameWorld {
         click(target);
     }
 
+    /** On somebody else: a click selects, and the skill follows the selection. */
+    private void useSkill(UseSkill skill) {
+        final Integer target = skill.targetObjectId();
+        if (target == null || target == selectedTarget) {
+            cast(skill.skillId());
+            return;
+        }
+        cancelClick();
+        clickingTarget = target;
+        skillOnTarget = skill;
+        click(target);
+    }
+
+    private void cast(int skillId) {
+        out.accept(CMagicSkillUse.builder().skillId(skillId).build()::encode);
+    }
+
     private void click(int target) {
         final Position origin = own.current(clock.getAsLong());
         out.accept(CAction.builder()
@@ -332,6 +385,12 @@ final class GameWorld {
         selectedTarget = target;
         if (target == clickingTarget) {
             clickingTarget = NO_TARGET;
+            if (skillOnTarget != null) {
+                final int skillId = skillOnTarget.skillId();
+                skillOnTarget = null;
+                cast(skillId);
+                return;
+            }
             secondClick = loop.schedule(
                     () -> {
                         secondClick = null;
@@ -344,6 +403,7 @@ final class GameWorld {
 
     private void cancelClick() {
         clickingTarget = NO_TARGET;
+        skillOnTarget = null;
         if (secondClick != null) {
             secondClick.cancel(false);
             secondClick = null;

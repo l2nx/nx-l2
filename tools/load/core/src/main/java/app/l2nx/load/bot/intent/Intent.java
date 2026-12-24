@@ -17,6 +17,7 @@ public sealed interface Intent
                 UseSkill,
                 ReviveAtRestartPoint,
                 ResurrectInPlace,
+                AcceptRaise,
                 UseItem,
                 Invite,
                 AcceptInvitation,
