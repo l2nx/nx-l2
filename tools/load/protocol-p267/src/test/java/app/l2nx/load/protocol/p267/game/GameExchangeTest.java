@@ -28,6 +28,7 @@ import app.l2nx.load.bot.model.Position;
 import app.l2nx.load.bot.model.Union;
 import app.l2nx.load.bot.observation.ClanShown;
 import app.l2nx.load.bot.observation.Died;
+import app.l2nx.load.bot.observation.DoorSeen;
 import app.l2nx.load.bot.observation.Entered;
 import app.l2nx.load.bot.observation.Invited;
 import app.l2nx.load.bot.observation.ObjectGone;
@@ -598,6 +599,27 @@ class GameExchangeTest {
             assertThat(sentHex()).isEqualTo("c6" + d(1510) + d(1) + d(99));
             deliver(new SRevive(SELF));
             assertThat(listener.events()).endsWith("ack ACCEPT_RAISE");
+        }
+
+        @Test
+        void door_shouldBeSeen_andSeenToOpenAndToBreak() {
+            inWorld();
+
+            deliverRaw(out -> ints(out.writeByte(0x9F), 23220001, 555, 1, 1, 0, 1, 1, 90, 100, 1, 0));
+            assertThat(listener.events()).endsWith("observed " + new DoorSeen(23220001, 555, true));
+            deliverRaw(out -> ints(out.writeByte(0x4D), 555, 0, 0, 1, 23220001, 90, 100));
+            assertThat(listener.events()).endsWith("observed " + new DoorSeen(23220001, 555, false));
+
+            deliverRaw(out -> ints(out.writeByte(0x4D), 555, 1, 0, 1, 23220001, 90, 100));
+            deliverRaw(out -> ints(out.writeByte(0x4D), 555, 1, 6, 1, 23220001, 0, 100));
+            assertThat(listener.events())
+                    .as("broken, though the server still calls it closed")
+                    .endsWith("observed " + new DoorSeen(23220001, 555, false));
+
+            deliverRaw(out -> ints(out.writeByte(0x9F), 7, 556, 0, 1, 0, 0, 0, 0, 0, 0, 0));
+            assertThat(listener.events())
+                    .as("a throne is no door")
+                    .endsWith("observed " + new DoorSeen(23220001, 555, false));
         }
 
         @Test
@@ -1390,6 +1412,12 @@ class GameExchangeTest {
         @Override
         public void received(ByteBuf frame) {
             opcodes.add((int) frame.getUnsignedByte(frame.readerIndex()));
+        }
+    }
+
+    private static void ints(ByteBuf out, int... values) {
+        for (int value : values) {
+            out.writeIntLE(value);
         }
     }
 }

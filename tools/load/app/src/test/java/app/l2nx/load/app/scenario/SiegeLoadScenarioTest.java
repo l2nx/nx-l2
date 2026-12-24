@@ -16,8 +16,10 @@ import app.l2nx.load.bot.intent.Intent;
 import app.l2nx.load.bot.intent.MoveTo;
 import app.l2nx.load.bot.intent.UseSkill;
 import app.l2nx.load.bot.model.Position;
+import app.l2nx.load.bot.observation.DoorSeen;
 import app.l2nx.load.bot.observation.ObjectSeen;
 import app.l2nx.load.scenario.LoadBehaviour;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.SplittableRandom;
@@ -31,6 +33,8 @@ class SiegeLoadScenarioTest {
     private static final int DEAD_DEFENDER = 3;
     private static final int ATTACKER = 121;
     private static final int STEPS = 1_000;
+    private static final int GATE = 77;
+    private static final Duration GATES_STAND = Duration.ofSeconds(30);
 
     private final SiegeArmy army = new SiegeArmy("giran", 5, 10, BOTS);
     private final SiegePlaces places = army.places();
@@ -38,11 +42,12 @@ class SiegeLoadScenarioTest {
     @Nested
     class Behaviour {
         @Test
-        void marshal_shouldBeginTheSiege_andOpenTheGatesLater() {
-            final SiegeLoadScenario scenario = new SiegeLoadScenario(army, 100, 0);
+        void marshal_shouldBeginTheSiege_andOpenTheGates_whenNobodyBreaksThem() {
+            final SiegeLoadScenario scenario = new SiegeLoadScenario(army, 100, 0, GATES_STAND);
 
-            final List<Intent> actual = play(scenario, SiegeArmy.MARSHAL, 20);
+            final List<Intent> actual = play(scenario, SiegeArmy.MARSHAL, 40);
 
+            assertThat(play(scenario, SiegeArmy.MARSHAL, 30)).containsExactly(new AdminCommand("startsiege giran"));
             assertThat(actual)
                     .containsExactly(
                             new AdminCommand("startsiege giran"),
@@ -53,26 +58,40 @@ class SiegeLoadScenarioTest {
         }
 
         @Test
+        void marshal_shouldOpenTheOtherGates_onceTheOuterOneHasFallen() {
+            final SiegeLoadScenario scenario = new SiegeLoadScenario(army, 100, 0, GATES_STAND);
+            final FakeBot striker = new FakeBot(army.position(ATTACKER));
+            striker.index = ATTACKER;
+            places.outerGate().forEach(door -> striker.doors.put(door, new DoorSeen(door, GATE, true)));
+            final LoadBehaviour behaviour = scenario.behaviour(striker);
+            assertThat(play(behaviour, striker, STEPS)).contains(new Attack(GATE));
+            places.outerGate().forEach(door -> striker.doors.put(door, new DoorSeen(door, GATE, false)));
+            play(behaviour, striker, 1);
+
+            assertThat(play(scenario, SiegeArmy.MARSHAL, 15)).contains(new AdminCommand("open 23220006"));
+        }
+
+        @Test
         void attacker_shouldWaitBeforeTheWall_untilTheGatesAreOpen() {
-            final SiegeLoadScenario scenario = new SiegeLoadScenario(army, 0, 100);
+            final SiegeLoadScenario scenario = new SiegeLoadScenario(army, 0, 100, GATES_STAND);
 
             assertThat(goals(play(scenario, ATTACKER, STEPS)))
                     .isNotEmpty()
                     .doesNotContainAnyElementsOf(places.inside());
-            play(scenario, SiegeArmy.MARSHAL, 20);
+            play(scenario, SiegeArmy.MARSHAL, 40);
             assertThat(goals(play(scenario, ATTACKER, STEPS))).containsAnyElementsOf(places.inside());
         }
 
         @Test
         void defender_shouldStayBetweenTheWalls() {
-            final SiegeLoadScenario scenario = new SiegeLoadScenario(army, 0, 100);
+            final SiegeLoadScenario scenario = new SiegeLoadScenario(army, 0, 100, GATES_STAND);
 
             assertThat(goals(play(scenario, DEFENDER, STEPS))).isNotEmpty().allMatch(places.inside()::contains);
         }
 
         @Test
         void fighter_shouldAttackOnlyTheOtherSide() {
-            final SiegeLoadScenario scenario = new SiegeLoadScenario(army, 100, 0);
+            final SiegeLoadScenario scenario = new SiegeLoadScenario(army, 100, 0, GATES_STAND);
 
             assertThat(play(scenario, DEFENDER, STEPS))
                     .contains(new Attack(ATTACKER))
@@ -81,7 +100,7 @@ class SiegeLoadScenarioTest {
 
         @Test
         void healer_shouldRaiseTheDeadOfItsSideFirst_andHealTheOthers() {
-            final SiegeLoadScenario scenario = new SiegeLoadScenario(army, 50, 20);
+            final SiegeLoadScenario scenario = new SiegeLoadScenario(army, 50, 20, GATES_STAND);
             final int healer =
                     IntStream.range(1, 121).filter(army::heals).findFirst().orElseThrow();
 
@@ -95,7 +114,7 @@ class SiegeLoadScenarioTest {
 
         @Test
         void leaderOfTheAttack_shouldPutUpTheHeadquarters_beforeTheWall() {
-            final SiegeLoadScenario scenario = new SiegeLoadScenario(army, 0, 0);
+            final SiegeLoadScenario scenario = new SiegeLoadScenario(army, 0, 0, GATES_STAND);
 
             assertThat(play(scenario, ATTACKER, STEPS)).contains(new UseSkill(247));
             assertThat(play(scenario, ATTACKER + 1, STEPS)).doesNotContain(new UseSkill(247));
@@ -103,7 +122,7 @@ class SiegeLoadScenarioTest {
 
         @Test
         void parts_shouldHaveTheirShareOnBothSides() {
-            final SiegeLoadScenario scenario = new SiegeLoadScenario(army, 0, 20);
+            final SiegeLoadScenario scenario = new SiegeLoadScenario(army, 0, 20, GATES_STAND);
 
             final long walkers = IntStream.rangeClosed(1, 100)
                     .filter(index -> !army.heals(index))
@@ -118,7 +137,7 @@ class SiegeLoadScenarioTest {
     class Requires {
         @Test
         void requires_shouldAskForTheCastle() {
-            assertThatThrownBy(() -> new SiegeLoadScenario(null, 50, 20).requires())
+            assertThatThrownBy(() -> new SiegeLoadScenario(null, 50, 20, GATES_STAND).requires())
                     .hasMessageContaining("l2nx.load.siege.castle");
         }
     }
@@ -135,8 +154,11 @@ class SiegeLoadScenarioTest {
                     .dead(other == DEAD_DEFENDER)
                     .build());
         }
-        final LoadBehaviour behaviour = scenario.behaviour(bot);
-        final SplittableRandom random = new SplittableRandom(index);
+        return play(scenario.behaviour(bot), bot, steps);
+    }
+
+    private static List<Intent> play(LoadBehaviour behaviour, FakeBot bot, int steps) {
+        final SplittableRandom random = new SplittableRandom(bot.index);
         final List<Intent> intents = new ArrayList<>();
         for (int step = 0; step < steps; step++) {
             final Intent intent = behaviour.next(bot, random);

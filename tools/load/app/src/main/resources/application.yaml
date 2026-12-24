@@ -48,6 +48,8 @@ l2nx:
       fight-percent: 50
       walk-percent: 20
       heal-percent: 10
+      # Then the gates open, if blows have not broken the outer one before.
+      gates-stand: 3m
     in-memory:
       step-delay: 10ms
       ack-latency: 5ms

@@ -6,7 +6,9 @@ package app.l2nx.load.app.scenario;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.load.bot.LoadBotView;
 import app.l2nx.load.bot.intent.AcceptRaise;
+import app.l2nx.load.bot.intent.Attack;
 import app.l2nx.load.bot.intent.Intent;
 import app.l2nx.load.bot.intent.IntentKind;
 import app.l2nx.load.bot.intent.MoveTo;
@@ -15,10 +17,13 @@ import app.l2nx.load.bot.intent.ReviveAtRestartPoint;
 import app.l2nx.load.bot.intent.UseSkill;
 import app.l2nx.load.bot.model.Position;
 import app.l2nx.load.scenario.LoadBehaviour;
+import app.l2nx.load.scenario.model.ActionSchedule;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.SplittableRandom;
+import java.util.random.RandomGenerator;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -39,8 +44,9 @@ class MarchBehaviourTest {
     private final Ground around = (here, _) -> here;
     private final LoadBehaviour part = new WalkBehaviour(around, Duration.ofMillis(500));
     private boolean open = true;
+    private LoadBehaviour assault = LoadBehaviour.idle();
     private final MarchBehaviour march =
-            MarchBehaviour.attacker(List.of(FRONT, INSIDE), HEADQUARTERS, () -> open, part);
+            MarchBehaviour.attacker(List.of(FRONT, INSIDE), HEADQUARTERS, () -> open, () -> assault, part);
 
     @Nested
     class Next {
@@ -91,6 +97,27 @@ class MarchBehaviourTest {
 
             assertThat(actual).filteredOn(HEADQUARTERS::equals).hasSize(1);
             assertThat(actual.getLast()).isNull();
+        }
+
+        @Test
+        void next_shouldStrikeTheGate_untilTheWayIsOpen() {
+            open = false;
+            final Intent blow = new Attack(7);
+            assault = new LoadBehaviour() {
+                @Override
+                public Optional<ActionSchedule> schedule() {
+                    return part.schedule();
+                }
+
+                @Override
+                public Intent next(LoadBotView view, RandomGenerator generator) {
+                    return blow;
+                }
+            };
+
+            assertThat(steps(1_000).getLast()).isEqualTo(blow);
+            open = true;
+            assertThat(step()).isEqualTo(new MoveTo(INSIDE));
         }
     }
 

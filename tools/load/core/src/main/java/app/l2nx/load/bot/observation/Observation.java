@@ -11,6 +11,7 @@ public sealed interface Observation
                 Invited,
                 ClanShown,
                 ObjectSeen,
+                DoorSeen,
                 ObjectGone,
                 ObjectMoved,
                 StatusChanged,

@@ -10,6 +10,7 @@ import app.l2nx.load.bot.model.LoadBotIdentity;
 import app.l2nx.load.bot.model.LoadBotState;
 import app.l2nx.load.bot.model.Position;
 import app.l2nx.load.bot.model.Union;
+import app.l2nx.load.bot.observation.DoorSeen;
 import app.l2nx.load.bot.observation.ObjectSeen;
 import java.util.Collection;
 import java.util.EnumMap;
@@ -20,6 +21,7 @@ import java.util.Set;
 
 final class FakeBot implements LoadBotView {
     final Map<Integer, ObjectSeen> visible = new LinkedHashMap<>();
+    final Map<Integer, DoorSeen> doors = new LinkedHashMap<>();
     final Map<IntentKind, Long> failed = new EnumMap<>(IntentKind.class);
     final Set<IntentKind> waiting = EnumSet.noneOf(IntentKind.class);
     Position position;
@@ -111,6 +113,11 @@ final class FakeBot implements LoadBotView {
     @Override
     public boolean casting() {
         return casting;
+    }
+
+    @Override
+    public DoorSeen door(int doorId) {
+        return doors.get(doorId);
     }
 
     @Override
