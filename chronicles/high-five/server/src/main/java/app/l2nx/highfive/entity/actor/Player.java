@@ -109,7 +109,6 @@ import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.actor.holders.player.AutoPlaySettingsHolder;
 import app.l2nx.highfive.entity.actor.holders.player.AutoUseSettingsHolder;
 import app.l2nx.highfive.entity.actor.holders.player.ContactList;
-import app.l2nx.highfive.entity.actor.holders.player.MovieHolder;
 import app.l2nx.highfive.entity.actor.instance.ControlTower;
 import app.l2nx.highfive.entity.actor.instance.Decoy;
 import app.l2nx.highfive.entity.actor.instance.Guard;
@@ -214,10 +213,10 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillUseHolder;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
+import app.l2nx.highfive.message.Movies;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.message.view.MovieStarted;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.movement.Breath;
@@ -490,8 +489,6 @@ public class Player extends Playable {
     private double originalCp = .0;
     private double originalHp = .0;
     private double originalMp = .0;
-
-    private MovieHolder movieHolder = null;
 
     private long lastItemAuctionInfoRequest = 0;
 
@@ -956,16 +953,6 @@ public class Player extends Playable {
     public void setCanRevive(boolean canRevive) {
         WorldPartition.assertOwner();
         this.canRevive = canRevive;
-    }
-
-    public MovieHolder getMovieHolder() {
-        WorldPartition.assertOwner();
-        return movieHolder;
-    }
-
-    public void setMovieHolder(MovieHolder movieHolder) {
-        WorldPartition.assertOwner();
-        this.movieHolder = movieHolder;
     }
 
     public long getNotMoveUntil() {
@@ -3561,9 +3548,7 @@ public class Player extends Playable {
 
         SummonArrival.follow(this);
 
-        if (movieHolder != null) {
-            tell(new MovieStarted(movieHolder.getMovie().getClientId()));
-        }
+        Movies.arrived(this);
 
         if (AutoPlayConfig.ENABLE_AUTO_PLAY) {
             AutoPlayTaskManager.getInstance().stopAutoPlay(this);
@@ -4051,27 +4036,6 @@ public class Player extends Playable {
         }
     }
 
-    public void playMovie(MovieHolder holder) {
-        WorldPartition.assertOwner();
-        if (movieHolder != null) {
-            return;
-        }
-
-        abortAttack();
-
-        // abortCast(); Confirmed in retail, playing a movie does not abort cast.
-        stopMove(null);
-        setMovieHolder(holder);
-        if (!isTeleporting()) {
-            tell(new MovieStarted(holder.getMovie().getClientId()));
-        }
-    }
-
-    public void stopMovie() {
-        WorldPartition.assertOwner();
-        setMovieHolder(null);
-    }
-
     public boolean isAllowedToEnchantSkills() {
         WorldPartition.assertOwner();
         if (PlayerClasses.of(this).isChanging()) {
@@ -4198,7 +4162,7 @@ public class Player extends Playable {
     @Override
     public boolean isMovementDisabled() {
         WorldPartition.assertOwner();
-        return super.isMovementDisabled() || (movieHolder != null);
+        return super.isMovementDisabled() || Movies.isWatching(this);
     }
 
     public void setLang(String lang) {
