@@ -192,8 +192,6 @@ class CastleAggregateWriteTest extends RepositoryTest {
                 castle.setDoorUpgrade(firstDoor, 3);
                 castle.setDoorUpgrade(secondDoor, 2);
             });
-            // The new function takes its first renewal before the save, so the save sees its end time.
-            WorldLoopExtension.passAfter(Duration.ZERO);
 
             save();
 

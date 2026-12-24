@@ -69,11 +69,11 @@ class AbstractResidenceFunctionTest {
         int removals;
         boolean failingRemoval;
 
-        TestFunction(boolean owned, ItemContainer warehouse, long endTime, boolean fromWarehouse) {
+        TestFunction(boolean owned, ItemContainer warehouse, long endTime) {
             super(TYPE, 1, LEASE, RATE, endTime);
             this.owned = owned;
             this.warehouse = warehouse;
-            startFee(fromWarehouse);
+            startFee();
         }
 
         @Override
@@ -115,7 +115,7 @@ class AbstractResidenceFunctionTest {
         @ParameterizedTest(name = "{0}")
         @MethodSource("ownerCheckedCalls")
         void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<AbstractResidenceFunction> call) {
-            final TestFunction function = new TestFunction(false, null, 0, false);
+            final TestFunction function = new TestFunction(false, null, 0);
 
             assertThatThrownBy(() -> call.accept(function))
                     .isInstanceOf(IllegalStateException.class)
@@ -139,7 +139,7 @@ class AbstractResidenceFunctionTest {
         void startFee_shouldScheduleTheFee_whenTheResidenceHasAnOwner(Loop world) {
             final int actual = WorldLoopExtension.callInPass(() -> {
                 final int base = world.timers(TimeBase.GAME).size();
-                new TestFunction(true, warehouse, 0, true);
+                new TestFunction(true, warehouse, 0);
                 return world.timers(TimeBase.GAME).size() - base;
             });
 
@@ -150,7 +150,7 @@ class AbstractResidenceFunctionTest {
         void startFee_shouldScheduleNoFee_whenTheResidenceHasNoOwner(Loop world) {
             final int actual = WorldLoopExtension.callInPass(() -> {
                 final int base = world.timers(TimeBase.GAME).size();
-                new TestFunction(false, warehouse, 0, true);
+                new TestFunction(false, warehouse, 0);
                 return world.timers(TimeBase.GAME).size() - base;
             });
 
@@ -165,8 +165,7 @@ class AbstractResidenceFunctionTest {
         @Test
         void chargeFee_shouldTakeTheLeaseAndRenew_whenTheWarehousePays() {
             whenTheWarehousePays();
-            final TestFunction function =
-                    WorldLoopExtension.callInPass(() -> new TestFunction(true, warehouse, 0, true));
+            final TestFunction function = WorldLoopExtension.callInPass(() -> new TestFunction(true, warehouse, 0));
 
             WorldLoopExtension.passAfter(Duration.ofMillis(1));
             WorldLoopExtension.passAfter(Duration.ofMillis(RATE));
@@ -177,13 +176,13 @@ class AbstractResidenceFunctionTest {
         }
 
         @Test
-        void chargeFee_shouldRenewForFree_whenAnUpgradeRenewsFirst() {
+        void chargeFee_shouldWaitForTheEnd_whenThePeriodIsPaid() {
             final TestFunction function =
-                    WorldLoopExtension.callInPass(() -> new TestFunction(true, warehouse, -1, true));
+                    WorldLoopExtension.callInPass(() -> new TestFunction(true, warehouse, start + RATE));
 
-            WorldLoopExtension.passAfter(Duration.ofMillis(1));
+            WorldLoopExtension.passAfter(Duration.ofMinutes(1));
 
-            assertThat(endTime(function)).isGreaterThan(start);
+            assertThat(endTime(function)).isEqualTo(start + RATE);
             assertThat(function.removals).isZero();
             verify(warehouse, never()).destroyItemByItemId(any(), anyInt(), anyLong(), any(), any());
         }
@@ -195,8 +194,7 @@ class AbstractResidenceFunctionTest {
                     .doCallRealMethod()
                     .when(warehouse)
                     .destroyItemByItemId(ItemProcessType.FEE, Inventory.ADENA_ID, LEASE, null, null);
-            final TestFunction function =
-                    WorldLoopExtension.callInPass(() -> new TestFunction(true, warehouse, 0, true));
+            final TestFunction function = WorldLoopExtension.callInPass(() -> new TestFunction(true, warehouse, 0));
 
             WorldLoopExtension.passAfter(Duration.ofMillis(1));
 
@@ -218,8 +216,7 @@ class AbstractResidenceFunctionTest {
                     })
                     .when(warehouse)
                     .destroyItemByItemId(ItemProcessType.FEE, Inventory.ADENA_ID, LEASE, null, null);
-            final TestFunction function =
-                    WorldLoopExtension.callInPass(() -> new TestFunction(true, warehouse, 0, true));
+            final TestFunction function = WorldLoopExtension.callInPass(() -> new TestFunction(true, warehouse, 0));
 
             WorldLoopExtension.passAfter(Duration.ofMillis(1));
             WorldLoopExtension.passAfter(Duration.ofMinutes(5));
@@ -231,8 +228,7 @@ class AbstractResidenceFunctionTest {
 
         @Test
         void chargeFee_shouldRemoveTheFunction_whenTheWarehouseRefusesTheLease() {
-            final TestFunction function =
-                    WorldLoopExtension.callInPass(() -> new TestFunction(true, warehouse, 0, true));
+            final TestFunction function = WorldLoopExtension.callInPass(() -> new TestFunction(true, warehouse, 0));
 
             WorldLoopExtension.passAfter(Duration.ofMillis(1));
 
@@ -243,7 +239,7 @@ class AbstractResidenceFunctionTest {
         @Test
         void chargeFee_shouldNotRetry_whenRemovingTheUnpaidFunctionFails() {
             final TestFunction function = WorldLoopExtension.callInPass(() -> {
-                final TestFunction created = new TestFunction(true, warehouse, 0, true);
+                final TestFunction created = new TestFunction(true, warehouse, 0);
                 created.failingRemoval = true;
                 return created;
             });
@@ -254,18 +250,6 @@ class AbstractResidenceFunctionTest {
 
             assertThat(function.removals).isEqualTo(1);
             verify(warehouse, times(1)).planTake(eq(Inventory.ADENA_ID), eq((long) LEASE), anyBoolean(), any());
-        }
-
-        @Test
-        void chargeFee_shouldRenewWithoutCharging_whenThePlayerPaidTheFirstActivation() {
-            final TestFunction function =
-                    WorldLoopExtension.callInPass(() -> new TestFunction(true, warehouse, 0, false));
-
-            WorldLoopExtension.passAfter(Duration.ofMillis(1));
-
-            assertThat(endTime(function)).isGreaterThan(start);
-            assertThat(function.removals).isZero();
-            verify(warehouse, never()).destroyItemByItemId(any(), anyInt(), anyLong(), any(), any());
         }
 
         @Test
@@ -280,7 +264,7 @@ class AbstractResidenceFunctionTest {
                     .destroyItemByItemId(ItemProcessType.FEE, Inventory.ADENA_ID, LEASE, null, null);
             final List<Long> actual = new ArrayList<>();
             WorldLoopExtension.runInPass(() -> {
-                final TestFunction function = new TestFunction(true, warehouse, 0, true);
+                final TestFunction function = new TestFunction(true, warehouse, 0);
                 WorldPartition.writeBehind()
                         .register(residence(List.of(AggregatePart.keyed(
                                 "residence_functions",
@@ -307,7 +291,7 @@ class AbstractResidenceFunctionTest {
                     .destroyItemByItemId(ItemProcessType.FEE, Inventory.ADENA_ID, LEASE, null, null);
             final List<Long> actual = new ArrayList<>();
             final TestFunction function = WorldLoopExtension.callInPass(() -> {
-                final TestFunction created = new TestFunction(true, warehouse, 0, true);
+                final TestFunction created = new TestFunction(true, warehouse, 0);
                 WorldPartition.writeBehind()
                         .register(residence(List.of(AggregatePart.keyed(
                                 "residence_functions",

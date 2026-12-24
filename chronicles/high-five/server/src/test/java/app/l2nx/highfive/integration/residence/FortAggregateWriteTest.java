@@ -203,8 +203,6 @@ class FortAggregateWriteTest extends RepositoryTest {
                 fort.upgradeDoor(firstDoor, 200, 20, 20);
                 fort.upgradeDoor(secondDoor, 50, 5, 5);
             });
-            // The new function takes its first renewal before the save, so the save sees its end time.
-            WorldLoopExtension.passAfter(Duration.ZERO);
 
             save();
 

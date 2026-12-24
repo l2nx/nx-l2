@@ -450,8 +450,7 @@ CREATE TABLE castle_functions (
     function_level integer NOT NULL CHECK (function_level >= 0),
     lease          integer NOT NULL CHECK (lease >= 0),
     rate_ms        bigint NOT NULL CHECK (rate_ms > 0),
-    -- NULL: the first fee has not been charged yet (Java endTime 0 / -1).
-    ends_at        timestamptz,
+    ends_at        timestamptz NOT NULL,
     PRIMARY KEY (castle_id, function_type)
 );
 
@@ -529,7 +528,7 @@ CREATE TABLE fort_functions (
     function_level integer NOT NULL CHECK (function_level >= 0),
     lease          integer NOT NULL CHECK (lease >= 0),
     rate_ms        bigint NOT NULL CHECK (rate_ms > 0),
-    ends_at        timestamptz,
+    ends_at        timestamptz NOT NULL,
     PRIMARY KEY (fort_id, function_type)
 );
 
@@ -556,7 +555,7 @@ CREATE TABLE clan_hall_functions (
     function_level integer NOT NULL CHECK (function_level >= 0),
     lease          integer NOT NULL CHECK (lease >= 0),
     rate_ms        bigint NOT NULL CHECK (rate_ms > 0),
-    ends_at        timestamptz,
+    ends_at        timestamptz NOT NULL,
     PRIMARY KEY (clan_hall_id, function_type)
 );
 
