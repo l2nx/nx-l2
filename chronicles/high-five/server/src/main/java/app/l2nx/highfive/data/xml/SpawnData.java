@@ -128,9 +128,8 @@ public class SpawnData implements IXmlReader {
     private boolean checkTemplate(int npcId) {
         final NpcTemplate npcTemplate = NpcData.getInstance().getTemplate(npcId);
         if (npcTemplate == null) {
-            // Log a warning for invalid NPC IDs outside the fake player range [80000, 89999].
-            // This hardcoded check provides a resource-constrained solution to prevent unnecessary logging.
-            if (FakePlayersConfig.FAKE_PLAYERS_ENABLED || ((npcId < 80000) && (npcId > 89999))) {
+            // 80000 to 89999 are the fake players, whose templates are not loaded while they are off.
+            if (FakePlayersConfig.FAKE_PLAYERS_ENABLED || (npcId < 80_000) || (npcId > 89_999)) {
                 log.warn("Requested spawn for non-existing NPC: {}.", npcId);
             }
 
