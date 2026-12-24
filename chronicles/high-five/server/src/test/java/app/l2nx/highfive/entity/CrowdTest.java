@@ -108,6 +108,21 @@ class CrowdTest {
     }
 
     @Test
+    void choose_shouldSayHowManyBeginOrCeaseToSeeThePlayerWhole() {
+        inPass(() -> {
+            final Player third = viewer(2);
+            viewers.add(third, null);
+
+            assertThat(viewers.crowd().choose(List.of(near, far)))
+                    .as("everybody saw it whole")
+                    .isEqualTo(1);
+            assertThat(viewers.crowd().choose(List.of(far, near))).isZero();
+            assertThat(viewers.crowd().choose(List.of(near, third))).isEqualTo(2);
+            assertThat(wholePorts()).containsExactlyInAnyOrder(near.getPort(), third.getPort());
+        });
+    }
+
+    @Test
     void changeShape_shouldBeTrueForATransformationAndAMount_notForTheSameShapeAgain() {
         inPass(() -> {
             assertThat(viewers.crowd().changeShape(shown)).isFalse();

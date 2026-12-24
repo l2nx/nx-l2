@@ -40,6 +40,7 @@ final class CrowdReplication {
 
     private final int nearViewers;
     private final long refreshMillis;
+    private final ReplicationMetrics metrics;
     private final LongSupplier nanoClock;
     private final AppearanceSender sender;
     private final CrowdGrid grid = new CrowdGrid();
@@ -62,9 +63,11 @@ final class CrowdReplication {
     }
 
     /** @param nanoClock measures the budget of a pass */
-    CrowdReplication(CrowdProperties properties, LongSupplier nanoClock, AppearanceSender sender) {
+    CrowdReplication(
+            CrowdProperties properties, ReplicationMetrics metrics, LongSupplier nanoClock, AppearanceSender sender) {
         nearViewers = properties.nearViewers();
         refreshMillis = properties.nearRefresh().toMillis();
+        this.metrics = metrics;
         this.nanoClock = nanoClock;
         this.sender = sender;
     }
@@ -88,6 +91,7 @@ final class CrowdReplication {
         } else {
             grid.refill(World.getPlayers());
         }
+        metrics.crowdPlayers(due.size() - forming.size());
     }
 
     /** From now on everybody gets every change, so nobody may stay behind. */
@@ -162,7 +166,7 @@ final class CrowdReplication {
             }
             chosen.clear();
             WholeViewers.choose(shown.player, shown.crowd, grid, nearViewers, now, chosen);
-            showWholeToChosen(shown.player, shown.crowd);
+            metrics.chosen(showWholeToChosen(shown.player, shown.crowd));
             final Summon summon = shown.player.getSummon();
             if (summon != null && summon.crowd() == null && summon.viewerCount() > 0) {
                 summon.becomeCrowd();
@@ -182,9 +186,11 @@ final class CrowdReplication {
         return true;
     }
 
-    private void showWholeToChosen(Creature shown, Crowd crowd) {
-        crowd.choose(chosen);
+    /** @return how many viewers this changed */
+    private int showWholeToChosen(Creature shown, Crowd crowd) {
+        final int changed = crowd.choose(chosen);
         catchUpChosen(shown, crowd);
+        return changed;
     }
 
     private void catchUpChosen(Creature shown, Crowd crowd) {

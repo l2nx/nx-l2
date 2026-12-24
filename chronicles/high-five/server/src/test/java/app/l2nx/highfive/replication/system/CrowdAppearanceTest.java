@@ -27,6 +27,7 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.CrowdEvent.Kind;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.shape.Shapes;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -77,7 +78,10 @@ class CrowdAppearanceTest {
             World.addObject(shown);
             viewers.forEach(World::addObject);
             new CrowdReplication(
-                            properties, () -> 0, (_, behind) -> behind.forEach(viewer -> known.put(viewer, current)))
+                            properties,
+                            new ReplicationMetrics(new SimpleMeterRegistry()),
+                            () -> 0,
+                            (_, behind) -> behind.forEach(viewer -> known.put(viewer, current)))
                     .install(world);
         });
     }
