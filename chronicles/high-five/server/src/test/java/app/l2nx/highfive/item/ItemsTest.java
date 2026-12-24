@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -50,6 +51,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -340,6 +342,27 @@ class ItemsTest {
 
                 assertThat(items.collect(player, null, HERB_ID, 1, 5)).isTrue();
                 assertThat(items.count(player, HERB_ID)).isEqualTo(5);
+            });
+        }
+
+        @Test
+        void collectUntil_shouldSoundLikeTheEnd_onlyWithTheLastKind() {
+            WorldLoopExtension.runInPass(() -> {
+                final Predicate<Player> both =
+                        hunter -> items.count(hunter, HERB_ID) == 3 && items.count(hunter, TROPHY_ID) == 3;
+
+                assertThat(items.collectUntil(player, null, HERB_ID, 1, 3, 1, both))
+                        .isFalse();
+                verify(port).emit(new SoundPlayed("ItemSound.quest_itemget"));
+                verify(port, never()).emit(new SoundPlayed("ItemSound.quest_middle"));
+
+                assertThat(items.collectUntil(player, null, TROPHY_ID, 1, 3, 1, both))
+                        .isTrue();
+                verify(port).emit(new SoundPlayed("ItemSound.quest_middle"));
+
+                assertThat(items.collectUntil(player, null, TROPHY_ID, 1, 3, 1, both))
+                        .isTrue();
+                verify(port).emit(new SoundPlayed("ItemSound.quest_middle"));
             });
         }
 
