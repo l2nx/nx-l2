@@ -179,7 +179,9 @@ public class Q00457_LostAndFound extends Quest {
     @Override
     public void onKill(Npc npc, Player player, boolean isSummon) {
         final QuestState qs = getQuestState(player, true);
-        if ((getRandom(100) < CHANCE_SPAWN) && qs.isNowAvailable() && (player.getLevel() >= MIN_LV)) {
+        if ((getRandom(100) < CHANCE_SPAWN)
+                && (!qs.isCompleted() || qs.isNowAvailable())
+                && (player.getLevel() >= MIN_LV)) {
             addSpawn(GUMIEL, npc);
         }
     }

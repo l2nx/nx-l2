@@ -77,7 +77,7 @@ public class Q00033_MakeAPairOfDressShoes extends Quest {
                         && (getQuestItemsCount(player, THREAD) >= THREAD_COUNT)
                         && (player.getAdena() >= ADENA_COUNT2)) {
                     takeItems(player, LEATHER, LEATHER_COUNT);
-                    takeItems(player, THREAD, LEATHER_COUNT);
+                    takeItems(player, THREAD, THREAD_COUNT);
                     takeItems(player, Inventory.ADENA_ID, ADENA_COUNT2);
                     qs.setCond(4, true);
                 } else {
