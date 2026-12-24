@@ -50,6 +50,9 @@ final class GeneratorLagProbe {
                 return;
             }
             done = true;
+            if (next == null) {
+                return;
+            }
             next.cancel(false);
             if (timeline.now() - intended >= 0) {
                 record();

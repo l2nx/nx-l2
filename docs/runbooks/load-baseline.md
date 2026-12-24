@@ -138,7 +138,8 @@ docker compose --profile load run --rm harness seed --l2nx.load.protocol=p267 --
 
 The clans are made at the end of the seed, by invitations, a clan of 40 in about half a minute. Then each run, with the
 same castle and number; the attackers need the warm-up to walk up, then they strike the gate until it falls or
-`l2nx.load.siege.gates-stand` (3 min after the beginning) is over, and go inside. `0s` leaves the gate out:
+`l2nx.load.siege.gates-stand` (3 min after the beginning) is over, and go inside. `0s` leaves the gate out. To measure only the fight inside, set
+`l2nx.load.siege.measured-inside-within`, the longest wait for its first blow:
 
 ```sh
 docker compose --profile load run --rm harness run --l2nx.load.protocol=p267 --l2nx.load.scenario=load-siege \

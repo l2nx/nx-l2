@@ -406,6 +406,54 @@ class LoadRunTest {
         }
 
         @Test
+        void execute_shouldMeasureAWholeWindowFromTheEvent_whenTheScenarioWaitsForOne() throws InterruptedException {
+            final long begin = loops.now();
+            final long event = begin + TimeUnit.SECONDS.toNanos(3);
+
+            final RunSummary actual = execute(
+                    SETTINGS,
+                    new FakeScenario(INTERVAL, Duration.ZERO)
+                            .opensWith(() -> loops.now() - event >= 0, Duration.ofMinutes(5)),
+                    null);
+
+            assertThat(actual.invalidReasons()).isEmpty();
+            // 8 load bots, 400 ms, one step every 10 ms, and the one whose answer is the event is a step ahead at most.
+            assertThat(actual.intents().get(IntentKind.MOVE_TO).sent()).isBetween(312L, 328L);
+            assertThat(actual.loggedOut()).isEqualTo(8);
+            assertThat(TimeUnit.NANOSECONDS.toSeconds(loops.now() - begin)).isLessThan(10);
+        }
+
+        /** What opens the window is in it: a run in which it is the only success is a valid one. */
+        @Test
+        void execute_shouldCountTheAnswerThatOpensTheWindow() throws InterruptedException {
+            protocol.answerOnly(1, 1_000_000);
+            final InjectionProfile alone = SETTINGS.injection().toBuilder()
+                    .bots(1)
+                    .ramp(Duration.ZERO)
+                    .warmUp(Duration.ZERO)
+                    .build();
+
+            final RunSummary actual = execute(
+                    SETTINGS.toBuilder().injection(alone).build(),
+                    new FakeScenario(INTERVAL, Duration.ZERO)
+                            .minWalkShare(0)
+                            .opensWith(() -> true, Duration.ofMinutes(5)),
+                    null);
+
+            assertThat(actual.intents().get(IntentKind.MOVE_TO).acknowledged()).isEqualTo(1);
+        }
+
+        @Test
+        void execute_shouldMarkRunInvalid_whenTheEventOfTheWindowNeverComes() throws InterruptedException {
+            final RunSummary actual = execute(
+                    SETTINGS,
+                    new FakeScenario(INTERVAL, Duration.ZERO).opensWith(() -> false, Duration.ofSeconds(2)),
+                    null);
+
+            assertThat(actual.invalidReasons()).containsExactly(InvalidReason.WINDOW_EVENT_NEVER_CAME);
+        }
+
+        @Test
         void execute_shouldMarkRunInvalid_whenALoadBotHasAWeightPenalty() throws InterruptedException {
             protocol.weightPenalty(1);
 

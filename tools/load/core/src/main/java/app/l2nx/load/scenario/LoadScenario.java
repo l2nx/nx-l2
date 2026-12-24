@@ -32,6 +32,23 @@ public interface LoadScenario {
         return 0.8;
     }
 
+    /**
+     * The steady window begins with an event of the scenario instead of the end of the warm-up, and at the latest so long after
+     * it: how fast a machine is decides nothing then. {@code null} when it does not wait.
+     */
+    default Duration opensWithin() {
+        return null;
+    }
+
+    /**
+     * Whether this is the event {@link #opensWithin} waits for: the server has answered {@code bot}.
+     *
+     * @param target whom the load bot attacked when it sent the intent
+     */
+    default boolean opensWindow(LoadBotView bot, IntentKind answered, int target) {
+        return false;
+    }
+
     default MeasuredPhase measuredPhase() {
         return MeasuredPhase.STEADY;
     }

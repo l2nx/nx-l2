@@ -213,6 +213,15 @@ public final class LoadBot implements LoadBotView {
         });
     }
 
+    /** Call once the measured window has its place, if it waited for one; safe from any thread. */
+    public void leaveAfterTheWindow() {
+        loop.execute(() -> {
+            if (leaveTask.cancel(false) && !finished) {
+                leaveTask = schedule(timeline.leaveAt(identity.index()), this::leave);
+            }
+        });
+    }
+
     /** Stops the load bot without a logout, from any thread; pending intents of the measured phase count as timeouts. */
     public void close() {
         loop.execute(() -> finish(false));
@@ -638,12 +647,19 @@ public final class LoadBot implements LoadBotView {
             return;
         }
         logoutConfirmed |= kind == IntentKind.LOGOUT;
+        boolean counted = answered.counted;
+        if (timeline.waitsForItsEvent() && scenario.opensWindow(this, kind, answered.target) && timeline.open()) {
+            // It is the first of the window, though it was sent before: else a window could begin with a blow and hold
+            // none.
+            latencies.recordSent(kind);
+            counted = true;
+        }
         if (!answered.expired) {
             final long latency = timeline.now() - answered.intended;
             if (latency >= intentTimeoutNanos) {
                 // The expiry task has not run yet: the intent is late all the same.
                 countTimeout(kind, answered);
-            } else if (answered.counted) {
+            } else if (counted) {
                 latencies.recordAcknowledged(kind, latency);
             }
         }
