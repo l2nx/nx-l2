@@ -71,7 +71,7 @@ public class Q00715_PathToBecomingALordGoddard extends Quest {
                 break;
             }
             case "35363-08.html": {
-                if (castle.getOwner().getLeader().getPlayer() != null) {
+                if (castle.getOwner().getLeaderPlayer() != null) {
                     npc.say(
                             ChatType.NPC_SHOUT,
                             NpcStringId
@@ -115,7 +115,7 @@ public class Q00715_PathToBecomingALordGoddard extends Quest {
 
         final QuestState qs = getQuestState(talker, true);
         String htmltext = getNoQuestMsg(talker);
-        final Player castleOwner = castle.getOwner().getLeader().getPlayer();
+        final Player castleOwner = castle.getOwner().getLeaderPlayer();
         if (qs.isCond(0)) {
             if (castleOwner == qs.getPlayer()) {
                 if (!hasFort()) {
