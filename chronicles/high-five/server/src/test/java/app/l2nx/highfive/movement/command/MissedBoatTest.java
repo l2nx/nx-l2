@@ -17,12 +17,12 @@ import app.l2nx.engine.core.session.outbound.RecordingPort;
 import app.l2nx.engine.geo.GeoEngine;
 import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.ai.PlayerAI;
-import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.geo.Geo;
+import app.l2nx.highfive.movement.LastPlace;
 import app.l2nx.highfive.movement.MoveInput;
 import app.l2nx.highfive.movement.Perils;
 import app.l2nx.highfive.movement.ReportedPlaces;
@@ -66,11 +66,13 @@ class MissedBoatTest {
         when(boat.isNear(anyInt(), anyInt(), anyInt())).thenReturn(true);
         when(geo.standable(anyInt(), anyInt(), anyInt())).thenReturn(true);
         when(player.getAI()).thenReturn(mock(PlayerAI.class));
-        when(player.getLastServerPosition()).thenAnswer(_ -> new Location(x, y, z));
         when(geo.covers(anyInt(), anyInt())).thenReturn(true);
         when(geo.reachable(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
                 .thenAnswer(call -> new GeoPoint(call.getArgument(3), call.getArgument(4), call.getArgument(5)));
-        WorldLoopExtension.runInPass(() -> Geo.bind(geo, null));
+        WorldLoopExtension.runInPass(() -> {
+            Geo.bind(geo, null);
+            LastPlace.keep(player, new GeoPoint(x, y, z));
+        });
         final PlayerStat stat = mock(PlayerStat.class);
         when(stat.getMoveSpeed()).thenReturn((double) SPEED);
         when(player.getStat()).thenReturn(stat);

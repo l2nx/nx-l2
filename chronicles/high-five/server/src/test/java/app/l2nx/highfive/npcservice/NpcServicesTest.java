@@ -7,7 +7,6 @@ package app.l2nx.highfive.npcservice;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
@@ -116,7 +115,6 @@ class NpcServicesTest {
         doReturn(0).when(traveller).getY();
         doReturn(0).when(traveller).getZ();
         doReturn(mock(PlayerStatus.class)).when(traveller).getStatus();
-        doNothing().when(traveller).setLastServerPosition(anyInt(), anyInt(), anyInt());
         doNothing().when(traveller).revalidateZone(anyBoolean());
         doNothing().when(traveller).checkItemRestriction();
         doNothing().when(traveller).broadcastInfo();
