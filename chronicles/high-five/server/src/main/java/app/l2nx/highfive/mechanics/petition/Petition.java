@@ -110,6 +110,7 @@ public class Petition {
 
     public boolean endPetitionConsultation(PetitionState endState) {
         WorldPartition.assertOwner();
+        final boolean consulted = state == PetitionState.IN_PROCESS;
         setState(endState);
 
         if ((responder != null) && responder.isOnline()) {
@@ -128,7 +129,8 @@ public class Petition {
             }
         }
 
-        if ((petitioner != null) && petitioner.isOnline()) {
+        if (consulted && petitioner.isOnline()) {
+            petitioner.setLastPetitionGmId(responder.getObjectId());
             petitioner.tell(
                     MessageKey.THIS_ENDS_THE_GM_PETITION_CONSULTATION_NPLEASE_GIVE_US_FEEDBACK_ON_THE_PETITION_SERVICE);
             petitioner.sendPacket(PetitionVotePacket.STATIC_PACKET);
