@@ -146,7 +146,6 @@ class CommandCostArchitectureTest {
                     Reason.BOUND_BY_THE_GAME,
                     Set.of(
                             "SurrenderDuel",
-                            "BuyMallProduct",
                             "CancelPetition",
                             "SubmitPetition",
                             "DismissPartyFromChannel",
