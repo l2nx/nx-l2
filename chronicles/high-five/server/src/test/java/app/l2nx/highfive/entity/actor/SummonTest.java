@@ -8,13 +8,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.geo.GeoEngine;
 import app.l2nx.engine.geo.GeoPoint;
+import app.l2nx.highfive.autoshot.AutoShots;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.item.type.ActionType;
@@ -67,9 +67,11 @@ class SummonTest {
             final Player owner = mock(Player.class);
             final Summon summon = summonOnTheLoop(owner);
 
-            WorldLoopExtension.runInPass(() -> summon.rechargeShots(physical, magic));
+            try (MockedStatic<AutoShots> shots = mockStatic(AutoShots.class)) {
+                WorldLoopExtension.runInPass(() -> summon.rechargeShots(physical, magic));
 
-            verify(owner).chargeAutoShots(soulshot, spiritshot);
+                shots.verify(() -> AutoShots.charge(owner, soulshot, spiritshot));
+            }
         }
     }
 

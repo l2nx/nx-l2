@@ -15,6 +15,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.autoshot.AutoShots;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.enchant.EnchantWindows;
@@ -373,7 +374,9 @@ class RefusalsTest {
 
         assertThat(mockingDetails(player).getInvocations())
                 .extracting(call -> call.getMethod().getName())
-                .containsAnyElementsOf(ANSWERS)
-                .doesNotContain("addAutoSoulShot");
+                .containsAnyElementsOf(ANSWERS);
+        assertThat(WorldLoopExtension.<Integer>callInPass(
+                        () -> AutoShots.of(player).size()))
+                .isZero();
     }
 }
