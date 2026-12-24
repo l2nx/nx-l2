@@ -23,6 +23,7 @@
 package app.l2nx.highfive.managers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.autoplay.AutoPlayers;
 import app.l2nx.highfive.character.view.WorldLeft;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
@@ -120,7 +121,7 @@ public class CaptchaManager {
         }
 
         final Player killer = player.controller();
-        if (AutoPlayConfig.ENABLE_AUTO_PLAY && killer.isAutoPlaying()) {
+        if (AutoPlayConfig.ENABLE_AUTO_PLAY && AutoPlayers.isPlaying(killer)) {
             return;
         }
 

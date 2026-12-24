@@ -4,9 +4,10 @@
  */
 package app.l2nx.highfive.taskmanagers;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
 
+import app.l2nx.highfive.autoplay.AutoPlayers;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Duration;
@@ -38,8 +39,9 @@ class AutoPlayTaskManagerTest {
 
             WorldLoopExtension.passAfter(Duration.ofMillis(700));
 
-            verify(first).setAutoPlaying(false);
-            verify(second).setAutoPlaying(false);
+            assertThat(WorldLoopExtension.callInPass(
+                            () -> AutoPlayers.isPlaying(first) || AutoPlayers.isPlaying(second)))
+                    .isFalse();
         }
     }
 }
