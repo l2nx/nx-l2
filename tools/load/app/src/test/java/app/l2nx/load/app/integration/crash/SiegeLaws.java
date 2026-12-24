@@ -38,8 +38,6 @@ final class SiegeLaws {
     private String date;
     private String firstOwner;
     private boolean underWay;
-    /** The new owner puts up what has fallen, some commits later. */
-    private boolean rebuilds;
 
     private boolean begun;
     private int ends;
@@ -66,29 +64,29 @@ final class SiegeLaws {
         final boolean rewarded = parties.stream()
                 .anyMatch(clan -> !rewards.getOrDefault(clan, "").equals(rewardsBefore.get(clan)));
         if (before && underWay) {
-            if (owner != null && !owner.equals(ownerBefore)) {
+            final boolean taken = owner != null && !owner.equals(ownerBefore);
+            if (taken) {
                 newOwners++;
-                rebuilds = true;
             }
-            if (!ruins.containsAll(ruinsBefore)) {
-                if (!rebuilds) {
-                    broken(commit, "what had fallen stands again: %s became %s".formatted(ruinsBefore, ruins));
-                }
-                rebuilds = false;
-            }
-            // Nobody in the test fells one, but the attacker who takes the castle has none any more.
-            if (newOwners == 0 && !headquarters.containsAll(headquartersBefore)) {
+            // A new owner has all of it whole, and that comes with the castle: in between, a crash would lose it.
+            if (taken ? !ruins.isEmpty() : !ruins.containsAll(ruinsBefore)) {
                 broken(
                         commit,
-                        "headquarters are gone before the end: %s became %s"
-                                .formatted(headquartersBefore, headquarters));
+                        "what had fallen: %s became %s, the castle is %s"
+                                .formatted(ruinsBefore, ruins, taken ? "taken" : "not taken"));
+            }
+            // Nobody in the test fells one; only the one attacker who takes the castle has none any more.
+            if (taken ? !headquarters.isEmpty() : !headquarters.containsAll(headquartersBefore)) {
+                broken(
+                        commit,
+                        "headquarters: %s became %s, the castle is %s"
+                                .formatted(headquartersBefore, headquarters, taken ? "taken" : "not taken"));
             }
             if (rewarded) {
                 broken(commit, "a reward before the end");
             }
         } else if (before) {
             ends++;
-            rebuilds = false;
             if (!rewarded) {
                 broken(commit, "an end without a reward");
             } else if (dateBefore == null || dateBefore.equals(date)) {

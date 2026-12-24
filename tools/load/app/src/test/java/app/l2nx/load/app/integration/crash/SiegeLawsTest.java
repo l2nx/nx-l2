@@ -45,11 +45,9 @@ class SiegeLawsTest {
         assertThat(laws.ends()).isEqualTo(1);
     }
 
-    /** The gates come with a commit of their own. */
     @Test
-    void accept_shouldLetANewOwnerRebuild() {
-        commit(castle(ATTACKER, "today"), headquarters(Kind.DELETE));
-        commit(gate(Kind.DELETE));
+    void accept_shouldTakeACastleWithItsGatesWhole() {
+        commit(castle(ATTACKER, "today"), gate(Kind.DELETE), headquarters(Kind.DELETE));
 
         assertThat(laws.violation()).isEmpty();
         assertThat(laws.newOwners()).isEqualTo(1);
@@ -71,6 +69,14 @@ class SiegeLawsTest {
     static Stream<Named<List<RowChange[]>>> broken() {
         return Stream.of(
                 of("the gate stands again", new RowChange[] {gate(Kind.DELETE)}),
+                of(
+                        "a castle taken before its gates",
+                        new RowChange[] {castle(ATTACKER, "today"), headquarters(Kind.DELETE)},
+                        new RowChange[] {gate(Kind.DELETE)}),
+                of(
+                        "a castle taken after its gates and headquarters are gone",
+                        new RowChange[] {gate(Kind.DELETE), headquarters(Kind.DELETE)},
+                        new RowChange[] {castle(ATTACKER, "today")}),
                 of("the headquarters do not stand again", new RowChange[] {headquarters(Kind.DELETE)}),
                 of("an end that leaves the headquarters", new RowChange[] {
                     siege(Kind.DELETE),
