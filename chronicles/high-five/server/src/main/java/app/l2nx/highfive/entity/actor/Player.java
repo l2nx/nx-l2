@@ -42,6 +42,7 @@ import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.block.BlockLists;
+import app.l2nx.highfive.block.Silence;
 import app.l2nx.highfive.character.ExperienceSwitch;
 import app.l2nx.highfive.character.LeaveRefusal;
 import app.l2nx.highfive.character.PlayTimes;
@@ -445,10 +446,6 @@ public class Player extends Playable {
     private int wantsPeace = 0;
 
     private AccessLevel accessLevel;
-
-    private boolean silenceMode = false;
-
-    private List<Integer> silenceModeExcluded;
 
     private boolean dietMode = false; // ignore weight penalty
 
@@ -854,11 +851,6 @@ public class Player extends Playable {
     public void setWantsPeace(int wantsPeace) {
         WorldPartition.assertOwner();
         this.wantsPeace = wantsPeace;
-    }
-
-    public boolean isSilenceMode() {
-        WorldPartition.assertOwner();
-        return silenceMode;
     }
 
     public void setDietMode(boolean dietMode) {
@@ -3373,7 +3365,7 @@ public class Player extends Playable {
                 sendMessage("Entering world in Invisible mode.");
             }
 
-            if (silenceMode) {
+            if (Silence.isKeptBy(this)) {
                 sendMessage("Entering world in Silence mode.");
             }
         }
@@ -4083,34 +4075,6 @@ public class Player extends Playable {
         }
 
         return -1;
-    }
-
-    public boolean isSilenceMode(int playerObjId) {
-        WorldPartition.assertOwner();
-        if (PlayerConfig.SILENCE_MODE_EXCLUDE && silenceMode && (silenceModeExcluded != null)) {
-            return !silenceModeExcluded.contains(playerObjId);
-        }
-
-        return silenceMode;
-    }
-
-    public void setSilenceMode(boolean mode) {
-        WorldPartition.assertOwner();
-        silenceMode = mode;
-        if (silenceModeExcluded != null) {
-            silenceModeExcluded.clear();
-        }
-
-        showStatusIcons();
-    }
-
-    public void addSilenceModeExcluded(int playerObjId) {
-        WorldPartition.assertOwner();
-        if (silenceModeExcluded == null) {
-            silenceModeExcluded = new ArrayList<>(1);
-        }
-
-        silenceModeExcluded.add(playerObjId);
     }
 
     public float getCollisionRadius() {
