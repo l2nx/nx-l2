@@ -28,6 +28,7 @@ import app.l2nx.highfive.mount.Riders;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.pet.Agathions;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.rank.Ranks;
@@ -238,7 +239,7 @@ class PlayerSightTest {
         when(player.getTeam()).thenReturn(Team.RED);
         WorldLoopExtension.runInPass(() -> Ranks.keep(player, true, false));
         turn(player, 301);
-        when(player.getAgathionId()).thenReturn(302);
+        WorldLoopExtension.runInPass(() -> Agathions.call(player, 302));
         WorldLoopExtension.runInPass(() -> {
             final Recommendation recommendation = new Recommendation();
             recommendation.setReceived(99);

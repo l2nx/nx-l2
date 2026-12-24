@@ -50,6 +50,7 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.movement.Breath;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.pet.Agathions;
 import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.PvpFlag;
@@ -203,9 +204,7 @@ public final class Death {
         if (dead.isInParty() && dead.getParty().isInDimensionalRift()) {
             dead.getParty().getDimensionalRift().memberDead(dead);
         }
-        if (dead.getAgathionId() != 0) {
-            dead.setAgathionId(0);
-        }
+        Agathions.dismiss(dead);
     }
 
     private static void leaveTheSummonWithoutOrders(Player dead) {
