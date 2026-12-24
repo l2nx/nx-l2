@@ -278,6 +278,10 @@ Left out on purpose: `heapdump` (gigabytes of memory with credentials in it; `jc
   the exit on `OutOfMemoryError` (§3):
   - the game server takes its whole heap at the start (`-Xms` equals `-Xmx`, `-XX:+AlwaysPreTouch`): the world loop would
     otherwise pay in play for each part of it that is used for the first time;
+  - so does its code cache (`-XX:InitialCodeCacheSize` equals `-XX:ReservedCodeCacheSize`, 240 MB): it would grow by 64 KB
+    under a lock of the JVM, and the loop slept for 45 to 155 ms while another process read `smaps_rollup` of the server
+    ([#708](https://github.com/l2nx/nx-l2/issues/708)). Loading classes and starting threads still ask the kernel for
+    memory in the same way; no pass was seen to wait for that;
   - `--enable-native-access=ALL-UNNAMED`: Netty 4.2 does not use `Unsafe` on Java 25 and then prefers `malloc` and
     `free` called directly, which needs native access; without it Netty falls back to shared memory segments, whose
     release stops every thread for a handshake and, for unpooled buffers, waits for the collector. `ALL-UNNAMED`, since

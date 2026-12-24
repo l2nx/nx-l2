@@ -62,6 +62,8 @@ jmh {
     includes.set(providers.gradleProperty("jmh.includes").map { listOf(it) }.orElse(listOf(".*")))
     // The benchmark jar bundles the whole server classpath, past the 65535 entries of a plain zip.
     zip64 = true
+    // As the game server has them. They come after those of the annotation, which say the heap.
+    jvmArgsAppend = listOf("-XX:InitialCodeCacheSize=240m", "-XX:ReservedCodeCacheSize=240m")
 }
 
 tasks.test {
