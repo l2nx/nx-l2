@@ -63,7 +63,13 @@ final class LoopThread implements Wakeup {
         this.registry = Objects.requireNonNull(registry, "registry");
         this.failures = Objects.requireNonNull(failures, "failures");
         // Daemon: a shutdown hook that never returns must not keep the JVM up after the context closed.
-        this.thread = Thread.ofPlatform().name(name).daemon(true).unstarted(this::run);
+        // On Windows with every processor busy a thread that wakes another one loses its own to it: the loop stood for
+        // 18.5 ms, with this priority for 0.4. On Linux the JVM gives threads no priority.
+        this.thread = Thread.ofPlatform()
+                .name(name)
+                .daemon(true)
+                .priority(Thread.MAX_PRIORITY)
+                .unstarted(this::run);
         this.wakeups =
                 Counter.builder("l2nx.engine.loop.wakeups").tag("thread", name).register(registry);
         try {
@@ -81,7 +87,12 @@ final class LoopThread implements Wakeup {
                         TimeUnit.MILLISECONDS,
                         // No lock: the thread that empties the queue may lose its processor while it holds one.
                         new LinkedTransferQueue<>(),
-                        Thread.ofPlatform().name(wakerName()).daemon(true).factory()),
+                        // Made by the loop, whose priority it would take over.
+                        Thread.ofPlatform()
+                                .name(wakerName())
+                                .daemon(true)
+                                .priority(Thread.NORM_PRIORITY)
+                                .factory()),
                 wakerName());
         loop.networkHandoff().wakeOn(eventLoopWaker);
     }
