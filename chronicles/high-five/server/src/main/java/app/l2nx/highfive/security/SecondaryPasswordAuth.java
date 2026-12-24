@@ -23,14 +23,17 @@
  */
 package app.l2nx.highfive.security;
 
+import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.character.view.WorldLeft;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.xml.SecondaryAuthData;
+import app.l2nx.highfive.login.view.SecondaryPasswordAsked;
+import app.l2nx.highfive.login.view.SecondaryPasswordAsked.Need;
+import app.l2nx.highfive.login.view.SecondaryPasswordChecked;
+import app.l2nx.highfive.login.view.SecondaryPasswordChecked.Result;
+import app.l2nx.highfive.login.view.SecondaryPasswordSet;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.Ex2ndPasswordAck;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.Ex2ndPasswordCheck;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.Ex2ndPasswordVerify;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import app.l2nx.highfive.security.SecondaryPasswords.SecondaryPasswordCheck;
 import java.time.Duration;
 import java.time.Instant;
@@ -68,18 +71,15 @@ public class SecondaryPasswordAuth {
         }
     }
 
-    /**
-     * @param saved on the world loop once the password is stored
-     */
-    public void savePassword(String value, Runnable saved) {
+    public void savePassword(String value) {
         if (passwordExist()) {
             log.warn("[SecondaryPasswordAuth]{} forced savePassword", activeClient.getAccountName());
-            Disconnection.of(activeClient).storeAndDeleteWith(LeaveWorld.STATIC_PACKET);
+            Disconnection.of(activeClient).storeAndCloseWith(WorldLeft.INSTANCE);
             return;
         }
 
         if (!validatePassword(value)) {
-            activeClient.sendPacket(new Ex2ndPasswordAck(Ex2ndPasswordAck.WRONG_PATTERN));
+            tell(new SecondaryPasswordSet(false));
             return;
         }
 
@@ -88,29 +88,26 @@ public class SecondaryPasswordAuth {
             activeClient.session().release();
             if (stored) {
                 exists = true;
-                saved.run();
+                tell(new SecondaryPasswordSet(true));
             } else {
                 openDialog();
             }
         });
     }
 
-    /**
-     * @param changed on the world loop once the new password is stored
-     */
-    public void changePassword(String oldPassword, String newPassword, Runnable changed) {
+    public void changePassword(String oldPassword, String newPassword) {
         if (banned) {
             return;
         }
 
         if (!passwordExist()) {
             log.warn("[SecondaryPasswordAuth]{} forced changePassword", activeClient.getAccountName());
-            Disconnection.of(activeClient).storeAndDeleteWith(LeaveWorld.STATIC_PACKET);
+            Disconnection.of(activeClient).storeAndCloseWith(WorldLeft.INSTANCE);
             return;
         }
 
         if (!validatePassword(newPassword)) {
-            activeClient.sendPacket(new Ex2ndPasswordAck(Ex2ndPasswordAck.WRONG_PATTERN));
+            tell(new SecondaryPasswordSet(false));
             return;
         }
 
@@ -124,7 +121,7 @@ public class SecondaryPasswordAuth {
                         check -> {
                             if (accepted(check)) {
                                 authed = false;
-                                changed.run();
+                                tell(new SecondaryPasswordSet(true));
                             }
                         });
     }
@@ -143,8 +140,7 @@ public class SecondaryPasswordAuth {
                         check -> {
                             if (accepted(check)) {
                                 authed = true;
-                                activeClient.sendPacket(
-                                        new Ex2ndPasswordVerify(Ex2ndPasswordVerify.PASSWORD_OK, check.attempts()));
+                                tell(new SecondaryPasswordChecked(Result.ACCEPTED, check.attempts()));
                             }
                         });
     }
@@ -156,8 +152,7 @@ public class SecondaryPasswordAuth {
             case ACCEPTED -> {
                 return true;
             }
-            case WRONG ->
-                activeClient.sendPacket(new Ex2ndPasswordVerify(Ex2ndPasswordVerify.PASSWORD_WRONG, check.attempts()));
+            case WRONG -> tell(new SecondaryPasswordChecked(Result.WRONG, check.attempts()));
             case EXHAUSTED -> ban(check.attempts());
             // The protocol has no "try again" answer, so the dialog is shown again.
             case UNAVAILABLE -> openDialog();
@@ -176,9 +171,10 @@ public class SecondaryPasswordAuth {
                 activeClient.getAccountName(),
                 activeClient.getIp(),
                 attempts);
-        activeClient.close(new Ex2ndPasswordVerify(
-                Ex2ndPasswordVerify.PASSWORD_BAN,
-                SecondaryAuthData.getInstance().getMaxAttempts()));
+        activeClient
+                .port()
+                .emitAndClose(new SecondaryPasswordChecked(
+                        Result.BANNED, SecondaryAuthData.getInstance().getMaxAttempts()));
     }
 
     public boolean passwordExist() {
@@ -199,11 +195,11 @@ public class SecondaryPasswordAuth {
     }
 
     public void openDialog() {
-        if (passwordExist()) {
-            activeClient.sendPacket(new Ex2ndPasswordCheck(Ex2ndPasswordCheck.PASSWORD_PROMPT));
-        } else {
-            activeClient.sendPacket(new Ex2ndPasswordCheck(Ex2ndPasswordCheck.PASSWORD_NEW));
-        }
+        tell(new SecondaryPasswordAsked(passwordExist() ? Need.ENTER : Need.CREATE));
+    }
+
+    private void tell(ViewEvent event) {
+        activeClient.port().emit(event);
     }
 
     private boolean validatePassword(String password) {
