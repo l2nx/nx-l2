@@ -3572,11 +3572,6 @@ public class Player extends Playable {
     @Override
     public void teleToLocation(ILocational loc, boolean allowRandomOffset) {
         WorldPartition.assertOwner();
-        final Vehicle vehicle = Vehicle.of(this);
-        if ((vehicle != null) && !vehicle.isTeleporting()) {
-            Passengers.takeOff(this);
-        }
-
         if (isFlyingMounted() && (loc.getZ() < -1005)) {
             super.teleToLocation(loc.getX(), loc.getY(), -1005, loc.getHeading(), loc.getInstanceId());
         }
