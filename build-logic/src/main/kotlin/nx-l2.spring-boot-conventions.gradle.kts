@@ -52,7 +52,24 @@ application {
     applicationDefaultJvmArgs = jvmFlags + listOf(
         "-XX:+HeapDumpOnOutOfMemoryError",
         "-XX:HeapDumpPath=log/heap.hprof",
+        // By a thread of its own: whoever ends a pause would wait for the disk otherwise.
+        "-Xlog:async",
+        "-Xlog:gc*,safepoint:file=log/gc.log:time,level,tags:filecount=5,filesize=20m",
     )
+}
+
+// The JVM opens gc.log before the server can make log/, and does not start without the directory.
+tasks.named<CreateStartScripts>("startScripts") {
+    doLast {
+        listOf(
+            Triple(unixScript, "exec \"\$JAVACMD\" \"\$@\"", "mkdir -p log\n"),
+            Triple(windowsScript, "@rem Execute ", "if not exist log mkdir log\r\n"),
+        ).forEach { (script, start, before) ->
+            val text = script.readText()
+            check(start in text) { "No start of the JVM in $script" }
+            script.writeText(text.replaceFirst(start, before + start))
+        }
+    }
 }
 
 // The distribution runs the plain jar from lib/; the fat jar and its distribution are not built.
@@ -81,6 +98,7 @@ tasks.named<JavaExec>("run") {
     dependsOn(installDist)
     workingDir = installDist.get().destinationDir
     standardInput = System.`in`
+    doFirst { workingDir.resolve("log").mkdirs() }
 }
 
 // The tests run in a copy, so what a test run writes (logs, config/hexid.txt) never reaches the distribution or the image.
