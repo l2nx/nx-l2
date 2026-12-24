@@ -1556,6 +1556,162 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
     }
 
+    /** Sailren: a raid that leaves its beasts alone is put out, and the one that slays them all meets it. */
+    @Nested
+    @Order(3)
+    class RaidsOnSailren {
+        private static final int STATUE = 32_109;
+        private static final int VELOCIRAPTOR = 22_218;
+        private static final int PTEROSAUR = 22_199;
+        private static final int TYRANNOSAURUS = 22_217;
+        private static final int SAILREN = 29_065;
+        private static final int CUBE = 32_107;
+        private static final int GAZKH = 8_784;
+        private static final int LAIR = 70_049;
+        private static final Set<Integer> BEASTS = Set.of(VELOCIRAPTOR, PTEROSAUR, TYRANNOSAURUS, SAILREN);
+        private static final List<String> RAID = List.of("hero", "mate");
+        private static final Duration UNTIL_A_DEATH_IS_TOLD = Duration.ofSeconds(4);
+
+        @Test
+        void lair_shouldBeReadyForTheNextRaid_whetherTheOneBeforeWaitedOrWon() {
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                fight.act(() -> {
+                    script().cancelAllQuestTimers();
+                    script().onEvent("CLEAR_STATUS", null, null);
+                    for (String name : List.of("hero", "mate", "late")) {
+                        fight.player(name, PlayerClass.WARLORD, 80, 0).setInvul(true);
+                    }
+                    final Party party = new Party(hero(fight), PartyDistributionType.FINDERS_KEEPERS);
+                    hero(fight).setParty(party);
+                    fight.<Player>creature("mate").joinParty(party);
+                });
+                try {
+                    fight.act(() -> {
+                        assertThat(enter(fight, "late")).as("alone").isEqualTo("32109-01.html");
+                        assertThat(enter(fight, "mate")).as("a member").isEqualTo("32109-03.html");
+                        assertThat(enter(fight, "hero")).as("without gazkh").isEqualTo("32109-02.html");
+                        fight.give(hero(fight), GAZKH, 2);
+                    });
+                    awaitTheFirst(fight);
+                    slay(fight, VELOCIRAPTOR);
+                    fight.require("one of them falls", () -> standing(VELOCIRAPTOR) == 2);
+                    fight.play(Duration.ofMinutes(13));
+                    fight.act(() -> arrive(fight));
+                    fight.require(
+                            "nobody strikes for ten minutes, and the raid is put out",
+                            () -> RAID.stream().noneMatch(name -> isInside(fight, name)));
+                    fight.require("with the beasts", () -> beasts() == 0);
+
+                    awaitTheFirst(fight);
+                    fight.act(() -> assertThat(enter(fight, "hero"))
+                            .as("during the fight")
+                            .isEqualTo("32109-05.html"));
+                    slay(fight, VELOCIRAPTOR);
+                    slay(fight, VELOCIRAPTOR);
+                    fight.require("two do not call the next", () -> standing(PTEROSAUR) == 0);
+                    slay(fight, VELOCIRAPTOR);
+                    fight.require("three do", () -> standing(PTEROSAUR) == 1);
+                    slay(fight, PTEROSAUR);
+                    fight.require("and it the last", () -> standing(TYRANNOSAURUS) == 1);
+                    slay(fight, TYRANNOSAURUS);
+                    fight.require("then the lair is still", () -> beasts() == 0);
+                    fight.play(Duration.ofMinutes(3));
+                    fight.require("for three minutes", () -> standing(SAILREN) == 1);
+                    fight.require(
+                            "Sailren shows itself unharmed", () -> one(SAILREN).isInvul());
+                    fight.play(Duration.ofSeconds(27));
+                    fight.require("before it fights", () -> !one(SAILREN).isInvul());
+                    slay(fight, SAILREN);
+                    fight.require("it is slain, and a cube leads out", () -> standing(CUBE) == 1);
+                    fight.act(() -> {
+                        assertThat(enter(fight, "hero")).as("after its death").isEqualTo("32109-04.html");
+                        script().onEvent("EXIT", one(CUBE), fight.creature("mate"));
+                        arrive(fight);
+                    });
+                    fight.require("who wants to go", () -> !isInside(fight, "mate"));
+                    fight.require("and nobody else", () -> isInside(fight, "hero"));
+                    fight.play(Duration.ofMinutes(5));
+                    fight.act(() -> arrive(fight));
+                    fight.require(
+                            "after five minutes the lair is empty",
+                            () -> !isInside(fight, "hero") && (standing(CUBE) == 0));
+
+                    fight.skip(Duration.ofHours(1));
+                    fight.act(() -> fight.give(hero(fight), GAZKH, 1));
+                    awaitTheFirst(fight);
+                } finally {
+                    fight.act(() -> {
+                        script().cancelAllQuestTimers();
+                        script().onEvent("TIME_OUT", null, null);
+                        RAID.forEach(name -> forget(fight.creature(name)));
+                    });
+                }
+            }));
+        }
+
+        private static void awaitTheFirst(RecordedFight fight) {
+            fight.act(() -> {
+                assertThat(enter(fight, "hero")).isNull();
+                arrive(fight);
+            });
+            fight.require("the leader takes the raid in", () -> RAID.stream().allMatch(name -> isInside(fight, name)));
+            fight.require("nothing is there yet", () -> beasts() == 0);
+            fight.play(Duration.ofSeconds(61));
+            fight.require("three beasts come after a minute", () -> (standing(VELOCIRAPTOR) == 3) && (beasts() == 3));
+        }
+
+        /** Who is inside asks from there: the statue does not look where the one before it stands. */
+        private static String enter(RecordedFight fight, String name) {
+            final Npc statue = World.getNpc(STATUE);
+            final List<String> group = RAID.contains(name) ? RAID : List.of(name);
+            if (group.stream().noneMatch(each -> isInside(fight, each))) {
+                group.forEach(each -> {
+                    final Player player = fight.creature(each);
+                    player.teleToLocation(statue.getLocation(), 0, 0);
+                    player.onTeleported();
+                });
+            }
+            return script().onEvent("ENTER", statue, fight.creature(name));
+        }
+
+        private static void slay(RecordedFight fight, int id) {
+            fight.act(() -> one(id).reduceCurrentHp(one(id).getMaxHp() + 1, hero(fight), null));
+            fight.play(UNTIL_A_DEATH_IS_TOLD);
+        }
+
+        private static void arrive(RecordedFight fight) {
+            RAID.forEach(name -> fight.<Player>creature(name).onTeleported());
+        }
+
+        private static boolean isInside(RecordedFight fight, String name) {
+            return ZoneManager.getInstance().getZoneById(LAIR).isInsideZone(fight.<Player>creature(name));
+        }
+
+        private static long beasts() {
+            return BEASTS.stream().mapToLong(RaidsOnSailren::standing).sum();
+        }
+
+        private static long standing(int id) {
+            return all(id).count();
+        }
+
+        private static Npc one(int id) {
+            return all(id).findFirst().orElseThrow();
+        }
+
+        private static Stream<Npc> all(int id) {
+            return ZoneManager.getInstance().getZoneById(LAIR).getCharactersInside().stream()
+                    .filter(inside -> (inside instanceof Npc npc) && !npc.isDead() && (npc.getId() == id))
+                    .map(Npc.class::cast)
+                    .toList()
+                    .stream();
+        }
+
+        private static Quest script() {
+            return ScriptManager.getInstance().getScript("Sailren");
+        }
+    }
+
     /** Doctor Chaos: his golem goes when nobody fights it, and slain it keeps him away for days. */
     @Nested
     @Order(3)
