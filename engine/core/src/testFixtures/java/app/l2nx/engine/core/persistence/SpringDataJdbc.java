@@ -24,11 +24,9 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 /** Spring Data JDBC over one data source, wired as Spring Boot wires it, for tests without an application context. */
 public final class SpringDataJdbc {
     private final JdbcAggregateTemplate template;
-    private final JdbcRepositoryFactory repositories;
 
     private SpringDataJdbc(JdbcAggregateTemplate template) {
         this.template = template;
-        this.repositories = new JdbcRepositoryFactory(template);
     }
 
     public static SpringDataJdbc over(DataSource dataSource) {
@@ -52,7 +50,8 @@ public final class SpringDataJdbc {
         return template;
     }
 
+    /** A factory for each: one of them notes its queries in a plain list, and test classes ask for theirs side by side. */
     public <T> T repository(Class<T> type) {
-        return repositories.getRepository(type);
+        return new JdbcRepositoryFactory(template).getRepository(type);
     }
 }
