@@ -9,8 +9,10 @@ import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Duration;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,7 +44,10 @@ class ChargesTest {
 
     @Test
     void spend_shouldTakeAllSouls_ofWhoHasFewer() {
-        WorldLoopExtension.runInPass(() -> Souls.spend(player, 5));
+        final Skill skill = mock(Skill.class);
+        when(skill.getMaxSoulConsumeCount()).thenReturn(5);
+
+        WorldLoopExtension.runInPass(() -> Souls.spend(player, skill));
 
         assertThat(souls()).isZero();
         verify(player).showStatusIcons();

@@ -7533,6 +7533,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
         private static final int SOUL_MASTERY = 467;
         private static final int LIFE_TO_SOUL = 502;
         private static final int CREATE_DARK_SEED = 513;
+        private static final int ABYSSAL_BLAZE = 1_433;
         private static final Map<Integer, String> MESSAGES =
                 Map.of(323, "force is", 324, "force is full", 2162, "souls are", 2163, "souls are full");
         private static final Pattern GOT = Pattern.compile("(\\d+) hero gets (f9|62)([0-9a-f]+)");
@@ -7587,6 +7588,47 @@ class HighFiveApplicationTest extends BootSmokeTest {
                             new Shown(9, "2 and 2"),
                             new Shown(14, "2 and 0"),
                             new Shown(19, "0 and 0"));
+        }
+
+        /** The skill takes five at most; each it takes adds 4.8 % to its damage. */
+        @ParameterizedTest(name = "{0} and {1} souls")
+        @CsvSource({"1, 2, 1.144", "2, 3, 1.24", "5, 2, 1.24"})
+        void souls_shouldAddToTheDamage_asManyAsTheSkillTakes(int first, int second, double expected) {
+            // Force does nothing to it, and is gathered with as many rolls of the dice.
+            final double without = damageAfter(SONIC_FOCUS, 1, 1);
+
+            // Whole points of about forty.
+            assertThat(damageAfter(LIFE_TO_SOUL, first, second)).isCloseTo(without * expected, within(1.0));
+        }
+
+        /** Of a blaze, after the skill was used at these two levels. */
+        private double damageAfter(int skillId, int first, int second) {
+            final double[] damage = new double[1];
+            StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                fight.act(() -> {
+                    final Player hero = fight.player("hero", PlayerClass.TROOPER, 1);
+                    Skills.grant(hero, SkillSource.LEARNED, List.of(skill(SOUL_MASTERY, 3), skill(ABYSSAL_BLAZE, 10)));
+                    final Monster monster = fight.monster("monster", 100);
+                    monster.disableCoreAI(true);
+                    hero.setTarget(monster);
+                });
+                hit(fight, skillId, first);
+                hit(fight, skillId, second);
+                fight.act(() -> {
+                    final Player hero = fight.creature("hero");
+                    assertThat(hero.useMagic(hero.getKnownSkill(ABYSSAL_BLAZE), true, false))
+                            .isTrue();
+                });
+                fight.playUntil(() -> {
+                    final Creature monster = fight.creature("monster");
+                    damage[0] = monster.getMaxHp() - monster.getCurrentHp();
+                    return damage[0] > 0;
+                });
+                fight.act(() -> assertThat(fight.creature("monster").isDead())
+                        .as("the blow is shown whole")
+                        .isFalse());
+            }));
+            return damage[0];
         }
 
         private record Shown(long minute, String what) {}
