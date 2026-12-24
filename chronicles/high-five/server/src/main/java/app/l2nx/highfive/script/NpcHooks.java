@@ -72,6 +72,7 @@ public final class NpcHooks {
                 "spawn", EventType.ON_NPC_SPAWN, OnNpcSpawn::npc, (OnNpcSpawn spawn) -> handler.accept(spawn.npc()));
     }
 
+    /** Of the blow that kills it is told after {@link #died}: the NPC is dead by then. */
     public NpcHooks attack(Consumer<Attack> handler) {
         return listen(
                 "attack",
