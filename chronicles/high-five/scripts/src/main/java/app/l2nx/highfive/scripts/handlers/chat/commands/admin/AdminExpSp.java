@@ -125,7 +125,8 @@ public class AdminExpSp implements IAdminCommandHandler {
         if ((expval != 0) || (spval != 0)) {
             // Common character information
             player.sendMessage("Admin is adding you " + expval + " xp and " + spval + " sp.");
-            player.addExpAndSp(expval, spval);
+            player.getStat().addExp(expval);
+            player.getStat().addSp(spval);
 
             // Admin information
             activeChar.sendSysMessage("Added " + expval + " xp and " + spval + " sp to " + player.getName() + ".");

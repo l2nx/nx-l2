@@ -21,11 +21,10 @@ package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.holders.actor.playable.OnPlayableExpChanged;
+import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerExpEarned;
 import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Stat;
@@ -50,24 +49,23 @@ public class SoulEating extends AbstractEffect {
     @Override
     public void onExit(Creature effector, Creature effected, Skill skill) {
         if (effected.isPlayer()) {
-            effected.removeListenerIf(EventType.ON_PLAYABLE_EXP_CHANGED, listener -> listener.getOwner() == this);
+            effected.removeListenerIf(EventType.ON_PLAYER_EXP_EARNED, listener -> listener.getOwner() == this);
         }
     }
 
-    public void onExperienceReceived(Playable playable, long exp) {
+    private void onExpEarned(Player player, long exp) {
         // TODO: Verify logic.
-        if (playable.isPlayer() && (exp >= expNeeded)) {
-            final Player player = playable.asPlayer();
+        if (exp >= expNeeded) {
             final int maxSouls = (int) player.calcStat(Stat.MAX_SOULS, 0, null, null);
             if (Souls.of(player) >= maxSouls) {
-                playable.tell(MessageKey.SOUL_CANNOT_BE_ABSORBED_ANYMORE);
+                player.tell(MessageKey.SOUL_CANNOT_BE_ABSORBED_ANYMORE);
                 return;
             }
 
             Souls.add(player, 1);
 
             if ((player.getTarget() != null) && player.getTarget().isNpc()) {
-                final Npc npc = playable.getTarget().asNpc();
+                final Npc npc = player.getTarget().asNpc();
                 Replication.emit(player, new SoulTaken(player.getObjectId(), npc.getObjectId()));
             }
         }
@@ -78,9 +76,8 @@ public class SoulEating extends AbstractEffect {
         if (effected.isPlayer()) {
             effected.addListener(new ConsumerEventListener(
                     effected,
-                    EventType.ON_PLAYABLE_EXP_CHANGED,
-                    (OnPlayableExpChanged event) ->
-                            onExperienceReceived(event.activeChar(), (event.newExp() - event.oldExp())),
+                    EventType.ON_PLAYER_EXP_EARNED,
+                    (OnPlayerExpEarned event) -> onExpEarned(event.player(), event.exp()),
                     this));
         }
     }
