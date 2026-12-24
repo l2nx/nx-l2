@@ -45,8 +45,10 @@ import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import app.l2nx.highfive.taskmanagers.ItemLifeTimeTaskManager;
 import app.l2nx.highfive.taskmanagers.ItemManaTaskManager;
+import app.l2nx.highfive.taskmanagers.ItemsAutoDestroyTaskManager;
 import app.l2nx.highfive.taskmanagers.PvpFlagTaskManager;
 import app.l2nx.highfive.taskmanagers.RandomAnimationTaskManager;
+import app.l2nx.highfive.taskmanagers.RespawnTaskManager;
 import app.l2nx.protocol.codec.Frames;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.netty.buffer.ByteBuf;
@@ -129,8 +131,10 @@ public final class RecordedFight {
         DecayTaskManager.getInstance();
         ItemLifeTimeTaskManager.getInstance();
         ItemManaTaskManager.getInstance();
+        ItemsAutoDestroyTaskManager.getInstance();
         PvpFlagTaskManager.getInstance();
         RandomAnimationTaskManager.getInstance();
+        RespawnTaskManager.getInstance();
         final StateReplication replication = new StateReplication(
                 server.getBean(ReplicationProperties.class),
                 new ReplicationMetrics(new SimpleMeterRegistry()),
@@ -508,6 +512,7 @@ public final class RecordedFight {
         DecayTaskManager.getInstance().run();
         PvpFlagTaskManager.getInstance().run();
         if (living != null) {
+            RespawnTaskManager.getInstance().run();
             return;
         }
         for (Creature creature : creatures()) {
