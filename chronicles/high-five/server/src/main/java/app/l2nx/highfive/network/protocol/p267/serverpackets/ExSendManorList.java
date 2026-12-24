@@ -23,6 +23,7 @@ import app.l2nx.highfive.manor.view.ManorCastlesListed;
 import app.l2nx.highfive.manor.view.ManorCastlesListed.Row;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
+import java.util.Locale;
 
 /**
  * @author l3x
@@ -40,7 +41,7 @@ public class ExSendManorList extends ServerPacket {
         buffer.writeInt(event.castles().size());
         for (Row castle : event.castles()) {
             buffer.writeInt(castle.castleId());
-            buffer.writeString(castle.name().toLowerCase());
+            buffer.writeString(castle.name().toLowerCase(Locale.ROOT));
         }
     }
 }

@@ -8,6 +8,7 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.data.xml.FakePlayerData;
 import app.l2nx.highfive.util.Names;
+import java.util.Locale;
 
 /** The rules a new character's name has to meet, apart from being free. */
 public final class CharacterNames {
@@ -19,7 +20,7 @@ public final class CharacterNames {
             return CreateFailure.NAME_TOO_LONG;
         }
         for (String forbidden : PlayerConfig.FORBIDDEN_NAMES) {
-            if (name.toLowerCase().contains(forbidden.toLowerCase())) {
+            if (name.toLowerCase(Locale.ROOT).contains(forbidden.toLowerCase(Locale.ROOT))) {
                 return CreateFailure.INCORRECT_NAME;
             }
         }

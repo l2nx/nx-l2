@@ -60,6 +60,7 @@ import java.time.Duration;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -135,7 +136,7 @@ class MailItemRepositoryTest extends RepositoryTest {
             final String name = name(id);
 
             final Recipient actual =
-                    repository.findRecipient(name.toUpperCase()).orElseThrow();
+                    repository.findRecipient(name.toUpperCase(Locale.ROOT)).orElseThrow();
 
             assertThat(actual).isEqualTo(Recipient.builder().id(id).name(name).build());
         }

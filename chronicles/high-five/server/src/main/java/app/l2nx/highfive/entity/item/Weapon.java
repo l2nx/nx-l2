@@ -43,6 +43,7 @@ import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.util.StatSet;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -120,7 +121,7 @@ public class Weapon extends ItemTemplate {
     @Override
     public void set(StatSet set) {
         super.set(set);
-        itemType = WeaponType.valueOf(set.getString("weapon_type", "none").toUpperCase());
+        itemType = WeaponType.valueOf(set.getString("weapon_type", "none").toUpperCase(Locale.ROOT));
         type1 = ItemTemplate.TYPE1_WEAPON_RING_EARRING_NECKLACE;
         type2 = ItemTemplate.TYPE2_WEAPON;
         magicWeapon = set.getBoolean("is_magic_weapon", false);

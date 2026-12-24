@@ -49,6 +49,7 @@ import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.util.StatSet;
 import java.util.Calendar;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 
@@ -65,7 +66,7 @@ public class Festival implements IBypassHandler {
         final FestivalGuide npc = (FestivalGuide) target;
         try {
             final int val;
-            if (command.toLowerCase().startsWith(COMMANDS[1])) {
+            if (command.toLowerCase(Locale.ROOT).startsWith(COMMANDS[1])) {
                 val = Integer.parseInt(command.substring(13));
                 npc.showChatWindow(player, val, null, true);
                 return true;

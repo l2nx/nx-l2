@@ -23,6 +23,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -41,7 +42,7 @@ public class BypassHandler implements IHandler<IBypassHandler, String> {
         WorldPartition.assertOwner();
         ScriptManager.getInstance().checkNotStaging("A handler registration");
         for (String element : handler.getCommandList()) {
-            datatable.put(element.toLowerCase(), handler);
+            datatable.put(element.toLowerCase(Locale.ROOT), handler);
         }
     }
 
@@ -49,7 +50,7 @@ public class BypassHandler implements IHandler<IBypassHandler, String> {
     public void removeHandler(IBypassHandler handler) {
         WorldPartition.assertOwner();
         for (String element : handler.getCommandList()) {
-            datatable.remove(element.toLowerCase());
+            datatable.remove(element.toLowerCase(Locale.ROOT));
         }
     }
 
@@ -61,7 +62,7 @@ public class BypassHandler implements IHandler<IBypassHandler, String> {
             command = command.substring(0, command.indexOf(' '));
         }
 
-        return datatable.get(command.toLowerCase());
+        return datatable.get(command.toLowerCase(Locale.ROOT));
     }
 
     @Override

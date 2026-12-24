@@ -48,6 +48,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -110,7 +111,7 @@ public class WalkingManager implements IXmlReader {
                 final String repeatStyle = d.getAttributes()
                         .getNamedItem("repeatStyle")
                         .getNodeValue()
-                        .toLowerCase();
+                        .toLowerCase(Locale.ROOT);
                 final byte repeatType;
                 switch (repeatStyle) {
                     case "back": {

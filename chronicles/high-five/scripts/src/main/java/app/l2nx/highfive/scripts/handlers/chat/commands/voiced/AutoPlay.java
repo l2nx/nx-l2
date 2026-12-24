@@ -57,6 +57,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.function.Consumer;
 import org.apache.commons.lang3.StringUtils;
@@ -185,7 +186,7 @@ public class AutoPlay implements IVoicedCommandHandler {
         switch (command) {
             case "play": {
                 if (params != null) {
-                    final String[] paramArray = params.toLowerCase().split(" ");
+                    final String[] paramArray = params.toLowerCase(Locale.ROOT).split(" ");
                     COMMAND:
                     switch (paramArray[0]) {
                         case "attack": {

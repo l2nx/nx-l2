@@ -35,6 +35,7 @@ import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.scripts.ScriptText;
+import java.util.Locale;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -105,7 +106,7 @@ public class Observation implements IBypassHandler {
             return false;
         }
 
-        final String _command = command.split(" ")[0].toLowerCase();
+        final String _command = command.split(" ")[0].toLowerCase(Locale.ROOT);
         final int param;
         try {
             param = Integer.parseInt(command.split(" ")[1]);

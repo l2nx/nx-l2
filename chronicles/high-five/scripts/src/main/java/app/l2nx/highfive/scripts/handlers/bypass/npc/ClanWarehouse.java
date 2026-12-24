@@ -32,6 +32,7 @@ import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.warehouse.SortedWarehouses;
 import app.l2nx.highfive.warehouse.WarehouseKind;
 import app.l2nx.highfive.warehouse.Warehouses;
+import java.util.Locale;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -45,7 +46,7 @@ public class ClanWarehouse implements IBypassHandler {
         }
 
         try {
-            if (command.toLowerCase().startsWith(COMMANDS[0])) // WithdrawC
+            if (command.toLowerCase(Locale.ROOT).startsWith(COMMANDS[0])) // WithdrawC
             {
                 if (WarehouseSortingConfig.ENABLE_WAREHOUSESORTING_CLAN) {
                     final HtmlDialog msg = new HtmlDialog(target.asNpc().getObjectId());
@@ -57,11 +58,11 @@ public class ClanWarehouse implements IBypassHandler {
                 }
 
                 return true;
-            } else if (command.toLowerCase().startsWith(COMMANDS[1])) // WithdrawSortedC
+            } else if (command.toLowerCase(Locale.ROOT).startsWith(COMMANDS[1])) // WithdrawSortedC
             {
                 SortedWarehouses.show(player, WarehouseKind.CLAN, command);
                 return true;
-            } else if (command.toLowerCase().startsWith(COMMANDS[2])) // DepositC
+            } else if (command.toLowerCase(Locale.ROOT).startsWith(COMMANDS[2])) // DepositC
             {
                 Warehouses.showDeposit(player, WarehouseKind.CLAN);
                 return true;

@@ -26,6 +26,7 @@ import app.l2nx.highfive.entity.actor.enums.player.IllegalActionPunishmentType;
 import app.l2nx.highfive.entity.groups.PartyExpType;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -478,7 +479,7 @@ public class PlayerConfig {
         DISCONNECT_AFTER_DEATH = config.getBoolean("DisconnectAfterDeath", true);
         PARTY_XP_CUTOFF_METHOD = Enum.valueOf(
                 PartyExpType.class,
-                config.getString("PartyXpCutoffMethod", "LEVEL").toUpperCase());
+                config.getString("PartyXpCutoffMethod", "LEVEL").toUpperCase(Locale.ROOT));
         PARTY_XP_CUTOFF_PERCENT = config.getDouble("PartyXpCutoffPercent", 3);
         PARTY_XP_CUTOFF_LEVEL = config.getInt("PartyXpCutoffLevel", 20);
         final String[] gaps =

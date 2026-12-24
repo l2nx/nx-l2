@@ -29,6 +29,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
@@ -242,8 +243,8 @@ public class DocumentSkill extends DocumentBase {
 
                 final String nodeName = n.getNodeName();
                 if (nodeName.equalsIgnoreCase("table")
-                        || nodeName.toLowerCase().startsWith("enchant")
-                        || nodeName.toLowerCase().endsWith("effects")
+                        || nodeName.toLowerCase(Locale.ROOT).startsWith("enchant")
+                        || nodeName.toLowerCase(Locale.ROOT).endsWith("effects")
                         || nodeName.equalsIgnoreCase("conditions")) {
                     continue;
                 }
@@ -276,7 +277,8 @@ public class DocumentSkill extends DocumentBase {
                 final String nodeName = n.getNodeName();
                 if (nodeName.equalsIgnoreCase("table")
                         || nodeName.equalsIgnoreCase("conditions")
-                        || (nodeName.toLowerCase().startsWith("enchant") && !nodeName.equalsIgnoreCase("enchant1"))) {
+                        || (nodeName.toLowerCase(Locale.ROOT).startsWith("enchant")
+                                && !nodeName.equalsIgnoreCase("enchant1"))) {
                     continue;
                 }
 
@@ -284,7 +286,7 @@ public class DocumentSkill extends DocumentBase {
                     parseBeanSet(n, currentSkill.enchsets1[i], currentSkill.sets.length);
                 } else if ("enchant1".equalsIgnoreCase(nodeName)) {
                     parseBeanSet(n, currentSkill.enchsets1[i], i + 1);
-                } else if (!nodeName.toLowerCase().endsWith("effects")) {
+                } else if (!nodeName.toLowerCase(Locale.ROOT).endsWith("effects")) {
                     if (n.getAttributes().getNamedItem("subLevel1Values") != null) {
                         parseInlineLevelTable(n, currentSkill.enchsets1[i], i + 1, 1);
                     } else {
@@ -309,7 +311,8 @@ public class DocumentSkill extends DocumentBase {
                 final String nodeName = n.getNodeName();
                 if (nodeName.equalsIgnoreCase("table")
                         || nodeName.equalsIgnoreCase("conditions")
-                        || (nodeName.toLowerCase().startsWith("enchant") && !nodeName.equalsIgnoreCase("enchant2"))) {
+                        || (nodeName.toLowerCase(Locale.ROOT).startsWith("enchant")
+                                && !nodeName.equalsIgnoreCase("enchant2"))) {
                     continue;
                 }
 
@@ -317,7 +320,7 @@ public class DocumentSkill extends DocumentBase {
                     parseBeanSet(n, currentSkill.enchsets2[i], currentSkill.sets.length);
                 } else if ("enchant2".equalsIgnoreCase(nodeName)) {
                     parseBeanSet(n, currentSkill.enchsets2[i], i + 1);
-                } else if (!nodeName.toLowerCase().endsWith("effects")) {
+                } else if (!nodeName.toLowerCase(Locale.ROOT).endsWith("effects")) {
                     if (n.getAttributes().getNamedItem("subLevel2Values") != null) {
                         parseInlineLevelTable(n, currentSkill.enchsets2[i], i + 1, 2);
                     } else {
@@ -342,7 +345,8 @@ public class DocumentSkill extends DocumentBase {
                 final String nodeName = n.getNodeName();
                 if (nodeName.equalsIgnoreCase("table")
                         || nodeName.equalsIgnoreCase("conditions")
-                        || (nodeName.toLowerCase().startsWith("enchant") && !nodeName.equalsIgnoreCase("enchant3"))) {
+                        || (nodeName.toLowerCase(Locale.ROOT).startsWith("enchant")
+                                && !nodeName.equalsIgnoreCase("enchant3"))) {
                     continue;
                 }
 
@@ -350,7 +354,7 @@ public class DocumentSkill extends DocumentBase {
                     parseBeanSet(n, currentSkill.enchsets3[i], currentSkill.sets.length);
                 } else if ("enchant3".equalsIgnoreCase(nodeName)) {
                     parseBeanSet(n, currentSkill.enchsets3[i], i + 1);
-                } else if (!nodeName.toLowerCase().endsWith("effects")) {
+                } else if (!nodeName.toLowerCase(Locale.ROOT).endsWith("effects")) {
                     if (n.getAttributes().getNamedItem("subLevel3Values") != null) {
                         parseInlineLevelTable(n, currentSkill.enchsets3[i], i + 1, 3);
                     } else {
@@ -375,7 +379,8 @@ public class DocumentSkill extends DocumentBase {
                 final String nodeName = n.getNodeName();
                 if (nodeName.equalsIgnoreCase("table")
                         || nodeName.equalsIgnoreCase("conditions")
-                        || (nodeName.toLowerCase().startsWith("enchant") && !nodeName.equalsIgnoreCase("enchant4"))) {
+                        || (nodeName.toLowerCase(Locale.ROOT).startsWith("enchant")
+                                && !nodeName.equalsIgnoreCase("enchant4"))) {
                     continue;
                 }
 
@@ -383,7 +388,7 @@ public class DocumentSkill extends DocumentBase {
                     parseBeanSet(n, currentSkill.enchsets4[i], currentSkill.sets.length);
                 } else if ("enchant4".equalsIgnoreCase(nodeName)) {
                     parseBeanSet(n, currentSkill.enchsets4[i], i + 1);
-                } else if (!nodeName.toLowerCase().endsWith("effects")) {
+                } else if (!nodeName.toLowerCase(Locale.ROOT).endsWith("effects")) {
                     if (n.getAttributes().getNamedItem("subLevel4Values") != null) {
                         parseInlineLevelTable(n, currentSkill.enchsets4[i], i + 1, 4);
                     } else {
@@ -408,7 +413,8 @@ public class DocumentSkill extends DocumentBase {
                 final String nodeName = n.getNodeName();
                 if (nodeName.equalsIgnoreCase("table")
                         || nodeName.equalsIgnoreCase("conditions")
-                        || (nodeName.toLowerCase().startsWith("enchant") && !nodeName.equalsIgnoreCase("enchant5"))) {
+                        || (nodeName.toLowerCase(Locale.ROOT).startsWith("enchant")
+                                && !nodeName.equalsIgnoreCase("enchant5"))) {
                     continue;
                 }
 
@@ -416,7 +422,7 @@ public class DocumentSkill extends DocumentBase {
                     parseBeanSet(n, currentSkill.enchsets5[i], currentSkill.sets.length);
                 } else if ("enchant5".equalsIgnoreCase(nodeName)) {
                     parseBeanSet(n, currentSkill.enchsets5[i], i + 1);
-                } else if (!nodeName.toLowerCase().endsWith("effects")) {
+                } else if (!nodeName.toLowerCase(Locale.ROOT).endsWith("effects")) {
                     if (n.getAttributes().getNamedItem("subLevel5Values") != null) {
                         parseInlineLevelTable(n, currentSkill.enchsets5[i], i + 1, 5);
                     } else {
@@ -441,7 +447,8 @@ public class DocumentSkill extends DocumentBase {
                 final String nodeName = n.getNodeName();
                 if (nodeName.equalsIgnoreCase("table")
                         || nodeName.equalsIgnoreCase("conditions")
-                        || (nodeName.toLowerCase().startsWith("enchant") && !nodeName.equalsIgnoreCase("enchant6"))) {
+                        || (nodeName.toLowerCase(Locale.ROOT).startsWith("enchant")
+                                && !nodeName.equalsIgnoreCase("enchant6"))) {
                     continue;
                 }
 
@@ -449,7 +456,7 @@ public class DocumentSkill extends DocumentBase {
                     parseBeanSet(n, currentSkill.enchsets6[i], currentSkill.sets.length);
                 } else if ("enchant6".equalsIgnoreCase(nodeName)) {
                     parseBeanSet(n, currentSkill.enchsets6[i], i + 1);
-                } else if (!nodeName.toLowerCase().endsWith("effects")) {
+                } else if (!nodeName.toLowerCase(Locale.ROOT).endsWith("effects")) {
                     if (n.getAttributes().getNamedItem("subLevel6Values") != null) {
                         parseInlineLevelTable(n, currentSkill.enchsets6[i], i + 1, 6);
                     } else {
@@ -474,7 +481,8 @@ public class DocumentSkill extends DocumentBase {
                 final String nodeName = n.getNodeName();
                 if (nodeName.equalsIgnoreCase("table")
                         || nodeName.equalsIgnoreCase("conditions")
-                        || (nodeName.toLowerCase().startsWith("enchant") && !nodeName.equalsIgnoreCase("enchant7"))) {
+                        || (nodeName.toLowerCase(Locale.ROOT).startsWith("enchant")
+                                && !nodeName.equalsIgnoreCase("enchant7"))) {
                     continue;
                 }
 
@@ -482,7 +490,7 @@ public class DocumentSkill extends DocumentBase {
                     parseBeanSet(n, currentSkill.enchsets7[i], currentSkill.sets.length);
                 } else if ("enchant7".equalsIgnoreCase(nodeName)) {
                     parseBeanSet(n, currentSkill.enchsets7[i], i + 1);
-                } else if (!nodeName.toLowerCase().endsWith("effects")) {
+                } else if (!nodeName.toLowerCase(Locale.ROOT).endsWith("effects")) {
                     if (n.getAttributes().getNamedItem("subLevel7Values") != null) {
                         parseInlineLevelTable(n, currentSkill.enchsets7[i], i + 1, 7);
                     } else {
@@ -507,7 +515,8 @@ public class DocumentSkill extends DocumentBase {
                 final String nodeName = n.getNodeName();
                 if (nodeName.equalsIgnoreCase("table")
                         || nodeName.equalsIgnoreCase("conditions")
-                        || (nodeName.toLowerCase().startsWith("enchant") && !nodeName.equalsIgnoreCase("enchant8"))) {
+                        || (nodeName.toLowerCase(Locale.ROOT).startsWith("enchant")
+                                && !nodeName.equalsIgnoreCase("enchant8"))) {
                     continue;
                 }
 
@@ -515,7 +524,7 @@ public class DocumentSkill extends DocumentBase {
                     parseBeanSet(n, currentSkill.enchsets8[i], currentSkill.sets.length);
                 } else if ("enchant8".equalsIgnoreCase(nodeName)) {
                     parseBeanSet(n, currentSkill.enchsets8[i], i + 1);
-                } else if (!nodeName.toLowerCase().endsWith("effects")) {
+                } else if (!nodeName.toLowerCase(Locale.ROOT).endsWith("effects")) {
                     if (n.getAttributes().getNamedItem("subLevel8Values") != null) {
                         parseInlineLevelTable(n, currentSkill.enchsets8[i], i + 1, 8);
                     } else {

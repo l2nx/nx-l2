@@ -71,6 +71,17 @@ public abstract class JavaConventionsTest {
                 .check(classes);
     }
 
+    /** Under a Turkish locale an {@code i} becomes another letter: names of enums, files and commands are not found. */
+    @Test
+    void caseChangesNameTheirLocale() {
+        noClasses()
+                .should()
+                .callMethod(String.class, "toLowerCase")
+                .orShould()
+                .callMethod(String.class, "toUpperCase")
+                .check(classes);
+    }
+
     private static DescribedPredicate<JavaClass> declareLombokBuilder() {
         return DescribedPredicate.describe(
                 "declare a Lombok builder",

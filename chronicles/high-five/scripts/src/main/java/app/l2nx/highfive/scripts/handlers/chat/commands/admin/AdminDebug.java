@@ -36,6 +36,7 @@ import app.l2nx.highfive.util.LocationUtil;
 import java.awt.Color;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.StringTokenizer;
 import java.util.concurrent.ScheduledFuture;
@@ -63,7 +64,7 @@ public class AdminDebug implements IAdminCommandHandler {
 
     @Override
     public boolean onCommand(String command, Player activeChar) {
-        final StringTokenizer st = new StringTokenizer(command.toLowerCase(), " ");
+        final StringTokenizer st = new StringTokenizer(command.toLowerCase(Locale.ROOT), " ");
         st.nextToken(); // Skip actual command.
 
         if (!st.hasMoreTokens()) {

@@ -34,6 +34,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
@@ -147,6 +148,8 @@ class BuyListReader implements IXmlReader {
     public boolean isValidXmlFile(File file) {
         return (file != null)
                 && file.isFile()
-                && XML_FILE_PATTERN.matcher(file.getName().toLowerCase()).matches();
+                && XML_FILE_PATTERN
+                        .matcher(file.getName().toLowerCase(Locale.ROOT))
+                        .matches();
     }
 }

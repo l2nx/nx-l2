@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.handler.IBypassHandler;
 import app.l2nx.highfive.managers.DimensionalRiftManager;
+import java.util.Locale;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -39,7 +40,7 @@ public class Rift implements IBypassHandler {
             return false;
         }
 
-        if (command.toLowerCase().startsWith(COMMANDS[0])) // EnterRift
+        if (command.toLowerCase(Locale.ROOT).startsWith(COMMANDS[0])) // EnterRift
         {
             try {
                 final Byte b1 = Byte.parseByte(command.substring(10)); // Selected Area: Recruit, Soldier etc
@@ -51,7 +52,7 @@ public class Rift implements IBypassHandler {
         } else {
             final Party party = player.getParty();
             final boolean inRift = player.isInParty() && party.isInDimensionalRift();
-            if (command.toLowerCase().startsWith(COMMANDS[1])) // ChangeRiftRoom
+            if (command.toLowerCase(Locale.ROOT).startsWith(COMMANDS[1])) // ChangeRiftRoom
             {
                 if (inRift) {
                     party.getDimensionalRift().manualTeleport(player, target.asNpc());
@@ -60,7 +61,7 @@ public class Rift implements IBypassHandler {
                 }
 
                 return true;
-            } else if (command.toLowerCase().startsWith(COMMANDS[2])) // ExitRift
+            } else if (command.toLowerCase(Locale.ROOT).startsWith(COMMANDS[2])) // ExitRift
             {
                 if (inRift) {
                     party.getDimensionalRift().manualExitRift(player, target.asNpc());

@@ -42,6 +42,7 @@ import app.l2nx.highfive.util.StatSet;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
+import java.util.Locale;
 import java.util.StringTokenizer;
 
 /**
@@ -76,7 +77,7 @@ public class AdminGrandBoss implements IAdminCommandHandler {
     public boolean onCommand(String command, Player activeChar) {
         final StringTokenizer st = new StringTokenizer(command, " ");
         final String actualCommand = st.nextToken();
-        switch (actualCommand.toLowerCase()) {
+        switch (actualCommand.toLowerCase(Locale.ROOT)) {
             case "admin_grandboss": {
                 if (st.hasMoreTokens()) {
                     final int grandBossId = Integer.parseInt(st.nextToken());

@@ -17,6 +17,7 @@ import app.l2nx.highfive.entity.item.recipe.RecipeList;
 import app.l2nx.highfive.entity.item.type.EtcItemType;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import java.util.Comparator;
+import java.util.Locale;
 import java.util.Set;
 import java.util.function.Predicate;
 
@@ -80,7 +81,7 @@ public final class SortedWarehouses {
     }
 
     private static boolean isAmulet(Item item) {
-        return item.getName().toUpperCase().startsWith("AMULET");
+        return item.getName().toUpperCase(Locale.ROOT).startsWith("AMULET");
     }
 
     private static boolean isMoney(Item item) {

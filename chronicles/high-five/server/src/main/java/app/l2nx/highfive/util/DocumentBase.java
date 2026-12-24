@@ -126,6 +126,7 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -227,7 +228,7 @@ public abstract class DocumentBase {
         }
 
         for (; n != null; n = n.getNextSibling()) {
-            final String name = n.getNodeName().toLowerCase();
+            final String name = n.getNodeName().toLowerCase(Locale.ROOT);
 
             switch (name) {
                 case "effect" -> {
@@ -471,7 +472,7 @@ public abstract class DocumentBase {
         // Define elements to ignore (these have special handling elsewhere).
         while (n != null) {
             if ((n.getNodeType() == Node.ELEMENT_NODE)
-                    && !IGNORED_ELEMENTS.contains(n.getNodeName().toLowerCase())) {
+                    && !IGNORED_ELEMENTS.contains(n.getNodeName().toLowerCase(Locale.ROOT))) {
                 if (parameters == null) {
                     parameters = new StatSet();
                 }
@@ -531,7 +532,7 @@ public abstract class DocumentBase {
             return null;
         }
 
-        switch (n.getNodeName().toLowerCase()) {
+        switch (n.getNodeName().toLowerCase(Locale.ROOT)) {
             case "and": {
                 return parseLogicAnd(n, template);
             }
@@ -607,7 +608,7 @@ public abstract class DocumentBase {
         final NamedNodeMap attrs = n.getAttributes();
         for (int i = 0; i < attrs.getLength(); i++) {
             final Node a = attrs.item(i);
-            switch (a.getNodeName().toLowerCase()) {
+            switch (a.getNodeName().toLowerCase(Locale.ROOT)) {
                 case "races": {
                     final String[] racesVal = a.getNodeValue().split(",");
                     final Set<Race> races = EnumSet.noneOf(Race.class);
@@ -1009,7 +1010,7 @@ public abstract class DocumentBase {
         final NamedNodeMap attrs = n.getAttributes();
         for (int i = 0; i < attrs.getLength(); i++) {
             final Node a = attrs.item(i);
-            switch (a.getNodeName().toLowerCase()) {
+            switch (a.getNodeName().toLowerCase(Locale.ROOT)) {
                 case "aggro": {
                     final boolean val = Boolean.parseBoolean(a.getNodeValue());
                     cond = joinAnd(cond, new ConditionTargetAggro(val));
@@ -1170,7 +1171,7 @@ public abstract class DocumentBase {
         final NamedNodeMap attrs = n.getAttributes();
         for (int i = 0; i < attrs.getLength(); i++) {
             final Node a = attrs.item(i);
-            switch (a.getNodeName().toLowerCase()) {
+            switch (a.getNodeName().toLowerCase(Locale.ROOT)) {
                 case "kind": {
                     int mask = 0;
                     final StringTokenizer st = new StringTokenizer(a.getNodeValue(), ",");

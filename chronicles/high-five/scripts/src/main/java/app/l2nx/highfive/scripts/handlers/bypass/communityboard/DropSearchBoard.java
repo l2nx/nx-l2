@@ -49,6 +49,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.StringJoiner;
@@ -342,7 +343,7 @@ public class DropSearchBoard implements IParseBoardHandler {
                 continue;
             }
 
-            if (item.getName().toLowerCase().contains(itemName.toLowerCase())) {
+            if (item.getName().toLowerCase(Locale.ROOT).contains(itemName.toLowerCase(Locale.ROOT))) {
                 items.add(item);
                 limit++;
             }

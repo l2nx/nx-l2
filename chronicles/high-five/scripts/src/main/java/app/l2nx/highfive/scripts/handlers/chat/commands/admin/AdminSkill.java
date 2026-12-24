@@ -50,6 +50,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.StringTokenizer;
@@ -672,7 +673,7 @@ public class AdminSkill implements IAdminCommandHandler {
     }
 
     private static String enumToString(Enum<?> enumeration) {
-        final String name = enumeration.name().toLowerCase();
+        final String name = enumeration.name().toLowerCase(Locale.ROOT);
         final StringBuilder sb = new StringBuilder(name.length());
         boolean capitalizeNext = true;
         for (int i = 0; i < name.length(); i++) {

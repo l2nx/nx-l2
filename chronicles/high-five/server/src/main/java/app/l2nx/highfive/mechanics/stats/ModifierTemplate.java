@@ -12,6 +12,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Modifier.Op;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import lombok.Getter;
 
 public final class ModifierTemplate {
@@ -38,7 +39,7 @@ public final class ModifierTemplate {
     /** @param function a skill or augmentation file tag; {@code add} and {@code sub} apply after the stat formula */
     public static ModifierTemplate of(
             Condition attachCondition, Condition condition, String function, Stat stat, double value) {
-        return switch (function.toLowerCase()) {
+        return switch (function.toLowerCase(Locale.ROOT)) {
             case "set" -> new ModifierTemplate(attachCondition, condition, stat, Op.SET, value);
             case "mul" -> new ModifierTemplate(attachCondition, condition, stat, Op.MUL, value);
             case "div" -> new ModifierTemplate(attachCondition, condition, stat, Op.MUL, 1 / value);

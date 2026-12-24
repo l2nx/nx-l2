@@ -30,6 +30,7 @@ import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.util.HtmlUtil;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.StringTokenizer;
 
 /**
@@ -75,7 +76,8 @@ public class AdminSearch implements IAdminCommandHandler {
 
         List<ItemTemplate> items = new ArrayList<>();
         for (ItemTemplate itemName : ItemData.getInstance().getAllItems()) {
-            if ((itemName != null) && itemName.getName().toLowerCase().contains(text.toLowerCase())) {
+            if ((itemName != null)
+                    && itemName.getName().toLowerCase(Locale.ROOT).contains(text.toLowerCase(Locale.ROOT))) {
                 items.add(itemName);
             }
         }
@@ -166,7 +168,7 @@ public class AdminSearch implements IAdminCommandHandler {
     }
 
     private String getFontedWord(String text, String name) {
-        final int position = name.toLowerCase().indexOf(text.toLowerCase());
+        final int position = name.toLowerCase(Locale.ROOT).indexOf(text.toLowerCase(Locale.ROOT));
         final StringBuilder str = new StringBuilder(name);
         final String font = "<font color=\"LEVEL\">";
         str.insert(position, font);

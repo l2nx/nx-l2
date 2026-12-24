@@ -49,6 +49,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.StringTokenizer;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -73,7 +74,7 @@ public class NpcViewMod implements IBypassHandler {
         }
 
         final String actualCommand = st.nextToken();
-        switch (actualCommand.toLowerCase()) {
+        switch (actualCommand.toLowerCase(Locale.ROOT)) {
             case "view": {
                 final WorldObject target;
                 if (st.hasMoreElements()) {
@@ -207,7 +208,7 @@ public class NpcViewMod implements IBypassHandler {
         }
 
         html.replace(
-                "%atktype%", StringUtils.capitalize(npc.getAttackType().name().toLowerCase()));
+                "%atktype%", StringUtils.capitalize(npc.getAttackType().name().toLowerCase(Locale.ROOT)));
         html.replace("%atkrange%", npc.getStat().getPhysicalAttackRange());
         html.replace("%patk%", (int) npc.getPAtk(player));
         html.replace("%pdef%", (int) npc.getPDef(player));

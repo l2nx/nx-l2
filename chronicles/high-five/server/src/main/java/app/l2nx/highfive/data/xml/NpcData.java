@@ -45,6 +45,7 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -133,7 +134,7 @@ public class NpcData implements IXmlReader {
                                 npcNode != null;
                                 npcNode = npcNode.getNextSibling()) {
                             attrs = npcNode.getAttributes();
-                            switch (npcNode.getNodeName().toLowerCase()) {
+                            switch (npcNode.getNodeName().toLowerCase(Locale.ROOT)) {
                                 case "parameters": {
                                     if (parameters == null) {
                                         parameters = new HashMap<>();
@@ -143,7 +144,7 @@ public class NpcData implements IXmlReader {
                                             parametersNode != null;
                                             parametersNode = parametersNode.getNextSibling()) {
                                         attrs = parametersNode.getAttributes();
-                                        switch (parametersNode.getNodeName().toLowerCase()) {
+                                        switch (parametersNode.getNodeName().toLowerCase(Locale.ROOT)) {
                                             case "param": {
                                                 parameters.put(parseString(attrs, "name"), parseString(attrs, "value"));
                                                 break;
@@ -190,7 +191,7 @@ public class NpcData implements IXmlReader {
                                 case "sex": {
                                     set.set(
                                             npcNode.getNodeName(),
-                                            npcNode.getTextContent().toUpperCase());
+                                            npcNode.getTextContent().toUpperCase(Locale.ROOT));
                                     break;
                                 }
                                 case "equipment": {
@@ -216,7 +217,7 @@ public class NpcData implements IXmlReader {
                                             statsNode != null;
                                             statsNode = statsNode.getNextSibling()) {
                                         attrs = statsNode.getAttributes();
-                                        switch (statsNode.getNodeName().toLowerCase()) {
+                                        switch (statsNode.getNodeName().toLowerCase(Locale.ROOT)) {
                                             case "vitals": {
                                                 set.set("baseHpMax", parseDouble(attrs, "hp"));
                                                 set.set("baseHpReg", parseDouble(attrs, "hpRegen"));
@@ -261,11 +262,11 @@ public class NpcData implements IXmlReader {
                                                     attrs = attributeNode.getAttributes();
                                                     switch (attributeNode
                                                             .getNodeName()
-                                                            .toLowerCase()) {
+                                                            .toLowerCase(Locale.ROOT)) {
                                                         case "attack": {
                                                             final String attackAttributeType =
                                                                     parseString(attrs, "type");
-                                                            switch (attackAttributeType.toUpperCase()) {
+                                                            switch (attackAttributeType.toUpperCase(Locale.ROOT)) {
                                                                 case "FIRE": {
                                                                     set.set("baseFire", parseInteger(attrs, "value"));
                                                                     break;
@@ -314,7 +315,7 @@ public class NpcData implements IXmlReader {
                                                     attrs = speedNode.getAttributes();
                                                     switch (speedNode
                                                             .getNodeName()
-                                                            .toLowerCase()) {
+                                                            .toLowerCase(Locale.ROOT)) {
                                                         case "walk": {
                                                             final double groundWalk = parseDouble(attrs, "ground");
                                                             set.set("baseWalkSpd", groundWalk <= 0d ? 0.1 : groundWalk);
@@ -452,7 +453,7 @@ public class NpcData implements IXmlReader {
                                             aiNode != null;
                                             aiNode = aiNode.getNextSibling()) {
                                         attrs = aiNode.getAttributes();
-                                        switch (aiNode.getNodeName().toLowerCase()) {
+                                        switch (aiNode.getNodeName().toLowerCase(Locale.ROOT)) {
                                             case "skill": {
                                                 set.set("minSkillChance", parseInteger(attrs, "minChance"));
                                                 set.set("maxSkillChance", parseInteger(attrs, "maxChance"));
@@ -472,7 +473,7 @@ public class NpcData implements IXmlReader {
                                                     attrs = clanListNode.getAttributes();
                                                     switch (clanListNode
                                                             .getNodeName()
-                                                            .toLowerCase()) {
+                                                            .toLowerCase(Locale.ROOT)) {
                                                         case "clan": {
                                                             if (clans == null) {
                                                                 clans = new HashSet<>(1);
@@ -507,7 +508,7 @@ public class NpcData implements IXmlReader {
                                         try {
                                             dropType = Enum.valueOf(
                                                     DropType.class,
-                                                    dropListsNode.getNodeName().toUpperCase());
+                                                    dropListsNode.getNodeName().toUpperCase(Locale.ROOT));
                                         } catch (Exception e) {
                                             // Handled bellow.
                                         }
@@ -580,7 +581,7 @@ public class NpcData implements IXmlReader {
                                             collisionNode != null;
                                             collisionNode = collisionNode.getNextSibling()) {
                                         attrs = collisionNode.getAttributes();
-                                        switch (collisionNode.getNodeName().toLowerCase()) {
+                                        switch (collisionNode.getNodeName().toLowerCase(Locale.ROOT)) {
                                             case "radius": {
                                                 set.set("collisionRadius", parseDouble(attrs, "normal"));
                                                 set.set("collisionRadiusGrown", parseDouble(attrs, "grown"));

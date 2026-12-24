@@ -43,6 +43,7 @@ import app.l2nx.highfive.util.HtmlUtil;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.StringTokenizer;
 
 /**
@@ -84,7 +85,7 @@ public class AdminGeodata implements IAdminCommandHandler {
     public boolean onCommand(String command, Player activeChar) {
         final StringTokenizer st = new StringTokenizer(command, " ");
         final String actualCommand = st.nextToken();
-        switch (actualCommand.toLowerCase()) {
+        switch (actualCommand.toLowerCase(Locale.ROOT)) {
             case "admin_geo_pos": {
                 final int worldX = activeChar.getX();
                 final int worldY = activeChar.getY();

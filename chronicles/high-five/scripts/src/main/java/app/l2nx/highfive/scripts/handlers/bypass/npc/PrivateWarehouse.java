@@ -30,6 +30,7 @@ import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.warehouse.SortedWarehouses;
 import app.l2nx.highfive.warehouse.WarehouseKind;
 import app.l2nx.highfive.warehouse.Warehouses;
+import java.util.Locale;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -43,7 +44,7 @@ public class PrivateWarehouse implements IBypassHandler {
         }
 
         try {
-            if (command.toLowerCase().startsWith(COMMANDS[0])) // WithdrawP
+            if (command.toLowerCase(Locale.ROOT).startsWith(COMMANDS[0])) // WithdrawP
             {
                 if (WarehouseSortingConfig.ENABLE_WAREHOUSESORTING_PRIVATE) {
                     final HtmlDialog msg = new HtmlDialog(target.asNpc().getObjectId());
@@ -55,11 +56,11 @@ public class PrivateWarehouse implements IBypassHandler {
                 }
 
                 return true;
-            } else if (command.toLowerCase().startsWith(COMMANDS[1])) // WithdrawSortedP
+            } else if (command.toLowerCase(Locale.ROOT).startsWith(COMMANDS[1])) // WithdrawSortedP
             {
                 SortedWarehouses.show(player, WarehouseKind.OWN, command);
                 return true;
-            } else if (command.toLowerCase().startsWith(COMMANDS[2])) // DepositP
+            } else if (command.toLowerCase(Locale.ROOT).startsWith(COMMANDS[2])) // DepositP
             {
                 Warehouses.showDeposit(player, WarehouseKind.OWN);
                 return true;
