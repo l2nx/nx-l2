@@ -57,6 +57,8 @@ import app.l2nx.highfive.repository.sevensigns.model.Seal;
 import app.l2nx.highfive.repository.sevensigns.model.SevenSignsParticipant;
 import app.l2nx.highfive.repository.sevensigns.model.SevenSignsPeriod;
 import app.l2nx.highfive.repository.sevensigns.model.SevenSignsStatus;
+import app.l2nx.highfive.sevensigns.Cabal;
+import app.l2nx.highfive.sevensigns.SealRule;
 import app.l2nx.highfive.sevensigns.SevenSignsSky;
 import app.l2nx.highfive.sevensigns.view.SevenSignsSkyShown;
 import app.l2nx.highfive.skill.SkillSource;
@@ -1144,7 +1146,6 @@ public class SevenSigns implements CharacterRowHolder {
     protected void calcNewSealOwners() {
         for (Integer currSeal : signsDawnSealTotals.keySet()) {
             final int prevSealOwner = signsSealOwners.get(currSeal);
-            int newSealOwner = CABAL_NULL;
             final int dawnProportion = getSealProportion(currSeal, CABAL_DAWN);
             final int totalDawnMembers = getTotalMembers(CABAL_DAWN) == 0 ? 1 : getTotalMembers(CABAL_DAWN);
             final int dawnPercent = Math.round(((float) dawnProportion / totalDawnMembers) * 100);
@@ -1152,102 +1153,14 @@ public class SevenSigns implements CharacterRowHolder {
             final int totalDuskMembers = getTotalMembers(CABAL_DUSK) == 0 ? 1 : getTotalMembers(CABAL_DUSK);
             final int duskPercent = Math.round(((float) duskProportion / totalDuskMembers) * 100);
 
-            /**
-             * If a Seal was already closed or owned by the opponent and the new winner wants to assume ownership of the Seal, 35% or more of the members of the Cabal must have chosen the Seal.<br>
-             * If they chose less than 35%, they cannot own the Seal.<br>
-             * If the Seal was owned by the winner in the previous Seven Signs, they can retain that seal if 10% or more members have chosen it.<br>
-             * If they want to possess a new Seal, at least 35% of the members of the Cabal must have chosen the new Seal.
-             */
-            switch (prevSealOwner) {
-                case CABAL_NULL: {
-                    switch (getCabalHighestScore()) {
-                        case CABAL_NULL: {
-                            newSealOwner = CABAL_NULL;
-                            break;
-                        }
-                        case CABAL_DAWN: {
-                            if (dawnPercent >= 35) {
-                                newSealOwner = CABAL_DAWN;
-                            } else {
-                                newSealOwner = CABAL_NULL;
-                            }
-                            break;
-                        }
-                        case CABAL_DUSK: {
-                            if (duskPercent >= 35) {
-                                newSealOwner = CABAL_DUSK;
-                            } else {
-                                newSealOwner = CABAL_NULL;
-                            }
-                            break;
-                        }
-                    }
-                    break;
-                }
-                case CABAL_DAWN: {
-                    switch (getCabalHighestScore()) {
-                        case CABAL_NULL: {
-                            if (dawnPercent >= 10) {
-                                newSealOwner = CABAL_DAWN;
-                            } else {
-                                newSealOwner = CABAL_NULL;
-                            }
-                            break;
-                        }
-                        case CABAL_DAWN: {
-                            if (dawnPercent >= 10) {
-                                newSealOwner = CABAL_DAWN;
-                            } else {
-                                newSealOwner = CABAL_NULL;
-                            }
-                            break;
-                        }
-                        case CABAL_DUSK: {
-                            if (duskPercent >= 35) {
-                                newSealOwner = CABAL_DUSK;
-                            } else if (dawnPercent >= 10) {
-                                newSealOwner = CABAL_DAWN;
-                            } else {
-                                newSealOwner = CABAL_NULL;
-                            }
-                            break;
-                        }
-                    }
-                    break;
-                }
-                case CABAL_DUSK: {
-                    switch (getCabalHighestScore()) {
-                        case CABAL_NULL: {
-                            if (duskPercent >= 10) {
-                                newSealOwner = CABAL_DUSK;
-                            } else {
-                                newSealOwner = CABAL_NULL;
-                            }
-                            break;
-                        }
-                        case CABAL_DAWN: {
-                            if (dawnPercent >= 35) {
-                                newSealOwner = CABAL_DAWN;
-                            } else if (duskPercent >= 10) {
-                                newSealOwner = CABAL_DUSK;
-                            } else {
-                                newSealOwner = CABAL_NULL;
-                            }
-                            break;
-                        }
-                        case CABAL_DUSK: {
-                            if (duskPercent >= 10) {
-                                newSealOwner = CABAL_DUSK;
-                            } else {
-                                newSealOwner = CABAL_NULL;
-                            }
-                            break;
-                        }
-                    }
-                    break;
-                }
-            }
-
+            final int newSealOwner = SealRule.next(
+                            currSeal,
+                            Cabal.values()[prevSealOwner],
+                            Cabal.values()[getCabalHighestScore()],
+                            duskPercent,
+                            dawnPercent)
+                    .owner()
+                    .ordinal();
             signsSealOwners.put(currSeal, newSealOwner);
 
             // Alert all online players to new seal status.
