@@ -27,15 +27,17 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.loop.StartupPass;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.item.model.GroundPlace;
-import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.taskmanagers.ItemsAutoDestroyTaskManager;
 import it.unimi.dsi.fastutil.objects.Object2LongLinkedOpenHashMap;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -71,44 +73,33 @@ public class ItemsOnGroundManager {
     public void load() {
         WorldPartition.assertOwner();
         WorldPartition.loop().scheduleAtFixedRate(this::saveLain, CHECK_MILLIS, CHECK_MILLIS, TimeUnit.MILLISECONDS);
-        if (!GeneralConfig.SAVE_DROPPED_ITEM) {
-            itemRepository.deleteVoid();
-            return;
-        }
-
         itemRepository.deleteVoidWithoutPlace();
-        int count = 0;
-        for (ItemEntity row : itemRepository.findOnGround()) {
-            final Item item = Item.restoreStored(0, row);
-            if (item == null) {
-                continue;
-            }
-
-            final GroundItem ground = GroundItem.restore(item, withTimeStartedAnew(row.ground(), item.getTemplate()));
-            count++;
-
-            if (!ground.isSparedByAutoDestroy()) {
-                ItemsAutoDestroyTaskManager.getInstance().add(ground);
-            }
+        if (!GeneralConfig.SAVE_DROPPED_ITEM) {
+            itemRepository.deleteLeftByMonsters();
+        }
+        final Instant now = ClockBridge.wallClock().instant();
+        if (GeneralConfig.AUTODESTROY_PLAYER_ITEM_AFTER > 0) {
+            itemRepository.deleteLaidDownBefore(
+                    now.minusSeconds(GeneralConfig.AUTODESTROY_PLAYER_ITEM_AFTER), GeneralConfig.LIST_PROTECTED_ITEMS);
         }
 
-        log.info("Loaded {} items.", count);
+        final List<GroundItem> lying = new ArrayList<>();
+        itemRepository.readOnGround(rows -> rows.forEach(row -> {
+            final Item item = Item.restoreStored(0, row);
+            if (item != null) {
+                lying.add(GroundItem.restore(item, withItsTime(row.ground(), now)));
+            }
+        }));
+        // They run out in the order they are added in.
+        lying.sort(Comparator.comparingLong(GroundItem::droppedAt));
+        lying.forEach(ItemsAutoDestroyTaskManager.getInstance()::add);
+
+        log.info("Loaded {} items.", lying.size());
     }
 
-    /**
-     * The time until auto destroy begins anew at each start. Player drops saved while DestroyPlayerDroppedItem was off
-     * fall to it once it is on.
-     */
-    private static GroundPlace withTimeStartedAnew(GroundPlace place, ItemTemplate template) {
-        final boolean spared = place.protectedItem()
-                && !(GeneralConfig.DESTROY_DROPPED_PLAYER_ITEM
-                        && (GeneralConfig.DESTROY_EQUIPABLE_PLAYER_ITEM || !template.isEquipable()));
-        return spared
-                ? place
-                : place.toBuilder()
-                        .protectedItem(false)
-                        .droppedAt(ClockBridge.wallClock().instant())
-                        .build();
+    /** That of a monster's thing begins anew at each start. */
+    private static GroundPlace withItsTime(GroundPlace place, Instant now) {
+        return place.droppedBy() == null ? place.toBuilder().droppedAt(now).build() : place;
     }
 
     /** An item no loaded character holds came to lie on the ground. */

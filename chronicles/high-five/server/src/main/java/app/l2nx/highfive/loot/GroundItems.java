@@ -170,16 +170,13 @@ public final class GroundItems {
                 .emit(MessageShown.of(MessageKey.YOU_HAVE_DROPPED_S1, new MessageParam.ItemTemplate(itemTemplateId)));
     }
 
-    /** @param stays unless the settings let what players drop vanish too */
+    /** @param stays for the time of what players lay down, else for that of what a monster drops */
     private static GroundItem lay(Item item, Player owner, int x, int y, int z, boolean stays) {
         final GroundItem laid = GroundItem.lay(item, owner, x, y, z);
-        final boolean mayBeDestroyed = !stays
-                || (GeneralConfig.DESTROY_DROPPED_PLAYER_ITEM
-                        && (!item.isEquipable() || GeneralConfig.DESTROY_EQUIPABLE_PLAYER_ITEM));
-        if (mayBeDestroyed) {
-            ItemsAutoDestroyTaskManager.getInstance().add(laid);
+        if (!stays) {
+            laid.becomeOfNobody();
         }
-        laid.setSparedByAutoDestroy(!mayBeDestroyed);
+        ItemsAutoDestroyTaskManager.getInstance().add(laid);
         return laid;
     }
 

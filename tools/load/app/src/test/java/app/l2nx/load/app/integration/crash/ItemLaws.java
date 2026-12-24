@@ -26,7 +26,7 @@ import java.util.stream.Collectors;
 /**
  * Items only change hands: after every commit each seeded item that does not stack is there once, unchanged, and each
  * stackable template keeps its seeded sum, but for what the crafts of the commit turn into something else; templates not seeded are not counted. No held item has a place on the
- * ground, and on a saved ground every dropped item has one.
+ * ground, and every dropped item has one.
  *
  * <p>Adena only falls, by the fee of what the commit adds: exactly for a freight or a mail, at least for warehouses. A line put into
  * a warehouse and taken out again between two saves leaves its fee and no trace of the item.
@@ -84,20 +84,17 @@ final class ItemLaws {
     private Map<Integer, Long> totals;
     private long foodLeft;
     private int checked;
-    private int removedByStarts;
     private final List<PaidLines> paidLines = new ArrayList<>();
     /** Of characters and clans, by id. */
     private final Map<String, String> names = new HashMap<>();
     /** The only character with a recipe. */
     private String crafter;
 
-    private boolean starting;
     private int collarsToGo;
     private boolean refusedValueTaken;
     /** 0 until it is stored. */
     private int enchantedTemplate;
 
-    private boolean groundSaved;
     private boolean goodsOnlySold;
     private String violation;
 
@@ -124,7 +121,6 @@ final class ItemLaws {
     }
 
     void accept(Commit commit) {
-        final List<StoredItem> removedByStart = starting ? removedFromGround(commit) : List.of();
         final List<StoredItem> goneCollars = goneCollars(commit);
         boolean itemsChanged = false;
         final List<Growth> growths = new ArrayList<>();
@@ -164,8 +160,6 @@ final class ItemLaws {
             stackableTemplates.forEach(templateId -> totals.putIfAbsent(templateId, 0L));
         }
         if (commit.marks().contains(StreamMark.STARTING)) {
-            starting = true;
-            groundSaved = false;
             goodsOnlySold = false;
         }
         if (commit.marks().contains(StreamMark.GOODS_ONLY_SOLD)) {
@@ -177,17 +171,12 @@ final class ItemLaws {
         if (commit.marks().contains(StreamMark.COLLAR_GOES)) {
             collarsToGo++;
         }
-        if (commit.marks().contains(StreamMark.GROUND_SAVED)) {
-            groundSaved = true;
-        }
         if (violation != null || whole == null) {
             return;
         }
         checked++;
-        removedByStart.forEach(this::forget);
         goneCollars.forEach(this::forget);
         collarsToGo -= goneCollars.size();
-        removedByStarts += removedByStart.size();
         final List<String> broken = new ArrayList<>();
         if (commit.marks().contains(StreamMark.STARTING) && collarsToGo > 0) {
             broken.add("the collar of a pet that is gone is still there");
@@ -202,12 +191,7 @@ final class ItemLaws {
                 broken.addAll(soldWithoutPayment(worth, crafts));
             }
         }
-        if (commit.marks().contains(StreamMark.STARTED)) {
-            starting = false;
-        }
-        if (groundSaved && !starting) {
-            broken.addAll(droppedWithoutAPlace());
-        }
+        broken.addAll(droppedWithoutAPlace());
         if (!broken.isEmpty()) {
             violation = "Commit %d (transaction %d): %s\n%s"
                     .formatted(
@@ -220,11 +204,6 @@ final class ItemLaws {
 
     int checked() {
         return checked;
-    }
-
-    /** Items the server starts took off the ground, which breaks no law. */
-    int removedByStarts() {
-        return removedByStarts;
     }
 
     /** The commits that show something of a warehouse, in their order. */
@@ -299,19 +278,6 @@ final class ItemLaws {
     private static List<String> key(RowChange change) {
         return PRIMARY_KEYS.get(change.table()).stream()
                 .map(change.columns()::get)
-                .toList();
-    }
-
-    /** The start deletes a dropped item without a place; read before the commit is applied. */
-    private List<StoredItem> removedFromGround(Commit commit) {
-        return commit.changes().stream()
-                .filter(change ->
-                        change.kind() == RowChange.Kind.DELETE && change.table().equals(ITEMS))
-                .map(ItemLaws::key)
-                .filter(key -> !tables.get(GROUND).containsKey(key))
-                .map(tables.get(ITEMS)::get)
-                .filter(row -> row != null && row.get("location").equals("VOID"))
-                .map(this::item)
                 .toList();
     }
 
@@ -603,7 +569,7 @@ final class ItemLaws {
         return tables.get(ITEMS).entrySet().stream()
                 .filter(row -> row.getValue().get("location").equals("VOID")
                         && !tables.get(GROUND).containsKey(row.getKey()))
-                .map(row -> "dropped on a saved ground without a place " + item(row.getValue()))
+                .map(row -> "dropped without a place " + item(row.getValue()))
                 .toList();
     }
 

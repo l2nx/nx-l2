@@ -122,7 +122,9 @@ public class World {
     private static final Int2ObjectOpenHashMap<Player> loadingPlayers = new Int2ObjectOpenHashMap<>();
     private static final Int2ObjectOpenHashMap<Player> allGoodPlayers = new Int2ObjectOpenHashMap<>();
     private static final Int2ObjectOpenHashMap<Player> allEvilPlayers = new Int2ObjectOpenHashMap<>();
-    private static final Int2ObjectOpenHashMap<WorldObject> allObjects = new Int2ObjectOpenHashMap<>();
+    // The map never shrinks below this: to move all it holds while many things leave the ground would stop the world.
+    private static final int EXPECTED_OBJECTS = 700_000;
+    private static final Int2ObjectOpenHashMap<WorldObject> allObjects = new Int2ObjectOpenHashMap<>(EXPECTED_OBJECTS);
     /** Of {@link #allObjects}. */
     private static final NpcsByTemplate npcs = new NpcsByTemplate();
     /** Keyed by owner id. */

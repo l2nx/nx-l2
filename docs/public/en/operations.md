@@ -95,9 +95,13 @@ Four additions are on, each for a reason:
 A match of the Olympiad needs 11 registered players, as in the official game. A small server lowers `l2nx.olympiad.participants.classed` and
 `non-classed`, or it never begins.
 
-**What players may leave on the ground** has two limits in `config/General.ini`: `MaxDroppedItemsPerPlayer`, 1,000 of one character, and
-`MaxDroppedItemsPerRegion`, 250 in one square of 2,048. At a limit nobody can drop more there. What a death takes falls down all the
-same, and vanishes as what a monster drops. `0` switches a limit off; thousands of things in one place slow the server down.
+**What players drop** lies in the world for a week and survives a restart: `AutoDestroyPlayerDroppedItemAfter` in
+`config/General.ini`, in seconds of real time, `0` for ever. The drops of monsters vanish after ten minutes and with a restart, unless
+`SaveDroppedItem` is on.
+
+Two limits say how much players may leave there: `MaxDroppedItemsPerPlayer`, 1,000 of one character, and `MaxDroppedItemsPerRegion`,
+250 in one square of 2,048. At a limit nobody can drop more there. What a death takes falls down all the same, and vanishes as what a
+monster drops. `0` switches a limit off; thousands of things in one place slow the server down.
 
 The shared defaults of both servers:
 
@@ -401,7 +405,7 @@ curl -s -X POST -H 'Content-Type: application/json' -d '{"configuredLevel":"DEBU
 
 Metrics are the standard Spring Boot ones (JVM, process, system, log events, `hikaricp.*`, `tomcat.*`, `executor.*`
 for the thread pools; `name=l2nx-path-search` are the two that look for ways around obstacles, `executor.queued` the clicks that wait there, 256 at most), tagged with `application`, plus `l2nx.network.*` (connections, bytes, drops, closes by reason, `l2nx.network.outbound.handoffs`: outbound drains handed to an event loop, per loop; `l2nx.network.outbound.flushes`: sends to a socket; `l2nx.network.view.events` and `l2nx.network.view.deliveries`: what the game shows its clients by kind, how often it was written and to how many clients it went),
-`grpc.server.*` / `grpc.client.*` for the GS-link, `l2nx.players.online`, `l2nx.items.live`, `l2nx.session.backlogs` (times the server stopped reading a client because it was behind), `l2nx.session.queue.depth` (items in a
+`grpc.server.*` / `grpc.client.*` for the GS-link, `l2nx.players.online`, `l2nx.items.live`, `l2nx.items.ground` (things on the ground, `from` a `player` or a `monster`), `l2nx.session.backlogs` (times the server stopped reading a client because it was behind), `l2nx.session.queue.depth` (items in a
 client's input queue after each packet it sends, one histogram across all clients for p99 and maximum) and, on the game server, the `l2nx.engine.*` loop metrics (pass time and phases, passes over
 budget, `l2nx.engine.pass.running` (seconds the running pass has taken so far, 0 between passes, so a blocked pass shows before it ends), inbox depth, timers, failures, calls from a thread that does not own the loop) and `l2nx.legacy.packet` (run time per client
 packet), `l2nx.session.input` (time of a client input from its arrival in the queue to the end of its handling, by input class) and `l2nx.value.transaction` (run time of value transactions such as a mail send or receive, tagged `type` and
@@ -538,6 +542,9 @@ million items of theirs in the database took 95 MB. The table is for 300 items p
 | 2,500          | 1.9 GB                    | 6g           | 9 GB        | calculated, all of them in one place                   |
 | 5,000          | 2.7 GB                    | 7g           | 10 GB       | calculated, 2,500 of them in one place                 |
 | 10,000         | 4.4 GB                    | 8g           | 11 GB       | calculated, 2,500 of them in one place                 |
+
+**Things on the ground** that players dropped take 0.75 KB of the heap each: 75 MB for 100,000, 750 MB for a million (measured), so
+raise `-Xmx` by that much when `l2nx.items.ground` nears a million. They also lengthen the start, by 1.5 s and by 17 s.
 
 With **1,000 items** per player each 1,000 players online need 0.4 GB more: 1.7 GB in use for 1,000 players (measured), so
 `-Xmx4g`, and 8.7 GB for 10,000 (calculated), so `-Xmx14g`.

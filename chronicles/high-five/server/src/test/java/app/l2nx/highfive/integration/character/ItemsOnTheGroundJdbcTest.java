@@ -9,6 +9,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.clock.ManualGameClock;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.config.GeneralConfig;
@@ -23,6 +24,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.LiveItems;
+import app.l2nx.highfive.entity.item.instance.LyingItems;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.loot.GroundItems;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
@@ -56,11 +58,13 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
     private ItemsOnGroundManager ground;
     private boolean saveDroppedItem;
     private Set<Integer> protectedItems;
+    private int playersItemsAfter;
 
     @BeforeEach
     void startTheGround() {
         saveDroppedItem = GeneralConfig.SAVE_DROPPED_ITEM;
         protectedItems = GeneralConfig.LIST_PROTECTED_ITEMS;
+        playersItemsAfter = GeneralConfig.AUTODESTROY_PLAYER_ITEM_AFTER;
         GeneralConfig.SAVE_DROPPED_ITEM = true;
         GeneralConfig.LIST_PROTECTED_ITEMS = Set.of();
         bound.add(bind(MercTicketManager.class, mock(MercTicketManager.class)));
@@ -71,6 +75,7 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
     void clearTheGround() {
         GeneralConfig.SAVE_DROPPED_ITEM = saveDroppedItem;
         GeneralConfig.LIST_PROTECTED_ITEMS = protectedItems;
+        GeneralConfig.AUTODESTROY_PLAYER_ITEM_AFTER = playersItemsAfter;
         forgetWhatLies();
     }
 
@@ -339,16 +344,78 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
     }
 
     @Test
-    void load_shouldForgetTheGround_whenSavingIsOff() {
+    void load_shouldForgetOnlyWhatMonstersLeft_whenSavingIsOff() {
         final Player dropper = login(storedCharacter());
         final UUID stone = drop(dropper, STONE_ID, 1);
         save(dropper);
+        final UUID loot = idOf(loot(monster));
+        WorldLoopExtension.runInPass(ground::saveAll);
+        WorldLoopExtension.settle(executor);
+        assertThat(rowsOnGround()).isEqualTo(2);
         GeneralConfig.SAVE_DROPPED_ITEM = false;
 
         restart();
 
-        assertThat(onGround(stone)).isNull();
+        assertThat(onGround(loot)).isNull();
+        assertThat(count("SELECT count(*) FROM items WHERE id = ?", loot)).isZero();
+        assertThat(onGround(stone)).isEqualTo("10 20 30 x1");
+    }
+
+    @Test
+    void put_shouldComeBack_alsoWhenSavingIsOff() {
+        GeneralConfig.SAVE_DROPPED_ITEM = false;
+        final Player dropper = login(storedCharacter());
+        final UUID stone = drop(dropper, STONE_ID, 1);
+
+        logout(dropper);
+        restart();
+
+        assertThat(onGround(stone)).isEqualTo("10 20 30 x1");
+    }
+
+    /** Three quarters of its time before a restart, the rest after it. */
+    @Test
+    void put_shouldVanishAfterItsTime_whichARestartDoesNotBeginAnew(ManualGameClock wall) {
+        GeneralConfig.AUTODESTROY_PLAYER_ITEM_AFTER = 40;
+        final Player dropper = login(storedCharacter());
+        final UUID stone = drop(dropper, STONE_ID, 1);
+        logout(dropper);
+        lie(wall, Duration.ofSeconds(30));
+
+        restart();
+        assertThat(onGround(stone)).as("after 30 s").isEqualTo("10 20 30 x1");
+
+        lie(wall, Duration.ofSeconds(11));
+        restart();
+        assertThat(onGround(stone)).as("after 41 s").isNull();
         assertThat(count("SELECT count(*) FROM items WHERE id = ?", stone)).isZero();
+    }
+
+    /** The time of the wall is not that of the loop here, and an item vanishes by the wall. */
+    private static void lie(ManualGameClock wall, Duration time) {
+        wall.advance(time);
+        WorldLoopExtension.passAfter(time);
+    }
+
+    @Test
+    void lyingItems_shouldCountWhatACharacterLeft_overALoginAndARestart_untilItIsTaken() {
+        final UUID character = storedCharacter();
+        Player dropper = login(character);
+        drop(dropper, STONE_ID, 1);
+        final UUID arrows = drop(dropper, ARROW_ID, 4);
+        assertThat(leftBy(character)).isEqualTo(2);
+
+        logout(dropper);
+        restart();
+        dropper = login(character);
+        assertThat(leftBy(character)).as("after a restart").isEqualTo(2);
+
+        pickUp(dropper, arrows);
+        assertThat(leftBy(character)).as("one is taken").isEqualTo(1);
+    }
+
+    private static int leftBy(UUID character) {
+        return WorldLoopExtension.callInPass(() -> LyingItems.of(character));
     }
 
     /**
@@ -359,6 +426,7 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
     @Test
     void items_shouldNeitherBeLostNorDoubled_wheneverTheServerDies() {
         for (long seed = 1; seed <= 40; seed++) {
+            GeneralConfig.SAVE_DROPPED_ITEM = seed % 2 == 0;
             new Play(seed).run();
             forgetWhatLies();
             restart();
@@ -508,6 +576,9 @@ class ItemsOnTheGroundJdbcTest extends CharacterLoopFixture {
             there.forEach((template, count) -> assertThat(now.getOrDefault(template, 0L))
                     .as("the count of %d after %s", template, moves)
                     .isBetween(count - destroyed.getOrDefault(template, 0L), count));
+            assertThat(WorldLoopExtension.callInPass(LyingItems::ofPlayers))
+                    .as("the count of the ground after %s", moves)
+                    .isEqualTo(WorldLoopExtension.callInPass(() -> lying().size()));
             WorldLoopExtension.runInPass(() -> assertThat(LiveItems.size())
                     .as("the items in memory after %s", moves)
                     .isEqualTo(lying().size()

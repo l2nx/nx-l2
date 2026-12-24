@@ -22,6 +22,7 @@ import app.l2nx.highfive.repository.pet.PetRepository;
 import app.l2nx.highfive.repository.pet.model.PetEntity;
 import app.l2nx.highfive.repository.pet.model.PetSkillSave;
 import java.lang.reflect.RecordComponent;
+import java.sql.Types;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -343,7 +344,7 @@ class ItemRepositoryTest extends RepositoryTest {
                 case "augmentation" -> new ItemAugmentation(12_345);
                 case "elementals" -> Set.of(elemental(0, 150));
                 case "pet" -> pet();
-                case "ground" -> new GroundPlace(1, 2, 3, NOW, true);
+                case "ground" -> new GroundPlace(1, 2, 3, NOW, new UUID(7, 7));
                 default -> throw new AssertionError("Give the test another value for " + part);
             };
         }
@@ -430,12 +431,12 @@ class ItemRepositoryTest extends RepositoryTest {
     @ResourceLock("ground_items")
     class DeleteVoid {
         @Test
-        void deleteVoid_shouldDeleteTheRowsOfDroppedItemsOnly() {
+        void deleteVoidWithoutPlace_shouldDeleteTheRowsOfDroppedItemsOnly() {
             final UUID dropped = insertItem(null, SWORD, ItemLocation.VOID, null, null);
             final UUID held = insertItem(insertCharacter(), SWORD, ItemLocation.INVENTORY, 0, null);
             final UUID inMail = insertItem(null, SWORD, ItemLocation.MAIL, null, insertMail(insertCharacter()));
 
-            repository.deleteVoid();
+            repository.deleteVoidWithoutPlace();
 
             assertThat(JDBC.sql("SELECT id FROM items WHERE id IN (?, ?, ?)")
                             .params(dropped, held, inMail)
@@ -448,22 +449,72 @@ class ItemRepositoryTest extends RepositoryTest {
         void deleteVoidWithoutPlace_shouldKeepTheRowsTheGroundGetsBack() {
             final UUID saved = insertItem(null, SWORD, ItemLocation.VOID, null, null);
             final UUID lost = insertItem(null, SWORD, ItemLocation.VOID, null, null);
-            JDBC.sql("""
-                INSERT INTO ground_items (item_id, x, y, z, dropped_at, protected) VALUES (?, 1, 2, 3, NULL, true)\
-                """).param(saved).update();
+            final UUID dropper = UUID.randomUUID();
+            lay(saved, null, dropper);
 
             repository.deleteVoidWithoutPlace();
 
-            assertThat(repository.findOnGround())
+            assertThat(onGround())
                     .filteredOn(item -> item.id().equals(saved))
                     .extracting(ItemEntity::ground)
                     .containsExactly(GroundPlace.builder()
                             .x(1)
                             .y(2)
                             .z(3)
-                            .protectedItem(true)
+                            .droppedBy(dropper)
                             .build());
             assertThat(count("SELECT count(*) FROM items WHERE id = ?", lost)).isZero();
+        }
+
+        @Test
+        void deleteLeftByMonsters_shouldKeepWhatPlayersLaidDown() {
+            final UUID ofAPlayer = insertItem(null, SWORD, ItemLocation.VOID, null, null);
+            final UUID ofAMonster = insertItem(null, SWORD, ItemLocation.VOID, null, null);
+            lay(ofAPlayer, NOW, UUID.randomUUID());
+            lay(ofAMonster, NOW, null);
+
+            repository.deleteLeftByMonsters();
+
+            assertThat(onGround())
+                    .extracting(ItemEntity::id)
+                    .contains(ofAPlayer)
+                    .doesNotContain(ofAMonster);
+        }
+
+        @Test
+        void deleteLaidDownBefore_shouldDeleteOnlyWhatHasRunOutOfPlayers() {
+            final UUID dropper = UUID.randomUUID();
+            final UUID old = insertItem(null, SWORD, ItemLocation.VOID, null, null);
+            final UUID exempt = insertItem(null, SWORD, ItemLocation.VOID, null, null);
+            final UUID recent = insertItem(null, SWORD, ItemLocation.VOID, null, null);
+            final UUID ofAMonster = insertItem(null, SWORD, ItemLocation.VOID, null, null);
+            final UUID spared = insertItem(null, ADENA, ItemLocation.VOID, null, null);
+            lay(old, NOW.minusSeconds(1), dropper);
+            lay(exempt, null, dropper);
+            lay(recent, NOW, dropper);
+            lay(ofAMonster, NOW.minusSeconds(1), null);
+            lay(spared, NOW.minusSeconds(1), dropper);
+
+            repository.deleteLaidDownBefore(NOW, Set.of(ADENA));
+
+            assertThat(onGround())
+                    .extracting(ItemEntity::id)
+                    .contains(exempt, recent, ofAMonster, spared)
+                    .doesNotContain(old);
+        }
+
+        private List<ItemEntity> onGround() {
+            final List<ItemEntity> onGround = new ArrayList<>();
+            repository.readOnGround(onGround::addAll);
+            return onGround;
+        }
+
+        private void lay(UUID item, Instant droppedAt, UUID dropper) {
+            JDBC.sql("INSERT INTO ground_items (item_id, x, y, z, dropped_at, dropped_by) VALUES (?, 1, 2, 3, ?, ?)")
+                    .param(1, item)
+                    .param(2, droppedAt == null ? null : JdbcTimes.utc(droppedAt), Types.TIMESTAMP_WITH_TIMEZONE)
+                    .param(3, dropper, Types.OTHER)
+                    .update();
         }
     }
 

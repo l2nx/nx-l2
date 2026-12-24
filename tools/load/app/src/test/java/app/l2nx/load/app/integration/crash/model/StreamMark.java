@@ -46,8 +46,6 @@ public enum StreamMark {
     CURSED_STORED,
     /** No server is running and one is about to start. */
     STARTING,
-    /** The server about to start keeps the items on the ground over a restart. */
-    GROUND_SAVED,
     /** Until the next start {@link app.l2nx.load.app.integration.crash.SeededItems} of the stores are only sold, for their price. */
     GOODS_ONLY_SOLD,
     /** One pet dies whose master will not be there when the body goes: its collar goes with the body, and nothing else. */
