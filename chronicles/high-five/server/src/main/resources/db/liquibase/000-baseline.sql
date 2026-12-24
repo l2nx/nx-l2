@@ -268,10 +268,15 @@ CREATE TABLE item_auctions (
     starts_at timestamptz NOT NULL,
     ends_at timestamptz NOT NULL,
     state text NOT NULL CHECK (state IN ('CREATED', 'STARTED', 'FINISHED')),
+    -- NULL also after the end: nobody has bid, or the character of the winner is deleted.
+    winner_character_id uuid REFERENCES characters (id) ON DELETE SET NULL,
+    CHECK (winner_character_id IS NULL OR state = 'FINISHED'),
     CHECK (starts_at < ends_at),
     -- An auctioneer starts one auction at a time: a creation repeated after a lost answer finds its row.
     UNIQUE (npc_id, starts_at)
 );
+
+CREATE INDEX item_auctions_winner_character_id_idx ON item_auctions (winner_character_id);
 
 CREATE TABLE item_auction_bids (
     item_auction_id integer NOT NULL REFERENCES item_auctions (id) ON DELETE CASCADE,

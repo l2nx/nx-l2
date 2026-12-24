@@ -99,7 +99,7 @@ class ItemAuctionTest {
     }
 
     private ItemAuction startedAuction() {
-        return new ItemAuction(AUCTION, INSTANCE, START, END, item, new ArrayList<>(), ItemAuctionState.STARTED);
+        return new ItemAuction(AUCTION, INSTANCE, START, END, item, new ArrayList<>(), ItemAuctionState.STARTED, null);
     }
 
     private <T> T inWorld(Supplier<T> body) {
@@ -209,6 +209,19 @@ class ItemAuctionTest {
 
             verify(first).tell(MessageKey.YOU_HAVE_BEEN_OUTBID);
             verify(second, never()).tell(MessageKey.YOU_HAVE_BEEN_OUTBID);
+        }
+
+        @Test
+        void registerBid_shouldRefuseABid_asHighAsTheHighest() {
+            final long actual = inWorld(() -> {
+                final ItemAuction auction = startedAuction();
+                auction.registerBid(first, 200);
+                auction.registerBid(second, 200);
+                return auction.getLastBid(second);
+            });
+
+            assertThat(actual).isEqualTo(-1);
+            verify(second).tell(MessageKey.YOUR_BID_MUST_BE_HIGHER_THAN_THE_CURRENT_HIGHEST_BID);
         }
 
         @Test
@@ -332,6 +345,35 @@ class ItemAuctionTest {
             });
 
             assertThat(refundedInMove).containsExactly(true);
+        }
+
+        @Test
+        void cancelBid_shouldRefuseTheWinnerAlone_afterTheEnd() {
+            final List<Boolean> actual = inWorld(() -> {
+                final ItemAuction auction = startedAuction();
+                auction.registerBid(first, 200);
+                auction.registerBid(second, 300);
+                auction.endBidding();
+                return List.of(auction.cancelBid(second), auction.cancelBid(first));
+            });
+
+            assertThat(actual).containsExactly(false, true);
+            assertThat(adenaOfTheFirst()).isEqualTo(HELD);
+        }
+
+        @Test
+        void cancelBid_shouldRefundTheNextHighest_whenTheWinnerIsDeleted() {
+            final boolean actual = inWorld(() -> {
+                final ItemAuction auction = startedAuction();
+                auction.registerBid(first, 200);
+                auction.registerBid(second, 300);
+                auction.endBidding();
+                auction.forgetBidder(second.getObjectId());
+                return auction.cancelBid(first);
+            });
+
+            assertThat(actual).isTrue();
+            assertThat(adenaOfTheFirst()).isEqualTo(HELD);
         }
 
         @Test
