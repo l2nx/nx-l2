@@ -6,9 +6,13 @@ package app.l2nx.highfive.network.protocol.p267.mapper;
 
 import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
+import app.l2nx.highfive.communityboard.view.BoardClosed;
+import app.l2nx.highfive.communityboard.view.BoardShown;
 import app.l2nx.highfive.html.view.HtmlDialogShown;
 import app.l2nx.highfive.html.view.TutorialClosed;
+import app.l2nx.highfive.network.protocol.BoardParts;
 import app.l2nx.highfive.network.protocol.ViewMapping;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ShowBoard;
 import app.l2nx.highfive.network.protocol.p267.wire.SExNpcQuestHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.wire.SNpcHtmlMessage;
 import app.l2nx.highfive.network.protocol.p267.wire.STutorialCloseHtml;
@@ -25,6 +29,13 @@ final class HtmlMappers implements P267Table {
     public List<ViewMapping<?>> rows() {
         return List.of(
                 shared(HtmlDialogShown.class, HtmlMappers::dialog).sizeHint(PAGE_BYTES),
+                shared(
+                                BoardShown.class,
+                                event -> BoardParts.of(event).stream()
+                                        .map(ShowBoard::part)
+                                        .toList())
+                        .sizeHint(PAGE_BYTES),
+                shared(BoardClosed.class, _ -> ShowBoard.closed()),
                 shared(TutorialClosed.class, _ -> STutorialCloseHtml.INSTANCE));
     }
 
