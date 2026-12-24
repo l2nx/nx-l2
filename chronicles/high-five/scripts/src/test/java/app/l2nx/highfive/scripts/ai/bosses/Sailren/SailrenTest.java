@@ -7,134 +7,239 @@ package app.l2nx.highfive.scripts.ai.bosses.Sailren;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.CALLS_REAL_METHODS;
-import static org.mockito.Mockito.RETURNS_DEFAULTS;
-import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.zone.type.NoRestartZone;
-import app.l2nx.highfive.managers.GlobalVariablesManager;
+import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.managers.ZoneManager;
-import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.party.Parties;
+import app.l2nx.highfive.script.Scene;
+import app.l2nx.highfive.script.Scenes;
+import app.l2nx.highfive.script.ScriptPlay;
+import app.l2nx.highfive.script.ServerValue;
+import app.l2nx.highfive.script.ServerValuesFixture;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.combat.Death;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
-import org.springframework.test.util.ReflectionTestUtils;
 
-// The constructor registers the script with the engine; the mock runs the real handlers without it.
-@ExtendWith(WorldLoopExtension.class)
+/** What the scene of the boot tests does not show: the pages of a refusal, a restart, and beasts from elsewhere. */
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class SailrenTest {
-    private static final int PTEROSAUR = 22199;
-    private static final int TREX = 22217;
-    private static final byte ALIVE = 0;
-    private static final byte IN_FIGHT = 1;
+    // A loop per test: a raid leaves its timers scheduled.
+    @RegisterExtension
+    static final WorldLoopExtension LOOP = WorldLoopExtension.perTest();
 
-    private final Sailren script = mock(Sailren.class, CALLS_REAL_METHODS);
-    private final GlobalVariablesManager variables = mock(GlobalVariablesManager.class);
+    private static final int STATUE = 32109;
+    private static final int VELOCIRAPTOR = 22218;
+    private static final int PTEROSAUR = 22199;
+    private static final int TYRANNOSAURUS = 22217;
+    private static final int SAILREN = 29065;
+    private static final int CUBE = 32107;
+    private static final int GAZKH = 8784;
+
+    private final Bag bag = new Bag();
+    private final Movements movements = mock(Movements.class);
+    private final Death death = mock(Death.class);
+    private final Parties parties = mock(Parties.class);
     private final NoRestartZone lair = mock(NoRestartZone.class);
-    private final List<String> timers = new ArrayList<>();
-    private final List<Integer> spawned = new ArrayList<>();
-    private final List<MockedStatic<?>> statics = new ArrayList<>();
+    private final List<Attackable> spawned = new ArrayList<>();
+    private MockedStatic<ZoneManager> zones;
+    private ScriptPlay play;
+    private Player player;
+    private Attackable statue;
 
     @BeforeEach
-    void stubTheWorld() {
-        doAnswer(start -> timers.add(start.getArgument(0)))
-                .when(script)
-                .startQuestTimer(anyString(), anyLong(), any(), any());
-        doNothing().when(script).cancelQuestTimer(anyString(), any(), any());
+    void setUp() {
+        ServerValuesFixture.startEmpty();
+        final ZoneManager manager = mock(ZoneManager.class);
+        when(manager.getZoneById(anyInt(), eq(NoRestartZone.class))).thenReturn(lair);
+        zones = mockStatic(ZoneManager.class);
+        zones.when(ZoneManager::getInstance).thenReturn(manager);
+        when(lair.getCharactersInside()).thenReturn(List.of());
+        final Scenes scenes = mock(Scenes.class);
+        when(scenes.in(any())).thenReturn(mock(Scene.class));
+        final Spawns spawns = mock(Spawns.class);
 
-        final MockedStatic<GlobalVariablesManager> variablesManager = mockStatic(GlobalVariablesManager.class);
-        variablesManager.when(GlobalVariablesManager::getInstance).thenReturn(variables);
-        statics.add(variablesManager);
-
-        final ZoneManager zones = mock(ZoneManager.class);
-        when(zones.getZoneById(anyInt(), any())).thenReturn(lair);
-        final MockedStatic<ZoneManager> zoneManager = mockStatic(ZoneManager.class);
-        zoneManager.when(ZoneManager::getInstance).thenReturn(zones);
-        statics.add(zoneManager);
-
-        statics.add(mockStatic(Quest.class, call -> {
-            if (call.getMethod().getName().equals("addSpawn")) {
-                spawned.add(call.getArgument(0));
-                return mock(Npc.class);
-            }
-            return RETURNS_DEFAULTS.answer(call);
-        }));
+        play = new ScriptPlay(new Sailren(
+                ScriptPlay.timers(),
+                spawns,
+                movements,
+                mock(NpcAi.class),
+                mock(Casting.class),
+                death,
+                scenes,
+                bag,
+                parties));
+        when(spawns.spawn(anyInt(), any())).thenAnswer(call -> {
+            final Attackable npc = play.npc(call.getArgument(0));
+            spawned.add(npc);
+            return npc;
+        });
+        statue = play.npc(STATUE);
+        player = play.player();
+        when(player.getParty()).thenReturn(mock(Party.class));
+        when(player.isInsideRadius3D(any(), anyInt())).thenReturn(true);
+        when(parties.partyOf(player)).thenReturn(List.of(player));
+        when(parties.leadsParty(player)).thenReturn(true);
     }
 
     @AfterEach
-    void closeStatics() {
-        ReflectionTestUtils.setField(Sailren.class, "raidStatus", ALIVE);
-        statics.forEach(MockedStatic::close);
+    void tearDown() {
+        play.close();
+        zones.close();
+    }
+
+    @ParameterizedTest(name = "party {0}, leader {1}, gazkh {2}")
+    @CsvSource({
+        "false, true, true, 32109-01.html",
+        "true, false, true, 32109-03.html",
+        "true, true, false, 32109-02.html"
+    })
+    void entry_shouldBeRefused(boolean party, boolean leads, boolean gazkh, String page) {
+        play.start();
+        if (!party) {
+            when(player.getParty()).thenReturn(null);
+        }
+        when(parties.leadsParty(player)).thenReturn(leads);
+        if (gazkh) {
+            bag.with(GAZKH, 1);
+        }
+
+        play.click(player, statue, "ENTER");
+
+        assertThat(play.pagesOf(player)).containsExactly(page);
+        verify(movements, never()).teleport(eq(player), any());
     }
 
     @Test
-    void onDeathOfSailren_shouldRecordTheReturn_whenNoPlayerInTheZoneKilledIt() {
-        WorldLoopExtension.runInPass(() -> die(mock(Creature.class)));
+    void entry_shouldBeRefused_duringARaid() {
+        enter();
+        bag.with(GAZKH, 1);
 
-        verify(variables).set(eq("SailrenRespawn"), anyLong());
-        assertThat(timers).contains("CLEAR_STATUS", "TIME_OUT");
+        play.click(player, statue, "ENTER");
+
+        assertThat(play.pagesOf(player)).containsExactly("32109-05.html");
+        assertThat(bag.count(player, GAZKH)).isOne();
     }
 
     @Test
-    void onKill_shouldSendTheNextMonster_whenThePlayerStandsOutsideTheZone() {
-        final Npc pterosaur = pterosaur();
-        when(lair.isInsideZone(pterosaur)).thenReturn(true);
-        ReflectionTestUtils.setField(Sailren.class, "raidStatus", IN_FIGHT);
+    void entry_shouldBeRefused_untilSailrenIsBack() {
+        enter();
+        play.die(awaitSailren());
+        play.pass(Duration.ofMinutes(5));
+        bag.with(GAZKH, 1);
 
-        WorldLoopExtension.runInPass(() -> script.onKill(pterosaur, mock(Player.class), false));
+        play.click(player, statue, "ENTER");
+        assertThat(play.pagesOf(player)).containsExactly("32109-04.html");
 
-        assertThat(spawned).containsExactly(TREX);
+        play.pass(Duration.ofMinutes(55));
+        play.click(player, statue, "ENTER");
+        assertThat(bag.count(player, GAZKH)).isZero();
+    }
+
+    @Test
+    void entry_shouldBeRefused_whenTheServerStartsBeforeItsReturn() {
+        WorldLoopExtension.runInPass(() -> ServerValue.named("Sailren", "comesAt")
+                .set(ClockBridge.wallMillis() + Duration.ofMinutes(10).toMillis()));
+        play.start();
+        bag.with(GAZKH, 1);
+
+        play.click(player, statue, "ENTER");
+        assertThat(play.pagesOf(player)).containsExactly("32109-04.html");
+
+        play.pass(Duration.ofMinutes(10));
+        play.click(player, statue, "ENTER");
+        assertThat(bag.count(player, GAZKH)).isZero();
     }
 
     /** They live all over the island. */
     @Test
-    void onKill_shouldLeaveTheRaidAlone_whenTheBeastStoodOutsideTheLair() {
-        ReflectionTestUtils.setField(Sailren.class, "raidStatus", IN_FIGHT);
+    void raid_shouldNotCountABeast_thatItHasNotBrought() {
+        enter();
 
-        WorldLoopExtension.runInPass(() -> script.onKill(pterosaur(), mock(Player.class), false));
+        play.kill(player, TYRANNOSAURUS);
+        play.pass(Duration.ofMinutes(4));
 
-        assertThat(spawned).isEmpty();
+        assertThat(spawned).extracting(Npc::getId).containsOnly(VELOCIRAPTOR);
     }
 
     @Test
-    void onKill_shouldBeginNothing_whenNoRaidIsOn() {
-        final Npc pterosaur = pterosaur();
-        when(lair.isInsideZone(pterosaur)).thenReturn(true);
+    void raid_shouldHaveFiveMinutesToLeave_howeverLateSailrenDies() {
+        enter();
+        final Attackable sailren = awaitSailren();
+        play.pass(Duration.ofMinutes(49));
+        when(lair.getCharactersInside()).thenReturn(List.of(player));
+        play.die(sailren);
 
-        WorldLoopExtension.runInPass(() -> script.onKill(pterosaur, mock(Player.class), false));
+        play.pass(Duration.ofMinutes(4));
+        verify(movements, never()).toTown(player);
+        play.pass(Duration.ofMinutes(1));
 
-        assertThat(spawned).isEmpty();
+        verify(movements).toTown(player);
+        assertThat(spawned.getLast().getId()).isEqualTo(CUBE);
     }
 
-    private static Npc pterosaur() {
-        final Npc pterosaur = mock(Npc.class);
-        when(pterosaur.getId()).thenReturn(PTEROSAUR);
-        return pterosaur;
+    private void enter() {
+        play.start();
+        bag.with(GAZKH, 1);
+        play.click(player, statue, "ENTER");
+        verify(movements).teleport(eq(player), any());
     }
 
-    private void die(Creature killer) {
-        script.onDeathOfSailren(new OnCreatureDeath(killer, mock(Npc.class)));
+    @Test
+    void sailren_shouldBeOutOfReach_untilItsFilmIsOver() {
+        enter();
+        final Attackable sailren = awaitSailren();
+
+        play.pass(Duration.ofSeconds(24));
+        verify(death).prevent(sailren);
+        verify(movements).immobilize(sailren);
+        verify(death, never()).allow(sailren);
+        play.pass(Duration.ofSeconds(1));
+
+        verify(death).allow(sailren);
+        verify(movements).letGo(sailren);
+    }
+
+    /** Four minutes: one until the first beasts, three after the last of the others. */
+    private Attackable awaitSailren() {
+        play.pass(Duration.ofMinutes(1));
+        List.copyOf(spawned).forEach(velociraptor -> play.kill(player, velociraptor));
+        play.kill(player, spawned.getLast());
+        play.kill(player, spawned.getLast());
+        play.pass(Duration.ofMinutes(3));
+        final Attackable sailren = spawned.stream()
+                .filter(npc -> npc.getId() == SAILREN)
+                .findFirst()
+                .orElseThrow();
+        assertThat(spawned).extracting(Npc::getId).contains(PTEROSAUR, TYRANNOSAURUS);
+        return sailren;
     }
 }
