@@ -51,7 +51,7 @@ class SteerAirshipHandler implements ContextCommandHandler<Player, SteerAirship>
         final int z = ship.getZ();
         switch (steering) {
             case Steering.Course(int x, int y) -> {
-                if (x < World.GRACIA_MAX_X) {
+                if (isOverGracia(x, y)) {
                     Voyages.steer(ship, x, y, z);
                 }
             }
@@ -68,6 +68,13 @@ class SteerAirshipHandler implements ContextCommandHandler<Player, SteerAirship>
             }
             case Steering.Teleport _ -> throw new IllegalStateException("A teleport starts from a dock");
         }
+    }
+
+    private static boolean isOverGracia(int x, int y) {
+        return (x > World.WORLD_X_MIN)
+                && (x < World.GRACIA_MAX_X)
+                && (y > World.WORLD_Y_MIN)
+                && (y < World.WORLD_Y_MAX);
     }
 
     private static void changeHeight(AirShip ship, int z) {
