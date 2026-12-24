@@ -19,7 +19,8 @@ import lombok.Builder;
 
 /**
  * A clan that grows: each level is there with all that it costs, the SP and the item of the leader or the reputation of the
- * clan, and whatever else goes, an oath, an alliance, epaulettes or fame, comes back as the reputation it is worth.
+ * clan, and whatever else goes, an oath, an alliance, epaulettes or fame, comes back as the reputation it is worth. A licence
+ * goes when the clan may summon an airship from then on.
  */
 final class ClanLaws {
     static final int BLOOD_MARK = 1_419;
@@ -28,6 +29,7 @@ final class ClanLaws {
     static final int BLOOD_OATH = 9_910;
     static final int BLOOD_ALLIANCE = 9_911;
     static final int EPAULETTE = 9_912;
+    static final int AIRSHIP_LICENCE = 13_559;
 
     static final long FAME = 1_000;
     static final long REPUTATION_FOR_FAME = 50;
@@ -54,10 +56,13 @@ final class ClanLaws {
     private static final String CHARACTERS = "game.characters";
     private static final String CLANS = "game.clans";
     private static final String ITEMS = "game.items";
+    private static final String AIRSHIPS = "game.airships";
 
     private final Map<String, Piece> items = new HashMap<>();
     private String leader;
+    private String clan;
     private int level;
+    private boolean airship;
     private long reputation;
     private long sp;
     private long fame;
@@ -112,14 +117,19 @@ final class ClanLaws {
         }
         long spOfLevels = 0;
         long reputationOfLevels = 0;
-        final Map<Integer, Long> itemsOfLevels = new HashMap<>();
+        final Map<Integer, Long> itemsPaid = new HashMap<>();
         for (int reached = before.level(); reached < after.level(); reached++) {
             final Price price = LEVELS.get(reached);
             spOfLevels += price.sp();
             reputationOfLevels += price.reputation();
-            itemsOfLevels.merge(price.item(), price.count(), Long::sum);
+            itemsPaid.merge(price.item(), price.count(), Long::sum);
         }
         expect(before.sp() - after.sp(), spOfLevels, "SP", broken);
+        if (before.airship() && !after.airship()) {
+            broken.add("the clan may summon its airship no longer");
+        } else if (after.airship() && !before.airship()) {
+            itemsPaid.merge(AIRSHIP_LICENCE, 1L, Long::sum);
+        }
 
         final long fameSpent = before.fame() - after.fame();
         expectWhole(fameSpent, FAME, "fame", broken);
@@ -127,10 +137,10 @@ final class ClanLaws {
         final TreeSet<Integer> templates = new TreeSet<>(before.items().keySet());
         templates.addAll(after.items().keySet());
         for (int template : templates) {
-            final long spent = before.held(template) - after.held(template) - itemsOfLevels.getOrDefault(template, 0L);
+            final long spent = before.held(template) - after.held(template) - itemsPaid.getOrDefault(template, 0L);
             final Exchange exchange = EXCHANGES.get(template);
             if (exchange == null) {
-                expect(spent, 0, "pieces of the item " + template + " beside the price of the levels", broken);
+                expect(spent, 0, "pieces of the item " + template + " beside what they have paid for", broken);
             } else {
                 expectWhole(spent, exchange.count(), "pieces of the item " + template, broken);
                 earned += spent / exchange.count() * exchange.reputation();
@@ -155,6 +165,7 @@ final class ClanLaws {
     private HeldClan state() {
         return HeldClan.builder()
                 .level(level)
+                .airship(airship)
                 .reputation(reputation)
                 .sp(sp)
                 .fame(fame)
@@ -190,8 +201,14 @@ final class ClanLaws {
             }
             case CLANS -> {
                 if (!gone && leader != null && leader.equals(row.get("leader_character_id"))) {
+                    clan = row.get("id");
                     level = Integer.parseInt(row.get("clan_level"));
                     reputation = Long.parseLong(row.get("reputation_score"));
+                }
+            }
+            case AIRSHIPS -> {
+                if (row.get("clan_id").equals(clan)) {
+                    airship = !gone;
                 }
             }
             case ITEMS -> {
