@@ -1,6 +1,8 @@
 ## Purpose
 
-Attributes on weapons and armor: putting them on with attribute stones and having an NPC take them off. How much an attribute does in a fight is not covered here. Enchanting with a scroll is `item-enchant`.
+Attributes on weapons and armor: putting them on with attribute stones and having an NPC take them off. How much an attribute does in a fight is not covered here. Enchanting with a scroll is `game/item/enchant`.
+
+Parent: `game/item`
 
 ## ADDED Requirements
 

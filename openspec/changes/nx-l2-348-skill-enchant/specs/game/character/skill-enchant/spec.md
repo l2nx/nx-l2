@@ -2,6 +2,8 @@
 
 Enchanting a skill of a character along its enchant routes: who can do it, the four kinds, what each costs and how it ends. Learning a skill and enchanting items are not covered here.
 
+Parent: `game/character`
+
 ## ADDED Requirements
 
 ### Requirement: Only a learned skill is enchanted

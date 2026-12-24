@@ -2,6 +2,8 @@
 
 Buying from an NPC, selling to it and taking back what was sold: what a player sees, when a deal counts, what it costs.
 
+Parent: `game/item`
+
 ## ADDED Requirements
 
 ### Requirement: A deal counts only against the window that was shown

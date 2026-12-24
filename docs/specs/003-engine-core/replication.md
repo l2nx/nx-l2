@@ -40,7 +40,7 @@ the routing of events to the clients that know the object.
   back after the last list, or another client would get what was meant for it; a restart is answered then too. Among
   2,500 with servitors the first exit after a start takes 21 to 24 ms, later ones 8, and with all at once no pass is
   over 20 ms. The last one is gone 4 to 9 s later than before.
-- **A crowd fills a view in turns** (`ViewFilling`, capability `client-view-crowd`): a client over 100 new characters in
+- **A crowd fills a view in turns** (`ViewFilling`, capability `game/client-view/crowd`): a client over 100 new characters in
   50 ms waits in one queue for all clients, with a budget of its own. A turn asks the world for the nearest not in view,
   so there is no list of who is owed to whom, and nobody is forgotten. The turns of an interval are gathered by shown
   character: 500 who arrive together are 500 frames, not 250,000. Rejected: players per tick, since those who wait are
@@ -152,12 +152,12 @@ changes the state marks it; the inventory marks every change of equipment itself
 | coalescable state | HP / MP / CP of others, stats, appearance | latest value per interval |
 
 Nothing is dropped. What a client in a crowd is not told at all about a strange player is decided by
-[`client-view-crowd`](../../../openspec/changes/nx-l2-456-client-view-crowd/specs/client-view-crowd/spec.md).
+[`game/client-view/crowd`](../../../openspec/changes/nx-l2-456-client-view-crowd/specs/game/client-view/crowd/spec.md).
 
 ## 5. Priority and budgets
 
 **Who comes first in a crowd** (the nearest, the own party, whoever attacks the player, the own target) is part of
-[`client-view-crowd`](../../../openspec/changes/nx-l2-456-client-view-crowd/specs/client-view-crowd/spec.md). With the 64 nearest
+[`game/client-view/crowd`](../../../openspec/changes/nx-l2-456-client-view-crowd/specs/game/client-view/crowd/spec.md). With the 64 nearest
 among 400 load bots around a boss those rules cut the traffic from 14.0 to 5.0 MB/s, but hardly the CPU (1.23 to 1.17
 cores): each connection is flushed as often as before.
 
