@@ -11,7 +11,7 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 /** Whoever is teleported away is on board no more, or the vehicle would fetch them back. */
-@Component
+
 class TeleportedPassengers {
     @EventListener
     void on(TeleportStarted teleport) {
