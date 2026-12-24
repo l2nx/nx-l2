@@ -4,10 +4,12 @@
  */
 package app.l2nx.boot;
 
+import io.github.bucket4j.Bucket;
 import io.micrometer.core.instrument.FunctionCounter;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.binder.MeterBinder;
+import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
@@ -111,11 +113,19 @@ public class LogQueues implements MeterBinder, DisposableBean {
 
     /**
      * The failures of Log4j itself, such as a file that cannot be written. It prints them on the thread that meets them,
-     * and that one would stand with the console.
+     * and that one would stand with the console. The line about a failure goes to the same files and may fail again, and
+     * Log4j limits only some of its failures, those of a rollover not: so there are ten lines a minute at most.
      */
     private static final class ToTheLog implements StatusListener {
+        private final Bucket lines = Bucket.builder()
+                .addLimit(limit -> limit.capacity(10).refillIntervally(10, Duration.ofMinutes(1)))
+                .build();
+
         @Override
         public void log(StatusData data) {
+            if (!lines.tryConsume(1)) {
+                return;
+            }
             log.error("Logging failed: {}", data.getMessage().getFormattedMessage(), data.getThrowable());
         }
 

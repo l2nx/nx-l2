@@ -180,7 +180,9 @@ and `systemctl stop` are not restarted.
     `LoseWhenFull` drops and counts them. Rejected: Log4j's `Discard` policy, which lets everything above its threshold
     wait and prints a warning on the thread that logs.
   - **Log4j's own failures,** such as a file that cannot be written, go to the log through a `StatusListener` once the
-    context is up. Printed, as by default, they would stop the thread behind the ring together with the console.
+    context is up. Printed, as by default, they would stop the thread behind the ring together with the console. At most
+    ten of these lines a minute: the line about a full disk goes to the same disk and fails again, and Log4j does not
+    limit the failures of a rollover.
   - **It is not allocation-free.** `log4j2.isWebapp=false` lets Log4j reuse its events and message buffers; the Servlet
     class that Tomcat brings would otherwise switch that off to protect a servlet container that redeploys
     applications, which an embedded Tomcat never does. Boxed arguments, `toString()` of game objects, exceptions and
