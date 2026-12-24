@@ -402,7 +402,8 @@ public class Valakas extends Script {
             return;
         }
 
-        if (npc.isInvul()) {
+        // Of the last blow the script hears after the death, and whoever struck it stays.
+        if (npc.isInvul() || npc.isDead()) {
             return;
         }
 
