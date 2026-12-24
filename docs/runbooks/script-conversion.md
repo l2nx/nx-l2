@@ -12,6 +12,24 @@ How to move one quest, boss, instanced zone or event from `Quest` and its subcla
 | `events/MasterOfEnchanting` | a shop and an event with a period |
 | `ai/bosses/Antharas` | an epic boss: phases, scene, restart |
 
+## What the API itself changes
+
+The same in every rewritten hunt, on purpose. A comparison of the records shows them again and again; anything else needs a reason of its own.
+
+| Part | Before | Now |
+| --- | --- | --- |
+| who gets the trophy | often also who had only talked to the NPC (`qs != null`) | who has taken the quest |
+| the killer | in some quests only within the range of a party | at any distance from the body, while in the game and in the same instance |
+| a member of the party | the range measured on the ground in some quests | with the height |
+| a raid of more than nine | all in one pass | player by player, settled at the death |
+| the number | in some quests by the rate of quest rewards | by the rate of quest items |
+| the limit | could be passed with a rate above 1 | never passed; who has it already moves on without a roll |
+| a champion | in some quests without effect | raises chance and count |
+| a full bag | in some quests nothing, and no word | the trophy is given, and the player reads that the bag is full |
+| the last trophy | often two sounds | `quest_middle`, once |
+| a completed quest | an empty answer in some quests | the NPC of the start says that it is completed |
+| a link outside its step | often did its work | does nothing |
+
 ## 1. Order of work
 
 1. **Record the old quest** before you touch it, and keep the folder:
@@ -100,7 +118,11 @@ a CI step: a comparison with half a record finds nothing.
 - **An event object in a timer.** Take the NPC and the player out of it first: `final Player player = talk.player();`.
 - **A world object in a state class.** Keep `getObjectId()`; a test refuses the object.
 - **`.htm` or `.html`.** The ending chooses the window: `.htm` is the quest window. Keep the names of the pages.
-- **A change of the game hidden in the rewrite.** If the old behaviour is a bug, keep it in the rewrite and fix it in a commit of its own.
+- **A change of the game hidden in the rewrite.** A bug of the old code is fixed in a commit of its own, or in the rewrite with an issue that
+  says what the player saw before and sees now.
+- **A condition asked in the turn, not at the death.** A raid of more than nine is answered player by player, up to seconds after the kill. Who was
+  there and in the raid is settled by the choice of the credit (`byRaidOnly`), never by a question in the handler.
+- **A table of rewards in a `HashMap`.** With rising bounds it was not walked in order, and some rewards never came: use a `TreeMap`.
 
 ## 4. What the record does not see
 
