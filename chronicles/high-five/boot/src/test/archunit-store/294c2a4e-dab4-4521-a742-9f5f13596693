@@ -4,7 +4,6 @@ Class <app.l2nx.highfive.scripts.ai.areas.BeastFarm.Tunatun.Tunatun> is assignab
 Class <app.l2nx.highfive.scripts.ai.areas.CrumaTower.CrumaTower> is assignable to app.l2nx.highfive.mechanics.script.Quest in (CrumaTower.java:0)
 Class <app.l2nx.highfive.scripts.ai.areas.CrumaTower.SummonPc> is assignable to app.l2nx.highfive.mechanics.script.Quest in (SummonPc.java:0)
 Class <app.l2nx.highfive.scripts.ai.areas.CryptsOfDisgrace.LegendOrcBuff> is assignable to app.l2nx.highfive.mechanics.script.Quest in (LegendOrcBuff.java:0)
-Class <app.l2nx.highfive.scripts.ai.areas.CryptsOfDisgrace.TurkaCommanderGhost> is assignable to app.l2nx.highfive.mechanics.script.Quest in (TurkaCommanderGhost.java:0)
 Class <app.l2nx.highfive.scripts.ai.areas.DenOfEvil.FrightenedRagnaOrc> is assignable to app.l2nx.highfive.mechanics.script.Quest in (FrightenedRagnaOrc.java:0)
 Class <app.l2nx.highfive.scripts.ai.areas.DenOfEvil.RagnaOrcCommander> is assignable to app.l2nx.highfive.mechanics.script.Quest in (RagnaOrcCommander.java:0)
 Class <app.l2nx.highfive.scripts.ai.areas.DenOfEvil.RagnaOrcHero> is assignable to app.l2nx.highfive.mechanics.script.Quest in (RagnaOrcHero.java:0)
