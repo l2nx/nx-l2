@@ -253,6 +253,7 @@ import java.util.Comparator;
 import java.util.DoubleSummaryStatistics;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -7757,6 +7758,132 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         private static Skill skill(int id) {
             return SkillData.getInstance().getSkill(id, 1);
+        }
+    }
+
+    @Nested
+    @Order(3)
+    class PerilsOfTheWay {
+        /** A fall of a thousand units takes all the HP but one. */
+        @ParameterizedTest(name = "from {0}, invulnerable {1}, over known ground {2}")
+        @CsvSource({
+            "200, false, true, 0",
+            "600, false, true, 0.6",
+            "2000, false, true, 1",
+            "600, true, true, 0",
+            "600, false, false, 0"
+        })
+        void fall_shouldHurtByItsHeight(int height, boolean invul, boolean known, double share) {
+            assertThat(lost(fight -> {
+                        if (known) {
+                            fight.playOn(new Ground(1, 1, 0, List.of()));
+                        }
+                        fight.act(() -> {
+                            final Player hero = fight.creature("hero");
+                            hero.setXYZ(1, 1, height);
+                            hero.setInvul(invul);
+                        });
+                        report(fight, 0);
+                        fight.play(Duration.ofSeconds(3));
+                    }))
+                    .isCloseTo(share, within(0.02));
+        }
+
+        /** By what the client reports first, once it reports no other step for a second and a half. */
+        @Test
+        void fall_shouldHurtOnce_whenItIsReportedInSteps() {
+            assertThat(lost(fight -> {
+                        fight.playOn(new Ground(1, 1, 0, List.of()));
+                        fight.act(() -> fight.<Player>creature("hero").setXYZ(1, 1, 1_000));
+                        report(fight, 600);
+                        fight.play(Duration.ofMillis(500));
+                        report(fight, 300);
+                        fight.play(Duration.ofMillis(700));
+                        report(fight, 0);
+                        fight.play(Duration.ofSeconds(3));
+                    }))
+                    .isCloseTo(0.4, within(0.02));
+        }
+
+        @Test
+        void water_shouldTakeOnePercentASecond_onceTheMinuteOfBreathIsOver() {
+            final List<Double> left = new ArrayList<>();
+            lost(fight -> {
+                swim(fight, true);
+                for (Duration time : List.of(Duration.ofSeconds(59), Duration.ofMillis(4_500))) {
+                    fight.play(time);
+                    fight.act(() -> left.add(fractionOf(fight.creature("hero"))));
+                }
+                swim(fight, false);
+                fight.play(Duration.ofSeconds(5));
+                fight.act(() -> left.add(fractionOf(fight.creature("hero"))));
+            });
+
+            assertThat(left.get(0)).isEqualTo(1);
+            assertThat(left.get(1)).isCloseTo(0.96, within(0.015));
+            assertThat(left.get(2)).as("out of the water").isGreaterThanOrEqualTo(left.get(1));
+        }
+
+        @ParameterizedTest(name = "acts {0}: protected {1}")
+        @CsvSource({"false, 'true, true, false'", "true, 'true, false, false'"})
+        void arrival_shouldProtectForAWhile_orUntilThePlayerActs(boolean acts, String expected) {
+            final List<Boolean> actual = new ArrayList<>();
+            lost(fight -> {
+                final int before = PlayerConfig.PLAYER_TELEPORT_PROTECTION;
+                PlayerConfig.PLAYER_TELEPORT_PROTECTION = 10;
+                try {
+                    fight.act(() -> {
+                        final Player hero = fight.creature("hero");
+                        hero.onTeleported();
+                        actual.add(hero.isInvul());
+                    });
+                    fight.play(Duration.ofSeconds(9));
+                    fight.act(() -> {
+                        final Player hero = fight.creature("hero");
+                        if (acts) {
+                            hero.onActionRequest();
+                        }
+                        actual.add(hero.isInvul());
+                    });
+                    fight.play(Duration.ofSeconds(2));
+                    fight.act(() -> actual.add(fight.creature("hero").isInvul()));
+                } finally {
+                    PlayerConfig.PLAYER_TELEPORT_PROTECTION = before;
+                }
+            });
+
+            assertThat(actual).hasToString("[" + expected + "]");
+        }
+
+        /** What share of its HP the hero has lost by the end. */
+        private double lost(Consumer<RecordedFight> scene) {
+            final double[] left = new double[1];
+            StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                fight.act(() -> fight.player("hero", PlayerClass.MAGE, 1).setInvul(false));
+                scene.accept(fight);
+                fight.act(() -> left[0] = fractionOf(fight.creature("hero")));
+            }));
+            return 1 - left[0];
+        }
+
+        private static double fractionOf(Creature creature) {
+            return creature.getCurrentHp() / creature.getMaxHp();
+        }
+
+        /** Where the client says it is. */
+        private static void report(RecordedFight fight, int z) {
+            fight.send(
+                    "hero",
+                    "59 01000000 01000000 " + HexFormat.of().toHexDigits(Integer.reverseBytes(z))
+                            + " 00000000 00000000");
+        }
+
+        private static void swim(RecordedFight fight, boolean inside) {
+            fight.act(() -> {
+                final Player hero = fight.creature("hero");
+                hero.setInsideZone(ZoneId.WATER, inside);
+                hero.revalidateZone(true);
+            });
         }
     }
 
