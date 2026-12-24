@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -19,104 +23,102 @@
  */
 package app.l2nx.highfive.scripts.ai.bosses.QueenShyeed;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.type.EffectZone;
 import app.l2nx.highfive.managers.ZoneManager;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.script.Kill;
+import app.l2nx.highfive.script.SavedDates;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.script.ServerValue;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import java.time.Instant;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Queen Shyeed AI
+ * Queen Shyeed strengthens the monsters of her nest. Whoever slays her takes that strength until she returns.
+ *
  * @author malyelfik
  */
-public class QueenShyeed extends Script {
-    // NPC
+@RequiredArgsConstructor
+public final class QueenShyeed implements Script {
     private static final ServerValue COMES_AT = ServerValue.named("QueenShyeed", "comesAt");
     private static final int SHYEED = 25671;
-    private static final Location SHYEED_LOC = new Location(79634, -55428, -6104, 0);
+    private static final Location NEST = new Location(79634, -55428, -6104, 0);
 
-    // Respawn
-    private static final int RESPAWN = 86400000; // 24 h
-    private static final int RANDOM_RESPAWN = 43200000; // 12 h
+    private static final Duration STAYS = Duration.ofHours(3);
+    private static final Duration LONGEST_ABSENCE = Duration.ofHours(24);
+    private static final Duration EARLIER_BY_CHANCE = Duration.ofHours(12);
 
-    private static EffectZone mobBuffZone() {
-        return ZoneManager.getInstance().getZoneById(200103, EffectZone.class);
-    }
+    private static final int STRENGTH_OF_MONSTERS = 200103;
+    /** Only shown. */
+    private static final int STRENGTH_SHOWN = 200104;
 
-    private static EffectZone pcBuffZone() {
-        return ZoneManager.getInstance().getZoneById(200105, EffectZone.class);
-    }
+    private static final int STRENGTH_OF_PLAYERS = 200105;
 
-    private static EffectZone mobBuffDisplayZone() {
-        return ZoneManager.getInstance().getZoneById(200104, EffectZone.class);
-    }
-
-    private QueenShyeed() {
-        addKillId(SHYEED);
-    }
+    private final Spawns spawns;
+    private final Speech speech;
+    private final Timers timers;
+    private final SavedDates dates;
 
     @Override
-    public void onActivate() {
-        spawnShyeed();
-    }
-
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        switch (event) {
-            case "respawn": {
-                spawnShyeed();
-                break;
+    public void register(ScriptRegistration on) {
+        on.npc(SHYEED).kill(this::slain);
+        on.whenLoaded(() -> {
+            if (!dates.resume(COMES_AT, this::comeBack)) {
+                comeBack();
             }
-            case "despawn": {
-                if (!npc.isDead()) {
-                    startRespawn();
-                    npc.deleteMe();
-                }
-                break;
-            }
+        });
+    }
+
+    private void comeBack() {
+        final Npc queen = spawns.spawn(SHYEED, NEST);
+        timers.with(queen).after(STAYS, () -> leave(queen));
+        favourPlayers(false);
+        favourMonsters(true);
+    }
+
+    private void slain(Kill kill) {
+        speech.say(kill.npc(), NpcStringId.SHYEED_S_CRY_IS_STEADILY_DYING_DOWN);
+        stayAway();
+        favourPlayers(true);
+    }
+
+    /** Unbeaten: nobody gets her strength. */
+    private void leave(Npc queen) {
+        if (!queen.isDead()) {
+            stayAway();
+            spawns.despawn(queen);
         }
-
-        return null;
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        npc.say(ChatType.NPC_GENERAL, NpcStringId.SHYEED_S_CRY_IS_STEADILY_DYING_DOWN);
-        startRespawn();
-        pcBuffZone().setEnabled(true);
+    private void stayAway() {
+        final int earlier = ClockBridge.random().nextInt((int) EARLIER_BY_CHANCE.toMillis());
+        dates.runAt(
+                COMES_AT,
+                Instant.ofEpochMilli(ClockBridge.wallMillis())
+                        .plus(LONGEST_ABSENCE)
+                        .minusMillis(earlier),
+                this::comeBack);
+        favourMonsters(false);
     }
 
-    private void spawnShyeed() {
-        final long respawn = COMES_AT.get();
-        final long remain = respawn != 0 ? respawn - ClockBridge.wallMillis() : 0;
-        if (remain > 0) {
-            startQuestTimer("respawn", remain, null, null);
-            return;
-        }
-
-        final Npc npc = addSpawn(SHYEED, SHYEED_LOC, false, 0);
-        startQuestTimer("despawn", 10800000, npc, null);
-        pcBuffZone().setEnabled(false);
-
-        mobBuffZone().setEnabled(true);
-        mobBuffDisplayZone().setEnabled(true);
+    private static void favourMonsters(boolean on) {
+        zone(STRENGTH_OF_MONSTERS).setEnabled(on);
+        zone(STRENGTH_SHOWN).setEnabled(on);
     }
 
-    private void startRespawn() {
-        final int respawnTime = RESPAWN - getRandom(RANDOM_RESPAWN);
-        COMES_AT.set(ClockBridge.wallMillis() + respawnTime);
-        startQuestTimer("respawn", respawnTime, null, null);
-
-        mobBuffZone().setEnabled(false);
-        mobBuffDisplayZone().setEnabled(false);
+    private static void favourPlayers(boolean on) {
+        zone(STRENGTH_OF_PLAYERS).setEnabled(on);
     }
 
-    public static void main(String[] args) {
-        new QueenShyeed();
+    private static EffectZone zone(int id) {
+        return ZoneManager.getInstance().getZoneById(id, EffectZone.class);
     }
 }

@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -23,58 +27,37 @@
 package app.l2nx.highfive.scripts.ai.others.FleeMonsters;
 
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.Summon;
-import app.l2nx.highfive.geo.Geo;
-import app.l2nx.highfive.interfaces.ILocational;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.movement.Movements;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Flee Monsters AI.
+ * Rabbits, elpies and victims run away from whoever strikes them.
+ *
  * @author Mobius, NosBit
  */
-public class FleeMonsters extends Script {
-    // NPCs
-    private static final int[] MOBS = {
-        18150, // Victim
-        18151, // Victim
-        18152, // Victim
-        18153, // Victim
-        18154, // Victim
-        18155, // Victim
-        18156, // Victim
-        18157, // Victim
-        20002, // Rabbit
-        20432, // Elpy
-        22228, // Grey Elpy
-        25604, // Mutated Elpy
-    };
+@RequiredArgsConstructor
+public final class FleeMonsters implements Script {
+    private static final int[] VICTIMS = {18150, 18151, 18152, 18153, 18154, 18155, 18156, 18157};
+    private static final int RABBIT = 20002;
+    private static final int[] ELPIES = {20432, 22228, 25604};
+    private static final int DISTANCE = 500;
 
-    // Misc
-    private static final int FLEE_DISTANCE = 500;
-
-    private FleeMonsters() {
-        addAttackId(MOBS);
-    }
+    private final NpcAi ai;
+    private final Movements movements;
 
     @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        npc.disableCoreAI(true);
-        npc.setRunning();
-
-        final Summon summon = isSummon ? attacker.getSummon() : null;
-        final ILocational attackerLoc = summon == null ? attacker : summon;
-        final double radians = Math.toRadians(LocationUtil.calculateAngleFrom(attackerLoc, npc));
-        final int posX = (int) (npc.getX() + (FLEE_DISTANCE * Math.cos(radians)));
-        final int posY = (int) (npc.getY() + (FLEE_DISTANCE * Math.sin(radians)));
-        final int posZ = npc.getZ();
-        final Location destination = Geo.reachable(npc, posX, posY, posZ);
-        npc.getAI().setIntentionMoveTo(destination);
+    public void register(ScriptRegistration on) {
+        on.npc(VICTIMS).attack(this::flee);
+        on.npc(RABBIT).attack(this::flee);
+        on.npc(ELPIES).attack(this::flee);
     }
 
-    public static void main(String[] args) {
-        new FleeMonsters();
+    private void flee(Attack attack) {
+        ai.pause(attack.npc());
+        movements.fleeFrom(attack.npc(), new Location(attack.attacker()), DISTANCE);
     }
 }

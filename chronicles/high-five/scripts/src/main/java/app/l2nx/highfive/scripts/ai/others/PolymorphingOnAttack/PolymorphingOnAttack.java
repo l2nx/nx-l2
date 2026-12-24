@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -19,94 +23,97 @@
  */
 package app.l2nx.highfive.scripts.ai.others.PolymorphingOnAttack;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.entity.actor.Attackable;
-import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
-import java.util.Arrays;
-import java.util.HashMap;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.spawn.Spawns;
 import java.util.List;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Polymorphing on attack monsters AI.
+ * Some monsters become a stronger one while they are struck.
+ *
  * @author Slyce
  */
-public class PolymorphingOnAttack extends Script {
-    private static final Map<Integer, List<Integer>> MOBSPAWNS = new HashMap<>();
-
-    static {
-        MOBSPAWNS.put(
-                21258,
-                Arrays.asList(21259, 100, 100, -1)); // Fallen Orc Shaman -> Sharp Talon Tiger (always polymorphs)
-        MOBSPAWNS.put(21261, Arrays.asList(21262, 100, 20, 0)); // Ol Mahum Transcender 1st stage
-        MOBSPAWNS.put(21262, Arrays.asList(21263, 100, 10, 1)); // Ol Mahum Transcender 2nd stage
-        MOBSPAWNS.put(21263, Arrays.asList(21264, 100, 5, 2)); // Ol Mahum Transcender 3rd stage
-        MOBSPAWNS.put(21265, Arrays.asList(21271, 100, 33, 0)); // Cave Ant Larva -> Cave Ant
-        MOBSPAWNS.put(21266, Arrays.asList(21269, 100, 100, -1)); // Cave Ant Larva -> Cave Ant (always polymorphs)
-        MOBSPAWNS.put(
-                21267, Arrays.asList(21270, 100, 100, -1)); // Cave Ant Larva -> Cave Ant Soldier (always polymorphs)
-        MOBSPAWNS.put(21271, Arrays.asList(21272, 66, 10, 1)); // Cave Ant -> Cave Ant Soldier
-        MOBSPAWNS.put(21272, Arrays.asList(21273, 33, 5, 2)); // Cave Ant Soldier -> Cave Noble Ant
-        MOBSPAWNS.put(21521, Arrays.asList(21522, 100, 30, -1)); // Claws of Splendor
-        MOBSPAWNS.put(21524, Arrays.asList(21525, 100, 30, -1)); // Blade of Splendor
-        MOBSPAWNS.put(21527, Arrays.asList(21528, 100, 30, -1)); // Anger of Splendor
-        MOBSPAWNS.put(21531, Arrays.asList(21658, 100, 30, -1)); // Punishment of Splendor
-        MOBSPAWNS.put(21533, Arrays.asList(21534, 100, 30, -1)); // Alliance of Splendor
-        MOBSPAWNS.put(21537, Arrays.asList(21538, 100, 30, -1)); // Fang of Splendor
-        MOBSPAWNS.put(21539, Arrays.asList(21540, 100, 30, -1)); // Wailing of Splendor
-    }
-
-    protected static final NpcStringId[][] MOBTEXTS = {
-        new NpcStringId[] {
+@RequiredArgsConstructor
+public final class PolymorphingOnAttack implements Script {
+    private static final List<NpcStringId> FIRST_WORDS = List.of(
             NpcStringId.ENOUGH_FOOLING_AROUND_GET_READY_TO_DIE,
             NpcStringId.YOU_IDIOT_I_VE_JUST_BEEN_TOYING_WITH_YOU,
-            NpcStringId.NOW_THE_FUN_STARTS
-        },
-        new NpcStringId[] {
+            NpcStringId.NOW_THE_FUN_STARTS);
+    private static final List<NpcStringId> SECOND_WORDS = List.of(
             NpcStringId.I_MUST_ADMIT_NO_ONE_MAKES_MY_BLOOD_BOIL_QUITE_LIKE_YOU_DO,
             NpcStringId.NOW_THE_BATTLE_BEGINS,
-            NpcStringId.WITNESS_MY_TRUE_POWER
-        },
-        new NpcStringId[] {
+            NpcStringId.WITNESS_MY_TRUE_POWER);
+    private static final List<NpcStringId> THIRD_WORDS = List.of(
             NpcStringId.PREPARE_TO_DIE,
             NpcStringId.I_LL_DOUBLE_MY_STRENGTH,
-            NpcStringId.YOU_HAVE_MORE_SKILL_THAN_I_THOUGHT
-        }
-    };
+            NpcStringId.YOU_HAVE_MORE_SKILL_THAN_I_THOUGHT);
+    private static final List<NpcStringId> SILENT = List.of();
 
-    private PolymorphingOnAttack() {
-        addAttackId(MOBSPAWNS.keySet());
-    }
+    /** By the NPC that changes. */
+    private static final Map<Integer, Change> CHANGES = Map.ofEntries(
+            // Fallen Orc Shaman, Sharp Talon Tiger
+            Map.entry(21258, new Change(21259, 100, 100, SILENT)),
+            // Ol Mahum Transcender
+            Map.entry(21261, new Change(21262, 100, 20, FIRST_WORDS)),
+            Map.entry(21262, new Change(21263, 100, 10, SECOND_WORDS)),
+            Map.entry(21263, new Change(21264, 100, 5, THIRD_WORDS)),
+            // Cave Ant Larva, Cave Ant, Cave Ant Soldier, Cave Noble Ant
+            Map.entry(21265, new Change(21271, 100, 33, FIRST_WORDS)),
+            Map.entry(21266, new Change(21269, 100, 100, SILENT)),
+            Map.entry(21267, new Change(21270, 100, 100, SILENT)),
+            Map.entry(21271, new Change(21272, 66, 10, SECOND_WORDS)),
+            Map.entry(21272, new Change(21273, 33, 5, THIRD_WORDS)),
+            // Those of Splendor
+            Map.entry(21521, new Change(21522, 100, 30, SILENT)),
+            Map.entry(21524, new Change(21525, 100, 30, SILENT)),
+            Map.entry(21527, new Change(21528, 100, 30, SILENT)),
+            Map.entry(21531, new Change(21658, 100, 30, SILENT)),
+            Map.entry(21533, new Change(21534, 100, 30, SILENT)),
+            Map.entry(21537, new Change(21538, 100, 30, SILENT)),
+            Map.entry(21539, new Change(21540, 100, 30, SILENT)));
+
+    private static final int HATE = 500;
+
+    private final Speech speech;
+    private final Spawns spawns;
+    private final NpcAi ai;
+
+    /**
+     * @param health at most so much, in percent
+     * @param chance with each blow, in percent
+     */
+    private record Change(int into, int health, int chance, List<NpcStringId> words) {}
 
     @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        if (npc.isSpawned() && !npc.isDead()) {
-            final List<Integer> tmp = MOBSPAWNS.get(npc.getId());
-            if ((tmp != null)
-                    && (npc.getCurrentHp() <= ((npc.getMaxHp() * tmp.get(1)) / 100.0))
-                    && (getRandom(100) < tmp.get(2))) {
-                if (tmp.get(3) >= 0) {
-                    final NpcStringId npcString = MOBTEXTS[tmp.get(3)][getRandom(MOBTEXTS[tmp.get(3)].length)];
-                    npc.say(ChatType.NPC_GENERAL, npcString);
-                }
-
-                npc.deleteMe();
-                final Attackable newNpc = addSpawn(
-                                tmp.get(0), npc.getX(), npc.getY(), npc.getZ() + 20, npc.getHeading(), false, 0, true)
-                        .asAttackable();
-                final Creature originalAttacker = isSummon ? attacker.getSummon() : attacker;
-                newNpc.setRunning();
-                newNpc.addDamageHate(originalAttacker, 0, 500);
-                newNpc.getAI().setIntentionAttack(originalAttacker);
-            }
-        }
+    public void register(ScriptRegistration on) {
+        CHANGES.forEach((npcId, change) -> on.npc(npcId).attack(attack -> struck(attack, change)));
     }
 
-    public static void main(String[] args) {
-        new PolymorphingOnAttack();
+    private void struck(Attack attack, Change change) {
+        final Npc npc = attack.npc();
+        if (!npc.isSpawned()
+                || npc.isDead()
+                || (npc.getCurrentHp() > ((npc.getMaxHp() * change.health()) / 100.0))
+                || (ClockBridge.random().nextInt(100) >= change.chance())) {
+            return;
+        }
+        if (!change.words().isEmpty()) {
+            speech.say(
+                    npc,
+                    change.words()
+                            .get(ClockBridge.random().nextInt(change.words().size())));
+        }
+        spawns.despawn(npc);
+        final Location place = new Location(npc.getX(), npc.getY(), npc.getZ() + 20, npc.getHeading());
+        ai.attack(spawns.spawn(change.into(), place, 0, false, true), attack.attacker(), HATE);
     }
 }

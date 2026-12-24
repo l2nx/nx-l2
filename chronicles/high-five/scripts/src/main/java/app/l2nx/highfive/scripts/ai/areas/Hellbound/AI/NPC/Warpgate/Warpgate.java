@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -21,103 +25,91 @@ package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Warpgate;
 
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.actor.Creature;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
-import app.l2nx.highfive.entity.zone.ZoneType;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.ZoneManager;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.message.Radar;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.script.ZoneVisit;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.HellboundEngine;
 import app.l2nx.highfive.scripts.quests.Q00130_PathToHellbound.Q00130_PathToHellbound;
 import app.l2nx.highfive.scripts.quests.Q00133_ThatsBloodyHot.Q00133_ThatsBloodyHot;
+import app.l2nx.highfive.world.movement.Movements;
+import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Warpgate teleport AI.
+ * The warp gates lead to Hellbound. Whoever may not be there is sent back.
+ *
  * @author DS
  */
-public class Warpgate extends Script {
-    // NPCs
-    private static final int[] WARPGATES = {
-        32314, 32315, 32316, 32317, 32318, 32319,
-    };
+@RequiredArgsConstructor
+public final class Warpgate implements Script {
+    private static final int[] WARPGATES = {32314, 32315, 32316, 32317, 32318, 32319};
+    private static final int HELLBOUND = 40101;
+    private static final Location ENTRANCE = new Location(-11272, 236464, -3248);
+    private static final Location OUTSIDE = new Location(-16555, 209375, -3670);
+    private static final int MAP_OF_HELLBOUND = 9994;
+    private static final Duration UNTIL_SENT_BACK = Duration.ofSeconds(1);
 
-    // Locations
-    private static final Location ENTER_LOC = new Location(-11272, 236464, -3248);
-    private static final Location REMOVE_LOC = new Location(-16555, 209375, -3670);
-
-    // Item
-    private static final int MAP = 9994;
-
-    // Misc
-    private static final int ZONE = 40101;
-    private static final String TELEPORT = "TELEPORT";
-    private static final int TELEPORT_DELAY = 1000;
-
-    public Warpgate() {
-        addStartNpc(WARPGATES);
-        addFirstTalkId(WARPGATES);
-        addTalkId(WARPGATES);
-        addEnterZoneId(ZONE);
-    }
+    private final Quests quests;
+    private final Items items;
+    private final Timers timers;
+    private final Movements movements;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (event.equals("enter")) {
-            if (canEnter(player)) {
-                player.teleToLocation(ENTER_LOC, true);
-            } else {
-                return "Warpgate-03.html";
-            }
-        } else if (event.equals(TELEPORT)) {
-            takeAway(player);
+    public void register(ScriptRegistration on) {
+        on.npc(WARPGATES)
+                .firstTalk(talk ->
+                        talk.open(HellboundEngine.getInstance().isLocked() ? "Warpgate-01.html" : "Warpgate-02.html"))
+                .link("enter", this::enter);
+        on.zone(HELLBOUND).enter(this::receive);
+    }
+
+    private void enter(Click click) {
+        if (mayEnter(click.player())) {
+            movements.teleportNear(click.player(), ENTRANCE);
+        } else {
+            click.open("Warpgate-03.html");
         }
-
-        return super.onEvent(event, npc, player);
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        return HellboundEngine.getInstance().isLocked() ? "Warpgate-01.html" : "Warpgate-02.html";
-    }
-
-    @Override
-    public void onEnterZone(Creature creature, ZoneType zone) {
-        if (creature.isPlayer()) {
-            final Player player = creature.asPlayer();
-            if (!canEnter(player) && !player.isGM() && !player.isOnEvent()) {
-                startQuestTimer(TELEPORT, TELEPORT_DELAY, null, player);
-            } else if (!player.isMinimapAllowed() && hasAtLeastOneQuestItem(player, MAP)) {
-                player.setMinimapAllowed(true);
-            }
+    private void receive(ZoneVisit visit) {
+        if (!(visit.creature() instanceof Player player)) {
+            return;
         }
+        if (!mayEnter(player) && !player.isGM() && !player.isOnEvent()) {
+            sendBackSoon(player);
+        } else if (!player.isMinimapAllowed() && items.has(player, MAP_OF_HELLBOUND)) {
+            Radar.allowMap(player);
+        }
+    }
+
+    private void sendBackSoon(Player player) {
+        timers.with(player).after(UNTIL_SENT_BACK, () -> sendBack(player));
     }
 
     /** The ferry from Giran sails through: its passengers are left alone, and asked again should one go overboard here. */
-    private void takeAway(Player player) {
-        if (!ZoneManager.getInstance().getZoneById(ZONE).isCharacterInZone(player)) {
+    private void sendBack(Player player) {
+        if (!ZoneManager.getInstance().getZoneById(HELLBOUND).isCharacterInZone(player)) {
             return;
         }
-
-        if (Vehicle.isAboard(player) && Vehicle.of(player).isWith(player)) {
-            startQuestTimer(TELEPORT, TELEPORT_DELAY, null, player);
+        if (Vehicle.isStillAboard(player)) {
+            sendBackSoon(player);
         } else {
-            player.teleToLocation(REMOVE_LOC, true);
+            movements.teleportNear(player, OUTSIDE);
         }
     }
 
-    private static boolean canEnter(Player player) {
-        if (player.isFlying()) {
-            return false;
-        }
-
-        if (GeneralConfig.HELLBOUND_WITHOUT_QUEST) {
-            return true;
-        }
-
-        final QuestState qs1 = player.getQuestState(Q00130_PathToHellbound.class.getSimpleName());
-        final QuestState qs2 = player.getQuestState(Q00133_ThatsBloodyHot.class.getSimpleName());
-        return (((qs1 != null) && qs1.isCompleted()) || ((qs2 != null) && qs2.isCompleted()));
+    private boolean mayEnter(Player player) {
+        return !player.isFlying()
+                && (GeneralConfig.HELLBOUND_WITHOUT_QUEST
+                        || quests.of(player, Q00130_PathToHellbound.class).isCompleted()
+                        || quests.of(player, Q00133_ThatsBloodyHot.class).isCompleted());
     }
 }
