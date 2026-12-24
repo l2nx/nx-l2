@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -19,188 +23,99 @@
  */
 package app.l2nx.highfive.scripts.ai.others.WeaverOlf;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Inventory;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.NpcHooks;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Weaver Olf - Pins And Pouch Unseal AI.
+ * Weaver Olf removes the seal of pins, pouches, rune clips and ornaments.
+ *
  * @author Gigiikun, Bloodshed, Adry_85
  */
-public class WeaverOlf extends Script {
-    // NPCs
-    private static final int[] NPCs = {
-        32610, // Olf Kanore
-        32612, // Olf Adams
-    };
+@RequiredArgsConstructor
+public final class WeaverOlf implements Script {
+    private static final int OLF_KANORE = 32610;
+    private static final int OLF_ADAMS = 32612;
 
-    private static final int[] UNSEAL_PRICE = {3200, 11800, 26500, 136600};
+    /** The link names the grade: 0 is C, 1 is B, 2 is A, 3 is S. */
+    private static final List<Unseal> UNSEALS = List.of(
+            new Unseal("0_grade_pin", 3200, 13898, 13905, 13904, 13903, 13902),
+            new Unseal("1_grade_pin", 11800, 13899, 13909, 13908, 13907, 13906),
+            new Unseal("2_grade_pin", 26500, 13900, 13913, 13912, 13911, 13910),
+            new Unseal("3_grade_pin", 136600, 13901, 13917, 13916, 13915, 13914),
+            new Unseal("0_grade_pouch", 3200, 13918, 13925, 13924, 13923, 13922),
+            new Unseal("1_grade_pouch", 11800, 13919, 13929, 13928, 13927, 13926),
+            new Unseal("2_grade_pouch", 26500, 13920, 13933, 13932, 13931, 13930),
+            new Unseal("3_grade_pouch", 136600, 13921, 13937, 13936, 13935, 13934),
+            new Unseal("2_grade_clip", 26500, 14902, 14909, 14908, 14907, 14906),
+            new Unseal("3_grade_clip", 136600, 14903, 14913, 14912, 14911, 14910),
+            new Unseal("2_grade_ornament", 26500, 14904, 14917, 14916, 14915, 14914),
+            new Unseal("3_grade_ornament", 136600, 14905, 14921, 14920, 14919, 14918));
 
-    private static final int[] CHANCES = {
-        1, // top
-        10, // high
-        40, // mid
-        100, // low
-    };
+    /** Each attempt draws one number below {@code ROLL}; a result takes what is drawn up to and with its bound. */
+    private static final int ROLL = 200;
 
-    private static final int[][] PINS = {
-        {
-            13898, // Sealed Magic Pin (C-Grade)
-            13905, // Top-Grade Magic Pin (C-Grade)
-            13904, // High-Grade Magic Pin (C-Grade)
-            13903, // Mid-Grade Magic Pin (C-Grade)
-            13902, // Low-Grade Magic Pin (C-Grade)
-        },
-        {
-            13899, // Sealed Magic Pin (B-Grade)
-            13909, // Top-Grade Magic Pin (B-Grade)
-            13908, // High-Grade Magic Pin (B-Grade)
-            13907, // Mid-Grade Magic Pin (B-Grade)
-            13906, // Low-Grade Magic Pin (B-Grade)
-        },
-        {
-            13900, // Sealed Magic Pin (A-Grade)
-            13913, // Top-Grade Magic Pin (A-Grade)
-            13912, // High-Grade Magic Pin (A-Grade)
-            13911, // Mid-Grade Magic Pin (A-Grade)
-            13910, // Low-Grade Magic Pin (A-Grade)
-        },
-        {
-            13901, // Sealed Magic Pin (S-Grade)
-            13917, // Top-Grade Magic Pin (S-Grade)
-            13916, // High-Grade Magic Pin (S-Grade)
-            13915, // Mid-Grade Magic Pin (S-Grade)
-            13914, // Low-Grade Magic Pin (S-Grade)
-        }
-    };
+    private static final int TOP_GRADE_UP_TO = 1;
+    private static final int HIGH_GRADE_UP_TO = 10;
+    private static final int MID_GRADE_UP_TO = 40;
+    private static final int LOW_GRADE_UP_TO = 100;
+    /** Who holds exactly the price is refused: one adena more than it is asked for. */
+    private static final int ADENA_TO_SPARE = 1;
 
-    private static final int[][] POUCHS = {
-        {
-            13918, // Sealed Magic Pouch (C-Grade)
-            13925, // Top-Grade Magic Pouch (C-Grade)
-            13924, // High-Grade Magic Pouch (C-Grade)
-            13923, // Mid-Grade Magic Pouch (C-Grade)
-            13922, // Low-Grade Magic Pouch (C-Grade)
-        },
-        {
-            13919, // Sealed Magic Pouch (B-Grade)
-            13929, // Top-Grade Magic Pouch (B-Grade)
-            13928, // High-Grade Magic Pouch (B-Grade)
-            13927, // Mid-Grade Magic Pouch (B-Grade)
-            13926, // Low-Grade Magic Pouch (B-Grade)
-        },
-        {
-            13920, // Sealed Magic Pouch (A-Grade)
-            13933, // Top-Grade Magic Pouch (A-Grade)
-            13932, // High-Grade Magic Pouch (A-Grade)
-            13931, // Mid-Grade Magic Pouch (A-Grade)
-            13930, // Low-Grade Magic Pouch (A-Grade)
-        },
-        {
-            13921, // Sealed Magic Pouch (S-Grade)
-            13937, // Top-Grade Magic Pouch (S-Grade)
-            13936, // High-Grade Magic Pouch (S-Grade)
-            13935, // Mid-Grade Magic Pouch (S-Grade)
-            13934, // Low-Grade Magic Pouch (S-Grade)
-        }
-    };
+    private final Items items;
+    private final Speech speech;
 
-    private static final int[][] CLIPS_ORNAMENTS = {
-        {
-            14902, // Sealed Magic Rune Clip (A-Grade)
-            14909, // Top-level Magic Rune Clip (A-Grade)
-            14908, // High-level Magic Rune Clip (A-Grade)
-            14907, // Mid-level Magic Rune Clip (A-Grade)
-            14906, // Low-level Magic Rune Clip (A-Grade)
-        },
-        {
-            14903, // Sealed Magic Rune Clip (S-Grade)
-            14913, // Top-level Magic Rune Clip (S-Grade)
-            14912, // High-level Magic Rune Clip (S-Grade)
-            14911, // Mid-level Magic Rune Clip (S-Grade)
-            14910, // Low-level Magic Rune Clip (S-Grade)
-        },
-        {
-            14904, // Sealed Magic Ornament (A-Grade)
-            14917, // Top-grade Magic Ornament (A-Grade)
-            14916, // High-grade Magic Ornament (A-Grade)
-            14915, // Mid-grade Magic Ornament (A-Grade)
-            14914, // Low-grade Magic Ornament (A-Grade)
-        },
-        {
-            14905, // Sealed Magic Ornament (S-Grade)
-            14921, // Top-grade Magic Ornament (S-Grade)
-            14920, // High-grade Magic Ornament (S-Grade)
-            14919, // Mid-grade Magic Ornament (S-Grade)
-            14918, // Low-grade Magic Ornament (S-Grade)
-        }
-    };
-
-    private WeaverOlf() {
-        addStartNpc(NPCs);
-        addTalkId(NPCs);
-    }
+    private record Unseal(
+            String link, int price, int sealed, int topGrade, int highGrade, int midGrade, int lowGrade) {}
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (event.contains("_grade_")) {
-            final int grade = Integer.parseInt(event.substring(0, 1));
-            int price;
-            int[] itemIds;
-            if (event.endsWith("_pin")) {
-                price = UNSEAL_PRICE[grade];
-                itemIds = PINS[grade];
-            } else if (event.endsWith("_pouch")) {
-                price = UNSEAL_PRICE[grade];
-                itemIds = POUCHS[grade];
-            } else if (event.endsWith("_clip")) {
-                price = UNSEAL_PRICE[grade];
-                itemIds = CLIPS_ORNAMENTS[grade - 2];
-            } else if (event.endsWith("_ornament")) {
-                price = UNSEAL_PRICE[grade];
-                itemIds = CLIPS_ORNAMENTS[grade];
-            } else {
-                return super.onEvent(event, npc, player);
-            }
+    public void register(ScriptRegistration on) {
+        registerWeaver(on, OLF_KANORE);
+        registerWeaver(on, OLF_ADAMS);
+    }
 
-            if (hasQuestItems(player, itemIds[0])) {
-                if (player.getAdena() > price) {
-                    takeItems(player, Inventory.ADENA_ID, price);
-                    takeItems(player, itemIds[0], 1);
-                    final int rand = getRandom(200);
-                    if (rand <= CHANCES[0]) {
-                        giveItems(player, itemIds[1], 1);
-                    } else if (rand <= CHANCES[1]) {
-                        giveItems(player, itemIds[2], 1);
-                    } else if (rand <= CHANCES[2]) {
-                        giveItems(player, itemIds[3], 1);
-                    } else if (rand <= CHANCES[3]) {
-                        giveItems(player, itemIds[4], 1);
-                    } else {
-                        npc.say(ChatType.NPC_GENERAL, NpcStringId.WHAT_A_PREDICAMENT_MY_ATTEMPTS_WERE_UNSUCCESSFUL);
-                    }
-                } else {
-                    return npc.getId() + "-low.htm";
-                }
-            } else {
-                return npc.getId() + "-no.htm";
-            }
+    private void registerWeaver(ScriptRegistration on, int weaver) {
+        final NpcHooks hooks = on.npc(weaver)
+                .talk(talk -> talk.open(weaver + "-1.htm"))
+                .pages(weaver + "-2.htm", weaver + "-3.htm", weaver + "-4.htm", weaver + "-5.htm");
+        for (Unseal unseal : UNSEALS) {
+            hooks.link(unseal.link(), click -> unseal(click, unseal));
+        }
+    }
 
-            return super.onEvent(event, npc, player);
+    private void unseal(Click click, Unseal unseal) {
+        final Player player = click.player();
+        if (!items.has(player, unseal.sealed())) {
+            click.open(click.npc().getId() + "-no.htm");
+            return;
+        }
+        if (player.getAdena() < unseal.price() + ADENA_TO_SPARE) {
+            click.open(click.npc().getId() + "-low.htm");
+            return;
         }
 
-        return event;
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        return npc.getId() + "-1.htm";
-    }
-
-    public static void main(String[] args) {
-        new WeaverOlf();
+        items.take(player, Inventory.ADENA_ID, unseal.price());
+        items.take(player, unseal.sealed(), 1);
+        final int drawn = ClockBridge.random().nextInt(ROLL);
+        if (drawn <= TOP_GRADE_UP_TO) {
+            items.give(player, unseal.topGrade(), 1);
+        } else if (drawn <= HIGH_GRADE_UP_TO) {
+            items.give(player, unseal.highGrade(), 1);
+        } else if (drawn <= MID_GRADE_UP_TO) {
+            items.give(player, unseal.midGrade(), 1);
+        } else if (drawn <= LOW_GRADE_UP_TO) {
+            items.give(player, unseal.lowGrade(), 1);
+        } else {
+            speech.say(click.npc(), NpcStringId.WHAT_A_PREDICAMENT_MY_ATTEMPTS_WERE_UNSUCCESSFUL);
+        }
     }
 }

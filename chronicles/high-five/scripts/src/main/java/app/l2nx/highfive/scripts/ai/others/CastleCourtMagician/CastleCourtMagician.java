@@ -23,7 +23,6 @@
  */
 package app.l2nx.highfive.scripts.ai.others.CastleCourtMagician;
 
-import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.item.Items;
@@ -33,6 +32,7 @@ import app.l2nx.highfive.script.Click;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.script.Talk;
+import app.l2nx.highfive.scripts.ai.others.Talismans;
 import app.l2nx.highfive.scripts.handlers.skill.effects.CallPc;
 import app.l2nx.highfive.shop.Multisells;
 import app.l2nx.highfive.shop.ShopTerms;
@@ -40,7 +40,6 @@ import app.l2nx.highfive.skill.SkillLearning;
 import app.l2nx.highfive.skill.SkillTreeKind;
 import app.l2nx.highfive.world.casting.Casting;
 import app.l2nx.highfive.world.movement.Movements;
-import java.util.List;
 import java.util.function.Consumer;
 import lombok.RequiredArgsConstructor;
 
@@ -74,98 +73,11 @@ public final class CastleCourtMagician implements Script {
     private static final int KNIGHTS_EPAULETTE = 9912;
     private static final int PRICE_OF_A_TALISMAN = 10;
 
-    private static final int PERCENT = 100;
-
-    private static final List<TalismanGroup> RARE_TALISMANS = List.of(
-            new TalismanGroup(
-                    5,
-                    List.of(
-                            new Talisman(25, 9931), // Red Talisman of Meditation
-                            new Talisman(50, 9932), // Blue Talisman - Divine Protection
-                            new Talisman(75, 10416), // Blue Talisman - Explosion
-                            new Talisman(99, 10417))), // Blue Talisman - Magic Explosion
-            new TalismanGroup(
-                    15,
-                    List.of(
-                            new Talisman(20, 9917), // Red Talisman of Minimum Clarity
-                            new Talisman(40, 9918), // Red Talisman of Maximum Clarity
-                            new Talisman(60, 9928), // Red Talisman of Mental Regeneration
-                            new Talisman(80, 9929), // Blue Talisman of Protection
-                            new Talisman(99, 9920))), // Blue Talisman of Invisibility
-            new TalismanGroup(
-                    30,
-                    List.of(
-                            new Talisman(12, 9916), // Blue Talisman of Defense
-                            new Talisman(25, 9923), // Black Talisman - Escape
-                            new Talisman(37, 9924), // Blue Talisman of Healing
-                            new Talisman(50, 9925), // Red Talisman of Recovery
-                            new Talisman(62, 9926), // Blue Talisman of Defense
-                            new Talisman(75, 9927), // Blue Talisman of Magic Defense
-                            new Talisman(87, 10518), // Red Talisman - Life Force
-                            new Talisman(99, 10424)))); // Blue Talisman - Greater Healing
-
-    private static final int[] COMMON_TALISMANS = {
-        9914, // Blue Talisman of Power
-        9915, // Blue Talisman of Wild Magic
-        9920, // Blue Talisman of Invisibility
-        9921, // Blue Talisman - Shield Protection
-        9922, // Black Talisman - Mending
-        9933, // Yellow Talisman of Power
-        9934, // Yellow Talisman of Violent Haste
-        9935, // Yellow Talisman of Arcane Defense
-        9936, // Yellow Talisman of Arcane Power
-        9937, // Yellow Talisman of Arcane Haste
-        9938, // Yellow Talisman of Accuracy
-        9939, // Yellow Talisman of Defense
-        9940, // Yellow Talisman of Alacrity
-        9941, // Yellow Talisman of Speed
-        9942, // Yellow Talisman of Critical Reduction
-        9943, // Yellow Talisman of Critical Damage
-        9944, // Yellow Talisman of Critical Dodging
-        9945, // Yellow Talisman of Evasion
-        9946, // Yellow Talisman of Healing
-        9947, // Yellow Talisman of CP Regeneration
-        9948, // Yellow Talisman of Physical Regeneration
-        9949, // Yellow Talisman of Mental Regeneration
-        9950, // Grey Talisman of Weight Training
-        9952, // Orange Talisman - Hot Springs CP Potion
-        9953, // Orange Talisman - Elixir of Life
-        9954, // Orange Talisman - Elixir of Mental Strength
-        9955, // Black Talisman - Vocalization
-        9956, // Black Talisman - Arcane Freedom
-        9957, // Black Talisman - Physical Freedom
-        9958, // Black Talisman - Rescue
-        9959, // Black Talisman - Free Speech
-        9960, // White Talisman of Bravery
-        9961, // White Talisman of Motion
-        9962, // White Talisman of Grounding
-        9963, // White Talisman of Attention
-        9964, // White Talisman of Bandages
-        9965, // White Talisman of Protection
-        10418, // White Talisman - Storm
-        10420, // White Talisman - Water
-        10519, // White Talisman - Earth
-        10422, // White Talisman - Light
-        10423, // Blue Talisman - Self-Destruction
-        10419, // White Talisman - Darkness
-    };
-
-    /** The draws beyond the common talismans give a White Talisman - Fire. */
-    private static final int DRAWS_OF_THE_COMMON = 46;
-
-    private static final int WHITE_FIRE = 10421;
-
     private final Items items;
     private final Multisells multisells;
     private final SkillLearning learning;
     private final Casting casting;
     private final Movements movements;
-
-    /** @param last the highest number out of a hundred that gives one of the group */
-    private record TalismanGroup(int last, List<Talisman> talismans) {}
-
-    /** @param last the highest number out of a hundred that gives it */
-    private record Talisman(int last, int itemId) {}
 
     @Override
     public void register(ScriptRegistration on) {
@@ -208,31 +120,11 @@ public final class CastleCourtMagician implements Script {
         } else if (items.isBagFull(player)) {
             player.tell(MessageKey.YOUR_INVENTORY_IS_FULL);
         } else {
-            final int talisman = drawTalisman();
+            final int talisman = Talismans.drawInACastle();
             items.take(player, KNIGHTS_EPAULETTE, PRICE_OF_A_TALISMAN);
             items.give(player, talisman, 1);
             click.open("courtmagician-04.html");
         }
-    }
-
-    private static int drawTalisman() {
-        final int group = ClockBridge.random().nextInt(PERCENT);
-        for (TalismanGroup rare : RARE_TALISMANS) {
-            if (group <= rare.last()) {
-                return drawFrom(rare);
-            }
-        }
-        final int common = ClockBridge.random().nextInt(DRAWS_OF_THE_COMMON);
-        return common < COMMON_TALISMANS.length ? COMMON_TALISMANS[common] : WHITE_FIRE;
-    }
-
-    private static int drawFrom(TalismanGroup group) {
-        final int drawn = ClockBridge.random().nextInt(PERCENT);
-        return group.talismans().stream()
-                .filter(talisman -> drawn <= talisman.last())
-                .findFirst()
-                .orElseThrow()
-                .itemId();
     }
 
     private void teachSquads(Click click) {

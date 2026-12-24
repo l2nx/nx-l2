@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -22,82 +26,68 @@
  */
 package app.l2nx.highfive.scripts.ai.others.TeleportToFantasy;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.script.CharacterValue;
-import java.util.HashMap;
-import java.util.Map;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.ai.others.GatekeeperPlaces;
+import app.l2nx.highfive.world.movement.Movements;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Fantasy Island teleport AI.
+ * The gatekeepers lead to Fantasy Isle, Paddies leads back.
+ *
  * @author Mobius
  */
-public class TeleportToFantasy extends Script {
-    // NPC
+@RequiredArgsConstructor
+public final class TeleportToFantasy implements Script {
     private static final int PADDIES = 32378;
+    /** The gatekeeper of Rune, the town nearest to the isle. */
+    private static final int ILYANA = 31320;
 
-    // Locations
-    private static final Location[] ISLE_LOCATIONS = {
-        new Location(-58752, -56898, -2032),
-        new Location(-59716, -57868, -2032),
-        new Location(-60691, -56893, -2032),
-        new Location(-59720, -55921, -2032)
-    };
-    private static final Map<Integer, Location> TELEPORTER_LOCATIONS = new HashMap<>();
+    private static final List<Location> ISLE = List.of(
+            new Location(-58752, -56898, -2032),
+            new Location(-59716, -57868, -2032),
+            new Location(-60691, -56893, -2032),
+            new Location(-59720, -55921, -2032));
 
-    static {
-        TELEPORTER_LOCATIONS.put(30320, new Location(-80826, 149775, -3043)); // Richlin
-        TELEPORTER_LOCATIONS.put(30256, new Location(-12672, 122776, -3116)); // Bella
-        TELEPORTER_LOCATIONS.put(30059, new Location(15670, 142983, -2705)); // Trisha
-        TELEPORTER_LOCATIONS.put(30080, new Location(83400, 147943, -3404)); // Clarissa
-        TELEPORTER_LOCATIONS.put(30899, new Location(111409, 219364, -3545)); // Flauen
-        TELEPORTER_LOCATIONS.put(30177, new Location(82956, 53162, -1495)); // Valentina
-        TELEPORTER_LOCATIONS.put(30848, new Location(146331, 25762, -2018)); // Elisa
-        TELEPORTER_LOCATIONS.put(30233, new Location(116819, 76994, -2714)); // Esmeralda
-        TELEPORTER_LOCATIONS.put(31320, new Location(43835, -47749, -792)); // Ilyana
-        TELEPORTER_LOCATIONS.put(31275, new Location(147930, -55281, -2728)); // Tatiana
-        TELEPORTER_LOCATIONS.put(31964, new Location(87386, -143246, -1293)); // Bilia
-    }
-
-    // Other
     private static final CharacterValue CAME_FROM = CharacterValue.named("TeleportToFantasy", "gatekeeper");
 
-    private TeleportToFantasy() {
-        addStartNpc(PADDIES);
-        addStartNpc(TELEPORTER_LOCATIONS.keySet());
-        addTalkId(PADDIES);
-        addTalkId(TELEPORTER_LOCATIONS.keySet());
-    }
+    private final Movements movements;
+    private final Speech speech;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (event.equalsIgnoreCase("TELEPORT")) {
-            if (npc.getId() == PADDIES) {
-                final int returnId = (int) CAME_FROM.of(player);
-                if (returnId > 30000) {
-                    player.teleToLocation(TELEPORTER_LOCATIONS.get(returnId));
-                    CAME_FROM.set(player, 0);
-                } else {
-                    npc.say(
-                            ChatType.GENERAL,
-                            NpcStringId
-                                    .IF_YOUR_MEANS_OF_ARRIVAL_WAS_A_BIT_UNCONVENTIONAL_THEN_I_LL_BE_SENDING_YOU_BACK_TO_RUNE_TOWNSHIP_WHICH_IS_THE_NEAREST_TOWN);
-                    player.teleToLocation(TELEPORTER_LOCATIONS.get(31320)); // Rune
-                }
-            } else {
-                player.teleToLocation(getRandomEntry(ISLE_LOCATIONS));
-                CAME_FROM.set(player, npc.getId());
-            }
-        }
-
-        return null;
+    public void register(ScriptRegistration on) {
+        on.npc(GatekeeperPlaces.BY_NPC_ID.keySet().stream()
+                        .mapToInt(Integer::intValue)
+                        .toArray())
+                .link("TELEPORT", this::leadToTheIsle);
+        on.npc(PADDIES).link("TELEPORT", this::leadBack);
     }
 
-    public static void main(String[] args) {
-        new TeleportToFantasy();
+    private void leadToTheIsle(Click click) {
+        movements.teleport(click.player(), ISLE.get(ClockBridge.random().nextInt(ISLE.size())), 0);
+        CAME_FROM.set(click.player(), click.npc().getId());
+    }
+
+    private void leadBack(Click click) {
+        final Player player = click.player();
+        final int returnId = (int) CAME_FROM.of(player);
+        if (returnId > 30000) {
+            movements.teleport(player, GatekeeperPlaces.BY_NPC_ID.get(returnId), 0);
+            CAME_FROM.set(player, 0);
+        } else {
+            speech.sayInGeneralChat(
+                    click.npc(),
+                    NpcStringId
+                            .IF_YOUR_MEANS_OF_ARRIVAL_WAS_A_BIT_UNCONVENTIONAL_THEN_I_LL_BE_SENDING_YOU_BACK_TO_RUNE_TOWNSHIP_WHICH_IS_THE_NEAREST_TOWN);
+            movements.teleport(player, GatekeeperPlaces.BY_NPC_ID.get(ILYANA), 0);
+        }
     }
 }
