@@ -19,110 +19,79 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00338_AlligatorHunter;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Alligator Hunter (338)
  * @author malyelfik
  */
-public class Q00338_AlligatorHunter extends Quest {
+@RequiredArgsConstructor
+public final class Q00338_AlligatorHunter implements Script {
     // NPC
     private static final int ENVERUN = 30892;
 
     // Monster
     private static final int ALLIGATOR = 20135;
 
-    // Items
+    // Item
     private static final int ALLIGATOR_LEATHER = 4337;
 
     // Misc
     private static final int MIN_LEVEL = 40;
-    private static final int SECOND_CHANCE = 19;
+    private static final double SECOND_CHANCE = 0.19;
+    private static final int NO_LIMIT = 0;
 
-    public Q00338_AlligatorHunter() {
-        super(338);
-        addStartNpc(ENVERUN);
-        addTalkId(ENVERUN);
-        addKillId(ALLIGATOR);
+    private static final int COLLECT = 1;
 
-        registerQuestItems(ALLIGATOR_LEATHER);
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 338).items(ALLIGATOR_LEATHER);
 
-        String htmltext = event;
-        switch (event) {
-            case "30892-03.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "30892-06.html": {
-                if (!hasQuestItems(player, ALLIGATOR_LEATHER)) {
-                    return "30892-05.html";
-                }
+        quest.start(ENVERUN)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30892-01.htm")
+                .offer("30892-02.htm")
+                .accept("30892-03.htm");
+        quest.talk(ENVERUN).atStep(COLLECT).open("30892-04.html");
+        quest.link(ENVERUN, "30892-06.html").atAnyStep().run(this::sell);
+        quest.link(ENVERUN, "30892-07.html", "30892-08.html", "30892-09.html")
+                .atAnyStep()
+                .open();
+        quest.link(ENVERUN, "30892-10.html").atAnyStep().run(this::quit);
 
-                int amount = (getQuestItemsCount(player, ALLIGATOR_LEATHER) >= 10) ? 3430 : 0;
-                amount += 60 * getQuestItemsCount(player, ALLIGATOR_LEATHER);
-                giveAdena(player, amount, true);
-                takeItems(player, ALLIGATOR_LEATHER, -1);
-                break;
-            }
-            case "30892-10.html": {
-                qs.exitQuest(true, true);
-                break;
-            }
-            case "30892-07.html":
-            case "30892-08.html":
-            case "30892-09.html": {
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
-        }
-
-        return htmltext;
+        quest.kill(ALLIGATOR).atAnyStep().byKiller().run(this::collect);
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs != null) {
-            collectItems(player, ALLIGATOR_LEATHER, 1);
-            if (getRandom(100) < SECOND_CHANCE) {
-                collectItems(player, ALLIGATOR_LEATHER, 1);
-            }
-
-            playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-        }
+    private void collect(QuestKill kill) {
+        // The second leather comes without a sound of its own: a kill is heard once.
+        items.collect(kill.player(), kill.npc(), ALLIGATOR_LEATHER, 1, 1, NO_LIMIT, SECOND_CHANCE, false);
+        items.collect(kill.player(), kill.npc(), ALLIGATOR_LEATHER, 1, NO_LIMIT);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getLevel() >= MIN_LEVEL) ? "30892-02.htm" : "30892-01.htm";
-                break;
-            }
-            case State.STARTED: {
-                htmltext = "30892-04.html";
-                break;
-            }
+    private void sell(QuestClick click) {
+        final long leathers = items.count(click.player(), ALLIGATOR_LEATHER);
+        if (leathers == 0) {
+            click.open("30892-05.html");
+            return;
         }
 
-        return htmltext;
+        final int bonus = leathers >= 10 ? 3430 : 0;
+        items.rewardAdena(click.player(), bonus + (60 * leathers));
+        items.takeAll(click.player(), ALLIGATOR_LEATHER);
+        click.open("30892-06.html");
+    }
+
+    private void quit(QuestClick click) {
+        click.progress().finishRepeatable();
+        click.open("30892-10.html");
     }
 }

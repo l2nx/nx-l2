@@ -19,22 +19,23 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00382_KailsMagicCoin;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.holders.ItemChanceHolder;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.util.LocationUtil;
-import java.util.HashMap;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Kail's Magic Coin (382)
  * @author Sdw, jurchiks
  */
-public class Q00382_KailsMagicCoin extends Quest {
-    // NPCs
+@RequiredArgsConstructor
+public final class Q00382_KailsMagicCoin implements Script {
+    // NPC
     private static final int VERGARA = 30687;
 
     // Monsters
@@ -50,80 +51,50 @@ public class Q00382_KailsMagicCoin extends Quest {
     private static final int KAILS_BLOOD_DRAGON = 5963;
 
     // Drops
-    private static final double ORC_CAPTAIN_DROP_CHANCE = 0.069;
-    private static final Map<Integer, ItemChanceHolder> MONSTER_DROPS = new HashMap<>();
-
-    static {
-        MONSTER_DROPS.put(FALLEN_ORC, new ItemChanceHolder(KAILS_SILVER_BASILISK, 0.073));
-        MONSTER_DROPS.put(FALLEN_ORC_ARCHER, new ItemChanceHolder(KAILS_GOLD_GOLEM, 0.075));
-        MONSTER_DROPS.put(FALLEN_ORC_SHAMAN, new ItemChanceHolder(KAILS_BLOOD_DRAGON, 0.073));
-    }
+    private static final double CAPTAIN_CHANCE = 0.069;
+    private static final int KINDS_OF_COINS = 3;
+    private static final Map<Integer, Coin> COINS = Map.of(
+            FALLEN_ORC, new Coin(KAILS_SILVER_BASILISK, 0.073),
+            FALLEN_ORC_ARCHER, new Coin(KAILS_GOLD_GOLEM, 0.075),
+            FALLEN_ORC_SHAMAN, new Coin(KAILS_BLOOD_DRAGON, 0.073));
 
     // Misc
     private static final int MIN_LEVEL = 55;
+    private static final int NO_LIMIT = 0;
 
-    public Q00382_KailsMagicCoin() {
-        super(382);
-        addStartNpc(VERGARA);
-        addTalkId(VERGARA);
-        addKillId(FALLEN_ORC, FALLEN_ORC_ARCHER, FALLEN_ORC_SHAMAN, FALLEN_ORC_CAPTAIN);
-    }
+    private final Quests quests;
+    private final Items items;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs == null) {
-            return htmltext;
-        }
-
-        switch (event) {
-            case "30687-03.htm": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30687-05.htm":
-            case "30687-06.htm": {
-                if (qs.isStarted()) {
-                    htmltext = event;
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private record Coin(int itemId, double chance) {}
 
     @Override
-    public String onTalk(Npc npc, Player talker) {
-        final QuestState qs = getQuestState(talker, true);
-        String htmltext = getNoQuestMsg(talker);
-        if (qs.isCreated()) {
-            htmltext = ((talker.getLevel() >= MIN_LEVEL) && hasQuestItems(talker, ROYAL_MEMBERSHIP))
-                    ? "30687-02.htm"
-                    : "30687-01.htm";
-        } else if (qs.isStarted()) {
-            htmltext = "30687-04.htm";
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 382);
 
-        return htmltext;
+        quest.start(VERGARA)
+                .requires(
+                        player -> (player.getLevel() >= MIN_LEVEL) && items.has(player, ROYAL_MEMBERSHIP),
+                        "30687-01.htm")
+                .offer("30687-02.htm")
+                .accept("30687-03.htm");
+        quest.talk(VERGARA).atAnyStep().open("30687-04.htm");
+        quest.link(VERGARA, "30687-04.htm", "30687-05.htm", "30687-06.htm")
+                .atAnyStep()
+                .open();
+
+        COINS.forEach((monster, coin) ->
+                quest.kill(monster).atAnyStep().byKiller().run(kill -> collect(kill, coin.itemId(), coin.chance())));
+        quest.kill(FALLEN_ORC_CAPTAIN).atAnyStep().byKiller().run(this::collectAnyCoin);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null)
-                && hasQuestItems(killer, ROYAL_MEMBERSHIP)
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
-            if (npc.getId() == FALLEN_ORC_CAPTAIN) {
-                giveItemRandomly(killer, KAILS_SILVER_BASILISK + getRandom(3), 1, 0, ORC_CAPTAIN_DROP_CHANCE, true);
-            } else {
-                final ItemChanceHolder ih = MONSTER_DROPS.get(npc.getId());
-                giveItemRandomly(killer, ih.getId(), 1, 0, ih.getChance(), true);
-            }
+    private void collectAnyCoin(QuestKill kill) {
+        // The three kinds of coins have consecutive ids.
+        collect(kill, KAILS_SILVER_BASILISK + ClockBridge.random().nextInt(KINDS_OF_COINS), CAPTAIN_CHANCE);
+    }
+
+    private void collect(QuestKill kill, int coin, double chance) {
+        if (items.has(kill.player(), ROYAL_MEMBERSHIP)) {
+            items.collect(kill.player(), kill.npc(), coin, 1, NO_LIMIT, chance);
         }
     }
 }

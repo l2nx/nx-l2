@@ -22,19 +22,25 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00377_ExplorationOfTheGiantsCavePart2;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import java.util.HashMap;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Exploration of the Giants' Cave Part 2 (377)<br>
  * Original Jython script by Gnacik.
  * @author nonom
  */
-public class Q00377_ExplorationOfTheGiantsCavePart2 extends Quest {
+@RequiredArgsConstructor
+public final class Q00377_ExplorationOfTheGiantsCavePart2 implements Script {
     // NPC
     private static final int SOBLING = 31147;
 
@@ -46,86 +52,62 @@ public class Q00377_ExplorationOfTheGiantsCavePart2 extends Quest {
     private static final int BOOK4 = 14845;
     private static final int BOOK5 = 14846;
 
-    // Mobs
-    private static final Map<Integer, Integer> MOBS1 = new HashMap<>();
-    private static final Map<Integer, Double> MOBS2 = new HashMap<>();
+    // Monsters that always drop books, and how often in a thousand they drop three instead of two
+    private static final Map<Integer, Integer> PERMILLE_OF_THREE_BOOKS = Map.of(
+            22660, 366, // Lesser Giant
+            22661, 424, // Lesser Giant Soldier
+            22662, 304, // Lesser Giant Shooter
+            22663, 304, // Lesser Giant Scout
+            22664, 354, // Lesser Giant Mage
+            22665, 324); // Lesser Giant Elder
 
-    static {
-        MOBS1.put(22660, 366); // lesser_giant_re
-        MOBS1.put(22661, 424); // lesser_giant_soldier_re
-        MOBS1.put(22662, 304); // lesser_giant_shooter_re
-        MOBS1.put(22663, 304); // lesser_giant_scout_re
-        MOBS1.put(22664, 354); // lesser_giant_mage_re
-        MOBS1.put(22665, 324); // lesser_giant_elder_re
-        MOBS2.put(22666, 0.276); // barif_re
-        MOBS2.put(22667, 0.284); // barif_pet_re
-        MOBS2.put(22668, 0.240); // gamlin_re
-        MOBS2.put(22669, 0.240); // leogul_re
-    }
+    // Monsters that may drop one book
+    private static final Map<Integer, Double> CHANCES = Map.of(
+            22666, 0.276, // Barif
+            22667, 0.284, // Barif's Pet
+            22668, 0.240, // Gamlin
+            22669, 0.240); // Leogul
 
-    public Q00377_ExplorationOfTheGiantsCavePart2() {
-        super(377);
-        addStartNpc(SOBLING);
-        addTalkId(SOBLING);
-        addKillId(MOBS1.keySet());
-        addKillId(MOBS2.keySet());
-        registerQuestItems(TITAN_ANCIENT_BOOK);
-    }
+    // Misc
+    private static final int MIN_LEVEL = 79;
+    private static final int NO_LIMIT = 0;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs == null) {
-            return htmltext;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 377).items(TITAN_ANCIENT_BOOK);
 
-        switch (event) {
-            case "31147-02.htm": {
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "31147-04.html":
-            case "31147-cont.html": {
-                htmltext = event;
-                break;
-            }
-            case "31147-quit.html": {
-                qs.exitQuest(true, true);
-                htmltext = event;
-                break;
-            }
-        }
+        quest.start(SOBLING)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "31147-00.html")
+                .offer("31147-01.htm")
+                .accept("31147-02.htm");
+        quest.talk(SOBLING).atAnyStep().run(this::talkToSobling);
+        quest.link(SOBLING, "31147-04.html", "31147-cont.html").atAnyStep().open();
+        quest.link(SOBLING, "31147-quit.html").atAnyStep().run(this::quit);
 
-        return htmltext;
+        PERMILLE_OF_THREE_BOOKS.forEach((monster, permille) ->
+                quest.kill(monster).atAnyStep().byRandomMember().run(kill -> collectBooks(kill, permille)));
+        CHANCES.forEach((monster, chance) ->
+                quest.kill(monster).atAnyStep().byRandomMember().run(kill -> collectABook(kill, chance)));
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, -1, 3, npc);
-        if (qs != null) {
-            final int npcId = npc.getId();
-            final Integer mobs1Chance = MOBS1.get(npcId);
-            if (mobs1Chance != null) {
-                giveItemRandomly(
-                        qs.getPlayer(), npc, TITAN_ANCIENT_BOOK, (getRandom(1000) < mobs1Chance) ? 3 : 2, 0, 1, true);
-            } else {
-                giveItemRandomly(qs.getPlayer(), npc, TITAN_ANCIENT_BOOK, 1, 0, MOBS2.get(npcId), true);
-            }
-        }
+    private void talkToSobling(QuestTalk talk) {
+        talk.open(items.hasAll(talk.player(), BOOK1, BOOK2, BOOK3, BOOK4, BOOK5) ? "31147-03.html" : "31147-02a.html");
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            htmltext = (player.getLevel() >= 79) ? "31147-01.htm" : "31147-00.html";
-        } else if (qs.isStarted()) {
-            htmltext = hasQuestItems(player, BOOK1, BOOK2, BOOK3, BOOK4, BOOK5) ? "31147-03.html" : "31147-02a.html";
-        }
+    private void collectBooks(QuestKill kill, int permilleOfThree) {
+        final int count = ClockBridge.random().nextInt(1000) < permilleOfThree ? 3 : 2;
+        items.collect(kill.player(), kill.npc(), TITAN_ANCIENT_BOOK, count, NO_LIMIT);
+    }
 
-        return htmltext;
+    private void collectABook(QuestKill kill, double chance) {
+        items.collect(kill.player(), kill.npc(), TITAN_ANCIENT_BOOK, 1, NO_LIMIT, chance);
+    }
+
+    private void quit(QuestClick click) {
+        click.progress().finishRepeatable();
+        click.open("31147-quit.html");
     }
 }

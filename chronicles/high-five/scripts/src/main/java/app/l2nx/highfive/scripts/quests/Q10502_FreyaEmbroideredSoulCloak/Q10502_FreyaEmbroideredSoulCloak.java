@@ -22,23 +22,19 @@
  */
 package app.l2nx.highfive.scripts.quests.Q10502_FreyaEmbroideredSoulCloak;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.soulcloak.SoulCloak;
+import app.l2nx.highfive.scripts.quests.soulcloak.SoulCloakCourse;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Freya Embroidered Soul Cloak (10502)
  * @author Zoey76, Trevor The Third
  */
-public class Q10502_FreyaEmbroideredSoulCloak extends Quest {
-    // NPC
-    private static final int OLF_ADAMS = 32612;
-
+@RequiredArgsConstructor
+public final class Q10502_FreyaEmbroideredSoulCloak implements Script {
     // Monsters
     private static final int FREYA = 29179;
     private static final int FREYA_HARD = 29180;
@@ -49,83 +45,19 @@ public class Q10502_FreyaEmbroideredSoulCloak extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 82;
-    private static final int FRAGMENT_COUNT = 20;
 
-    public Q10502_FreyaEmbroideredSoulCloak() {
-        super(10502);
-        addStartNpc(OLF_ADAMS);
-        addTalkId(OLF_ADAMS);
-        addKillId(FREYA, FREYA_HARD);
-        registerQuestItems(FREYAS_SOUL_FRAGMENT);
-    }
+    private final SoulCloakCourse course;
 
     @Override
-    public void actionForEachPlayer(Player player, Npc npc, boolean isSummon) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null)
-                && qs.isCond(1)
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, player, false)) {
-            final long currentCount = getQuestItemsCount(player, FREYAS_SOUL_FRAGMENT);
-            final long count = getRandom(1, 3);
-            if (count >= (FRAGMENT_COUNT - currentCount)) {
-                collectItems(player, FREYAS_SOUL_FRAGMENT, FRAGMENT_COUNT - currentCount);
-                qs.setCond(2, true);
-            } else {
-                collectItems(player, FREYAS_SOUL_FRAGMENT, count);
-                playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            }
-        }
-    }
-
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && (player.getLevel() >= MIN_LEVEL) && event.equals("32612-04.html")) {
-            qs.startQuest();
-            return event;
-        }
-
-        return null;
-    }
-
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        executeForEachPlayer(killer, npc, isSummon, true, true);
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getLevel() < MIN_LEVEL) ? "32612-02.html" : "32612-01.htm";
-                break;
-            }
-            case State.STARTED: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        htmltext = "32612-05.html";
-                        break;
-                    }
-                    case 2: {
-                        if (getQuestItemsCount(player, FREYAS_SOUL_FRAGMENT) >= FRAGMENT_COUNT) {
-                            giveItems(player, SOUL_CLOAK_OF_FREYA, 1);
-                            playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                            qs.exitQuest(false, true);
-                            htmltext = "32612-06.html";
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
-            case State.COMPLETED: {
-                htmltext = "32612-03.html";
-                break;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        course.register(
+                on,
+                SoulCloak.builder()
+                        .questId(10502)
+                        .minLevel(MIN_LEVEL)
+                        .bosses(List.of(FREYA, FREYA_HARD))
+                        .fragment(FREYAS_SOUL_FRAGMENT)
+                        .cloak(SOUL_CLOAK_OF_FREYA)
+                        .build());
     }
 }

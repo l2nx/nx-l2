@@ -19,18 +19,23 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00368_TrespassingIntoTheHolyGround;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import java.util.HashMap;
-import java.util.Map;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Trespassing into the Holy Ground (368)
  * @author Adry_85
  */
-public class Q00368_TrespassingIntoTheHolyGround extends Quest {
+@RequiredArgsConstructor
+public final class Q00368_TrespassingIntoTheHolyGround implements Script {
     // NPC
     private static final int RESTINA = 30926;
 
@@ -39,92 +44,58 @@ public class Q00368_TrespassingIntoTheHolyGround extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 36;
+    private static final int NO_LIMIT = 0;
 
-    // Mobs
-    private static final Map<Integer, Double> MOBS = new HashMap<>();
+    // Monsters
+    private static final List<Stakato> STAKATOS = List.of(
+            new Stakato(20794, 3, 0.60), // Blade Stakato
+            new Stakato(20795, 1, 0.57), // Blade Stakato Worker
+            new Stakato(20796, 3, 0.61), // Blade Stakato Soldier
+            new Stakato(20797, 1, 0.93)); // Blade Stakato Drone
 
-    static {
-        MOBS.put(20794, 0.60); // blade_stakato
-        MOBS.put(20795, 0.57); // blade_stakato_worker
-        MOBS.put(20796, 0.61); // blade_stakato_soldier
-        MOBS.put(20797, 0.93); // blade_stakato_drone
-    }
+    private final Quests quests;
+    private final Items items;
 
-    public Q00368_TrespassingIntoTheHolyGround() {
-        super(368);
-        addStartNpc(RESTINA);
-        addTalkId(RESTINA);
-        addKillId(MOBS.keySet());
-        registerQuestItems(BLADE_STAKATO_FANG);
-    }
+    private record Stakato(int npcId, int lotsOfTheKiller, double chance) {}
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 368).items(BLADE_STAKATO_FANG);
 
-        String htmltext = null;
-        switch (event) {
-            case "30926-02.htm": {
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "30926-05.html": {
-                qs.exitQuest(true, true);
-                htmltext = event;
-                break;
-            }
-            case "30926-06.html": {
-                htmltext = event;
-                break;
-            }
-        }
+        quest.start(RESTINA)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30926-03.html")
+                .offer("30926-01.htm")
+                .accept("30926-02.htm");
+        quest.talk(RESTINA).atAnyStep().run(this::reward);
+        quest.link(RESTINA, "30926-05.html").atAnyStep().run(this::quit);
+        quest.link(RESTINA, "30926-06.html").atAnyStep().open();
 
-        return htmltext;
-    }
-
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final int i;
-        switch (npc.getId()) {
-            case 20795:
-            case 20797: {
-                i = 1;
-                break;
-            }
-            default: {
-                i = 3;
-                break;
-            }
-        }
-
-        final QuestState qs = getRandomPartyMemberState(player, -1, i, npc);
-        if (qs != null) {
-            giveItemRandomly(qs.getPlayer(), npc, BLADE_STAKATO_FANG, 1, 0, MOBS.get(npc.getId()), true);
+        for (Stakato stakato : STAKATOS) {
+            quest.kill(stakato.npcId())
+                    .atAnyStep()
+                    .byRandomMember(stakato.lotsOfTheKiller())
+                    .run(kill -> collect(kill, stakato.chance()));
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            htmltext = ((player.getLevel() >= MIN_LEVEL) ? "30926-01.htm" : "30926-03.html");
-        } else if (qs.isStarted()) {
-            if (hasQuestItems(player, BLADE_STAKATO_FANG)) {
-                final long count = getQuestItemsCount(player, BLADE_STAKATO_FANG);
-                final long bonus = (count >= 10 ? 9450 : 2000);
-                giveAdena(player, (count * 250) + bonus, true);
-                takeItems(player, BLADE_STAKATO_FANG, -1);
-                htmltext = "30926-04.html";
-            } else {
-                htmltext = "30926-07.html";
-            }
+    private void collect(QuestKill kill, double chance) {
+        items.collect(kill.player(), kill.npc(), BLADE_STAKATO_FANG, 1, NO_LIMIT, chance);
+    }
+
+    private void reward(QuestTalk talk) {
+        final long count = items.count(talk.player(), BLADE_STAKATO_FANG);
+        if (count == 0) {
+            talk.open("30926-07.html");
+            return;
         }
 
-        return htmltext;
+        items.rewardAdena(talk.player(), (count * 250) + (count >= 10 ? 9450 : 2000));
+        items.takeAll(talk.player(), BLADE_STAKATO_FANG);
+        talk.open("30926-04.html");
+    }
+
+    private void quit(QuestClick click) {
+        click.progress().finishRepeatable();
+        click.open("30926-05.html");
     }
 }

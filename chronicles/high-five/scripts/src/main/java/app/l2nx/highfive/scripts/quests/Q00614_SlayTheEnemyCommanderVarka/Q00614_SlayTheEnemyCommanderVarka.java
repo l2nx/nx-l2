@@ -19,19 +19,18 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00614_SlayTheEnemyCommanderVarka;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.commander.Commander;
+import app.l2nx.highfive.scripts.quests.commander.CommanderCourse;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Slay the Enemy Commander! (Varka) (614)
  * @author malyelfik
  */
-public class Q00614_SlayTheEnemyCommanderVarka extends Quest {
+@RequiredArgsConstructor
+public final class Q00614_SlayTheEnemyCommanderVarka implements Script {
     // NPC
     private static final int ASHAS = 31377;
 
@@ -43,82 +42,19 @@ public class Q00614_SlayTheEnemyCommanderVarka extends Quest {
     private static final int WISDOM_FEATHER = 7230;
     private static final int VARKA_ALLIANCE_FOUR = 7224;
 
-    // Misc
-    private static final int MIN_LEVEL = 75;
+    private static final Commander COMMANDER = Commander.builder()
+            .questId(614)
+            .npc(ASHAS)
+            .monster(TAYR)
+            .head(TAYR_HEAD)
+            .reward(WISDOM_FEATHER)
+            .alliance(VARKA_ALLIANCE_FOUR)
+            .build();
 
-    public Q00614_SlayTheEnemyCommanderVarka() {
-        super(614);
-        addStartNpc(ASHAS);
-        addTalkId(ASHAS);
-        addKillId(TAYR);
-        registerQuestItems(TAYR_HEAD);
-    }
-
-    @Override
-    public void actionForEachPlayer(Player player, Npc npc, boolean isSummon) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null)
-                && qs.isCond(1)
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, player, false)) {
-            giveItems(player, TAYR_HEAD, 1);
-            qs.setCond(2, true);
-        }
-    }
+    private final CommanderCourse course;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = event;
-        switch (event) {
-            case "31377-04.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "31377-07.html": {
-                if (hasQuestItems(player, TAYR_HEAD) && qs.isCond(2)) {
-                    giveItems(player, WISDOM_FEATHER, 1);
-                    addExpAndSp(player, 10000, 0);
-                    qs.exitQuest(true, true);
-                } else {
-                    htmltext = getNoQuestMsg(player);
-                }
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
-        }
-
-        return htmltext;
-    }
-
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        executeForEachPlayer(killer, npc, isSummon, true, false);
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getLevel() >= MIN_LEVEL)
-                        ? (hasQuestItems(player, VARKA_ALLIANCE_FOUR)) ? "31377-01.htm" : "31377-02.htm"
-                        : "31377-03.htm";
-                break;
-            }
-            case State.STARTED: {
-                htmltext = (qs.isCond(2) && hasQuestItems(player, TAYR_HEAD)) ? "31377-05.html" : "31377-06.html";
-                break;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        course.register(on, COMMANDER);
     }
 }

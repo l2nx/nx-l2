@@ -19,27 +19,33 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00271_ProofOfValor;
 
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Proof of Valor (271)
  * @author xban1x
  */
-public class Q00271_ProofOfValor extends Quest {
+@RequiredArgsConstructor
+public final class Q00271_ProofOfValor implements Script {
     // NPC
     private static final int RUKAIN = 30577;
 
-    // Items
-    private static final int KASHA_WOLF_FANG = 1473;
-
-    // Monsters
+    // Monster
     private static final int KASHA_WOLF = 20475;
+
+    // Item
+    private static final int KASHA_WOLF_FANG = 1473;
 
     // Rewards
     private static final int HEALING_POTION = 1061;
@@ -48,82 +54,60 @@ public class Q00271_ProofOfValor extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 4;
+    private static final int REQUIRED_ITEM_COUNT = 50;
+    private static final int PERCENT_OF_TWO_FANGS = 25;
+    private static final int PERCENT_OF_VALOR = 14;
 
-    public Q00271_ProofOfValor() {
-        super(271);
-        addStartNpc(RUKAIN);
-        addTalkId(RUKAIN);
-        addKillId(KASHA_WOLF);
-        registerQuestItems(KASHA_WOLF_FANG);
-    }
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && event.equalsIgnoreCase("30577-04.htm")) {
-            qs.startQuest();
-            return hasAtLeastOneQuestItem(player, NECKLACE_OF_VALOR, NECKLACE_OF_COURAGE) ? "30577-08.html" : event;
-        }
-
-        return null;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null) && qs.isCond(1)) {
-            final long count = getQuestItemsCount(killer, KASHA_WOLF_FANG);
-            final int amount = ((getRandom(100) < 25) && (count < 49)) ? 2 : 1;
-            collectItems(killer, KASHA_WOLF_FANG, amount);
-            if ((count + amount) >= 50) {
-                qs.setCond(2, true);
-            } else {
-                playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 271).items(KASHA_WOLF_FANG);
+
+        quest.start(RUKAIN)
+                .requires(player -> player.getRace() == Race.ORC, "30577-01.htm")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30577-02.htm")
+                .offer(player -> hasANecklace(player) ? "30577-07.htm" : "30577-03.htm")
+                .accept("30577-04.htm", this::sendToHunt);
+        quest.talk(RUKAIN).atStep(COLLECT).open("30577-05.html");
+        quest.talk(RUKAIN).atStep(RETURN).run(this::reward);
+
+        quest.kill(KASHA_WOLF).atStep(COLLECT).byKiller().run(this::collect);
+    }
+
+    private void sendToHunt(QuestClick click) {
+        click.open(hasANecklace(click.player()) ? "30577-08.html" : "30577-04.htm");
+    }
+
+    private void collect(QuestKill kill) {
+        final int fangs = ClockBridge.random().nextInt(100) < PERCENT_OF_TWO_FANGS ? 2 : 1;
+        if (items.collect(kill.player(), kill.npc(), KASHA_WOLF_FANG, fangs, REQUIRED_ITEM_COUNT)) {
+            kill.progress().advanceQuietlyTo(RETURN);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getRace() == Race.ORC)
-                        ? (player.getLevel() >= MIN_LEVEL)
-                                ? (hasAtLeastOneQuestItem(player, NECKLACE_OF_VALOR, NECKLACE_OF_COURAGE))
-                                        ? "30577-07.htm"
-                                        : "30577-03.htm"
-                                : "30577-02.htm"
-                        : "30577-01.htm";
-                break;
-            }
-            case State.STARTED: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        htmltext = "30577-05.html";
-                        break;
-                    }
-                    case 2: {
-                        if (getQuestItemsCount(player, KASHA_WOLF_FANG) >= 50) {
-                            if (getRandom(100) <= 13) {
-                                rewardItems(player, NECKLACE_OF_VALOR, 1);
-                                giveItems(player, HEALING_POTION, 10);
-                            } else {
-                                rewardItems(player, NECKLACE_OF_COURAGE, 1);
-                            }
-
-                            takeItems(player, KASHA_WOLF_FANG, -1);
-                            qs.exitQuest(true, true);
-                            htmltext = "30577-06.html";
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
+    private void reward(QuestTalk talk) {
+        if (items.count(talk.player(), KASHA_WOLF_FANG) < REQUIRED_ITEM_COUNT) {
+            talk.openNothingHere();
+            return;
         }
 
-        return htmltext;
+        if (ClockBridge.random().nextInt(100) < PERCENT_OF_VALOR) {
+            items.reward(talk.player(), NECKLACE_OF_VALOR, 1);
+            items.give(talk.player(), HEALING_POTION, 10);
+        } else {
+            items.reward(talk.player(), NECKLACE_OF_COURAGE, 1);
+        }
+
+        talk.progress().finishRepeatable();
+        talk.open("30577-06.html");
+    }
+
+    private boolean hasANecklace(Player player) {
+        return items.has(player, NECKLACE_OF_VALOR) || items.has(player, NECKLACE_OF_COURAGE);
     }
 }
