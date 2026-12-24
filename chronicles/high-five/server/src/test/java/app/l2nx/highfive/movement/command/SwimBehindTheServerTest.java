@@ -162,7 +162,7 @@ class SwimBehindTheServerTest {
         when(zones.getRegion(anyInt(), anyInt())).thenReturn(region);
         when(zones.getRegion(any(ILocational.class))).thenReturn(region);
         when(zones.getZones(player)).thenReturn(List.of(sea));
-        when(geo.swim(anyDouble(), anyDouble(), anyInt(), anyDouble(), anyDouble(), anyInt(), anyInt()))
+        when(geo.swim(anyDouble(), anyDouble(), anyInt(), anyDouble(), anyDouble(), anyInt(), anyInt(), anyInt()))
                 .thenAnswer(call -> new GeoPoint(whole(call, 3), whole(call, 4), call.getArgument(5)));
         WorldLoopExtension.runInPass(() -> {
             Movement.bind(mock(MovementSystems.class));

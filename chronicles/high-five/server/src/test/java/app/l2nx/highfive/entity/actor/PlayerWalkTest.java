@@ -370,31 +370,41 @@ class PlayerWalkTest {
         assertThat(actual).isEqualTo(new GeoPoint(200, 0, -100));
     }
 
-    /** One pass would take it above the deck. */
+    /** At the speed of a swim and not at once, though the goal lies below the bed on the way. */
     @Test
-    void updatePosition_shouldRiseNoHigherThanADeck() {
-        ReflectionTestUtils.setField(player, "location", new Location(100, 0, -200));
-        when(stat.getMoveSpeed()).thenReturn(1_000.0);
+    void updatePosition_shouldRiseAboveItsGoal_asFastAsItSwims() {
+        ReflectionTestUtils.setField(player, "location", new Location(140, 0, -200));
 
-        inTheSea(steepBedUnder(-130), () -> {
-            WorldLoopExtension.runInPass(() -> player.moveToLocation(400, 0, -100, 0));
+        inTheSea(steepBedUnder(0), () -> {
+            WorldLoopExtension.runInPass(() -> player.moveToLocation(200, 0, -180, 0));
 
             assertThat(finishes()).isFalse();
         });
 
-        assertThat(place()).isEqualTo(new GeoPoint(100, 0, -131));
+        assertThat(place()).isEqualTo(new GeoPoint(140, 0, -180));
     }
 
-    /** From 150 on the bed lies 100 higher, and is reached from 40 below it. The straight way gets there too low. */
+    /** The bed ahead lies above the deck, and is reached from below it. */
+    @Test
+    void updatePosition_shouldRiseNoHigherThanADeck() {
+        ReflectionTestUtils.setField(player, "location", new Location(140, 0, -200));
+
+        inTheSea(steepBedUnder(-130), () -> {
+            WorldLoopExtension.runInPass(() -> player.moveToLocation(200, 0, -100, 0));
+
+            while (place().x() < 150) {
+                assertThat(place().z()).isLessThan(-130);
+                finishes();
+            }
+        });
+    }
+
+    /** From 150 on the bed lies at -100, and a deck above the lower bed before it. */
     private static Answer<GeoPoint> steepBedUnder(int deck) {
         return call -> {
             final int x = whole(call, 3);
             final int z = call.getArgument(5);
-            if (x < 150) {
-                return new GeoPoint(x, 0, Math.min(z, deck - 1));
-            }
-            final int height = Math.min(Math.max(call.<Integer>getArgument(2), z), deck - 1);
-            return height >= -140 ? new GeoPoint(x, 0, Math.max(z, -100)) : new GeoPoint(149, 0, height);
+            return new GeoPoint(x, 0, x < 150 ? Math.min(z, deck - 1) : Math.max(z, -100));
         };
     }
 
@@ -452,7 +462,7 @@ class PlayerWalkTest {
     private void inTheSea(Answer<GeoPoint> swim, Runnable story) {
         final GeoEngine geo = mock(GeoEngine.class);
         when(geo.covers(anyInt(), anyInt())).thenReturn(true);
-        when(geo.swim(anyDouble(), anyDouble(), anyInt(), anyDouble(), anyDouble(), anyInt(), anyInt()))
+        when(geo.swim(anyDouble(), anyDouble(), anyInt(), anyDouble(), anyDouble(), anyInt(), anyInt(), anyInt()))
                 .thenAnswer(swim);
         doReturn(true).when(player).isInsideZone(ZoneId.WATER);
         doNothing().when(player).stopMove(any());

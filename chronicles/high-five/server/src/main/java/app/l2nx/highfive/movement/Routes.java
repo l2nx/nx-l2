@@ -205,8 +205,8 @@ public final class Routes {
 
     /** {@link #swim} from the exact place of a player on its way to another one. */
     public static GeoPoint swimStep(Player player, double x, double y, double nextX, double nextY, int nextZ) {
-        return Geo.swim(
-                x, y, player.getZ(), nextX, nextY, Math.min(nextZ, surfaceOver(player)), player.getInstanceId());
+        final int surface = surfaceOver(player);
+        return Geo.swim(x, y, player.getZ(), nextX, nextY, Math.min(nextZ, surface), surface, player.getInstanceId());
     }
 
     /**

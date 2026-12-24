@@ -48,11 +48,12 @@ public interface GeoEngine {
 
     /**
      * Where a straight swim gets: the target, or the last point before the terrain or an obstacle stops it. It goes over
-     * whatever lies deeper than the target, up along it where that is steep, and is held between the bottom and what is
-     * above it; how high the water stands it does not know. A step on a way is asked about from its exact place, see
-     * {@link #groundAfterStep}.
+     * whatever lies under water, up along it where that is higher than the target, and is held between the bottom and what
+     * is above it. A step on a way is asked about from its exact place, see {@link #groundAfterStep}.
+     *
+     * @param surface how high the water stands
      */
-    GeoPoint swim(double x, double y, int z, double targetX, double targetY, int targetZ, int instanceId);
+    GeoPoint swim(double x, double y, int z, double targetX, double targetY, int targetZ, int surface, int instanceId);
 
     /**
      * Leaves out the turns a walk does not need. One before a closed door or a fence stays, so a way past it does not turn
