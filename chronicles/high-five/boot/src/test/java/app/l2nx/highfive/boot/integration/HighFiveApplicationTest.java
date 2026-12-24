@@ -2076,19 +2076,24 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
 
         private static void shyeed(RecordedFight fight) {
-            fight.act(() -> begin("QueenShyeed", 25_671, "respawn"));
             final Player hero = hero(fight, 80);
             go(fight, "hero", new Location(79_634, -55_000, -6_104));
             fight.play(Duration.ofSeconds(5));
-            fight.act(() -> nearest(hero, 25_671).reduceCurrentHp(1e9, hero, null));
-            fight.play(Duration.ofSeconds(8));
+            // The first has lived by the clock of the server, the second by that of the scene.
+            for (int queen = 0; queen < 2; queen++) {
+                fight.act(() -> nearest(hero, 25_671).reduceCurrentHp(1e9, hero, null));
+                fight.play(Duration.ofSeconds(8));
+                fight.skip(Duration.ofDays(1));
+                fight.play(Duration.ofSeconds(5));
+            }
+            fight.skip(Duration.ofHours(3));
+            fight.play(Duration.ofSeconds(5));
             fight.skip(Duration.ofDays(1));
             fight.play(Duration.ofSeconds(5));
             fight.act(() -> forget(hero));
         }
 
         private static void orfen(RecordedFight fight) {
-            fight.act(() -> begin("Orfen", 29_014, "orfen_unlock"));
             final Player hero = hero(fight, 50);
             final Location[] place = new Location[1];
             fight.act(() -> place[0] = new Location(any(29_014)));
@@ -2103,18 +2108,6 @@ class HighFiveApplicationTest extends BootSmokeTest {
             fight.act(() -> any(29_014).reduceCurrentHp(1e9, hero, null));
             fight.play(Duration.ofSeconds(8));
             fight.act(() -> forget(hero));
-        }
-
-        /** Whoever stands there has lived by the clock of the server. */
-        private static void begin(String script, int boss, String comes) {
-            ScriptManager.getInstance().getScript(script).cancelAllQuestTimers();
-            World.getVisibleObjects().stream()
-                    .filter(object -> (object instanceof Npc npc) && (npc.getId() == boss))
-                    .map(Npc.class::cast)
-                    .toList()
-                    .forEach(Npc::deleteMe);
-            ServerValue.named(script, "comesAt").set(0);
-            ScriptManager.getInstance().getScript(script).onEvent(comes, null, null);
         }
 
         private static Npc any(int id) {
