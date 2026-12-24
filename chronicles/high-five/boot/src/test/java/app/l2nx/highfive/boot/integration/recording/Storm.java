@@ -183,6 +183,7 @@ final class Storm {
 
     private final Skill strike = SkillData.getInstance().getSkill(1_177, 1);
     private final long[] pressed = new long[2];
+    private final List<Long> answered = new ArrayList<>();
 
     private final class Click implements InputItem {
         private final Clicks of;
@@ -332,7 +333,16 @@ final class Storm {
                 loop.execute(() -> {
                     for (int i = 0; i < LEAVERS; i++) {
                         final Player one = all.get(all.size() - 1 - i);
-                        MassWork.run(MassWork.Kind.PLAYER, () -> Disconnection.throwOut(one));
+                        if (i % 2 == 0) {
+                            Disconnection.throwOut(one);
+                        } else {
+                            // Back to its characters, as RestartHandler: the answer comes after the last list.
+                            MassWork.run(MassWork.Kind.PLAYER, () -> {
+                                final app.l2nx.highfive.entity.ClientView view = one.clientView();
+                                Disconnection.of(one.getClient(), one).storeAndDelete();
+                                view.whenLeft(() -> answered.add(at - LEAVE_AT));
+                            });
+                        }
                     }
                 });
             }
@@ -382,6 +392,8 @@ final class Storm {
         say(form, "input waits us: " + input.all() + ", by ten seconds" + input.parts());
         messageTimes.sort((a, b) -> Long.compare(b[0], a[0]));
         say(form, "messages of a pass, the longest: " + messageTimes.stream().limit(12).map(one -> one[0] + " us at " + one[1] + (one[2] == 1 ? " told" : "")).toList() + ", over 1 ms " + messageTimes.stream().filter(one -> one[0] > 1_000).count() + ", messages in all " + (long) sum("message") + ", pressed and taken " + pressed[0] + ", refused " + pressed[1]);
+        final long[] answers = answered.stream().mapToLong(Long::longValue).sorted().toArray();
+        say(form, "back at their characters " + answers.length + (answers.length == 0 ? "" : ", half after ms " + answers[answers.length / 2] + ", the last after " + answers[answers.length - 1]));
         say(form, "of those who leave half is gone after ms " + half + ", the last after " + gone + ", still there at the end " + online(leavers));
         for (MassWork.Kind kind : MassWork.Kind.values()) {
             final long[] waits = MassWork.ALL_WAITS.get(kind.ordinal()).stream().mapToLong(Long::longValue).sorted().toArray();
