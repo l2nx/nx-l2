@@ -361,7 +361,7 @@ public final class NewbieGuide extends Script {
                                             qs.getPlayer(),
                                             APPRENTICE_ADVENTURERS_WEAPON_EXCHANGE_COUPON,
                                             FIRST_COUPON_SIZE);
-                                    setOneTimeQuestFlag(talker, 207, 1);
+                                    app.l2nx.highfive.partition.WorldPartition.loop().schedule(() -> setOneTimeQuestFlag(talker, 207, 1), 3, java.util.concurrent.TimeUnit.SECONDS);
                                     htmltext = "newbie-guide-002.htm";
                                     setNRMemoState(qs, GUIDE_MISSION, getNRMemoState(qs, GUIDE_MISSION) + 100);
                                     talker.tell(ScreenLineShown.of(
