@@ -33,6 +33,11 @@ core. Check the numbering with `cat /sys/devices/system/cpu/cpu0/topology/thread
 | `L2NX_GEODATA_DIR`          | `./geodata`      | geodata, mounted read-only; a missing directory fails the start                                                                    |
 | `L2NX_PROMETHEUS_CONFIG`    | `prometheus.yml` | file in `docker/prometheus/`; `prometheus-host.yml` for host servers                                                               |
 
+**Docker says "Pool overlaps with other one on this address space"** when `10.89.7.0/24` is taken on the machine: by another Docker
+network (`docker network ls`), a VPN or the local network. Take another free /24 and put it into `compose.yaml` (`subnet`, `ip_range`,
+`gateway` and the fixed address of `login-server`) and into `docker/game-server/ipconfig.xml`, which names the same addresses. The
+fixed address stays below `ip_range`, or Docker may give it to another container.
+
 **Always name the services.** The compose project also holds the development database `db`: a bare
 `docker compose --profile load up` may recreate `l2nx-db` and `docker compose down` removes it. Stop the load services
 with `rm -sf <services>` as below, never with `down`.
