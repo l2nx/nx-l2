@@ -59,6 +59,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
+import org.mockito.invocation.InvocationOnMock;
 import org.mockito.stubbing.Answer;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -336,14 +337,13 @@ class PlayerWalkTest {
                         200,
                         -500,
                         call -> new GeoPoint(
-                                call.getArgument(3), call.getArgument(4), Math.max(-60, call.<Integer>getArgument(5)))))
+                                whole(call, 3), whole(call, 4), Math.max(-60, call.<Integer>getArgument(5)))))
                 .isEqualTo(new GeoPoint(200, 0, -60));
     }
 
     @Test
     void updatePosition_shouldReachThePlaceUnderItsGoal_whenTheGoalIsAboveTheWater() {
-        assertThat(swimTo(
-                        700, 300, call -> new GeoPoint(call.getArgument(3), call.getArgument(4), call.getArgument(5))))
+        assertThat(swimTo(700, 300, call -> new GeoPoint(whole(call, 3), whole(call, 4), call.getArgument(5))))
                 .isEqualTo(new GeoPoint(700, 0, 0));
     }
 
@@ -354,8 +354,7 @@ class PlayerWalkTest {
         when(stat.getMoveSpeed()).thenReturn(speed);
         this.passMillis = passMillis;
 
-        final GeoPoint actual =
-                swimTo(400, 0, call -> new GeoPoint(Math.min(wall, call.<Integer>getArgument(3)), 0, 0));
+        final GeoPoint actual = swimTo(400, 0, call -> new GeoPoint(Math.min(wall, whole(call, 3)), 0, 0));
 
         assertThat(actual.x()).isLessThanOrEqualTo(wall);
     }
@@ -387,7 +386,7 @@ class PlayerWalkTest {
     /** From 150 on the bed lies 100 higher, and is reached from 40 below it. The straight way gets there too low. */
     private static Answer<GeoPoint> steepBedUnder(int deck) {
         return call -> {
-            final int x = call.getArgument(3);
+            final int x = whole(call, 3);
             final int z = call.getArgument(5);
             if (x < 150) {
                 return new GeoPoint(x, 0, Math.min(z, deck - 1));
@@ -403,7 +402,7 @@ class PlayerWalkTest {
         ReflectionTestUtils.setField(player, "location", new Location(-100, 0, 0));
         when(stat.getMoveSpeed()).thenReturn(39.0);
 
-        inTheSea(call -> new GeoPoint(call.getArgument(3), call.getArgument(4), call.getArgument(5)), () -> {
+        inTheSea(call -> new GeoPoint(whole(call, 3), whole(call, 4), call.getArgument(5)), () -> {
             WorldLoopExtension.runInPass(() -> player.moveToLocation(-400, 0, 0, 0));
 
             assertThat(finishes()).isFalse();
@@ -421,7 +420,7 @@ class PlayerWalkTest {
         doReturn(ai).when(player).getAI();
 
         inTheSea(
-                call -> new GeoPoint(Math.min(wall, call.<Integer>getArgument(3)), 0, 0),
+                call -> new GeoPoint(Math.min(wall, whole(call, 3)), 0, 0),
                 () -> WorldLoopExtension.runInPass(() -> {
                     player.moveToLocation(400, 0, 0, 0);
 
@@ -451,7 +450,7 @@ class PlayerWalkTest {
     private void inTheSea(Answer<GeoPoint> swim, Runnable story) {
         final GeoEngine geo = mock(GeoEngine.class);
         when(geo.covers(anyInt(), anyInt())).thenReturn(true);
-        when(geo.swim(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
+        when(geo.swim(anyDouble(), anyDouble(), anyInt(), anyDouble(), anyDouble(), anyInt(), anyInt()))
                 .thenAnswer(swim);
         doReturn(true).when(player).isInsideZone(ZoneId.WATER);
         doNothing().when(player).stopMove(any());
@@ -467,5 +466,10 @@ class PlayerWalkTest {
         } finally {
             WorldLoopExtension.runInPass(() -> Geo.bind(null, null));
         }
+    }
+
+    /** Places on a way are exact. */
+    private static int whole(InvocationOnMock call, int argument) {
+        return (int) Math.floor(call.<Double>getArgument(argument));
     }
 }

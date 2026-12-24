@@ -1899,11 +1899,13 @@ public abstract non-sealed class Creature extends Damageable {
         }
         boolean risesOnly = false;
         if (swims) {
-            final int xStep = (int) Math.floor(move.xAccurate + (dx * part));
-            final int yStep = (int) Math.floor(move.yAccurate + (dy * part));
-            final GeoPoint step = Routes.swim(asPlayer(), xStep, yStep, (int) Math.round(move.zAccurate + (dz * part)));
+            final double xStep = move.xAccurate + (dx * part);
+            final double yStep = move.yAccurate + (dy * part);
+            final GeoPoint step = Routes.swimStep(asPlayer(), move.xAccurate, move.yAccurate, xStep, yStep, (int)
+                    Math.round(move.zAccurate + (dz * part)));
             // The bed ahead is higher than the way there: up along it first.
-            risesOnly = (zGoal > zPrev) && ((step.x() != xStep) || (step.y() != yStep));
+            risesOnly =
+                    (zGoal > zPrev) && ((step.x() != (int) Math.floor(xStep)) || (step.y() != (int) Math.floor(yStep)));
             if (risesOnly) {
                 arrived = false;
                 move.zAccurate = Math.min(zGoal, move.zAccurate + walked);
