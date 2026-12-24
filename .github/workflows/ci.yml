@@ -65,6 +65,34 @@ jobs:
       id-token: write
     uses: ./.github/workflows/sonar.yml
 
+  # What every crash job below plays with is built and downloaded once, here, and handed on to the jobs of this run only.
+  crash-classes:
+    if: >-
+      github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/gate/train')
+      || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      # A dry run does all but play: it even starts the JVM of the tests, so nothing is left to download.
+      - run: ./gradlew :tools:load:app:crashTest --test-dry-run
+      - run: |
+          ./gradlew --stop
+          tar -cf "$RUNNER_TEMP/crash-classes.tar" --exclude='*.lock' -C ~/.gradle caches wrapper
+          ls -l "$RUNNER_TEMP/crash-classes.tar"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: crash-classes
+          path: ${{ runner.temp }}/crash-classes.tar
+          compression-level: 0
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 1
+
   # Kills the game server under play and checks every item after every commit. Not for each push of a branch: it takes minutes; "gh workflow run ci.yml --ref <branch>" starts it by hand.
   crash:
     if: >-
@@ -75,23 +103,14 @@ jobs:
       fail-fast: false
       matrix:
         round: [ground-not-saved, come-backs-ground-not-saved, late-commits, open-commit, ground-saved, come-backs-ground-saved, smith, castle, castle-lord, castle-siege, territory-war]
+    needs: crash-classes
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      - uses: ./.github/actions/crash-round
         with:
-          distribution: temurin
-          java-version: 25
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-      - run: ./gradlew :tools:load:app:crashTest -Pcrash.round=${{ matrix.round }}
-      - if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: crash-run-${{ matrix.round }}
-          path: |
-            tools/load/app/build/crash-run/
-            tools/load/app/build/reports/tests/
-          retention-days: 14
+          properties: -Pcrash.round=${{ matrix.round }}
+          evidence: crash-run-${{ matrix.round }}
 
   # All rounds on one database, which outlives a kill after another. By hand, before a train goes to main.
   crash-all:
@@ -101,23 +120,14 @@ jobs:
       fail-fast: false
       matrix:
         seed: [1, 2, 3, 4, 5, 6]
+    needs: crash-classes
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      - uses: ./.github/actions/crash-round
         with:
-          distribution: temurin
-          java-version: 25
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-      - run: ./gradlew -Pcrash.seed=${{ matrix.seed }} -Pcrash.assertions=${{ matrix.seed != 6 }} :tools:load:app:crashTest
-      - if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: crash-run-seed-${{ matrix.seed }}
-          path: |
-            tools/load/app/build/crash-run/
-            tools/load/app/build/reports/tests/
-          retention-days: 14
+          properties: -Pcrash.seed=${{ matrix.seed }} -Pcrash.assertions=${{ matrix.seed != 6 }}
+          evidence: crash-run-seed-${{ matrix.seed }}
 
   # The rounds of the castles with more seeds, beside crash-all, which would take longer with them.
   crash-castle:
@@ -127,25 +137,16 @@ jobs:
       matrix:
         castle-round: [castle, castle-lord, castle-siege, territory-war]
         seed: [2, 3, 4, 5, 6]
+    needs: crash-classes
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      - uses: ./.github/actions/crash-round
         with:
-          distribution: temurin
-          java-version: 25
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-      - run: >-
-          ./gradlew -Pcrash.round=${{ matrix.castle-round }} -Pcrash.seed=${{ matrix.seed }}
-          -Pcrash.assertions=${{ matrix.seed != 6 }} :tools:load:app:crashTest
-      - if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: crash-run-${{ matrix.castle-round }}-seed-${{ matrix.seed }}
-          path: |
-            tools/load/app/build/crash-run/
-            tools/load/app/build/reports/tests/
-          retention-days: 14
+          properties: >-
+            -Pcrash.round=${{ matrix.castle-round }} -Pcrash.seed=${{ matrix.seed }}
+            -Pcrash.assertions=${{ matrix.seed != 6 }}
+          evidence: crash-run-${{ matrix.castle-round }}-seed-${{ matrix.seed }}
 
   licenses:
     runs-on: ubuntu-latest
