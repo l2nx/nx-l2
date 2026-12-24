@@ -51,6 +51,7 @@ import app.l2nx.highfive.message.TextKey;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripts.ScriptText;
+import app.l2nx.highfive.sevensigns.SevenSignsDungeon;
 import app.l2nx.highfive.shop.Multisells;
 import app.l2nx.highfive.shop.Shops;
 import app.l2nx.highfive.skill.Cooldowns;
@@ -171,7 +172,7 @@ public class HomeBoard implements IParseBoardHandler {
                     && pay(player, CommunityBoardConfig.COMMUNITYBOARD_TELEPORT_PRICE)) {
                 Cooldowns.turnSkillsOff(player);
                 player.tell(BoardClosed.INSTANCE);
-                player.setIn7sDungeon(false);
+                SevenSignsDungeon.setInside(player, false);
                 player.setInstanceId(0);
                 player.teleToLocation(CommunityBoardConfig.COMMUNITY_AVAILABLE_TELEPORTS.get(teleBuypass), 0);
                 WorldPartition.loop().schedule(() -> Cooldowns.turnSkillsOn(player), 3000, TimeUnit.MILLISECONDS);

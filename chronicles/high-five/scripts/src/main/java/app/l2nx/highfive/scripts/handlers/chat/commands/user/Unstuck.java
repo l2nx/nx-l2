@@ -36,6 +36,7 @@ import app.l2nx.highfive.message.view.GaugeShown;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.scripts.ScriptText;
+import app.l2nx.highfive.sevensigns.SevenSignsDungeon;
 import app.l2nx.highfive.siege.CombatFlags;
 import app.l2nx.highfive.skill.Casts;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
@@ -130,7 +131,7 @@ public class Unstuck implements IUserCommandHandler {
                 return;
             }
 
-            player.setIn7sDungeon(false);
+            SevenSignsDungeon.setInside(player, false);
             player.setInstanceId(0);
             player.teleToLocation(TeleportWhereType.TOWN);
         }

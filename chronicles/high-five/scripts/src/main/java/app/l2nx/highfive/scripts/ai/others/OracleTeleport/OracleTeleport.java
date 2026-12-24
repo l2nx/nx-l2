@@ -29,6 +29,7 @@ import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.quest.QuestLog;
+import app.l2nx.highfive.sevensigns.SevenSignsDungeon;
 import org.apache.commons.lang3.ArrayUtils;
 
 /**
@@ -148,7 +149,7 @@ public class OracleTeleport extends Script {
         if (event.equalsIgnoreCase("Return")) {
             if (ArrayUtils.contains(TEMPLE_PRIEST, npcId) && (qs.getState() == State.STARTED)) {
                 player.teleToLocation(RETURN_LOCS[qs.getInt("id")]);
-                player.setIn7sDungeon(false);
+                SevenSignsDungeon.setInside(player, false);
                 qs.exitQuest(true);
             } else if (ArrayUtils.contains(RIFT_POSTERS, npcId) && (qs.getState() == State.STARTED)) {
                 player.teleToLocation(RETURN_LOCS[qs.getInt("id")]);
@@ -157,17 +158,17 @@ public class OracleTeleport extends Script {
             } else {
                 player.teleToLocation(getRandomEntry(RETURN_LOCS));
                 htmltext = "rift_back_unknown.htm";
-                player.setIn7sDungeon(false);
+                SevenSignsDungeon.setInside(player, false);
                 qs.exitQuest(true);
             }
         } else if (event.equalsIgnoreCase("Festival")) {
             final int id = qs.getInt("id");
             if (ArrayUtils.contains(TOWN_DAWN, id)) {
                 player.teleToLocation(new Location(-80157, 111344, -4901));
-                player.setIn7sDungeon(true);
+                SevenSignsDungeon.setInside(player, true);
             } else if (ArrayUtils.contains(TOWN_DUSK, id)) {
                 player.teleToLocation(new Location(-81261, 86531, -5157));
-                player.setIn7sDungeon(true);
+                SevenSignsDungeon.setInside(player, true);
             } else {
                 htmltext = "oracle1.htm";
             }
@@ -249,7 +250,7 @@ public class OracleTeleport extends Script {
             qs.set("id", Integer.toString(i));
             playSound(player, QuestSound.ITEMSOUND_QUEST_ACCEPT);
             player.teleToLocation(new Location(-80157, 111344, -4901));
-            player.setIn7sDungeon(true);
+            SevenSignsDungeon.setInside(player, true);
         }
 
         if (ArrayUtils.contains(TOWN_DUSK, npcId)) {
@@ -266,7 +267,7 @@ public class OracleTeleport extends Script {
             qs.set("id", Integer.toString(i));
             playSound(player, QuestSound.ITEMSOUND_QUEST_ACCEPT);
             player.teleToLocation(new Location(-81261, 86531, -5157));
-            player.setIn7sDungeon(true);
+            SevenSignsDungeon.setInside(player, true);
         } else if ((npcId >= 31494) && (npcId <= 31507)) {
             if (player.getLevel() < 20) {
                 htmltext = "1.htm";

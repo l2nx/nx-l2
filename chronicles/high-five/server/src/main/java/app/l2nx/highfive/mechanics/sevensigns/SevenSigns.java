@@ -58,6 +58,7 @@ import app.l2nx.highfive.repository.sevensigns.model.SevenSignsParticipant;
 import app.l2nx.highfive.repository.sevensigns.model.SevenSignsPeriod;
 import app.l2nx.highfive.repository.sevensigns.model.SevenSignsStatus;
 import app.l2nx.highfive.sevensigns.SealRule;
+import app.l2nx.highfive.sevensigns.SevenSignsDungeon;
 import app.l2nx.highfive.sevensigns.SevenSignsSky;
 import app.l2nx.highfive.sevensigns.view.SevenSignsSkyShown;
 import app.l2nx.highfive.skill.SkillSource;
@@ -1204,7 +1205,7 @@ public class SevenSigns implements CharacterRowHolder {
      */
     protected void teleLosingCabalFromDungeons(String compWinner) {
         for (Player player : World.getPlayers()) {
-            if (player.isIn7sDungeon()) {
+            if (SevenSignsDungeon.holds(player)) {
                 MassWork.run(Kind.CROWD, () -> sendOutOfDungeon(player, compWinner));
             }
         }
@@ -1212,7 +1213,7 @@ public class SevenSigns implements CharacterRowHolder {
 
     private void sendOutOfDungeon(Player player, String compWinner) {
         // Left the dungeon or the game before its turn; a login asks the same question.
-        if (!player.isOnline() || !player.isIn7sDungeon() || player.isGM()) {
+        if (!player.isOnline() || !SevenSignsDungeon.holds(player) || player.isGM()) {
             return;
         }
         final StatSet entry = signsPlayerData.get(player.getObjectId());
@@ -1222,7 +1223,7 @@ public class SevenSigns implements CharacterRowHolder {
             return;
         }
         player.teleToLocation(TeleportWhereType.TOWN);
-        player.setIn7sDungeon(false);
+        SevenSignsDungeon.setInside(player, false);
         player.tell(
                 sealsAreJudged ? ServerText.SENT_TO_TOWN_BY_SEAL_VALIDATION : ServerText.SENT_TO_TOWN_WITHOUT_CABAL);
     }
