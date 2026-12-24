@@ -894,6 +894,7 @@ class CrashRunTest {
         others.addAll(WarScenes.NAMES);
         others.addAll(FortScenes.NAMES);
         others.addAll(DeletionScenes.NAMES);
+        others.addAll(LeaseScenes.NAMES);
         final List<GameClient> first = new ArrayList<>();
         names.forEach(name -> first.add(newcomer(loop, name, name)));
         others.forEach(name -> first.add(newcomer(loop, name, name)));
@@ -986,6 +987,8 @@ class CrashRunTest {
         connection.commit();
         territories = new WarScenes(loop, connection, random.split());
         territories.store();
+        connection.commit();
+        new LeaseScenes(connection).store();
         connection.commit();
         fortress = new FortScenes(loop, connection);
         fortress.store();
@@ -3668,6 +3671,7 @@ class CrashRunTest {
         final ClanLaws growth = new ClanLaws();
         final CertificateLaws certificates = new CertificateLaws();
         final DeletionLaws deletions = new DeletionLaws(DeletionScenes.DOOMED);
+        final LeaseLaws leases = new LeaseLaws(LeaseScenes.LEADERS);
         final CurseLaws curse = new CurseLaws();
         final SiegeLaws besieging = new SiegeLaws(SiegeClient.CASTLE);
         final TerritoryLaws fighting = new TerritoryLaws();
@@ -3677,9 +3681,9 @@ class CrashRunTest {
             dying.accept(commit);
             war.accept(commit);
             loot.accept(commit);
-            laws.accept(certificates.accept(curse.accept(growth.accept(buying.accept(badges.accept(
-                    ruling.accept(sale.accept(bidding.accept(
-                            forging.accept(hennas.accept(shopping.accept(deletions.accept(commit)))))))))))));
+            laws.accept(certificates.accept(curse.accept(growth.accept(buying.accept(badges.accept(ruling.accept(
+                    sale.accept(bidding.accept(forging.accept(
+                            hennas.accept(shopping.accept(deletions.accept(leases.accept(commit))))))))))))));
             learning.accept(commit);
             classes.accept(commit);
             enchants.accept(commit);
@@ -3761,6 +3765,10 @@ class CrashRunTest {
         assertThat(deletions.violation()).as("the laws of a deletion").isEmpty();
         charactersDeleted = deletions.deleted();
         log.info("{} characters are deleted", charactersDeleted);
+        assertThat(leases.violation()).as("the laws of functions").isEmpty();
+        assertThat(leases.payments()).as("functions paid for").containsOnlyKeys(LeaseScenes.LEADERS.keySet());
+        assertThat(leases.unpaid()).as("functions nobody pays for").isEmpty();
+        log.info("Commits that paid for the functions of a hall and a fortress: {}", leases.payments());
         assertThat(certificates.hasBegun())
                 .as("the laws of certificates know the beginning")
                 .isTrue();
