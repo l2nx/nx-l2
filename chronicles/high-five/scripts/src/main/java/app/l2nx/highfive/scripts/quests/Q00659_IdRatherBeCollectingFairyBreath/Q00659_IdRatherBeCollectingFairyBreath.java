@@ -19,18 +19,23 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00659_IdRatherBeCollectingFairyBreath;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * I'd Rather Be Collecting Fairy Breath (659)
  * @author Adry_85
  */
-public class Q00659_IdRatherBeCollectingFairyBreath extends Quest {
+@RequiredArgsConstructor
+public final class Q00659_IdRatherBeCollectingFairyBreath implements Script {
     // NPC
     private static final int GALATEA = 30634;
 
@@ -39,84 +44,58 @@ public class Q00659_IdRatherBeCollectingFairyBreath extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 26;
+    private static final int NO_LIMIT = 0;
 
-    // Mobs
-    private static final Map<Integer, Double> MOBS = new HashMap<>();
+    // Monsters
+    private static final Map<Integer, Double> CHANCES = Map.of(
+            20078, 0.98, // Whispering Wind
+            21023, 0.82, // Sobbing Wind
+            21024, 0.86, // Babbling Wind
+            21025, 0.90, // Giggling Wind
+            21026, 0.96); // Singing Wind
 
-    static {
-        MOBS.put(20078, 0.98); // whispering_wind
-        MOBS.put(21023, 0.82); // sobing_wind
-        MOBS.put(21024, 0.86); // babbleing_wind
-        MOBS.put(21025, 0.90); // giggleing_wind
-        MOBS.put(21026, 0.96); // singing_wind
-    }
-
-    public Q00659_IdRatherBeCollectingFairyBreath() {
-        super(659);
-        addStartNpc(GALATEA);
-        addTalkId(GALATEA);
-        addKillId(MOBS.keySet());
-        registerQuestItems(FAIRY_BREATH);
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 659).items(FAIRY_BREATH);
 
-        String htmltext = null;
-        switch (event) {
-            case "30634-02.htm": {
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "REWARD": {
-                if (hasQuestItems(player, FAIRY_BREATH)) {
-                    final long count = getQuestItemsCount(player, FAIRY_BREATH);
-                    final long bonus = ((count >= 10) ? 5365 : 0);
-                    takeItems(player, FAIRY_BREATH, -1);
-                    giveAdena(player, (count * 50) + bonus, true);
-                    htmltext = "30634-05.html";
-                } else {
-                    htmltext = "30634-06.html";
-                }
-                break;
-            }
-            case "30634-07.html": {
-                htmltext = event;
-                break;
-            }
-            case "30634-08.html": {
-                qs.exitQuest(true, true);
-                htmltext = event;
-                break;
-            }
-        }
+        quest.start(GALATEA)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30634-03.html")
+                .offer("30634-01.htm")
+                .accept("30634-02.htm");
+        quest.talk(GALATEA).atAnyStep().run(this::talkToGalatea);
+        quest.link(GALATEA, "REWARD").atAnyStep().run(this::reward);
+        quest.link(GALATEA, "30634-07.html").atAnyStep().open();
+        quest.link(GALATEA, "30634-08.html").atAnyStep().run(this::quit);
 
-        return htmltext;
+        CHANCES.forEach((monster, chance) ->
+                quest.kill(monster).atAnyStep().byRandomMember().run(kill -> collect(kill, chance)));
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, -1, 3, npc);
-        if (qs != null) {
-            giveItemRandomly(qs.getPlayer(), npc, FAIRY_BREATH, 1, 0, MOBS.get(npc.getId()), true);
-        }
+    private void talkToGalatea(QuestTalk talk) {
+        talk.open(items.has(talk.player(), FAIRY_BREATH) ? "30634-04.html" : "30634-09.html");
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            htmltext = ((player.getLevel() >= MIN_LEVEL) ? "30634-01.htm" : "30634-03.html");
-        } else if (qs.isStarted()) {
-            htmltext = (hasQuestItems(player, FAIRY_BREATH) ? "30634-04.html" : "30634-09.html");
+    private void collect(QuestKill kill, double chance) {
+        items.collect(kill.player(), kill.npc(), FAIRY_BREATH, 1, NO_LIMIT, chance);
+    }
+
+    private void reward(QuestClick click) {
+        final long count = items.count(click.player(), FAIRY_BREATH);
+        if (count == 0) {
+            click.open("30634-06.html");
+            return;
         }
 
-        return htmltext;
+        items.takeAll(click.player(), FAIRY_BREATH);
+        items.rewardAdena(click.player(), (count * 50) + (count >= 10 ? 5365 : 0));
+        click.open("30634-05.html");
+    }
+
+    private void quit(QuestClick click) {
+        click.progress().finishRepeatable();
+        click.open("30634-08.html");
     }
 }

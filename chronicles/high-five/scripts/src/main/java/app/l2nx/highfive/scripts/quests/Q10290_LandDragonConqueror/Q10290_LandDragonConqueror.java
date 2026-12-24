@@ -19,20 +19,18 @@
  */
 package app.l2nx.highfive.scripts.quests.Q10290_LandDragonConqueror;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.util.LocationUtil;
-import java.util.function.Function;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.dragonslayer.DragonSlayer;
+import app.l2nx.highfive.scripts.quests.dragonslayer.DragonSlayerCourse;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Land Dragon Conqueror (10290)
  * @author malyelfik
  */
-public class Q10290_LandDragonConqueror extends Quest {
+@RequiredArgsConstructor
+public final class Q10290_LandDragonConqueror implements Script {
     // NPC
     private static final int THEODRIC = 30755;
 
@@ -46,101 +44,27 @@ public class Q10290_LandDragonConqueror extends Quest {
 
     // Reward
     private static final int ANTHARAS_SLAYER_CIRCLET = 8568;
+    private static final int ADENA = 131_236;
+    private static final int EXPERIENCE = 702_557;
+    private static final int SKILL_POINTS = 76_334;
 
-    // Misc
-    private static final int MIN_LEVEL = 83;
-
-    public Q10290_LandDragonConqueror() {
-        super(10290);
-        addStartNpc(THEODRIC);
-        addTalkId(THEODRIC);
-        addKillId(ANTHARAS);
-        registerQuestItems(MIRACLE_NECKLACE, SHABBY_NECKLACE);
-    }
+    private final DragonSlayerCourse course;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return getNoQuestMsg(player);
-        }
-
-        if (event.equals("30755-05.htm")) {
-            if (!qs.isCreated() || !hasQuestItems(player, PORTAL_STONE)) {
-                return null;
-            }
-
-            qs.startQuest();
-            giveItems(player, SHABBY_NECKLACE, 1);
-        }
-
-        return event;
-    }
-
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        if (!player.isInParty()) {
-            return;
-        }
-
-        final Function<Player, Boolean> rewardCheck = p -> {
-            if (LocationUtil.checkIfInRange(8000, npc, p, false)) {
-                final QuestState qs = getQuestState(p, false);
-                if ((qs != null) && qs.isCond(1) && hasQuestItems(p, SHABBY_NECKLACE)) {
-                    takeItems(p, SHABBY_NECKLACE, -1);
-                    giveItems(p, MIRACLE_NECKLACE, 1);
-                    qs.setCond(2, true);
-                }
-            }
-
-            return true;
-        };
-
-        // rewards go only to command channel, not to a single party or player (retail Freya AI)
-        final Party party = player.getParty();
-        if (party.isInCommandChannel()) {
-            party.getCommandChannel().forEachMember(rewardCheck);
-        } else {
-            party.forEachMember(rewardCheck);
-        }
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                if (player.getLevel() < MIN_LEVEL) {
-                    htmltext = "30755-00.htm";
-                } else {
-                    htmltext = hasQuestItems(player, PORTAL_STONE) ? "30755-02.htm" : "30755-01.htm";
-                }
-                break;
-            }
-            case State.STARTED: {
-                if (qs.isCond(1)) {
-                    if (hasQuestItems(player, SHABBY_NECKLACE)) {
-                        htmltext = "30755-06.html";
-                    } else {
-                        giveItems(player, SHABBY_NECKLACE, 1);
-                        htmltext = "30755-07.html";
-                    }
-                } else if (qs.isCond(2) && hasQuestItems(player, MIRACLE_NECKLACE)) {
-                    htmltext = "30755-08.html";
-                    giveAdena(player, 131236, true);
-                    addExpAndSp(player, 702557, 76334);
-                    giveItems(player, ANTHARAS_SLAYER_CIRCLET, 1);
-                    qs.exitQuest(false, true);
-                }
-                break;
-            }
-            case State.COMPLETED: {
-                htmltext = "30755-09.html";
-                break;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        course.register(
+                on,
+                DragonSlayer.builder()
+                        .questId(10290)
+                        .npc(THEODRIC)
+                        .dragon(ANTHARAS)
+                        .entryStone(PORTAL_STONE)
+                        .necklace(SHABBY_NECKLACE)
+                        .proof(MIRACLE_NECKLACE)
+                        .circlet(ANTHARAS_SLAYER_CIRCLET)
+                        .adena(ADENA)
+                        .experience(EXPERIENCE)
+                        .skillPoints(SKILL_POINTS)
+                        .build());
     }
 }

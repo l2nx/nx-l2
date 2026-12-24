@@ -19,13 +19,10 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00607_ProveYourCourageKetra;
 
-import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.quest.QuestClick;
-import app.l2nx.highfive.quest.QuestKill;
-import app.l2nx.highfive.quest.QuestRegistration;
-import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.commander.Commander;
+import app.l2nx.highfive.scripts.quests.commander.CommanderCourse;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -45,42 +42,19 @@ public final class Q00607_ProveYourCourageKetra implements Script {
     private static final int VALOR_TOTEM = 7219;
     private static final int KETRA_ALLIANCE_THREE = 7213;
 
-    // Misc
-    private static final int MIN_LEVEL = 75;
+    private static final Commander COMMANDER = Commander.builder()
+            .questId(607)
+            .npc(KADUN)
+            .monster(SHADITH)
+            .head(SHADITH_HEAD)
+            .reward(VALOR_TOTEM)
+            .alliance(KETRA_ALLIANCE_THREE)
+            .build();
 
-    private static final int KILL_SHADITH = 1;
-    private static final int RETURN = 2;
-
-    private final Quests quests;
-    private final Items items;
+    private final CommanderCourse course;
 
     @Override
     public void register(ScriptRegistration on) {
-        final QuestRegistration quest = quests.define(on, 607).items(SHADITH_HEAD);
-
-        quest.start(KADUN)
-                .requires(player -> player.getLevel() >= MIN_LEVEL, "31370-03.htm")
-                .requires(player -> items.has(player, KETRA_ALLIANCE_THREE), "31370-02.htm")
-                .offer("31370-01.htm")
-                .accept("31370-04.htm");
-        quest.talk(KADUN).atStep(KILL_SHADITH).open("31370-06.html");
-        quest.talk(KADUN).atStep(RETURN).open("31370-05.html");
-        quest.link(KADUN, "31370-07.html").atStep(RETURN).run(this::reward);
-
-        quest.kill(SHADITH).atStep(KILL_SHADITH).byEveryMember().run(this::giveTheHead);
-    }
-
-    private void giveTheHead(QuestKill kill) {
-        items.give(kill.player(), SHADITH_HEAD, 1);
-        kill.progress().advanceTo(RETURN);
-    }
-
-    private void reward(QuestClick click) {
-        if (items.has(click.player(), SHADITH_HEAD)) {
-            items.give(click.player(), VALOR_TOTEM, 1);
-            quests.rewardExperience(click.player(), 10000, 0);
-            click.progress().finishRepeatable();
-            click.open("31370-07.html");
-        }
+        course.register(on, COMMANDER);
     }
 }
