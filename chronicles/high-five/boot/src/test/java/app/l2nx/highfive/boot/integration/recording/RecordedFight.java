@@ -44,7 +44,9 @@ import app.l2nx.highfive.partition.SceneLoop.Budgets;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.system.ReplicationMetrics;
 import app.l2nx.highfive.replication.system.ReplicationProperties;
+import app.l2nx.highfive.replication.system.ReplicationWorldSystem;
 import app.l2nx.highfive.replication.system.StateReplication;
+import app.l2nx.highfive.replication.system.ViewFilling;
 import app.l2nx.highfive.skill.view.CooldownsShown;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.taskmanagers.CreatureFollowTaskManager;
@@ -133,10 +135,21 @@ public final class RecordedFight {
         return stage(server, characters, seed, false, Budgets.ENDLESS, scene);
     }
 
-    /** Work goes in portions, as on a server: only here the length of a pass can be measured. It does not repeat itself. */
+    /**
+     * Work goes in portions, players come into view in turn and thousands around one are a crowd, as on a server: only here the length
+     * of a pass can be measured. It does not repeat itself.
+     */
     public static List<String> stageForMeasuring(
             ApplicationContext server, Characters characters, long seed, Consumer<RecordedFight> scene) {
-        return stage(server, characters, seed, false, Budgets.OF_THE_SERVER, scene);
+        return stage(server, characters, seed, false, Budgets.OF_THE_SERVER, fight -> {
+            final ViewFilling viewsOfTheServer = Replication.swapFilling(null);
+            try {
+                fight.act(() -> server.getBean(ReplicationWorldSystem.class).install(fight.loop));
+                scene.accept(fight);
+            } finally {
+                Replication.swapFilling(viewsOfTheServer);
+            }
+        });
     }
 
     /** The same, and everybody walks, follows and thinks, also what a script brings into the world. */
