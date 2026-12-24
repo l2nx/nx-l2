@@ -192,6 +192,20 @@ class CommandChannelTest {
             assertThat(actual).containsExactly(0, false, false, false);
         }
 
+        /** Nobody of the others has the right to lead it. */
+        @Test
+        void removeParty_shouldDisbandTheChannel_whenItIsThePartyOfItsLeader() {
+            final Channel channel = channelOfThree();
+
+            final int parties = WorldLoopExtension.callInPass(() -> {
+                channel.channel().removeParty(channel.first());
+                return channel.channel().getPartyCount();
+            });
+
+            assertThat(parties).isZero();
+            assertThat(told(thirdMember)).containsOnlyOnce(ChannelClosed.INSTANCE);
+        }
+
         @Test
         void disbandChannel_shouldCloseTheWindowOfEveryPartyOnce() {
             final Channel channel = channelOfThree();
