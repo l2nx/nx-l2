@@ -19,18 +19,23 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00629_CleanUpTheSwampOfScreams;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Clean Up The Swamp Of Screams (629)
  * @author netvirus
  */
-public class Q00629_CleanUpTheSwampOfScreams extends Quest {
+@RequiredArgsConstructor
+public final class Q00629_CleanUpTheSwampOfScreams implements Script {
     // NPC
     private static final int PIERCE = 31553;
 
@@ -39,98 +44,68 @@ public class Q00629_CleanUpTheSwampOfScreams extends Quest {
     private static final int GOLDEN_RAM_COIN = 7251;
 
     // Misc
-    private static final int REQUIRED_TALON_COUNT = 100;
     private static final int MIN_LEVEL = 66;
+    private static final int REQUIRED_TALON_COUNT = 100;
+    private static final int COINS = 20;
+    private static final int NO_LIMIT = 0;
 
-    // Mobs
-    private static final Map<Integer, Double> MOBS_DROP_CHANCES = new HashMap<>();
+    // Monsters
+    private static final Map<Integer, Double> CHANCES_OF_A_TALON = Map.of(
+            21508, 0.599, // splinter_stakato
+            21509, 0.524, // splinter_stakato_worker
+            21510, 0.640, // splinter_stakato_soldier
+            21511, 0.830, // splinter_stakato_drone
+            21512, 0.970, // splinter_stakato_drone_a
+            21513, 0.682, // needle_stakato
+            21514, 0.595, // needle_stakato_worker
+            21515, 0.727, // needle_stakato_soldier
+            21516, 0.879, // needle_stakato_drone
+            21517, 0.999); // needle_stakato_drone_a
 
-    static {
-        MOBS_DROP_CHANCES.put(21508, 0.599); // splinter_stakato
-        MOBS_DROP_CHANCES.put(21509, 0.524); // splinter_stakato_worker
-        MOBS_DROP_CHANCES.put(21510, 0.640); // splinter_stakato_soldier
-        MOBS_DROP_CHANCES.put(21511, 0.830); // splinter_stakato_drone
-        MOBS_DROP_CHANCES.put(21512, 0.970); // splinter_stakato_drone_a
-        MOBS_DROP_CHANCES.put(21513, 0.682); // needle_stakato
-        MOBS_DROP_CHANCES.put(21514, 0.595); // needle_stakato_worker
-        MOBS_DROP_CHANCES.put(21515, 0.727); // needle_stakato_soldier
-        MOBS_DROP_CHANCES.put(21516, 0.879); // needle_stakato_drone
-        MOBS_DROP_CHANCES.put(21517, 0.999); // needle_stakato_drone_a
-    }
-
-    public Q00629_CleanUpTheSwampOfScreams() {
-        super(629);
-        addStartNpc(PIERCE);
-        addTalkId(PIERCE);
-        addKillId(MOBS_DROP_CHANCES.keySet());
-        registerQuestItems(TALON_OF_STAKATO, GOLDEN_RAM_COIN);
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs == null) {
-            return htmltext;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 629).items(TALON_OF_STAKATO, GOLDEN_RAM_COIN);
 
-        switch (event) {
-            case "31553-03.htm": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31553-04.html":
-            case "31553-06.html": {
-                if (qs.isStarted()) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31553-07.html": {
-                if (qs.isStarted() && (getQuestItemsCount(player, TALON_OF_STAKATO) >= REQUIRED_TALON_COUNT)) {
-                    rewardItems(player, GOLDEN_RAM_COIN, 20);
-                    takeItems(player, TALON_OF_STAKATO, 100);
-                    htmltext = event;
-                } else {
-                    htmltext = "31553-08.html";
-                }
-                break;
-            }
-            case "31553-09.html": {
-                if (qs.isStarted()) {
-                    qs.exitQuest(true, true);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
+        quest.start(PIERCE)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "31553-02.htm")
+                .offer("31553-01.htm")
+                .accept("31553-03.htm");
+        quest.talk(PIERCE).atAnyStep().run(this::report);
+        quest.link(PIERCE, "31553-04.html", "31553-06.html").atAnyStep().open();
+        quest.link(PIERCE, "31553-07.html").atAnyStep().run(this::reward);
+        quest.link(PIERCE, "31553-09.html").atAnyStep().run(this::quit);
 
-        return htmltext;
+        CHANCES_OF_A_TALON.forEach((monster, chance) ->
+                quest.kill(monster).atAnyStep().byRandomMemberWithKillerLots(2).run(kill -> collect(kill, chance)));
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, -1, 2, npc);
-        if (qs != null) {
-            giveItemRandomly(qs.getPlayer(), npc, TALON_OF_STAKATO, 1, 0, MOBS_DROP_CHANCES.get(npc.getId()), true);
-        }
+    private void collect(QuestKill kill, double chance) {
+        items.collect(kill.player(), kill.npc(), TALON_OF_STAKATO, 1, NO_LIMIT, chance);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            htmltext = ((player.getLevel() >= MIN_LEVEL) ? "31553-01.htm" : "31553-02.htm");
-        } else if (qs.isStarted()) {
-            htmltext = ((getQuestItemsCount(player, TALON_OF_STAKATO) >= REQUIRED_TALON_COUNT)
-                    ? "31553-04.html"
-                    : "31553-05.html");
+    private void report(QuestTalk talk) {
+        talk.open(
+                items.count(talk.player(), TALON_OF_STAKATO) >= REQUIRED_TALON_COUNT
+                        ? "31553-04.html"
+                        : "31553-05.html");
+    }
+
+    private void reward(QuestClick click) {
+        if (items.count(click.player(), TALON_OF_STAKATO) < REQUIRED_TALON_COUNT) {
+            click.open("31553-08.html");
+            return;
         }
 
-        return htmltext;
+        items.reward(click.player(), GOLDEN_RAM_COIN, COINS);
+        items.take(click.player(), TALON_OF_STAKATO, REQUIRED_TALON_COUNT);
+        click.open("31553-07.html");
+    }
+
+    private void quit(QuestClick click) {
+        click.progress().finishRepeatable();
+        click.open("31553-09.html");
     }
 }

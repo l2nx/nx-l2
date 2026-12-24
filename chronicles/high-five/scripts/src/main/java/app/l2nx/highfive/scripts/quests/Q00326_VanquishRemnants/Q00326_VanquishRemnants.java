@@ -19,20 +19,23 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00326_VanquishRemnants;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import java.util.HashMap;
+import static app.l2nx.highfive.scripts.quests.piecework.Piecework.drop;
+import static app.l2nx.highfive.scripts.quests.piecework.Piecework.price;
+
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.piecework.Piecework;
+import app.l2nx.highfive.scripts.quests.piecework.PieceworkCourse;
+import java.util.List;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Vanquish Remnants (326)
  * @author xban1x
  */
-public class Q00326_VanquishRemnants extends Quest {
+@RequiredArgsConstructor
+public final class Q00326_VanquishRemnants implements Script {
     // NPC
     private static final int LEOPOLD = 30435;
 
@@ -42,102 +45,43 @@ public class Q00326_VanquishRemnants extends Quest {
     private static final int BLACK_CROSS_BADGE = 1361;
     private static final int BLACK_LION_MARK = 1369;
 
-    // Monsters
-    private static final Map<Integer, int[]> MONSTERS = new HashMap<>();
-    // @formatter:off
-    static {
-        MONSTERS.put(20053, new int[] {61, RED_CROSS_BADGE}); // Ol Mahum Patrol
-        MONSTERS.put(20058, new int[] {61, RED_CROSS_BADGE}); // Ol Mahum Guard
-        MONSTERS.put(20061, new int[] {57, BLUE_CROSS_BADGE}); // Ol Mahum Remnants
-        MONSTERS.put(20063, new int[] {63, BLUE_CROSS_BADGE}); // Ol Mahum Shooter
-        MONSTERS.put(20066, new int[] {59, BLACK_CROSS_BADGE}); // Ol Mahum Captain
-        MONSTERS.put(20436, new int[] {55, BLUE_CROSS_BADGE}); // Ol Mahum Supplier
-        MONSTERS.put(20437, new int[] {59, RED_CROSS_BADGE}); // Ol Mahum Recruit
-        MONSTERS.put(20438, new int[] {60, BLACK_CROSS_BADGE}); // Ol Mahum General
-        MONSTERS.put(20439, new int[] {62, BLUE_CROSS_BADGE}); // Ol Mahum Officer
-    }
-    // @formatter:on
-
     // Misc
     private static final int MIN_LEVEL = 21;
+    private static final int BONUS = 4320;
+    private static final int BONUS_COUNT = 10;
+    private static final int MARK_COUNT = 100;
 
-    public Q00326_VanquishRemnants() {
-        super(326);
-        addStartNpc(LEOPOLD);
-        addTalkId(LEOPOLD);
-        addKillId(MONSTERS.keySet());
-        registerQuestItems(RED_CROSS_BADGE, BLUE_CROSS_BADGE, BLACK_CROSS_BADGE);
-    }
+    private static final Piecework WORK = Piecework.builder()
+            .questId(326)
+            .npc(LEOPOLD)
+            .minLevel(MIN_LEVEL)
+            .prices(List.of(price(RED_CROSS_BADGE, 46), price(BLUE_CROSS_BADGE, 52), price(BLACK_CROSS_BADGE, 58)))
+            .drops(Map.of(
+                    20053, List.of(drop(RED_CROSS_BADGE, 0.61)), // Ol Mahum Patrol
+                    20058, List.of(drop(RED_CROSS_BADGE, 0.61)), // Ol Mahum Guard
+                    20061, List.of(drop(BLUE_CROSS_BADGE, 0.57)), // Ol Mahum Remnants
+                    20063, List.of(drop(BLUE_CROSS_BADGE, 0.63)), // Ol Mahum Shooter
+                    20066, List.of(drop(BLACK_CROSS_BADGE, 0.59)), // Ol Mahum Captain
+                    20436, List.of(drop(BLUE_CROSS_BADGE, 0.55)), // Ol Mahum Supplier
+                    20437, List.of(drop(RED_CROSS_BADGE, 0.59)), // Ol Mahum Recruit
+                    20438, List.of(drop(BLACK_CROSS_BADGE, 0.6)), // Ol Mahum General
+                    20439, List.of(drop(BLUE_CROSS_BADGE, 0.62)))) // Ol Mahum Officer
+            .bonus(BONUS)
+            .bonusFrom(BONUS_COUNT)
+            .quitPage("-07.html")
+            .continuePage("-08.html")
+            .mark(Piecework.Mark.builder()
+                    .item(BLACK_LION_MARK)
+                    .pieces(MARK_COUNT)
+                    .givenPage("-06.html")
+                    .ownedPage("-09.html")
+                    .build())
+            .build();
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs != null) {
-            switch (event) {
-                case "30435-03.htm": {
-                    qs.startQuest();
-                    htmltext = event;
-                    break;
-                }
-                case "30435-07.html": {
-                    qs.exitQuest(true, true);
-                    htmltext = event;
-                    break;
-                }
-                case "30435-08.html": {
-                    htmltext = event;
-                    break;
-                }
-            }
-        }
-
-        return htmltext;
-    }
+    private final PieceworkCourse course;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null) && qs.isStarted() && (getRandom(100) < MONSTERS.get(npc.getId())[0])) {
-            collectItems(killer, MONSTERS.get(npc.getId())[1], 1);
-            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-        }
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = null;
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getLevel() >= MIN_LEVEL) ? "30435-02.htm" : "30435-01.htm";
-                break;
-            }
-            case State.STARTED: {
-                final long redBadges = getQuestItemsCount(player, RED_CROSS_BADGE);
-                final long blueBadges = getQuestItemsCount(player, BLUE_CROSS_BADGE);
-                final long blackBadges = getQuestItemsCount(player, BLACK_CROSS_BADGE);
-                final long sum = redBadges + blueBadges + blackBadges;
-                if (sum > 0) {
-                    if ((sum >= 100) && !hasQuestItems(player, BLACK_LION_MARK)) {
-                        giveItems(player, BLACK_LION_MARK, 1);
-                    }
-
-                    giveAdena(
-                            player,
-                            ((redBadges * 46) + (blueBadges * 52) + (blackBadges * 58) + ((sum >= 10) ? 4320 : 0)),
-                            true);
-                    takeItems(player, -1, RED_CROSS_BADGE, BLUE_CROSS_BADGE, BLACK_CROSS_BADGE);
-                    htmltext = (sum >= 100)
-                            ? (hasQuestItems(player, BLACK_LION_MARK)) ? "30435-09.html" : "30435-06.html"
-                            : "30435-05.html";
-                } else {
-                    htmltext = "30435-04.html";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        course.register(on, WORK);
     }
 }

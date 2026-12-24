@@ -19,113 +19,80 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00637_ThroughOnceMore;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Through the Gate Once More (637)<br>
  * Original Jython script by BiTi! and DrLecter.
  * @author DS
  */
-public class Q00637_ThroughOnceMore extends Quest {
+@RequiredArgsConstructor
+public final class Q00637_ThroughOnceMore implements Script {
+    // NPC
     private static final int FLAURON = 32010;
+
+    // Monsters
     private static final int[] MOBS = {21565, 21566, 21567};
+
+    // Items
     private static final int VISITOR_MARK = 8064;
     private static final int FADED_MARK = 8065;
     private static final int NECRO_HEART = 8066;
-    private static final int MARK = 8067;
+    private static final int PAGANS_MARK = 8067;
+    private static final int ANTEROOM_KEY = 8273;
 
-    private static final double DROP_CHANCE = 90;
+    // Misc
+    private static final int MIN_LEVEL = 73;
+    private static final int REQUIRED_HEART_COUNT = 10;
+    private static final double CHANCE = 0.9;
 
-    public Q00637_ThroughOnceMore() {
-        super(637);
-        addStartNpc(FLAURON);
-        addTalkId(FLAURON);
-        addKillId(MOBS);
-        registerQuestItems(NECRO_HEART);
-    }
+    private static final int RETURN = 2;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        if ("32010-03.htm".equals(event)) {
-            qs.startQuest();
-        } else if ("32010-10.htm".equals(event)) {
-            qs.exitQuest(true);
-        }
-
-        return event;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && (qs.getState() == State.STARTED)) {
-            final long count = getQuestItemsCount(player, NECRO_HEART);
-            if (count < 10) {
-                int chance = (int) DROP_CHANCE;
-                int numItems = chance / 100;
-                chance = chance % 100;
-                if (getRandom(100) < chance) {
-                    numItems++;
-                }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 637).items(NECRO_HEART);
 
-                if (numItems > 0) {
-                    collectItems(player, NECRO_HEART, Math.min(numItems, 10 - count));
-                    if (getQuestItemsCount(player, NECRO_HEART) >= 10) {
-                        qs.setCond(2, true);
-                    } else {
-                        playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                    }
-                }
-            }
+        // Only the Faded Visitor's Mark opens the quest; the other pages say why the player has no business here.
+        quest.start(FLAURON)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "32010-01.htm")
+                .requires(player -> items.has(player, FADED_MARK) || !items.has(player, VISITOR_MARK), "32010-01a.htm")
+                .requires(player -> items.has(player, FADED_MARK) || !items.has(player, PAGANS_MARK), "32010-0.htm")
+                .requires(player -> items.has(player, FADED_MARK), "32010-01.htm")
+                .offer("32010-02.htm")
+                .pages("32010-06.htm", "32010-07.htm", "32010-08.htm", "32010-09.htm", "32010-10.htm")
+                .accept("32010-03.htm");
+        quest.talk(FLAURON).atAnyStep().run(this::report);
+
+        quest.kill(MOBS).atAnyStep().byKiller().run(this::collect);
+    }
+
+    private void collect(QuestKill kill) {
+        if (items.collect(kill.player(), kill.npc(), NECRO_HEART, 1, REQUIRED_HEART_COUNT, CHANCE)) {
+            kill.progress().advanceQuietlyTo(RETURN);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        final byte id = qs.getState();
-        if (id == State.CREATED) {
-            if (player.getLevel() > 72) {
-                if (hasQuestItems(player, FADED_MARK)) {
-                    return "32010-02.htm";
-                }
-
-                if (hasQuestItems(player, VISITOR_MARK)) {
-                    qs.exitQuest(true);
-                    return "32010-01a.htm";
-                }
-
-                if (hasQuestItems(player, MARK)) {
-                    qs.exitQuest(true);
-                    return "32010-0.htm";
-                }
-            }
-
-            qs.exitQuest(true);
-            return "32010-01.htm";
-        } else if (id == State.STARTED) {
-            if ((qs.isCond(2)) && (getQuestItemsCount(player, NECRO_HEART) >= 10)) {
-                takeItems(player, NECRO_HEART, 10);
-                takeItems(player, FADED_MARK, 1);
-                giveItems(player, MARK, 1);
-                giveItems(player, 8273, 10);
-                qs.exitQuest(true, true);
-                return "32010-05.htm";
-            }
-
-            return "32010-04.htm";
+    private void report(QuestTalk talk) {
+        if (!talk.progress().isAtStep(RETURN) || (items.count(talk.player(), NECRO_HEART) < REQUIRED_HEART_COUNT)) {
+            talk.open("32010-04.htm");
+            return;
         }
 
-        return getNoQuestMsg(player);
+        items.take(talk.player(), NECRO_HEART, REQUIRED_HEART_COUNT);
+        items.take(talk.player(), FADED_MARK, 1);
+        items.give(talk.player(), PAGANS_MARK, 1);
+        items.give(talk.player(), ANTEROOM_KEY, 10);
+        talk.progress().finishRepeatable();
+        talk.open("32010-05.htm");
     }
 }

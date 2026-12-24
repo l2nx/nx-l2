@@ -19,21 +19,24 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00626_ADarkTwilight;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import java.util.function.Consumer;
+import lombok.RequiredArgsConstructor;
 
 /**
  * A Dark Twilight (626)<br>
  * Original Jython script by disKret.
  * @author Citizen
  */
-public class Q00626_ADarkTwilight extends Quest {
+@RequiredArgsConstructor
+public final class Q00626_ADarkTwilight implements Script {
     // NPCs
     private static final int HIERARCH = 31517;
 
@@ -41,125 +44,68 @@ public class Q00626_ADarkTwilight extends Quest {
     private static final int BLOOD_OF_SAINT = 7169;
 
     // Monsters
-    private static final Map<Integer, Integer> MONSTERS = new HashMap<>();
-
-    static {
-        MONSTERS.put(21520, 641); // Eye of Splendor
-        MONSTERS.put(21523, 648); // Flash of Splendor
-        MONSTERS.put(21524, 692); // Blade of Splendor
-        MONSTERS.put(21525, 710); // Blade of Splendor
-        MONSTERS.put(21526, 772); // Wisdom of Splendor
-        MONSTERS.put(21529, 639); // Soul of Splendor
-        MONSTERS.put(21530, 683); // Victory of Splendor
-        MONSTERS.put(21531, 767); // Punishment of Splendor
-        MONSTERS.put(21532, 795); // Shout of Splendor
-        MONSTERS.put(21535, 802); // Signet of Splendor
-        MONSTERS.put(21536, 774); // Crown of Splendor
-        MONSTERS.put(21539, 848); // Wailing of Splendor
-        MONSTERS.put(21540, 880); // Wailing of Splendor
-        MONSTERS.put(21658, 790); // Punishment of Splendor
-    }
+    private static final Map<Integer, Double> CHANCES_OF_BLOOD = Map.ofEntries(
+            Map.entry(21520, 0.641), // Eye of Splendor
+            Map.entry(21523, 0.648), // Flash of Splendor
+            Map.entry(21524, 0.692), // Blade of Splendor
+            Map.entry(21525, 0.71), // Blade of Splendor
+            Map.entry(21526, 0.772), // Wisdom of Splendor
+            Map.entry(21529, 0.639), // Soul of Splendor
+            Map.entry(21530, 0.683), // Victory of Splendor
+            Map.entry(21531, 0.767), // Punishment of Splendor
+            Map.entry(21532, 0.795), // Shout of Splendor
+            Map.entry(21535, 0.802), // Signet of Splendor
+            Map.entry(21536, 0.774), // Crown of Splendor
+            Map.entry(21539, 0.848), // Wailing of Splendor
+            Map.entry(21540, 0.88), // Wailing of Splendor
+            Map.entry(21658, 0.79)); // Punishment of Splendor
 
     // Misc
-    private static final int MIN_LEVEL_REQUIRED = 60;
-    private static final int ITEMS_COUNT_REQUIRED = 300;
+    private static final int MIN_LEVEL = 60;
+    private static final int BLOOD_REQUIRED = 300;
 
-    // Rewards
-    private static final int ADENA_COUNT = 100000;
-    private static final int XP_COUNT = 162773;
-    private static final int SP_COUNT = 12500;
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
 
-    public Q00626_ADarkTwilight() {
-        super(626);
-        addStartNpc(HIERARCH);
-        addTalkId(HIERARCH);
-        addKillId(MONSTERS.keySet());
-        registerQuestItems(BLOOD_OF_SAINT);
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 626).items(BLOOD_OF_SAINT);
 
-        String htmltext = event;
-        switch (event) {
-            case "31517-05.html": {
-                break;
-            }
-            case "31517-02.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "Exp": {
-                if (getQuestItemsCount(player, BLOOD_OF_SAINT) < ITEMS_COUNT_REQUIRED) {
-                    return "31517-06.html";
-                }
+        quest.start(HIERARCH)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "31517-00.htm")
+                .offer("31517-01.htm")
+                .accept("31517-02.htm");
+        quest.talk(HIERARCH).atStep(COLLECT).open("31517-03.html");
+        quest.talk(HIERARCH).atStep(RETURN).open("31517-04.html");
+        quest.link(HIERARCH, "31517-05.html").atStep(RETURN).open();
+        quest.link(HIERARCH, "Exp")
+                .atStep(RETURN)
+                .run(click -> reward(click, done -> quests.rewardExperience(done.player(), 162773, 12500)));
+        quest.link(HIERARCH, "Adena")
+                .atStep(RETURN)
+                .run(click -> reward(click, done -> items.rewardAdena(done.player(), 100000)));
 
-                addExpAndSp(player, XP_COUNT, SP_COUNT);
-                qs.exitQuest(true, true);
-                htmltext = "31517-07.html";
-                break;
-            }
-            case "Adena": {
-                if (getQuestItemsCount(player, BLOOD_OF_SAINT) < ITEMS_COUNT_REQUIRED) {
-                    return "31517-06.html";
-                }
-
-                giveAdena(player, ADENA_COUNT, true);
-                qs.exitQuest(true, true);
-                htmltext = "31517-07.html";
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
-        }
-
-        return htmltext;
+        CHANCES_OF_BLOOD.forEach((monster, chance) ->
+                quest.kill(monster).atStep(COLLECT).byRandomMember().run(kill -> collect(kill, chance)));
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, 1, npc);
-        if ((qs != null) && (getRandom(1000) < MONSTERS.get(npc.getId()))) {
-            final Player partyMember = qs.getPlayer();
-            collectItems(partyMember, BLOOD_OF_SAINT, 1);
-            if (getQuestItemsCount(partyMember, BLOOD_OF_SAINT) < ITEMS_COUNT_REQUIRED) {
-                playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            } else {
-                qs.setCond(2, true);
-            }
+    private void collect(QuestKill kill, double chance) {
+        if (items.collect(kill.player(), kill.npc(), BLOOD_OF_SAINT, 1, BLOOD_REQUIRED, chance)) {
+            kill.progress().advanceQuietlyTo(RETURN);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getLevel() >= MIN_LEVEL_REQUIRED) ? "31517-01.htm" : "31517-00.htm";
-                break;
-            }
-            case State.STARTED: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        htmltext = "31517-03.html";
-                        break;
-                    }
-                    case 2: {
-                        htmltext = "31517-04.html";
-                        break;
-                    }
-                }
-                break;
-            }
+    private void reward(QuestClick click, Consumer<QuestClick> payment) {
+        if (items.count(click.player(), BLOOD_OF_SAINT) < BLOOD_REQUIRED) {
+            click.open("31517-06.html");
+            return;
         }
 
-        return htmltext;
+        payment.accept(click);
+        click.progress().finishRepeatable();
+        click.open("31517-07.html");
     }
 }

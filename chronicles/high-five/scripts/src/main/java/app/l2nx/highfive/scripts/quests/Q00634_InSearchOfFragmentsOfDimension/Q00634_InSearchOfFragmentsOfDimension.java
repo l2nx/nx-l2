@@ -19,18 +19,23 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00634_InSearchOfFragmentsOfDimension;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * In Search of Fragments of Dimension (634)
  * @author Adry_85
  */
-public class Q00634_InSearchOfFragmentsOfDimension extends Quest {
+@RequiredArgsConstructor
+public final class Q00634_InSearchOfFragmentsOfDimension implements Script {
     // NPCs
-    private static final int[] DIMENSIONAL_GATE_KEEPER = {
+    private static final int[] DIMENSIONAL_GATE_KEEPERS = {
         31494, 31495, 31496, 31497, 31498, 31499, 31500, 31501, 31502, 31503, 31504, 31505, 31506, 31507
     };
 
@@ -39,6 +44,8 @@ public class Q00634_InSearchOfFragmentsOfDimension extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 20;
+    private static final double CHANCE = 0.1;
+    private static final int NO_LIMIT = 0;
 
     // Monsters
     private static final int[] MOBS = {
@@ -93,67 +100,33 @@ public class Q00634_InSearchOfFragmentsOfDimension extends Quest {
         21256, // Underground Werewolf
     };
 
-    public Q00634_InSearchOfFragmentsOfDimension() {
-        super(634);
-        addStartNpc(DIMENSIONAL_GATE_KEEPER);
-        addTalkId(DIMENSIONAL_GATE_KEEPER);
-        addKillId(MOBS);
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 634);
+
+        for (int gateKeeper : DIMENSIONAL_GATE_KEEPERS) {
+            quest.start(gateKeeper)
+                    .requires(player -> player.getLevel() >= MIN_LEVEL, "31494-03.htm")
+                    .offer("31494-01.htm")
+                    .accept("31494-02.htm");
+            quest.talk(gateKeeper).atAnyStep().open("31494-04.html");
+            quest.link(gateKeeper, "31494-05.html", "31494-06.html").atAnyStep().open();
+            quest.link(gateKeeper, "31494-07.html").atAnyStep().run(this::quit);
         }
 
-        String htmltext = null;
-        switch (event) {
-            case "31494-02.htm": {
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "31494-05.html":
-            case "31494-06.html": {
-                if (qs.isStarted()) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31494-07.html": {
-                if (qs.isStarted()) {
-                    qs.exitQuest(true, true);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+        quest.kill(MOBS).atAnyStep().byRandomMember().run(this::collect);
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, -1, 3, npc);
-        if (qs != null) {
-            final int i0 = (int) ((0.15 * npc.getLevel()) + 1.6);
-            if (getRandom(100) < 10) {
-                giveItemRandomly(qs.getPlayer(), npc, DIMENSIONAL_FRAGMENT, i0, 0, 1, true);
-            }
-        }
+    private void collect(QuestKill kill) {
+        final int fragments = (int) ((0.15 * kill.npc().getLevel()) + 1.6);
+        items.collect(kill.player(), kill.npc(), DIMENSIONAL_FRAGMENT, fragments, NO_LIMIT, CHANCE);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            htmltext = (player.getLevel() >= MIN_LEVEL) ? "31494-01.htm" : "31494-03.htm";
-        } else if (qs.isStarted()) {
-            htmltext = "31494-04.html";
-        }
-
-        return htmltext;
+    private void quit(QuestClick click) {
+        click.progress().finishRepeatable();
+        click.open("31494-07.html");
     }
 }
