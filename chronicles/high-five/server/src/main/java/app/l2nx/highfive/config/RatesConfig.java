@@ -167,9 +167,19 @@ public class RatesConfig {
         DROP_MAX_OCCURRENCES_RAIDBOSS = config.getInt("DropMaxOccurrencesRaidboss", 7);
         DROP_ADENA_MIN_LEVEL_DIFFERENCE = config.getInt("DropAdenaMinLevelDifference", 8);
         DROP_ADENA_MAX_LEVEL_DIFFERENCE = config.getInt("DropAdenaMaxLevelDifference", 15);
+        config.requireBelow(
+                "DropAdenaMinLevelDifference",
+                DROP_ADENA_MIN_LEVEL_DIFFERENCE,
+                "DropAdenaMaxLevelDifference",
+                DROP_ADENA_MAX_LEVEL_DIFFERENCE);
         DROP_ADENA_MIN_LEVEL_GAP_CHANCE = config.getDouble("DropAdenaMinLevelGapChance", 10);
         DROP_ITEM_MIN_LEVEL_DIFFERENCE = config.getInt("DropItemMinLevelDifference", 5);
         DROP_ITEM_MAX_LEVEL_DIFFERENCE = config.getInt("DropItemMaxLevelDifference", 10);
+        config.requireBelow(
+                "DropItemMinLevelDifference",
+                DROP_ITEM_MIN_LEVEL_DIFFERENCE,
+                "DropItemMaxLevelDifference",
+                DROP_ITEM_MAX_LEVEL_DIFFERENCE);
         DROP_ITEM_MIN_LEVEL_GAP_CHANCE = config.getDouble("DropItemMinLevelGapChance", 10);
         EVENT_ITEM_MAX_LEVEL_DIFFERENCE = config.getInt("EventItemMaxLevelDifference", 9);
         BOSS_DROP_ENABLED = config.getBoolean("BossDropEnable", false);
