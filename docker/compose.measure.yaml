@@ -1,0 +1,6 @@
+# Temporary: every stop of the JVM goes to the log of the server, with the time of the day in milliseconds.
+services:
+  game-server:
+    environment:
+      JAVA_OPTS: >-
+        -Xlog:safepoint=info,gc=info:stdout:timemillis,tags
