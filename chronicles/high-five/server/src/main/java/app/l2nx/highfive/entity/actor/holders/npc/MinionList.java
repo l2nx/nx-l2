@@ -32,14 +32,23 @@ import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
+import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
 import java.util.Collection;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.function.IntSupplier;
 import java.util.random.RandomGenerator;
+import lombok.RequiredArgsConstructor;
 
 /**
  * @author luisantonioa, DS, Mobius
@@ -51,13 +60,15 @@ public class MinionList {
     private static final int BASE_AGGRO_AMOUNT = 1;
     private static final int MASTER_AGGRO_AMOUNT = 10;
     private static final int RAID_AGGRO_MULTIPLIER = 10;
-    private static final int INVALID_RESPAWN_TIME = -1;
-    private static final int NO_RESPAWN = 0;
 
     private final Monster master;
 
     private final ObjectLinkedOpenHashSet<Monster> spawnedMinions = new ObjectLinkedOpenHashSet<>();
-    private final ObjectArrayList<ScheduledFuture<?>> respawnTasks = new ObjectArrayList<>();
+    private final Set<Return> returns = new LinkedHashSet<>();
+    /** Whom the leader brings by its data. Who is called by a script is not among them and does not come back. */
+    private Collection<MinionHolder> escort = List.of();
+
+    private final Map<Integer, IntSupplier> ownTimes = new HashMap<>(1);
 
     public MinionList(Monster master) {
         if (master == null) {
@@ -80,6 +91,7 @@ public class MinionList {
             return;
         }
 
+        escort = minions;
         int minionCount;
         int minionId;
         int minionsToSpawn;
@@ -102,6 +114,9 @@ public class MinionList {
 
     public void onMasterDie(boolean force) {
         WorldPartition.assertOwner();
+        // It brings a full escort when it returns.
+        returns.forEach(waited -> waited.timer.cancel(false));
+        returns.clear();
         if (master.isRaid() || force || NpcConfig.FORCE_DELETE_MINIONS) {
             if (!spawnedMinions.isEmpty()) {
                 try (ScratchBuffers.Snapshot<Monster> walk = ScratchBuffers.snapshot(spawnedMinions)) {
@@ -115,37 +130,62 @@ public class MinionList {
 
                 spawnedMinions.clear();
             }
-
-            if (!respawnTasks.isEmpty()) {
-                for (ScheduledFuture<?> task : respawnTasks) {
-                    if ((task != null) && !task.isCancelled() && !task.isDone()) {
-                        task.cancel(true);
-                    }
-                }
-
-                respawnTasks.clear();
-            }
         }
     }
 
-    /** {@code respawnTime} is in milliseconds; -1 uses the default, 0 disables respawn. */
-    public void onMinionDie(Monster minion, int respawnTime) {
+    /** It comes back after the time of the data, as long as the leader lives. */
+    public void onMinionDie(Monster minion) {
         WorldPartition.assertOwner();
-        // Prevent memory leaks.
-        if (respawnTime == NO_RESPAWN) {
-            minion.setLeader(null);
-        }
-
         spawnedMinions.remove(minion);
-
-        final int actualRespawnTime = respawnTime <= INVALID_RESPAWN_TIME
-                ? master.isRaid() ? (int) NpcConfig.RAID_MINION_RESPAWN_TIMER : NO_RESPAWN
-                : respawnTime;
-        if ((actualRespawnTime > NO_RESPAWN) && !master.isAlikeDead()) {
-            final MinionRespawnTask task = new MinionRespawnTask(minion);
-            task.future = WorldPartition.loop().schedule(task, actualRespawnTime, TimeUnit.MILLISECONDS);
-            respawnTasks.add(task.future);
+        final long seconds = secondsUntilReturn(minion.getId());
+        if ((seconds > 0) && !master.isAlikeDead()) {
+            final Return comesBack = new Return(minion);
+            returns.add(comesBack);
+            comesBack.timer = WorldPartition.loop().schedule(comesBack, seconds, TimeUnit.SECONDS);
         }
+    }
+
+    /** The leader has it again, and nobody comes in its place. */
+    public void onMinionRaised(Monster minion) {
+        WorldPartition.assertOwner();
+        returns.removeIf(waited -> (waited.fallen == minion) && waited.timer.cancel(false));
+        spawnedMinions.add(minion);
+    }
+
+    /**
+     * The script of a boss knows better than the data.
+     *
+     * @param seconds asked at each death
+     */
+    public void comesBackAfter(int minionId, IntSupplier seconds) {
+        WorldPartition.assertOwner();
+        ownTimes.put(minionId, seconds);
+    }
+
+    /** Taken out of the world: it does not come back, unless it had fallen before. */
+    public void onMinionGone(Monster minion) {
+        WorldPartition.assertOwner();
+        minion.setLeader(null);
+        spawnedMinions.remove(minion);
+    }
+
+    private long secondsUntilReturn(int minionId) {
+        final Integer replaced = NpcConfig.MINIONS_RESPAWN_TIME.get(minionId);
+        if (replaced != null) {
+            return replaced;
+        }
+
+        final IntSupplier own = ownTimes.get(minionId);
+        if (own != null) {
+            return own.getAsInt();
+        }
+
+        for (MinionHolder kind : escort) {
+            if (kind.getId() == minionId) {
+                return kind.getRespawnTime();
+            }
+        }
+        return 0;
     }
 
     public void onAssist(Creature caller, Creature attacker) {
@@ -213,30 +253,31 @@ public class MinionList {
     }
 
     @SingleWriter
-    private class MinionRespawnTask implements Runnable {
-        private final Monster minion;
-        private ScheduledFuture<?> future;
+    @RequiredArgsConstructor
+    private final class Return implements Runnable {
+        private final Monster fallen;
+        private ScheduledFuture<?> timer;
 
-        public MinionRespawnTask(Monster minion) {
-            this.minion = minion;
-        }
-
+        /** Who fell together is due together, so they take turns. */
         @Override
         public void run() {
             WorldPartition.assertOwner();
-            // A finished respawn leaves the list, so the tasks of a master that never dies do not pile up.
-            respawnTasks.remove(future);
+            MassWork.run(Kind.CROWD, this::comeBack);
+        }
 
-            // Minion can be already spawned or deleted.
-            if (!master.isAlikeDead() && master.isSpawned() && !minion.isSpawned()) {
-                initializeNpc(master, minion);
+        private void comeBack() {
+            // The leader may have died while it waited for its turn.
+            if (!returns.remove(this) || !master.isSpawned()) {
+                return;
+            }
 
-                if (!master.isAggroListEmpty()) {
-                    minion.addAggroFrom(master);
-                    final Creature mostHated = minion.getMostHated();
-                    if (mostHated != null) {
-                        minion.getAI().setIntentionAttack(mostHated);
-                    }
+            // A new one: the body of the former may still lie there.
+            final Monster minion = spawnMinion(master, fallen.getId());
+            if (!master.isAggroListEmpty()) {
+                minion.addAggroFrom(master);
+                final Creature mostHated = minion.getMostHated();
+                if (mostHated != null) {
+                    minion.getAI().setIntentionAttack(mostHated);
                 }
             }
         }
@@ -252,11 +293,7 @@ public class MinionList {
         return initializeNpc(master, new Monster(minionTemplate));
     }
 
-    protected static Monster initializeNpc(Monster master, Monster minion) {
-        minion.stopAllEffects();
-        minion.vitals().setDead(false);
-        minion.setDecayed(false);
-
+    private static Monster initializeNpc(Monster master, Monster minion) {
         Health.fillHpMp(minion);
         minion.setHeading(master.getHeading());
 

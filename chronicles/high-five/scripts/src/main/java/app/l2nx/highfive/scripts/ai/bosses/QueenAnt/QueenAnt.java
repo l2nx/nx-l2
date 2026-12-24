@@ -110,11 +110,10 @@ public class QueenAnt extends Script {
 
     // Respawn related constants.
     private static final long MILLIS_PER_HOUR = 3600000L;
-    private static final int ROYAL_RESPAWN_BASE_SECONDS = 280;
-    private static final int ROYAL_RESPAWN_VARIATION_SECONDS = 40;
-    private static final int NURSE_RESPAWN_DELAY_MILLIS = 10000;
 
     // Skill holders.
+    private static final int ROYAL_RESPAWN_BASE_SECONDS = 280;
+    private static final int ROYAL_RESPAWN_VARIATION_SECONDS = 40;
     private static final SkillHolder NURSE_HEAL_SKILL_ONE = new SkillHolder(4020, 1);
     private static final SkillHolder NURSE_HEAL_SKILL_TWO = new SkillHolder(4024, 1);
 
@@ -142,7 +141,7 @@ public class QueenAnt extends Script {
      */
     private QueenAnt() {
         addSpawnId(MONITORED_NPC_IDS);
-        addKillId(MONITORED_NPC_IDS);
+        addKillId(NURSE_ID);
         addAggroRangeEnterId(MONITORED_NPC_IDS);
         addFactionCallId(NURSE_ID);
     }
@@ -204,6 +203,9 @@ public class QueenAnt extends Script {
         }
 
         GrandBossManager.getInstance().addBoss(boss);
+        boss.getMinionList()
+                .comesBackAfter(
+                        ROYAL_ID, () -> ROYAL_RESPAWN_BASE_SECONDS + getRandom(ROYAL_RESPAWN_VARIATION_SECONDS));
 
         startQuestTimer(EVENT_ACTION, ACTION_INTERVAL_MILLIS, boss, null, true);
         startQuestTimer(EVENT_HEAL, HEAL_INTERVAL_MILLIS, null, null, true);
@@ -437,28 +439,9 @@ public class QueenAnt extends Script {
         cancelQuestTimers(EVENT_DISTANCE_CHECK);
     }
 
-    /**
-     * Handles kill events for Queen Ant and her minions.
-     */
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final int npcId = npc.getId();
-        if ((queenInstance != null) && !queenInstance.isAlikeDead()) {
-            if (npcId == ROYAL_ID) {
-                final Monster royal = npc.asMonster();
-                if (royal.getLeader() != null) {
-                    int respawnDelay = (ROYAL_RESPAWN_BASE_SECONDS + getRandom(ROYAL_RESPAWN_VARIATION_SECONDS)) * 1000;
-                    royal.getLeader().getMinionList().onMinionDie(royal, respawnDelay);
-                }
-            } else if (npcId == NURSE_ID) {
-                final Monster nurse = npc.asMonster();
-                activeNurses.remove(nurse);
-
-                if (nurse.getLeader() != null) {
-                    nurse.getLeader().getMinionList().onMinionDie(nurse, NURSE_RESPAWN_DELAY_MILLIS);
-                }
-            }
-        }
+        activeNurses.remove(npc.asMonster());
     }
 
     public static void main(String[] args) {
