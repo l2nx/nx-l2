@@ -22,7 +22,6 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
-import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -166,7 +165,7 @@ public class AdminEffects implements IAdminCommandHandler {
                 final int intensity = Integer.parseInt(val1);
                 final String val2 = st.nextToken();
                 final int duration = Integer.parseInt(val2);
-                tellAround(activeChar, EarthquakeFelt.at(activeChar, intensity, Duration.ofSeconds(duration)));
+                Replication.emit(activeChar, EarthquakeFelt.at(activeChar, intensity, Duration.ofSeconds(duration)));
             } catch (Exception e) {
                 activeChar.sendSysMessage("Usage: //earthquake <intensity> <duration>");
             }
@@ -442,7 +441,9 @@ public class AdminEffects implements IAdminCommandHandler {
             try {
                 final int triggerId = Integer.parseInt(st.nextToken());
                 final boolean enable = Boolean.parseBoolean(st.nextToken());
-                tellAround(activeChar, new EmitterSwitched(triggerId, enable));
+                final EmitterSwitched trigger = new EmitterSwitched(triggerId, enable);
+                activeChar.tell(trigger);
+                Replication.tell(World.getVisibleObjects(activeChar, Player.class), trigger);
             } catch (Exception e) {
                 activeChar.sendSysMessage("Usage: //event_trigger id [true | false]");
             }
@@ -538,11 +539,6 @@ public class AdminEffects implements IAdminCommandHandler {
         if (packet != null) {
             World.broadcastToAllOnlinePlayers(packet);
         }
-    }
-
-    private static void tellAround(Player activeChar, ViewEvent event) {
-        activeChar.tell(event);
-        World.forEachVisibleObject(activeChar, Player.class, player -> player.tell(event));
     }
 
     private void playAdminSound(Player activeChar, String sound) {

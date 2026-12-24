@@ -14,7 +14,14 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 class BoardPartsTest {
     @ParameterizedTest(name = "{0} characters: {1}, {2}, {3}")
-    @CsvSource({"1, 1, 4, 4", "16250, 16250, 4, 4", "16251, 16250, 1, 4", "48749, 16250, 16250, 16249"})
+    @CsvSource({
+        "1, 1, 4, 4",
+        "0, 0, 4, 4",
+        "16250, 16250, 0, 4",
+        "32500, 16250, 16250, 0",
+        "16251, 16250, 1, 4",
+        "48749, 16250, 16250, 16249"
+    })
     void of_shouldCutAPageIntoThreeParts(int length, int first, int second, int third) {
         final List<String> actual = BoardParts.of(new BoardShown("x".repeat(length), null));
 

@@ -340,7 +340,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.IntPredicate;
 import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
 
 @Slf4j
 @SingleWriter
@@ -2039,7 +2038,7 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         updateUserInfo();
 
-        Replication.emit(this, new TitleChanged(getObjectId(), StringUtils.trimToNull(getTitle())));
+        Replication.emit(this, new TitleChanged(getObjectId(), getTitle()));
     }
 
     @Override

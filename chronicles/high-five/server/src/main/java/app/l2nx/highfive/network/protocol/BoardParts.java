@@ -33,9 +33,9 @@ public final class BoardParts {
     }
 
     private static String part(String html, int number) {
-        final String part = StringUtils.substring(html, number * PART_LENGTH, (number + 1) * PART_LENGTH);
-        // The word a client gets for no part.
-        return part.isEmpty() ? "null" : part;
+        final int start = number * PART_LENGTH;
+        // The word a client gets for a part the page does not reach.
+        return (start > html.length()) ? "null" : StringUtils.substring(html, start, start + PART_LENGTH);
     }
 
     private static String field(BoardShown.EditedText text) {

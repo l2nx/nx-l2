@@ -4,13 +4,13 @@
  */
 package app.l2nx.highfive.message.view;
 
-import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.WorldObject;
+import app.l2nx.highfive.replication.view.CrowdViewEvent;
 import java.time.Duration;
 import lombok.Builder;
 
 @Builder(toBuilder = true)
-public record EarthquakeFelt(int x, int y, int z, int intensity, Duration duration) implements ViewEvent {
+public record EarthquakeFelt(int x, int y, int z, int intensity, Duration duration) implements CrowdViewEvent {
     public static EarthquakeFelt at(WorldObject center, int intensity, Duration duration) {
         return builder()
                 .x(center.getX())
@@ -19,5 +19,10 @@ public record EarthquakeFelt(int x, int y, int z, int intensity, Duration durati
                 .intensity(intensity)
                 .duration(duration)
                 .build();
+    }
+
+    @Override
+    public Kind crowdKind() {
+        return Kind.OTHER;
     }
 }

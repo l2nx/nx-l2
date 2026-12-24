@@ -69,16 +69,17 @@ public class RollingDice implements IItemHandler {
         final int y = player.getY() + y1;
         final int z = player.getZ();
         final Location destination = Geo.reachable(player, x, y, z);
-        Replication.emit(
-                player,
-                DiceRolled.builder()
-                        .handle(player.getObjectId())
-                        .itemTemplateId(itemId)
-                        .number(number)
-                        .x(destination.getX())
-                        .y(destination.getY())
-                        .z(destination.getZ())
-                        .build());
+        final DiceRolled dice = DiceRolled.builder()
+                .handle(player.getObjectId())
+                .itemTemplateId(itemId)
+                .number(number)
+                .x(destination.getX())
+                .y(destination.getY())
+                .z(destination.getZ())
+                .build();
+        player.tell(dice);
+        // Everybody around, also when the player is hidden from them.
+        Replication.tell(World.getVisibleObjects(player, Player.class), dice);
 
         final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_HAS_ROLLED_A_S2);
         sm.text(player.getName());
@@ -86,7 +87,6 @@ public class RollingDice implements IItemHandler {
 
         player.tell(sm.build());
         if (player.isInsideZone(ZoneId.PEACE)) {
-            // Everybody around, also when the player is hidden from them.
             Replication.tell(World.getVisibleObjects(player, Player.class), sm.build());
         } else if (player.isInParty()) // TODO: Verify this!
         {
