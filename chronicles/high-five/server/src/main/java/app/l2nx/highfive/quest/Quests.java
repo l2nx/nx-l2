@@ -47,9 +47,14 @@ public class Quests {
 
     /** @param questId the number the client knows the quest by */
     public QuestRegistration define(ScriptRegistration on, int questId) {
+        return define(on, questId, questId);
+    }
+
+    /** @param titledAs the quest whose title the client shows in the list of an NPC, for one of which it has no title */
+    public QuestRegistration define(ScriptRegistration on, int questId, int titledAs) {
         on.useQuestWindow(questId);
         // What the old code sees of the quest: its number, its name and its items. It answers nothing.
-        final Quest quest = new Quest(questId, on.script().name());
+        final Quest quest = new Quest(questId, on.script().name(), titledAs);
         quest.register();
         ScriptManager.getInstance().addNewQuest(quest);
         return new QuestRegistration(on, quest, this);
