@@ -155,8 +155,8 @@ class CrashRunTest {
             Round.builder().name("castle-ends").goodsOnlySold(true).build();
 
     /**
-     * A lord deals with the chamberlain of its castle, a grower with its manor, and somebody asks for the badges for a war
-     * that is over. The kill comes in the middle of it.
+     * A lord deals with the chamberlain of its castle, a grower with its manor, a customer with the item mall, and somebody
+     * asks for the badges for a war that is over. The kill comes in the middle of it.
      */
     private static final Round CASTLE_LORD =
             Round.builder().name("castle-lord").goodsOnlySold(true).build();
@@ -309,6 +309,7 @@ class CrashRunTest {
     private AuctionScenes auctions;
     private HallScenes halls;
     private LordScenes castle;
+    private MallScenes mall;
     /** Turns of {@link DeathScenes} that came to their end, each with a death. */
     private int wholeDeaths;
     /** Not in every round. */
@@ -355,6 +356,7 @@ class CrashRunTest {
         // Two members may ask for the last piece of one item in the clan warehouse, which is no crime here.
         servers.configureGame("General.ini", Map.of("AutoDestroyDroppedItemAfter", "0", "DefaultPunish", "NONE"));
         servers.configureGame("General.ini", LordScenes.hoursOfTheManor());
+        MallScenes.configure(servers);
         servers.configureGame(
                 "FloodProtector.ini",
                 Map.of(
@@ -617,7 +619,8 @@ class CrashRunTest {
         }
         if (rounds.contains(CASTLE_LORD)) {
             castle.enter(protocol(servers.loginPort(), servers.serverId()));
-            for (DialogClient<?> client : List.of(castle.lord(), castle.grower())) {
+            final MallClient customer = mall.enter(protocol(servers.loginPort(), servers.serverId()));
+            for (DialogClient<?> client : List.of(castle.lord(), castle.grower(), customer)) {
                 await(
                         "deeds of " + client.account() + " after the last restart",
                         () -> deeds(loop, client, client::told) >= LAST_DEEDS_AT_THE_CASTLE);
@@ -695,7 +698,8 @@ class CrashRunTest {
                 SmithClient.NAME,
                 LordClient.NAME,
                 GrowerClient.NAME,
-                BadgeClient.NAME));
+                BadgeClient.NAME,
+                MallClient.NAME));
         others.addAll(ShopClient.NAMES);
         others.addAll(DeathScenes.NAMES);
         others.addAll(LootScenes.NAMES);
@@ -767,6 +771,10 @@ class CrashRunTest {
         CommitStream.mark(connection, StreamMark.LORD_STORED);
         connection.commit();
         BadgeClient.store(connection);
+        connection.commit();
+        mall = new MallScenes(loop, connection, random.split());
+        mall.store();
+        CommitStream.mark(connection, StreamMark.CUSTOMER_STORED);
         connection.commit();
         connection.setAutoCommit(true);
     }
@@ -992,7 +1000,8 @@ class CrashRunTest {
                 "UPDATE game.characters SET %s WHERE name IN ('%s')"
                         .formatted(
                                 AuctionScenes.PLACE,
-                                Stream.concat(AuctionScenes.NAMES.stream(), HallScenes.NAMES.stream())
+                                Stream.of(AuctionScenes.NAMES, HallScenes.NAMES, List.of(MallClient.NAME))
+                                        .flatMap(List::stream)
                                         .collect(Collectors.joining("', '"))));
         execute(
                 connection,
@@ -1078,18 +1087,22 @@ class CrashRunTest {
 
     private void playLord(Connection connection, EventLoop loop) throws Exception {
         castle.enter(protocol(servers.loginPort(), servers.serverId()));
+        final MallClient customer = mall.enter(protocol(servers.loginPort(), servers.serverId()));
         final BadgeClient fighter = enterFighter(loop);
         castle.play();
         askForTheBadges(loop, fighter);
         // Whether they are stored before the kill is up to the seed; the fighter asks again after it.
         TimeUnit.MILLISECONDS.sleep(random.nextLong(LOSS_ALLOWANCE.toMillis()));
         castle.assertNotBroken();
-        assertThat(fighter.stopped()).as("%s was thrown out", BadgeClient.NAME).isNotDone();
+        for (TownClient client : List.of(fighter, customer)) {
+            assertStillThere(client);
+        }
         final long killedAtNanos = System.nanoTime();
         killGame(connection);
         final HeldCastle stored = castle.stored();
         final HeldHarvest harvest = castle.storedHarvest();
         assertOneToldIsStored(loop, castle.grower(), harvest, killedAtNanos);
+        assertOneToldIsStored(loop, customer, mall.stored(), killedAtNanos);
         // Nobody tells the lord of the seeds that are sold.
         final long income = harvest.seeds() * ManorLaws.SEED_PRICE;
         assertOneToldIsStored(
@@ -1100,6 +1113,13 @@ class CrashRunTest {
         assertThat(stored.gates()).as("gates the lord has paid for").isNotEmpty();
         assertThat(stored.functions()).as("functions the lord has paid for").isNotEmpty();
         assertLawsAndNoErrors(connection, CASTLE_LORD);
+    }
+
+    private static void assertStillThere(TownClient client) throws Exception {
+        if (client.stopped().isDone()) {
+            client.stopped().get();
+            throw new AssertionError(client.account() + " was thrown out");
+        }
     }
 
     private BadgeClient enterFighter(EventLoop loop) throws Exception {
@@ -3351,12 +3371,13 @@ class CrashRunTest {
         final HallLaws sale = new HallLaws(Set.copyOf(HallScenes.NAMES), HallScenes.HALLS, HallScenes.LEASE);
         final LordLaws ruling = new LordLaws(LordScenes.NAMES, LordScenes.CASTLE);
         final BadgeLaws badges = new BadgeLaws();
+        final MallLaws buying = new MallLaws();
         commits.forEach(commit -> {
             dying.accept(commit);
             war.accept(commit);
             loot.accept(commit);
-            laws.accept(badges.accept(ruling.accept(
-                    sale.accept(bidding.accept(forging.accept(hennas.accept(shopping.accept(commit))))))));
+            laws.accept(buying.accept(badges.accept(ruling.accept(
+                    sale.accept(bidding.accept(forging.accept(hennas.accept(shopping.accept(commit)))))))));
             learning.accept(commit);
             classes.accept(commit);
             enchants.accept(commit);
@@ -3421,6 +3442,11 @@ class CrashRunTest {
                 .isTrue();
         assertThat(badges.violation()).as("the laws of the badges").isEmpty();
         log.info("The badges for the war were given in {} commits", badges.payments());
+        assertThat(buying.hasBegun())
+                .as("the laws of the item mall know the beginning")
+                .isTrue();
+        assertThat(buying.violation()).as("the laws of the item mall").isEmpty();
+        log.info("{} purchases in the item mall, {} days of premium", buying.purchases(), buying.days());
         return laws;
     }
 
