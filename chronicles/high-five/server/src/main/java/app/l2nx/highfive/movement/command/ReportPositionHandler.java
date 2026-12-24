@@ -77,13 +77,14 @@ class ReportPositionHandler implements ContextCommandHandler<Player, ReportPosit
             return;
         }
 
-        // No validation during a fall, or the player jumps.
-        if (player.isFalling(z)) {
+        // Before the fall, which is counted from this height.
+        if ((z < -MAX_CLIENT_Z) || (z > MAX_CLIENT_Z)) {
+            places.correct(player, x, y, z, ReportedPlaces.Reason.DRIFT);
             return;
         }
 
-        if ((z < -MAX_CLIENT_Z) || (z > MAX_CLIENT_Z)) {
-            places.correct(player, x, y, z, ReportedPlaces.Reason.DRIFT);
+        // No validation during a fall, or the player jumps.
+        if (player.isFalling(z)) {
             return;
         }
 

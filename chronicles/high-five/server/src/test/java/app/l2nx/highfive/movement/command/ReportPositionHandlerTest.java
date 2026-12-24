@@ -177,6 +177,7 @@ class ReportPositionHandlerTest {
 
             verify(player, never()).teleToLocation(any(ILocational.class));
             verify(places).correct(player, REAL_X, 0, z, ReportedPlaces.Reason.DRIFT);
+            verify(player, never()).isFalling(anyInt());
         }
 
         @ParameterizedTest(name = "in the zone of a castle: {0}")
