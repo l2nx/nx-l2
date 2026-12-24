@@ -49,6 +49,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -616,7 +617,8 @@ public class SkillTreeData implements IXmlReader {
     /**
      * Gets the available auto get skills.
      * @param player the player requesting the Auto-Get skills
-     * @return all the available Auto-Get skills for a given {@code player}
+     * @return all the available Auto-Get skills for a given {@code player}, the lowest level first: the last one learned
+     *     stays
      */
     public List<SkillLearn> getAvailableAutoGetSkills(Player player) {
         final List<SkillLearn> result = new ArrayList<>();
@@ -641,6 +643,7 @@ public class SkillTreeData implements IXmlReader {
             }
         }
 
+        result.sort(Comparator.comparingInt(SkillLearn::getSkillLevel));
         return result;
     }
 
