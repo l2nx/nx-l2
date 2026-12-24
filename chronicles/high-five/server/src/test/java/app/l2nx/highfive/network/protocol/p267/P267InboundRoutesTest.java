@@ -120,7 +120,7 @@ class P267InboundRoutesTest {
                             ListManorCastles.class),
                     pinned("REQUEST_GOTO_LOBBY", P267Inbound.EX_PREFIX, 0x36, RouteKind.COMMAND, ListCharacters.class),
                     pinned("REQUEST_SERVER_LOGIN", P267Inbound.EX_PREFIX, 0x1A, RouteKind.IGNORE, null),
-                    pinned("EX_BOOKMARK_PACKET", P267Inbound.EX_PREFIX, 0x51, RouteKind.LEGACY, null),
+                    pinned("EX_BOOKMARK_PACKET", P267Inbound.EX_PREFIX, 0x51, RouteKind.COMMAND, Command.class),
                     pinned(
                             "REQUEST_POST_ITEM_LIST",
                             P267Inbound.EX_PREFIX,

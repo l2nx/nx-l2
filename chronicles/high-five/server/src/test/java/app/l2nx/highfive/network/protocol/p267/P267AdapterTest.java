@@ -9,14 +9,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.protocol.OpcodeTable;
 import app.l2nx.highfive.network.protocol.OpcodeTable.RouteKind;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.ClientPacket;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.GameGuardReply;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestBookMarkSlotInfo;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestChangeBookMarkSlot;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestDeleteBookMarkSlot;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestModifyBookMarkSlot;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestSaveBookMarkSlot;
-import app.l2nx.highfive.network.protocol.p267.clientpackets.RequestTeleportBookMark;
 import app.l2nx.highfive.network.protocol.p267.mapper.P267Mappers;
 import app.l2nx.network.channel.Connections;
 import app.l2nx.network.config.NetworkProperties;
@@ -28,13 +21,10 @@ import io.netty.buffer.UnpooledByteBufAllocator;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.HexFormat;
 import java.util.List;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class P267AdapterTest {
@@ -127,30 +117,6 @@ class P267AdapterTest {
         void decode_shouldIgnoreAKnownPacketWithoutAClass() {
             // 0xCF is REQUEST_BUY_PROCURE: known to the client, never implemented by Mobius.
             assertThat(decode(0xCF)).isSameAs(OpcodeTable.IGNORED);
-        }
-
-        @ParameterizedTest(name = "{0} = {1}")
-        @MethodSource("bookmarkPackets")
-        void decode_shouldResolveTheSixBookmarkPacketsByTheThirdId(
-                int bookmarkId, Class<? extends ClientPacket> expected) {
-            // Zero padding is a body every bookmark packet reads without running out: empty strings and zero ints.
-            assertThat(decode(0xD0, 0x51, 0x00, bookmarkId, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
-                    .isInstanceOf(expected);
-        }
-
-        @Test
-        void decode_shouldNotResolveABookmarkPacket_whenPastTheSixth() {
-            assertThat(decode(0xD0, 0x51, 0x00, 6, 0, 0, 0)).isSameAs(OpcodeTable.UNKNOWN);
-        }
-
-        static Stream<Arguments> bookmarkPackets() {
-            return Stream.of(
-                    Arguments.of(0, RequestBookMarkSlotInfo.class),
-                    Arguments.of(1, RequestSaveBookMarkSlot.class),
-                    Arguments.of(2, RequestModifyBookMarkSlot.class),
-                    Arguments.of(3, RequestDeleteBookMarkSlot.class),
-                    Arguments.of(4, RequestTeleportBookMark.class),
-                    Arguments.of(5, RequestChangeBookMarkSlot.class));
         }
     }
 
