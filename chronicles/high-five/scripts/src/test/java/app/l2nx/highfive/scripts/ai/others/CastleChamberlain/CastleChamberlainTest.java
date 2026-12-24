@@ -6,6 +6,7 @@ package app.l2nx.highfive.scripts.ai.others.CastleChamberlain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -255,19 +256,21 @@ class CastleChamberlainTest {
         }
     }
 
+    /** What decides a fight for the castle. */
     @Nested
-    class UpgradeDoors {
+    class FoughtOver {
         private static final int GATE = 19210001;
         private static final int OTHER_WING = 19210002;
+        private static final String GATES = GATE + " " + OTHER_WING;
 
         private final TerritoryWarManager territories = mock(TerritoryWarManager.class);
         private MockedStatic<TerritoryWarManager> territoryWars;
 
         @BeforeEach
-        void twoWingsAndAPurse() {
+        void aLordWithEveryRight() {
             territoryWars = mockStatic(TerritoryWarManager.class);
             territoryWars.when(TerritoryWarManager::getInstance).thenReturn(territories);
-            when(lord.hasAccess(ClanAccess.CASTLE_MANAGE_FUNCTIONS)).thenReturn(true);
+            when(lord.hasAccess(any(ClanAccess.class))).thenReturn(true);
             when(lord.getAdena()).thenReturn(Long.MAX_VALUE);
             when(castle.getDoor(GATE)).thenReturn(mock(Door.class));
         }
@@ -278,30 +281,49 @@ class CastleChamberlainTest {
         }
 
         @Test
-        void upgradeDoorsConfirm_shouldStrengthenBothWings_inPeace() {
-            assertThat(buy()).isEqualTo("chamberlain-16.html");
+        void onEvent_shouldServeTheLord_inPeace() {
+            assertThat(say("upgrade_doors_confirm 1 2 " + GATES)).isEqualTo("chamberlain-16.html");
+            assertThat(say("upgrade_trap_confirm 1 2")).isEqualTo("chamberlain-20.html");
+            assertThat(say("doors")).endsWith("-d.html");
+            assertThat(say("operate_door 1 " + GATES)).isEqualTo("chamberlain-05.html");
+            assertThat(say("banish_foreigner_show")).isEqualTo("chamberlain-10.html");
+            assertThat(say("banish_foreigner")).isEqualTo("chamberlain-11.html");
 
             verify(castle).setDoorUpgrade(GATE, 2);
             verify(castle).setDoorUpgrade(OTHER_WING, 2);
+            verify(castle).setTrapUpgrade(1, 2);
+            verify(castle).openCloseDoor(lord, GATE, true);
+            verify(castle).openCloseDoor(lord, OTHER_WING, true);
+            verify(castle).banishForeigners();
         }
 
         @ParameterizedTest
-        @ValueSource(booleans = {true, false})
-        void upgradeDoorsConfirm_shouldSellNothing_whileTheCastleIsFoughtOver(boolean inASiege) {
+        @ValueSource(
+                strings = {
+                    "siege_functions",
+                    "upgrade_doors_confirm 1 2 " + GATES,
+                    "upgrade_trap_confirm 1 2",
+                    "doors",
+                    "operate_door 1 " + GATES,
+                    "operate_door 0 " + GATES,
+                    "banish_foreigner_show",
+                    "banish_foreigner"
+                })
+        void onEvent_shouldRefuse_inASiegeAndInAWarOfTheTerritories(String event) {
             final Siege siege = mock(Siege.class);
-            when(siege.isInProgress()).thenReturn(inASiege);
             when(castle.getSiege()).thenReturn(siege);
-            when(territories.isTWInProgress()).thenReturn(!inASiege);
 
-            assertThat(buy()).isEqualTo("chamberlain-08.html");
-            assertThat(say("siege_functions")).isEqualTo("chamberlain-08.html");
+            when(siege.isInProgress()).thenReturn(true);
+            assertThat(say(event)).as("siege").isEqualTo("chamberlain-08.html");
+            when(siege.isInProgress()).thenReturn(false);
+            when(territories.isTWInProgress()).thenReturn(true);
+            assertThat(say(event)).as("war").isEqualTo("chamberlain-08.html");
 
             verify(castle, never()).setDoorUpgrade(anyInt(), anyInt());
+            verify(castle, never()).setTrapUpgrade(anyInt(), anyInt());
+            verify(castle, never()).openCloseDoor(any(), anyInt(), anyBoolean());
+            verify(castle, never()).banishForeigners();
             verify(inventory, never()).planTake(anyInt(), anyLong(), eq(true), any());
-        }
-
-        private String buy() {
-            return say("upgrade_doors_confirm 1 2 " + GATE + " " + OTHER_WING);
         }
     }
 

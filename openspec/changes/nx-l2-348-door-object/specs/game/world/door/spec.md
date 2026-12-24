@@ -33,9 +33,9 @@ When a castle changes its owner during a siege, the server SHALL put up its brok
 - **WHEN** attackers take a castle whose outer gate is broken and whose inner gate is damaged
 - **THEN** the outer gate stands with half of its HP, and the inner gate is as damaged as before
 
-### Requirement: A gate is strengthened only in peace
+### Requirement: The owner commands the castle only in peace
 
-The server SHALL sell the owner of a castle no stronger gates during a siege of it and during a war of the territories.
+During a siege of a castle and during a war of the territories the server SHALL let its owner neither open nor close a gate through the chamberlain, nor buy stronger gates or traps, nor send strangers out of the castle. The owner SHALL be told that this is not possible now.
 
 #### Scenario: A war of the territories
 

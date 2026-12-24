@@ -439,7 +439,7 @@ public class CastleChamberlain extends Script {
         return false;
     }
 
-    /** Its gates are struck in a war of the territories as in a siege. */
+    /** In a war of the territories the lord decides as little about gates, traps and who is inside as in a siege. */
     private static boolean isFoughtOver(Castle castle) {
         return castle.getSiege().isInProgress()
                 || TerritoryWarManager.getInstance().isTWInProgress();
@@ -630,7 +630,7 @@ public class CastleChamberlain extends Script {
             }
             case "upgrade_trap_confirm": {
                 if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_MANAGE_FUNCTIONS)) {
-                    if (castle.getSiege().isInProgress()) {
+                    if (isFoughtOver(castle)) {
                         htmltext = "chamberlain-08.html";
                     } else {
                         final int trapIndex = Integer.parseInt(st.nextToken());
@@ -828,7 +828,7 @@ public class CastleChamberlain extends Script {
             case "banish_foreigner_show": {
                 if (!isOwner(player, npc) || !player.hasAccess(ClanAccess.CASTLE_BANISH)) {
                     htmltext = "chamberlain-21.html";
-                } else if (castle.getSiege().isInProgress()) {
+                } else if (isFoughtOver(castle)) {
                     htmltext = "chamberlain-08.html";
                 } else {
                     htmltext = "chamberlain-10.html";
@@ -837,7 +837,7 @@ public class CastleChamberlain extends Script {
             }
             case "banish_foreigner": {
                 if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_BANISH)) {
-                    if (castle.getSiege().isInProgress()) {
+                    if (isFoughtOver(castle)) {
                         htmltext = "chamberlain-08.html";
                     } else {
                         castle.banishForeigners();
@@ -851,7 +851,7 @@ public class CastleChamberlain extends Script {
             case "doors": {
                 if (!isOwner(player, npc) || !player.hasAccess(ClanAccess.CASTLE_OPEN_DOOR)) {
                     htmltext = "chamberlain-21.html";
-                } else if (castle.getSiege().isInProgress()) {
+                } else if (isFoughtOver(castle)) {
                     htmltext = "chamberlain-08.html";
                 } else {
                     htmltext = npc.getId() + "-d.html";
@@ -861,7 +861,7 @@ public class CastleChamberlain extends Script {
             case "operate_door": {
                 if (!isOwner(player, npc) || !player.hasAccess(ClanAccess.CASTLE_OPEN_DOOR)) {
                     htmltext = "chamberlain-21.html";
-                } else if (castle.getSiege().isInProgress()) {
+                } else if (isFoughtOver(castle)) {
                     htmltext = "chamberlain-08.html";
                 } else {
                     final boolean open = (Integer.parseInt(st.nextToken()) == 1);
