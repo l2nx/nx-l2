@@ -227,6 +227,7 @@ import app.l2nx.highfive.mechanics.olympiad.OlympiadGameNonClassed;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadGameTask;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.mechanics.olympiad.Participant;
+import app.l2nx.highfive.mechanics.olympiad.Spectators;
 import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
@@ -276,6 +277,7 @@ import app.l2nx.highfive.network.protocol.GameProtocolRegistry;
 import app.l2nx.highfive.network.protocol.p267.P267Adapter;
 import app.l2nx.highfive.network.protocol.p557.P557Adapter;
 import app.l2nx.highfive.network.protocol.text.TextFiles;
+import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.SceneLoop;
@@ -327,6 +329,7 @@ import app.l2nx.highfive.subclass.Subclasses;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.teleport.EntryPlace;
+import app.l2nx.highfive.teleport.Observations;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.vehicle.VehicleKind;
 import app.l2nx.highfive.world.combat.CreatureDied;
@@ -11494,18 +11497,18 @@ class HighFiveApplicationTest extends BootSmokeTest {
             played(fight -> {
                 fight.act(() -> {
                     final Player hero = fight.creature("hero");
-                    hero.enterObserverMode(new Location(WATCHED, 1, 0));
+                    Observations.begin(hero, new Location(WATCHED, 1, 0));
                     hero.onTeleported();
-                    assertThat(hero.inObserverMode()).isTrue();
+                    assertThat(Observers.isObserver(hero)).isTrue();
                     assertThat(hero.getX()).isGreaterThan(WATCHED - 200);
                 });
                 assertThat(storedX(fight)).isEqualTo(1);
 
                 fight.act(() -> {
                     final Player hero = fight.creature("hero");
-                    hero.leaveObserverMode();
+                    Observations.end(hero);
                     hero.onTeleported();
-                    assertThat(hero.inObserverMode()).isFalse();
+                    assertThat(Observers.isObserver(hero)).isFalse();
                     assertThat(hero.getX()).isEqualTo(1);
                 });
                 assertThat(storedX(fight)).isEqualTo(1);
@@ -11828,12 +11831,12 @@ class HighFiveApplicationTest extends BootSmokeTest {
                         fight.record();
                         fight.act(() -> {
                             final Player hero = fight.creature("hero");
-                            hero.enterOlympiadObserverMode(new Location(300, 1, 0), STADIUM, 0);
+                            Spectators.enter(hero, new Location(300, 1, 0), STADIUM, 0);
                             hero.onTeleported();
-                            hero.leaveOlympiadObserverMode();
+                            Spectators.leave(hero);
                             hero.onTeleported();
                             // Whoever watches nothing leaves nothing.
-                            hero.leaveOlympiadObserverMode();
+                            Spectators.leave(hero);
                         });
                     }));
 

@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -85,7 +86,7 @@ class CrowdGridTest {
         final Player gameMaster = player(0, 0);
         when(gameMaster.isGM()).thenReturn(true);
         final Player observer = player(0, 0);
-        when(observer.inObserverMode()).thenReturn(true);
+        WorldLoopExtension.runInPass(() -> Observers.begin(observer));
         final Player shop = player(0, 0);
         when(shop.isInOfflineMode()).thenReturn(true);
         final Player center = player(0, 0);

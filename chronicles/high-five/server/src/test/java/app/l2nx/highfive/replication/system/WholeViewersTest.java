@@ -18,6 +18,7 @@ import app.l2nx.highfive.entity.actor.status.PlayerStatus;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import java.util.HashSet;
@@ -102,7 +103,7 @@ class WholeViewersTest {
 
     @Test
     void choose_shouldAddAnObserver() {
-        when(far.inObserverMode()).thenReturn(true);
+        WorldLoopExtension.runInPass(() -> Observers.begin(far));
 
         assertThat(chosen()).containsExactlyInAnyOrder(near, far);
     }

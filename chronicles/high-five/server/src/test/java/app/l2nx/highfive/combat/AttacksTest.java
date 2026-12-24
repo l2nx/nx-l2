@@ -40,6 +40,7 @@ import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.shape.Shapes;
@@ -219,7 +220,7 @@ class AttacksTest {
                 refusal("the target is behind a wall", test -> test.inSight = false),
                 refusal(
                         "the attacker watches a fight from outside",
-                        test -> when(test.attacker.inObserverMode()).thenReturn(true)),
+                        test -> WorldLoopExtension.runInPass(() -> Observers.begin(test.attacker))),
                 refusal("the attacker holds a fishing rod", test -> {
                     final Weapon rod = mock(Weapon.class);
                     when(rod.getItemType()).thenReturn(WeaponType.FISHINGROD);

@@ -28,7 +28,9 @@ import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.mechanics.olympiad.Olympiad;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadGameManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadGameTask;
+import app.l2nx.highfive.mechanics.olympiad.Spectators;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.olympiad.view.OlympiadMatchesShown;
 import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.scripts.ScriptText;
@@ -58,7 +60,7 @@ public class OlympiadObservation implements IBypassHandler {
                     return false;
                 }
 
-                if (!player.inObserverMode() && !player.isInsideRadius2D(olymanager, 300)) {
+                if (!Observers.isObserver(player) && !player.isInsideRadius2D(olymanager, 300)) {
                     return false;
                 }
 
@@ -88,8 +90,8 @@ public class OlympiadObservation implements IBypassHandler {
                             .getOlympiadTask(arenaId)
                             .getZone()
                             .getInstanceId();
-                    player.enterOlympiadObserverMode(
-                            nextArena.getZone().getSpectatorSpawns().get(0), arenaId, instanceId);
+                    Spectators.enter(
+                            player, nextArena.getZone().getSpectatorSpawns().get(0), arenaId, instanceId);
                 }
             }
 

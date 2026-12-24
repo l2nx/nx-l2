@@ -38,6 +38,7 @@ import app.l2nx.highfive.movement.ReportedPlaces;
 import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.movement.WaysOnBoard;
 import app.l2nx.highfive.movement.view.PositionCorrected;
+import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.session.GameContexts;
 import org.springframework.stereotype.Component;
@@ -61,7 +62,7 @@ class ReportPositionHandler implements ContextCommandHandler<Player, ReportPosit
 
     @Override
     public void handle(Player player, ReportPosition command) {
-        if (player.isTeleporting() || player.inObserverMode() || player.isCastingNow()) {
+        if (player.isTeleporting() || Observers.isObserver(player) || player.isCastingNow()) {
             return;
         }
 

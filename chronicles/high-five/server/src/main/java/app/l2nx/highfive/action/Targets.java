@@ -38,6 +38,7 @@ import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.highfive.replication.RelationUpdates;
@@ -141,7 +142,7 @@ public final class Targets {
 
     /** @return {@code null} when the player may not click it, which the player has been told */
     public static WorldObject clickable(Player player, int handle) {
-        if (player.inObserverMode()) {
+        if (Observers.isObserver(player)) {
             refuse(player, MessageKey.OBSERVERS_CANNOT_PARTICIPATE);
             return null;
         }

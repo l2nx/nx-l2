@@ -26,6 +26,7 @@ import app.l2nx.highfive.managers.PetitionManager;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
+import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.question.Question;
 import app.l2nx.highfive.question.Questions;
@@ -167,7 +168,7 @@ class GameMasterStatesTest {
 
     @Test
     void rightsChanged_shouldLeaveAnObserverUnseen() {
-        when(player.inObserverMode()).thenReturn(true);
+        WorldLoopExtension.runInPass(() -> Observers.begin(player));
 
         rightsChanged(false, Set.of());
 

@@ -41,6 +41,7 @@ import app.l2nx.highfive.movement.ReportedPlaces;
 import app.l2nx.highfive.movement.TalkPause;
 import app.l2nx.highfive.movement.WaysOnBoard;
 import app.l2nx.highfive.movement.model.Steps;
+import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.session.GameContexts;
 import org.springframework.stereotype.Component;
 
@@ -114,7 +115,7 @@ class MoveToHandler implements ContextCommandHandler<Player, MoveTo> {
             }
             player.setCursorKeyMovement(false);
         } else {
-            if (!PlayerConfig.ENABLE_KEYBOARD_MOVEMENT && !player.inObserverMode()) {
+            if (!PlayerConfig.ENABLE_KEYBOARD_MOVEMENT && !Observers.isObserver(player)) {
                 player.getPort().emit(ActionCancelled.INSTANCE);
                 return;
             }

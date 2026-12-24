@@ -28,6 +28,8 @@ import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.observer.Observers;
+import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.PacketLimit;
@@ -35,9 +37,16 @@ import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
 class ClickObjectHandlerTest {
     private static final int OBJECT = 7;
     private static final ClickObject CLICK = new ClickObject(OBJECT, false);
@@ -79,7 +88,7 @@ class ClickObjectHandlerTest {
     void handle_shouldAnswer_whenTheClicksComeTooFast() {
         when(limits.admits(PacketLimit.PLAYER_ACTION)).thenReturn(false);
 
-        handler.handle(player, CLICK);
+        WorldLoopExtension.runInPass(() -> handler.handle(player, CLICK));
 
         verify(object, never()).onAction(player);
         verify(port).emit(ActionCancelled.INSTANCE);
@@ -87,7 +96,7 @@ class ClickObjectHandlerTest {
 
     @Test
     void handle_shouldClickTheObject() {
-        handler.handle(player, CLICK);
+        WorldLoopExtension.runInPass(() -> handler.handle(player, CLICK));
 
         final InOrder order = inOrder(player, object);
         order.verify(player).onActionRequest();
@@ -97,7 +106,7 @@ class ClickObjectHandlerTest {
 
     @Test
     void handle_shouldOnlySelect_whenShiftIsHeld() {
-        handler.handle(player, SHIFT_CLICK);
+        WorldLoopExtension.runInPass(() -> handler.handle(player, SHIFT_CLICK));
 
         verify(object).onAction(player, false);
         verify(object, never()).onActionShift(any());
@@ -107,16 +116,16 @@ class ClickObjectHandlerTest {
     void handle_shouldShowTheDataOfTheObject_whenAGameMasterHoldsShift() {
         when(player.isGM()).thenReturn(true);
 
-        handler.handle(player, SHIFT_CLICK);
+        WorldLoopExtension.runInPass(() -> handler.handle(player, SHIFT_CLICK));
 
         verify(object).onActionShift(player);
     }
 
     @Test
     void handle_shouldRefuseAnObserver() {
-        when(player.inObserverMode()).thenReturn(true);
+        WorldLoopExtension.runInPass(() -> Observers.begin(player));
 
-        handler.handle(player, CLICK);
+        WorldLoopExtension.runInPass(() -> handler.handle(player, CLICK));
 
         verifyRefused(MessageKey.OBSERVERS_CANNOT_PARTICIPATE);
     }
@@ -129,7 +138,7 @@ class ClickObjectHandlerTest {
         when(penalty.getEffects()).thenReturn(List.of(effect));
         when(effect.checkCondition(-4)).thenReturn(false);
 
-        handler.handle(player, CLICK);
+        WorldLoopExtension.runInPass(() -> handler.handle(player, CLICK));
 
         verifyRefused(MessageKey.REPORTED_AS_ILLEGAL_PROGRAM);
     }
@@ -145,7 +154,7 @@ class ClickObjectHandlerTest {
         when(ship.isTargetable()).thenReturn(true);
         when(ship.isVisibleFor(player)).thenReturn(true);
 
-        handler.handle(player, CLICK);
+        WorldLoopExtension.runInPass(() -> handler.handle(player, CLICK));
 
         verify(ship).onAction(player);
     }
@@ -154,7 +163,7 @@ class ClickObjectHandlerTest {
     void handle_shouldRefuseAnObjectOnlyAGameMasterMayTarget() {
         when(object.isTargetable()).thenReturn(false);
 
-        handler.handle(player, CLICK);
+        WorldLoopExtension.runInPass(() -> handler.handle(player, CLICK));
 
         verifyCancelled();
     }
@@ -163,7 +172,7 @@ class ClickObjectHandlerTest {
     void handle_shouldRefuseAnObjectOfAnotherInstance() {
         when(object.getInstanceId()).thenReturn(3);
 
-        handler.handle(player, CLICK);
+        WorldLoopExtension.runInPass(() -> handler.handle(player, CLICK));
 
         verifyCancelled();
     }
@@ -172,7 +181,7 @@ class ClickObjectHandlerTest {
     void handle_shouldRefuseAnObjectThePlayerDoesNotSee() {
         when(object.isVisibleFor(player)).thenReturn(false);
 
-        handler.handle(player, CLICK);
+        WorldLoopExtension.runInPass(() -> handler.handle(player, CLICK));
 
         verifyCancelled();
     }

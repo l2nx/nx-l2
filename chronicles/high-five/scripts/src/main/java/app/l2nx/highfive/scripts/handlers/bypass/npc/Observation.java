@@ -36,6 +36,7 @@ import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.scripts.ScriptText;
+import app.l2nx.highfive.teleport.Observations;
 import java.util.Locale;
 import lombok.extern.slf4j.Slf4j;
 
@@ -152,7 +153,7 @@ public class Observation implements IBypassHandler {
     private void doObserve(Player player, Npc npc, Location pos, long cost) {
         if (Items.charge(ItemProcessType.FEE, player, Inventory.ADENA_ID, cost, npc)) {
             // enter mode
-            player.enterObserverMode(pos);
+            Observations.begin(player, pos);
             player.getInventory().show(false);
         }
 

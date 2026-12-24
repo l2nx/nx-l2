@@ -43,6 +43,7 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.pvp.PvpFlag;
@@ -141,7 +142,7 @@ public class Trap extends Npc {
         }
 
         if (creature instanceof Player player) {
-            if (player.inObserverMode()) {
+            if (Observers.isObserver(player)) {
                 return false;
             }
 
@@ -176,7 +177,7 @@ public class Trap extends Npc {
         }
 
         final Player player = target.controller();
-        if (target.isPlayer() && player.inObserverMode()) {
+        if (target.isPlayer() && Observers.isObserver(player)) {
             return false;
         }
 

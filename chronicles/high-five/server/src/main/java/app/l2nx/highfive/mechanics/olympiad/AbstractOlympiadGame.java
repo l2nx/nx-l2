@@ -49,6 +49,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.movement.Seats;
+import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.olympiad.view.OlympiadModeChanged;
 import app.l2nx.highfive.olympiad.view.OlympiadModeChanged.Mode;
@@ -152,7 +153,7 @@ public abstract class AbstractOlympiadGame {
         }
 
         // safety precautions
-        if (player.inObserverMode() || EventPlayers.isRegistered(player)) {
+        if (Observers.isObserver(player) || EventPlayers.isRegistered(player)) {
             return MessageShown.of(
                     MessageKey.YOUR_OPPONENT_DOES_NOT_MEET_THE_REQUIREMENTS_TO_DO_BATTLE_THE_MATCH_HAS_BEEN_CANCELLED);
         }
@@ -207,7 +208,7 @@ public abstract class AbstractOlympiadGame {
         }
 
         try {
-            player.setLastLocation();
+            OlympiadMatches.keepPlaceBefore(player);
             if (Seats.isSitting(player)) {
                 Postures.standUp(player);
             }
@@ -418,15 +419,14 @@ public abstract class AbstractOlympiadGame {
             return;
         }
 
-        final Location loc = player.getLastLocation();
-        if ((loc.getX() == 0) && (loc.getY() == 0)) {
+        final Location loc = OlympiadMatches.takePlaceBefore(player);
+        if (loc == null) {
             return;
         }
 
         player.setIsPendingRevive(false);
         player.setInstanceId(0);
         player.teleToLocation(loc);
-        player.unsetLastLocation();
     }
 
     public static void rewardParticipant(Player player, int[][] reward) {

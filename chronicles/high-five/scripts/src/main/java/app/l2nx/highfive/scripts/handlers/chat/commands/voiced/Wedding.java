@@ -49,6 +49,7 @@ import app.l2nx.highfive.message.Gauge;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.GaugeShown;
 import app.l2nx.highfive.message.view.ServerTextShown;
+import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.playerevent.EventPlayers;
@@ -269,7 +270,7 @@ public class Wedding implements IVoicedCommandHandler {
             return false;
         }
 
-        if (activeChar.inObserverMode()) {
+        if (Observers.isObserver(activeChar)) {
             activeChar.tell(ScriptText.LOVE_OBSERVING);
             return false;
         }
@@ -347,7 +348,7 @@ public class Wedding implements IVoicedCommandHandler {
             return false;
         }
 
-        if (partner.inObserverMode()) {
+        if (Observers.isObserver(partner)) {
             activeChar.tell(ScriptText.PARTNER_OBSERVING);
             return false;
         }
