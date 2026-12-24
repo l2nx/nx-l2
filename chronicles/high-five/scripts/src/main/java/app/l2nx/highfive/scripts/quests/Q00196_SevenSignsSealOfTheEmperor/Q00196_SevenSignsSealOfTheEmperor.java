@@ -136,6 +136,7 @@ public class Q00196_SevenSignsSealOfTheEmperor extends Quest {
             case "32586-02.html":
             case "32586-03.html":
             case "32586-04.html":
+            case "32586-05.html":
             case "32586-06.html": {
                 if (qs.isCond(3)) {
                     htmltext = event;
