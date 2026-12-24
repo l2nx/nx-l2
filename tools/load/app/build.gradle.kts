@@ -29,7 +29,8 @@ dependencies {
     testImplementation(libs.l2.protocol.game.p267.packet)
     testImplementation(project(":libs:protocol-p557"))
     testImplementation(project(":engine:geo"))
-    testImplementation(testFixtures(project(":engine:core")))
+    // Alone: with the engine would come its asynchronous logging, which needs a library the load bots do not have.
+    testImplementation(testFixtures(project(":engine:core"))) { isTransitive = false }
 }
 
 application {
