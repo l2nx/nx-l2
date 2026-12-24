@@ -170,6 +170,12 @@ public abstract class ItemContainer {
         return findByItemId(itemId, null, true);
     }
 
+    /** What is on its way, in a mail for example, may come back: the settings that name the item stay until none is left. */
+    public boolean holdsIncludingPending(int itemId) {
+        WorldPartition.assertOwner();
+        return findByItemId(itemId, null, true) != null;
+    }
+
     public boolean haveItemForSelfResurrection() {
         WorldPartition.assertOwner();
         return freeItems(item -> item.getTemplate().isAllowSelfResurrection())

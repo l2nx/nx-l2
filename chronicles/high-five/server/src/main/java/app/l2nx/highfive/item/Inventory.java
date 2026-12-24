@@ -591,7 +591,7 @@ public abstract class Inventory extends ItemContainer {
 
         LiveItems.add(item);
 
-        if (item.isStackable() && (getItemByItemIdIncludingPending(item.getId()) != null)) {
+        if (item.isStackable() && holdsIncludingPending(item.getId())) {
             addItem(ItemProcessType.RESTORE, item, getOwner().controller(), null);
         } else {
             addItem(item);
