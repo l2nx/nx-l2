@@ -238,12 +238,15 @@ public final class WyvernManager implements Script {
                 player.tell(MessageKey.YOU_MAY_ONLY_RIDE_A_WYVERN_WHILE_YOU_RE_RIDING_A_STRIDER);
             }
             click.open("wyvernmanager-05.html", TERMS);
-        } else if (!residence.isLord(player, click.npc()) || !items.take(player, CRYSTAL_B_GRADE, WYVERN_FEE)) {
+        } else if (!residence.isLord(player, click.npc()) || (items.count(player, CRYSTAL_B_GRADE) < WYVERN_FEE)) {
             click.open("wyvernmanager-06.html", TERMS);
         } else {
             Mounts.dismount(player);
-            Mounts.mount(player, WYVERN, true);
-            click.open("wyvernmanager-04.html");
+            // Who is transformed or cannot lay down the weapon gets no wyvern, and does not pay.
+            if (Mounts.mount(player, WYVERN, true)) {
+                items.take(player, CRYSTAL_B_GRADE, WYVERN_FEE);
+                click.open("wyvernmanager-04.html");
+            }
         }
     }
 }
