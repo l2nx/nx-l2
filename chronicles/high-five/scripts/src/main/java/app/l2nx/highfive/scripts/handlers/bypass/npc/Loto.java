@@ -42,7 +42,6 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.minigame.Lottery;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.util.MathUtil;
 import it.unimi.dsi.fastutil.ints.IntSortedSet;
 import java.text.DateFormat;
 import java.util.ArrayList;
@@ -161,9 +160,9 @@ public class Loto implements IBypassHandler {
             int type2 = 0;
             for (int number : marked) {
                 if (number < 17) {
-                    enchant += MathUtil.pow(2, number - 1);
+                    enchant += 1 << (number - 1);
                 } else {
-                    type2 += MathUtil.pow(2, number - 17);
+                    type2 += 1 << (number - 17);
                 }
             }
 

@@ -47,7 +47,6 @@ import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.item.model.LotteryTicket;
 import app.l2nx.highfive.repository.minigame.LotteryRepository;
 import app.l2nx.highfive.repository.minigame.model.Lottery;
-import app.l2nx.highfive.util.MathUtil;
 import it.unimi.dsi.fastutil.ints.Int2ObjectRBTreeMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectSortedMap;
 import java.util.Calendar;
@@ -284,9 +283,9 @@ public class LotteryManager {
             int type2 = 0;
             for (int i = 0; i < 5; i++) {
                 if (luckynums[i] < 17) {
-                    enchant += MathUtil.pow(2, luckynums[i] - 1);
+                    enchant += 1 << (luckynums[i] - 1);
                 } else {
-                    type2 += MathUtil.pow(2, luckynums[i] - 17);
+                    type2 += 1 << (luckynums[i] - 17);
                 }
             }
 

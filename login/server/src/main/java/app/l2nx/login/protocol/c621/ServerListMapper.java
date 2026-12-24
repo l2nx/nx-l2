@@ -49,7 +49,7 @@ public final class ServerListMapper {
     public ServerList map(LoginClient client) {
         final Map<Integer, GameServerInfo> registered = gameServerTable.getRegisteredGameServers();
         final List<Server> servers = new ArrayList<>(registered.size());
-        final byte[] clientAddress = address(client);
+        final InetAddress clientAddress = address(client);
         for (GameServerInfo gsi : registered.values()) {
             final ListingStatus status = gsi.getStatus();
             if ((status == ListingStatus.GM_ONLY) && (client.getAccessLevel() < 1)) {
@@ -114,9 +114,9 @@ public final class ServerListMapper {
     }
 
     /** @return {@code null} for a connection without an IP address (a local channel), which no pair covers */
-    private static byte[] address(LoginClient client) {
+    private static InetAddress address(LoginClient client) {
         try {
-            return InetAddress.ofLiteral(client.getIp()).getAddress();
+            return InetAddress.ofLiteral(client.getIp());
         } catch (IllegalArgumentException e) {
             return null;
         }

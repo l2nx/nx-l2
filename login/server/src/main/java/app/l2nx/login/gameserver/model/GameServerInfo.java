@@ -129,9 +129,9 @@ public class GameServerInfo {
     }
 
     /** @return the IPv4 address of the first pair whose subnet holds {@code client}, {@code null} if none does */
-    public byte[] getServerAddress(byte[] client) {
+    public byte[] getServerAddress(InetAddress client) {
         for (GameServerAddress address : addresses) {
-            if (address.isInSubnet(client)) {
+            if (address.contains(client)) {
                 return address.getIpv4();
             }
         }

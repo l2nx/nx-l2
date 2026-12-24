@@ -119,13 +119,7 @@ public class AddressBans {
         if (bans.getIfPresent(SourceAddress.of(address).getHostAddress()) != null) {
             return true;
         }
-        final byte[] bytes = address.getAddress();
-        for (Subnet subnet : listed) {
-            if (subnet.isInSubnet(bytes)) {
-                return true;
-            }
-        }
-        return false;
+        return listed.stream().anyMatch(subnet -> subnet.contains(address));
     }
 
     public void loginFailed(String address) {

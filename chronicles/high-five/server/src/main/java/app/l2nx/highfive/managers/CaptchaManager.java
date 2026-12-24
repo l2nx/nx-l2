@@ -49,7 +49,6 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeCrest;
 import app.l2nx.highfive.partition.BackgroundTasks;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.DDSConverter;
-import app.l2nx.highfive.util.MathUtil;
 import it.unimi.dsi.fastutil.ints.Int2IntLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
@@ -347,7 +346,7 @@ public class CaptchaManager {
                 final int former = countOne(jails, player, currentTime, DAY) - 1;
                 jailTime = former == 0
                         ? CaptchaConfig.JAIL_TIME
-                        : Math.min((int) MathUtil.pow(2, former) * CaptchaConfig.JAIL_TIME, MAX_JAIL_TIME);
+                        : (int) Math.min((long) CaptchaConfig.JAIL_TIME << former, MAX_JAIL_TIME);
 
                 WorldPartition.loop()
                         .schedule(() -> player.tell(ServerText.CAPTCHA_JAIL_WARNING), 2000, TimeUnit.MILLISECONDS);
