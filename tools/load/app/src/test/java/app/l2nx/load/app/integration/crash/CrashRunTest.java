@@ -176,6 +176,20 @@ class CrashRunTest {
 
     private static final List<Round> SIEGE = List.of(SIEGE_BEGINS, SIEGE_CHANGES, SIEGE_ENDS);
 
+    /** A territory war begins, and the server is killed. */
+    private static final Round WAR_BEGINS =
+            Round.builder().name("war-begins").goodsOnlySold(true).build();
+
+    /** The war goes on, and the server is killed after a gate and a catapult have fallen and an outpost stands. */
+    private static final Round WAR_GOES_ON =
+            Round.builder().name("war-goes-on").goodsOnlySold(true).build();
+
+    /** The war is over, and the server is killed during the commit of its end. */
+    private static final Round WAR_ENDS =
+            Round.builder().name("war-ends").goodsOnlySold(true).build();
+
+    private static final List<Round> WAR = List.of(WAR_BEGINS, WAR_GOES_ON, WAR_ENDS);
+
     /** Before a round that wants traders put back: they open their stores, and the server is killed. */
     private static final Round TRADERS_LEAVE =
             Round.builder().name("traders-leave").goodsOnlySold(true).build();
@@ -329,6 +343,7 @@ class CrashRunTest {
     private ClanScenes growing;
     private CurseScenes cursing;
     private SiegeScenes siege;
+    private WarScenes territories;
     /** Turns of {@link DeathScenes} that came to their end, each with a death. */
     private int wholeDeaths;
     /** Not in every round. */
@@ -481,6 +496,13 @@ class CrashRunTest {
     }
 
     @Test
+    @Tag("crash-territory-war")
+    @Timeout(value = 14, unit = TimeUnit.MINUTES)
+    void kill_shouldNeitherBeginNorEndATerritoryWarTwice_whenItGoesOnAfterARestart() throws Exception {
+        killAfterEach(WAR);
+    }
+
+    @Test
     @Tag("crash-late-commits")
     @Timeout(value = 13, unit = TimeUnit.MINUTES)
     void kill_shouldNeitherLoseNorDoubleAnItem_whenCommitsAreLate() throws Exception {
@@ -582,6 +604,7 @@ class CrashRunTest {
         auctions.install();
         halls.install(AuctionScenes.HELD_END);
         siege.install();
+        territories.install();
         DeathScenes.install(connection);
         LootScenes.install(connection);
         execute(connection, """
@@ -610,6 +633,10 @@ class CrashRunTest {
                 siege.letItBegin();
             } else if (round == SIEGE_ENDS) {
                 siege.letItEnd();
+            } else if (round == WAR_BEGINS) {
+                territories.letItBegin();
+            } else if (round == WAR_ENDS) {
+                territories.letItEnd();
             }
             startGame(connection, round);
             if (round == OPEN_COMMIT) {
@@ -620,6 +647,8 @@ class CrashRunTest {
                 playLord(connection, loop);
             } else if (SIEGE.contains(round)) {
                 playSiege(connection, round);
+            } else if (WAR.contains(round)) {
+                playWar(connection, round);
             } else {
                 playAndKill(connection, loop, round);
             }
@@ -661,6 +690,9 @@ class CrashRunTest {
         }
         if (rounds.contains(SIEGE_ENDS)) {
             siege.assertOver();
+        }
+        if (rounds.contains(WAR_ENDS)) {
+            territories.assertOver();
         }
         if (rounds.contains(CASTLE_LORD)) {
             castle.enter(protocol(servers.loginPort(), servers.serverId()));
@@ -766,6 +798,7 @@ class CrashRunTest {
         others.addAll(HallScenes.NAMES);
         others.addAll(CurseScenes.NAMES);
         others.addAll(SiegeScenes.NAMES);
+        others.addAll(WarScenes.NAMES);
         for (String name : others) {
             final GameClient client = new GameClient(
                     loop,
@@ -847,6 +880,9 @@ class CrashRunTest {
         connection.commit();
         siege = new SiegeScenes(loop, connection, random.split());
         siege.store();
+        connection.commit();
+        territories = new WarScenes(loop, connection, random.split());
+        territories.store();
         connection.commit();
         connection.setAutoCommit(true);
     }
@@ -1090,6 +1126,7 @@ class CrashRunTest {
                 "UPDATE game.characters SET %s WHERE name = '%s'".formatted(BadgeClient.PLACE, BadgeClient.NAME));
         cursing.place();
         siege.place();
+        territories.place();
         DeathScenes.store(connection);
         LootScenes.store(connection, round.groundSaved());
         CommitStream.mark(connection, StreamMark.MORTALS_STORED);
@@ -1217,6 +1254,22 @@ class CrashRunTest {
             servers.killGame();
             siege.letTheEndCommit();
         } else {
+            killGame(connection);
+        }
+        assertLawsAndNoErrors(connection, round);
+    }
+
+    private void playWar(Connection connection, Round round) throws Exception {
+        if (round == WAR_ENDS) {
+            territories.playTheEnd();
+            servers.killGame();
+            territories.letTheEndCommit();
+        } else {
+            if (round == WAR_BEGINS) {
+                territories.playTheBeginning();
+            } else {
+                territories.playTheFighting(protocol(servers.loginPort(), servers.serverId()));
+            }
             killGame(connection);
         }
         assertLawsAndNoErrors(connection, round);
@@ -3353,6 +3406,7 @@ class CrashRunTest {
     private static boolean sendsFreight(Round round) {
         return !round.lateCommits()
                 && !SIEGE.contains(round)
+                && !WAR.contains(round)
                 && !Set.of(OPEN_COMMIT, CASTLE_BIDS, CASTLE_ENDS, CASTLE_LORD).contains(round);
     }
 
