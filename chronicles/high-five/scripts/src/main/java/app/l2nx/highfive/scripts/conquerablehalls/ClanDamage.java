@@ -5,12 +5,13 @@
 package app.l2nx.highfive.scripts.conquerablehalls;
 
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.mechanics.siege.clanhalls.HallBattle;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 
 /** How much each clan has hurt the lord of a hall in one siege. */
-public final class ClanDamage {
+public final class ClanDamage implements HallBattle {
     private final Map<Clan, Long> byClan = new LinkedHashMap<>();
 
     public void add(Clan clan, int damage) {

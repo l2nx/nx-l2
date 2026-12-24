@@ -48,25 +48,22 @@ import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.InTurns;
+import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.siege.model.ClanHallSiegeAttacker;
-import app.l2nx.highfive.repository.siege.model.FlagWarAttacker;
-import app.l2nx.highfive.repository.siege.model.FlagWarAttackerMember;
-import app.l2nx.highfive.repository.siege.model.RainbowSpringsAttacker;
 import app.l2nx.highfive.siege.SiegeNews;
 import app.l2nx.highfive.siege.SiegeSides;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collection;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Consumer;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
@@ -80,8 +77,8 @@ import org.apache.commons.lang3.ObjectUtils;
  */
 @Slf4j
 @SingleWriter
-public class ClanHallSiege<B> implements Siegable {
-    public static final int FORTRESS_RESSISTANCE = 21;
+public class ClanHallSiege<B extends HallBattle> implements Siegable {
+    public static final int FORTRESS_OF_RESISTANCE = 21;
     public static final int DEVASTATED_CASTLE = 34;
     public static final int BANDIT_STRONGHOLD = 35;
     public static final int RAINBOW_SPRINGS = 62;
@@ -91,14 +88,14 @@ public class ClanHallSiege<B> implements Siegable {
     private static final Duration REGISTRATION_ENDS_BEFORE = Duration.ofHours(1);
 
     /** After a start of the server, before a siege that is due: its clans have to come into the game first. */
-    static final Duration TIME_TO_GET_READY = Duration.ofMinutes(5);
-
-    private final Map<Integer, SiegeClan> attackers = new LinkedHashMap<>();
+    public static final Duration TIME_TO_GET_READY = Duration.ofMinutes(5);
 
     private List<Spawn> guards;
     private final InTurns turnsOfGuards = new InTurns();
 
     private final SiegableHall hall;
+    private final HallSiegeKind kind;
+    private final SiegeRegistrations registrations;
     private final Supplier<B> battles;
     /** {@code null} while no siege is under way. */
     private B battle;
@@ -108,17 +105,22 @@ public class ClanHallSiege<B> implements Siegable {
 
     private ScheduledFuture<?> siegeTask;
 
-    ClanHallSiege(SiegableHall hall, Supplier<B> battles) {
+    ClanHallSiege(SiegableHall hall, HallSiegeKind kind, SiegeRegistrations registrations, Supplier<B> battles) {
         this.hall = hall;
+        this.kind = kind;
+        this.registrations = registrations;
         this.battles = battles;
     }
 
-    /** Runs the code with the battle; nothing happens while no siege is under way. */
-    public void inBattle(Consumer<B> code) {
+    /** Empty while no siege is under way. */
+    public Optional<B> battle() {
         WorldPartition.assertOwner();
-        if (battle != null) {
-            code.accept(battle);
-        }
+        return Optional.ofNullable(battle);
+    }
+
+    public SiegeRegistrations registrations() {
+        WorldPartition.assertOwner();
+        return registrations;
     }
 
     /** Ends the siege. The hall goes to the clan, unless it has got another one meanwhile. */
@@ -144,7 +146,7 @@ public class ClanHallSiege<B> implements Siegable {
     public void load() {
         WorldPartition.assertOwner();
         // Before the hall takes this siege: until then the stored rows answer for its attackers.
-        loadAttackers();
+        registrations.load(CHSiegeManager.getInstance().registrationRows(hall.getId()));
         hall.setSiege(this);
 
         if (hall.getSiegeBeganAt() != null) {
@@ -160,13 +162,14 @@ public class ClanHallSiege<B> implements Siegable {
 
     /** The siege the server went down in begins anew and lasts until its usual end, or is over now. */
     private void takeUp() {
-        final boolean goesOn = hall.getSiegeTimeLeft().compareTo(leastTimeToGoOn()) > 0;
+        final boolean goesOn = hall.getSiegeTimeLeft().compareTo(kind.leastTimeToGoOn()) > 0;
         log.info(
                 "Siege of {}: began at {} before the restart, {}.",
                 hall.getName(),
                 hall.getSiegeBeganAt(),
                 goesOn ? "goes on" : "is over by now");
-        final List<Integer> clans = new ArrayList<>(attackers.keySet());
+        final List<Integer> clans = new ArrayList<>(
+                registrations.attackers().stream().map(SiegeClan::getClanId).toList());
         if (hall.getOwnerId() > 0) {
             clans.add(hall.getOwnerId());
         }
@@ -175,7 +178,16 @@ public class ClanHallSiege<B> implements Siegable {
                 .messages(goesOn ? newsOfTheBeginning() : newsOfTheEnd())
                 .build());
         if (goesOn) {
-            beginAnew();
+            // What the clans have done before the restart is not stored: the fight begins anew.
+            if (kind.owner() == OwnerInSiege.KEEPS_THE_HALL) {
+                enlistOwner();
+                hall.updateSiegeStatus(SiegeStatus.WAITING_BATTLE);
+            }
+            if (kind.readyAfterRestart().isZero()) {
+                start();
+            } else {
+                scheduleSiegeStart(kind.readyAfterRestart().toMillis());
+            }
         } else {
             finish();
         }
@@ -197,73 +209,45 @@ public class ClanHallSiege<B> implements Siegable {
                         .build());
     }
 
-    /** With less than this left after a restart nobody could win any more: the siege is over then. */
-    protected Duration leastTimeToGoOn() {
-        return Duration.ZERO;
-    }
-
-    /** What the clans have done before the restart is not stored: who guards the hall stands whole again. */
-    protected void beginAnew() {
-        begin();
-    }
-
     public int getAttackerCount() {
         WorldPartition.assertOwner();
-        return attackers.size();
+        return registrations.attackers().size();
     }
 
     /** Registers the clan as an attacker, replacing its earlier registration. */
     public void addAttacker(SiegeClan clan) {
         WorldPartition.assertOwner();
-        attackers.put(clan.getClanId(), clan);
+        registrations.add(clan);
     }
 
     public void removeAttacker(int clanId) {
         WorldPartition.assertOwner();
-        attackers.remove(clanId);
+        registrations.remove(clanId);
+        if (battle != null) {
+            battle.left(clanId);
+        }
     }
 
     public void clearAttackers() {
         WorldPartition.assertOwner();
-        attackers.clear();
+        registrations.clear();
     }
 
-    public void loadAttackers() {
+    /**
+     * The clan joins when it has paid, and both are saved together.
+     *
+     * @param payment says whether it was taken
+     */
+    public boolean joinFor(Clan clan, BooleanSupplier payment) {
         WorldPartition.assertOwner();
-        for (int id : CHSiegeManager.getInstance().findSiegeAttackers(hall.getId())) {
-            attackers.put(id, new SiegeClan(id, SiegeClanType.ATTACKER));
-        }
-    }
-
-    /** A clan no longer in the clan table has no row: its rows go with the clan's. */
-    public List<ClanHallSiegeAttacker> attackerRows() {
-        WorldPartition.assertOwner();
-        final List<ClanHallSiegeAttacker> rows = new ArrayList<>(attackers.size());
-        attackers
-                .keySet()
-                .forEach(clanId -> ClanTable.getInstance()
-                        .findPersistentId(clanId)
-                        .ifPresent(id ->
-                                rows.add(new ClanHallSiegeAttacker(new ClanHallSiegeAttacker.Key(hall.getId(), id)))));
-        return rows;
-    }
-
-    /** The attackers of a flag war siege; a siege of another kind has none. */
-    public List<FlagWarAttacker> flagWarAttackerRows() {
-        WorldPartition.assertOwner();
-        return List.of();
-    }
-
-    /** The members the attackers of a flag war siege send; a siege of another kind has none. */
-    public List<FlagWarAttackerMember> flagWarMemberRows() {
-        WorldPartition.assertOwner();
-        return List.of();
-    }
-
-    /** The attackers of the Rainbow Springs Chateau siege; a siege of another hall has none. */
-    public List<RainbowSpringsAttacker> rainbowSpringsAttackerRows() {
-        WorldPartition.assertOwner();
-        return List.of();
+        return WorldPartition.writeBehind().move(() -> {
+            final boolean paid = payment.getAsBoolean();
+            if (paid) {
+                addAttacker(new SiegeClan(clan.getId(), SiegeClanType.ATTACKER));
+                WorldPartition.writeBehind().join(hall.getPersistentId());
+            }
+            return paid;
+        });
     }
 
     public void loadGuards() {
@@ -326,7 +310,7 @@ public class ClanHallSiege<B> implements Siegable {
             return false;
         }
 
-        return attackers.containsKey(clan.getId());
+        return registrations.attacker(clan.getId()) != null;
     }
 
     @Override
@@ -338,7 +322,7 @@ public class ClanHallSiege<B> implements Siegable {
     @Override
     public SiegeClan getAttackerClan(int clanId) {
         WorldPartition.assertOwner();
-        return attackers.get(clanId);
+        return registrations.attacker(clanId);
     }
 
     @Override
@@ -350,21 +334,15 @@ public class ClanHallSiege<B> implements Siegable {
     @Override
     public Collection<SiegeClan> getAttackerClans() {
         WorldPartition.assertOwner();
-        return List.copyOf(attackers.values());
+        return registrations.attackers();
     }
 
     @Override
     public List<Player> getAttackersInZone() {
         WorldPartition.assertOwner();
-        final List<Player> attackers = new ArrayList<>();
-        for (Player pc : hall.getSiegeZone().getPlayersInside()) {
-            final Clan clan = pc.getClan();
-            if ((clan != null) && this.attackers.containsKey(clan.getId())) {
-                attackers.add(pc);
-            }
-        }
-
-        return attackers;
+        return hall.getSiegeZone().getPlayersInside().stream()
+                .filter(player -> checkIsAttacker(player.getClan()))
+                .toList();
     }
 
     @Override
@@ -382,15 +360,17 @@ public class ClanHallSiege<B> implements Siegable {
     @Override
     public List<SiegeClan> getDefenderClans() {
         WorldPartition.assertOwner();
-        return null;
+        return List.of();
     }
 
-    /** It fights for its hall as one of the attackers, and has none until it has won. */
+    /** It fights for its hall as one of the attackers. */
     public void enlistOwner() {
         WorldPartition.assertOwner();
         if (hall.getOwnerId() > 0) {
-            attackers.put(hall.getOwnerId(), new SiegeClan(hall.getOwnerId(), SiegeClanType.ATTACKER));
-            hall.free();
+            registrations.add(new SiegeClan(hall.getOwnerId(), SiegeClanType.ATTACKER));
+            if (kind.owner() == OwnerInSiege.LEAVES_THE_HALL) {
+                hall.free();
+            }
         }
     }
 
@@ -408,19 +388,54 @@ public class ClanHallSiege<B> implements Siegable {
                 .toMillis());
     }
 
+    /** A game master may start it early, while its own hour is still to come. */
     @Override
     public void startSiege() {
         WorldPartition.assertOwner();
-        begin();
+        start();
+    }
+
+    private void start() {
+        if (hall.isInSiege()) {
+            return;
+        }
+        cancelSiegeTask();
+        if (isCalledOff()) {
+            return;
+        }
+        final Gathering gathering = kind.gathering();
+        if (gathering == null) {
+            begin();
+            return;
+        }
+        gathering.begins().run();
+        WorldPartition.loop()
+                .schedule(() -> endGathering(gathering), gathering.time().toMillis(), TimeUnit.MILLISECONDS);
+    }
+
+    private void endGathering(Gathering gathering) {
+        gathering.ends().run();
+        // A game master may have started the siege twice, and a clan may have been dissolved meanwhile.
+        if (hall.isInSiege() || isCalledOff()) {
+            return;
+        }
+        hall.getZone().banishNonParticipants(this);
+        MassWork.run(Kind.CROWD, () -> {
+            if (!hall.isInSiege()) {
+                begin();
+            }
+        });
+    }
+
+    private boolean isCalledOff() {
+        final boolean tooFew = getAttackerCount() < kind.leastClans();
+        if (tooFew) {
+            cancelSiege();
+        }
+        return tooFew;
     }
 
     private void begin() {
-        if ((attackers.isEmpty()) && (hall.getId() != 21)) // Fortress of resistance don't have attacker list.
-        {
-            cancelSiege();
-            return;
-        }
-
         hall.spawnDoor();
         loadGuards();
         spawnSiegeGuards();
@@ -435,8 +450,8 @@ public class ClanHallSiege<B> implements Siegable {
 
     private void tellMembers() {
         final List<Player> members = new ArrayList<>();
-        for (int clanId : attackers.keySet()) {
-            final Clan clan = ClanTable.getInstance().getClan(clanId);
+        for (SiegeClan attacker : registrations.attackers()) {
+            final Clan clan = ClanTable.getInstance().getClan(attacker.getClanId());
             if (clan != null) {
                 members.addAll(clan.getOnlineMembers(0));
             }
@@ -460,6 +475,9 @@ public class ClanHallSiege<B> implements Siegable {
     @Override
     public void endSiege() {
         WorldPartition.assertOwner();
+        if ((kind.owner() == OwnerInSiege.KEEPS_THE_HALL) && (hall.getOwnerId() > 0)) {
+            hall.free();
+        }
         finish();
     }
 
@@ -497,9 +515,8 @@ public class ClanHallSiege<B> implements Siegable {
             }
         }
 
-        attackers.clear();
-
         onSiegeEnds();
+        registrations.clear();
 
         scheduleNextSiege();
         log.info(
@@ -575,27 +592,27 @@ public class ClanHallSiege<B> implements Siegable {
         return ConquerableHallSiegeConfig.CHS_FAME_FREQUENCY;
     }
 
+    /** @return where one who has died comes back to, {@code null} for no place of the battle */
     public Location getInnerSpawnLoc(Player player) {
         WorldPartition.assertOwner();
-        return null;
-    }
-
-    public boolean canPlantFlag() {
-        WorldPartition.assertOwner();
-        return true;
+        return battle == null ? null : battle.placeOf(player);
     }
 
     public boolean doorIsAutoAttackable() {
         WorldPartition.assertOwner();
-        return true;
+        return kind.gatesCanBeAttacked();
     }
 
     protected void onSiegeStarts() {
         battle = battles.get();
+        battle.begins();
     }
 
     protected void onSiegeEnds() {
-        battle = null;
+        if (battle != null) {
+            battle.ends();
+            battle = null;
+        }
     }
 
     private class PrepareOwner implements Runnable {

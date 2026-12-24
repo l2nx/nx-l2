@@ -20,7 +20,9 @@ import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.SiegableHallData;
 import app.l2nx.highfive.entity.zone.type.SiegeZone;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiege;
+import app.l2nx.highfive.mechanics.siege.clanhalls.RegistrationRows;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
+import app.l2nx.highfive.mechanics.siege.clanhalls.SiegeRegistrations;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.residence.ClanHallFunctionRepository;
 import app.l2nx.highfive.repository.residence.ClanHallStateRepository;
@@ -122,37 +124,42 @@ class CHSiegeManagerTest {
     }
 
     @Nested
-    class FindSiegeAttackers {
+    class RegistrationRowsOfAHall {
         @Test
-        void findSiegeAttackers_shouldAnswerTheStoredRows_whenTheHallHasNoSiegeEngine() {
+        void registrationRows_shouldBeTheStoredOnes_whenTheHallHasNoSiegeYet() {
             final UUID clanId = EntityIds.next();
             when(attackers.findAll()).thenReturn(List.of(attacker(clanId)));
 
-            final List<Integer> actual = WorldLoopExtension.callInPass(() -> {
+            final RegistrationRows actual = WorldLoopExtension.callInPass(() -> {
                 final CHSiegeManager manager = manager();
                 manager.loadClanHalls();
-                return manager.findSiegeAttackers(HALL);
+                return manager.registrationRows(HALL);
             });
 
-            assertThat(actual).containsExactly(registry.handleOf(clanId));
+            assertThat(actual.attackers()).containsExactly(attacker(clanId));
         }
 
         @Test
-        void findSiegeAttackers_shouldAnswerTheEngineRows_whenTheHallHasASiegeEngine() {
+        void registrationRows_shouldBeThoseOfTheSiege_onceTheHallHasOne() {
             final UUID clanId = EntityIds.next();
             when(attackers.findAll()).thenReturn(List.of());
             when(zones.getZoneByResidenceId(HALL, SiegeZone.class)).thenReturn(mock(SiegeZone.class));
             final ClanHallSiege<?> engine = mock(ClanHallSiege.class);
-            when(engine.attackerRows()).thenReturn(List.of(attacker(clanId)));
+            final SiegeRegistrations registrations = mock(SiegeRegistrations.class);
+            when(engine.registrations()).thenReturn(registrations);
+            when(registrations.rows())
+                    .thenReturn(RegistrationRows.builder()
+                            .attackers(List.of(attacker(clanId)))
+                            .build());
 
-            final List<Integer> actual = WorldLoopExtension.callInPass(() -> {
+            final RegistrationRows actual = WorldLoopExtension.callInPass(() -> {
                 final CHSiegeManager manager = manager();
                 manager.loadClanHalls();
                 manager.getSiegableHall(HALL).setSiege(engine);
-                return manager.findSiegeAttackers(HALL);
+                return manager.registrationRows(HALL);
             });
 
-            assertThat(actual).containsExactly(registry.handleOf(clanId));
+            assertThat(actual.attackers()).containsExactly(attacker(clanId));
         }
     }
 }

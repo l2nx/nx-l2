@@ -54,6 +54,8 @@ import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiege;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
+import app.l2nx.highfive.mechanics.siege.clanhalls.HallSiegeKind;
+import app.l2nx.highfive.mechanics.siege.clanhalls.OwnerInSiege;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegeStatus;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -80,8 +82,14 @@ import org.apache.commons.lang3.ArrayUtils;
 public class RainbowSpringsChateau extends ClanHallSiegeEngine {
     private static final DateTimeFormatter SIMPLE_FORMAT = DateTimeFormatter.ofPattern("HH:mm dd.MM.yyyy");
 
-    /** To gather, and ten minutes for the games. */
-    private static final Duration LEAST_TIME_TO_GO_ON = Duration.ofMinutes(15);
+    /** After a restart the way into the arenas is open again for a while; ten minutes more are left for the games. */
+    private static final HallSiegeKind KIND = HallSiegeKind.builder()
+            .owner(OwnerInSiege.KEEPS_THE_HALL)
+            .leastClans(2)
+            .leastTimeToGoOn(ClanHallSiege.TIME_TO_GET_READY.plusMinutes(10))
+            .readyAfterRestart(ClanHallSiege.TIME_TO_GET_READY)
+            .gatesCanBeAttacked(true)
+            .build();
 
     private static final int WAR_DECREES = 8034;
     private static final int RAINBOW_NECTAR = 8030;
@@ -248,7 +256,7 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
     // @formatter:on
 
     public RainbowSpringsChateau() {
-        super(ClanHallSiege.RAINBOW_SPRINGS);
+        super(ClanHallSiege.RAINBOW_SPRINGS, KIND);
 
         addFirstTalkId(MESSENGER);
         addFirstTalkId(CARETAKER);
@@ -646,19 +654,6 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
     }
 
     @Override
-    protected Duration leastTimeToGoOn() {
-        return LEAST_TIME_TO_GO_ON;
-    }
-
-    /** The way into the arenas is open again until then. */
-    @Override
-    protected void beginAnew() {
-        enlistOwner();
-        hall.updateSiegeStatus(SiegeStatus.WAITING_BATTLE);
-        scheduleSiegeStart(TIME_TO_GET_READY.toMillis());
-    }
-
-    @Override
     public void startSiege() {
         WorldPartition.assertOwner();
         if (acceptedClans.size() < 2) {
@@ -694,16 +689,6 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
         if (hall.getOwnerId() > 0) {
             registerClan(ClanTable.getInstance().getClan(hall.getOwnerId()), 10000);
         }
-    }
-
-    @Override
-    public void endSiege() {
-        WorldPartition.assertOwner();
-        if (hall.getOwnerId() > 0) {
-            hall.free();
-        }
-
-        super.endSiege();
     }
 
     @Override
