@@ -21,8 +21,10 @@ import app.l2nx.highfive.entity.actor.Helm;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
+import app.l2nx.highfive.entity.actor.transform.Transform;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.PacketLimit;
 import app.l2nx.highfive.vehicle.AirshipAction;
@@ -190,7 +192,7 @@ class AirshipCommandsTest {
     @ParameterizedTest
     @EnumSource(AirshipAction.class)
     void action_shouldLeaveATransformedPlayerOnlyTheWayOff(AirshipAction action) {
-        when(player.isTransformed()).thenReturn(true);
+        WorldLoopExtension.runInPass(() -> Shapes.set(player, mock(Transform.class)));
         when(ship.isInDock()).thenReturn(true);
         when(helm.captain()).thenReturn(null);
 

@@ -27,6 +27,7 @@ import app.l2nx.highfive.script.Click;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.script.Talk;
+import app.l2nx.highfive.shape.Shapes;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -74,7 +75,7 @@ public final class Bernarde implements Script {
     }
 
     private static boolean looksLikeANative(Player player) {
-        return player.isTransformed() && (player.getTransformation().getId() == LOOKS_OF_A_NATIVE);
+        return Shapes.isTransformed(player) && (Shapes.of(player).getId() == LOOKS_OF_A_NATIVE);
     }
 
     private void sellHolyWater(Click click) {

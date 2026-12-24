@@ -53,6 +53,7 @@ import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.playerclass.Subclass;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.repository.character.model.CharacterSubclass;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.skill.Charges;
 import app.l2nx.highfive.skill.ClassSkills;
@@ -184,9 +185,7 @@ public final class Subclasses {
 
     /** Asked before anything changes: a change that stops halfway would be stored like that. */
     private static boolean mayPlay(Player player, int classId) {
-        return !PlayerClasses.of(player).isChanging()
-                && (player.getTransformation() == null)
-                && ClassTransfers.isKnown(classId);
+        return !PlayerClasses.of(player).isChanging() && (Shapes.of(player) == null) && ClassTransfers.isKnown(classId);
     }
 
     /** What a subclass can do when it begins, at level 40. */

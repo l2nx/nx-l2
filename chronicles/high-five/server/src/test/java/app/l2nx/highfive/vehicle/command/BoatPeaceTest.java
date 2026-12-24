@@ -79,7 +79,6 @@ class BoatPeaceTest {
         doReturn(false).when(player).isCastingNow();
         doReturn(false).when(player).isAttackingNow();
         doReturn(false).when(player).isMovementDisabled();
-        doReturn(false).when(player).isTransformed();
         final PlayerStat stat = mock(PlayerStat.class);
         when(stat.getMoveSpeed()).thenReturn(100.0);
         doReturn(stat).when(player).getStat();

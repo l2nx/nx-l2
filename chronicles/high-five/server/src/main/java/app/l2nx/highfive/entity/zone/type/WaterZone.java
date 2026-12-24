@@ -31,6 +31,7 @@ import app.l2nx.highfive.movement.Breath;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
+import app.l2nx.highfive.shape.Shapes;
 
 @SingleWriter
 public class WaterZone extends ZoneType {
@@ -44,7 +45,7 @@ public class WaterZone extends ZoneType {
 
         // TODO: update to only send speed status when that packet is known
         if (creature instanceof Player player) {
-            if (player.isTransformed() && !player.getTransformation().canSwim()) {
+            if (Shapes.isTransformed(player) && !Shapes.of(player).canSwim()) {
                 creature.stopTransformation(true);
             } else {
                 player.broadcastUserInfo();

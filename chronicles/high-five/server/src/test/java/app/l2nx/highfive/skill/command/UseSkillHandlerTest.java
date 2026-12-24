@@ -24,6 +24,7 @@ import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.skill.CastPoint;
 import app.l2nx.highfive.world.casting.PressedSkills;
 import org.junit.jupiter.api.AfterEach;
@@ -86,7 +87,7 @@ class UseSkillHandlerTest {
 
     @Test
     void handle_shouldRefuseASkillOfTheClass_whenThePlayerIsTransformed() {
-        when(player.getTransformation()).thenReturn(mock(Transform.class));
+        WorldLoopExtension.runInPass(() -> Shapes.set(player, mock(Transform.class)));
 
         send(100, 200, 0);
 

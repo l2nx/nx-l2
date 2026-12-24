@@ -51,6 +51,7 @@ import app.l2nx.highfive.mount.view.MountChanged;
 import app.l2nx.highfive.movement.Breath;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.skill.SkillList;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
@@ -152,7 +153,7 @@ public final class Mounts {
         if (Angling.isFishing(player)) {
             return refuse(player, MessageKey.YOU_CANNOT_DO_THAT_WHILE_FISHING_2);
         }
-        if (player.isTransformed() || CursedHolders.isHolder(player)) {
+        if (Shapes.isTransformed(player) || CursedHolders.isHolder(player)) {
             // The client has no button for it then.
             player.tell(ActionCancelled.INSTANCE);
             return false;
@@ -208,7 +209,7 @@ public final class Mounts {
     }
 
     private static boolean makesRoom(Player player) {
-        if (!player.disarmWeapons() || !player.disarmShield() || player.isTransformed()) {
+        if (!player.disarmWeapons() || !player.disarmShield() || Shapes.isTransformed(player)) {
             return false;
         }
         player.getEffectList().stopAllToggles();

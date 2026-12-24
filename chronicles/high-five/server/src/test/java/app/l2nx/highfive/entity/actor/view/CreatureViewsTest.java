@@ -123,16 +123,16 @@ class CreatureViewsTest {
             final PlayerLooks looks = new PlayerLooks(player);
             final PlayerClan clan = new PlayerClan(player);
 
-            assertThat(looks.title()).isNull();
-            assertThat(looks.transformationId()).isNull();
-            assertThat(WorldLoopExtension.<Integer>callInPass(looks::mountNpcId))
-                    .isNull();
-            assertThat(looks.agathionId()).isNull();
-            assertThat(clan.clanId()).isNull();
-            assertThat(clan.allianceCrestId()).isNull();
-            assertThat(WorldLoopExtension.<Integer>callInPass(new PlayerStanding(player)::cursedWeaponLevel))
-                    .isNull();
-            assertThat(new ObjectPlace(player).vehicle()).isNull();
+            WorldLoopExtension.runInPass(() -> {
+                assertThat(looks.title()).isNull();
+                assertThat(looks.transformationId()).isNull();
+                assertThat(looks.mountNpcId()).isNull();
+                assertThat(looks.agathionId()).isNull();
+                assertThat(clan.clanId()).isNull();
+                assertThat(clan.allianceCrestId()).isNull();
+                assertThat(new PlayerStanding(player).cursedWeaponLevel()).isNull();
+                assertThat(new ObjectPlace(player).vehicle()).isNull();
+            });
         }
 
         @Test

@@ -31,6 +31,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.movement.TalkPause;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.util.PacketLimit;
 import app.l2nx.highfive.vehicle.Boarding;
 import app.l2nx.highfive.vehicle.BoatManager;
@@ -90,7 +91,7 @@ class WalkOnBoatHandler implements ContextCommandHandler<Player, WalkOnBoat> {
             return;
         }
 
-        if (player.isTransformed()) {
+        if (Shapes.isTransformed(player)) {
             player.tell(MessageKey.YOU_CANNOT_POLYMORPH_WHILE_RIDING_A_BOAT);
             player.tell(ActionCancelled.INSTANCE);
             return;

@@ -11,6 +11,7 @@ import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.ReplicationLane;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.trade.PrivateStores;
 import it.unimi.dsi.fastutil.objects.Reference2LongOpenHashMap;
 import java.util.BitSet;
@@ -32,7 +33,7 @@ public final class Crowd {
     /** What every viewer has to know at once, or the player would look like somebody else. */
     private record Shape(int transformationId, int mountNpcId, PrivateStoreType store) {
         private static Shape of(Player player) {
-            return new Shape(player.getTransformationDisplayId(), Mounts.npcIdOf(player), PrivateStores.kindOf(player));
+            return new Shape(Shapes.displayIdOf(player), Mounts.npcIdOf(player), PrivateStores.kindOf(player));
         }
     }
 

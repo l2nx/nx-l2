@@ -37,6 +37,7 @@ import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.message.Gauge;
 import app.l2nx.highfive.message.view.GaugeShown;
 import app.l2nx.highfive.mount.Mounts;
+import app.l2nx.highfive.shape.Shapes;
 import java.util.StringTokenizer;
 import lombok.extern.slf4j.Slf4j;
 
@@ -85,7 +86,7 @@ public class RentPet implements IBypassHandler {
                 || player.hasSummon()
                 || player.isMounted()
                 || Mounts.isRented(player)
-                || player.isTransformed()
+                || Shapes.isTransformed(player)
                 || CursedHolders.isHolder(player)) {
             return;
         }

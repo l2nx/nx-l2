@@ -19,6 +19,7 @@ import app.l2nx.highfive.character.Gestures;
 import app.l2nx.highfive.combat.FakeDeaths;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
+import app.l2nx.highfive.entity.actor.transform.Transform;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
@@ -26,6 +27,8 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.movement.Seats;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.trade.StoreWindows;
 import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.PacketLimit;
@@ -33,12 +36,19 @@ import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
 class UseActionHandlerTest {
     private static final int SIT = 0;
     private static final int WALK_OR_RUN = 1;
@@ -69,7 +79,7 @@ class UseActionHandlerTest {
     }
 
     private void use(int number) {
-        new UseActionHandler().handle(player, new UseAction(number));
+        WorldLoopExtension.runInPass(() -> new UseActionHandler().handle(player, new UseAction(number)));
     }
 
     /** Each of these windows comes with the whole bag or a recipe book. */
@@ -156,7 +166,7 @@ class UseActionHandlerTest {
 
     @Test
     void handle_shouldLetATransformedPlayerOnlyWalkAndRun() {
-        when(player.isTransformed()).thenReturn(true);
+        WorldLoopExtension.runInPass(() -> Shapes.set(player, mock(Transform.class)));
 
         use(BOW);
         use(WALK_OR_RUN);

@@ -64,8 +64,8 @@ import app.l2nx.highfive.entity.actor.stat.StatValues;
 import app.l2nx.highfive.entity.actor.status.CreatureStatus;
 import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
-import app.l2nx.highfive.entity.actor.transform.Transform;
 import app.l2nx.highfive.entity.actor.transform.TransformTemplate;
+import app.l2nx.highfive.entity.actor.transform.Transformations;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.item.ItemTemplate;
@@ -135,6 +135,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.siege.CombatFlags;
 import app.l2nx.highfive.skill.Casts;
 import app.l2nx.highfive.skill.Cooldowns;
@@ -552,20 +553,6 @@ public abstract non-sealed class Creature extends Damageable {
             zones[zone.ordinal()]--;
         }
         return before != (zones[zone.ordinal()] > 0);
-    }
-
-    public boolean isTransformed() {
-        WorldPartition.assertOwner();
-        return false;
-    }
-
-    public Transform getTransformation() {
-        WorldPartition.assertOwner();
-        return null;
-    }
-
-    public void untransform() {
-        WorldPartition.assertOwner();
     }
 
     public boolean isGM() {
@@ -1571,8 +1558,8 @@ public abstract non-sealed class Creature extends Damageable {
             effectList.stopSkillEffects(SkillFinishType.NORMAL, AbnormalType.TRANSFORM);
         }
 
-        if (isPlayer() && (getTransformation() != null)) {
-            untransform();
+        if (this instanceof Player player) {
+            Transformations.end(player);
         }
 
         if (!isPlayer()) {
@@ -3013,8 +3000,8 @@ public abstract non-sealed class Creature extends Damageable {
 
     public WeaponType getAttackType() {
         WorldPartition.assertOwner();
-        if (isTransformed()) {
-            final TransformTemplate template = getTransformation().getTemplate(controller());
+        if (Shapes.isTransformed(this)) {
+            final TransformTemplate template = Shapes.of(this).getTemplate(controller());
             if (template != null) {
                 return template.getBaseAttackType();
             }

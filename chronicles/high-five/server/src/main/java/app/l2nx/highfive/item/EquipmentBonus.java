@@ -42,6 +42,7 @@ import app.l2nx.highfive.mechanics.stats.Modifier;
 import app.l2nx.highfive.mechanics.stats.Modifier.Op;
 import app.l2nx.highfive.mechanics.stats.ModifierTemplate;
 import app.l2nx.highfive.mechanics.stats.Stat;
+import app.l2nx.highfive.shape.Shapes;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -213,8 +214,8 @@ record EquipmentBonus(List<Modifier> modifiers, List<Skill> skills, List<OptionS
     }
 
     private static Modifier bareDefence(Stat stat, Player player, int slot) {
-        final int defence = player.isTransformed()
-                ? player.getTransformation().getBaseDefBySlot(player, slot)
+        final int defence = Shapes.isTransformed(player)
+                ? Shapes.of(player).getBaseDefBySlot(player, slot)
                 : player.getTemplate().getBaseDefBySlot(slot);
         return Modifier.always(stat, Op.BASE, -defence);
     }

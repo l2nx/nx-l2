@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.EnchantSkillLearn;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.skill.view.SkillsShown;
 import app.l2nx.highfive.skill.view.SkillsShown.ShownSkill;
 import java.util.ArrayList;
@@ -67,7 +68,7 @@ public final class SkillList {
     private static void show(Player player) {
         final boolean isClanHeldBack =
                 (player.getClan() != null) && (player.getClan().getReputationScore() < 0);
-        final boolean isShaped = player.isTransformed() || player.isInStance();
+        final boolean isShaped = Shapes.isTransformed(player) || Shapes.isInStance(player);
         final List<ShownSkill> shown = new ArrayList<>();
         for (Skill skill : player.getAllSkills()) {
             if (isShaped && !skill.isPassive() && !isOfTheShape(player, skill.getId())) {

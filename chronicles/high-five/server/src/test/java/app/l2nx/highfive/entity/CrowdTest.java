@@ -11,11 +11,13 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.RecordingPort;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.transform.Transform;
 import app.l2nx.highfive.mount.Riders;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.ChangedState;
 import app.l2nx.highfive.replication.ReplicationLane;
 import app.l2nx.highfive.replication.StateChange;
+import app.l2nx.highfive.shape.Shapes;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -71,7 +73,7 @@ class CrowdTest {
         inPass(() -> {
             viewers.crowd().choose(List.of(near));
             viewers.crowd().appearanceSentToWhole();
-            when(shown.getTransformationDisplayId()).thenReturn(5);
+            turn(shown, 5);
 
             viewers.crowd().changeShape(shown);
 
@@ -110,7 +112,7 @@ class CrowdTest {
         inPass(() -> {
             assertThat(viewers.crowd().changeShape(shown)).isFalse();
 
-            when(shown.getTransformationDisplayId()).thenReturn(5);
+            turn(shown, 5);
             assertThat(viewers.crowd().changeShape(shown)).as("transformed").isTrue();
 
             Riders.onAStrider(shown, 12_526, 0);
@@ -224,5 +226,12 @@ class CrowdTest {
         when(player.getPort()).thenReturn(port);
         when(view.address()).thenReturn(port);
         return player;
+    }
+
+    /** Inside a pass. */
+    private static void turn(Player player, int displayId) {
+        final Transform transform = mock(Transform.class);
+        when(transform.getDisplayId()).thenReturn(displayId);
+        Shapes.set(player, transform);
     }
 }

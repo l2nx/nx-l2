@@ -21,9 +21,11 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.highfive.data.xml.TransformData;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.transform.Transformations;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.mount.Mounts;
+import app.l2nx.highfive.shape.Shapes;
 
 public class AdminRide implements IAdminCommandHandler {
     private static final String[] ADMIN_COMMANDS = {
@@ -64,7 +66,7 @@ public class AdminRide implements IAdminCommandHandler {
                 petRideId = 16041;
             } else if (command.startsWith("admin_ride_horse")) // handled using transformation
             {
-                if (player.isTransformed() || player.isInStance()) {
+                if (Shapes.isTransformed(player) || Shapes.isInStance(player)) {
                     activeChar.tell(MessageKey.YOU_ALREADY_POLYMORPHED_AND_CANNOT_POLYMORPH_AGAIN);
                 } else {
                     TransformData.getInstance().transformPlayer(PURPLE_MANED_HORSE_TRANSFORMATION_ID, player);
@@ -73,7 +75,7 @@ public class AdminRide implements IAdminCommandHandler {
                 return true;
             } else if (command.startsWith("admin_ride_bike")) // handled using transformation
             {
-                if (player.isTransformed() || player.isInStance()) {
+                if (Shapes.isTransformed(player) || Shapes.isInStance(player)) {
                     activeChar.tell(MessageKey.YOU_ALREADY_POLYMORPHED_AND_CANNOT_POLYMORPH_AGAIN);
                 } else {
                     TransformData.getInstance().transformPlayer(JET_BIKE_TRANSFORMATION_ID, player);
@@ -88,12 +90,12 @@ public class AdminRide implements IAdminCommandHandler {
             Mounts.mount(player, petRideId, false);
             return false;
         } else if (command.startsWith("admin_unride")) {
-            if (player.getTransformationId() == PURPLE_MANED_HORSE_TRANSFORMATION_ID) {
-                player.untransform();
+            if (Shapes.idOf(player) == PURPLE_MANED_HORSE_TRANSFORMATION_ID) {
+                Transformations.end(player);
             }
 
-            if (player.getTransformationId() == JET_BIKE_TRANSFORMATION_ID) {
-                player.untransform();
+            if (Shapes.idOf(player) == JET_BIKE_TRANSFORMATION_ID) {
+                Transformations.end(player);
             } else {
                 Mounts.dismount(player);
             }
