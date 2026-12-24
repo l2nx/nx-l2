@@ -37,7 +37,6 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @SingleWriter
 public class OlympiadGameTask implements Runnable {
-    protected static final long BATTLE_PERIOD = OlympiadConfig.OLYMPIAD_BATTLE; // 6 mins
 
     private static final int[] TELEPORT_TO_ARENA_TIMES = {120, 60, 30, 15, 10, 5, 4, 3, 2, 1, 0};
     private static final int[] BATTLE_START_TIME_FIRST = {60, 50, 40, 30, 20, 10, 0};

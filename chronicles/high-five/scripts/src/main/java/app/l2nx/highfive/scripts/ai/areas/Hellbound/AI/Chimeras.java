@@ -61,11 +61,6 @@ public class Chimeras extends Script {
     private static final int LIFE_FORCE = 9681;
     private static final int CONTAINED_LIFE_FORCE = 9682;
 
-    // Misc
-    private static final int CONTAINED_LIFE_FORCE_AMOUNT = RatesConfig.RATE_DEATH_DROP_AMOUNT_MULTIPLIER > 1
-            ? (int) RatesConfig.RATE_DEATH_DROP_AMOUNT_MULTIPLIER
-            : 1; // Retail value is 1
-
     public Chimeras() {
         addSkillSeeId(NPCS);
         addSpawnId(CELTUS);
@@ -96,7 +91,8 @@ public class Chimeras extends Script {
             npc.vitals().setDead(true);
             npc.abortCast();
             if (npc.getId() == CELTUS) {
-                npc.dropItem(caster, CONTAINED_LIFE_FORCE, CONTAINED_LIFE_FORCE_AMOUNT);
+                npc.dropItem(
+                        caster, CONTAINED_LIFE_FORCE, Math.max(1, (int) RatesConfig.RATE_DEATH_DROP_AMOUNT_MULTIPLIER));
             } else {
                 if (getRandom(100) < 80) {
                     npc.dropItem(caster, DIM_LIFE_FORCE, 1);
