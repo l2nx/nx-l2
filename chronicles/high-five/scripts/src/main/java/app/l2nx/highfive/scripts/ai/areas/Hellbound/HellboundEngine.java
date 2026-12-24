@@ -119,7 +119,9 @@ public class HellboundEngine extends Script {
         spawn.startRespawn();
         final Npc npc = spawn.getLastSpawn();
         if (npc == null) {
-            spawn.doSpawn();
+            if (!spawn.isRespawnScheduled()) {
+                spawn.doSpawn();
+            }
             return;
         }
 
