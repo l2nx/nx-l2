@@ -30,6 +30,8 @@ public enum StreamMark {
     CUSTOMER_STORED,
     /** What a leader and the clan begin with is there. */
     LEADER_STORED,
+    /** Who gets a cursed weapon is there, without it. */
+    CURSED_STORED,
     /** No server is running and one is about to start. */
     STARTING,
     /** The server about to start keeps the items on the ground over a restart. */
