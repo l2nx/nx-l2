@@ -78,7 +78,10 @@ public final class Q00461_RumbleInTheBase implements Script {
 
         // The salmon of the chef is for the killer only.
         quest.kill(SEL_MAHUM_CHEF).atStep(BASIC_COMFORTS).byKiller().run(this::collectSalmon);
-        quest.kill(SEL_MAHUM_SOLDIERS).atStep(BASIC_COMFORTS).byRandomMember().run(this::collectShoesString);
+        quest.kill(SEL_MAHUM_SOLDIERS)
+                .atStep(BASIC_COMFORTS)
+                .byRandomMember(player -> items.count(player, SHOES_STRING_OF_SEL_MAHUM) < SHOES_STRING_COUNT)
+                .run(this::collectShoesString);
     }
 
     private void collectSalmon(QuestKill kill) {
