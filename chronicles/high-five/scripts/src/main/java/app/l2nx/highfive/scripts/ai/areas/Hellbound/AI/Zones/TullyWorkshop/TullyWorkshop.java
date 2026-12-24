@@ -1,8 +1,4 @@
 /*
- * SPDX-FileCopyrightText: 2026 L2NX contributors
- * SPDX-License-Identifier: GPL-3.0-or-later
- */
-/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -135,7 +131,7 @@ public class TullyWorkshop extends Script {
         // Ingenious Contraption
         {32371, -10817, 273986, -9040, -16452, 0},
         // Ingenious Contraption
-        {32371, -13773, 275119, -9040, 8428, 0},
+        {32371, -13773, 275119, -9040, 8428, 49151, 0},
         // Ingenious Contraption
         {32371, -11547, 271772, -9040, -19124, 0},
         // Failed Experimental Timetwister Golem
@@ -496,7 +492,7 @@ public class TullyWorkshop extends Script {
                 dmgZone.setEnabled(false);
             }
         } else if (event.equalsIgnoreCase("cube_68_spawn")) {
-            final Npc spawnedNpc = addSpawn(CUBE_68, -12527, 279714, -11622, 16384, false, 0, false);
+            final Npc spawnedNpc = addSpawn(CUBE_68, 12527, 279714, -11622, 16384, false, 0, false);
             startQuestTimer("cube_68_despawn", 600000, spawnedNpc, null);
         } else if (event.equalsIgnoreCase("end_7th_floor_attack")) {
             do7thFloorDespawn();
