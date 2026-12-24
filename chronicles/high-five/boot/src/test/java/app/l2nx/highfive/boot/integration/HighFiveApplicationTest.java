@@ -7543,6 +7543,24 @@ class HighFiveApplicationTest extends BootSmokeTest {
             });
         }
 
+        /** The slaves of a watchman run away when it is slain, and leave the world alive. */
+        @Test
+        void leader_shouldReturnWithItsMinions_whenTheFormerHaveLeftAlive() {
+            final int watchman = 22_320;
+            final int slave = 22_322;
+            withTheLeader(watchman, (fight, leader) -> {
+                fight.act(() -> {
+                    final Player hero = fight.player("hero", PlayerClass.WARLORD, 80, 0);
+                    letItReturn(leader, 60);
+                    leader.reduceCurrentHp(leader.getMaxHp() + 1, hero, null);
+                });
+                fight.play(Duration.ofSeconds(30));
+                fight.require("they are free", () -> standing(leader, slave) == 0);
+                fight.play(Duration.ofMinutes(1));
+                fight.require("the next one has its own", () -> !leader.isDead() && (standing(leader, slave) == 1));
+            });
+        }
+
         @Test
         void minion_shouldNotBeReplaced_whenItIsRaised() {
             withTheLeader(PASSAGEWAY_CAPTAIN, (fight, leader) -> {
