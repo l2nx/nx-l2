@@ -198,7 +198,7 @@ public class GameClient {
         } else if (!player.isInOfflineMode()) {
             // Until its turn it stands there without a client. A new login of the account may have taken it out by
             // then.
-            MassWork.run(Kind.LEAVING, () -> Disconnection.of(this).onDisconnection());
+            MassWork.leaveGame(Kind.LEAVING, () -> Disconnection.of(this).onDisconnection());
         }
     }
 
