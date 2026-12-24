@@ -30,7 +30,11 @@ import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiege;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
-import java.util.Calendar;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -38,6 +42,9 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 public class AdminCHSiege implements IAdminCommandHandler {
+    /** Strict: by default the 30th of February is the last day of it, and 24:00 the next midnight. */
+    private static final DateTimeFormatter SIEGE_DATE =
+            DateTimeFormatter.ofPattern("d-M-uuuu;H:m").withResolverStyle(ResolverStyle.STRICT);
 
     private static final String[] COMMANDS = {
         "admin_chsiege_siegablehall",
@@ -97,50 +104,8 @@ public class AdminCHSiege implements IAdminCommandHandler {
         } else if (split[0].equals(COMMANDS[3])) {
             if (!hall.isRegistering()) {
                 activeChar.sendSysMessage("Cannot change siege date while hall is in siege");
-            } else if (split.length < 3) {
-                activeChar.sendSysMessage("The date format is incorrect. Try again.");
             } else {
-                final String[] rawDate = split[2].split(";");
-                if (rawDate.length < 2) {
-                    activeChar.sendSysMessage("You have to specify this format DD-MM-YYYY;HH:MM");
-                } else {
-                    final String[] day = rawDate[0].split("-");
-                    final String[] hour = rawDate[1].split(":");
-                    if ((day.length < 3) || (hour.length < 2)) {
-                        activeChar.sendSysMessage("Incomplete day, hour or both!");
-                    } else {
-                        final int d = parseInt(day[0]);
-                        final int month = parseInt(day[1]) - 1;
-                        final int year = parseInt(day[2]);
-                        final int h = parseInt(hour[0]);
-                        final int min = parseInt(hour[1]);
-                        if (((month == 2) && (d > 28))
-                                || (d > 31)
-                                || (d <= 0)
-                                || (month <= 0)
-                                || (month > 12)
-                                || (year < ClockBridge.calendar().get(Calendar.YEAR))) {
-                            activeChar.sendSysMessage("Wrong day/month/year gave!");
-                        } else if ((h <= 0) || (h > 24) || (min < 0) || (min >= 60)) {
-                            activeChar.sendSysMessage("Wrong hour/minutes gave!");
-                        } else {
-                            final Calendar c = ClockBridge.calendar();
-                            c.set(Calendar.YEAR, year);
-                            c.set(Calendar.MONTH, month);
-                            c.set(Calendar.DAY_OF_MONTH, d);
-                            c.set(Calendar.HOUR_OF_DAY, h);
-                            c.set(Calendar.MINUTE, min);
-                            c.set(Calendar.SECOND, 0);
-                            if (c.getTimeInMillis() > ClockBridge.wallMillis()) {
-                                activeChar.sendMessage(hall.getName() + " siege: " + c.getTime());
-                                hall.setNextSiegeDate(c.getTimeInMillis());
-                                hall.getSiege().updateSiege();
-                            } else {
-                                activeChar.sendSysMessage("The given time is in the past!");
-                            }
-                        }
-                    }
-                }
+                setSiegeDate(activeChar, hall, split.length < 3 ? null : split[2]);
             }
         } else if (split[0].equals(COMMANDS[4])) {
             if (hall.isInSiege()) {
@@ -236,6 +201,32 @@ public class AdminCHSiege implements IAdminCommandHandler {
 
         sendSiegableHallPage(activeChar, split[1], hall);
         return false;
+    }
+
+    private static void setSiegeDate(Player gm, SiegableHall hall, String text) {
+        final Instant date = dateOf(text);
+        if (date == null) {
+            gm.sendSysMessage("There is no such date. The format is DD-MM-YYYY;HH:MM");
+        } else if (!date.isAfter(ClockBridge.wallClock().instant())) {
+            gm.sendSysMessage("The given time is in the past!");
+        } else {
+            hall.setNextSiegeDate(date.toEpochMilli());
+            hall.getSiege().updateSiege();
+            gm.sendMessage(hall.getName() + " siege: " + hall.getSiegeDate().getTime());
+        }
+    }
+
+    /** @return {@code null} for what is no date */
+    static Instant dateOf(String text) {
+        try {
+            return text == null
+                    ? null
+                    : LocalDateTime.parse(text, SIEGE_DATE)
+                            .atZone(ClockBridge.wallClock().getZone())
+                            .toInstant();
+        } catch (DateTimeParseException e) {
+            return null;
+        }
     }
 
     private SiegableHall getHall(String id, Player gm) {
