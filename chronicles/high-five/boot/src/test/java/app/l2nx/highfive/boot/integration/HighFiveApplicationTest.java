@@ -88,6 +88,7 @@ import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.PlayerWorldEntry;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
@@ -194,7 +195,9 @@ import app.l2nx.highfive.mechanics.undergroundColiseum.UCTeam;
 import app.l2nx.highfive.minigame.KrateiCube;
 import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.movement.ReportedPlaces;
+import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.LoginWarmUp;
+import app.l2nx.highfive.network.UnconnectedClients;
 import app.l2nx.highfive.network.gslink.LoginServerLink;
 import app.l2nx.highfive.network.protocol.GameProtocolAdapter;
 import app.l2nx.highfive.network.protocol.GameProtocolRegistry;
@@ -286,6 +289,9 @@ import java.util.stream.Stream;
 import javax.management.JMException;
 import javax.management.ObjectName;
 import javax.sql.DataSource;
+import jdk.jfr.Recording;
+import jdk.jfr.consumer.RecordedMethod;
+import jdk.jfr.consumer.RecordingFile;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.core.Appender;
 import org.apache.logging.log4j.core.LogEvent;
@@ -299,6 +305,7 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -355,6 +362,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
     static {
         storeWorldState();
+        FirstEntry.watchClasses();
     }
 
     @MockitoBean
@@ -365,6 +373,81 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
     @Autowired
     ConfigurableApplicationContext context;
+
+    /** Before every other test: whoever comes first pays for what the start of the server left out. */
+    @Nested
+    @Order(0)
+    class FirstEntry {
+        private static final Duration HEAVY = Duration.ofMillis(20);
+
+        private static final Recording CLASSES = new Recording();
+
+        @Autowired
+        UnconnectedClients clients;
+
+        // Before the server starts: one class that failed to initialize, and the JVM refuses to watch any of those
+        // there are.
+        static void watchClasses() {
+            try {
+                Class.forName(Proof.class.getName(), false, FirstEntry.class.getClassLoader());
+            } catch (ClassNotFoundException e) {
+                throw new IllegalStateException(e);
+            }
+            CLASSES.enable("jdk.MethodTrace")
+                    .with("filter", "::<clinit>")
+                    .withThreshold(HEAVY)
+                    .withoutStackTrace();
+            CLASSES.start();
+        }
+
+        @Test
+        void enter_shouldInitializeNoHeavyClass_onAClientOfAnyProtocol(@TempDir Path directory) throws Exception {
+            final Path file = directory.resolve("classes.jfr");
+            final List<Player> players = StatCalculation.onLoop(() ->
+                    clients.ofEachProtocol().stream().map(FirstEntry::playerOf).toList());
+            final Instant opened = Instant.now();
+            try (CLASSES) {
+                final boolean entered = StatCalculation.onLoop(() -> {
+                    players.forEach(player -> PlayerWorldEntry.enter(player, List.of()));
+                    final boolean all = players.stream().allMatch(Player::hasEnteredWorld);
+                    players.forEach(Player::leaveWorld);
+                    Proof.use();
+                    return all;
+                });
+                assertThat(entered).isTrue();
+                CLASSES.dump(file);
+            }
+
+            final List<String> actual = RecordingFile.readAllEvents(file).stream()
+                    .filter(event -> event.getStartTime().isAfter(opened))
+                    .filter(event -> event.getThread().getJavaName().equals("l2nx-loop-world"))
+                    .map(event ->
+                            event.<RecordedMethod>getValue("method").getType().getName())
+                    .toList();
+            assertThat(actual).containsExactly(Proof.class.getName());
+        }
+
+        private static Player playerOf(GameClient client) {
+            final Player player = StatScenario.player("Firstcomer", PlayerClass.DUELIST, 80);
+            client.setAccountId(EntityIds.next());
+            client.setPlayer(player);
+            player.setClient(client);
+            player.setOnline(true);
+            return player;
+        }
+
+        /** Heavy on purpose: without it in the recording the test would see nothing. */
+        private static final class Proof {
+            static {
+                final long end = System.nanoTime() + HEAVY.multipliedBy(2).toNanos();
+                while (System.nanoTime() < end) {
+                    Thread.onSpinWait();
+                }
+            }
+
+            static void use() {}
+        }
+    }
 
     @Nested
     @Order(1)
@@ -388,6 +471,17 @@ class HighFiveApplicationTest extends BootSmokeTest {
             assertThat(body.path("status").asString()).isEqualTo("UP");
             assertThat(body.path("components").path("db").path("status").asString())
                     .isEqualTo("UP");
+        }
+
+        /** A thread takes over the priority of the one that makes it. */
+        @Test
+        void worldLoop_shouldBeTheOnlyThreadThatGoesBeforeTheOthers() {
+            assertThat(Thread.getAllStackTraces().keySet())
+                    .filteredOn(thread -> thread.getPriority() == Thread.MAX_PRIORITY)
+                    .filteredOn(thread -> (thread.getThreadGroup() != null)
+                            && !thread.getThreadGroup().getName().equals("system"))
+                    .extracting(Thread::getName)
+                    .containsOnly("l2nx-loop-world");
         }
 
         @Test
