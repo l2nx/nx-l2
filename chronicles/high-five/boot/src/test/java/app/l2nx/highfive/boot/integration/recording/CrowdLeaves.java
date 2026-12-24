@@ -124,6 +124,11 @@ public final class CrowdLeaves {
             scene.gather(characters, crowd, summons);
             // Whatever is left of the gathering goes first.
             scene.untilQuiet();
+            // A player becomes a crowd within one time between two choices.
+            scene.settle(60);
+            final long[] crowds = new long[1];
+            fight.act(() -> crowds[0] = scene.all.stream().filter(player -> player.crowd() != null).count());
+            System.out.println("ACCEPT " + tag + " crowds " + crowds[0] + " of " + scene.all.size());
             for (int round = 1; round <= 3; round++) {
                 System.out.println("ACCEPT " + tag + " looks of all, round " + round + ": " + scene.time(
                         ReplicationLane.VIEWERS, () -> scene.all.forEach(player -> Replication.markChanged(player, StateChange.APPEARANCE))));
