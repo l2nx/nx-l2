@@ -45,6 +45,8 @@ final class NodeBuffer {
     private static final byte FLAG_TOUCHED = 0x1;
     private static final byte FLAG_OPEN = 0x2;
     private static final byte FLAG_CLOSED = 0x4;
+    private static final byte FLAG_NEAR_WALL = 0x8;
+    private static final byte FLAG_FAR_FROM_WALL = 0x10;
 
     private final Geodata geodata;
     private final int mapSize;
@@ -55,7 +57,6 @@ final class NodeBuffer {
     private final int wDiagonal;
     private final int hStraight;
     private final int hDiagonalExcess;
-    private final boolean diagonalStrategy;
 
     private final int[] parent;
     private final int[] gCost;
@@ -97,9 +98,11 @@ final class NodeBuffer {
         wMedium = (int) (settings.mediumWeight() * COST_SCALE);
         wHigh = (int) (settings.highWeight() * COST_SCALE);
         wDiagonal = (int) (settings.diagonalWeight() * COST_SCALE);
-        hStraight = wLow;
-        hDiagonalExcess = wDiagonal - wLow;
-        diagonalStrategy = settings.advancedDiagonalStrategy();
+        // No step is cheaper, whatever the weights are, or the way found would not be the cheapest one.
+        final int straight = Math.min(wLow, Math.min(wMedium, wHigh));
+        final int diagonal = Math.min(wDiagonal, Math.min(wMedium, wHigh));
+        hStraight = Math.min(straight, diagonal);
+        hDiagonalExcess = Math.min(diagonal, 2 * straight) - hStraight;
     }
 
     /** {@code x}, {@code y}, {@code tx} and {@code ty} are geo cells, {@code z} and {@code tz} world heights. */
@@ -222,86 +225,72 @@ final class NodeBuffer {
             return;
         }
 
-        int idxE = -1;
-        int idxS = -1;
-        int idxW = -1;
-        int idxN = -1;
-
         if ((nswe & Direction.EAST) != 0) {
-            idxE = considerNeighbor(currIdx, x + 1, y, z, false);
+            considerNeighbor(currIdx, x + 1, y, z, false);
         }
 
         if ((nswe & Direction.SOUTH) != 0) {
-            idxS = considerNeighbor(currIdx, x, y + 1, z, false);
+            considerNeighbor(currIdx, x, y + 1, z, false);
         }
 
         if ((nswe & Direction.WEST) != 0) {
-            idxW = considerNeighbor(currIdx, x - 1, y, z, false);
+            considerNeighbor(currIdx, x - 1, y, z, false);
         }
 
         if ((nswe & Direction.NORTH) != 0) {
-            idxN = considerNeighbor(currIdx, x, y - 1, z, false);
+            considerNeighbor(currIdx, x, y - 1, z, false);
         }
 
-        if (!diagonalStrategy) {
-            return;
-        }
+        considerAcross(currIdx, x, y, z, Direction.EAST, Direction.SOUTH);
+        considerAcross(currIdx, x, y, z, Direction.WEST, Direction.SOUTH);
+        considerAcross(currIdx, x, y, z, Direction.EAST, Direction.NORTH);
+        considerAcross(currIdx, x, y, z, Direction.WEST, Direction.NORTH);
+    }
 
-        if ((idxE >= 0)
-                && (idxS >= 0)
-                && ((this.nswe[idxE] & Direction.SOUTH) != 0)
-                && ((this.nswe[idxS] & Direction.EAST) != 0)) {
-            considerNeighbor(currIdx, x + 1, y + 1, z, true);
-        }
-
-        if ((idxS >= 0)
-                && (idxW >= 0)
-                && ((this.nswe[idxW] & Direction.SOUTH) != 0)
-                && ((this.nswe[idxS] & Direction.WEST) != 0)) {
-            considerNeighbor(currIdx, x - 1, y + 1, z, true);
-        }
-
-        if ((idxN >= 0)
-                && (idxE >= 0)
-                && ((this.nswe[idxE] & Direction.NORTH) != 0)
-                && ((this.nswe[idxN] & Direction.EAST) != 0)) {
-            considerNeighbor(currIdx, x + 1, y - 1, z, true);
-        }
-
-        if ((idxN >= 0)
-                && (idxW >= 0)
-                && ((this.nswe[idxW] & Direction.NORTH) != 0)
-                && ((this.nswe[idxN] & Direction.WEST) != 0)) {
-            considerNeighbor(currIdx, x - 1, y - 1, z, true);
+    /** As a walk asks later ({@link Geodata#canStep}): a step across a corner needs both cells beside it. */
+    private void considerAcross(int currIdx, int x, int y, int z, int alongX, int alongY) {
+        final int directions = alongX | alongY;
+        final int nx = alongX == Direction.EAST ? x + 1 : x - 1;
+        final int ny = alongY == Direction.SOUTH ? y + 1 : y - 1;
+        if (((nswe[currIdx] & directions) == directions) && letsBy(nx, y, z, alongY) && letsBy(x, ny, z, alongX)) {
+            considerNeighbor(currIdx, nx, ny, z, true);
         }
     }
 
-    /** @return the neighbour's cell index, {@code -1} outside the buffer */
-    private int considerNeighbor(int parentIdx, int nx, int ny, int parentZ, boolean diagonal) {
+    /** From memory where it is about the same floor: nobody fits between two floors less than two such steps apart. */
+    private boolean letsBy(int gx, int gy, int z, int direction) {
+        final int idx = cellIdx(gx, gy);
+        final boolean known =
+                (idx >= 0) && ((flags[idx] & FLAG_TOUCHED) != 0) && (Math.abs(this.z[idx] - z) <= Z_STEP_LIMIT);
+        return ((known ? nswe[idx] : geodata.openDirections(gx, gy, z)) & direction) != 0;
+    }
+
+    private void considerNeighbor(int parentIdx, int nx, int ny, int parentZ, boolean diagonal) {
         final int idx = cellIdx(nx, ny);
         if (idx < 0) {
-            return -1;
+            return;
         }
 
         touch(idx, nx, ny, parentZ);
 
         if ((flags[idx] & FLAG_CLOSED) != 0) {
-            return idx;
+            return;
         }
 
         final int neighborZ = z[idx];
         if ((neighborZ - parentZ) > ClassicGeoEngine.HEIGHT_INCREASE_LIMIT) {
-            return -1;
+            return;
         }
         final int stepZ = Math.abs(neighborZ - parentZ);
+        // The cell may have been reached first from another floor.
+        if (diagonal && (stepZ > Z_STEP_LIMIT) && (geodata.nearestZ(nx, ny, parentZ) != neighborZ)) {
+            return;
+        }
 
         final int weight;
         if ((nswe[idx] != Direction.ALL) || (stepZ > Z_STEP_LIMIT)) {
             weight = wHigh;
-        } else if (isHighWeight(nx + 1, ny, neighborZ)
-                || isHighWeight(nx - 1, ny, neighborZ)
-                || isHighWeight(nx, ny + 1, neighborZ)
-                || isHighWeight(nx, ny - 1, neighborZ)) {
+        } else if (isNearWall(idx, nx, ny)) {
             weight = wMedium;
         } else {
             weight = diagonal ? wDiagonal : wLow;
@@ -310,7 +299,7 @@ final class NodeBuffer {
         final int newGCost = gCost[parentIdx] + weight;
         final boolean inOpen = (flags[idx] & FLAG_OPEN) != 0;
         if (inOpen && (newGCost >= gCost[idx])) {
-            return idx;
+            return;
         }
 
         parent[idx] = parentIdx;
@@ -321,8 +310,19 @@ final class NodeBuffer {
         } else {
             heapPush(idx);
         }
+    }
 
-        return idx;
+    /** Asked once a search: up to eight cells lead to this one. */
+    private boolean isNearWall(int idx, int gx, int gy) {
+        if ((flags[idx] & (FLAG_NEAR_WALL | FLAG_FAR_FROM_WALL)) == 0) {
+            final int refZ = z[idx];
+            final boolean near = isHighWeight(gx + 1, gy, refZ)
+                    || isHighWeight(gx - 1, gy, refZ)
+                    || isHighWeight(gx, gy + 1, refZ)
+                    || isHighWeight(gx, gy - 1, refZ);
+            flags[idx] |= near ? FLAG_NEAR_WALL : FLAG_FAR_FROM_WALL;
+        }
+        return (flags[idx] & FLAG_NEAR_WALL) != 0;
     }
 
     private boolean isHighWeight(int gx, int gy, int refZ) {
@@ -425,15 +425,13 @@ final class NodeBuffer {
 
         while (this.parent[curr] != -1) {
             final int parent = this.parent[curr];
-            final int grand = this.parent[parent];
             final int currX = idxToX(curr);
             final int currY = idxToY(curr);
             final int parentX = idxToX(parent);
             final int parentY = idxToY(parent);
 
-            final boolean slantwise = !diagonalStrategy && (grand != -1) && isSlantwise(grand, curr);
-            final int dirX = currX - (slantwise ? idxToX(grand) : parentX);
-            final int dirY = currY - (slantwise ? idxToY(grand) : parentY);
+            final int dirX = currX - parentX;
+            final int dirY = currY - parentY;
 
             if ((dirX != prevDirX) || (dirY != prevDirY)) {
                 prevDirX = dirX;
@@ -446,19 +444,6 @@ final class NodeBuffer {
 
         Collections.reverse(reversed);
         return reversed;
-    }
-
-    /** Whether a step to the side and one on make one across the corner: a walk may take it, on both sides of the corner. */
-    private boolean isSlantwise(int from, int to) {
-        final int fromX = idxToX(from);
-        final int fromY = idxToY(from);
-        final int toX = idxToX(to);
-        final int toY = idxToY(to);
-        return (fromX != toX)
-                && (fromY != toY)
-                && geodata.canStep(fromX, fromY, z[from], Direction.towards(fromX, fromY, toX, toY))
-                && (geodata.nearestZ(toX, toY, z[from]) == z[to])
-                && ((z[to] - z[from]) <= ClassicGeoEngine.HEIGHT_INCREASE_LIMIT);
     }
 
     private GeoPoint waypoint(int idx) {
