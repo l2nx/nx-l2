@@ -37,6 +37,7 @@ import app.l2nx.highfive.boot.integration.recording.DamageCases;
 import app.l2nx.highfive.boot.integration.recording.DoorCases;
 import app.l2nx.highfive.boot.integration.recording.FightScenes;
 import app.l2nx.highfive.boot.integration.recording.FightSpeeds;
+import app.l2nx.highfive.boot.integration.recording.Ground;
 import app.l2nx.highfive.boot.integration.recording.KarmaDeath;
 import app.l2nx.highfive.boot.integration.recording.RecordedFight;
 import app.l2nx.highfive.boot.integration.recording.WornScenes;
@@ -55,6 +56,7 @@ import app.l2nx.highfive.data.holders.GrandBossSpawn;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.data.xml.BuyListData;
+import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.data.xml.GrandBossData;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.MultisellData;
@@ -65,7 +67,9 @@ import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.data.xml.TransformData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
@@ -99,6 +103,7 @@ import app.l2nx.highfive.login.LoginPort;
 import app.l2nx.highfive.login.command.AuthenticationResult;
 import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.SeedOfInfinityManager;
 import app.l2nx.highfive.managers.WalkingManager;
@@ -162,6 +167,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
+import java.awt.Rectangle;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -516,6 +522,172 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
             await().atMost(Duration.ofSeconds(30))
                     .untilAsserted(() -> assertThat(inside()).hasSize(before));
+        }
+    }
+
+    /** Monsters choose no door: it is the players and their summons who break the shields. */
+    @Nested
+    @Order(3)
+    class ShieldsOfTheSeedOfDestruction {
+        private static final int ALENOS = 32_526;
+        private static final int SHIELD = 12_240_005;
+        /** Behind the first, it covers the other half of the passage. */
+        private static final int SECOND_SHIELD = 12_240_006;
+
+        private static final int MONSTER = 20_148;
+        private static final int KAT = 14_111;
+        private static final int DUAL_SWORDS = 2_516;
+        /** The way beside the second shield. */
+        private static final int WAY = 217_990;
+
+        private static final int FLOOR = -12_400;
+        private static final int BEFORE_THE_SHIELD = -241_050;
+        private static final int BEHIND_IT = -241_190;
+        private static final Duration SOME_SWINGS = Duration.ofSeconds(10);
+        /** The passage and nothing else leads from one side to the other. */
+        private static final Ground CORRIDOR = new Ground(
+                BEFORE_THE_SHIELD,
+                WAY,
+                FLOOR,
+                List.of(
+                        new Rectangle(-241_140, 196_608, 50, 217_964 - 196_608),
+                        new Rectangle(-241_140, 218_246, 50, 229_376 - 218_246)));
+
+        private static Door enter(Player player) {
+            player.setAccessLevel(100);
+            ScriptManager.getInstance()
+                    .getScript("SeedOfDestruction")
+                    .onTalk(new Npc(NpcData.getInstance().getTemplate(ALENOS)), player);
+            player.onTeleported();
+            player.setAccessLevel(0);
+            return shield(player, SHIELD);
+        }
+
+        private static Door shield(Player player, int id) {
+            return InstanceManager.getInstance()
+                    .getInstance(player.getInstanceId())
+                    .getDoor(id);
+        }
+
+        private static boolean isWhole(Door shield) {
+            return !shield.isDead() && (shield.getCurrentHp() == shield.getMaxHp()) && bars(shield);
+        }
+
+        private static boolean bars(Door shield) {
+            return DoorData.getInstance()
+                    .checkIfDoorsBetween(
+                            BEFORE_THE_SHIELD,
+                            WAY,
+                            FLOOR + 20,
+                            BEHIND_IT,
+                            WAY,
+                            FLOOR + 20,
+                            shield.getInstanceId(),
+                            false);
+        }
+
+        private static void strike(RecordedFight fight, String shield) {
+            // The first click takes the target, the second one strikes it.
+            fight.send("hero", "1f <%s> 00000000 00000000 00000000 00".formatted(shield));
+            fight.play(Duration.ofSeconds(1));
+            fight.send("hero", "1f <%s> 00000000 00000000 00000000 00".formatted(shield));
+        }
+
+        @Test
+        void shield_shouldKeepAMonsterFromThePlayers_untilTheyAndTheirSummonHaveBrokenIt() {
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                // Of the hero, of the other run, of the hero's next run.
+                final Door[] shield = new Door[3];
+                final Door[] second = new Door[1];
+                final double[] hp = new double[1];
+                final List<Integer> runs = new ArrayList<>();
+                fight.playOn(CORRIDOR);
+                fight.act(() -> {
+                    final Player hero = fight.player("hero", PlayerClass.WARRIOR, 0);
+                    final Player neighbour = fight.player("neighbour", PlayerClass.WARRIOR, 100);
+                    fight.equip(hero, DUAL_SWORDS);
+                    shield[0] = enter(hero);
+                    shield[1] = enter(neighbour);
+                    fight.name("shield", shield[0]);
+                    runs.addAll(List.of(hero.getInstanceId(), neighbour.getInstanceId()));
+                    hero.teleToLocation(BEFORE_THE_SHIELD, WAY, FLOOR);
+                    hero.onTeleported();
+                    final Attackable monster = Quest.addSpawn(
+                                    MONSTER, BEHIND_IT, WAY, FLOOR, 0, false, 0, false, hero.getInstanceId())
+                            .asAttackable();
+                    monster.addDamageHate(hero, 0, 100_000);
+                    monster.getAI().setIntentionAttack(hero);
+                });
+                try {
+                    fight.play(SOME_SWINGS);
+                    fight.require("the monster has not reached the hero", () -> isUnhurt(fight));
+                    fight.require("nobody has struck the shield", () -> isWhole(shield[0]));
+
+                    fight.act(() -> {
+                        final Player hero = fight.creature("hero");
+                        hero.teleToLocation(-241_075, 218_100, FLOOR);
+                        hero.onTeleported();
+                    });
+                    strike(fight, "shield");
+                    fight.play(SOME_SWINGS);
+                    fight.require("the hero has hurt the shield", () -> {
+                        hp[0] = shield[0].getCurrentHp();
+                        return !shield[0].isDead() && (hp[0] < shield[0].getMaxHp());
+                    });
+
+                    fight.act(() -> {
+                        final Player hero = fight.creature("hero");
+                        hero.abortAttack();
+                        hero.getAI().setIntentionIdle();
+                        final Servitor kat = new Servitor(NpcData.getInstance().getTemplate(KAT), hero);
+                        kat.setLifeTime((int) Duration.ofHours(1).toMillis());
+                        hero.setPet(kat);
+                        Health.fillHpMp(kat);
+                        fight.place("kat", kat, 0);
+                        kat.setInstanceId(hero.getInstanceId());
+                        kat.teleToLocation(hero.getX(), hero.getY(), hero.getZ());
+                        hp[0] = shield[0].getCurrentHp();
+                        kat.getAI().setIntentionAttack(shield[0]);
+                    });
+                    fight.play(SOME_SWINGS);
+                    fight.require("the summon has hurt it too", () -> shield[0].getCurrentHp() < hp[0]);
+
+                    fight.require("the monster has not reached the hero in the fight", () -> isUnhurt(fight));
+
+                    // Its 10,000 HP would take minutes. The summon breaks the first one, the hero the second.
+                    fight.act(() -> Health.setHp(shield[0], 1));
+                    fight.playUntil(shield[0]::isDead);
+                    fight.require("half of the way is open", () -> !bars(shield[0]));
+                    fight.require("the shield of the other run is whole", () -> isWhole(shield[1]));
+                    fight.act(() -> {
+                        second[0] = shield(fight.creature("hero"), SECOND_SHIELD);
+                        fight.name("second", second[0]);
+                        Health.setHp(second[0], 1);
+                    });
+                    strike(fight, "second");
+                    fight.playUntil(second[0]::isDead);
+                    fight.playUntil(() -> !isUnhurt(fight));
+
+                    fight.act(() -> {
+                        final Player hero = fight.creature("hero");
+                        InstanceManager.getInstance().destroyInstance(runs.getFirst());
+                        hero.onTeleported();
+                        shield[2] = enter(hero);
+                        runs.add(hero.getInstanceId());
+                    });
+                    fight.require(
+                            "the next run is another one",
+                            () -> runs.stream().distinct().count() == 3);
+                    fight.require("its shield is whole", () -> isWhole(shield[2]));
+                } finally {
+                    fight.act(() -> runs.forEach(InstanceManager.getInstance()::destroyInstance));
+                }
+            }));
+        }
+
+        private static boolean isUnhurt(RecordedFight fight) {
+            final Player hero = fight.creature("hero");
+            return hero.getCurrentHp() == hero.getMaxHp();
         }
     }
 
