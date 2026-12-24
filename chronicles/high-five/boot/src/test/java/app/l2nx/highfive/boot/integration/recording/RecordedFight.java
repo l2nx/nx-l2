@@ -13,6 +13,7 @@ import app.l2nx.engine.core.session.outbound.Broadcast;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.LegacyPacket;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.engine.geo.classic.geodata.Geodata;
 import app.l2nx.highfive.character.view.OwnStateShown;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.data.xml.ExperienceData;
@@ -75,8 +76,8 @@ import org.springframework.core.ResolvableType;
  * milliseconds, who got it, and the packet without its length; handles are written as names, since they differ from run to
  * run. World loop of the scene only.
  *
- * <p>Nobody arrives anywhere: the systems of movement run on the loop of the server. Who has to reach somebody starts
- * beside it.
+ * <p>Nobody arrives anywhere, and only the monsters the scene has placed think: the systems of movement and of thinking run
+ * on the loop of the server. Who has to reach somebody starts beside it, or the scene is one of {@link #stageAlive}.
  */
 public final class RecordedFight {
     private static final int LEVEL = 40;
@@ -103,10 +104,25 @@ public final class RecordedFight {
     private final boolean nightOfTheServer;
     private long playedMillis;
     private boolean recording;
+    /** {@code null} in a scene where only what it has placed thinks. */
+    private LivingWorld living;
+    /** {@code null} while it is also that of the scene. */
+    private Geodata groundOfTheServer;
 
     /** Inside a task of the server's loop, which waits until the scene is over. Returns the transcript. */
     public static List<String> stage(
             ApplicationContext server, Characters characters, long seed, Consumer<RecordedFight> scene) {
+        return stage(server, characters, seed, false, scene);
+    }
+
+    /** The same, and everybody walks, follows and thinks, also what a script brings into the world. */
+    public static List<String> stageAlive(
+            ApplicationContext server, Characters characters, long seed, Consumer<RecordedFight> scene) {
+        return stage(server, characters, seed, true, scene);
+    }
+
+    private static List<String> stage(
+            ApplicationContext server, Characters characters, long seed, boolean alive, Consumer<RecordedFight> scene) {
         // Made by a scene, they would set their timers on its loop, which ends with it.
         AttackStanceTaskManager.getInstance();
         CreatureFollowTaskManager.getInstance();
@@ -128,6 +144,9 @@ public final class RecordedFight {
             SceneLoop.run(clock, seed, loop -> {
                 loop.execute(() -> replication.install(loop));
                 final RecordedFight fight = new RecordedFight(loop, clock, server, characters);
+                if (alive) {
+                    fight.act(() -> fight.living = new LivingWorld(loop));
+                }
                 try {
                     scene.accept(fight);
                 } catch (RuntimeException | Error e) {
@@ -345,6 +364,15 @@ public final class RecordedFight {
         return creature;
     }
 
+    public void playOn(Ground ground) {
+        act(() -> groundOfTheServer = ground.enter());
+    }
+
+    /** What a script has brought into the world and takes out of it again, to be named in a packet. */
+    public void name(String name, Damageable creature) {
+        names.put(creature.getObjectId(), name);
+    }
+
     public Item give(Player player, int template, long count) {
         final Item item = player.getInventory().addItem(ItemProcessType.REWARD, template, count, player, null);
         names.put(item.getObjectId(), "item" + template);
@@ -479,6 +507,9 @@ public final class RecordedFight {
         AttackStanceTaskManager.getInstance().run();
         DecayTaskManager.getInstance().run();
         PvpFlagTaskManager.getInstance().run();
+        if (living != null) {
+            return;
+        }
         for (Creature creature : creatures()) {
             if (creature instanceof Monster monster && monster.isSpawned() && !monster.isDead()) {
                 monster.getAI().notifyActionThink();
@@ -538,6 +569,12 @@ public final class RecordedFight {
                 }
             }
             items.forEach(RecordedFight::remove);
+            if (living != null) {
+                living.end();
+            }
+            if (groundOfTheServer != null) {
+                Ground.leave(groundOfTheServer);
+            }
         });
         if (!failures.isEmpty()) {
             throw new IllegalStateException("Creatures of the scene stay in the world", failures.getFirst());
