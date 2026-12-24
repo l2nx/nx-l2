@@ -1093,7 +1093,7 @@ public class TerritoryWarManager implements Siegable {
 
         clanFlags.clear();
 
-        registered = new TerritoryRegistrations();
+        WorldPartition.loop().schedule(() -> { registered = new TerritoryRegistrations(); WorldPartition.writeBehind().reconcileNext(AggregateIds.named(TerritoryWarAggregate.TYPE)); }, 3000, TimeUnit.MILLISECONDS);
 
         setNextTWDate();
         World.broadcastToAllOnlinePlayers(MessageShown.of(MessageKey.TERRITORY_WAR_HAS_ENDED));
