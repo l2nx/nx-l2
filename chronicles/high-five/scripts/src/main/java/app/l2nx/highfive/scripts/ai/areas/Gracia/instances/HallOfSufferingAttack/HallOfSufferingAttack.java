@@ -48,6 +48,7 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSendUIEvent;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.reflection.EntryRefusals;
 import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.scripts.quests.Q00694_BreakThroughTheHallOfSuffering.Q00694_BreakThroughTheHallOfSuffering;
 import app.l2nx.highfive.util.LocationUtil;
@@ -227,7 +228,7 @@ public class HallOfSufferingAttack extends Script {
                     final MessageShownBuilder sm = MessageShown.builder(
                             MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
                     sm.player(partyMember.getAppearance().getVisibleName());
-                    party.tell(sm.build());
+                    EntryRefusals.tell(player, party, sm.build());
                     return false;
                 }
 
@@ -235,7 +236,7 @@ public class HallOfSufferingAttack extends Script {
                     final MessageShownBuilder sm = MessageShown.builder(
                             MessageKey.C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED);
                     sm.player(partyMember.getAppearance().getVisibleName());
-                    party.tell(sm.build());
+                    EntryRefusals.tell(player, party, sm.build());
                     return false;
                 }
 
@@ -243,7 +244,7 @@ public class HallOfSufferingAttack extends Script {
                 if (ClockBridge.wallMillis() < reentertime) {
                     final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_MAY_NOT_RE_ENTER_YET);
                     sm.player(partyMember.getAppearance().getVisibleName());
-                    party.tell(sm.build());
+                    EntryRefusals.tell(player, party, sm.build());
                     return false;
                 }
 
@@ -253,7 +254,7 @@ public class HallOfSufferingAttack extends Script {
                     final MessageShownBuilder sm = MessageShown.builder(
                             MessageKey.C1_S_QUEST_REQUIREMENT_IS_NOT_SUFFICIENT_AND_CANNOT_BE_ENTERED);
                     sm.player(partyMember.getAppearance().getVisibleName());
-                    party.tell(sm.build());
+                    EntryRefusals.tell(player, party, sm.build());
                     return false;
                 }
             }
