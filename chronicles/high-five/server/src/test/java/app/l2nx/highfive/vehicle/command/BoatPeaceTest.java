@@ -28,8 +28,6 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
-import app.l2nx.highfive.entity.actor.instance.AirShip;
-import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.geo.Geo;
@@ -39,6 +37,7 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.PacketLimit;
 import app.l2nx.highfive.vehicle.BoatManager;
+import app.l2nx.highfive.vehicle.VehicleKind;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
@@ -63,7 +62,7 @@ class BoatPeaceTest {
     private static final String PVP = "pvp";
 
     private final Player player = mock(Player.class, CALLS_REAL_METHODS);
-    private final Boat boat = mock(Boat.class);
+    private final Vehicle boat = mock(Vehicle.class);
     private final List<MockedStatic<?>> statics = new ArrayList<>();
 
     @BeforeEach
@@ -98,8 +97,7 @@ class BoatPeaceTest {
         when(boat.getObjectId()).thenReturn(BOAT);
         when(boat.isBoat()).thenReturn(true);
         doCallRealMethod().when(boat).isWith(any());
-        doCallRealMethod().when(boat).admits(any());
-        doCallRealMethod().when(boat).takeOnBoard(any(), any());
+        when(boat.kind()).thenReturn(VehicleKind.BOAT);
         near(boat, true);
         final MockedStatic<InstanceManager> instances = mockStatic(InstanceManager.class);
         statics.add(instances);
@@ -188,7 +186,7 @@ class BoatPeaceTest {
 
     @Test
     void airship_shouldGiveNoPeace() {
-        final AirShip airship = mock(AirShip.class);
+        final Vehicle airship = mock(Vehicle.class);
         doCallRealMethod().when(airship).isWith(any());
         near(airship, true);
 

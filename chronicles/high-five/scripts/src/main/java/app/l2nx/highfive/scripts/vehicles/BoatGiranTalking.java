@@ -19,12 +19,14 @@
  */
 package app.l2nx.highfive.scripts.vehicles;
 
-import app.l2nx.highfive.entity.actor.instance.Boat;
+import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.SoundPlayedAt;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.vehicle.BoatManager;
+import app.l2nx.highfive.vehicle.Passengers;
 import app.l2nx.highfive.vehicle.VehiclePathPoint;
 import app.l2nx.highfive.vehicle.Voyages;
 import lombok.extern.slf4j.Slf4j;
@@ -84,7 +86,7 @@ public class BoatGiranTalking extends Script implements Runnable {
 
     private static final VehiclePathPoint GIRAN_DOCK = TALKING_TO_GIRAN[TALKING_TO_GIRAN.length - 1];
 
-    private Boat boat;
+    private Vehicle boat;
     private int cycle = 0;
     private int shoutCount = 0;
 
@@ -93,12 +95,12 @@ public class BoatGiranTalking extends Script implements Runnable {
 
     @Override
     public void onActivate() {
-        boat = BoatManager.getInstance().getNewBoat(2, 48950, 190613, -3610, 60800);
+        boat = BoatManager.getInstance().getNewBoat(48950, 190613, -3610, 60800);
         if (boat != null) {
             giranSound = SoundPlayedAt.effectFrom(boat, GIRAN_DOCK, "itemsound.ship_arrival_departure");
             talkingSound = SoundPlayedAt.effectFrom(boat, TALKING_DOCK[0], "itemsound.ship_arrival_departure");
-            boat.registerEngine(this);
-            boat.runEngine(180000);
+            Voyages.keepTimetable(boat, this);
+            Voyages.callTimetable(boat, 180000);
         }
     }
 
@@ -112,7 +114,7 @@ public class BoatGiranTalking extends Script implements Runnable {
                                     GIRAN_DOCK,
                                     TALKING_DOCK[0],
                                     MessageKey.THE_FERRY_WILL_LEAVE_FOR_TALKING_ISLAND_HARBOR_IN_FIVE_MINUTES);
-                    boat.runEngine(240000);
+                    Voyages.callTimetable(boat, 240000);
                     break;
                 }
                 case 1: {
@@ -121,7 +123,7 @@ public class BoatGiranTalking extends Script implements Runnable {
                                     GIRAN_DOCK,
                                     TALKING_DOCK[0],
                                     MessageKey.THE_FERRY_WILL_LEAVE_FOR_TALKING_ISLAND_HARBOR_IN_ONE_MINUTE);
-                    boat.runEngine(40000);
+                    Voyages.callTimetable(boat, 40000);
                     break;
                 }
                 case 2: {
@@ -130,7 +132,7 @@ public class BoatGiranTalking extends Script implements Runnable {
                                     GIRAN_DOCK,
                                     TALKING_DOCK[0],
                                     MessageKey.THE_FERRY_WILL_BE_LEAVING_SOON_FOR_TALKING_ISLAND_HARBOR);
-                    boat.runEngine(20000);
+                    Voyages.callTimetable(boat, 20000);
                     break;
                 }
                 case 3: {
@@ -142,9 +144,9 @@ public class BoatGiranTalking extends Script implements Runnable {
                                     MessageKey
                                             .THE_FERRY_FROM_GIRAN_HARBOR_WILL_BE_ARRIVING_AT_TALKING_ISLAND_IN_APPROXIMATELY_15_MINUTES);
                     Replication.emit(boat, giranSound);
-                    boat.payForRide(3946, 1, 46763, 187041, -3451);
+                    Passengers.takeFares(boat, 3946, 1, new Location(46763, 187041, -3451));
                     Voyages.follow(boat, GIRAN_TO_TALKING);
-                    boat.runEngine(250000);
+                    Voyages.callTimetable(boat, 250000);
                     break;
                 }
                 case 4: {
@@ -154,7 +156,7 @@ public class BoatGiranTalking extends Script implements Runnable {
                                     GIRAN_DOCK,
                                     MessageKey
                                             .THE_FERRY_FROM_GIRAN_HARBOR_WILL_BE_ARRIVING_AT_TALKING_ISLAND_IN_APPROXIMATELY_10_MINUTES);
-                    boat.runEngine(300000);
+                    Voyages.callTimetable(boat, 300000);
                     break;
                 }
                 case 5: {
@@ -164,7 +166,7 @@ public class BoatGiranTalking extends Script implements Runnable {
                                     GIRAN_DOCK,
                                     MessageKey
                                             .THE_FERRY_FROM_GIRAN_HARBOR_WILL_BE_ARRIVING_AT_TALKING_ISLAND_IN_APPROXIMATELY_5_MINUTES);
-                    boat.runEngine(240000);
+                    Voyages.callTimetable(boat, 240000);
                     break;
                 }
                 case 6: {
@@ -191,7 +193,7 @@ public class BoatGiranTalking extends Script implements Runnable {
                             shoutCount = 0;
                         }
 
-                        boat.runEngine(5000);
+                        Voyages.callTimetable(boat, 5000);
                         return;
                     }
 
@@ -207,7 +209,7 @@ public class BoatGiranTalking extends Script implements Runnable {
                                     MessageKey.THE_FERRY_HAS_ARRIVED_AT_TALKING_ISLAND_HARBOR,
                                     MessageKey.THE_FERRY_WILL_LEAVE_FOR_GIRAN_HARBOR_AFTER_ANCHORING_FOR_TEN_MINUTES);
                     Replication.emit(boat, talkingSound);
-                    boat.runEngine(300000);
+                    Voyages.callTimetable(boat, 300000);
                     break;
                 }
                 case 9: {
@@ -216,7 +218,7 @@ public class BoatGiranTalking extends Script implements Runnable {
                                     TALKING_DOCK[0],
                                     GIRAN_DOCK,
                                     MessageKey.THE_FERRY_WILL_LEAVE_FOR_GIRAN_HARBOR_IN_FIVE_MINUTES);
-                    boat.runEngine(240000);
+                    Voyages.callTimetable(boat, 240000);
                     break;
                 }
                 case 10: {
@@ -225,7 +227,7 @@ public class BoatGiranTalking extends Script implements Runnable {
                                     TALKING_DOCK[0],
                                     GIRAN_DOCK,
                                     MessageKey.THE_FERRY_WILL_LEAVE_FOR_GIRAN_HARBOR_IN_ONE_MINUTE);
-                    boat.runEngine(40000);
+                    Voyages.callTimetable(boat, 40000);
                     break;
                 }
                 case 11: {
@@ -234,7 +236,7 @@ public class BoatGiranTalking extends Script implements Runnable {
                                     TALKING_DOCK[0],
                                     GIRAN_DOCK,
                                     MessageKey.THE_FERRY_WILL_BE_LEAVING_SOON_FOR_GIRAN_HARBOR);
-                    boat.runEngine(20000);
+                    Voyages.callTimetable(boat, 20000);
                     break;
                 }
                 case 12: {
@@ -242,9 +244,9 @@ public class BoatGiranTalking extends Script implements Runnable {
                     BoatManager.getInstance()
                             .announce(TALKING_DOCK[0], GIRAN_DOCK, MessageKey.THE_FERRY_IS_LEAVING_FOR_GIRAN_HARBOR);
                     Replication.emit(boat, talkingSound);
-                    boat.payForRide(3945, 1, -96777, 258970, -3623);
+                    Passengers.takeFares(boat, 3945, 1, new Location(-96777, 258970, -3623));
                     Voyages.follow(boat, TALKING_TO_GIRAN);
-                    boat.runEngine(200000);
+                    Voyages.callTimetable(boat, 200000);
                     break;
                 }
                 case 13: {
@@ -254,7 +256,7 @@ public class BoatGiranTalking extends Script implements Runnable {
                                     TALKING_DOCK[0],
                                     MessageKey
                                             .THE_FERRY_FROM_TALKING_ISLAND_WILL_BE_ARRIVING_AT_GIRAN_HARBOR_IN_APPROXIMATELY_20_MINUTES);
-                    boat.runEngine(300000);
+                    Voyages.callTimetable(boat, 300000);
                     break;
                 }
                 case 14: {
@@ -264,7 +266,7 @@ public class BoatGiranTalking extends Script implements Runnable {
                                     TALKING_DOCK[0],
                                     MessageKey
                                             .THE_FERRY_FROM_TALKING_ISLAND_WILL_BE_ARRIVING_AT_GIRAN_HARBOR_IN_APPROXIMATELY_15_MINUTES);
-                    boat.runEngine(300000);
+                    Voyages.callTimetable(boat, 300000);
                     break;
                 }
                 case 15: {
@@ -274,7 +276,7 @@ public class BoatGiranTalking extends Script implements Runnable {
                                     TALKING_DOCK[0],
                                     MessageKey
                                             .THE_FERRY_FROM_TALKING_ISLAND_WILL_BE_ARRIVING_AT_GIRAN_HARBOR_IN_APPROXIMATELY_10_MINUTES);
-                    boat.runEngine(300000);
+                    Voyages.callTimetable(boat, 300000);
                     break;
                 }
                 case 16: {
@@ -284,7 +286,7 @@ public class BoatGiranTalking extends Script implements Runnable {
                                     TALKING_DOCK[0],
                                     MessageKey
                                             .THE_FERRY_FROM_TALKING_ISLAND_WILL_BE_ARRIVING_AT_GIRAN_HARBOR_IN_APPROXIMATELY_5_MINUTES);
-                    boat.runEngine(240000);
+                    Voyages.callTimetable(boat, 240000);
                     break;
                 }
                 case 17: {
@@ -305,7 +307,7 @@ public class BoatGiranTalking extends Script implements Runnable {
                                     MessageKey
                                             .THE_FERRY_WILL_LEAVE_FOR_TALKING_ISLAND_HARBOR_AFTER_ANCHORING_FOR_TEN_MINUTES);
                     Replication.emit(boat, giranSound);
-                    boat.runEngine(300000);
+                    Voyages.callTimetable(boat, 300000);
                     break;
                 }
             }

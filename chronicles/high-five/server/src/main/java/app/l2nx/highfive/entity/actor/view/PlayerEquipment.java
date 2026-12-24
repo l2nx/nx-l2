@@ -6,6 +6,7 @@ package app.l2nx.highfive.entity.actor.view;
 
 import static app.l2nx.highfive.repository.LegacyValues.nullIfZero;
 
+import app.l2nx.highfive.entity.actor.Helm;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.world.view.EquipmentView;
 
@@ -51,8 +52,6 @@ public record PlayerEquipment(Player player) implements EquipmentView {
     }
 
     private boolean isAtHelm() {
-        return player.isInAirShip()
-                && player.getAirShip().isCaptain(player)
-                && (player.getAirShip().getHelmItemId() != 0);
+        return Helm.isHeldBy(player);
     }
 }

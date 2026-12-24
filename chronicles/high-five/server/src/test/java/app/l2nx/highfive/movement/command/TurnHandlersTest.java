@@ -15,8 +15,9 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Helm;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.ControllableAirShip;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.movement.view.TurnEnded;
 import app.l2nx.highfive.movement.view.TurnStarted;
 import app.l2nx.highfive.network.GameClient;
@@ -43,6 +44,7 @@ class TurnHandlersTest {
     private final Player player = mock(Player.class);
     private final FloodProtectors limits = mock(FloodProtectors.class);
     private final boolean configured = PlayerConfig.ENABLE_KEYBOARD_MOVEMENT;
+    private final MockedStatic<Helm> helm = mockStatic(Helm.class);
     private MockedStatic<Replication> replication;
 
     @BeforeEach
@@ -59,6 +61,7 @@ class TurnHandlersTest {
     @AfterEach
     void tearDown() {
         replication.close();
+        helm.close();
         PlayerConfig.ENABLE_KEYBOARD_MOVEMENT = configured;
     }
 
@@ -84,12 +87,11 @@ class TurnHandlersTest {
 
     @Test
     void turn_shouldBeThatOfTheShip_whenItsCaptainTurns() {
-        final ControllableAirShip ship = mock(ControllableAirShip.class);
+        final Vehicle ship = mock(Vehicle.class);
         when(ship.getObjectId()).thenReturn(SHIP);
-        when(ship.isCaptain(player)).thenReturn(true);
         when(ship.getHeading()).thenReturn(100);
-        when(player.isInAirShip()).thenReturn(true);
-        when(player.getAirShip()).thenReturn(ship);
+        when(player.getVehicle()).thenReturn(ship);
+        helm.when(() -> Helm.isHeldBy(player)).thenReturn(true);
 
         new EndTurnHandler().handle(player, new EndTurn(100));
 

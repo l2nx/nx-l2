@@ -8,7 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.highfive.entity.actor.instance.Boat;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -38,7 +38,7 @@ class BoatManagerTest {
         @Test
         void dockBusy_shouldStayTrue_whenOneOfTwoHoldersReleases() {
             final boolean actual = WorldLoopExtension.callInPass(() -> {
-                final Boat first = boat(1);
+                final Vehicle first = boat(1);
                 manager.holdDock(first, BoatManager.GLUDIN_HARBOR);
                 manager.holdDock(boat(2), BoatManager.GLUDIN_HARBOR);
                 manager.releaseDock(first);
@@ -49,8 +49,8 @@ class BoatManagerTest {
         }
     }
 
-    private static Boat boat(int objectId) {
-        final Boat boat = mock(Boat.class);
+    private static Vehicle boat(int objectId) {
+        final Vehicle boat = mock(Vehicle.class);
         when(boat.getObjectId()).thenReturn(objectId);
         return boat;
     }

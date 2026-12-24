@@ -1,0 +1,134 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.vehicle;
+
+import app.l2nx.highfive.duel.Duels;
+import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.actor.Helm;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Vehicle;
+import app.l2nx.highfive.fishing.Angling;
+import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.vehicle.view.VehicleShown;
+
+/** Who may steer the airship of a clan, and what it burns. */
+public final class Helms {
+    private static final int HELM_X = 0x16e;
+    private static final int HELM_Z = 0x6b;
+    private static final int REACH = 50;
+    private static final int LOW_FUEL = 40;
+
+    private Helms() {}
+
+    public static boolean isOwner(Vehicle airship, Player player) {
+        WorldPartition.assertOwner();
+        return player.getClanId() == airship.helm().clanId();
+    }
+
+    /** An airship with a timetable has its own captain. */
+    public static boolean canBeSteered(Vehicle airship) {
+        WorldPartition.assertOwner();
+        return (airship.helm() != null)
+                && !airship.isInDock()
+                && !airship.voyage().followsAWay();
+    }
+
+    /** Each refusal is told but that of a helm somebody holds. */
+    public static void take(Vehicle airship, Player player) {
+        WorldPartition.assertOwner();
+        final Helm helm = airship.helm();
+        if ((helm == null) || (helm.captain() != null)) {
+            return;
+        }
+
+        final MessageKey refusal = refusal(player);
+        if (refusal != null) {
+            player.tell(refusal);
+            return;
+        }
+
+        helm.setCaptain(player);
+        player.broadcastUserInfo();
+        tellChanged(airship);
+    }
+
+    /** @return {@code null} when the player may steer */
+    private static MessageKey refusal(Player player) {
+        final Location deck = player.getInVehiclePosition();
+        if (Math.hypot(Math.hypot(deck.getX() - (double) HELM_X, deck.getY()), deck.getZ() - (double) HELM_Z) > REACH) {
+            return MessageKey.YOU_CANNOT_CONTROL_BECAUSE_YOU_ARE_TOO_FAR;
+        }
+        // TODO: Missing message ID: 2739 Message: You cannot control the helm because you do not meet the requirements.
+        if (player.isInCombat()) {
+            return MessageKey.YOU_CANNOT_CONTROL_THE_HELM_WHILE_IN_A_BATTLE;
+        }
+        if (player.isSitting()) {
+            return MessageKey.YOU_CANNOT_CONTROL_THE_HELM_WHILE_IN_A_SITTING_POSITION;
+        }
+        if (player.isParalyzed()) {
+            return MessageKey.YOU_CANNOT_CONTROL_THE_HELM_WHILE_YOU_ARE_PETRIFIED;
+        }
+        if (player.isCursedWeaponEquipped()) {
+            return MessageKey.YOU_CANNOT_CONTROL_THE_HELM_WHILE_A_CURSED_WEAPON_IS_EQUIPPED;
+        }
+        if (Angling.isFishing(player)) {
+            return MessageKey.YOU_CANNOT_CONTROL_THE_HELM_WHILE_FISHING;
+        }
+        if (player.isAlikeDead()) {
+            return MessageKey.YOU_CANNOT_CONTROL_THE_HELM_WHEN_YOU_ARE_DEAD;
+        }
+        if (player.isCastingNow()) {
+            return MessageKey.YOU_CANNOT_CONTROL_THE_HELM_WHILE_USING_A_SKILL;
+        }
+        if (player.isTransformed()) {
+            return MessageKey.YOU_CANNOT_CONTROL_THE_HELM_WHILE_TRANSFORMED;
+        }
+        if (player.isCombatFlagEquipped()) {
+            return MessageKey.YOU_CANNOT_CONTROL_THE_HELM_WHILE_HOLDING_A_FLAG;
+        }
+        if (Duels.isInDuel(player)) {
+            return MessageKey.YOU_CANNOT_CONTROL_THE_HELM_WHILE_IN_A_DUEL;
+        }
+        return null;
+    }
+
+    /** For everybody but the captain nothing happens. */
+    public static void leave(Player player) {
+        WorldPartition.assertOwner();
+        if (Helm.isHeldBy(player)) {
+            player.getVehicle().helm().setCaptain(null);
+            tellChanged(player.getVehicle());
+        }
+    }
+
+    /** Tells the passengers when little is left. */
+    public static void setFuel(Vehicle airship, int fuel) {
+        WorldPartition.assertOwner();
+        final Helm helm = airship.helm();
+        final boolean had = helm.fuel() > 0;
+        helm.setFuel(fuel);
+        if ((helm.fuel() == 0) && had) {
+            tellPassengers(
+                    airship,
+                    MessageKey
+                            .THE_AIRSHIP_S_FUEL_EP_HAS_RUN_OUT_THE_AIRSHIP_S_SPEED_WILL_BE_GREATLY_DECREASED_IN_THIS_CONDITION);
+        } else if (helm.fuel() < LOW_FUEL) {
+            tellPassengers(airship, MessageKey.THE_AIRSHIP_S_FUEL_EP_WILL_SOON_RUN_OUT);
+        }
+    }
+
+    private static void tellPassengers(Vehicle airship, MessageKey line) {
+        Replication.tell(airship.getPassengers(), MessageShown.of(line));
+    }
+
+    /** Its captain, its fuel or its speed. */
+    public static void tellChanged(Vehicle airship) {
+        WorldPartition.assertOwner();
+        Replication.emit(airship, VehicleShown.of(airship));
+    }
+}

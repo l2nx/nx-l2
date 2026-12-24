@@ -140,6 +140,7 @@ import app.l2nx.highfive.skill.view.CastLaunched;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.taskmanagers.CreatureSeeTaskManager;
 import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.vehicle.Passengers;
 import app.l2nx.highfive.world.combat.CreatureDied;
 import app.l2nx.highfive.world.combat.Hostility;
 import app.l2nx.highfive.world.movement.TeleportStarted;
@@ -1930,9 +1931,7 @@ public abstract non-sealed class Creature extends Damageable {
 
         move.moveTimestamp = now;
 
-        if ((this instanceof Player player)
-                && player.isInVehicle()
-                && player.getVehicle().leaveBehind(player)) {
+        if ((this instanceof Player player) && player.isInVehicle() && Passengers.leaveBehind(player)) {
             move.onGeodataPathIndex = -1;
             stopMove(null);
             return true;
@@ -2112,7 +2111,7 @@ public abstract non-sealed class Creature extends Damageable {
         final WorldRegion region = getWorldRegion();
         move.disregardingGeodata = (region == null) || !region.areNeighborsActive();
         move.onGeodataPathIndex = -1;
-        if (!move.disregardingGeodata && !flying && !isInWater && !isVehicle() && !cursorKeyMovement) {
+        if (!move.disregardingGeodata && !flying && !isInWater && !cursorKeyMovement) {
             // The deck and the way between it and the shore are not in the geodata. How far that may lead, see below.
             final boolean isInVehicle = (this instanceof Player player)
                     && (player.getVehicle() != null)

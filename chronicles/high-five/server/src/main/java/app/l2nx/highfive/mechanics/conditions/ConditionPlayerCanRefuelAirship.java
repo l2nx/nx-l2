@@ -21,8 +21,9 @@ package app.l2nx.highfive.mechanics.conditions;
 
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
+import app.l2nx.highfive.entity.actor.Helm;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.ControllableAirShip;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.mechanics.skill.Skill;
 
@@ -39,16 +40,8 @@ public class ConditionPlayerCanRefuelAirship extends Condition {
 
     @Override
     public boolean testImpl(Creature effector, Damageable effected, Skill skill, ItemTemplate item) {
-        boolean canRefuelAirship = true;
         final Player player = effector.controller();
-        if ((player == null)
-                || (player.getAirShip() == null)
-                || !(player.getAirShip() instanceof ControllableAirShip)
-                || ((player.getAirShip().getFuel() + value)
-                        > player.getAirShip().getMaxFuel())) {
-            canRefuelAirship = false;
-        }
-
-        return canRefuelAirship;
+        final Vehicle vehicle = player == null ? null : player.getVehicle();
+        return (vehicle != null) && (vehicle.helm() != null) && ((vehicle.helm().fuel() + value) <= Helm.MAX_FUEL);
     }
 }
