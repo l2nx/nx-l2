@@ -49,7 +49,7 @@ import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.OnNpcManorBypass;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerBypass;
 import app.l2nx.highfive.mechanics.olympiad.Hero;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.quest.Tutorials;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
@@ -195,10 +195,7 @@ class LinkCommandRoute implements UntypedLinks {
         if (handler != null) {
             handler.onCommand(command, player, null);
         } else {
-            final QuestState tutorial = player.getQuestState("Q00255_Tutorial");
-            if (tutorial != null) {
-                tutorial.getQuest().notifyEvent((toPage ? "TL:" : "TC:") + command, null, player);
-            }
+            Tutorials.tell(player, (toPage ? "TL:" : "TC:") + command);
         }
 
         if (!toPage && EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_BYPASS, player)) {

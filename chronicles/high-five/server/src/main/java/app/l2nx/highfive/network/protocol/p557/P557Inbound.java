@@ -103,6 +103,7 @@ import app.l2nx.highfive.henna.command.ShowHennaOffers;
 import app.l2nx.highfive.html.command.FollowLink;
 import app.l2nx.highfive.html.command.FollowTutorialLink;
 import app.l2nx.highfive.inventory.command.ArrangeInventory;
+import app.l2nx.highfive.inventory.command.CrystallizeItem;
 import app.l2nx.highfive.inventory.command.DestroyItem;
 import app.l2nx.highfive.inventory.command.DropItem;
 import app.l2nx.highfive.inventory.command.ShowInventory;
@@ -182,6 +183,8 @@ import app.l2nx.highfive.pet.command.SendPetToPickUp;
 import app.l2nx.highfive.pet.command.TakeFromPet;
 import app.l2nx.highfive.pet.command.UsePetItem;
 import app.l2nx.highfive.quest.command.AbandonQuest;
+import app.l2nx.highfive.quest.command.PressTutorialMark;
+import app.l2nx.highfive.quest.command.ReportTutorialEvent;
 import app.l2nx.highfive.quest.command.ShowQuestLog;
 import app.l2nx.highfive.question.command.AnswerQuestion;
 import app.l2nx.highfive.recipe.command.CraftItem;
@@ -341,6 +344,9 @@ final class P557Inbound {
 
     private static final int ICON_ACTION = 0x56;
     private static final int NAME_PET = 0x93;
+    private static final int PRESS_TUTORIAL_MARK = 0x87;
+    private static final int REPORT_TUTORIAL_EVENT = 0x88;
+    private static final int CRYSTALLIZE_ITEM = 0x2F;
     private static final int ANSWER_COUPLE_ACTION = 0x07A;
     private static final int BOARD_BOAT = 0x53;
     private static final int LEAVE_BOAT = 0x54;
@@ -702,6 +708,9 @@ final class P557Inbound {
         table.command(CPetUseItem.OPCODE, UsePetItem.class, PetDecoders::use);
         table.command(CPetGetItem.OPCODE, SendPetToPickUp.class, PetDecoders::pickUp);
         table.command(NAME_PET, NamePet.class, PetDecoders::name);
+        table.command(PRESS_TUTORIAL_MARK, PressTutorialMark.class, QuestDecoders::pressMark);
+        table.command(REPORT_TUTORIAL_EVENT, ReportTutorialEvent.class, QuestDecoders::reportEvent);
+        table.command(CRYSTALLIZE_ITEM, CrystallizeItem.class, InventoryDecoders::crystallize);
     }
 
     // How the owner asks for the windows that fill the lists comes with the actions of a character.

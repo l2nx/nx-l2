@@ -11,12 +11,14 @@ import app.l2nx.highfive.quest.view.QuestGuideOpened;
 import app.l2nx.highfive.quest.view.QuestKillsShown;
 import app.l2nx.highfive.quest.view.QuestLogShown;
 import app.l2nx.highfive.quest.view.QuestMarked;
+import app.l2nx.highfive.quest.view.TutorialEventsAwaited;
 import app.l2nx.highfive.quest.view.TutorialMarkShown;
 import app.l2nx.protocol.game.p557.wire.SExQuestNpcLogList;
 import app.l2nx.protocol.game.p557.wire.SExShowQuestInfo;
 import app.l2nx.protocol.game.p557.wire.SExShowQuestMark;
 import app.l2nx.protocol.game.p557.wire.SQuestlist;
 import app.l2nx.protocol.game.p557.wire.SShowTutorialMark;
+import app.l2nx.protocol.game.p557.wire.STutorialEnableClientEvent;
 import java.util.List;
 import org.springframework.stereotype.Component;
 
@@ -39,6 +41,7 @@ final class QuestMappers implements P557Table {
                                 .questId(event.questId())
                                 .step(event.step())
                                 .build()),
+                shared(TutorialEventsAwaited.class, event -> new STutorialEnableClientEvent(event.events())),
                 shared(TutorialMarkShown.class, event -> new SShowTutorialMark(event.number())));
     }
 
