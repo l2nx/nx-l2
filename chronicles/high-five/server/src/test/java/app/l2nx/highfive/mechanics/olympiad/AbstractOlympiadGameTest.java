@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.mechanics.olympiad;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -12,6 +13,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.combat.StandIns;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.status.CreatureStatus;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -70,6 +72,19 @@ class AbstractOlympiadGameTest {
 
             verify(defaulted, never()).broadcastStatusUpdate();
             verify(opponent, atLeastOnce()).broadcastStatusUpdate();
+        }
+
+        /** The timer stops with the last point that comes back, and at full HP none does. */
+        @Test
+        void playersStatusBack_shouldStartNoRegeneration_forWhomItHasHealed() {
+            final CreatureStatus status = opponent.getStatus();
+
+            endTheMatchOfWhomeverDefaulted();
+
+            assertThat(WorldLoopExtension.<Double>callInPass(
+                            () -> opponent.vitals().hp()))
+                    .isEqualTo(100);
+            verify(status, never()).startHpMpRegeneration();
         }
 
         @Test
