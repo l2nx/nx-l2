@@ -17,7 +17,11 @@ import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
+import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.HeldItems;
+import app.l2nx.highfive.item.ItemTransfers;
+import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.scripts.quests.QuestProgress;
 import java.util.UUID;
@@ -39,6 +43,7 @@ import org.mockito.MockedStatic;
 @ResourceLock(WorldLoopExtension.LOCK)
 @ResourceLock("RatesConfig")
 class Q00421_LittleWingsBigAdventureTest {
+    private static final int LEVEL_OF_THE_HATCHLING = 55;
     private static final int MIMYU = 30747;
     private static final int FLUTE_OF_WIND = 3500;
     private static final int FAIRY_LEAF = 4325;
@@ -114,6 +119,34 @@ class Q00421_LittleWingsBigAdventureTest {
         assertThat(page).isEqualTo("30747-05.html");
         assertThat(count(FAIRY_LEAF)).isEqualTo(4);
         assertThat(progress.step()).isEqualTo(2);
+    }
+
+    /** The same flute has another number then, and its old number may be that of another one. */
+    @Test
+    void mimyu_shouldKnowTheFluteCronosHasSeen_afterARestart() {
+        final QuestState state = player.getQuestState("any");
+        when(state.isCreated()).thenReturn(true);
+        final int before = hold(FLUTE_OF_WIND, 1);
+        final int after = WorldLoopExtension.callInPass(() -> {
+            final Item flute = player.getInventory().getItemByObjectId(before);
+            flute.setEnchantLevel(LEVEL_OF_THE_HATCHLING);
+            assertThat(quest.onEvent("30610-05.htm", npc, player)).isEqualTo("30610-05.htm");
+
+            final UUID id = flute.getPersistentId();
+            ItemTransfers.take(ItemProcessType.NONE, player, flute, 1, null);
+            items.registry().release(before);
+            final Item loaded = new Item(items.registry().handleOf(id), flute.getTemplate());
+            player.getInventory().addItem(ItemProcessType.NONE, loaded, null, null);
+            return loaded.getObjectId();
+        });
+        assertThat(after).isNotEqualTo(before);
+
+        callTheHatchlingOf(hold(FLUTE_OF_WIND + 1, 1));
+        assertThat(WorldLoopExtension.<String>callInPass(() -> quest.onEvent("30747-04.html", npc, player)))
+                .isEqualTo("30747-03.html");
+        callTheHatchlingOf(after);
+        assertThat(WorldLoopExtension.<String>callInPass(() -> quest.onEvent("30747-04.html", npc, player)))
+                .isEqualTo("30747-04.html");
     }
 
     /** The number of the flute was written before, which is another one after each restart. */
