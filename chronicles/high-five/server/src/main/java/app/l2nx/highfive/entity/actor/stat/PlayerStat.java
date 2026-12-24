@@ -23,6 +23,7 @@
 package app.l2nx.highfive.entity.actor.stat;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.character.ExperienceSwitch;
 import app.l2nx.highfive.clan.ClanWindows;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -150,7 +151,7 @@ public class PlayerStat extends PlayableStat {
         final long finalExp = Math.round(addToExp);
         final long finalSp = Math.round(addToSp);
         // Not what a death has taken: that is given back in any case.
-        final boolean expAdded = !player.getVariables().getBoolean("EXPOFF", false) && addExp(finalExp);
+        final boolean expAdded = !ExperienceSwitch.isOff(player) && addExp(finalExp);
         final boolean spAdded = addSp(finalSp);
         if (!expAdded && spAdded) {
             final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOU_HAVE_ACQUIRED_S1_SP);

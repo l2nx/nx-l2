@@ -31,6 +31,7 @@ import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.action.view.ActionsListed;
 import app.l2nx.highfive.block.Blocks;
 import app.l2nx.highfive.cache.HtmCache;
+import app.l2nx.highfive.character.ExperienceSwitch;
 import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.character.view.OwnStateShown;
 import app.l2nx.highfive.character.view.WorldEntered;
@@ -553,7 +554,7 @@ public final class PlayerWorldEntry {
             player.tell(PremiumItemsWaiting.INSTANCE);
         }
 
-        if (player.getVariables().getBoolean("EXPOFF", false)) {
+        if (ExperienceSwitch.isOff(player)) {
             player.tell(ServerText.EXPERIENCE_GAIN_DISABLED);
         }
 
