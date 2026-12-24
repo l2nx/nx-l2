@@ -6,27 +6,29 @@ package app.l2nx.highfive.siege;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.fame.Fame;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.FortSiege;
 import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiege;
+import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.ChangedState;
 import app.l2nx.highfive.world.view.StandingView.SiegeSide;
+import java.time.Duration;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,6 +39,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock("PlayerConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
 class SiegeSidesTest {
     private static final int CASTLE = 3;
@@ -53,6 +56,11 @@ class SiegeSidesTest {
     private final Player player = member(clan);
     private final Player other = member(otherClan);
 
+    private static int fameAfterFiveMinutes(Player player) {
+        WorldLoopExtension.passAfter(Duration.ofMinutes(5));
+        return WorldLoopExtension.callInPass(() -> Fame.of(player));
+    }
+
     private static Player member(Clan clan) {
         final Player member = mock(Player.class);
         when(member.getClan()).thenReturn(clan);
@@ -60,6 +68,9 @@ class SiegeSidesTest {
         WorldTestObjects.place(member);
         return member;
     }
+
+    private final boolean fameEnabled = PlayerConfig.FAME_SYSTEM_ENABLED;
+    private final int mostFame = PlayerConfig.MAX_PERSONAL_FAME_POINTS;
 
     @BeforeEach
     void setUp() {
@@ -69,6 +80,8 @@ class SiegeSidesTest {
 
     @AfterEach
     void tearDown() {
+        PlayerConfig.FAME_SYSTEM_ENABLED = fameEnabled;
+        PlayerConfig.MAX_PERSONAL_FAME_POINTS = mostFame;
         WorldLoopExtension.runInPass(() -> {
             SiegeSides.ended(CASTLE);
             SiegeSides.ended(FORT);
@@ -149,22 +162,29 @@ class SiegeSidesTest {
         when(castleSiege.getFameFrequency()).thenReturn(300);
         when(castleSiege.getFameAmount()).thenReturn(125);
         final Player newcomer = member(null);
+        when(newcomer.getLevel()).thenReturn(40);
+        when(newcomer.getPlayerClass()).thenReturn(PlayerClass.GLADIATOR);
+        when(newcomer.getClient()).thenReturn(mock(GameClient.class));
+        PlayerConfig.FAME_SYSTEM_ENABLED = true;
+        PlayerConfig.MAX_PERSONAL_FAME_POINTS = 1_000;
 
         WorldLoopExtension.runInPass(() -> {
             SiegeSides.begun(CASTLE, castleSiege);
             SiegeSides.entered(newcomer, CASTLE);
-            verify(newcomer, never()).startFameTask(anyLong(), anyInt());
+        });
+        assertThat(fameAfterFiveMinutes(newcomer)).isZero();
 
+        WorldLoopExtension.runInPass(() -> {
             when(newcomer.getClan()).thenReturn(clan);
             SiegeSides.clanChanged(newcomer);
-            verify(newcomer).startFameTask(300_000, 125);
+        });
+        assertThat(fameAfterFiveMinutes(newcomer)).isEqualTo(125);
 
-            clearInvocations(newcomer);
+        WorldLoopExtension.runInPass(() -> {
             when(newcomer.getClan()).thenReturn(null);
             SiegeSides.clanChanged(newcomer);
-            verify(newcomer).stopFameTask();
-            verify(newcomer, never()).startFameTask(anyLong(), anyInt());
         });
+        assertThat(fameAfterFiveMinutes(newcomer)).isEqualTo(125);
     }
 
     @Test

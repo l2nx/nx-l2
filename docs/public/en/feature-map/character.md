@@ -674,7 +674,7 @@ NPCs. Sub-features: zone fame task · cap · fame for dead / flagged · fame NPC
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/tasks/player/FameTask.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/others/FameManager/FameManager.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/fame/Fame.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/others/FameManager/FameManager.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/tasks/player/FameTask.java`, `mobius-ess:dist/game/data/scripts/handlers/skill/effects/GiveFame.java`, `mobius-ess:dist/game/config/Player.ini` (Fame section ~:565)
 
 Packets
