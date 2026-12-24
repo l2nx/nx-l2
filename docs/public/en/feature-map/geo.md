@@ -92,7 +92,7 @@ keyboard movement (Essence).
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/{MoveToLocation,ValidatePosition,MoveWithDelta}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/taskmanagers/MovementTaskManager.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/movement/command/{MoveToHandler,ReportPositionHandler}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/movement/system/MovementSystems.java`
 - `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/{MoveToLocation,ValidatePosition,MoveWithDelta}.java`, `mobius-il:java/org/l2jmobius/gameserver/taskmanagers/MovementTaskManager.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/{MoveToLocation,MoveToward,ValidatePosition,MoveWithDelta}.java`
 - `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/tasks/npc/walker/ArrivedTask.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/taskmanagers/CreatureFollowTaskManager.java`

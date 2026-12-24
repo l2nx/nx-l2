@@ -132,12 +132,12 @@ Sub-features: herb drop groups · herb rate · auto-destroy timer · herb auto-l
 | Chronicle | Present | Builds (evidence)                                                                                                | Difference                                                                                                  |
 | --------- | ------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | Interlude | yes     | mobius-il (`herb_droplist_groups.sql`), acis (`RATE_DROP_HERBS`, `AutoLootHerbs`), l2jfrozen (`RateCommonHerbs`) | rates by herb class in configs                                                                              |
-| High Five | yes     | nx-l2, l2j-server, eternity                                                                                      | baseline: `herb_droplist_groups`                                                                            |
+| High Five | yes     | nx-l2, l2j-server, eternity                                                                                      | baseline: `herb_droplist_groups`; nx-l2 takes them from the drop of the NPC                                 |
 | Essence   | yes     | mobius-ess                                                                                                       | no `herb_droplist_groups`; herbs recognised by item flag (`hasExImmediateEffect()`) in the drop calculation |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/datapack/sql/herb_droplist_groups.sql`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/templates/NpcTemplate.java`, `nx-l2:chronicles/high-five/datapack/config/Player.ini` (`AutoLootHerbs`, line 719)
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/templates/NpcTemplate.java`, `nx-l2:chronicles/high-five/datapack/config/Player.ini` (`AutoLootHerbs`)
 - `mobius-il:dist/db_installer/sql/game/herb_droplist_groups.sql`
 - `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/templates/NpcTemplate.java` (`hasExImmediateEffect`)
 - `acis:aCis_gameserver/java/net/sf/l2j/Config.java` (`RATE_DROP_HERBS`, `AUTO_LOOT_HERBS`, `HERB_AUTO_DESTROY_TIME`)
