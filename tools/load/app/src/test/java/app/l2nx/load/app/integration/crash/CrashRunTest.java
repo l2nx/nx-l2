@@ -153,7 +153,7 @@ class CrashRunTest {
     private static final Round CASTLE_ENDS =
             Round.builder().name("castle-ends").goodsOnlySold(true).build();
 
-    /** A lord deals with the chamberlain of its castle, and a kill in the middle of it. */
+    /** A lord deals with the chamberlain of its castle and a grower with its manor, and a kill in the middle of it. */
     private static final Round CASTLE_LORD =
             Round.builder().name("castle-lord").goodsOnlySold(true).build();
 
@@ -264,7 +264,7 @@ class CrashRunTest {
 
     private static final int LINES_OF_A_PLACE = 12;
 
-    private static final int LAST_DEEDS_OF_THE_LORD = 3;
+    private static final int LAST_DEEDS_AT_THE_CASTLE = 3;
     private static final Pattern RESTORED = Pattern.compile("Loaded (\\d+) offline traders");
     private static final Pattern FAILED_SAVE =
             Pattern.compile(".*(Save of .* failed and was rolled back|Could not save .* on logout; it stays loaded).*");
@@ -350,6 +350,7 @@ class CrashRunTest {
         }
         // Two members may ask for the last piece of one item in the clan warehouse, which is no crime here.
         servers.configureGame("General.ini", Map.of("AutoDestroyDroppedItemAfter", "0", "DefaultPunish", "NONE"));
+        servers.configureGame("General.ini", LordScenes.hoursOfTheManor());
         servers.configureGame(
                 "FloodProtector.ini",
                 Map.of(
@@ -436,7 +437,7 @@ class CrashRunTest {
     @Test
     @Tag("crash-castle-lord")
     @Timeout(value = 12, unit = TimeUnit.MINUTES)
-    void kill_shouldNeitherLoseNorDoubleAnItem_whenALordPaysForACastle() throws Exception {
+    void kill_shouldNeitherLoseNorDoubleAnItem_whenACastleAndItsManorArePaidFor() throws Exception {
         killAfterEach(List.of(CASTLE_LORD));
     }
 
@@ -581,6 +582,7 @@ class CrashRunTest {
         }
         if (rounds.contains(CASTLE_LORD)) {
             castle.letGatesBeSold();
+            castle.letThePeriodEnd();
         }
         startGame(connection, LAST);
         final List<CrashBot> bots = enter(connection, loop, names);
@@ -610,11 +612,13 @@ class CrashRunTest {
             halls.assertSold();
         }
         if (rounds.contains(CASTLE_LORD)) {
-            final LordClient lord = castle.enter(protocol(servers.loginPort(), servers.serverId()));
-            await(
-                    "deeds of the lord after the last restart",
-                    () -> deeds(loop, lord, lord::told) >= LAST_DEEDS_OF_THE_LORD);
-            leave(lord);
+            castle.enter(protocol(servers.loginPort(), servers.serverId()));
+            for (DialogClient<?> client : List.of(castle.lord(), castle.grower())) {
+                await(
+                        "deeds of " + client.account() + " after the last restart",
+                        () -> deeds(loop, client, client::told) >= LAST_DEEDS_AT_THE_CASTLE);
+                leave(client);
+            }
         }
         final SubclassClient changing = enterChanging(connection, loop);
         final EnchantClient enchanting = enterEnchanting(connection, loop);
@@ -679,7 +683,8 @@ class CrashRunTest {
                 SubclassClient.NAME,
                 EnchantClient.NAME,
                 SmithClient.NAME,
-                LordClient.NAME));
+                LordClient.NAME,
+                GrowerClient.NAME));
         others.addAll(ShopClient.NAMES);
         others.addAll(DeathScenes.NAMES);
         others.addAll(LootScenes.NAMES);
@@ -979,6 +984,10 @@ class CrashRunTest {
         execute(
                 connection,
                 "UPDATE game.characters SET %s WHERE name = '%s'".formatted(LordScenes.PLACE, LordClient.NAME));
+        execute(
+                connection,
+                "UPDATE game.characters SET %s WHERE name = '%s'"
+                        .formatted(LordScenes.PLACE_OF_THE_GROWER, GrowerClient.NAME));
         DeathScenes.store(connection);
         LootScenes.store(connection, round.groundSaved());
         CommitStream.mark(connection, StreamMark.MORTALS_STORED);
@@ -1052,16 +1061,14 @@ class CrashRunTest {
     }
 
     private void playLord(Connection connection, EventLoop loop) throws Exception {
-        final LordClient lord = castle.enter(protocol(servers.loginPort(), servers.serverId()));
+        castle.enter(protocol(servers.loginPort(), servers.serverId()));
         castle.play();
-        if (lord.stopped().isDone()) {
-            lord.stopped().get();
-            throw new AssertionError("the lord was thrown out");
-        }
+        castle.assertNotBroken();
         final long killedAtNanos = System.nanoTime();
         killGame(connection);
         final HeldCastle stored = castle.stored();
-        assertOneToldIsStored(loop, lord, stored, killedAtNanos);
+        assertOneToldIsStored(loop, castle.lord(), stored, killedAtNanos);
+        assertOneToldIsStored(loop, castle.grower(), castle.storedHarvest(), killedAtNanos);
         assertThat(stored.gates()).as("gates the lord has paid for").isNotEmpty();
         assertThat(stored.functions()).as("functions the lord has paid for").isNotEmpty();
         assertLawsAndNoErrors(connection, CASTLE_LORD);
@@ -3300,7 +3307,7 @@ class CrashRunTest {
         final CafeLaws cafe = new CafeLaws();
         final AuctionLaws bidding = new AuctionLaws(Set.copyOf(AuctionScenes.NAMES), AuctionScenes.PRIZES);
         final HallLaws sale = new HallLaws(Set.copyOf(HallScenes.NAMES), HallScenes.HALLS, HallScenes.LEASE);
-        final LordLaws ruling = new LordLaws(LordClient.NAME, LordScenes.CASTLE);
+        final LordLaws ruling = new LordLaws(LordScenes.NAMES, LordScenes.CASTLE);
         commits.forEach(commit -> {
             dying.accept(commit);
             war.accept(commit);
@@ -3362,7 +3369,10 @@ class CrashRunTest {
                 .as("the laws of the lord know the beginning")
                 .isTrue();
         assertThat(ruling.violation()).as("the laws of the lord").isEmpty();
-        log.info("{} gates and functions of the castle are paid for", ruling.purchases());
+        log.info(
+                "{} gates and functions of the castle are paid for, {} periods of its manor have begun",
+                ruling.purchases(),
+                ruling.periods());
         return laws;
     }
 
