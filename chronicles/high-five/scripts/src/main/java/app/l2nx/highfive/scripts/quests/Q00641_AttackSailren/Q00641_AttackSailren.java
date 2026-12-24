@@ -19,19 +19,22 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00641_AttackSailren;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q00126_TheNameOfEvil2.Q00126_TheNameOfEvil2;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Attack Sailren! (641)
  * @author Adry_85
  */
-public class Q00641_AttackSailren extends Quest {
+@RequiredArgsConstructor
+public final class Q00641_AttackSailren implements Script {
     // NPC
     private static final int SHILENS_STONE_STATUE = 32109;
 
@@ -40,7 +43,7 @@ public class Q00641_AttackSailren extends Quest {
     private static final int GAZKH = 8784;
 
     // Monsters
-    private static int[] MOBS = {
+    private static final int[] MONSTERS = {
         22196, // Velociraptor
         22197, // Velociraptor
         22198, // Velociraptor
@@ -49,73 +52,45 @@ public class Q00641_AttackSailren extends Quest {
         22199, // Pterosaur
     };
 
-    public Q00641_AttackSailren() {
-        super(641);
-        addStartNpc(SHILENS_STONE_STATUE);
-        addTalkId(SHILENS_STONE_STATUE);
-        addKillId(MOBS);
-        registerQuestItems(GAZKH_FRAGMENT);
-    }
+    // Misc
+    private static final int MIN_LEVEL = 77;
+    private static final int REQUIRED_FRAGMENTS = 30;
+
+    private static final int HUNT = 1;
+    private static final int RETURN = 2;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return getNoQuestMsg(player);
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 641).items(GAZKH_FRAGMENT);
 
-        switch (event) {
-            case "32109-1.html": {
-                qs.startQuest();
-                break;
-            }
-            case "32109-2a.html": {
-                if (getQuestItemsCount(player, GAZKH_FRAGMENT) >= 30) {
-                    giveItems(player, GAZKH, 1);
-                    qs.exitQuest(true, true);
-                }
-                break;
-            }
-        }
+        quest.start(SHILENS_STONE_STATUE)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "32109-0.htm")
+                .requires(
+                        player -> quests.of(player, Q00126_TheNameOfEvil2.class).isCompleted(), "32109-0b.htm")
+                .offer("32109-0a.htm")
+                .pages("32109-0c.htm")
+                .accept("32109-1.html");
+        quest.talk(SHILENS_STONE_STATUE).atStep(HUNT).open("32109-1a.html");
+        quest.talk(SHILENS_STONE_STATUE).atStep(RETURN).open("32109-2.html");
+        quest.link(SHILENS_STONE_STATUE, "32109-2a.html").atStep(HUNT, RETURN).run(this::reforge);
 
-        return event;
+        quest.kill(MONSTERS).atStep(HUNT).byRandomMember().run(this::collect);
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, 1, npc);
-        if (qs != null) {
-            final Player partyMember = qs.getPlayer();
-            collectItems(partyMember, GAZKH_FRAGMENT, 1);
-            if (getQuestItemsCount(partyMember, GAZKH_FRAGMENT) < 30) {
-                playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            } else {
-                qs.setCond(2, true);
-            }
+    private void collect(QuestKill kill) {
+        if (items.collect(kill.player(), kill.npc(), GAZKH_FRAGMENT, 1, REQUIRED_FRAGMENTS)) {
+            kill.progress().advanceQuietlyTo(RETURN);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        String htmltext = getNoQuestMsg(player);
-        QuestState qs = getQuestState(player, true);
-
-        switch (qs.getState()) {
-            case State.CREATED: {
-                if (player.getLevel() < 77) {
-                    htmltext = "32109-0.htm";
-                } else {
-                    qs = player.getQuestState(Q00126_TheNameOfEvil2.class.getSimpleName());
-                    htmltext = ((qs != null) && qs.isCompleted()) ? "32109-0a.htm" : "32109-0b.htm";
-                }
-                break;
-            }
-            case State.STARTED: {
-                htmltext = qs.isCond(1) ? "32109-1a.html" : "32109-2.html";
-                break;
-            }
+    private void reforge(QuestClick click) {
+        if (items.count(click.player(), GAZKH_FRAGMENT) >= REQUIRED_FRAGMENTS) {
+            items.give(click.player(), GAZKH, 1);
+            click.progress().finishRepeatable();
         }
-
-        return htmltext;
+        click.open("32109-2a.html");
     }
 }

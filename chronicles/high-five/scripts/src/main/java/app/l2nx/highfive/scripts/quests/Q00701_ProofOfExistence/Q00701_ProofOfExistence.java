@@ -19,21 +19,25 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00701_ProofOfExistence;
 
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q10273_GoodDayToFly.Q10273_GoodDayToFly;
-import java.util.HashMap;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Proof of Existence (701)
  * @author malyelfik
  */
-public class Q00701_ProofOfExistence extends Quest {
+@RequiredArgsConstructor
+public final class Q00701_ProofOfExistence implements Script {
     // NPC
     private static final int ARTIUS = 32559;
 
@@ -43,124 +47,85 @@ public class Q00701_ProofOfExistence extends Quest {
 
     // Monsters
     private static final int ENIRA = 25625;
-    private static final Map<Integer, Integer> MOBS = new HashMap<>();
-
-    static {
-        MOBS.put(22606, 518); // Floating Skull
-        MOBS.put(22607, 858); // Floating Skull
-        MOBS.put(22608, 482); // Floating Zombie
-        MOBS.put(22609, 466); // Floating Zombie
-        MOBS.put(25629, 735); // Floating Skull (Enira's Evil Spirit)
-        MOBS.put(25630, 391); // Floating Zombie (Enira's Evil Spirit)
-    }
+    private static final Map<Integer, Double> FLOATING_DEAD = Map.of(
+            22606, 0.518, // Floating Skull
+            22607, 0.858, // Floating Skull
+            22608, 0.482, // Floating Zombie
+            22609, 0.466, // Floating Zombie
+            25629, 0.735, // Floating Skull (Enira's Evil Spirit)
+            25630, 0.391); // Floating Zombie (Enira's Evil Spirit)
 
     // Misc
     private static final int MIN_LEVEL = 78;
+    private static final int REMAINS_ADENA = 2500;
+    private static final int EYE_ADENA = 50000;
+    private static final int EYE_BONUS = 23835;
+    private static final int NO_LIMIT = 0;
 
-    public Q00701_ProofOfExistence() {
-        super(701);
-        addStartNpc(ARTIUS);
-        addTalkId(ARTIUS);
-        addKillId(MOBS.keySet());
-        addKillId(ENIRA);
-        registerQuestItems(DEADMANS_REMAINS, BANSHEE_QUEENS_EYE);
-    }
+    private static final int HUNT = 1;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState st = getQuestState(player, false);
-        if (st == null) {
-            return null;
-        }
-
-        String htmltext = event;
-        switch (event) {
-            case "32559-03.htm":
-            case "32559-08.html": {
-                break;
-            }
-            case "32559-04.htm": {
-                st.startQuest();
-                break;
-            }
-            case "32559-09.html": {
-                st.exitQuest(true, true);
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, 1, npc);
-        if (qs == null) {
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 701).items(DEADMANS_REMAINS, BANSHEE_QUEENS_EYE);
+
+        quest.start(ARTIUS)
+                .requires(this::isReady, "32559-02.htm")
+                .offer("32559-01.htm")
+                .pages("32559-03.htm")
+                .accept("32559-04.htm");
+        quest.talk(ARTIUS).atStep(HUNT).run(this::pay);
+        quest.link(ARTIUS, "32559-08.html").atStep(HUNT).open();
+        quest.link(ARTIUS, "32559-09.html").atStep(HUNT).run(click -> {
+            click.progress().finishRepeatable();
+            click.open("32559-09.html");
+        });
+
+        quest.kill(ENIRA).atStep(HUNT).byRandomMember().run(this::collectFromEnira);
+        FLOATING_DEAD.forEach((monster, chance) ->
+                quest.kill(monster).atStep(HUNT).byRandomMember().run(kill -> collect(kill, chance)));
+    }
+
+    private boolean isReady(Player player) {
+        return (player.getLevel() >= MIN_LEVEL)
+                && quests.of(player, Q10273_GoodDayToFly.class).isCompleted();
+    }
+
+    private void collect(QuestKill kill, double chance) {
+        items.collect(kill.player(), kill.npc(), DEADMANS_REMAINS, 1, NO_LIMIT, chance);
+    }
+
+    private void collectFromEnira(QuestKill kill) {
+        final int roll = ClockBridge.random().nextInt(1000);
+        final int eyes;
+        if (roll < 708) {
+            eyes = 1 + ClockBridge.random().nextInt(2);
+        } else if (roll < 978) {
+            eyes = 3 + ClockBridge.random().nextInt(3);
+        } else if (roll < 994) {
+            eyes = 6 + ClockBridge.random().nextInt(4);
+        } else if (roll < 998) {
+            eyes = 10 + ClockBridge.random().nextInt(4);
+        } else {
+            eyes = 14 + ClockBridge.random().nextInt(5);
+        }
+
+        items.collect(kill.player(), kill.npc(), BANSHEE_QUEENS_EYE, eyes, NO_LIMIT);
+    }
+
+    private void pay(QuestTalk talk) {
+        final long remains = items.count(talk.player(), DEADMANS_REMAINS);
+        final long eyes = items.count(talk.player(), BANSHEE_QUEENS_EYE);
+        if ((remains == 0) && (eyes == 0)) {
+            talk.open("32559-05.html");
             return;
         }
 
-        final Player member = qs.getPlayer();
-        if (npc.getId() == ENIRA) {
-            final int chance = getRandom(1000);
-            final int count;
-            if (chance < 708) {
-                count = getRandom(2) + 1;
-            } else if (chance < 978) {
-                count = getRandom(3) + 3;
-            } else if (chance < 994) {
-                count = getRandom(4) + 6;
-            } else if (chance < 998) {
-                count = getRandom(4) + 10;
-            } else {
-                count = getRandom(5) + 14;
-            }
-
-            collectItems(member, BANSHEE_QUEENS_EYE, count);
-            playSound(member, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-        } else if (getRandom(1000) < MOBS.get(npc.getId())) {
-            collectItems(member, DEADMANS_REMAINS, 1);
-            playSound(member, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-        }
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState st = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (st.getState()) {
-            case State.CREATED: {
-                final QuestState qs = player.getQuestState(Q10273_GoodDayToFly.class.getSimpleName());
-                htmltext = ((player.getLevel() >= MIN_LEVEL) && (qs != null) && qs.isCompleted())
-                        ? "32559-01.htm"
-                        : "32559-02.htm";
-                break;
-            }
-            case State.STARTED: {
-                if (hasQuestItems(player, BANSHEE_QUEENS_EYE)) {
-                    giveAdena(
-                            player,
-                            (getQuestItemsCount(player, DEADMANS_REMAINS) * 2500)
-                                    + (getQuestItemsCount(player, BANSHEE_QUEENS_EYE) * 50000)
-                                    + 23835,
-                            true);
-                    takeItems(player, BANSHEE_QUEENS_EYE, -1);
-                    takeItems(player, DEADMANS_REMAINS, -1);
-                    htmltext = "32559-07.html";
-                } else if (hasQuestItems(player, DEADMANS_REMAINS)) {
-                    giveAdena(player, getQuestItemsCount(player, DEADMANS_REMAINS) * 2500, true);
-                    takeItems(player, DEADMANS_REMAINS, -1);
-                    htmltext = "32559-06.html";
-                } else {
-                    htmltext = "32559-05.html";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+        final long eyesAdena = eyes > 0 ? (eyes * EYE_ADENA) + EYE_BONUS : 0;
+        items.rewardAdena(talk.player(), (remains * REMAINS_ADENA) + eyesAdena);
+        items.takeAll(talk.player(), DEADMANS_REMAINS, BANSHEE_QUEENS_EYE);
+        talk.open(eyes > 0 ? "32559-07.html" : "32559-06.html");
     }
 }

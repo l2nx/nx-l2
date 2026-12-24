@@ -19,170 +19,142 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00287_FiguringItOut;
 
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.message.view.SoundPlayed;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q00250_WatchWhatYouEat.Q00250_WatchWhatYouEat;
-import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Figuring It Out! (287)
  * @author malyelfik
  */
-public class Q00287_FiguringItOut extends Quest {
-    // NPCs
+@RequiredArgsConstructor
+public final class Q00287_FiguringItOut implements Script {
+    // NPC
     private static final int LAKI = 32742;
-    private static final Map<Integer, Integer> MONSTERS = new HashMap<>();
 
-    static {
-        MONSTERS.put(22768, 509); // Tanta Lizardman Scout
-        MONSTERS.put(22769, 689); // Tanta Lizardman Warrior
-        MONSTERS.put(22770, 123); // Tanta Lizardman Soldier
-        MONSTERS.put(22771, 159); // Tanta Lizardman Berserker
-        MONSTERS.put(22772, 739); // Tanta Lizardman Archer
-        MONSTERS.put(22773, 737); // Tanta Lizardman Magician
-        MONSTERS.put(22774, 261); // Tanta Lizardman Summoner
-    }
-
-    // Items
+    // Item
     private static final int VIAL_OF_TANTA_BLOOD = 15499;
 
-    // Rewards
-    private static final ItemHolder[] MOIRAI = {
-        new ItemHolder(15776, 1),
-        new ItemHolder(15779, 1),
-        new ItemHolder(15782, 1),
-        new ItemHolder(15785, 1),
-        new ItemHolder(15788, 1),
-        new ItemHolder(15812, 1),
-        new ItemHolder(15813, 1),
-        new ItemHolder(15814, 1),
-        new ItemHolder(15646, 5),
-        new ItemHolder(15649, 5),
-        new ItemHolder(15652, 5),
-        new ItemHolder(15655, 5),
-        new ItemHolder(15658, 5),
-        new ItemHolder(15772, 1),
-        new ItemHolder(15773, 1),
-        new ItemHolder(15774, 1)
-    };
+    // Chances in a thousand, by the monster
+    private static final Map<Integer, Integer> MONSTERS = Map.of(
+            22768, 509, // Tanta Lizardman Scout
+            22769, 689, // Tanta Lizardman Warrior
+            22770, 123, // Tanta Lizardman Soldier
+            22771, 159, // Tanta Lizardman Berserker
+            22772, 739, // Tanta Lizardman Archer
+            22773, 737, // Tanta Lizardman Magician
+            22774, 261); // Tanta Lizardman Summoner
 
-    private static final ItemHolder[] ICARUS = {
-        new ItemHolder(10381, 1),
-        new ItemHolder(10405, 1),
-        new ItemHolder(10405, 4),
-        new ItemHolder(10405, 4),
-        new ItemHolder(10405, 6),
-    };
+    // Rewards
+    private static final List<ItemHolder> MOIRAI = List.of(
+            Items.item(15776, 1),
+            Items.item(15779, 1),
+            Items.item(15782, 1),
+            Items.item(15785, 1),
+            Items.item(15788, 1),
+            Items.item(15812, 1),
+            Items.item(15813, 1),
+            Items.item(15814, 1),
+            Items.item(15646, 5),
+            Items.item(15649, 5),
+            Items.item(15652, 5),
+            Items.item(15655, 5),
+            Items.item(15658, 5),
+            Items.item(15772, 1),
+            Items.item(15773, 1),
+            Items.item(15774, 1));
+
+    private static final List<ItemHolder> ICARUS = List.of(
+            Items.item(10381, 1),
+            Items.item(10405, 1),
+            Items.item(10405, 4),
+            Items.item(10405, 4),
+            Items.item(10405, 6));
 
     // Misc
     private static final int MIN_LEVEL = 82;
+    private static final int MOIRAI_PRICE = 100;
+    private static final int ICARUS_PRICE = 500;
+    private static final int NO_LIMIT = 0;
 
-    public Q00287_FiguringItOut() {
-        super(287);
-        addStartNpc(LAKI);
-        addTalkId(LAKI);
-        addKillId(MONSTERS.keySet());
-        registerQuestItems(VIAL_OF_TANTA_BLOOD);
-    }
+    private static final int COLLECT = 1;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = event;
-        switch (event) {
-            case "32742-03.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "Icarus": {
-                if (getQuestItemsCount(player, VIAL_OF_TANTA_BLOOD) >= 500) {
-                    giveItems(player, getRandomEntry(ICARUS));
-                    takeItems(player, VIAL_OF_TANTA_BLOOD, 500);
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_FINISH);
-                    htmltext = "32742-06.html";
-                } else {
-                    htmltext = "32742-07.html";
-                }
-                break;
-            }
-            case "Moirai": {
-                if (getQuestItemsCount(player, VIAL_OF_TANTA_BLOOD) >= 100) {
-                    giveItems(player, getRandomEntry(MOIRAI));
-                    takeItems(player, VIAL_OF_TANTA_BLOOD, 100);
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_FINISH);
-                    htmltext = "32742-08.html";
-                } else {
-                    htmltext = "32742-09.html";
-                }
-                break;
-            }
-            case "32742-11.html": {
-                if (!hasQuestItems(player, VIAL_OF_TANTA_BLOOD)) {
-                    qs.exitQuest(true, true);
-                    htmltext = "32742-12.html";
-                }
-                break;
-            }
-            case "32742-13.html": {
-                qs.exitQuest(true, true);
-                break;
-            }
-            case "32742-02.htm":
-            case "32742-10.html": {
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, 1, npc);
-        if (qs == null) {
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 287).items(VIAL_OF_TANTA_BLOOD);
+
+        quest.start(LAKI)
+                .requires(this::mayStart, "32742-14.htm")
+                .offer("32742-01.htm")
+                .pages("32742-02.htm")
+                .accept("32742-03.htm");
+        quest.talk(LAKI).atAnyStep().run(this::greet);
+        quest.link(LAKI, "Icarus")
+                .atAnyStep()
+                .run(click -> trade(click, ICARUS_PRICE, ICARUS, "32742-06.html", "32742-07.html"));
+        quest.link(LAKI, "Moirai")
+                .atAnyStep()
+                .run(click -> trade(click, MOIRAI_PRICE, MOIRAI, "32742-08.html", "32742-09.html"));
+        quest.link(LAKI, "32742-10.html").atAnyStep().open();
+        quest.link(LAKI, "32742-11.html").atAnyStep().run(this::askToStay);
+        quest.link(LAKI, "32742-13.html").atAnyStep().run(click -> quit(click, "32742-13.html"));
+
+        MONSTERS.forEach((monster, chance) ->
+                quest.kill(monster).atStep(COLLECT).byRandomMember().run(kill -> collect(kill, chance)));
+    }
+
+    private boolean mayStart(Player player) {
+        return (player.getLevel() >= MIN_LEVEL)
+                && quests.of(player, Q00250_WatchWhatYouEat.class).isCompleted();
+    }
+
+    private void collect(QuestKill kill, int chance) {
+        items.collect(kill.player(), kill.npc(), VIAL_OF_TANTA_BLOOD, 1, NO_LIMIT, chance / 1000.0);
+    }
+
+    private void greet(QuestTalk talk) {
+        talk.open(items.count(talk.player(), VIAL_OF_TANTA_BLOOD) < MOIRAI_PRICE ? "32742-04.html" : "32742-05.html");
+    }
+
+    private void trade(QuestClick click, int price, List<ItemHolder> rewards, String paidPage, String shortPage) {
+        if (items.count(click.player(), VIAL_OF_TANTA_BLOOD) < price) {
+            click.open(shortPage);
             return;
         }
 
-        final Player partyMember = qs.getPlayer();
-        if (getRandom(1000) < MONSTERS.get(npc.getId())) {
-            collectItems(partyMember, VIAL_OF_TANTA_BLOOD, 1);
-            playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+        final ItemHolder reward = rewards.get(ClockBridge.random().nextInt(rewards.size()));
+        items.give(click.player(), reward.getId(), reward.getCount());
+        items.take(click.player(), VIAL_OF_TANTA_BLOOD, price);
+        click.player().tell(new SoundPlayed("ItemSound.quest_finish"));
+        click.open(paidPage);
+    }
+
+    private void askToStay(QuestClick click) {
+        if (items.has(click.player(), VIAL_OF_TANTA_BLOOD)) {
+            click.open("32742-11.html");
+        } else {
+            quit(click, "32742-12.html");
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        final QuestState prev = player.getQuestState(Q00250_WatchWhatYouEat.class.getSimpleName());
-
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = ((player.getLevel() >= MIN_LEVEL) && (prev != null) && prev.isCompleted())
-                        ? "32742-01.htm"
-                        : "32742-14.htm";
-                break;
-            }
-            case State.STARTED: {
-                htmltext = (getQuestItemsCount(player, VIAL_OF_TANTA_BLOOD) < 100) ? "32742-04.html" : "32742-05.html";
-                break;
-            }
-        }
-
-        return htmltext;
+    private void quit(QuestClick click, String page) {
+        click.progress().finishRepeatable();
+        click.open(page);
     }
 }

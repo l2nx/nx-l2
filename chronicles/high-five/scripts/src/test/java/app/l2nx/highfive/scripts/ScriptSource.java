@@ -83,7 +83,8 @@ final class ScriptSource {
         while (page.find()) {
             final String before = page.group(1);
             final String name = page.group(2);
-            final boolean compared = before.equals("case") || before.matches(".*equals(IgnoreCase)?\\(");
+            final boolean compared =
+                    before.equals("case") || before.matches(".*(equals(IgnoreCase)?\\(|\\blink\\(\\w+,)");
             if (!before.matches(".*(\\+=?|notifyEvent\\()") && !(compared && events.contains(name))) {
                 pages.add(name);
             }

@@ -19,19 +19,24 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00370_AnElderSowsSeeds;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.Arrays;
 import java.util.Map;
-import org.apache.commons.lang3.math.NumberUtils;
+import lombok.RequiredArgsConstructor;
 
 /**
  * An Elder Sows Seeds (370)
  * @author Adry_85
  */
-public class Q00370_AnElderSowsSeeds extends Quest {
+@RequiredArgsConstructor
+public final class Q00370_AnElderSowsSeeds implements Script {
     // NPC
     private static final int CASIAN = 30612;
 
@@ -41,116 +46,78 @@ public class Q00370_AnElderSowsSeeds extends Quest {
     private static final int CHAPTER_OF_WATER = 5918;
     private static final int CHAPTER_OF_WIND = 5919;
     private static final int CHAPTER_OF_EARTH = 5920;
+    private static final int[] CHAPTERS = {CHAPTER_OF_WATER, CHAPTER_OF_EARTH, CHAPTER_OF_WIND, CHAPTER_OF_FIRE};
+
+    // Monsters
+    private static final Map<Integer, Double> CHANCES = Map.of(
+            20082, 0.09, // Ant Recruit
+            20084, 0.101, // Ant Patrol
+            20086, 0.09, // Ant Guard
+            20089, 0.10, // Noble Ant
+            20090, 0.22); // Noble Ant Leader
 
     // Misc
     private static final int MIN_LEVEL = 28;
+    private static final int NO_LIMIT = 0;
+    private static final long ADENA_PER_BOOK = 3600;
 
-    // Mobs
-    private static final Map<Integer, Integer> MOBS1 = new HashMap<>();
-    private static final Map<Integer, Double> MOBS2 = new HashMap<>();
-
-    static {
-        MOBS1.put(20082, 9); // ant_recruit
-        MOBS1.put(20086, 9); // ant_guard
-        MOBS1.put(20090, 22); // noble_ant_leader
-        MOBS2.put(20084, 0.101); // ant_patrol
-        MOBS2.put(20089, 0.100); // noble_ant
-    }
-
-    public Q00370_AnElderSowsSeeds() {
-        super(370);
-        addStartNpc(CASIAN);
-        addTalkId(CASIAN);
-        addKillId(MOBS1.keySet());
-        addKillId(MOBS2.keySet());
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 370);
 
-        String htmltext = null;
-        switch (event) {
-            case "30612-02.htm":
-            case "30612-03.htm":
-            case "30612-06.html":
-            case "30612-07.html":
-            case "30612-09.html": {
-                htmltext = event;
-                break;
-            }
-            case "30612-04.htm": {
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "REWARD": {
-                if (qs.isStarted()) {
-                    if (exchangeChapters(player, false)) {
-                        htmltext = "30612-08.html";
-                    } else {
-                        htmltext = "30612-11.html";
-                    }
-                }
-                break;
-            }
-            case "30612-10.html": {
-                if (qs.isStarted()) {
-                    exchangeChapters(player, true);
-                    qs.exitQuest(true, true);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
+        quest.start(CASIAN)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30612-05.html")
+                .offer("30612-01.htm")
+                .pages("30612-02.htm", "30612-03.htm")
+                .accept("30612-04.htm");
+        quest.talk(CASIAN).atAnyStep().open("30612-06.html");
+        quest.link(CASIAN, "30612-06.html", "30612-07.html", "30612-09.html")
+                .atAnyStep()
+                .open();
+        quest.link(CASIAN, "REWARD").atAnyStep().run(this::exchange);
+        quest.link(CASIAN, "30612-10.html").atAnyStep().run(this::quit);
 
-        return htmltext;
+        CHANCES.forEach((monster, chance) ->
+                quest.kill(monster).atAnyStep().byRandomMember().run(kill -> collect(kill, chance)));
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, -1, npc);
-        if (qs != null) {
-            final int npcId = npc.getId();
-            final Integer mobs1Chance = MOBS1.get(npcId);
-            if (mobs1Chance != null) {
-                if (getRandom(100) < mobs1Chance) {
-                    giveItemRandomly(qs.getPlayer(), npc, SPELLBOOK_PAGE, 1, 0, 1, true);
-                }
-            } else {
-                giveItemRandomly(qs.getPlayer(), npc, SPELLBOOK_PAGE, 1, 0, MOBS2.get(npcId), true);
-            }
-        }
+    private void collect(QuestKill kill, double chance) {
+        items.collect(kill.player(), kill.npc(), SPELLBOOK_PAGE, 1, NO_LIMIT, chance);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            htmltext = (player.getLevel() >= MIN_LEVEL) ? "30612-01.htm" : "30612-05.html";
-        } else if (qs.isStarted()) {
-            htmltext = "30612-06.html";
+    private void exchange(QuestClick click) {
+        final long books = payForBooks(click.player());
+        if (books == 0) {
+            click.open("30612-11.html");
+            return;
         }
 
-        return htmltext;
+        for (int chapter : CHAPTERS) {
+            items.take(click.player(), chapter, books);
+        }
+        click.open("30612-08.html");
     }
 
-    private boolean exchangeChapters(Player player, boolean takeAllItems) {
-        final long waterChapters = getQuestItemsCount(player, CHAPTER_OF_WATER);
-        final long earthChapters = getQuestItemsCount(player, CHAPTER_OF_EARTH);
-        final long windChapters = getQuestItemsCount(player, CHAPTER_OF_WIND);
-        final long fireChapters = getQuestItemsCount(player, CHAPTER_OF_FIRE);
-        final long minCount = NumberUtils.min(waterChapters, earthChapters, windChapters, fireChapters);
-        if (minCount > 0) {
-            giveAdena(player, minCount * 3600, true);
-        }
+    private void quit(QuestClick click) {
+        payForBooks(click.player());
+        // The chapters that make no whole book are lost with the quest.
+        items.takeAll(click.player(), CHAPTERS);
+        click.progress().finishRepeatable();
+        click.open("30612-10.html");
+    }
 
-        final long countToTake = (takeAllItems ? -1 : minCount);
-        takeItems(player, (int) countToTake, CHAPTER_OF_WATER, CHAPTER_OF_EARTH, CHAPTER_OF_WIND, CHAPTER_OF_FIRE);
-        return (minCount > 0);
+    /** @return how many whole books were paid for; the chapters are still to be taken */
+    private long payForBooks(Player player) {
+        final long books = Arrays.stream(CHAPTERS)
+                .mapToLong(chapter -> items.count(player, chapter))
+                .min()
+                .orElseThrow();
+        if (books > 0) {
+            items.rewardAdena(player, books * ADENA_PER_BOOK);
+        }
+        return books;
     }
 }

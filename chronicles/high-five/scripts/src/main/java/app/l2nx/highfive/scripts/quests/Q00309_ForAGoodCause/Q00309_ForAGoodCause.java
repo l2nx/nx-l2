@@ -22,208 +22,103 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00309_ForAGoodCause;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.message.Radar;
+import app.l2nx.highfive.message.view.SoundPlayed;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q00239_WontYouJoinUs.Q00239_WontYouJoinUs;
 import app.l2nx.highfive.scripts.quests.Q00308_ReedFieldMaintenance.Q00308_ReedFieldMaintenance;
-import java.util.HashMap;
+import app.l2nx.highfive.scripts.quests.mucrokian.MucrokianCourse;
+import app.l2nx.highfive.scripts.quests.mucrokian.MucrokianHunt;
 import java.util.Map;
-import org.apache.commons.lang3.ArrayUtils;
+import lombok.RequiredArgsConstructor;
 
 /**
  * For A Good Cause (309)
  * @author nonom, Zoey76, Joxit
  * @version 2011/09/30 based on official server Naia
  */
-public class Q00309_ForAGoodCause extends Quest {
+@RequiredArgsConstructor
+public final class Q00309_ForAGoodCause implements Script {
     // NPC
     private static final int ATRA = 32647;
-
-    // Mobs
-    private static final int CORRUPTED_MUCROKIAN = 22654;
-    private static final Map<Integer, Integer> MUCROKIANS = new HashMap<>();
-
-    static {
-        MUCROKIANS.put(22650, 218); // Mucrokian Fanatic
-        MUCROKIANS.put(22651, 258); // Mucrokian Ascetic
-        MUCROKIANS.put(22652, 248); // Mucrokian Savior
-        MUCROKIANS.put(22653, 290); // Mucrokian Preacher
-        MUCROKIANS.put(22654, 124); // Contaminated Mucrokian
-        MUCROKIANS.put(22655, 220); // Awakened Mucrokian
-    }
-
-    // Items
-    private static final int MUCROKIAN_HIDE = 14873;
-    private static final int FALLEN_MUCROKIAN_HIDE = 14874;
-
-    // Rewards
-    private static final int REC_DYNASTY_EARRINGS_70 = 9985;
-    private static final int REC_DYNASTY_NECKLACE_70 = 9986;
-    private static final int REC_DYNASTY_RING_70 = 9987;
-    private static final int REC_DYNASTY_SIGIL_60 = 10115;
-
-    private static final int[] MOIRAI_RECIPES = {15777, 15780, 15783, 15786, 15789, 15790, 15814, 15813, 15812};
-
-    private static final int[] MOIRAI_PIECES = {15647, 15650, 15653, 15656, 15659, 15692, 15772, 15773, 15774};
 
     // Misc
     private static final int MIN_LEVEL = 82;
 
-    public Q00309_ForAGoodCause() {
-        super(309);
-        addStartNpc(ATRA);
-        addTalkId(ATRA);
-        addKillId(MUCROKIANS.keySet());
-    }
+    private static final MucrokianHunt HUNT = MucrokianHunt.builder()
+            .npc(ATRA)
+            .prerequisite(Q00239_WontYouJoinUs.class)
+            .monsters(Map.of(
+                    22650, 218, // Mucrokian Fanatic
+                    22651, 258, // Mucrokian Ascetic
+                    22652, 248, // Mucrokian Savior
+                    22653, 290, // Mucrokian Preacher
+                    22654, 124, // Contaminated Mucrokian
+                    22655, 220)) // Awakened Mucrokian
+            .doubleHideMonster(22654)
+            .hide(14873) // Mucrokian Hide
+            .doubleHide(14874) // Fallen Mucrokian Hide
+            .doubleHidesOfAKill(2)
+            .fullPricePage("32647-09.html")
+            .cheapPage("32647-11.html")
+            .paidPage("32647-16.html")
+            .shortPage("32647-15.html")
+            .build();
 
-    private boolean canGiveItem(Player player, int quanty) {
-        final long mucrokian = getQuestItemsCount(player, MUCROKIAN_HIDE);
-        final long fallen = getQuestItemsCount(player, FALLEN_MUCROKIAN_HIDE);
-        if (fallen > 0) {
-            if (fallen >= (quanty / 2)) {
-                takeItems(player, FALLEN_MUCROKIAN_HIDE, (quanty / 2));
-                return true;
-            } else if (mucrokian >= (quanty - (fallen * 2))) {
-                takeItems(player, FALLEN_MUCROKIAN_HIDE, fallen);
-                takeItems(player, MUCROKIAN_HIDE, (quanty - (fallen * 2)));
-                return true;
-            }
-        } else if (mucrokian >= quanty) {
-            takeItems(player, MUCROKIAN_HIDE, quanty);
-            return true;
-        }
-
-        return false;
-    }
+    private final Quests quests;
+    private final MucrokianCourse course;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 309);
 
-        String htmltext = null;
-        switch (event) {
-            case "32647-02.htm":
-            case "32647-03.htm":
-            case "32647-04.htm":
-            case "32647-08.html":
-            case "32647-10.html":
-            case "32647-12.html":
-            case "32647-13.html": {
-                htmltext = event;
-                break;
+        quest.start(ATRA)
+                .requires(player -> !isAtTheOtherSide(player), "32647-17.html")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "32647-00.html")
+                .offer("32647-01.htm")
+                .pages("32647-02.htm", "32647-03.htm", "32647-04.htm")
+                .accept("32647-05.html", this::showTheWay);
+        on.requirePage("32647-07.html");
+        // The refusal sounds like a finished quest, and no quest is there to finish.
+        on.npc(ATRA).link("32647-07.html", click -> {
+            if (quests.of(click.player(), getClass()).mayBegin()) {
+                click.player().tell(new SoundPlayed("ItemSound.quest_finish"));
+                click.open("32647-07.html");
             }
-            case "32647-05.html": {
-                qs.startQuest();
-                Radar.flag(player, 77325, 205773, -3432);
-                htmltext = event;
-                break;
-            }
-            case "claimreward": {
-                final QuestState q239 = player.getQuestState(Q00239_WontYouJoinUs.class.getSimpleName());
-                htmltext = ((q239 != null) && q239.isCompleted()) ? "32647-11.html" : "32647-09.html";
-                break;
-            }
-            case "100":
-            case "120": {
-                htmltext = onItemExchangeRequest(
-                        player, MOIRAI_PIECES[getRandom(MOIRAI_PIECES.length - 1)], Integer.parseInt(event));
-                break;
-            }
-            case "192":
-            case "230": {
-                htmltext = onItemExchangeRequest(player, REC_DYNASTY_EARRINGS_70, Integer.parseInt(event));
-                break;
-            }
-            case "256":
-            case "308": {
-                htmltext = onItemExchangeRequest(player, REC_DYNASTY_NECKLACE_70, Integer.parseInt(event));
-                break;
-            }
-            case "128":
-            case "154": {
-                htmltext = onItemExchangeRequest(player, REC_DYNASTY_RING_70, Integer.parseInt(event));
-                break;
-            }
-            case "206":
-            case "246": {
-                htmltext = onItemExchangeRequest(player, REC_DYNASTY_SIGIL_60, Integer.parseInt(event));
-                break;
-            }
-            case "180":
-            case "216": {
-                htmltext = onItemExchangeRequest(
-                        player, MOIRAI_RECIPES[getRandom(MOIRAI_RECIPES.length - 1)], Integer.parseInt(event));
-                break;
-            }
-            case "32647-14.html":
-            case "32647-07.html": {
-                qs.exitQuest(true, true);
-                htmltext = event;
-                break;
-            }
-        }
+        });
+        quest.talk(ATRA).atAnyStep().run(this::greet);
+        quest.link(ATRA, "32647-08.html", "32647-10.html", "32647-12.html", "32647-13.html")
+                .atAnyStep()
+                .open();
+        quest.link(ATRA, "32647-14.html").atAnyStep().run(click -> {
+            click.progress().finishRepeatable();
+            click.open("32647-14.html");
+        });
 
-        return htmltext;
+        course.register(quest, HUNT);
     }
 
-    private String onItemExchangeRequest(Player player, int item, int quanty) {
-        String htmltext;
-        if (canGiveItem(player, quanty)) {
-            if (ArrayUtils.contains(MOIRAI_PIECES, item)) {
-                giveItems(player, item, getRandom(1, 4));
-            } else {
-                giveItems(player, item, 1);
-            }
-
-            playSound(player, QuestSound.ITEMSOUND_QUEST_FINISH);
-            htmltext = "32647-16.html";
-        } else {
-            htmltext = "32647-15.html";
-        }
-
-        return htmltext;
+    private boolean isAtTheOtherSide(Player player) {
+        return quests.of(player, Q00308_ReedFieldMaintenance.class).isStarted();
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, 1, npc);
-        if (qs != null) {
-            final Player partyMember = qs.getPlayer();
-            if (getRandom(1000) < MUCROKIANS.get(npc.getId())) {
-                if (npc.getId() == CORRUPTED_MUCROKIAN) {
-                    collectItems(partyMember, FALLEN_MUCROKIAN_HIDE, 1);
-                    rewardItems(partyMember, FALLEN_MUCROKIAN_HIDE, 1);
-                } else {
-                    collectItems(partyMember, MUCROKIAN_HIDE, 1);
-                }
-
-                playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            }
-        }
+    private void showTheWay(QuestClick click) {
+        Radar.flag(click.player(), 77325, 205773, -3432);
+        click.open("32647-05.html");
     }
 
-    @Override
-    public String onTalk(Npc npc, Player talker) {
-        String htmltext;
-        final QuestState qs = getQuestState(talker, true);
-        final QuestState qs308 = talker.getQuestState(Q00308_ReedFieldMaintenance.class.getSimpleName());
-        if ((qs308 != null) && qs308.isStarted()) {
-            htmltext = "32647-17.html";
-        } else if (qs.isStarted()) {
-            htmltext = (hasQuestItems(talker, MUCROKIAN_HIDE) || hasQuestItems(talker, FALLEN_MUCROKIAN_HIDE))
-                    ? "32647-08.html"
-                    : "32647-06.html";
-        } else {
-            htmltext = (talker.getLevel() >= MIN_LEVEL) ? "32647-01.htm" : "32647-00.html";
+    private void greet(QuestTalk talk) {
+        if (isAtTheOtherSide(talk.player())) {
+            talk.open("32647-17.html");
+            return;
         }
 
-        return htmltext;
+        talk.open(course.hasHides(talk.player(), HUNT) ? "32647-08.html" : "32647-06.html");
     }
 }

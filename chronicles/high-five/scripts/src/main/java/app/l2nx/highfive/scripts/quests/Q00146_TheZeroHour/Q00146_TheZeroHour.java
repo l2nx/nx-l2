@@ -19,18 +19,21 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00146_TheZeroHour;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q00109_InSearchOfTheNest.Q00109_InSearchOfTheNest;
+import lombok.RequiredArgsConstructor;
 
 /**
  * The Zero Hour (146)
  * @author Gnacik, malyelfik
  */
-public class Q00146_TheZeroHour extends Quest {
+@RequiredArgsConstructor
+public final class Q00146_TheZeroHour implements Script {
     // NPCs
     private static final int KAHMAN = 31554;
     private static final int QUEEN_SHYEED = 25671;
@@ -39,78 +42,45 @@ public class Q00146_TheZeroHour extends Quest {
     private static final int KAHMANS_SUPPLY_BOX = 14849;
     private static final int FANG = 14859;
 
-    public Q00146_TheZeroHour() {
-        super(146);
-        addStartNpc(KAHMAN);
-        addTalkId(KAHMAN);
-        addKillId(QUEEN_SHYEED);
-        registerQuestItems(FANG);
-    }
+    // Misc
+    private static final int MIN_LEVEL = 81;
+    private static final int CLIENT_TITLE = 640;
+
+    private static final int KILL_THE_QUEEN = 1;
+    private static final int RETURN = 2;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public int getNpcStringId() {
-        return 640;
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 146, CLIENT_TITLE).items(FANG);
+
+        quest.start(KAHMAN)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "31554-02.htm")
+                .requires(
+                        player -> quests.of(player, Q00109_InSearchOfTheNest.class)
+                                .isCompleted(),
+                        "31554-04.html")
+                .offer("31554-01a.htm")
+                .accept("31554-03.htm");
+        quest.talk(KAHMAN).atStep(KILL_THE_QUEEN).open("31554-06.html");
+        quest.talk(KAHMAN).atStep(RETURN).run(this::reward);
+        quest.talkAfterwards(KAHMAN).open("31554-01b.htm");
+
+        quest.kill(QUEEN_SHYEED)
+                .atStep(KILL_THE_QUEEN)
+                .byRandomMember(player -> !items.has(player, FANG))
+                .run(kill -> {
+                    items.give(kill.player(), FANG, 1);
+                    kill.progress().advanceTo(RETURN);
+                });
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return getNoQuestMsg(player);
-        }
-
-        if (event.equalsIgnoreCase("31554-03.htm")) {
-            qs.startQuest();
-        }
-
-        return event;
-    }
-
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, 1, npc);
-        if ((qs != null) && !hasQuestItems(qs.getPlayer(), FANG)) {
-            final Player partyMember = qs.getPlayer();
-            giveItems(partyMember, FANG, 1);
-            qs.setCond(2, true);
-        }
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                if (player.getLevel() < 81) {
-                    htmltext = "31554-02.htm";
-                } else {
-                    final QuestState prev = player.getQuestState(Q00109_InSearchOfTheNest.class.getSimpleName());
-                    if ((prev != null) && prev.isCompleted()) {
-                        htmltext = "31554-01a.htm";
-                    } else {
-                        htmltext = "31554-04.html";
-                    }
-                }
-                break;
-            }
-            case State.STARTED: {
-                if (qs.isCond(1)) {
-                    htmltext = "31554-06.html";
-                } else {
-                    giveItems(player, KAHMANS_SUPPLY_BOX, 1);
-                    addExpAndSp(player, 154616, 12500);
-                    qs.exitQuest(false, true);
-                    htmltext = "31554-05.html";
-                }
-                break;
-            }
-            case State.COMPLETED: {
-                htmltext = "31554-01b.htm";
-                break;
-            }
-        }
-
-        return htmltext;
+    private void reward(QuestTalk talk) {
+        items.give(talk.player(), KAHMANS_SUPPLY_BOX, 1);
+        quests.rewardExperience(talk.player(), 154616, 12500);
+        talk.progress().finish();
+        talk.open("31554-05.html");
     }
 }
