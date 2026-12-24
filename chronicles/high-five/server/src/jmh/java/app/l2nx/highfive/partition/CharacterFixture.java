@@ -99,7 +99,6 @@ import app.l2nx.highfive.repository.character.model.CharacterSubclass;
 import app.l2nx.highfive.repository.character.model.SkillRestoreType;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
-import app.l2nx.highfive.repository.item.model.ItemVariable;
 import app.l2nx.highfive.repository.offline.CharacterOfflinePlayPartyMemberRepository;
 import app.l2nx.highfive.repository.offline.CharacterOfflinePlaySettingRepository;
 import app.l2nx.highfive.repository.offline.OfflineTradeItemRepository;
@@ -122,11 +121,9 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -144,7 +141,6 @@ import org.springframework.transaction.PlatformTransactionManager;
  */
 final class CharacterFixture implements AutoCloseable {
     private static final int CLASSES = 4;
-    private static final int VARIABLES_PER_ITEM = 2;
     private static final int QUESTS = 25;
     private static final int MACROS = 48;
     private static final int MACRO_COMMANDS = 12;
@@ -491,10 +487,6 @@ final class CharacterFixture implements AutoCloseable {
     private static List<ItemEntity> items(int first, int count, ItemLocation location) {
         final List<ItemEntity> rows = new ArrayList<>(count);
         for (int i = first; i < first + count; i++) {
-            final Set<ItemVariable> variables = new HashSet<>();
-            for (int v = 0; v < VARIABLES_PER_ITEM; v++) {
-                variables.add(new ItemVariable("bench_" + v, Integer.toString(i * 10 + v)));
-            }
             rows.add(ItemEntity.builder()
                     .id(EntityIds.next())
                     .itemTemplateId(FIRST_ITEM_TEMPLATE + i)
@@ -502,7 +494,6 @@ final class CharacterFixture implements AutoCloseable {
                     .location(location)
                     .enchantLevel(i % 16)
                     .version(1)
-                    .variables(variables)
                     .build());
         }
         return rows;

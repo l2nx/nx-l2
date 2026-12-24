@@ -76,7 +76,6 @@ import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
-import app.l2nx.highfive.mechanics.variables.ItemVariables;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -117,7 +116,6 @@ import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.item.model.ItemAugmentation;
 import app.l2nx.highfive.repository.item.model.ItemElemental;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
-import app.l2nx.highfive.repository.item.model.ItemVariable;
 import app.l2nx.highfive.repository.offline.CharacterOfflinePlayPartyMemberRepository;
 import app.l2nx.highfive.repository.offline.CharacterOfflinePlaySettingRepository;
 import app.l2nx.highfive.repository.offline.OfflineTradeItemRepository;
@@ -825,10 +823,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                             .version(1)
                             .augmentation(new ItemAugmentation(101))
                             .elementals(Set.of(new ItemElemental(Elementals.FIRE, 30)))
-                            .variables(Set.of(ItemVariable.builder()
-                                    .name(ItemVariables.TRANSMOG_ID)
-                                    .content("6379")
-                                    .build()))
+                            .transmogId(6379)
                             .build());
             assertThat(WorldLoopExtension.callInPass(sword::getVersion)).isOne();
         }
@@ -931,10 +926,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                     .version(1)
                     .augmentation(new ItemAugmentation(101))
                     .elementals(Set.of(new ItemElemental(Elementals.FIRE, 30)))
-                    .variables(Set.of(ItemVariable.builder()
-                            .name(ItemVariables.TRANSMOG_ID)
-                            .content("6379")
-                            .build()))
+                    .transmogId(6379)
                     .build();
             WorldLoopExtension.runInPass(() -> holding.destroyed(sword));
 
@@ -942,7 +934,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
 
             assertThat(outcomes).containsExactly(new SaveOutcome.Committed());
             assertThat(DATA.template().findById(swordId, ItemEntity.class)).isNull();
-            assertThat(JDBC.sql("SELECT count(*) FROM item_variables WHERE item_id = ?")
+            assertThat(JDBC.sql("SELECT count(*) FROM item_elementals WHERE item_id = ?")
                             .param(swordId)
                             .query(Long.class)
                             .single())

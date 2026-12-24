@@ -150,7 +150,7 @@ class RefusedItemsTest extends RepositoryTest {
             row = row.toBuilder().title(null).karma(0).build();
             for (Item item : bag) {
                 item.clearElementAttr(NO_ELEMENT);
-                item.getVariables().remove("");
+                item.removeTransmog();
                 item.setItemLocation(ItemLocation.INVENTORY);
                 if (item.getCount() == 0) {
                     item.setCount(1);
@@ -178,7 +178,7 @@ class RefusedItemsTest extends RepositoryTest {
                 trader.create(10);
             }
             case 13 -> item.setItemLocation(ItemLocation.WAREHOUSE);
-            case 14 -> item.getVariables().set("", "a name the database refuses");
+            case 14 -> item.setTransmogId(-1);
             case 5, 6 -> {
                 trader.bag.remove(item);
                 other.take(item);

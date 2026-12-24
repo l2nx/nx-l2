@@ -154,6 +154,8 @@ CREATE TABLE items (
     -- Shadow item mana; NULL for an ordinary item.
     mana_left integer CHECK (mana_left >= 0),
     expires_at timestamptz,
+    -- The template whose looks it wears; NULL for its own.
+    transmog_id integer CHECK (transmog_id > 0),
     -- Optimistic lock of the item aggregate, bumped by every write of the row. Plain SQL inserts take the default,
     -- so every stored row is an existing entity; only an item created in memory (version 0) saves as an insert.
     version bigint NOT NULL DEFAULT 1 CHECK (version >= 1),
@@ -180,13 +182,6 @@ CREATE TABLE item_elementals (
     element_value integer NOT NULL CHECK (element_value >= 0),
     PRIMARY KEY (item_id, element)
 );
-
-CREATE TABLE item_variables (
-    item_id uuid NOT NULL REFERENCES items (id) ON DELETE CASCADE,
-    name text NOT NULL CHECK (name <> ''),
-    content text NOT NULL CHECK (content <> ''),
-    PRIMARY KEY (item_id, name)
-) WITH (fillfactor = 80, autovacuum_vacuum_scale_factor = 0.05);
 
 -- Where an item lies that the ground gets back after a restart. Only a VOID item without an owner has a place; the
 -- start deletes the other VOID rows.

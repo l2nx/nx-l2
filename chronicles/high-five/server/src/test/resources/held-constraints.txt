@@ -149,8 +149,6 @@ item_auctions | CHECK ((state = ANY (ARRAY['CREATED'::text, 'STARTED'::text, 'FI
 item_auctions | UNIQUE (npc_id, starts_at) | server
 item_elementals | CHECK (((element >= 0) AND (element <= 5))) | server
 item_elementals | CHECK ((element_value >= 0)) | server
-item_variables | CHECK ((content <> ''::text)) | server
-item_variables | CHECK ((name <> ''::text)) | server
 items | CHECK (((location = 'MAIL'::text) = (mail_id IS NOT NULL))) | server
 items | CHECK (((location = ANY (ARRAY['INVENTORY'::text, 'PAPERDOLL'::text, 'PET_EQUIP'::text])) = (location_slot IS NOT NULL))) | server
 items | CHECK (((location = ANY (ARRAY['MAIL'::text, 'VOID'::text])) = (owner_id IS NULL))) | server
@@ -158,6 +156,7 @@ items | CHECK ((count > 0)) | server
 items | CHECK ((enchant_level >= 0)) | server
 items | CHECK ((location = ANY (ARRAY['INVENTORY'::text, 'PAPERDOLL'::text, 'WAREHOUSE'::text, 'CLANWH'::text, 'PET'::text, 'PET_EQUIP'::text, 'MAIL'::text, 'FREIGHT'::text, 'VOID'::text]))) | server
 items | CHECK ((mana_left >= 0)) | server
+items | CHECK ((transmog_id > 0)) | server
 items | CHECK ((version >= 1)) | server
 items | UNIQUE (platform_id) | server
 pets | CHECK ((current_hp >= 0)) | server

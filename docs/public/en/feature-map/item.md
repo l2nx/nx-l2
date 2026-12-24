@@ -507,12 +507,11 @@ Sub-features: persistent key/value store per item.
 | Chronicle | Present | Builds (evidence)                            | Difference                                                                                                                                      |
 | --------- | ------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | Interlude | no      | mobius-il (custom backport), acis, l2jfrozen | not in the Interlude roots (aCis, L2jFrozen); Mobius IL only carries a backport of the High Five class (`ItemVariables` + `item_variables.sql`) |
-| High Five | yes     | nx-l2                                        | same class                                                                                                                                      |
+| High Five | no      | nx-l2                                        | the looks of a transmogrified item are a column of `items`                                                                                      |
 | Essence   | yes     | mobius-ess                                   | same class (`mechanics/variables/ItemVariables`)                                                                                                |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/variables/ItemVariables.java`
 - `mobius-il:java/org/l2jmobius/gameserver/mechanics/variables/ItemVariables.java`; Mobius Essence: `mobius-ess:java/org/l2jmobius/gameserver/mechanics/variables/ItemVariables.java`
 
 Packets

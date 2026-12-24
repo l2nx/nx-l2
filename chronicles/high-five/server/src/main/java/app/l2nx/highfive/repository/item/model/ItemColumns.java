@@ -31,7 +31,8 @@ public record ItemColumns(
         int customType1,
         int customType2,
         Integer manaLeft,
-        Instant expiresAt) {
+        Instant expiresAt,
+        Integer transmogId) {
     public static ItemColumns of(UUID id, UUID ownerId, ItemRow row) {
         return ItemColumns.builder()
                 .id(id)
@@ -45,6 +46,7 @@ public record ItemColumns(
                 .customType2(row.customType2())
                 .manaLeft(storedMana(row.mana()))
                 .expiresAt(row.expiresAt())
+                .transmogId(row.transmogId())
                 .build();
     }
 

@@ -32,11 +32,9 @@ import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.mechanics.variables.ItemVariables;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
-import app.l2nx.highfive.repository.item.model.ItemVariable;
 import app.l2nx.highfive.util.StatSet;
 import it.unimi.dsi.fastutil.objects.Reference2LongLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2LongMap;
@@ -44,7 +42,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -330,10 +327,7 @@ class PlayerInventoryTest {
                     .count(1_000)
                     .location(ItemLocation.INVENTORY)
                     .locationSlot(0)
-                    .variables(Set.of(ItemVariable.builder()
-                            .name(ItemVariables.TRANSMOG_ID)
-                            .content("7")
-                            .build()))
+                    .transmogId(7)
                     .build();
             final ItemData data = mock(ItemData.class);
             when(data.getTemplate(Inventory.ADENA_ID)).thenReturn(adena);
@@ -345,11 +339,11 @@ class PlayerInventoryTest {
                     inventory.restore(List.of(stored));
                     final Item adenaItem = inventory.getAdenaInstance();
                     return List.of((long) adenaItem.getObjectId(), adenaItem.getCount(), (long)
-                            adenaItem.getVariables().getInt(ItemVariables.TRANSMOG_ID, 0));
+                            adenaItem.toEntity(adenaId, null).transmogId());
                 });
 
                 assertThat(actual)
-                        .as("handle, count and the stored variables, not a read")
+                        .as("handle, count and the stored looks, not a read")
                         .containsExactly((long) registry.findHandle(adenaId).orElseThrow(), 1_000L, 7L);
             }
         }

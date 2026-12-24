@@ -271,14 +271,14 @@ class ItemTest {
 
         /** The client sees neither: the pet of a control item changes with every save. */
         @Test
-        void row_shouldTellTheHolderOfACount_butNotOfThePetOrAVariable() {
+        void row_shouldTellTheHolderOfACount_butNotOfThePetOrTheLooks() {
             withOptions(() -> {
                 final List<Long> told = new ArrayList<>();
                 final Item item = new Item(registry.allocateTransient(), shadowTemplate());
                 item.setHolder(new ItemHolding(() -> null, changing -> told.add(changing.getCount())));
 
                 item.setPet(PetEntity.builder().name("Wolf").level(13).build());
-                item.getVariables().set("visualId", 12);
+                item.setTransmogId(12);
                 item.setCount(5);
 
                 assertThat(told).as("the counts before each change").containsExactly(1L);
@@ -309,9 +309,9 @@ class ItemTest {
                         item.setElementAttr(Elementals.FIRE, 10);
                         item.clearElementAttr(Elementals.FIRE);
                     }),
-                    Named.of("variable", item -> {
-                        item.getVariables().set("visualId", 12);
-                        item.getVariables().remove("visualId");
+                    Named.of("looks", item -> {
+                        item.setTransmogId(12);
+                        item.removeTransmog();
                     }));
         }
 
@@ -338,7 +338,7 @@ class ItemTest {
                     change("mana", item -> item.decreaseMana(false)),
                     change("augmentationId", item -> item.setAugmentation(new Augmentation(7))),
                     change("elementals", item -> item.setElementAttr(Elementals.FIRE, 10)),
-                    change("variables", item -> item.getVariables().set("visualId", 12)),
+                    change("transmogId", item -> item.setTransmogId(12)),
                     change(
                             "pet",
                             item -> item.setPet(
@@ -634,7 +634,6 @@ class ItemTest {
                     .manaLeft(-1)
                     .version(version)
                     .elementals(Set.of())
-                    .variables(Set.of())
                     .build();
         }
 
