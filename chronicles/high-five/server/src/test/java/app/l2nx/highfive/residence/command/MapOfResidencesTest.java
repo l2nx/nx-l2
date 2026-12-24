@@ -22,6 +22,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.residences.AuctionableHall;
 import app.l2nx.highfive.entity.spawns.Spawn;
+import app.l2nx.highfive.gracia.GraciaSeedsFixture;
 import app.l2nx.highfive.gracia.SeedOfInfinity;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
@@ -32,6 +33,7 @@ import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.FortSiege;
 import app.l2nx.highfive.mechanics.siege.FortSpawnHolder;
 import app.l2nx.highfive.mechanics.siege.Siege;
+import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.party.view.PartyPositionsShown;
 import app.l2nx.highfive.residence.view.CastlesShown;
 import app.l2nx.highfive.residence.view.ClanHallsShown;
@@ -185,11 +187,10 @@ class MapOfResidencesTest {
         final SeedOfDestructionManager destruction = mock(SeedOfDestructionManager.class);
         when(destruction.getSoDState()).thenReturn(2);
         bind(SeedOfDestructionManager.class, SeedOfDestructionManager::getInstance, destruction);
-        final MockedStatic<SeedOfInfinity> infinity = mockStatic(SeedOfInfinity.class);
-        statics.add(infinity);
-        infinity.when(SeedOfInfinity::getCurrentStage).thenReturn(5);
+        GraciaSeedsFixture.infinityIsAt(5);
 
-        new ShowSeedsHandler().handle(player, ShowSeeds.INSTANCE);
+        WorldLoopExtension.runInPass(
+                () -> new ShowSeedsHandler(new SeedOfInfinity()).handle(player, ShowSeeds.INSTANCE));
 
         verify(player)
                 .tell(new SeedsShown(List.of(

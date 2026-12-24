@@ -1048,7 +1048,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         private static void stage(int stage) {
             StatCalculation.onLoop(() -> {
-                SeedOfInfinity.setCurrentStage(stage);
+                new SeedOfInfinity().begin(stage);
                 return stage;
             });
         }
