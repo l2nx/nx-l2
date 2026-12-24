@@ -47,7 +47,8 @@ a CI step: a comparison with half a record finds nothing.
 | a condition asked only when the player says yes | `.requires(...)` after `offer` |
 | a page of its own in `case State.COMPLETED` | `quest.talkAfterwards(npc)` |
 | `giveItemRandomly(.., chance, true)` with `setCond(n)` | `if (items.collect(.., chance)) progress().advanceQuietlyTo(n)` |
-| `addCreatureSeeId`, `addRouteFinishedId`, `WalkingManager` | `on.npc(..).sees(..)`, `.routeFinished(..)`, `movements.walkRoute(..)` |
+| `addCreatureSeeId`, `addSkillSeeId`, `addRouteFinishedId`, `WalkingManager` | `on.npc(..).sees(..)`, `.skillSeen(..)`, `.routeFinished(..)`, `movements.walkRoute(..)` |
+| a base class for several quests | a `@Component` beside them that registers the course, and a record with what differs |
 | `memoState` that moves with the step | the step |
 | other `memoState`, `getInt("ex")` | `QuestCounter`, read with `progress().get(...)` |
 | `getRandomPartyMember`, `getRandomPartyMemberState` | `.byRandomMember()`; for the killer `.byKiller()`, for all `.byEveryMember()` |
@@ -77,8 +78,13 @@ a CI step: a comparison with half a record finds nothing.
 | `new RadarControl(0, 2, x, y, z)` | `Radar.flag(player, x, y, z)`; with an arrow `Radar.mark` |
 | code in `onActivate` | `on.whenLoaded(this::...)` |
 
-## 3. Mistakes made with the first five
+## 3. Mistakes made with the first five and with the trial of 2026-12-24
 
+- **Two registrations for one link.** A link belongs to an NPC once: name all its steps in one `atStep(..)`.
+- **A kill that counts later too.** The monster a player has called may die after the quest has moved on or back; ask at which
+  steps the old code still paid for it. The record shows it as a case that gives nothing any more.
+- **Progress outside a handler.** In a timer ask `quests.of(player, getClass())` with the player `World.getPlayer(id)` finds: the one of
+  the click may have left and come back as another object.
 - **The step went back.** A task that can be repeated ran after the last step and set an earlier one. Before `advanceTo`, ask whether the
   player can be further already, and let what they hold decide the reward.
 - **A value with the wrong meaning.** An old call with ten numbers was read by position. Read the constructor, not the call.
@@ -119,4 +125,4 @@ Not seen: a hit by a summon, what an NPC says that the script has just brought, 
 Do not work around it in the script. A comment that explains why the script does something odd marks the place where the API is wrong.
 Ask in [#384](https://github.com/l2nx/nx-l2/issues/384) with the old code and the place; a new method comes with the first script that needs
 it. Known to be missing: input typed into a link, hooks for
-zones and for the sight of a skill, links on a page without an NPC.
+zones, links on a page without an NPC.

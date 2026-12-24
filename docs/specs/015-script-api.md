@@ -122,6 +122,9 @@ service of its module, so `script` knows none of them and a boss does not depend
   `Timers`, `Spawns`, `Quests`, `Parties`, ...). One context would again hold a hundred methods of twenty modules, and
   it would sit in the module `script`, which would then depend on all of them for the scripts' sake. A constructor says
   what a script touches, and a test passes just that. Cost: one line per service.
+  What several scripts do the same way is a class of its own beside them, a `@Component` with its services, which each of
+  them takes through the constructor and gives what differs: `SagaCourse` and one `Saga` for each of the 34 quests for a
+  third class. A script itself is no bean. Rejected: a base class, whose fields and helpers every subclass would see.
 - **D9. An entity is read, a service changes it.** `npc.getLevel()` stays; `npc.say(...)`, `npc.deleteMe()`,
   `player.teleToLocation(...)` do not appear in a new script. Actions leave the entities for the systems of their
   modules, and a script is converted once, so it calls the module's API under its final name from the first day, even
@@ -181,8 +184,9 @@ service of its module, so `script` knows none of them and a boss does not depend
   - the limits before a talk: 40 quests in progress, weight and slots of the inventory;
   - the end: `finish()` for a quest done once and for a daily one, which says so at its start (`daily(page)`) and can be begun
     again from 6:30 of the server's day; `finishRepeatable()` for one that can be begun again at once; `drop()` for a player who
-    gave up or failed. All three take the quest items away and write the journal;
-  - the pages for "nothing for you here" and "already completed".
+    gave up, `fail()` for one who has no second try. All of them take the quest items away and write the journal;
+  - the pages for "nothing for you here" and "already completed"; the second one is shown where the quest starts, elsewhere a
+    player who has done it is told the first.
 
 ## 4. Before and after
 
