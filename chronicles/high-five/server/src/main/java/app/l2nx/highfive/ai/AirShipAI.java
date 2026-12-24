@@ -27,8 +27,9 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.AirShip;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExMoveToLocationAirShip;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExStopMoveAirShip;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.vehicle.view.VehicleSailed;
+import app.l2nx.highfive.vehicle.view.VehicleStopped;
 import java.util.Collection;
 
 /**
@@ -46,19 +47,19 @@ public class AirShipAI extends CreatureAI {
         }
 
         actor.moveToLocation(x, y, z, 0);
-        actor.broadcastPacket(new ExMoveToLocationAirShip(getActor()));
+        Replication.emit(actor, VehicleSailed.of(getActor()));
     }
 
     @Override
     public void clientStopMoving(Location loc) {
         if (actor.isMoving()) {
             actor.stopMove(loc);
-            actor.broadcastPacket(new ExStopMoveAirShip(getActor()));
+            Replication.emit(actor, VehicleStopped.of(getActor()));
             return;
         }
 
         if (loc != null) {
-            actor.broadcastPacket(new ExStopMoveAirShip(getActor()));
+            Replication.emit(actor, VehicleStopped.of(getActor()));
         }
     }
 
@@ -68,7 +69,7 @@ public class AirShipAI extends CreatureAI {
             return;
         }
 
-        new ExMoveToLocationAirShip(getActor()).sendToAll(viewers);
+        Replication.tell(viewers, VehicleSailed.of(getActor()));
     }
 
     @Override
