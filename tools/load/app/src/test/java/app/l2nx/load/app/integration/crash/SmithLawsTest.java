@@ -10,6 +10,7 @@ import app.l2nx.load.app.integration.crash.model.Commit;
 import app.l2nx.load.app.integration.crash.model.RowChange;
 import app.l2nx.load.app.integration.crash.model.RowChange.Kind;
 import app.l2nx.load.app.integration.crash.model.StreamMark;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -108,7 +109,7 @@ class SmithLawsTest {
 
     private Commit commit(List<StreamMark> marks, RowChange... changes) {
         commits++;
-        return laws.accept(new Commit(commits, commits, List.of(changes), marks));
+        return laws.accept(new Commit(commits, commits, Instant.EPOCH, List.of(changes), marks));
     }
 
     private static RowChange character(long sp) {

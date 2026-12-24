@@ -10,6 +10,7 @@ import app.l2nx.load.app.integration.crash.model.Commit;
 import app.l2nx.load.app.integration.crash.model.RowChange;
 import app.l2nx.load.app.integration.crash.model.RowChange.Kind;
 import app.l2nx.load.app.integration.crash.model.StreamMark;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -46,7 +47,7 @@ class ReputationLawsTest {
 
     private void commit(List<StreamMark> marks, RowChange... changes) {
         commits++;
-        laws.accept(new Commit(commits, commits, List.of(changes), marks));
+        laws.accept(new Commit(commits, commits, Instant.EPOCH, List.of(changes), marks));
     }
 
     private static RowChange clan(String name, int points) {
