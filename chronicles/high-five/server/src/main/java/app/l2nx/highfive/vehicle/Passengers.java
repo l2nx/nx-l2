@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.MassWork;
@@ -132,6 +133,13 @@ public final class Passengers {
             vehicle.setWaitsForPassengers(false);
             then.run();
         });
+    }
+
+    /** @return the place stored of the player: no ship outlives the server, so its passengers come back ashore */
+    public static ILocational toSave(Player player) {
+        WorldPartition.assertOwner();
+        final Vehicle vehicle = Vehicle.of(player);
+        return vehicle == null ? player : vehicle.getOustLoc();
     }
 
     /** Takes the player off without a word to anybody. */

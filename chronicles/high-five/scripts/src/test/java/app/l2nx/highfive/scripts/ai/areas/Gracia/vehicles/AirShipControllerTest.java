@@ -6,6 +6,7 @@ package app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
@@ -18,14 +19,24 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.clan.ClanAccess;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.vehicle.AirShipManager;
+import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedStatic;
 
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
 class AirShipControllerTest {
     private static final int DOCK = 50_600;
     private static final int CLAN = 7;
@@ -70,8 +81,50 @@ class AirShipControllerTest {
     void summon_shouldKeepTheDockForTheNewAirship() {
         when(airships.isFree(DOCK)).thenReturn(true);
 
-        controller.onEvent("summon", mock(Npc.class), player);
+        summon();
 
         verify(airships).expect(DOCK, airship);
+    }
+
+    @Test
+    void summon_shouldPayInOneMove() {
+        when(airships.isFree(DOCK)).thenReturn(true);
+
+        summon();
+
+        items.verify(() -> Items.chargeAll(
+                any(),
+                eq(player),
+                argThat((List<ItemHolder> price) -> (price.size() == 1)
+                        && (price.getFirst().getId() == 13_277)
+                        && (price.getFirst().getCount() == 5)),
+                any()));
+        verify(airships).summonPaid(CLAN);
+    }
+
+    @Test
+    void summon_shouldTakeNothing_whenTheServerWentDownWithThePaidAirship() {
+        when(airships.isFree(DOCK)).thenReturn(true);
+        when(airships.isSummonPaid(CLAN)).thenReturn(true);
+
+        summon();
+
+        items.verifyNoInteractions();
+        verify(airships).expect(DOCK, airship);
+    }
+
+    @Test
+    void summon_shouldBringNoAirship_whenTheStonesAreMissing() {
+        when(airships.isFree(DOCK)).thenReturn(true);
+        items.when(() -> Items.chargeAll(any(), any(), any(), any())).thenReturn(false);
+
+        summon();
+
+        verify(airships, never()).summonPaid(CLAN);
+        verify(airships, never()).expect(anyInt(), any());
+    }
+
+    private void summon() {
+        WorldLoopExtension.runInPass(() -> controller.onEvent("summon", mock(Npc.class), player));
     }
 }
