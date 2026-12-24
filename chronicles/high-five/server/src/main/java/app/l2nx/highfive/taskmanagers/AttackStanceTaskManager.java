@@ -22,27 +22,24 @@ package app.l2nx.highfive.taskmanagers;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.view.AttackStanceChanged;
-import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Cubic;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
-import it.unimi.dsi.fastutil.objects.Object2LongLinkedOpenHashMap;
 import java.util.concurrent.TimeUnit;
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * Attack stance task manager.
  * @author Luca Baldi
  */
-@Slf4j
 @SingleWriter
 public class AttackStanceTaskManager implements Runnable {
 
     public static final long COMBAT_TIME = 15000;
 
-    private final Object2LongLinkedOpenHashMap<Creature> attackStances = new Object2LongLinkedOpenHashMap<>();
+    // A great fight ends for all within one second, and each has a crowd of viewers.
+    private final DueInTurns<Creature> stances = new DueInTurns<>(AttackStanceTaskManager::end);
 
     protected AttackStanceTaskManager() {
         WorldPartition.loop().scheduleAtFixedRate(this, 0, 1000, TimeUnit.MILLISECONDS);
@@ -51,30 +48,14 @@ public class AttackStanceTaskManager implements Runnable {
     @Override
     public void run() {
         WorldPartition.assertOwner();
-        if (attackStances.isEmpty()) {
-            return;
-        }
+        stances.run();
+    }
 
-        final long currentTime = ClockBridge.gameMillis();
-        // Removed before the callbacks, so a stance a callback starts again stays.
-        try (ScratchBuffers.Snapshot<Creature> creatures = ScratchBuffers.snapshot(attackStances.keySet())) {
-            for (Creature creature : creatures) {
-                if ((currentTime - attackStances.getOrDefault(creature, Long.MAX_VALUE)) <= COMBAT_TIME) {
-                    continue;
-                }
-
-                attackStances.removeLong(creature);
-                Replication.emit(creature, AttackStanceChanged.over(creature));
-                creature.getAI().setAutoAttacking(false);
-                if (creature instanceof Player player) {
-                    if (player.hasSummon()) {
-                        Replication.emit(player.getSummon(), AttackStanceChanged.over(player.getSummon()));
-                    }
-                }
-            }
-        } catch (Exception e) {
-            // Unless caught here, players remain in attack positions.
-            log.warn("Error in AttackStanceTaskManager: {}", e.getMessage(), e);
+    private static void end(Creature creature) {
+        Replication.emit(creature, AttackStanceChanged.over(creature));
+        creature.getAI().setAutoAttacking(false);
+        if ((creature instanceof Player player) && player.hasSummon()) {
+            Replication.emit(player.getSummon(), AttackStanceChanged.over(player.getSummon()));
         }
     }
 
@@ -92,7 +73,7 @@ public class AttackStanceTaskManager implements Runnable {
             }
         }
 
-        attackStances.put(creature, ClockBridge.gameMillis());
+        stances.put(creature, ClockBridge.gameMillis() + COMBAT_TIME);
     }
 
     public void removeAttackStanceTask(Creature creature) {
@@ -103,7 +84,7 @@ public class AttackStanceTaskManager implements Runnable {
                 actor = actor.controller();
             }
 
-            attackStances.removeLong(actor);
+            stances.cancel(actor);
         }
     }
 
@@ -115,7 +96,7 @@ public class AttackStanceTaskManager implements Runnable {
                 actor = actor.controller();
             }
 
-            return attackStances.containsKey(actor);
+            return stances.timeOf(actor) != DueInTurns.NEVER;
         }
 
         return false;
