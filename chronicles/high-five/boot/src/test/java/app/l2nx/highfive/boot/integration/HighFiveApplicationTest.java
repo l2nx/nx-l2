@@ -6342,7 +6342,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         private void click(Player player, int tablet, String event) {
             final Npc npc = Quest.addSpawn(tablet, player);
-            scripts.click(NAME, event, player, npc);
+            context.getBean(Scripts.class).click(NAME, event, player, npc);
             npc.deleteMe();
         }
 
