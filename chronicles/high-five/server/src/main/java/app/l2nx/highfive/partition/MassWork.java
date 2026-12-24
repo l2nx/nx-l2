@@ -155,6 +155,15 @@ public final class MassWork {
         return installed.tryNow(kind, work);
     }
 
+    /**
+     * As {@link #run(Kind, Runnable)}, but at once, whatever waits: for work that notes a crowd as it is now and asks for the pieces itself.
+     * Its time is taken from theirs, so after a long one they begin later.
+     */
+    public static void begin(Kind kind, Runnable work) {
+        WorldPartition.assertOwner();
+        installed.beginNow(kind, work);
+    }
+
     /** As {@link #run(Kind, Runnable)}, but never later than {@link #finish(Player)}. */
     public static void run(Kind kind, Player of, Runnable piece) {
         WorldPartition.assertOwner();
@@ -257,11 +266,25 @@ public final class MassWork {
             wakeUp();
             return;
         }
+        runHere(piece);
+    }
+
+    private void beginNow(Kind kind, Runnable work) {
+        if (stopping || running) {
+            work.run();
+            return;
+        }
+        beginInterval();
+        runHere(new Piece(kind, null, work, WorldPartition.loop().gameNow()));
+    }
+
+    private void runHere(Piece piece) {
+        final Kind kind = piece.kind;
         running = true;
         try {
             runTimed(piece);
             // What it has asked for itself: without a crowd all of it is done when the caller goes on.
-            while ((waiting(kind) > 0) && hasTime()) {
+            while ((waiting(kind) > 0) && hasTimeFor(kind)) {
                 runTimed(take(kind));
             }
         } finally {
@@ -271,7 +294,11 @@ public final class MassWork {
     }
 
     private boolean mayRunAtOnce(Kind kind) {
-        return (waiting(kind) == 0) && (FIGHT.contains(kind) || !fight.isWaiting()) && hasTime();
+        return (waiting(kind) == 0) && hasTimeFor(kind);
+    }
+
+    private boolean hasTimeFor(Kind kind) {
+        return (FIGHT.contains(kind) || !fight.isWaiting()) && hasTime();
     }
 
     private void enqueue(Piece piece, boolean first) {
@@ -372,13 +399,18 @@ public final class MassWork {
     }
 
     private boolean hasTime() {
+        beginInterval();
+        return spentNanos < SHARE.toNanos();
+    }
+
+    /** Does nothing while one lasts. */
+    private void beginInterval() {
         final Loop loop = WorldPartition.loop();
         final long now = loop.gameNow();
         if (now >= intervalUntil) {
             intervalUntil = now + (loop.isBehind() ? BUSY_INTERVAL : INTERVAL).toMillis();
             spentNanos = 0;
         }
-        return spentNanos < SHARE.toNanos();
     }
 
     private void runWaiting() {
