@@ -35,6 +35,8 @@ Method and criteria: [spec 009 §7 to §9](../specs/009-load-harness.md#7-measur
   adjacent). The split of the cores is made for 12 logical cores with SMT siblings numbered next to each other. On another machine set the
   [variables](#variables).
 - Geodata lies in the repository root `geodata/`; a worktree without it sets `L2NX_GEODATA_DIR`.
+- Every Compose command needs the password of the database roles from `.env`: `cp .env.example .env`, once in each worktree. A server
+  started on the host takes it from the environment: `set -a; . ./.env; set +a`.
 - On native Linux run `mkdir -p build/load/profiling && chmod -R a+w build/load` before the first run: bind mounts keep the host's ownership
   there, and the containers write as the images' non-root user.
 

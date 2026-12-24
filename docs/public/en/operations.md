@@ -62,15 +62,15 @@ The shared defaults of both servers:
 spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/l2nx
-    password: l2nx
 server:
   address: 127.0.0.1
 ```
 
 The user and the schema are set per server: `l2nx_login` and `login` for the login server, `l2nx_game` and `game` for
 the game server (`spring.datasource.username`, `l2nx.database.schema`). The pool holds 5 connections on the login
-server and 10 on the game server (`spring.datasource.hikari.maximum-pool-size`). The default password is for local
-development only: set your own before the database is reachable from anywhere else.
+server and 10 on the game server (`spring.datasource.hikari.maximum-pool-size`). There is no
+default password: set `spring.datasource.password` in `config/application.yaml` or `SPRING_DATASOURCE_PASSWORD`. If the
+database asks for a password and the server has none, the server stops at start and names both.
 
 The login server listens on one port per client protocol variant (`l2nx.login.client.ports`, a list of
 `{port, variant}`; the shipped one is `2106` for `c621`, High Five clients; port `0` binds a free port and logs it). Its blocking work (decrypting the

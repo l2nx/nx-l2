@@ -96,7 +96,7 @@ curl -s http://127.0.0.1:8777/actuator/prometheus | grep '^l2nx_legacy_packet_se
 
 ## Recording a baseline
 
-1. `docker compose up -d db`, then `./gradlew :login:boot:run` and `./gradlew :chronicles:high-five:boot:run`; wait
+1. `cp .env.example .env`, `set -a; . ./.env; set +a`, `docker compose up -d db`, then `./gradlew :login:boot:run` and `./gradlew :chronicles:high-five:boot:run`; wait
    for `curl -s http://127.0.0.1:8777/actuator/health/readiness` to report `UP`.
 2. Start the Prometheus of the compose profile `load`, which scrapes the game server (job `game`) and the login server
    (job `login`) every second:

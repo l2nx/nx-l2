@@ -260,7 +260,8 @@ Gate заслуживает доверия, только когда показа
 
 Нужен Docker с Linux VM или сам Linux (Docker Desktop на Windows и macOS подходит), 12 логических ядер для привязки по
 умолчанию и 13,75 ГБ памяти на все лимиты вместе. Геодата не поставляется: укажите в `L2NX_GEODATA_DIR` свою (см.
-[быстрый старт](/ru/core/quick-start/#геодата)); без этого каталога запуск падает. При другой раскладке CPU задайте
+[быстрый старт](/ru/core/quick-start/#геодата)); без этого каталога запуск падает. Пароль ролей базы
+Compose берёт из `.env`: `cp .env.example .env`. При другой раскладке CPU задайте
 `L2NX_LOAD_GAME_CPUSET`, `L2NX_LOAD_HARNESS_CPUSET` и `L2NX_LOAD_SHARED_CPUSET`, а `L2NX_LOAD_GAME_CPUS` и
 `L2NX_LOAD_HARNESS_CPUS` равными числу их ядер.
 
