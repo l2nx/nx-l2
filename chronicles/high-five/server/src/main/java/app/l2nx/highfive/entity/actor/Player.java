@@ -188,12 +188,10 @@ import app.l2nx.highfive.mechanics.script.timers.TimerHolder;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
-import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.SkillSaves;
-import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillUseHolder;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.MessageKey;
@@ -205,7 +203,6 @@ import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.movement.Breath;
-import app.l2nx.highfive.movement.Falls;
 import app.l2nx.highfive.movement.LastPlace;
 import app.l2nx.highfive.movement.Seats;
 import app.l2nx.highfive.movement.SummonArrival;
@@ -214,9 +211,8 @@ import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.npcservice.RefusalLog;
+import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
-import app.l2nx.highfive.olympiad.view.OlympiadModeChanged;
-import app.l2nx.highfive.olympiad.view.OlympiadModeChanged.Mode;
 import app.l2nx.highfive.partition.AccountState;
 import app.l2nx.highfive.partition.LoadedGameAccounts;
 import app.l2nx.highfive.partition.MassWork;
@@ -273,8 +269,6 @@ import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.teleport.ArrivalProtection;
 import app.l2nx.highfive.teleport.Bookmarks;
 import app.l2nx.highfive.teleport.ReturnPlace;
-import app.l2nx.highfive.teleport.view.ObservationEnded;
-import app.l2nx.highfive.teleport.view.ObservationStarted;
 import app.l2nx.highfive.trade.BuffSales;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.trade.StoreWindows;
@@ -349,10 +343,6 @@ public class Player extends Playable {
     private long offlineStartTime = 0;
 
     private final Int2ObjectLinkedOpenHashMap<PremiumItem> premiumItemList = new Int2ObjectLinkedOpenHashMap<>();
-
-    private final Location lastLocation = new Location(0, 0, 0);
-
-    private boolean observerMode = false;
 
     private final PlayerInventory inventory = new PlayerInventory(this);
 
@@ -531,11 +521,6 @@ public class Player extends Playable {
     public boolean hasPremiumItems() {
         WorldPartition.assertOwner();
         return !premiumItemList.isEmpty();
-    }
-
-    public Location getLastLocation() {
-        WorldPartition.assertOwner();
-        return lastLocation;
     }
 
     public PlayerInventory getInventory() {
@@ -1075,7 +1060,7 @@ public class Player extends Playable {
     @Override
     public boolean checkDoCastConditions(Skill skill) {
         WorldPartition.assertOwner();
-        if (!super.checkDoCastConditions(skill) || observerMode) {
+        if (!super.checkDoCastConditions(skill) || Observers.isObserver(this)) {
             return false;
         }
 
@@ -1575,8 +1560,9 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         final long savedAt = saveTime();
 
+        final Location watchedFrom = Observers.placeOf(this);
         final ILocational place = ReturnPlace.toSave(
-                this, InstancePlaces.toSave(this, observerMode ? lastLocation : Passengers.toSave(this)));
+                this, InstancePlaces.toSave(this, watchedFrom != null ? watchedFrom : Passengers.toSave(this)));
         return CharacterEntity.builder()
                 .id(characterId)
                 .accountId(accountId)
@@ -2300,115 +2286,6 @@ public class Player extends Playable {
         HiddenGameMasters.refresh(this);
     }
 
-    public void enterObserverMode(Location loc) {
-        WorldPartition.assertOwner();
-        setLastLocation();
-
-        getEffectList().stopSkillEffects(SkillFinishType.REMOVED, AbnormalType.HIDE);
-        observerMode = true;
-        setTarget(null);
-        setParalyzed(true);
-        startParalyze();
-        setInvul(true);
-        setInvisible(true);
-        tell(new ObservationStarted(loc.getX(), loc.getY(), loc.getZ()));
-        teleToLocation(loc, false);
-        broadcastUserInfo();
-    }
-
-    public void setLastLocation() {
-        WorldPartition.assertOwner();
-        lastLocation.setXYZ(getX(), getY(), getZ());
-    }
-
-    public void unsetLastLocation() {
-        WorldPartition.assertOwner();
-        lastLocation.setXYZ(0, 0, 0);
-    }
-
-    public void enterOlympiadObserverMode(Location loc, int id, int instanceId) {
-        WorldPartition.assertOwner();
-        if (hasSummon()) {
-            summon.unSummon(this);
-        }
-
-        getEffectList().stopSkillEffects(SkillFinishType.REMOVED, AbnormalType.HIDE);
-        Cubics.dropAll(this);
-
-        if (party != null) {
-            party.removePartyMember(this, PartyMessageType.EXPELLED);
-        }
-
-        OlympiadMatches.take(this, id);
-        if (Seats.isSitting(this)) {
-            Postures.standUp(this);
-        }
-
-        if (!observerMode) {
-            setLastLocation();
-        }
-
-        observerMode = true;
-        setTarget(null);
-        setInvul(true);
-        setInvisible(true);
-        teleToLocation(loc, instanceId, 0);
-        tell(new OlympiadModeChanged(Mode.WATCHES));
-        broadcastUserInfo();
-    }
-
-    public void leaveObserverMode() {
-        WorldPartition.assertOwner();
-        setTarget(null);
-
-        teleToLocation(lastLocation, false);
-        unsetLastLocation();
-        tell(new ObservationEnded(getX(), getY(), getZ()));
-        setParalyzed(false);
-        if (!isGM()) {
-            setInvisible(false);
-            setInvul(false);
-        }
-
-        if (hasAI()) {
-            getAI().setIntentionIdle();
-        }
-
-        Falls.ignore(this);
-        observerMode = false;
-        broadcastUserInfo();
-    }
-
-    public void leaveOlympiadObserverMode() {
-        WorldPartition.assertOwner();
-        if (OlympiadMatches.idOf(this) == OlympiadMatches.NONE) {
-            return;
-        }
-
-        OlympiadMatches.leave(this);
-        observerMode = false;
-        setTarget(null);
-        tell(new OlympiadModeChanged(Mode.OUTSIDE));
-        setInstanceId(0);
-        teleToLocation(lastLocation, true);
-        if (!isGM()) {
-            setInvisible(false);
-            setInvul(false);
-        }
-
-        if (hasAI()) {
-            getAI().setIntentionIdle();
-        }
-
-        unsetLastLocation();
-        broadcastUserInfo();
-    }
-
-    public boolean inObserverMode() {
-        WorldPartition.assertOwner();
-        return observerMode;
-    }
-
     public boolean getDietMode() {
         WorldPartition.assertOwner();
         return dietMode;
@@ -2845,8 +2722,9 @@ public class Player extends Playable {
         PlayerLifecycles.guarded(
                 "gm list", this, () -> GmListTable.getInstance().deleteGm(this));
         PlayerLifecycles.guarded("observer and vehicle", this, () -> {
-            if (observerMode) {
-                setLocationInvisible(lastLocation);
+            final Location watchedFrom = Observers.placeOf(this);
+            if (watchedFrom != null) {
+                setLocationInvisible(watchedFrom);
             }
 
             if (Vehicle.isAboard(this)) {
@@ -2856,7 +2734,8 @@ public class Player extends Playable {
         PlayerLifecycles.guarded("instance", this, () -> {
             final int instanceId = getInstanceId();
             if (GeneralConfig.RESTORE_PLAYER_INSTANCE) {
-                InstancePlaces.leave(this, observerMode ? lastLocation : this);
+                final Location watchedFrom = Observers.placeOf(this);
+                InstancePlaces.leave(this, watchedFrom != null ? watchedFrom : this);
             } else if (instanceId != 0) {
                 final Instance inst = InstanceManager.getInstance().getInstance(instanceId);
                 if (inst != null) {

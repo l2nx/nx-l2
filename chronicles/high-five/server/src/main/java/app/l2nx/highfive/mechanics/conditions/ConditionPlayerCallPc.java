@@ -28,6 +28,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.playerevent.EventPlayers;
 
@@ -57,7 +58,7 @@ public class ConditionPlayerCallPc extends Condition {
         } else if (OlympiadMatches.isInArena(player)) {
             player.tell(MessageKey.YOU_MAY_NOT_SUMMON_FROM_YOUR_CURRENT_LOCATION);
             canCallPlayer = false;
-        } else if (player.inObserverMode()) {
+        } else if (Observers.isObserver(player)) {
             canCallPlayer = false;
         } else if (EventPlayers.isOn(player)) {
             player.tell(MessageKey.YOUR_TARGET_IS_IN_AN_AREA_WHICH_BLOCKS_SUMMONING);

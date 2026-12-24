@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.actor.instance.Trap;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.util.StatSet;
 import lombok.extern.slf4j.Slf4j;
 
@@ -63,7 +64,7 @@ public class SummonTrap extends AbstractEffect {
         }
 
         final Player player = effected.asPlayer();
-        if (player.inObserverMode() || player.isMounted()) {
+        if (Observers.isObserver(player) || player.isMounted()) {
             return;
         }
 

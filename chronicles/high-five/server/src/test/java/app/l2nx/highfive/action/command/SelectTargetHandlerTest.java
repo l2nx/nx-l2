@@ -21,13 +21,21 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
+import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.session.GameContexts;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
 class SelectTargetHandlerTest {
     private static final int OBJECT = 7;
 
@@ -106,7 +114,7 @@ class SelectTargetHandlerTest {
     private void select(WorldObject found) {
         try (MockedStatic<World> world = Mockito.mockStatic(World.class)) {
             world.when(() -> World.findObject(OBJECT)).thenReturn(found);
-            handler.handle(player, new SelectTarget(OBJECT));
+            WorldLoopExtension.runInPass(() -> handler.handle(player, new SelectTarget(OBJECT)));
         }
     }
 

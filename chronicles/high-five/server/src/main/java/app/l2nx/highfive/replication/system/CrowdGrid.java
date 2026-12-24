@@ -6,6 +6,7 @@ package app.l2nx.highfive.replication.system;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ReferenceArrayList;
@@ -53,7 +54,7 @@ final class CrowdGrid {
             if (player.isInOfflineMode()) {
                 continue;
             }
-            if (player.isGM() || player.inObserverMode()) {
+            if (player.isGM() || Observers.isObserver(player)) {
                 watchers.add(player);
             }
             cells.computeIfAbsent(

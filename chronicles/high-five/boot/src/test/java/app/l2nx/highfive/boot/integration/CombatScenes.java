@@ -75,6 +75,7 @@ import app.l2nx.highfive.mechanics.olympiad.OlympiadGameNonClassed;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadGameTask;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.mechanics.olympiad.Participant;
+import app.l2nx.highfive.mechanics.olympiad.Spectators;
 import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
@@ -1508,12 +1509,12 @@ abstract class CombatScenes extends HighFiveServerTest {
                 fight.record();
                 fight.act(() -> {
                     final Player hero = fight.creature("hero");
-                    hero.enterOlympiadObserverMode(new Location(300, 1, 0), STADIUM, 0);
+                    Spectators.enter(hero, new Location(300, 1, 0), STADIUM, 0);
                     hero.onTeleported();
-                    hero.leaveOlympiadObserverMode();
+                    Spectators.leave(hero);
                     hero.onTeleported();
                     // Whoever watches nothing leaves nothing.
-                    hero.leaveOlympiadObserverMode();
+                    Spectators.leave(hero);
                 });
             }));
 

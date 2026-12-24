@@ -102,16 +102,16 @@ class ReportPositionHandlerTest {
         void handle_shouldIgnoreAReport_whenTheServerTeleportsThePlayer() {
             when(player.isTeleporting()).thenReturn(true);
 
-            handler.handle(
-                    player, ReportPosition.builder().x(5).y(6).z(7).heading(8).build());
+            WorldLoopExtension.runInPass(() -> handler.handle(
+                    player, ReportPosition.builder().x(5).y(6).z(7).heading(8).build()));
 
             verifyNoInteractions(places, port);
         }
 
         @Test
         void handle_shouldIgnoreAZeroPosition_whenTheServerHasOne() {
-            handler.handle(
-                    player, ReportPosition.builder().x(0).y(0).z(7).heading(8).build());
+            WorldLoopExtension.runInPass(() -> handler.handle(
+                    player, ReportPosition.builder().x(0).y(0).z(7).heading(8).build()));
 
             verifyNoInteractions(places);
         }
