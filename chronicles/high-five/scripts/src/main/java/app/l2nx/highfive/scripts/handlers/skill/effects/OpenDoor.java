@@ -25,7 +25,6 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
@@ -39,8 +38,8 @@ public class OpenDoor extends AbstractEffect {
     private final int chance;
     private final boolean item;
 
-    public OpenDoor(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public OpenDoor(StatSet set, StatSet params) {
+        super(set, params);
 
         chance = params.getInt("chance", 0);
         item = params.getBoolean("isItem", false);

@@ -26,7 +26,6 @@ import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.item.ItemTransfers;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
@@ -39,8 +38,8 @@ import app.l2nx.highfive.util.StatSet;
  * @author l3x, Zoey76
  */
 public class Harvesting extends AbstractEffect {
-    public Harvesting(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public Harvesting(StatSet set, StatSet params) {
+        super(set, params);
     }
 
     @Override

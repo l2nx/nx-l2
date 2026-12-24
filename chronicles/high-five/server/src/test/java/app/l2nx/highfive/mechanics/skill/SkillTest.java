@@ -66,13 +66,13 @@ class SkillTest {
             when(effector.isAlikeDead()).thenReturn(dead);
             final Skill skill = skill();
             final List<String> actual = new ArrayList<>();
-            skill.addEffect(EffectScope.GENERAL, new DamageEffect(null, null, named("damage"), null) {
+            skill.addEffect(EffectScope.GENERAL, new DamageEffect(named("damage"), null) {
                 @Override
                 protected void hurt(Creature effector, Damageable effected, Skill skill) {
                     actual.add(getName());
                 }
             });
-            skill.addEffect(EffectScope.GENERAL, new AbstractEffect(null, null, named("other"), null) {
+            skill.addEffect(EffectScope.GENERAL, new AbstractEffect(named("other"), null) {
                 @Override
                 public boolean isInstant() {
                     return true;
@@ -104,7 +104,7 @@ class SkillTest {
         private final EffectType type;
 
         TypedEffect(EffectType type) {
-            super(null, null, new StatSet(Map.of("name", "typed")), null);
+            super(new StatSet(Map.of("name", "typed")), null);
             this.type = type;
         }
 

@@ -24,7 +24,6 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.handler.ITargetTypeHandler;
 import app.l2nx.highfive.handler.TargetHandler;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureSkillUse;
@@ -47,13 +46,11 @@ public class TriggerSkillBySkill extends AbstractEffect {
     private final TargetType targetType;
 
     /**
-     * @param attachCond
-     * @param applyCond
      * @param set
      * @param params
      */
-    public TriggerSkillBySkill(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public TriggerSkillBySkill(StatSet set, StatSet params) {
+        super(set, params);
 
         castSkillId = params.getInt("castSkillId", 0);
         chance = params.getInt("chance", 100);

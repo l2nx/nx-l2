@@ -26,7 +26,6 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.custom.CancelReturnConfig;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
@@ -52,8 +51,8 @@ public class DispelBySlotProbability extends AbstractEffect {
     private final Map<AbnormalType, Short> dispelAbnormals;
     private final int rate;
 
-    public DispelBySlotProbability(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public DispelBySlotProbability(StatSet set, StatSet params) {
+        super(set, params);
 
         dispel = params.getString("dispel", null);
         rate = params.getInt("rate", 0);

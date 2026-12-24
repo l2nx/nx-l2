@@ -28,7 +28,6 @@ import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.type.WeaponType;
 import app.l2nx.highfive.handler.ITargetTypeHandler;
 import app.l2nx.highfive.handler.TargetHandler;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDamageDealt;
@@ -57,8 +56,8 @@ public class TriggerSkillByDamageDealt extends AbstractEffect {
     private final boolean allowNormalAttack;
     private final boolean allowSkillAttack;
 
-    public TriggerSkillByDamageDealt(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public TriggerSkillByDamageDealt(StatSet set, StatSet params) {
+        super(set, params);
 
         minAttackerLevel = params.getInt("minAttackerLevel", 1);
         maxAttackerLevel = params.getInt("maxAttackerLevel", 127);

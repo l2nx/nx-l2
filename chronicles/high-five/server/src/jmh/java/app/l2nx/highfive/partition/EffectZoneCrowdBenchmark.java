@@ -165,7 +165,7 @@ public class EffectZoneCrowdBenchmark {
 
     private static final class Curse extends AbstractEffect {
         private Curse() {
-            super(null, null, new StatSet(Map.of("name", "Debuff")), new StatSet());
+            super(new StatSet(Map.of("name", "Debuff")), new StatSet());
         }
 
         @Override

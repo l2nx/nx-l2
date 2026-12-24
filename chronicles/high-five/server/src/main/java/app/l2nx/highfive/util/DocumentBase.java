@@ -235,7 +235,7 @@ public abstract class DocumentBase {
                         throw new RuntimeException("Nested effects");
                     }
 
-                    attachEffect(n, template, condition, effectScope);
+                    attachEffect(n, template, effectScope);
                 }
                 case "add", "sub", "mul", "div", "set" -> attachFunc(n, template, name, condition);
             }
@@ -285,11 +285,7 @@ public abstract class DocumentBase {
         }
     }
 
-    protected void attachEffect(Node n, Object template, Condition attachCond) {
-        attachEffect(n, template, attachCond, null);
-    }
-
-    protected void attachEffect(Node n, Object template, Condition attachCond, EffectScope effectScope) {
+    protected void attachEffect(Node n, Object template, EffectScope effectScope) {
         final NamedNodeMap attrs = n.getAttributes();
         final StatSet set = new StatSet();
         for (int i = 0; i < attrs.getLength(); i++) {
@@ -298,7 +294,6 @@ public abstract class DocumentBase {
         }
 
         final StatSet parameters = parseParameters(n.getFirstChild(), template);
-        final Condition applyCond = parseCondition(n.getFirstChild(), template);
         if (template instanceof ItemTemplate) {
             set.set("id", ((ItemTemplate) template).getId());
         } else if (template instanceof NpcTemplate) {
@@ -372,7 +367,7 @@ public abstract class DocumentBase {
             }
         }
 
-        final AbstractEffect effect = AbstractEffect.createEffect(attachCond, applyCond, set, parameters);
+        final AbstractEffect effect = AbstractEffect.createEffect(set, parameters);
         parseTemplate(n, effect);
 
         if (template instanceof ItemTemplate) {

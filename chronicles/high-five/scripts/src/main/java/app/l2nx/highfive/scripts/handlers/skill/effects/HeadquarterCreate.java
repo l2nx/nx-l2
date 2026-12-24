@@ -24,7 +24,6 @@ import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.SiegeFlag;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.util.StatSet;
@@ -37,8 +36,8 @@ public class HeadquarterCreate extends AbstractEffect {
     private static final int HQ_NPC_ID = 35062;
     private final boolean advanced;
 
-    public HeadquarterCreate(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public HeadquarterCreate(StatSet set, StatSet params) {
+        super(set, params);
 
         advanced = params.getBoolean("isAdvanced", false);
     }

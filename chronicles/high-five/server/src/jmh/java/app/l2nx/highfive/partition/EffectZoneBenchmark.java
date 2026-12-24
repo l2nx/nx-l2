@@ -187,7 +187,7 @@ public class EffectZoneBenchmark {
 
     private static final class Strength extends AbstractEffect {
         private Strength() {
-            super(null, null, new StatSet(Map.of("name", "Buff")), new StatSet());
+            super(new StatSet(Map.of("name", "Buff")), new StatSet());
         }
 
         @Override

@@ -24,7 +24,6 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.actor.instance.Guard;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.krateisCube.KrateiArena;
@@ -40,8 +39,8 @@ import app.l2nx.highfive.util.StatSet;
 public class Escape extends AbstractEffect {
     private final TeleportWhereType escapeType;
 
-    public Escape(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public Escape(StatSet set, StatSet params) {
+        super(set, params);
 
         escapeType = params.getEnum("escapeType", TeleportWhereType.class, null);
     }

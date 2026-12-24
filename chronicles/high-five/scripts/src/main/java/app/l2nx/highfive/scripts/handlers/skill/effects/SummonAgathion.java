@@ -21,7 +21,6 @@ package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.util.StatSet;
@@ -35,8 +34,8 @@ import lombok.extern.slf4j.Slf4j;
 public class SummonAgathion extends AbstractEffect {
     private final int npcId;
 
-    public SummonAgathion(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public SummonAgathion(StatSet set, StatSet params) {
+        super(set, params);
 
         if (params.isEmpty()) {
             log.warn("Must have parameters.");

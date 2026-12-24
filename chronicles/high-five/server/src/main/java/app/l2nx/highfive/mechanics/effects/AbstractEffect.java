@@ -26,7 +26,6 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.handler.EffectHandler;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Modifier;
 import app.l2nx.highfive.mechanics.stats.ModifierTemplate;
@@ -56,25 +55,21 @@ public abstract class AbstractEffect {
 
     /**
      * Abstract effect constructor.
-     * @param attachCond the attach condition
-     * @param applyCond the apply condition
      * @param set the attributes
      * @param params the parameters
      */
-    protected AbstractEffect(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
+    protected AbstractEffect(StatSet set, StatSet params) {
         name = set.getString("name");
         ticks = set.getInt("ticks", 0);
     }
 
     /**
      * Creates an effect given the parameters.
-     * @param attachCond the attach condition
-     * @param applyCond the apply condition
      * @param set the attributes
      * @param params the parameters
      * @return the new effect
      */
-    public static AbstractEffect createEffect(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
+    public static AbstractEffect createEffect(StatSet set, StatSet params) {
         final String name = set.getString("name");
         final Class<? extends AbstractEffect> handler =
                 EffectHandler.getInstance().getHandler(name);
@@ -85,14 +80,14 @@ public abstract class AbstractEffect {
 
         final Constructor<?> constructor;
         try {
-            constructor = handler.getConstructor(Condition.class, Condition.class, StatSet.class, StatSet.class);
+            constructor = handler.getConstructor(StatSet.class, StatSet.class);
         } catch (NoSuchMethodException | SecurityException e) {
             log.warn("Requested unexistent constructor for effect handler: {}: {}", name, e.getMessage());
             return null;
         }
 
         try {
-            return (AbstractEffect) constructor.newInstance(attachCond, applyCond, set, params);
+            return (AbstractEffect) constructor.newInstance(set, params);
         } catch (InstantiationException
                 | IllegalAccessException
                 | IllegalArgumentException

@@ -28,7 +28,6 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
@@ -45,8 +44,8 @@ public class Restoration extends AbstractEffect {
     private final long itemCount;
     private final int itemEnchantmentLevel;
 
-    public Restoration(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public Restoration(StatSet set, StatSet params) {
+        super(set, params);
 
         itemId = params.getInt("itemId", 0);
         itemCount = params.getLong("itemCount", 0);

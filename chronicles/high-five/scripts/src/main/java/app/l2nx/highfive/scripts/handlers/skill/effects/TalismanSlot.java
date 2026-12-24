@@ -20,7 +20,6 @@
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.entity.actor.Creature;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.util.StatSet;
@@ -32,8 +31,8 @@ import app.l2nx.highfive.util.StatSet;
 public class TalismanSlot extends AbstractEffect {
     private final int slots;
 
-    public TalismanSlot(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public TalismanSlot(StatSet set, StatSet params) {
+        super(set, params);
 
         slots = params.getInt("slots", 0);
     }

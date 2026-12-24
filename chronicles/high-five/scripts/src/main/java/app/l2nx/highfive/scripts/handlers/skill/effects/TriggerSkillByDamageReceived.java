@@ -25,7 +25,6 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.handler.ITargetTypeHandler;
 import app.l2nx.highfive.handler.TargetHandler;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDamageReceived;
@@ -50,8 +49,8 @@ public class TriggerSkillByDamageReceived extends AbstractEffect {
     private final TargetType targetType;
     private final InstanceType attackerType;
 
-    public TriggerSkillByDamageReceived(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public TriggerSkillByDamageReceived(StatSet set, StatSet params) {
+        super(set, params);
 
         minAttackerLevel = params.getInt("minAttackerLevel", 1);
         maxAttackerLevel = params.getInt("maxAttackerLevel", 100);

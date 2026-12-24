@@ -21,7 +21,6 @@ package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Stat;
@@ -35,8 +34,8 @@ import app.l2nx.highfive.util.StatSet;
 public class FocusSouls extends AbstractEffect {
     private final int charge;
 
-    public FocusSouls(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public FocusSouls(StatSet set, StatSet params) {
+        super(set, params);
 
         charge = params.getInt("charge", 0);
     }

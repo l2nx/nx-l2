@@ -22,7 +22,6 @@ package app.l2nx.highfive.scripts.handlers.skill.effects;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.enums.creature.TrapAction;
 import app.l2nx.highfive.entity.actor.instance.Trap;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
@@ -38,8 +37,8 @@ import app.l2nx.highfive.util.StatSet;
 public class TrapRemove extends AbstractEffect {
     private final int power;
 
-    public TrapRemove(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public TrapRemove(StatSet set, StatSet params) {
+        super(set, params);
 
         if (params.isEmpty()) {
             throw new IllegalArgumentException(getClass().getSimpleName() + ": effect without power!");

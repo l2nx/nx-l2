@@ -24,7 +24,6 @@ package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -34,8 +33,8 @@ import app.l2nx.highfive.util.StatSet;
  * Grow effect implementation.
  */
 public class Grow extends AbstractEffect {
-    public Grow(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public Grow(StatSet set, StatSet params) {
+        super(set, params);
     }
 
     @Override

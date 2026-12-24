@@ -22,7 +22,6 @@ package app.l2nx.highfive.scripts.handlers.skill.effects;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
@@ -40,8 +39,8 @@ import lombok.extern.slf4j.Slf4j;
 public class GiveRecommendation extends AbstractEffect {
     private final int amount;
 
-    public GiveRecommendation(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public GiveRecommendation(StatSet set, StatSet params) {
+        super(set, params);
 
         amount = params.getInt("amount", 0);
         if (amount == 0) {

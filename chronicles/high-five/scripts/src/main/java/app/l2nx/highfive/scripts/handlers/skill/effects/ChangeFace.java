@@ -21,7 +21,6 @@ package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.util.StatSet;
@@ -33,8 +32,8 @@ import app.l2nx.highfive.util.StatSet;
 public class ChangeFace extends AbstractEffect {
     private final int value;
 
-    public ChangeFace(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public ChangeFace(StatSet set, StatSet params) {
+        super(set, params);
 
         value = params.getInt("value", 0);
     }

@@ -27,7 +27,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.ArenaParticipantsHolder;
 import app.l2nx.highfive.entity.actor.instance.Block;
 import app.l2nx.highfive.managers.HandysBlockCheckerManager;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.minigame.BlockChecker;
@@ -38,8 +37,8 @@ import app.l2nx.highfive.util.StatSet;
  * @author Mobius
  */
 public class FlipBlock extends AbstractEffect {
-    public FlipBlock(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public FlipBlock(StatSet set, StatSet params) {
+        super(set, params);
     }
 
     @Override

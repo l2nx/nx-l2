@@ -21,7 +21,6 @@ package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.data.BotReportTable;
 import app.l2nx.highfive.entity.actor.Creature;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectFlag;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -36,8 +35,8 @@ import java.util.Set;
 public class BlockAction extends AbstractEffect {
     private final Set<Integer> blockedActions = new HashSet<>();
 
-    public BlockAction(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public BlockAction(StatSet set, StatSet params) {
+        super(set, params);
 
         final String[] actions = params.getString("blockedActions").split(",");
         for (String action : actions) {

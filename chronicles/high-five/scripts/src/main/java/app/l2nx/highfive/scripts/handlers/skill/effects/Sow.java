@@ -25,7 +25,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.item.ItemTransfers;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.siege.manor.Seed;
@@ -40,8 +39,8 @@ import app.l2nx.highfive.util.StatSet;
  * @author Adry_85, l3x
  */
 public class Sow extends AbstractEffect {
-    public Sow(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public Sow(StatSet set, StatSet params) {
+        super(set, params);
     }
 
     @Override

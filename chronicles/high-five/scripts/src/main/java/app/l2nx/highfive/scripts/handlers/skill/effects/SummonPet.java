@@ -29,7 +29,6 @@ import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.holders.PetItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -43,8 +42,8 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 public class SummonPet extends AbstractEffect {
-    public SummonPet(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public SummonPet(StatSet set, StatSet params) {
+        super(set, params);
     }
 
     @Override

@@ -20,7 +20,6 @@
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.entity.actor.Creature;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -36,8 +35,8 @@ import java.util.List;
 public class ResistSkill extends AbstractEffect {
     private final List<SkillHolder> skills = new ArrayList<>();
 
-    public ResistSkill(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public ResistSkill(StatSet set, StatSet params) {
+        super(set, params);
 
         for (int i = 1; ; i++) {
             final int skillId = params.getInt("skillId" + i, 0);

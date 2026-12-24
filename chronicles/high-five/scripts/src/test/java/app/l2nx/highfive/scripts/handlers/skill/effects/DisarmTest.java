@@ -32,7 +32,7 @@ class DisarmTest {
     private final Weapon sword = held.weapon(20_000_211, "bodypart", "rhand");
     private final Weapon flag = held.weapon(20_000_212, "bodypart", "rhand", "isForceEquip", true);
     private final Player player = held.player(10, 10, 1000);
-    private final Disarm disarm = new Disarm(null, null, new StatSet(Map.of("name", "Disarm")), null);
+    private final Disarm disarm = new Disarm(new StatSet(Map.of("name", "Disarm")), null);
 
     @BeforeEach
     void setUp() {

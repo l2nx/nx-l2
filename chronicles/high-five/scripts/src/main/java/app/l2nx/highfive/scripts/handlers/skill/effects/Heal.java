@@ -25,7 +25,6 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.type.CrystalType;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -43,8 +42,8 @@ import app.l2nx.highfive.util.StatSet;
 public class Heal extends AbstractEffect {
     private final double power;
 
-    public Heal(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public Heal(StatSet set, StatSet params) {
+        super(set, params);
 
         power = params.getDouble("power", 0);
     }

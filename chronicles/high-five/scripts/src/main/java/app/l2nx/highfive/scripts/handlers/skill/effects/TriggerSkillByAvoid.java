@@ -24,7 +24,6 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.handler.ITargetTypeHandler;
 import app.l2nx.highfive.handler.TargetHandler;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureAttackAvoid;
@@ -46,13 +45,11 @@ public class TriggerSkillByAvoid extends AbstractEffect {
     private final TargetType targetType;
 
     /**
-     * @param attachCond
-     * @param applyCond
      * @param set
      * @param params
      */
-    public TriggerSkillByAvoid(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public TriggerSkillByAvoid(StatSet set, StatSet params) {
+        super(set, params);
 
         chance = params.getInt("chance", 100);
         skill = new SkillHolder(params.getInt("skillId", 0), params.getInt("skillLevel", 0));

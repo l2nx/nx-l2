@@ -27,7 +27,6 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -39,8 +38,8 @@ import app.l2nx.highfive.util.StatSet;
  * @author Adry_85, earendil, Brado
  */
 public class RebalanceHP extends AbstractEffect {
-    public RebalanceHP(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public RebalanceHP(StatSet set, StatSet params) {
+        super(set, params);
     }
 
     @Override

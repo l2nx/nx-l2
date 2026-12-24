@@ -22,7 +22,6 @@ package app.l2nx.highfive.scripts.handlers.skill.effects;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.krateisCube.KrateiArena;
@@ -38,8 +37,8 @@ import app.l2nx.highfive.util.StatSet;
 public class Teleport extends AbstractEffect {
     private final Location loc;
 
-    public Teleport(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        super(attachCond, applyCond, set, params);
+    public Teleport(StatSet set, StatSet params) {
+        super(set, params);
 
         loc = new Location(params.getInt("x", 0), params.getInt("y", 0), params.getInt("z", 0));
     }
