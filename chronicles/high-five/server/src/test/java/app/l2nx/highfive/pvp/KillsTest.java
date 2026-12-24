@@ -9,9 +9,13 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
+import app.l2nx.highfive.fame.Fame;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import java.util.List;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -43,5 +47,26 @@ class KillsTest {
 
         verify(killer).setKarma(karma);
         assertThat(counted).isEqualTo(murders);
+    }
+
+    @Test
+    void buyOffMurder_shouldTakeTheFameAndOneMurder_andNoneOfThePvpKills() {
+        final Player player = mock(Player.class);
+        final int mostFame = PlayerConfig.MAX_PERSONAL_FAME_POINTS;
+        PlayerConfig.MAX_PERSONAL_FAME_POINTS = 100_000;
+        try {
+            final List<Integer> actual = WorldLoopExtension.callInPass(() -> {
+                Fame.set(player, 6_000);
+                Kills.setMurders(player, 3);
+                Kills.setWon(player, 7);
+                Kills.buyOffMurder(player, 5_000);
+                return List.of(Fame.of(player), Kills.murders(player), Kills.won(player));
+            });
+
+            assertThat(actual).containsExactly(1_000, 2, 7);
+            verify(player).updateUserInfo();
+        } finally {
+            PlayerConfig.MAX_PERSONAL_FAME_POINTS = mostFame;
+        }
     }
 }
