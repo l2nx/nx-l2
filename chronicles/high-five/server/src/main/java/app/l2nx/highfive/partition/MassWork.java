@@ -13,9 +13,9 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.List;
 import java.util.Map;
-import java.util.Queue;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
@@ -71,8 +71,8 @@ public final class MassWork {
     private static MassWork installed;
 
     private final LongSupplier nanoClock;
-    private final List<Queue<Piece>> queues = Arrays.stream(Kind.values())
-            .<Queue<Piece>>map(_ -> new ArrayDeque<>())
+    private final List<Deque<Piece>> queues = Arrays.stream(Kind.values())
+            .<Deque<Piece>>map(_ -> new ArrayDeque<>())
             .toList();
     private final int[] waiting = new int[Kind.values().length];
     private int turn;
@@ -136,6 +136,12 @@ public final class MassWork {
         installed.add(kind, of, piece);
     }
 
+    /** As {@link #run(Kind, Player, Runnable)}, but before all others of the kind: what belongs to the piece that runs now. */
+    public static void runNext(Kind kind, Player of, Runnable piece) {
+        WorldPartition.assertOwner();
+        installed.add(new Piece(kind, of, piece, WorldPartition.loop().gameNow()), true);
+    }
+
     /**
      * Gives the player what is due before something that would cost it: its death, its leaving.
      *
@@ -193,19 +199,23 @@ public final class MassWork {
 
     /** Pieces the queues hold, those done before their turn too. */
     int held() {
-        return queues.stream().mapToInt(Queue::size).sum();
+        return queues.stream().mapToInt(Deque::size).sum();
     }
 
     private void add(Kind kind, Player of, Runnable work) {
-        final Piece piece = new Piece(kind, of, work, WorldPartition.loop().gameNow());
+        add(new Piece(kind, of, work, WorldPartition.loop().gameNow()), false);
+    }
+
+    private void add(Piece piece, boolean first) {
+        final Kind kind = piece.kind;
         if (stopping) {
-            enqueue(piece);
+            enqueue(piece, first);
             runAll();
             return;
         }
         // Those that wait do not run here: the caller may be in the middle of anything.
         if (running || (waiting(kind) > 0) || !hasTime()) {
-            enqueue(piece);
+            enqueue(piece, first);
             wakeUp();
             return;
         }
@@ -222,8 +232,13 @@ public final class MassWork {
         }
     }
 
-    private void enqueue(Piece piece) {
-        queues.get(piece.kind.ordinal()).add(piece);
+    private void enqueue(Piece piece, boolean first) {
+        final Deque<Piece> queue = queues.get(piece.kind.ordinal());
+        if (first) {
+            queue.addFirst(piece);
+        } else {
+            queue.add(piece);
+        }
         waiting[piece.kind.ordinal()]++;
         if (piece.of != null) {
             ofPlayers.computeIfAbsent(piece.of, _ -> new ArrayList<>(2)).add(piece);
@@ -232,7 +247,7 @@ public final class MassWork {
 
     /** @return {@code null} when none of the kind waits */
     private Piece take(Kind kind) {
-        final Queue<Piece> queue = queues.get(kind.ordinal());
+        final Deque<Piece> queue = queues.get(kind.ordinal());
         Piece piece = queue.poll();
         while ((piece != null) && piece.done) {
             piece = queue.poll();
