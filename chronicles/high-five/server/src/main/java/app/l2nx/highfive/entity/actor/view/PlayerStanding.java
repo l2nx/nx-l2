@@ -9,6 +9,7 @@ import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.pvp.PvpFlag;
+import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.vitality.Recommendations;
 import app.l2nx.highfive.world.view.StandingView;
@@ -26,12 +27,12 @@ public record PlayerStanding(Player player) implements StandingView {
 
     @Override
     public boolean noblesse() {
-        return player.isNoble();
+        return Ranks.isNoble(player);
     }
 
     @Override
     public boolean hero() {
-        return player.isHero() || (player.isGM() && GeneralConfig.GM_HERO_AURA);
+        return Ranks.isHero(player) || (player.isGM() && GeneralConfig.GM_HERO_AURA);
     }
 
     @Override

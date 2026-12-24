@@ -30,6 +30,7 @@ import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.pvp.PvpFlag;
+import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.replication.view.PlayerShown;
 import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.skill.Cubics;
@@ -235,7 +236,7 @@ class PlayerSightTest {
         when(player.getAbnormalVisualEffectEvent()).thenReturn(0x40);
         when(player.getEnchantEffect()).thenReturn(6);
         when(player.getTeam()).thenReturn(Team.RED);
-        when(player.isNoble()).thenReturn(true);
+        WorldLoopExtension.runInPass(() -> Ranks.keep(player, true, false));
         turn(player, 301);
         when(player.getAgathionId()).thenReturn(302);
         WorldLoopExtension.runInPass(() -> {

@@ -36,6 +36,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.playerclass.PlayerClasses;
+import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.siege.CombatFlags;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
@@ -103,7 +104,7 @@ public class TeleportHolder {
      * @param bypass bypass used while building message
      */
     public void showTeleportList(Player player, Npc npc, String bypass) {
-        if (isNoblesse() && !player.isNoble()) {
+        if (isNoblesse() && !Ranks.isNoble(player)) {
             log.warn("{} requested noblesse teleport without being noble!", player);
             return;
         }
@@ -145,7 +146,7 @@ public class TeleportHolder {
             return;
         }
 
-        if (isNoblesse() && !player.isNoble()) {
+        if (isNoblesse() && !Ranks.isNoble(player)) {
             log.warn("{} requested noblesse teleport without being noble!", player);
             return;
         }

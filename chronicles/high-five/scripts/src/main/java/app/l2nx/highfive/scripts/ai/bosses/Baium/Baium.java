@@ -59,6 +59,7 @@ import app.l2nx.highfive.message.view.EarthquakeFelt;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.mount.Mounts;
+import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.util.MathUtil;
 import app.l2nx.highfive.util.StatSet;
 import java.time.Duration;
@@ -341,7 +342,7 @@ public class Baium extends Script {
                 }
 
                 for (Player insidePlayer : rimZone().getPlayersInside()) {
-                    if (insidePlayer.isHero() && GrandBossConfig.BAIUM_RECOGNIZE_HERO) {
+                    if (Ranks.isHero(insidePlayer) && GrandBossConfig.BAIUM_RECOGNIZE_HERO) {
                         rimZone()
                                 .tell(ScreenLineShown.of(
                                         NpcStringId

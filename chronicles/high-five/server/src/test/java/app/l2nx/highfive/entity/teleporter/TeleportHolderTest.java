@@ -30,6 +30,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.playerclass.PlayedClasses;
 import app.l2nx.highfive.playerclass.PlayerClasses;
+import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.siege.CombatFlags;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
@@ -169,7 +170,7 @@ class TeleportHolderTest {
     @ParameterizedTest(name = "{0}: item {1}")
     @CsvSource({"NOBLES_ADENA, 57, 10000", "NOBLES_TOKEN, 13722, 1"})
     void teleport_shouldCostANobleTheWholePrice_inTheEveningToo(TeleportType type, int feeId, long fee) {
-        when(player.isNoble()).thenReturn(true);
+        WorldLoopExtension.runInPass(() -> Ranks.keep(player, true, false));
         itIs(Calendar.MONDAY, 20);
 
         assertThat(teleports(listOf(type, feeId, fee))).isTrue();

@@ -17,6 +17,7 @@ import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.script.ScriptPlay;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -46,7 +47,7 @@ class MonumentOfHeroesTest {
         OlympiadConfig.OLYMPIAD_ENABLED = true;
         play = new ScriptPlay(new MonumentOfHeroes(items));
         player = play.player();
-        when(player.isHero()).thenReturn(true);
+        WorldLoopExtension.runInPass(() -> Ranks.keep(player, false, true));
     }
 
     @AfterEach
@@ -64,7 +65,7 @@ class MonumentOfHeroesTest {
 
     @Test
     void weapon_shouldNotBeGiven_toWhoIsNoHeroAnyMore() {
-        when(player.isHero()).thenReturn(false);
+        WorldLoopExtension.runInPass(() -> Ranks.keep(player, false, false));
 
         play.click(player, MONUMENT, "6611");
 

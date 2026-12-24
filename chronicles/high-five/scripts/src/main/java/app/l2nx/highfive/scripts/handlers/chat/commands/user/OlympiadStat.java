@@ -27,6 +27,7 @@ import app.l2nx.highfive.mechanics.olympiad.Olympiad;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.rank.Ranks;
 
 /**
  * Olympiad Stat user command.
@@ -49,13 +50,13 @@ public class OlympiadStat implements IUserCommandHandler {
         int nobleObjId = player.getObjectId();
         final WorldObject target = player.getTarget();
         if (target != null) {
-            if (target.isPlayer() && target.asPlayer().isNoble()) {
+            if (target.isPlayer() && Ranks.isNoble(target.asPlayer())) {
                 nobleObjId = target.getObjectId();
             } else {
                 player.tell(MessageKey.THIS_COMMAND_CAN_ONLY_BE_USED_BY_A_NOBLESSE);
                 return false;
             }
-        } else if (!player.isNoble()) {
+        } else if (!Ranks.isNoble(player)) {
             player.tell(MessageKey.THIS_COMMAND_CAN_ONLY_BE_USED_BY_A_NOBLESSE);
             return false;
         }

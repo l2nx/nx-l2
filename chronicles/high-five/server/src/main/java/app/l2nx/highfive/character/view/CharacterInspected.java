@@ -7,6 +7,7 @@ package app.l2nx.highfive.character.view;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
+import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.trade.PrivateStores;
 
 /**
@@ -22,7 +23,7 @@ public record CharacterInspected(String name, String title, boolean hero, Privat
         return new CharacterInspected(
                 player.getName(),
                 player.getTitle(),
-                player.isHero(),
+                Ranks.isHero(player),
                 PrivateStores.kindOf(player),
                 OwnStateShown.of(player));
     }

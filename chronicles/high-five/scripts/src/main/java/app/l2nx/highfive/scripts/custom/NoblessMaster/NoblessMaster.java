@@ -25,11 +25,13 @@ package app.l2nx.highfive.scripts.custom.NoblessMaster;
 import app.l2nx.highfive.config.custom.NoblessMasterConfig;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.RankChanges;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.rank.Ranks;
 
 /**
  * @author Mobius
@@ -52,7 +54,7 @@ public class NoblessMaster extends Script {
 
         switch (event) {
             case "noblesse": {
-                if (player.isNoble()) {
+                if (Ranks.isNoble(player)) {
                     return "1003000-3.htm";
                 }
 
@@ -81,7 +83,7 @@ public class NoblessMaster extends Script {
                     giveItems(player, NOBLESS_TIARA, 1);
                 }
 
-                player.setNoble(true);
+                RankChanges.setNoble(player, true);
                 player.tell(QuestSound.ITEMSOUND_QUEST_FINISH.getEvent());
                 return "1003000-1.htm";
             }

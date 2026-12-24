@@ -26,6 +26,7 @@ package app.l2nx.highfive.scripts.ai.others.MonumentOfHeroes;
 import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.script.Click;
 import app.l2nx.highfive.script.NpcHooks;
 import app.l2nx.highfive.script.Script;
@@ -76,7 +77,7 @@ public final class MonumentOfHeroes implements Script {
 
     private void offerWeapons(Click click) {
         final Player player = click.player();
-        if (!player.isHero()) {
+        if (!Ranks.isHero(player)) {
             click.open("no_hero_weapon.htm");
         } else {
             click.open(hasWeapon(player) ? "already_have_weapon.htm" : "weapon_list.htm");
@@ -85,7 +86,7 @@ public final class MonumentOfHeroes implements Script {
 
     private void giveCirclet(Click click) {
         final Player player = click.player();
-        if (!player.isHero()) {
+        if (!Ranks.isHero(player)) {
             click.open("no_hero_circlet.htm");
         } else if (items.has(player, WINGS_OF_DESTINY_CIRCLET)) {
             click.open("already_have_circlet.htm");
@@ -96,7 +97,7 @@ public final class MonumentOfHeroes implements Script {
 
     private void giveWeapon(Click click, int weapon) {
         final Player player = click.player();
-        if (!player.isHero()) {
+        if (!Ranks.isHero(player)) {
             click.open("no_hero_weapon.htm");
         } else if (hasWeapon(player)) {
             click.open("already_have_weapon.htm");

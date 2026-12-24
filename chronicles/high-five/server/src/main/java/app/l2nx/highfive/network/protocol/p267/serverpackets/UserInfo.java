@@ -50,6 +50,7 @@ import app.l2nx.highfive.network.protocol.p267.P267Looks;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.pvp.Kills;
 import app.l2nx.highfive.pvp.PvpFlag;
+import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.recipe.RecipeBooks;
 import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.siege.SiegeSides;
@@ -214,8 +215,8 @@ public class UserInfo extends ServerPacket {
         buffer.writeByte(player.isMounted() || (airShipHelm != 0) ? 0 : player.getEnchantEffect());
         buffer.writeByte(player.getTeam().getId());
         buffer.writeInt(player.getClanCrestLargeId());
-        buffer.writeByte(player.isNoble()); // 1: symbol on char menu ctrl+I
-        buffer.writeByte(player.isHero() || (player.isGM() && GeneralConfig.GM_HERO_AURA));
+        buffer.writeByte(Ranks.isNoble(player)); // 1: symbol on char menu ctrl+I
+        buffer.writeByte(Ranks.isHero(player) || (player.isGM() && GeneralConfig.GM_HERO_AURA));
 
         final Location bait = Angling.baitOf(player);
         buffer.writeByte(bait != null);

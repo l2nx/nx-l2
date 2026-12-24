@@ -116,6 +116,7 @@ import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.pvp.Kills;
+import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.replication.view.NpcShown;
@@ -899,7 +900,7 @@ public class Npc extends Creature {
                 break;
             }
             case 31688: {
-                if (player.isNoble()) {
+                if (Ranks.isNoble(player)) {
                     filename = Olympiad.OLYMPIAD_HTML_PATH + "noble_main.htm";
                 } else {
                     filename = (getHtmlPath(npcId, value));
@@ -911,7 +912,7 @@ public class Npc extends Creature {
             case 31770:
             case 31771:
             case 31772: {
-                if (player.isHero() || player.isNoble()) {
+                if (Ranks.isHero(player) || Ranks.isNoble(player)) {
                     filename = Olympiad.OLYMPIAD_HTML_PATH + "hero_main.htm";
                 } else {
                     filename = (getHtmlPath(npcId, value));

@@ -41,6 +41,7 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.RankChanges;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
@@ -72,6 +73,7 @@ import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.pvp.Kills;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.pvp.PvpTitles;
+import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.subclass.ClassTransfers;
 import app.l2nx.highfive.util.Names;
 import app.l2nx.highfive.vitality.Recommendations;
@@ -683,7 +685,7 @@ public class AdminEditChar implements IAdminCommandHandler {
 
             if (player != null) {
                 ValueDeed.changes(player);
-                player.setNoble(!player.isNoble());
+                RankChanges.setNoble(player, !Ranks.isNoble(player));
                 if (player.getObjectId() != activeChar.getObjectId()) {
                     activeChar.sendSysMessage("You've changed nobless status of: " + player.getName());
                 }
@@ -955,7 +957,7 @@ public class AdminEditChar implements IAdminCommandHandler {
                         ? "<tr><td>InstanceId:</td><td><a action=\"bypass -h admin_instance_spawns "
                                 + player.getInstanceId() + "\">" + player.getInstanceId() + "</a></td></tr>"
                         : "");
-        adminReply.replace("%noblesse%", player.isNoble() ? "Yes" : "No");
+        adminReply.replace("%noblesse%", Ranks.isNoble(player) ? "Yes" : "No");
         activeChar.showHtml(adminReply);
     }
 

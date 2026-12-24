@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.util.PacketLimit;
 import org.springframework.stereotype.Component;
@@ -49,7 +50,7 @@ class ChangeTitleHandler implements ContextCommandHandler<Player, ChangeTitle> {
             return;
         }
         // A noble needs no clan for their own.
-        if (player.isNoble() && command.memberName().equalsIgnoreCase(player.getName())) {
+        if (Ranks.isNoble(player) && command.memberName().equalsIgnoreCase(player.getName())) {
             change(player, command.title());
             return;
         }
