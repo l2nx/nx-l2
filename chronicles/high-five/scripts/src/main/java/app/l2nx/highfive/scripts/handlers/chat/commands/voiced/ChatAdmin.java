@@ -108,7 +108,7 @@ public class ChatAdmin implements IVoicedCommandHandler {
                             return false;
                         }
 
-                        writeDown(activeChar, command, player);
+                        writeDown(activeChar, command + " " + params, player);
                         if (expirationTime > 0) {
                             activeChar.sendSysMessage("Player " + player.getName() + " chat banned until "
                                     + Instant.ofEpochMilli(expirationTime)

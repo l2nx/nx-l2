@@ -98,9 +98,9 @@ class PunishmentLinesTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"banchat, Gm [0]>.banchat>Bob [5]", "unbanchat, Gm [0]>.unbanchat>Bob [5]"})
-    void moderator_shouldLeaveALineToo(String command, String line) {
-        WorldLoopExtension.runInPass(() -> new ChatAdmin().onCommand(command, admin, "Bob"));
+    @CsvSource({"banchat, Bob 10, Gm [0]>.banchat Bob 10>Bob [5]", "unbanchat, Bob, Gm [0]>.unbanchat>Bob [5]"})
+    void moderator_shouldLeaveALineToo(String command, String params, String line) {
+        WorldLoopExtension.runInPass(() -> new ChatAdmin().onCommand(command, admin, params));
 
         assertThat(lines()).containsExactly(line);
     }

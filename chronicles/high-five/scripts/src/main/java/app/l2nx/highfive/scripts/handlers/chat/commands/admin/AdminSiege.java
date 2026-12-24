@@ -25,6 +25,7 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Player;
@@ -124,6 +125,8 @@ public class AdminSiege implements IAdminCommandHandler {
                                     final ClanHallAuction sale =
                                             ClanHallAuctionManager.getInstance().getAuction(hallId);
                                     if (sale != null) {
+                                        ValueDeed.add("the bids for clan hall " + hallId
+                                                + " go back to the warehouses of the clans that made them");
                                         sale.cancelWithFullRefunds();
                                     }
 
@@ -231,6 +234,7 @@ public class AdminSiege implements IAdminCommandHandler {
                                     castle.getResidenceId(),
                                     ClanTable.getInstance().getClan(castle.getOwnerId()));
                             ValueDeed.changes(player);
+                            tellOfTheCirclets(ClanTable.getInstance().getClan(castle.getOwnerId()));
                             castle.setOwner(player.getClan());
                         }
                         break;
@@ -239,6 +243,7 @@ public class AdminSiege implements IAdminCommandHandler {
                         final Clan clan = ClanTable.getInstance().getClan(castle.getOwnerId());
                         if (clan != null) {
                             ValueDeed.ownerBefore("castle", castle.getResidenceId(), clan);
+                            tellOfTheCirclets(clan);
                             castle.removeOwner(clan);
                         } else {
                             activeChar.sendSysMessage("Unable to remove castle.");
@@ -493,6 +498,12 @@ public class AdminSiege implements IAdminCommandHandler {
         }
 
         player.showHtml(msg);
+    }
+
+    private static void tellOfTheCirclets(Clan former) {
+        if ((former != null) && PlayerConfig.REMOVE_CASTLE_CIRCLETS) {
+            ValueDeed.add("the members of the clan " + former.getName() + " lose the circlets of the castle");
+        }
     }
 
     @Override
