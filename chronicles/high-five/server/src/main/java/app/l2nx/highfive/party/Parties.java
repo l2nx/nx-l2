@@ -13,6 +13,12 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class Parties {
+    /** The party of the player, else the player alone. */
+    public List<Player> partyOf(Player player) {
+        final Party party = player.getParty();
+        return party == null ? List.of(player) : party.getMembers();
+    }
+
     /** The largest group of the player: the command channel, else the party, else the player alone. */
     public List<Player> raidOf(Player player) {
         final AbstractPlayerGroup raid = largestGroupOf(player);
