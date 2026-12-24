@@ -3159,7 +3159,7 @@ public class Player extends Playable {
 
         offlinePlay = true;
         client.setDetached(true);
-        clientView.clear();
+        clientView.close();
     }
 
     public void setEnteredWorld() {
