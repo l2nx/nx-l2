@@ -311,7 +311,7 @@ public class ItemAuction {
             return;
         }
 
-        if ((highestBid != null) && (newBid <= highestBid.getLastBid())) {
+        if ((highestBid != null) && (newBid < highestBid.getLastBid())) {
             player.tell(MessageKey.YOUR_BID_MUST_BE_HIGHER_THAN_THE_CURRENT_HIGHEST_BID);
             return;
         }
@@ -447,7 +447,10 @@ public class ItemAuction {
         }
 
         final ItemAuctionBid bid = findBid(player.getObjectId());
-        if ((bid == null) || isWonBy(player.getObjectId())) {
+        if ((bid == null)
+                || ((auctionState == ItemAuctionState.FINISHED)
+                        && (highestBid != null)
+                        && (highestBid.getPlayerObjId() == player.getObjectId()))) {
             return false;
         }
 
