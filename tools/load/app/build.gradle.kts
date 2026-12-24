@@ -108,3 +108,14 @@ tasks.register<JavaExec>("huntingPlaces") {
         file("src/main/resources/hunting-places.txt"),
     )
 }
+
+// By hand, for another castle or place: -Pgeodata=<directory with the .l2j files>.
+tasks.register<JavaExec>("siegePlaces") {
+    description = "Makes the places of the load bots at a castle from the geodata"
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass = "app.l2nx.load.app.seed.place.SiegePlacesGenerator"
+    args(
+        rootDir.resolve(providers.gradleProperty("geodata").orElse("geodata").get()),
+        file("src/main/resources/siege-places.txt"),
+    )
+}
