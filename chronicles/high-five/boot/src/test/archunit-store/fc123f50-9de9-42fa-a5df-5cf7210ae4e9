@@ -1,3 +1,0 @@
-Constructor <app.l2nx.highfive.data.holders.PunishmentHolder.<init>()> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (PunishmentHolder.java:32)
-Field <app.l2nx.highfive.managers.PunishmentManager.instance> has modifier VOLATILE in (PunishmentManager.java:0)
-Method <app.l2nx.highfive.data.holders.PunishmentHolder.addPunishment(app.l2nx.highfive.mechanics.punishment.PunishmentTask)> calls constructor <java.util.concurrent.ConcurrentHashMap.<init>()> in (PunishmentHolder.java:40)

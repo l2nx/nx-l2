@@ -19,6 +19,9 @@
  */
 package app.l2nx.highfive.mechanics.punishment;
 
+import app.l2nx.network.channel.guard.SourceAddress;
+import java.util.UUID;
+
 /**
  * @author UnAfraid
  */
@@ -27,6 +30,19 @@ public enum PunishmentAffect {
     CHARACTER,
     IP,
     HWID;
+
+    /**
+     * @param given the key in any form, as an administrator writes it
+     * @throws IllegalArgumentException when it cannot be one of this affect, an account name for an account among them
+     */
+    public Object keyOf(Object given) {
+        return switch (this) {
+            case ACCOUNT -> given instanceof UUID accountId ? accountId : UUID.fromString(String.valueOf(given));
+            case CHARACTER -> given instanceof Integer objectId ? objectId : Integer.valueOf(String.valueOf(given));
+            case IP -> SourceAddress.key(String.valueOf(given));
+            case HWID -> String.valueOf(given);
+        };
+    }
 
     public static PunishmentAffect getByName(String name) {
         for (PunishmentAffect type : values()) {

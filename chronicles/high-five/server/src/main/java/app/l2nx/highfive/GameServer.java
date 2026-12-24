@@ -27,14 +27,12 @@ import app.l2nx.engine.core.partition.PartitionRuntime;
 import app.l2nx.engine.core.session.SessionFactory;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.login.LoginService;
-import app.l2nx.highfive.managers.PunishmentManager;
-import app.l2nx.highfive.mechanics.punishment.PunishmentAffect;
-import app.l2nx.highfive.mechanics.punishment.PunishmentType;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.gslink.LoginServerLink;
 import app.l2nx.highfive.network.pipeline.GameChannelInitializer;
 import app.l2nx.highfive.network.protocol.GameProtocolRegistry;
+import app.l2nx.highfive.partition.BannedAddresses;
 import app.l2nx.network.bootstrap.NetworkServer;
 import app.l2nx.network.channel.guard.ConnectionLimiter;
 import app.l2nx.network.config.NetworkProperties;
@@ -67,6 +65,7 @@ public class GameServer implements SmartLifecycle {
     private final NetworkMetrics networkMetrics;
     private final SessionFactory sessionFactory;
     private final GameProtocolRegistry protocolRegistry;
+    private final BannedAddresses bannedAddresses;
     private volatile NetworkServer gameServer;
 
     @Getter
@@ -79,7 +78,8 @@ public class GameServer implements SmartLifecycle {
             NetworkProperties networkProperties,
             NetworkMetrics networkMetrics,
             SessionFactory sessionFactory,
-            GameProtocolRegistry protocolRegistry) {
+            GameProtocolRegistry protocolRegistry,
+            BannedAddresses bannedAddresses) {
         this.loginServerLink = loginServerLink;
         this.loginService = loginService;
         this.eventLoops = eventLoops;
@@ -87,6 +87,7 @@ public class GameServer implements SmartLifecycle {
         this.networkMetrics = networkMetrics;
         this.sessionFactory = sessionFactory;
         this.protocolRegistry = protocolRegistry;
+        this.bannedAddresses = bannedAddresses;
     }
 
     @Override
@@ -123,10 +124,7 @@ public class GameServer implements SmartLifecycle {
                 eventLoops,
                 networkProperties,
                 networkMetrics,
-                new ConnectionLimiter(
-                        networkProperties,
-                        address -> PunishmentManager.getInstance()
-                                .hasPunishment(address.getHostAddress(), PunishmentAffect.IP, PunishmentType.BAN)),
+                new ConnectionLimiter(networkProperties, bannedAddresses::contains),
                 new GameChannelInitializer(
                         networkProperties, protocolRegistry, sessionFactory, GameClient::new, GameXorKeys::random));
         gameServer = server;

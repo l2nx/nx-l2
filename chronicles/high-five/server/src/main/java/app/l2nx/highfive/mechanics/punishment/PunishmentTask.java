@@ -102,7 +102,7 @@ public class PunishmentTask implements Runnable {
     }
 
     /**
-     * @param key the key in any form {@link PunishmentManager#normalizeKey} accepts for the affect
+     * @param key the key in any form {@link PunishmentAffect#keyOf} accepts
      */
     private PunishmentTask(
             UUID id,
@@ -114,7 +114,7 @@ public class PunishmentTask implements Runnable {
             String punishedBy,
             boolean isStored) {
         this.id = id;
-        this.key = PunishmentManager.normalizeKey(key, affect);
+        this.key = affect.keyOf(key);
         this.affect = affect;
         this.type = type;
         // Admin commands say -1 for ever.

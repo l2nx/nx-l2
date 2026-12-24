@@ -51,8 +51,6 @@ class IllegalPlayerActionTaskTest {
 
         try (MockedStatic<PunishmentManager> managers = mockStatic(PunishmentManager.class)) {
             managers.when(PunishmentManager::getInstance).thenReturn(punishments);
-            managers.when(() -> PunishmentManager.normalizeKey(accountId, PunishmentAffect.ACCOUNT))
-                    .thenReturn(accountId);
 
             new IllegalPlayerActionTask(actor, "cheat", IllegalActionPunishmentType.KICKBAN).run();
         }

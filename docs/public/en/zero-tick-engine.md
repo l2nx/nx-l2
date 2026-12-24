@@ -210,11 +210,11 @@ mutable fields there, and it reads `synchronized` methods and blocks from the co
 API), so no separate static-analysis tool is involved. A subclass of a marked type (a
 script extending a monster) carries the mark too, and a test pins the short list of exceptions (static data such as
 templates), which only shrinks. A second ArchUnit gate covers every game class, marked or not: no concurrent
-collection, lock, atomic, `volatile` or `synchronized` outside an allowlist of 18 types that run off the loop by
+collection, lock, atomic, `volatile` or `synchronized` outside an allowlist of 19 types that run off the loop by
 design (the loop bridges, the network and login side of a connection, the game port lifecycle and the shutdown, the
 static data parse pool). The allowlist size is pinned, and a type joins only by a recorded decision. A bare `java.util.concurrent.Executor`, a
-hand-off back to the loop, is not concurrent state. Only the punishment manager and its holder
-([#241](https://github.com/l2nx/nx-l2/issues/241)) are still frozen, so the build fails on any new violation.
+hand-off back to the loop, is not concurrent state. Nothing
+is frozen under this gate, so the build fails on any violation.
 
 - **What is covered.** The open world and its regions, every world object and creature down to monsters, pets,
   doors and service NPCs, effects and reuse, items and their containers, the player with its holders, stats and
@@ -374,9 +374,8 @@ replays a session.
   makes thousands of them and little else paid for it: a region switch over 500 objects per region ran about twice
   as long. So inside methods the check is an assertion: a second writer is caught in tests, load runs and on the test
   server, not in production ([#261](https://github.com/l2nx/nx-l2/issues/261)).
-- **Every world entity and every manager are single writers, with two exceptions.** All managers
-  run on the world loop except the punishment manager, whose IP ban check runs off the loop when a connection is
-  accepted ([#241](https://github.com/l2nx/nx-l2/issues/241)), and the account variables facade, which holds no state.
+- **Every world entity and every manager are single writers, with one exception:** the account variables facade, which
+  holds no state. A new connection is checked against a set of banned addresses that the loop keeps for the network.
   The olympiad, sieges, Seven Signs, the dimensional rift, fishing, petitions, Kratei's Cube and the coliseum arenas
   are single writers too, and so are quests with their timers and event listeners. Data tables are covered as well (read-only copies, see above), and so are handlers, AI, the community board, utilities and scripts: no concurrency primitive is left in them ([#161](https://github.com/l2nx/nx-l2/issues/161)).
 - **Open work:**

@@ -31,6 +31,7 @@ import app.l2nx.highfive.network.gslink.LoginServerLink;
 import app.l2nx.highfive.network.protocol.mail.MailNumbers;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.BackgroundTasks;
+import app.l2nx.highfive.partition.BannedAddresses;
 import app.l2nx.highfive.partition.WorldPartition;
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaCall;
@@ -99,6 +100,7 @@ final class SingleWriterRules {
             GameServer.class.getName(),
             Shutdown.class.getName(),
             BackgroundTasks.class.getName(),
+            BannedAddresses.class.getName(),
             ClockBridge.class.getName(),
             PARTITION_PACKAGE + "WorldGauges",
             PARTITION_PACKAGE + "WriteBehindSystem",

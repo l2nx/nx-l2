@@ -24,6 +24,7 @@ import app.l2nx.highfive.handler.IPunishmentHandler;
 import app.l2nx.highfive.handler.PunishmentHandler;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.partition.BannedAddresses;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.ArrayList;
 import java.util.List;
@@ -47,7 +48,8 @@ class PunishmentTaskTest {
     @Nested
     class InForce {
         private final BackgroundQueries queries = mock(BackgroundQueries.class);
-        private final PunishmentManager punishments = new PunishmentManager(null, null, queries, null, null);
+        private final PunishmentManager punishments =
+                new PunishmentManager(null, null, queries, null, null, new BannedAddresses());
         private final IPunishmentHandler handler = mock(IPunishmentHandler.class);
         private final PunishmentHandler handlers = mock(PunishmentHandler.class);
 
