@@ -115,6 +115,8 @@ import app.l2nx.highfive.inventory.command.ShowLinkedItem;
 import app.l2nx.highfive.inventory.command.SwitchAutoShots;
 import app.l2nx.highfive.inventory.command.TakeOffItem;
 import app.l2nx.highfive.inventory.command.UseItem;
+import app.l2nx.highfive.itemauction.command.BidInItemAuction;
+import app.l2nx.highfive.itemauction.command.ShowItemAuction;
 import app.l2nx.highfive.login.command.AskSecondaryPassword;
 import app.l2nx.highfive.login.command.Authenticate;
 import app.l2nx.highfive.login.command.EnterSecondaryPassword;
@@ -146,6 +148,7 @@ import app.l2nx.highfive.network.protocol.BoardDecoders;
 import app.l2nx.highfive.network.protocol.CommandCosts;
 import app.l2nx.highfive.network.protocol.DuelDecoders;
 import app.l2nx.highfive.network.protocol.InboundDecoder;
+import app.l2nx.highfive.network.protocol.MallDecoders;
 import app.l2nx.highfive.network.protocol.ManorDecoders;
 import app.l2nx.highfive.network.protocol.MovieDecoders;
 import app.l2nx.highfive.network.protocol.OlympiadDecoders;
@@ -247,8 +250,13 @@ import app.l2nx.highfive.session.GameContext;
 import app.l2nx.highfive.sevensigns.command.OpenMap;
 import app.l2nx.highfive.sevensigns.command.ShowSevenSigns;
 import app.l2nx.highfive.shop.command.BuyFromShop;
+import app.l2nx.highfive.shop.command.BuyMallProduct;
 import app.l2nx.highfive.shop.command.ExchangeByList;
 import app.l2nx.highfive.shop.command.SellToShop;
+import app.l2nx.highfive.shop.command.ShowGamePoints;
+import app.l2nx.highfive.shop.command.ShowMallProduct;
+import app.l2nx.highfive.shop.command.ShowMallProducts;
+import app.l2nx.highfive.shop.command.ShowRecentMallProducts;
 import app.l2nx.highfive.shop.command.TakeRefund;
 import app.l2nx.highfive.shop.command.TryOnItems;
 import app.l2nx.highfive.shortcut.command.DeleteMacro;
@@ -334,6 +342,13 @@ public final class P267Inbound {
     private static final int REQUEST_GIVE_ITEM_TO_PET = 0x95;
     private static final int REQUEST_PET_GET_ITEM = 0x98;
     private static final int NAME_PET = 0x93;
+    private static final int BID_IN_ITEM_AUCTION = 0x39;
+    private static final int SHOW_ITEM_AUCTION = 0x3A;
+    private static final int SHOW_GAME_POINTS = 0x89;
+    private static final int SHOW_MALL_PRODUCTS = 0x8A;
+    private static final int SHOW_MALL_PRODUCT = 0x8B;
+    private static final int BUY_MALL_PRODUCT = 0x8C;
+    private static final int SHOW_RECENT_MALL_PRODUCTS = 0x8D;
     private static final int ADD_MAIL_CONTACT = 0x84;
     private static final int REMOVE_MAIL_CONTACT = 0x85;
     private static final int SHOW_MAIL_CONTACTS = 0x86;
@@ -602,10 +617,7 @@ public final class P267Inbound {
         table.exExtraCost(SET_PRIVATE_STORE_WHOLE_MSG, COSTLY);
         table.exExtraCost(REQUEST_SAVE_INVENTORY_ORDER, COSTLY);
         // Whole lists.
-        for (ExClientPackets list :
-                new ExClientPackets[] {ExClientPackets.REQUEST_KEY_MAPPING, ExClientPackets.REQUEST_BR_PRODUCT_LIST}) {
-            table.exExtraCost(list.getPacketId(), COSTLY);
-        }
+        table.exExtraCost(ExClientPackets.REQUEST_KEY_MAPPING.getPacketId(), COSTLY);
         table.extraCosts(CommandCosts.EXTRA);
     }
 
@@ -729,6 +741,13 @@ public final class P267Inbound {
         table.command(REQUEST_PET_USE_ITEM, UsePetItem.class, PetDecoders::use);
         table.command(REQUEST_PET_GET_ITEM, SendPetToPickUp.class, PetDecoders::pickUp);
         table.command(NAME_PET, NamePet.class, PetDecoders::name);
+        table.exCommand(BID_IN_ITEM_AUCTION, BidInItemAuction.class, MallDecoders::bid);
+        table.exCommand(SHOW_ITEM_AUCTION, ShowItemAuction.class, MallDecoders::auction);
+        table.exCommand(SHOW_GAME_POINTS, ShowGamePoints.class, MallDecoders::points);
+        table.exCommand(SHOW_MALL_PRODUCTS, ShowMallProducts.class, MallDecoders::products);
+        table.exCommand(SHOW_MALL_PRODUCT, ShowMallProduct.class, MallDecoders::product);
+        table.exCommand(BUY_MALL_PRODUCT, BuyMallProduct.class, MallDecoders::buy);
+        table.exCommand(SHOW_RECENT_MALL_PRODUCTS, ShowRecentMallProducts.class, MallDecoders::recent);
         table.exCommand(ADD_MAIL_CONTACT, AddMailContact.class, AccountDecoders::addContact);
         table.exCommand(REMOVE_MAIL_CONTACT, RemoveMailContact.class, AccountDecoders::removeContact);
         table.exCommand(SHOW_MAIL_CONTACTS, ShowMailContacts.class, AccountDecoders::contacts);

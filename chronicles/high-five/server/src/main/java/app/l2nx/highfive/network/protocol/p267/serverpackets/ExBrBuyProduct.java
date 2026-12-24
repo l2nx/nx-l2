@@ -23,29 +23,28 @@
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.shop.view.MallPurchaseEnded;
 import app.l2nx.network.codec.PacketWriter;
 
 /**
  * @author Mobius
  */
 public class ExBrBuyProduct extends ServerPacket {
-    public static final int RESULT_OK = 1; // ok
-    public static final int RESULT_NOT_ENOUGH_POINTS = -1;
-    public static final int RESULT_WRONG_PRODUCT = -2; // also -5
-    public static final int RESULT_INVENTORY_FULL = -4;
-    public static final int RESULT_SALE_PERIOD_ENDED = -7; // also -8
-    public static final int RESULT_WRONG_USER_STATE = -9; // also -11
-    public static final int RESULT_WRONG_PRODUCT_ITEM = -10;
+    private final MallPurchaseEnded event;
 
-    private final int result;
-
-    public ExBrBuyProduct(int result) {
-        this.result = result;
+    public ExBrBuyProduct(MallPurchaseEnded event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_BR_BUY_PRODUCT.writeId(this, buffer);
-        buffer.writeInt(result);
+        buffer.writeInt(
+                switch (event.result()) {
+                    case BOUGHT -> 1;
+                    case NOT_ENOUGH_POINTS -> -1;
+                    case NO_SUCH_PRODUCT -> -2;
+                    case NO_ROOM -> -4;
+                });
     }
 }

@@ -19,9 +19,11 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.item.auction.ItemAuction;
-import app.l2nx.highfive.entity.item.auction.ItemAuctionBid;
-import app.l2nx.highfive.entity.item.auction.ItemAuctionState;
+import app.l2nx.highfive.data.xml.ItemData;
+import app.l2nx.highfive.entity.item.holders.ItemInfo;
+import app.l2nx.highfive.item.view.ItemView;
+import app.l2nx.highfive.itemauction.view.ItemAuctionShown;
+import app.l2nx.highfive.itemauction.view.ItemAuctionShown.Next;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
 
@@ -29,40 +31,33 @@ import app.l2nx.network.codec.PacketWriter;
  * @author Forsaiken
  */
 public class ExItemAuctionInfoPacket extends AbstractItemPacket {
-    private final boolean refresh;
-    private final int timeRemaining;
-    private final ItemAuction currentAuction;
-    private final ItemAuction nextAuction;
+    private static final int IN_A_LIST = 0;
 
-    public ExItemAuctionInfoPacket(boolean refresh, ItemAuction currentAuction, ItemAuction nextAuction) {
-        if (currentAuction == null) {
-            throw new NullPointerException();
-        }
+    private final ItemAuctionShown event;
+    private final ItemData items;
 
-        if (currentAuction.getAuctionState() != ItemAuctionState.STARTED) {
-            timeRemaining = 0;
-        } else {
-            timeRemaining = (int) (currentAuction.getFinishingTimeRemaining() / 1000); // in seconds
-        }
-
-        this.refresh = refresh;
-        this.currentAuction = currentAuction;
-        this.nextAuction = nextAuction;
+    public ExItemAuctionInfoPacket(ItemAuctionShown event, ItemData items) {
+        this.event = event;
+        this.items = items;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_ITEM_AUCTION_INFO.writeId(this, buffer);
-        buffer.writeByte(!refresh);
-        buffer.writeInt(currentAuction.getInstanceId());
-        final ItemAuctionBid highestBid = currentAuction.getHighestBid();
-        buffer.writeLong(highestBid != null ? highestBid.getLastBid() : currentAuction.getAuctionInitBid());
-        buffer.writeInt(timeRemaining);
-        writeItem(currentAuction.getItemInfo(), buffer);
-        if (nextAuction != null) {
-            buffer.writeLong(nextAuction.getAuctionInitBid());
-            buffer.writeInt((int) (nextAuction.getStartingTime() / 1000)); // unix time in seconds
-            writeItem(nextAuction.getItemInfo(), buffer);
+        buffer.writeByte(!event.refreshed());
+        buffer.writeInt(event.auctioneerId());
+        buffer.writeLong(event.price());
+        buffer.writeInt((int) event.timeLeft().toSeconds());
+        writeItem(event.item(), buffer);
+        final Next next = event.next();
+        if (next != null) {
+            buffer.writeLong(next.price());
+            buffer.writeInt((int) next.start().getEpochSecond());
+            writeItem(next.item(), buffer);
         }
+    }
+
+    private void writeItem(ItemView item, PacketWriter buffer) {
+        writeItem(new ItemInfo(item, items.getTemplate(item.itemTemplateId()), IN_A_LIST), buffer);
     }
 }
