@@ -19,18 +19,23 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00359_ForASleeplessDeadman;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import java.util.HashMap;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * For a Sleepless Deadman (359)
  * @author Adry_85
  */
-public class Q00359_ForASleeplessDeadman extends Quest {
+@RequiredArgsConstructor
+public final class Q00359_ForASleeplessDeadman implements Script {
     // NPC
     private static final int ORVEN = 30857;
 
@@ -54,95 +59,55 @@ public class Q00359_ForASleeplessDeadman extends Quest {
     };
 
     // Mobs
-    private static final Map<Integer, Double> MOBS = new HashMap<>();
+    private static final Map<Integer, Double> CHANCES = Map.of(
+            21006, 0.365, // doom_servant
+            21007, 0.392, // doom_guard
+            21008, 0.503); // doom_archer
 
-    static {
-        MOBS.put(21006, 0.365); // doom_servant
-        MOBS.put(21007, 0.392); // doom_guard
-        MOBS.put(21008, 0.503); // doom_archer
-    }
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
+    private static final int PRAY = 3;
 
-    public Q00359_ForASleeplessDeadman() {
-        super(359);
-        addStartNpc(ORVEN);
-        addTalkId(ORVEN);
-        addKillId(MOBS.keySet());
-        registerQuestItems(REMAINS_OF_ADEN_RESIDENTS);
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 359).items(REMAINS_OF_ADEN_RESIDENTS);
 
-        String htmltext = null;
-        switch (event) {
-            case "30857-02.htm":
-            case "30857-03.htm":
-            case "30857-04.htm": {
-                htmltext = event;
-                break;
-            }
-            case "30857-05.htm": {
-                qs.setMemoState(1);
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "30857-10.html": {
-                if (!qs.isMemoState(2)) {
-                    return null;
-                }
+        quest.start(ORVEN)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30857-06.html")
+                .offer("30857-01.htm")
+                .pages("30857-02.htm", "30857-03.htm", "30857-04.htm")
+                .accept("30857-05.htm");
+        quest.talk(ORVEN).atStep(COLLECT, RETURN).run(this::handIn);
+        quest.talk(ORVEN).atStep(PRAY).open("30857-09.html");
+        quest.link(ORVEN, "30857-10.html").atStep(PRAY).run(click -> {
+            items.reward(click.player(), REWARDS[ClockBridge.random().nextInt(REWARDS.length)], 4);
+            click.progress().finishRepeatable();
+            click.open("30857-10.html");
+        });
 
-                rewardItems(player, getRandomEntry(REWARDS), 4);
-                qs.exitQuest(true, true);
-                htmltext = event;
-                break;
-            }
-        }
-
-        return htmltext;
+        CHANCES.forEach((monster, chance) -> quest.kill(monster)
+                .atStep(COLLECT, RETURN)
+                .byRandomMember(player -> items.count(player, REMAINS_OF_ADEN_RESIDENTS) < REMAINS_COUNT)
+                .run(kill -> collect(kill, chance)));
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, 1, 3, npc);
-        if ((qs != null)
-                && giveItemRandomly(
-                        qs.getPlayer(),
-                        npc,
-                        REMAINS_OF_ADEN_RESIDENTS,
-                        1,
-                        REMAINS_COUNT,
-                        MOBS.get(npc.getId()),
-                        true)) {
-            qs.setCond(2, true);
+    private void collect(QuestKill kill, double chance) {
+        if (items.collect(kill.player(), kill.npc(), REMAINS_OF_ADEN_RESIDENTS, 1, REMAINS_COUNT, chance)) {
+            kill.progress().advanceQuietlyTo(RETURN);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            htmltext = (player.getLevel() >= MIN_LEVEL) ? "30857-01.htm" : "30857-06.html";
-        } else if (qs.isStarted()) {
-            if (qs.isMemoState(1)) {
-                if (getQuestItemsCount(player, REMAINS_OF_ADEN_RESIDENTS) < REMAINS_COUNT) {
-                    htmltext = "30857-07.html";
-                } else {
-                    takeItems(player, REMAINS_OF_ADEN_RESIDENTS, -1);
-                    qs.setMemoState(2);
-                    qs.setCond(3, true);
-                    htmltext = "30857-08.html";
-                }
-            } else if (qs.isMemoState(2)) {
-                htmltext = "30857-09.html";
-            }
+    private void handIn(QuestTalk talk) {
+        if (items.count(talk.player(), REMAINS_OF_ADEN_RESIDENTS) < REMAINS_COUNT) {
+            talk.open("30857-07.html");
+            return;
         }
 
-        return htmltext;
+        items.takeAll(talk.player(), REMAINS_OF_ADEN_RESIDENTS);
+        talk.progress().advanceTo(PRAY);
+        talk.open("30857-08.html");
     }
 }

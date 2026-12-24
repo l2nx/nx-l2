@@ -30,6 +30,7 @@ import app.l2nx.highfive.scripts.quests.Q00131_BirdInACage.Q00131_BirdInACage;
 import app.l2nx.highfive.scripts.quests.Q00153_DeliverGoods.Q00153_DeliverGoods;
 import app.l2nx.highfive.scripts.quests.Q00218_TestimonyOfLife.Q00218_TestimonyOfLife;
 import app.l2nx.highfive.scripts.quests.Q00299_GatherIngredientsForPie.Q00299_GatherIngredientsForPie;
+import app.l2nx.highfive.scripts.quests.Q00362_BardsMandolin.Q00362_BardsMandolin;
 import app.l2nx.highfive.scripts.quests.Q00627_HeartInSearchOfPower.Q00627_HeartInSearchOfPower;
 import app.l2nx.highfive.scripts.quests.homesick.HomesickCourse;
 import app.l2nx.highfive.scripts.quests.travelerpass.TravelerPassCourse;
@@ -100,6 +101,9 @@ class LostItemsTest {
                 Arguments.of(new Q00218_TestimonyOfLife(new Quests(), bag), 21, 30154, 3142),
                 Arguments.of(new Q00299_GatherIngredientsForPie(new Quests(), bag), 4, 30063, 7137),
                 Arguments.of(new Q00299_GatherIngredientsForPie(new Quests(), bag), 6, 30466, 7136),
+                Arguments.of(new Q00362_BardsMandolin(new Quests(), bag), 3, 30958, 4316),
+                Arguments.of(new Q00362_BardsMandolin(new Quests(), bag), 4, 30958, 4316),
+                Arguments.of(new Q00362_BardsMandolin(new Quests(), bag), 4, 30957, 4317),
                 Arguments.of(new Q00627_HeartInSearchOfPower(new Quests(), bag), 3, 31518, 7170),
                 Arguments.of(new Q00627_HeartInSearchOfPower(new Quests(), bag), 4, 31519, 7172));
     }
