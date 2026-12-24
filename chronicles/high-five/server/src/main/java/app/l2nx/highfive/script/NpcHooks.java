@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.script;
 
+import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
@@ -32,11 +33,11 @@ public final class NpcHooks {
 
     /** The player clicks the NPC: the script answers instead of the NPC's own page. */
     public NpcHooks firstTalk(Consumer<Talk> handler) {
-        return listen(
-                "first talk",
-                EventType.ON_NPC_FIRST_TALK,
-                OnNpcFirstTalk::npc,
-                (OnNpcFirstTalk talk) -> handler.accept(on.talkOf(talk.player(), talk.npc())));
+        return listen("first talk", EventType.ON_NPC_FIRST_TALK, OnNpcFirstTalk::npc, (OnNpcFirstTalk talk) -> {
+            handler.accept(on.talkOf(talk.player(), talk.npc()));
+            // The click is answered: until then the client waits, whatever page it shows.
+            talk.player().tell(ActionCancelled.INSTANCE);
+        });
     }
 
     public NpcHooks firstTalk(String page) {
