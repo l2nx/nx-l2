@@ -8,6 +8,7 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.WalkingManager;
 import app.l2nx.highfive.script.Lives;
@@ -28,6 +29,11 @@ public class Movements {
     /** Beside the place, so that players who come together do not stand in one another. */
     public void teleportNear(Player player, Location place) {
         player.teleToLocation(place, true);
+    }
+
+    /** The town of the region the player is in. */
+    public void toTown(Player player) {
+        player.teleToLocation(TeleportWhereType.TOWN);
     }
 
     public void moveTo(Npc npc, Location place) {
