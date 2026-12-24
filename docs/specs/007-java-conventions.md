@@ -196,6 +196,8 @@ coverage tools skip them and ArchUnit can find generated builders.
 - **Imports:** no fully qualified names where an import works; the only exception is two classes with the same simple
   name in one file.
 - **Multi-line strings** are text blocks, not concatenation.
+- **A mock that is called thousands of times** and whose calls no test verifies is made with `withSettings().stubOnly()`:
+  any other keeps every call, mocks that answer each other are never freed, and the heap of the test JVM fills up.
 
 ## 9. Build
 

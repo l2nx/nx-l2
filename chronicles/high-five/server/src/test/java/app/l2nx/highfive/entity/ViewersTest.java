@@ -25,6 +25,7 @@ import app.l2nx.network.test.RecordingExecutor;
 import app.l2nx.network.test.TestChannels;
 import app.l2nx.protocol.codec.crypt.GameFrameCipher;
 import io.netty.channel.embedded.EmbeddedChannel;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.LinkedHashSet;
@@ -37,12 +38,18 @@ import net.jqwik.api.ForAll;
 import net.jqwik.api.Property;
 import net.jqwik.api.constraints.IntRange;
 import net.jqwik.api.constraints.Size;
+import net.jqwik.api.lifecycle.AfterProperty;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
 class ViewersTest {
+    /** Between two broadcasts nobody waits: the executors of this test run no timers. */
+    private static final NetworkProperties AT_ONCE = NetworkProperties.defaults().toBuilder()
+            .flushInterval(Duration.ofNanos(1))
+            .build();
+
     private static final List<Player> NUMBERED = numbered();
 
     private final Viewers viewers = new Viewers();
@@ -50,8 +57,10 @@ class ViewersTest {
     private final RecordingExecutor other = new RecordingExecutor();
     private final StubAdapter protocol = new StubAdapter("stub", 273);
     private final List<EmbeddedChannel> channels = new ArrayList<>();
+    private final List<Player> crowd = new ArrayList<>();
 
     @AfterEach
+    @AfterProperty
     void closeChannels() {
         channels.forEach(EmbeddedChannel::finishAndReleaseAll);
     }
@@ -221,10 +230,7 @@ class ViewersTest {
     void removeAndAdd_shouldReachThoseWhoAreLeft_whoeverComesAndGoes(
             @ForAll @Size(max = 60) List<@IntRange(max = 11) Integer> changes) {
         final Viewers changed = new Viewers();
-        final List<Player> all = new ArrayList<>();
-        for (int i = 0; i < 12; i++) {
-            all.add(viewer(i % 3 == 0 ? other : one, protocol));
-        }
+        final List<Player> all = crowd(12);
         final Set<Player> expected = new LinkedHashSet<>();
 
         for (int change : changes) {
@@ -253,9 +259,6 @@ class ViewersTest {
                         })
                         .toList())
                 .isEqualTo(all.stream().map(expected::contains).toList());
-        // All tries are of one instance.
-        closeChannels();
-        channels.clear();
     }
 
     /** Changed step by step, or made anew: the same viewers in the same groups, and a broadcast reaches the same clients. */
@@ -264,10 +267,7 @@ class ViewersTest {
             @ForAll @Size(max = 25) List<@Size(max = 30) Set<@IntRange(max = 29) Integer>> choices,
             @ForAll @Size(max = 25) List<@IntRange(max = 29) Integer> between) {
         final Viewers changed = new Viewers();
-        final List<Player> all = new ArrayList<>();
-        for (int i = 0; i < 30; i++) {
-            all.add(viewer(i % 3 == 0 ? other : one, protocol));
-        }
+        final List<Player> all = crowd(30);
         Viewers anew = new Viewers();
 
         for (int i = 0; i < choices.size(); i++) {
@@ -305,8 +305,6 @@ class ViewersTest {
                         })
                         .toList())
                 .isEqualTo(all.stream().map(expected::includes).toList());
-        closeChannels();
-        channels.clear();
     }
 
     /** Few are read one by one, more have a row of bits: both have to say the same, also while a crowd is sent away. */
@@ -357,6 +355,23 @@ class ViewersTest {
 
         NUMBERED.subList(Viewers.FEW / 2, Viewers.FEW + 1).forEach(viewer -> viewers.remove(viewer, null));
         assertThat(row()).isNull();
+    }
+
+    /** The same for all tries of a property, which are of one instance: to make them costs far more than to play a try. */
+    private List<Player> crowd(int size) {
+        if (crowd.isEmpty()) {
+            for (int i = 0; i < size; i++) {
+                crowd.add(viewer(i % 3 == 0 ? other : one, protocol));
+            }
+        }
+        // A try that failed has left its broadcast behind.
+        one.runAll();
+        other.runAll();
+        channels.forEach(channel -> {
+            channel.runPendingTasks();
+            channel.releaseOutbound();
+        });
+        return crowd;
     }
 
     private Object row() {
@@ -420,16 +435,15 @@ class ViewersTest {
         channels.add(channel);
         final NetworkMetrics metrics = Connections.metrics(channel);
         final GameFrameCipher cipher = GameFrameCipher.server();
-        final OutboundQueue outbound = new OutboundQueue(cipher, NetworkProperties.defaults(), metrics);
+        final OutboundQueue outbound = new OutboundQueue(cipher, AT_ONCE, metrics);
         channel.pipeline().addLast(eventLoop, outbound);
-        final GameConnection connection =
-                new GameConnection(channel, cipher, outbound, metrics, NetworkProperties.defaults());
+        final GameConnection connection = new GameConnection(channel, cipher, outbound, metrics, AT_ONCE);
         connection.accept(adapter, 273);
-        final Player player = mock(Player.class);
+        final Player player = mock(Player.class, withSettings().stubOnly());
         when(player.getObjectId()).thenReturn(channels.size());
         final ClientPort port = new GameClientAdapter(connection);
         when(player.getPort()).thenReturn(port);
-        final ClientView view = mock(ClientView.class);
+        final ClientView view = mock(ClientView.class, withSettings().stubOnly());
         when(view.address()).thenReturn(port);
         when(view.number()).thenReturn(channels.size());
         when(view.lane()).thenReturn(GameClientGroup.laneOf(port));

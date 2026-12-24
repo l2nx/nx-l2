@@ -14,6 +14,7 @@ import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.withSettings;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.ai.Intention;
@@ -58,7 +59,7 @@ class ToldOfItsWayTest {
     /** Where the server ends a way before a target, and the client before the distance it was told. */
     private static final int TOLERANCE = 12;
 
-    private final Player player = mock(Player.class, CALLS_REAL_METHODS);
+    private final Player player = mock(Player.class, withSettings().stubOnly().defaultAnswer(CALLS_REAL_METHODS));
     private final WalkingClient client = new WalkingClient();
     /** Of somebody beside the player: it hears the last word of each interval. */
     private final WalkingClient viewer = new WalkingClient();
@@ -71,14 +72,14 @@ class ToldOfItsWayTest {
     private boolean casts;
 
     private static Npc npc(int x, int y) {
-        final Npc npc = mock(Npc.class);
+        final Npc npc = mock(Npc.class, withSettings().stubOnly());
         when(npc.getX()).thenReturn(x);
         when(npc.getY()).thenReturn(y);
         when(npc.isCreature()).thenReturn(true);
         when(npc.asCreature()).thenReturn(npc);
         when(npc.isNpc()).thenReturn(true);
         when(npc.getObjectId()).thenReturn(x);
-        final NpcTemplate template = mock(NpcTemplate.class);
+        final NpcTemplate template = mock(NpcTemplate.class, withSettings().stubOnly());
         when(template.getCollisionRadius()).thenReturn(BODY);
         when(npc.getTemplate()).thenReturn(template);
         return npc;
@@ -86,14 +87,15 @@ class ToldOfItsWayTest {
 
     @BeforeEach
     void playerBetweenTwoNpcs() {
-        final PlayerStat stat = mock(PlayerStat.class);
+        final PlayerStat stat = mock(PlayerStat.class, withSettings().stubOnly());
         when(stat.getMoveSpeed()).thenReturn((double) SPEED);
         ReflectionTestUtils.setField(player, "stat", stat);
         ReflectionTestUtils.setField(player, "location", new Location((int) client.x, (int) client.y, 0));
-        final WorldRegion region = mock(WorldRegion.class);
+        final WorldRegion region = mock(WorldRegion.class, withSettings().stubOnly());
         when(region.isActive()).thenReturn(true);
         doReturn(region).when(player).getWorldRegion();
-        final PlayerTemplate template = mock(PlayerTemplate.class);
+        final PlayerTemplate template =
+                mock(PlayerTemplate.class, withSettings().stubOnly());
         when(template.getCollisionRadius()).thenReturn(BODY);
         doReturn(template).when(player).getTemplate();
         doReturn(true).when(player).isSpawned();
@@ -117,7 +119,8 @@ class ToldOfItsWayTest {
                 .forEachViewerPort(any());
         doNothing().when(player).doInteract(any());
         doNothing().when(player).abortAttack();
-        final MovementSystems systems = mock(MovementSystems.class);
+        final MovementSystems systems =
+                mock(MovementSystems.class, withSettings().stubOnly());
         doAnswer(_ -> registered = true).when(systems).registerMovingObject(any());
         WorldLoopExtension.runInPass(() -> {
             Movement.bind(systems);
@@ -169,7 +172,7 @@ class ToldOfItsWayTest {
             case 4 ->
                 order("follow the npc at " + npc.getX(), () -> player.getAI().setIntentionFollow(npc));
             case 9, 10 -> {
-                final WorldObject item = mock(WorldObject.class);
+                final WorldObject item = mock(WorldObject.class, withSettings().stubOnly());
                 when(item.getX()).thenReturn(x);
                 when(item.getY()).thenReturn(y);
                 order("pick up at %d %d".formatted(x, y), () -> player.getAI().setIntentionPickUp(item));
