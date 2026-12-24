@@ -83,7 +83,9 @@ import app.l2nx.highfive.entity.actor.instance.Trap;
 import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
@@ -102,9 +104,11 @@ import app.l2nx.highfive.login.ListingAttribute;
 import app.l2nx.highfive.login.LoginCommand;
 import app.l2nx.highfive.login.LoginPort;
 import app.l2nx.highfive.login.command.AuthenticationResult;
+import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
+import app.l2nx.highfive.managers.RaidBossPointsManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.SeedOfInfinityManager;
 import app.l2nx.highfive.managers.WalkingManager;
@@ -117,6 +121,7 @@ import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
 import app.l2nx.highfive.mechanics.krateisCube.KrateiArena;
 import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.GroundPoint;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
@@ -841,6 +846,117 @@ class HighFiveApplicationTest extends BootSmokeTest {
             kat.setInstanceId(hero.getInstanceId());
             kat.teleToLocation(hero.getX(), hero.getY(), hero.getZ());
             kat.getAI().setIntentionAttack(door);
+        }
+    }
+
+    /** The warden, the run and its raids are those of the server; only the fortress belongs to a clan of the scene. */
+    @Nested
+    @Order(3)
+    class RaidsUnderAFortress {
+        private static final int WARDEN = 35_666;
+        private static final int SHANTY_FORTRESS = 101;
+        private static final int INDEPENDENT = 1;
+        private static final int DUNGEON_LEADERS_MARK = 9_797;
+        private static final List<String> KNIGHTS = List.of("leader", "fighter", "deserter", "latecomer");
+        private static final int RAIDS = 3;
+        private static final Duration UNTIL_THE_NEXT_RAID = Duration.ofMinutes(2);
+        private static final Duration UNTIL_ITS_DEATH_IS_TOLD = Duration.ofSeconds(6);
+
+        /** A party may let somebody go and take somebody in until the last blow. */
+        @Test
+        void lastRaid_shouldPayWhoIsInside_andNobodyElseOfTheParty() {
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final int[] run = new int[1];
+                final int[] state = new int[1];
+                fight.act(() -> {
+                    state[0] = fortress().getFortState();
+                    fortress().setFortState(INDEPENDENT, fortress().getContractedCastleId());
+                    final Player leader = onTheQuest(fight, "leader", 0);
+                    final Party party = new Party(leader, PartyDistributionType.FINDERS_KEEPERS);
+                    leader.setParty(party);
+                    final List<Player> entering =
+                            List.of(leader, onTheQuest(fight, "fighter", 50), onTheQuest(fight, "deserter", 100));
+                    entering.stream().skip(1).forEach(member -> member.joinParty(party));
+
+                    final Npc warden = new Npc(NpcData.getInstance().getTemplate(WARDEN));
+                    warden.setXYZ(-53_422, 158_079, -2_055);
+                    assertThat(quest().onEvent("enter", warden, leader))
+                            .as("page of the warden")
+                            .contains("Knights");
+                    entering.forEach(Player::onTeleported);
+                    run[0] = leader.getInstanceId();
+                });
+                try {
+                    fight.require("the party is in a run", () -> run[0] > 0);
+                    for (int raid = 1; raid <= RAIDS; raid++) {
+                        fight.play(UNTIL_THE_NEXT_RAID.plusSeconds(1));
+                        if (raid == RAIDS) {
+                            fight.act(() -> {
+                                final Player deserter = fight.creature("deserter");
+                                deserter.setInstanceId(0);
+                                deserter.teleToLocation(100, 1, 0);
+                                deserter.onTeleported();
+                                onTheQuest(fight, "latecomer", 150)
+                                        .joinParty(
+                                                fight.<Player>creature("leader").getParty());
+                            });
+                        }
+                        fight.act(() -> {
+                            assertThat(raidsOf(run[0])).hasSize(1);
+                            raidsOf(run[0]).getFirst().doDie(fight.creature("leader"));
+                        });
+                        fight.play(UNTIL_ITS_DEATH_IS_TOLD);
+                    }
+
+                    fight.act(() -> {
+                        assertThat(marksOf(fight, "leader")).as("leader").isPositive();
+                        assertThat(marksOf(fight, "fighter")).as("fighter").isEqualTo(marksOf(fight, "leader"));
+                        assertThat(marksOf(fight, "deserter")).as("deserter").isZero();
+                        assertThat(marksOf(fight, "latecomer")).as("latecomer").isZero();
+                    });
+                } finally {
+                    fight.act(() -> {
+                        InstanceManager.getInstance().destroyInstance(run[0]);
+                        // No row of theirs is in the database, so the points they got for the raids could not be saved.
+                        KNIGHTS.stream()
+                                .map(fight::<Player>creature)
+                                .filter(Objects::nonNull)
+                                .forEach(player -> RaidBossPointsManager.getInstance()
+                                        .forgetCharacter(player.getObjectId(), player.getCharacterId()));
+                        fortress().setFortState(state[0], fortress().getContractedCastleId());
+                    });
+                }
+            }));
+        }
+
+        private static Player onTheQuest(RecordedFight fight, String name, int x) {
+            final Player player = fight.player(name, PlayerClass.WARRIOR, x);
+            final Clan clan = new Clan(player.getObjectId(), EntityIds.next(), "Knights");
+            clan.setFortId(SHANTY_FORTRESS);
+            clan.setLeader(new ClanMember(clan, player));
+            player.setClan(clan);
+            quest().newQuestState(player).startQuest();
+            return player;
+        }
+
+        private static Quest quest() {
+            return ScriptManager.getInstance().getScript("Q00511_AwlUnderFoot");
+        }
+
+        private static Fort fortress() {
+            return FortManager.getInstance().getFortById(SHANTY_FORTRESS);
+        }
+
+        private static List<RaidBoss> raidsOf(int run) {
+            return InstanceManager.getInstance().getInstance(run).getNpcs().stream()
+                    .filter(RaidBoss.class::isInstance)
+                    .map(RaidBoss.class::cast)
+                    .filter(raid -> !raid.isDead())
+                    .toList();
+        }
+
+        private static long marksOf(RecordedFight fight, String name) {
+            return fight.<Player>creature(name).getInventory().getInventoryItemCount(DUNGEON_LEADERS_MARK, -1);
         }
     }
 
