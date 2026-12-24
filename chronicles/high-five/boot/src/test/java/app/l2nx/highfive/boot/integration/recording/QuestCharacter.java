@@ -9,6 +9,7 @@ import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.RankChanges;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.enums.player.Sex;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -22,6 +23,7 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.pvp.Kills;
 import app.l2nx.highfive.quest.QuestLog;
+import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.repository.account.model.StoredAccount;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.script.model.ScriptValues;
@@ -106,8 +108,8 @@ final class QuestCharacter {
         }
         ranks = point.ranks();
         around = point.around();
-        if (player.isNoble() != ranks.contains(Rank.NOBLE)) {
-            player.setNoble(ranks.contains(Rank.NOBLE));
+        if (Ranks.isNoble(player) != ranks.contains(Rank.NOBLE)) {
+            RankChanges.setNoble(player, ranks.contains(Rank.NOBLE));
         }
         if (ranks.contains(Rank.CLAN_LEADER) || around.needClan()) {
             player.setClan(newClan());
@@ -159,7 +161,7 @@ final class QuestCharacter {
         if (player.getPlayerClass() != playerClass) {
             changes.add("becomes " + player.getPlayerClass());
         }
-        if (player.isNoble() && !ranks.contains(Rank.NOBLE)) {
+        if (Ranks.isNoble(player) && !ranks.contains(Rank.NOBLE)) {
             changes.add("becomes noble");
         }
         if ((player.getClan() != null) && (player.getClan().getReputationScore() != 0)) {

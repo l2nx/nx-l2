@@ -71,6 +71,7 @@ public final class SliceLayoutRules {
             "party",
             "matching",
             "question",
+            "rank",
             "recipe",
             "period",
             "pet",

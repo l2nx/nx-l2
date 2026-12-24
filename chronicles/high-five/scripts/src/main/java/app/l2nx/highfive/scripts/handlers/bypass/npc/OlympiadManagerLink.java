@@ -40,6 +40,7 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.olympiad.view.HeroesShown;
 import app.l2nx.highfive.playerclass.PlayerClasses;
+import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.shop.Multisells;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
@@ -94,7 +95,7 @@ public class OlympiadManagerLink implements IBypassHandler {
                     return false;
                 }
 
-                if (!player.isNoble() || (player.getPlayerClass().level() < 3)) {
+                if (!Ranks.isNoble(player) || (player.getPlayerClass().level() < 3)) {
                     html.setFile(player, Olympiad.OLYMPIAD_HTML_PATH + "noble_thirdclass.htm");
                     html.replace("%objectId%", String.valueOf(target.getObjectId()));
                     player.showHtml(html);

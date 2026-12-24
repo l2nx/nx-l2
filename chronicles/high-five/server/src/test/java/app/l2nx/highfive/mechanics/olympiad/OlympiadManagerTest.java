@@ -16,6 +16,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.playerclass.PlayerClasses;
+import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.util.StatSet;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -72,7 +73,7 @@ class OlympiadManagerTest {
         final Player noble = mock(Player.class);
         when(noble.getObjectId()).thenReturn(nextObjectId++);
         PlayerClasses.setBase(noble, baseClass);
-        when(noble.isNoble()).thenReturn(true);
+        Ranks.keep(noble, true, false);
         when(noble.isInventoryUnder90(true)).thenReturn(true);
         return noble;
     }

@@ -19,6 +19,7 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.ChatBroadcastType;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.util.PacketLimit;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.AfterEach;
@@ -100,9 +101,14 @@ class OpenChannelsTest {
         when(speaker.getClient().getFloodProtectors().admits(PacketLimit.HERO_VOICE))
                 .thenReturn(true, false);
 
-        assertThat(channels.heroChannel().refusal().apply(speaker)).isNotNull();
-        when(speaker.isHero()).thenReturn(true);
-        assertThat(channels.heroChannel().refusal().apply(speaker)).isNull();
-        assertThat(channels.heroChannel().refusal().apply(speaker)).isNotNull();
+        assertThat(isRefusedAsAHero()).isTrue();
+        WorldLoopExtension.runInPass(() -> Ranks.keep(speaker, false, true));
+        assertThat(isRefusedAsAHero()).isFalse();
+        assertThat(isRefusedAsAHero()).isTrue();
+    }
+
+    private boolean isRefusedAsAHero() {
+        return WorldLoopExtension.callInPass(
+                () -> channels.heroChannel().refusal().apply(speaker) != null);
     }
 }

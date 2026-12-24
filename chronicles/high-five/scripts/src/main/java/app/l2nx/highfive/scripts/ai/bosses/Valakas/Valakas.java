@@ -58,6 +58,7 @@ import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MusicPlayed;
 import app.l2nx.highfive.mount.Mounts;
+import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.StatSet;
 import java.time.Duration;
@@ -620,7 +621,7 @@ public class Valakas extends Script {
 
         if ((lairZone() != null) && GrandBossConfig.VALAKAS_RECOGNIZE_HERO) {
             for (Player player : lairZone().getPlayersInside()) {
-                if (player.isHero()) {
+                if (Ranks.isHero(player)) {
                     lairZone()
                             .tell(ScreenLineShown.of(
                                     NpcStringId.S1_YOU_CANNOT_HOPE_TO_DEFEAT_ME_WITH_YOUR_MEAGER_STRENGTH,

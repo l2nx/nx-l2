@@ -115,6 +115,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.PlayerWorldEntry;
+import app.l2nx.highfive.entity.actor.RankChanges;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.enums.creature.FenceState;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
@@ -7953,8 +7954,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 Skills.grant(player, SkillSource.GAME_MASTER, List.of(skill(7_029, 1)));
                 DeathPenalty.load(player, 2);
                 DeathPenalty.applySkill(player);
-                player.setNoble(true);
-                player.setHero(true);
+                RankChanges.setNoble(player, true);
+                RankChanges.setHero(player, true);
                 final Set<Integer> before = Set.copyOf(Skills.all(player).keySet());
 
                 assertThat(Subclasses.add(player, PlayerClass.SORCERER.getId())).isTrue();
@@ -11363,10 +11364,10 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     PlayerClass.WARRIOR,
                     fight -> fight.act(() -> {
                         final Player hero = fight.creature("hero");
-                        hero.setNoble(true);
-                        hero.setHero(true);
-                        hero.setNoble(false);
-                        hero.setHero(false);
+                        RankChanges.setNoble(hero, true);
+                        RankChanges.setHero(hero, true);
+                        RankChanges.setNoble(hero, false);
+                        RankChanges.setHero(hero, false);
                     }));
 
             assertThat(lines).filteredOn(line -> line.contains(" hero gets 5f")).hasSize(1);

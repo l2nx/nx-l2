@@ -31,6 +31,7 @@ import app.l2nx.highfive.data.xml.IXmlReader;
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.RankChanges;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
@@ -47,6 +48,7 @@ import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerProfessio
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.quest.view.TutorialMarkShown;
+import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.skill.ClassSkills;
 import app.l2nx.highfive.skill.SkillList;
@@ -270,12 +272,12 @@ public class ClassMaster extends Script implements IXmlReader {
         event = st.nextToken();
         switch (event) {
             case "setnoble": {
-                if (player.isNoble()) {
+                if (Ranks.isNoble(player)) {
                     htmltext = "test_server_helper025b.html";
                 } else if (player.getLevel() < 75) {
                     htmltext = "test_server_helper025a.html";
                 } else {
-                    player.setNoble(true);
+                    RankChanges.setNoble(player, true);
                     player.broadcastUserInfo();
 
                     // TODO: SetOneTimeQuestFlag(talker, 10385, 1);
@@ -371,11 +373,11 @@ public class ClassMaster extends Script implements IXmlReader {
                         }
 
                         if (data.isRewardNoblesse()) {
-                            player.setNoble(true);
+                            RankChanges.setNoble(player, true);
                         }
 
                         if (data.isRewardHero()) {
-                            player.setHero(true);
+                            RankChanges.setHero(player, true);
                         }
                     }
 
@@ -671,11 +673,11 @@ public class ClassMaster extends Script implements IXmlReader {
                 }
 
                 if (data.isRewardNoblesse()) {
-                    player.setNoble(true);
+                    RankChanges.setNoble(player, true);
                 }
 
                 if (data.isRewardHero()) {
-                    player.setHero(true);
+                    RankChanges.setHero(player, true);
                 }
             }
 

@@ -7,6 +7,7 @@ package app.l2nx.highfive.clan;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
+import app.l2nx.highfive.rank.Ranks;
 
 /**
  * The social class of a player, from 0 for a vagabond to 11 for the leader of a clan of level 11. The client shows it as
@@ -49,10 +50,10 @@ public final class SocialClasses {
     public static int of(Player player) {
         final ClanMember member = ClanMemberships.memberOf(player);
         final int inClan = member == null ? 0 : inClan(member);
-        if (player.isHero()) {
+        if (Ranks.isHero(player)) {
             return Math.max(inClan, OF_A_HERO);
         }
-        return player.isNoble() ? Math.max(inClan, OF_A_NOBLE) : inClan;
+        return Ranks.isNoble(player) ? Math.max(inClan, OF_A_NOBLE) : inClan;
     }
 
     private static int inClan(ClanMember member) {

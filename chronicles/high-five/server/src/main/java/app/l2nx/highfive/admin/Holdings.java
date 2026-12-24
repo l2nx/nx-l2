@@ -12,6 +12,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.fame.Fame;
 import app.l2nx.highfive.managers.PcCafePoints;
 import app.l2nx.highfive.pvp.Kills;
+import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.vitality.Recommendations;
@@ -45,8 +46,8 @@ final class Holdings {
         values.put("PvP kills", Kills.won(player));
         values.put("recommendations", Recommendations.receivedBy(player));
         values.put("vitality", Vitality.pointsOf(player));
-        values.put("noble", player.isNoble());
-        values.put("hero", player.isHero());
+        values.put("noble", Ranks.isNoble(player));
+        values.put("hero", Ranks.isHero(player));
         for (SkillSource source : List.of(SkillSource.LEARNED, SkillSource.GAME_MASTER)) {
             Skills.from(player, source).forEach((id, skill) -> values.put(source + " skill " + id, skill.getLevel()));
         }
