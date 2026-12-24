@@ -141,6 +141,7 @@ Mistakes made with the first five scripts and with the trial of 2026-12-24:
 | a base class for several quests | a `@Component` beside them that registers the course, and a record with what differs |
 | `memoState` that moves with the step | the step |
 | other `memoState`, `getInt("ex")` | `QuestCounter`, read with `progress().get(...)` |
+| all who get the credit in one list, one of them drawn for the better share | `.byEveryMember().runTogether(kills -> ...)` |
 | `getRandomPartyMember`, `getRandomPartyMemberState` | `.byRandomMember()`, with `checkPartyMember` as its condition; for the killer `.byKiller()`, for all `.byEveryMember()`, with the command channel (`executeForEachPlayer(.., true, true)`) `.byEveryRaidMember()`, and `.byRaidOnly(reach)` where a player without a party gets nothing |
 | `giveItemRandomly(player, npc, item, n, limit, 1, true)` | `items.collect(player, npc, item, n, limit)` |
 | `collectItems` in a kill: loot, which follows the rate of quest items | `items.collect(player, item, n)` |
