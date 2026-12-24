@@ -33,7 +33,6 @@ import app.l2nx.highfive.util.StatSet;
  * @author Adry_85
  */
 public class HeadquarterCreate extends AbstractEffect {
-    private static final int HQ_NPC_ID = 35062;
     private final boolean advanced;
 
     public HeadquarterCreate(StatSet set, StatSet params) {
@@ -54,7 +53,8 @@ public class HeadquarterCreate extends AbstractEffect {
             return;
         }
 
-        final SiegeFlag flag = new SiegeFlag(player, NpcData.getInstance().getTemplate(HQ_NPC_ID), advanced, false);
+        final SiegeFlag flag =
+                new SiegeFlag(player, NpcData.getInstance().getTemplate(SiegeFlag.HEADQUARTERS), advanced, false);
         flag.setTitle(player.getClan().getName());
         Health.fillHpMp(flag);
         flag.setHeading(player.getHeading());
