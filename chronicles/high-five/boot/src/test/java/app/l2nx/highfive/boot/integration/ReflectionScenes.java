@@ -62,7 +62,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 abstract class ReflectionScenes extends HighFiveServerTest {
     /** The Tower of Naia: its lock and its rooms, and the challenge of the spores under it, which ends with Epidos. */
     @Nested
-    @Order(3)
+    @Order(712)
     class ChallengesOfTheTowerOfNaia {
         private static final int LOCK = 18_491;
         private static final int CONTROLLER = 18_492;
@@ -282,7 +282,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
 
     /** Freya, all four stages, with a player who has logged in again on the way. */
     @Nested
-    @Order(3)
+    @Order(231)
     class FightWithFreya {
         private static final int SIRRA = 32_762;
         private static final int DOOR = 23_140_101;
@@ -482,7 +482,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
 
     /** Seer Ugoros receives one guest at a time, who has a pass for him. */
     @Nested
-    @Order(3)
+    @Order(442)
     class GuestsOfUgoros {
         private static final int UGOROS = 18_863;
         private static final int BATRACOS = 32_740;
@@ -614,6 +614,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
 
     /** Whoever returns to a village has left the rift; before, the next jump pulled it back in and its party held it. */
     @Nested
+    @Order(703)
     class LeavingTheDimensionalRift {
         private static final byte RECRUITS = 1;
         private static final byte FIRST_ROOM = 1;
@@ -759,7 +760,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
 
     /** Pailaka with the injured dragon, once in the life of a character: from the shaman to the reward. */
     @Nested
-    @Order(3)
+    @Order(753)
     class RescueOfTheInjuredDragon {
         private static final int TEMPLATE = 45;
         private static final int SHAMAN = 32_499;
@@ -902,7 +903,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
 
     /** The Labyrinth of the Abyss for level 39: its three rooms weaken the boss, and one run a day is allowed. */
     @Nested
-    @Order(3)
+    @Order(39)
     class RunOfALabyrinth {
         private static final int CAPTAIN = 30_332;
         private static final String LEVEL_39 = "5";
@@ -1029,7 +1030,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
 
     /** Nornil's Garden: the bridges and gates that its guardians hold, their keys, and the three words at the end. */
     @Nested
-    @Order(3)
+    @Order(550)
     class RunOfNornilsGarden {
         private static final int TEMPLATE = 11;
         private static final int GUARD_OUTSIDE = 32_330;
@@ -1241,7 +1242,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
 
     /** Rim Kamaloka of level 40, from the pathfinder to the reward and back to him. */
     @Nested
-    @Order(3)
+    @Order(237)
     class RunOfRimKamaloka {
         private static final int PATHFINDER = 32_484;
         private static final int REWARDER = 32_485;
@@ -1359,7 +1360,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
 
     /** The Crystal Caverns by the way of the Emerald Square, from the Oracle Guide to Darnel and Baylor and back to it. */
     @Nested
-    @Order(3)
+    @Order(792)
     class RunOfTheCrystalCaverns {
         private static final int TEMPLATE = 10;
         private static final int GUIDE_AT_THE_ENTRANCE = 32_281;
@@ -1836,7 +1837,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
 
     /** The Dark Cloud Mansion: seven rooms, each opened by the one before it, and a crystal for both who have come. */
     @Nested
-    @Order(3)
+    @Order(458)
     class RunOfTheDarkCloudMansion {
         private static final int TEMPLATE = 9;
         private static final int YIYEN = 32_282;
@@ -2060,7 +2061,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
 
     /** The Monastery of Silence: both tombs, Etis van Etina, the way out and in again. */
     @Nested
-    @Order(3)
+    @Order(517)
     class RunOfTheMonasteryOfSilence {
         private static final int ODD_GLOBE = 32_815;
         private static final int ERIS = 32_792;
@@ -2179,7 +2180,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
 
     /** The Chambers of Delusion: the rooms change under a party until it goes, or until the raid of a great one is over. */
     @Nested
-    @Order(3)
+    @Order(576)
     class RunsOfTheChambersOfDelusion {
         private static final int EAST = 127;
         private static final int GUARDIAN_OF_THE_EAST = 32_658;
@@ -2442,7 +2443,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
 
     /** The Conquerors' Sepulcher from the statue to the goblet, and the same party again an hour later. */
     @Nested
-    @Order(3)
+    @Order(248)
     class RunsOfTheFourSepulchers {
         private static final int STATUE = 31_921;
         private static final int SEPULCHER = 200_221;
@@ -2632,7 +2633,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
 
     /** Tully's Workshop: its doors, the seventh floor and what Tully leaves behind him. */
     @Nested
-    @Order(3)
+    @Order(363)
     class TullysWorkshop {
         private static final int DOORMAN = 18_445;
         private static final int[] HIS_DOORS = {19_260_001, 19_260_002};
@@ -2780,7 +2781,7 @@ abstract class ReflectionScenes extends HighFiveServerTest {
     }
 
     @Nested
-    @Order(3)
+    @Order(246)
     class WandersInAnInstance {
         /** The monsters of the Mithril Mine may wander by their own data and walk no round: only the template forbids it. */
         @ParameterizedTest(name = "template {0}: somebody wanders {2}")
