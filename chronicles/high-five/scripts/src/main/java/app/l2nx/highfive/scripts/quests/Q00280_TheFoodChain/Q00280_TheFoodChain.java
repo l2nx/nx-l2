@@ -19,24 +19,25 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00280_TheFoodChain;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.util.LocationUtil;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.List;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
  * The Food Chain (280)
  * @author xban1x
  */
-public class Q00280_TheFoodChain extends Quest {
+@RequiredArgsConstructor
+public final class Q00280_TheFoodChain implements Script {
     // Npc
     private static final int BIXON = 32175;
 
@@ -45,21 +46,12 @@ public class Q00280_TheFoodChain extends Quest {
     private static final int BLACK_WOLF_TOOTH = 9810;
 
     // Monsters
-    private static final Map<Integer, Integer> MONSTER_ITEM = new HashMap<>();
-    private static final Map<Integer, List<ItemHolder>> MONSTER_CHANCE = new HashMap<>();
-
-    static {
-        MONSTER_ITEM.put(22229, GREY_KELTIR_TOOTH);
-        MONSTER_ITEM.put(22230, GREY_KELTIR_TOOTH);
-        MONSTER_ITEM.put(22231, GREY_KELTIR_TOOTH);
-        MONSTER_ITEM.put(22232, BLACK_WOLF_TOOTH);
-        MONSTER_ITEM.put(22233, BLACK_WOLF_TOOTH);
-        MONSTER_CHANCE.put(22229, Arrays.asList(new ItemHolder(1000, 1)));
-        MONSTER_CHANCE.put(22230, Arrays.asList(new ItemHolder(500, 1), new ItemHolder(1000, 2)));
-        MONSTER_CHANCE.put(22231, Arrays.asList(new ItemHolder(1000, 2)));
-        MONSTER_CHANCE.put(22232, Arrays.asList(new ItemHolder(1000, 3)));
-        MONSTER_CHANCE.put(22233, Arrays.asList(new ItemHolder(500, 3), new ItemHolder(1000, 4)));
-    }
+    private static final Map<Integer, Teeth> MONSTERS = Map.of(
+            22229, Teeth.builder().itemId(GREY_KELTIR_TOOTH).fewer(1).more(1).build(),
+            22230, Teeth.builder().itemId(GREY_KELTIR_TOOTH).fewer(1).more(2).build(),
+            22231, Teeth.builder().itemId(GREY_KELTIR_TOOTH).fewer(2).more(2).build(),
+            22232, Teeth.builder().itemId(BLACK_WOLF_TOOTH).fewer(3).more(3).build(),
+            22233, Teeth.builder().itemId(BLACK_WOLF_TOOTH).fewer(3).more(4).build());
 
     // Rewards
     private static final int[] REWARDS = {
@@ -69,107 +61,80 @@ public class Q00280_TheFoodChain extends Quest {
     // Misc
     private static final int MIN_LEVEL = 3;
     private static final int TEETH_COUNT = 25;
+    private static final int NO_LIMIT = 0;
 
-    public Q00280_TheFoodChain() {
-        super(280);
-        addStartNpc(BIXON);
-        addTalkId(BIXON);
-        addKillId(MONSTER_ITEM.keySet());
-        registerQuestItems(GREY_KELTIR_TOOTH, BLACK_WOLF_TOOTH);
-    }
+    private static final int HUNT = 1;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs == null) {
-            return htmltext;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 280).items(GREY_KELTIR_TOOTH, BLACK_WOLF_TOOTH);
 
-        switch (event) {
-            case "32175-03.htm": {
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "32175-06.html": {
-                if (hasAtLeastOneQuestItem(player, getRegisteredItemIds())) {
-                    final long greyTeeth = getQuestItemsCount(player, GREY_KELTIR_TOOTH);
-                    final long blackTeeth = getQuestItemsCount(player, BLACK_WOLF_TOOTH);
-                    giveAdena(player, 2 * (greyTeeth + blackTeeth), true);
-                    takeItems(player, -1, GREY_KELTIR_TOOTH, BLACK_WOLF_TOOTH);
-                    htmltext = event;
-                } else {
-                    htmltext = "32175-07.html";
-                }
-                break;
-            }
-            case "32175-08.html": {
-                htmltext = event;
-                break;
-            }
-            case "32175-09.html": {
-                qs.exitQuest(true, true);
-                htmltext = event;
-                break;
-            }
-            case "32175-11.html": {
-                final long greyTeeth = getQuestItemsCount(player, GREY_KELTIR_TOOTH);
-                final long blackTeeth = getQuestItemsCount(player, BLACK_WOLF_TOOTH);
-                if ((greyTeeth + blackTeeth) >= TEETH_COUNT) {
-                    if (greyTeeth >= TEETH_COUNT) {
-                        takeItems(player, GREY_KELTIR_TOOTH, TEETH_COUNT);
-                    } else {
-                        takeItems(player, GREY_KELTIR_TOOTH, greyTeeth);
-                        takeItems(player, BLACK_WOLF_TOOTH, TEETH_COUNT - greyTeeth);
-                    }
+        quest.start(BIXON)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "32175-02.htm")
+                .offer("32175-01.htm")
+                .accept("32175-03.htm");
+        quest.talk(BIXON).atStep(HUNT).run(this::greet);
+        quest.link(BIXON, "32175-06.html").atStep(HUNT).run(this::sell);
+        quest.link(BIXON, "32175-08.html").atStep(HUNT).open();
+        quest.link(BIXON, "32175-09.html").atStep(HUNT).run(this::quit);
+        quest.link(BIXON, "32175-11.html").atStep(HUNT).run(this::trade);
 
-                    rewardItems(player, REWARDS[getRandom(5)], 1);
-                    htmltext = event;
-                } else {
-                    htmltext = "32175-10.html";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+        MONSTERS.forEach(
+                (monster, teeth) -> quest.kill(monster).atStep(HUNT).byKiller().run(kill -> collect(kill, teeth)));
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null) && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
-            final int chance = getRandom(1000);
-            for (ItemHolder dropChance : MONSTER_CHANCE.get(npc.getId())) {
-                if (chance < dropChance.getId()) {
-                    giveItemRandomly(killer, MONSTER_ITEM.get(npc.getId()), dropChance.getCount(), 0, 1, true);
-                    break;
-                }
-            }
-        }
+    private void collect(QuestKill kill, Teeth teeth) {
+        final int count = ClockBridge.random().nextBoolean() ? teeth.fewer() : teeth.more();
+        items.collect(kill.player(), kill.npc(), teeth.itemId(), count, NO_LIMIT);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player talker) {
-        final QuestState qs = getQuestState(talker, true);
-        String htmltext = getNoQuestMsg(talker);
+    private void greet(QuestTalk talk) {
+        final long teeth = items.count(talk.player(), GREY_KELTIR_TOOTH) + items.count(talk.player(), BLACK_WOLF_TOOTH);
+        talk.open(teeth > 0 ? "32175-05.html" : "32175-04.html");
+    }
 
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (talker.getLevel() >= MIN_LEVEL) ? "32175-01.htm" : "32175-02.htm";
-                break;
-            }
-            case State.STARTED: {
-                if (hasAtLeastOneQuestItem(talker, getRegisteredItemIds())) {
-                    htmltext = "32175-05.html";
-                } else {
-                    htmltext = "32175-04.html";
-                }
-                break;
-            }
+    private void sell(QuestClick click) {
+        final long teeth =
+                items.count(click.player(), GREY_KELTIR_TOOTH) + items.count(click.player(), BLACK_WOLF_TOOTH);
+        if (teeth == 0) {
+            click.open("32175-07.html");
+            return;
         }
 
-        return htmltext;
+        items.rewardAdena(click.player(), 2 * teeth);
+        items.takeAll(click.player(), GREY_KELTIR_TOOTH, BLACK_WOLF_TOOTH);
+        click.open("32175-06.html");
     }
+
+    private void quit(QuestClick click) {
+        click.progress().finishRepeatable();
+        click.open("32175-09.html");
+    }
+
+    private void trade(QuestClick click) {
+        final long grey = items.count(click.player(), GREY_KELTIR_TOOTH);
+        final long black = items.count(click.player(), BLACK_WOLF_TOOTH);
+        if ((grey + black) < TEETH_COUNT) {
+            click.open("32175-10.html");
+            return;
+        }
+
+        // Grey teeth go first, black ones make up the rest.
+        final long greyPaid = Math.min(grey, TEETH_COUNT);
+        if (greyPaid > 0) {
+            items.take(click.player(), GREY_KELTIR_TOOTH, greyPaid);
+        }
+        if (greyPaid < TEETH_COUNT) {
+            items.take(click.player(), BLACK_WOLF_TOOTH, TEETH_COUNT - greyPaid);
+        }
+
+        items.reward(click.player(), REWARDS[ClockBridge.random().nextInt(REWARDS.length)], 1);
+        click.open("32175-11.html");
+    }
+
+    @Builder(toBuilder = true)
+    private record Teeth(int itemId, int fewer, int more) {}
 }

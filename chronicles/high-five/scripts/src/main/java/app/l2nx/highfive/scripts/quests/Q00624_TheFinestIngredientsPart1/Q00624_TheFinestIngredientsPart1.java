@@ -19,20 +19,24 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00624_TheFinestIngredientsPart1;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.message.view.SoundPlayed;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * The Finest Ingredients - Part 1.
  * @author Citizen, jurchiks, xban1x
  */
-public class Q00624_TheFinestIngredientsPart1 extends Quest {
+@RequiredArgsConstructor
+public final class Q00624_TheFinestIngredientsPart1 implements Script {
     // NPC
     private static final int JEREMY = 31521;
 
@@ -41,104 +45,76 @@ public class Q00624_TheFinestIngredientsPart1 extends Quest {
     private static final int FOOT_OF_BANDERSNATCHLING = 7203;
     private static final int SECRET_SPICE = 7204;
 
+    // Monsters
+    private static final Map<Integer, Integer> INGREDIENTS = Map.of(
+            21314, FOOT_OF_BANDERSNATCHLING, // Hot Springs Bandersnatchling
+            21317, SECRET_SPICE, // Hot Springs Atroxspawn
+            21319, TRUNK_OF_NEPENTHES, // Hot Springs Nepenthes
+            21321, SECRET_SPICE); // Hot Springs Atrox
+
     // Rewards
     private static final int ICE_CRYSTAL = 7080;
     private static final int SOY_SAUCE_JAR = 7205;
 
     // Misc
     private static final int MIN_LEVEL = 73;
-    private static final Map<Integer, Integer> MONSTER_DROPS = new HashMap<>();
+    private static final int TROPHIES_OF_A_KIND = 50;
+    private static final int TROPHIES_IN_ALL = 150;
 
-    static {
-        MONSTER_DROPS.put(21314, FOOT_OF_BANDERSNATCHLING); // Hot Springs Bandersnatchling
-        MONSTER_DROPS.put(21317, SECRET_SPICE); // Hot Springs Atroxspawn
-        MONSTER_DROPS.put(21319, TRUNK_OF_NEPENTHES); // Hot Springs Nepenthes
-        MONSTER_DROPS.put(21321, SECRET_SPICE); // Hot Springs Atrox
-    }
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
 
-    public Q00624_TheFinestIngredientsPart1() {
-        super(624);
-        addStartNpc(JEREMY);
-        addTalkId(JEREMY);
-        addKillId(MONSTER_DROPS.keySet());
-        registerQuestItems(TRUNK_OF_NEPENTHES, FOOT_OF_BANDERSNATCHLING, SECRET_SPICE);
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs != null) {
-            switch (event) {
-                case "31521-02.htm": {
-                    qs.startQuest();
-                    htmltext = event;
-                    break;
-                }
-                case "31521-05.html": {
-                    if (qs.isCond(2) && (getQuestItemsCount(player, getRegisteredItemIds()) >= 150)) {
-                        giveItems(player, ICE_CRYSTAL, 1);
-                        giveItems(player, SOY_SAUCE_JAR, 1);
-                        qs.exitQuest(true, true);
-                        htmltext = "31521-05.html";
-                    } else {
-                        htmltext = "31521-06.html";
-                    }
-                    break;
-                }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest =
+                quests.define(on, 624).items(TRUNK_OF_NEPENTHES, FOOT_OF_BANDERSNATCHLING, SECRET_SPICE);
+
+        quest.start(JEREMY)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "31521-00.htm")
+                .offer("31521-01.htm")
+                .accept("31521-02.htm");
+        quest.talk(JEREMY).atStep(COLLECT).open("31521-03.html");
+        quest.talk(JEREMY).atStep(RETURN).open("31521-04.html");
+        quest.link(JEREMY, "31521-05.html").atStep(RETURN).run(this::reward);
+
+        INGREDIENTS.forEach((monster, item) ->
+                quest.kill(monster).atStep(COLLECT).byRandomMember().run(kill -> collect(kill, item)));
+    }
+
+    private void collect(QuestKill kill, int item) {
+        final Player player = kill.player();
+        final long held = items.count(player, item);
+        if (held < TROPHIES_OF_A_KIND) {
+            // The last of a kind has a fanfare of its own, so the sound is not left to the collecting.
+            final boolean last = items.collect(player, kill.npc(), item, 1, 1, TROPHIES_OF_A_KIND, 1, false);
+            if (items.count(player, item) > held) {
+                player.tell(new SoundPlayed(last ? "ItemSound.quest_fanfare_middle" : "ItemSound.quest_itemget"));
             }
         }
-
-        return htmltext;
-    }
-
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, 1, npc);
-        if (qs != null) {
-            final Player partyMember = qs.getPlayer();
-            final int item = MONSTER_DROPS.get(npc.getId());
-            final long count = getQuestItemsCount(partyMember, item);
-            if ((count + 1) >= 50) {
-                if (count < 50) {
-                    collectItems(partyMember, item, 50 - count);
-                    playSound(partyMember, QuestSound.ITEMSOUND_QUEST_FANFARE_MIDDLE);
-                }
-
-                if (getQuestItemsCount(partyMember, getRegisteredItemIds()) >= 150) {
-                    qs.setCond(2, true);
-                }
-            } else {
-                collectItems(partyMember, item, 1);
-                playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            }
+        if (hasAll(player)) {
+            kill.progress().advanceTo(RETURN);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getLevel() >= MIN_LEVEL) ? "31521-01.htm" : "31521-00.htm";
-                break;
-            }
-            case State.STARTED: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        htmltext = "31521-03.html";
-                        break;
-                    }
-                    case 2: {
-                        htmltext = "31521-04.html";
-                        break;
-                    }
-                }
-                break;
-            }
+    private void reward(QuestClick click) {
+        if (!hasAll(click.player())) {
+            click.open("31521-06.html");
+            return;
         }
 
-        return htmltext;
+        items.give(click.player(), ICE_CRYSTAL, 1);
+        items.give(click.player(), SOY_SAUCE_JAR, 1);
+        click.progress().finishRepeatable();
+        click.open("31521-05.html");
+    }
+
+    private boolean hasAll(Player player) {
+        return (items.count(player, TRUNK_OF_NEPENTHES)
+                        + items.count(player, FOOT_OF_BANDERSNATCHLING)
+                        + items.count(player, SECRET_SPICE))
+                >= TROPHIES_IN_ALL;
     }
 }
