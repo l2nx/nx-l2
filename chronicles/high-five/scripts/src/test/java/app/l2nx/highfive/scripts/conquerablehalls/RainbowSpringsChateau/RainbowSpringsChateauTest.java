@@ -164,6 +164,7 @@ class RainbowSpringsChateauTest {
         final Player leader = play.player();
         when(leader.getClan()).thenAnswer(_ -> clan(clanId));
         when(leader.isClanLeader()).thenReturn(true);
+        when(leader.isOnline()).thenReturn(true);
         return leader;
     }
 
