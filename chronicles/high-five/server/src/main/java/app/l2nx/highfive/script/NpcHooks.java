@@ -182,6 +182,7 @@ public final class NpcHooks {
                         .caster(cast.getCaster())
                         .skill(cast.getSkill())
                         .targets(cast.getTargets())
+                        .bySummon(cast.isSummon())
                         .build()));
     }
 
