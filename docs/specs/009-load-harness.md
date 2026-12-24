@@ -383,7 +383,9 @@ a clan's warehouse, a sale paid a second later.
 - **One job builds for all of them:** `crash-classes` hands the compiled classes and every jar on as an artifact of its
   run, and the rounds play offline. Forty jobs that each downloaded for themselves were refused by Maven Central. Not
   the cache of the repository: any branch could write to it, and a job that never runs on `main` has no entry in it. A
-  round that finds no artifact says so and builds everything itself.
+  round that finds no artifact says so and builds everything itself. The artifact names the directories it holds
+  instead of taking all of the Gradle home: anybody can download it, and Gradle keeps the key of its configuration
+  cache there.
 - **The end of an auction or of a period is due when a server starts:** the scene moves its time in the database while
   no server runs. The last ends are held at their commits, and the kill comes then.
 - **Where a new scene goes:** a character of its own that plays beside the bots costs a round nearly nothing and goes
