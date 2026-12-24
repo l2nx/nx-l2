@@ -43,6 +43,10 @@ distributions {
 
 tasks.withType<Test>().configureEach {
     maxHeapSize = "4g"
+    // The server of the tests reads a copy of it: without this a change of the data alone runs none of them.
+    inputs.files(fileTree("../datapack") { include("config/**", "data/**") })
+        .withPropertyName("datapack")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
     // The tests run in build/test-distribution; the frozen legacy violations are committed with the sources.
     val archunitStore = layout.projectDirectory.dir("src/test/archunit-store")
     systemProperty("archunit.freeze.store.default.path", archunitStore.asFile.absolutePath)
