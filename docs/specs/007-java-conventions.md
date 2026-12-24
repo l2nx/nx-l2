@@ -193,6 +193,9 @@ coverage tools skip them and ArchUnit can find generated builders.
   `L2NX contributors` block and keeps its license.
 - **A defect found during conversion** that the conversion does not fix is filed as a Bug issue (repository
   `CLAUDE.md`), not fixed in passing.
+- **Imports:** no fully qualified names where an import works; the only exception is two classes with the same simple
+  name in one file.
+- **Multi-line strings** are text blocks, not concatenation.
 
 ## 9. Build
 
@@ -202,3 +205,5 @@ coverage tools skip them and ArchUnit can find generated builders.
   (`annotationProcessor`, `testAnnotationProcessor`, `testFixturesAnnotationProcessor`, `jmhAnnotationProcessor`),
   and `slf4j-api` as `implementation`: `@Slf4j` needs it at compile time in every module, not only in `boot`.
   Lombok is not on any runtime classpath, so the `scripts` artifact carries no Lombok dependency.
+- Dependencies go through the version catalog, with no comments on a dependency line; a build-file comment explains
+  build mechanics only.
