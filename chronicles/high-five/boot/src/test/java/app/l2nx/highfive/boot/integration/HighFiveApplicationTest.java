@@ -109,6 +109,7 @@ import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.enums.ShotType;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.LiveItems;
@@ -135,6 +136,7 @@ import app.l2nx.highfive.login.LoginPort;
 import app.l2nx.highfive.login.command.AuthenticationResult;
 import app.l2nx.highfive.loot.GroundItems;
 import app.l2nx.highfive.loot.Loot;
+import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.DimensionalRiftManager;
 import app.l2nx.highfive.managers.FortManager;
@@ -166,6 +168,8 @@ import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.InterruptedSiege;
 import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
+import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
+import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.GroundPoint;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
@@ -1896,6 +1900,272 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         private static Quest script() {
             return ScriptManager.getInstance().getScript("Kamaloka");
+        }
+    }
+
+    /** Rainbow Springs Chateau: four clans register, one breaks the gourd of its arena, and the next siege has no trace of it. */
+    @Nested
+    @Order(3)
+    class SiegesOfRainbowSprings {
+        private static final int MESSENGER = 35_604;
+        private static final int COORDINATOR = 35_603;
+        private static final int CHEST = 35_593;
+        private static final int WAR_DECREE = 8_034;
+        private static final int NECTAR_SKILL = 2_240;
+        private static final Set<Integer> DRINKS = Set.of(8_030, 8_031, 8_032, 8_033);
+        private static final List<Integer> YETIS = List.of(35_596, 35_597, 35_598, 35_599);
+        private static final List<Integer> GOURDS = List.of(35_588, 35_589, 35_590, 35_591);
+        private static final List<Location> ARENAS = List.of(
+                new Location(151_562, -127_080, -2_214),
+                new Location(153_141, -125_335, -2_214),
+                new Location(153_892, -127_530, -2_214),
+                new Location(155_657, -125_752, -2_214));
+        private static final List<String> CLANS = List.of("Gold", "Silver", "Bronze", "Copper", "Iron");
+        private static final Duration UNTIL_THE_SIEGE = Duration.ofHours(1);
+
+        @Autowired
+        JdbcClient jdbc;
+
+        @Test
+        void clan_shouldWinTheHall_andKeepNothingOfTheSiegeInTheNextOne() {
+            final Map<String, UUID> rows = CLANS.stream().collect(Collectors.toMap(name -> name, _ -> insertClan()));
+            StatCalculation.onLoop(() -> {
+                try {
+                    return RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                        fight.act(() -> {
+                            siege().cancelSiegeTask();
+                            CLANS.forEach(name -> found(fight, name, rows.get(name)));
+                        });
+                        try {
+                            play(fight);
+                        } finally {
+                            fight.act(() -> {
+                                siege().cancelSiegeTask();
+                                siege().endSiege();
+                                hall().free();
+                                CLANS.forEach(
+                                        name -> clans().remove(clan(fight, name).getId()));
+                            });
+                        }
+                    });
+                } finally {
+                    siege().updateSiege();
+                }
+            });
+        }
+
+        private static void play(RecordedFight fight) {
+            fight.act(() -> {
+                assertThat(register(fight, "Gold", 40)).isEqualTo("35604-06.htm");
+                assertThat(register(fight, "Silver", 30)).isEqualTo("35604-06.htm");
+                assertThat(register(fight, "Bronze", 20)).isEqualTo("35604-06.htm");
+                assertThat(register(fight, "Copper", 50)).isEqualTo("35604-06.htm");
+                assertThat(register(fight, "Iron", 10)).as("the fifth").isEqualTo("35604-18.htm");
+            });
+            fight.require("the decrees are paid", () -> count(fight, "Gold", WAR_DECREE) == 0);
+            fight.act(
+                    () -> assertThat(ask(fight, MESSENGER, "Cancel", "Copper")).isEqualTo("35604-14.htm"));
+            fight.require("who withdraws has half of them back", () -> count(fight, "Copper", WAR_DECREE) == 25);
+            fight.act(() -> assertThat(ask(fight, MESSENGER, "Register", "Iron"))
+                    .as("the place is free")
+                    .isEqualTo("35604-06.htm"));
+
+            final long[] date = new long[1];
+            fight.act(() -> {
+                assertThat(ask(fight, COORDINATOR, "GoToArena", "Gold"))
+                        .as("before the last hour")
+                        .isEqualTo("35603-00.htm");
+                date[0] = hall().getSiegeDate().getTimeInMillis();
+                siege().prepareOwner();
+                assertThat(ask(fight, MESSENGER, "Register", "Copper"))
+                        .as("the registration is over")
+                        .isEqualTo("35604-11.htm");
+            });
+            final List<String> byDecrees = List.of("Gold", "Silver", "Bronze", "Iron");
+            fight.act(() -> byDecrees.forEach(name -> assertThat(ask(fight, COORDINATOR, "GoToArena", name))
+                    .as(name)
+                    .isNull()));
+            for (int arena = 0; arena < ARENAS.size(); arena++) {
+                final int here = arena;
+                fight.require(
+                        byDecrees.get(arena) + " has its own arena",
+                        () -> party(fight, byDecrees.get(here))
+                                .allMatch(member -> member.isInsideRadius2D(ARENAS.get(here), 300)));
+            }
+
+            fight.skip(UNTIL_THE_SIEGE);
+            fight.play(Duration.ofSeconds(12));
+            fight.require("the siege has begun", () -> hall().isInSiege());
+            for (int arena = 0; arena < ARENAS.size(); arena++) {
+                final int here = arena;
+                fight.require(
+                        "a yeti waits in arena " + arena,
+                        () -> World.getNpc(YETIS.get(here)).isInsideRadius2D(ARENAS.get(here), 300));
+                fight.require("beside a gourd", () -> gourd(here).isInsideRadius2D(ARENAS.get(here), 300));
+                fight.require(
+                        "among four chests",
+                        () -> chests(leader(fight, byDecrees.get(here))).size() == 4);
+            }
+
+            fight.act(() -> {
+                lettersOfTheWord()
+                        .forEach(letter -> fight.give(leader(fight, "Iron"), letter.getId(), letter.getCount()));
+                ask(fight, YETIS.getLast(), "getItem", "Iron");
+            });
+            fight.require(
+                    "the letters of the word are worth a drink",
+                    () -> DRINKS.stream()
+                                    .mapToLong(drink -> count(fight, "Iron", drink))
+                                    .sum()
+                            == 1);
+            fight.require(
+                    "and are gone",
+                    () -> lettersOfTheWord().stream().allMatch(letter -> count(fight, "Iron", letter.getId()) == 0));
+
+            final double[] health = new double[1];
+            fight.act(() -> {
+                health[0] = gourd(0).getCurrentHp();
+                final Player leader = leader(fight, "Gold");
+                final Npc yeti = World.getNpc(YETIS.getFirst());
+                leader.setXYZ(yeti.getX() + 30, yeti.getY(), yeti.getZ());
+                fight.give(leader, 8_030, 1);
+                leader.setTarget(yeti);
+                leader.doCast(SkillData.getInstance().getSkill(NECTAR_SKILL, 1));
+            });
+            fight.play(Duration.ofSeconds(8));
+            fight.require("nectar for the yeti hurts the gourd", () -> gourd(0).getCurrentHp() < (health[0] - 900));
+            fight.act(() -> gourd(0).reduceCurrentHp(gourd(0).getMaxHp() + 1, leader(fight, "Gold"), null));
+            fight.play(Duration.ofSeconds(8));
+            fight.require(
+                    "who breaks it has the hall",
+                    () -> hall().getOwnerId() == clan(fight, "Gold").getId());
+            fight.require("the arenas are empty", () -> isEmptyOf(fight, byDecrees));
+            fight.require("the registration is open again", () -> hall().isRegistering());
+            fight.require("for a later day", () -> hall().getSiegeDate().getTimeInMillis() > date[0]);
+            fight.play(Duration.ofMinutes(2));
+            fight.act(() -> byDecrees.forEach(name -> party(fight, name).forEach(Player::onTeleported)));
+            fight.require(
+                    "everybody is sent to a town",
+                    () -> byDecrees.stream()
+                            .flatMap(name -> party(fight, name))
+                            .noneMatch(member ->
+                                    ARENAS.stream().anyMatch(arena -> member.isInsideRadius2D(arena, 1_000))));
+
+            fight.act(() -> {
+                assertThat(register(fight, "Copper", 5)).isEqualTo("35604-06.htm");
+                siege().prepareOwner();
+                assertThat(ask(fight, COORDINATOR, "GoToArena", "Silver"))
+                        .as("who has not registered this time")
+                        .isEqualTo("35603-10.htm");
+                assertThat(ask(fight, COORDINATOR, "GoToArena", "Gold"))
+                        .as("the owner plays for its hall")
+                        .isNull();
+                assertThat(ask(fight, COORDINATOR, "GoToArena", "Copper")).isNull();
+            });
+            fight.skip(UNTIL_THE_SIEGE);
+            fight.play(Duration.ofSeconds(12));
+            fight.require("the next siege has begun", () -> hall().isInSiege());
+            fight.require("with two arenas", () -> (gourd(0) != null) && (gourd(1) != null) && (gourd(2) == null));
+            fight.require("and whole gourds", () -> gourd(0).getCurrentHp() == gourd(0).getMaxHp());
+            final Duration[] length = new Duration[1];
+            fight.act(() -> length[0] = Duration.ofMillis(hall().getSiegeLength()));
+            fight.skip(length[0]);
+            fight.play(Duration.ofSeconds(1));
+            fight.require("it ends when its time is over", () -> hall().isRegistering());
+            fight.require("and leaves nothing", () -> isEmptyOf(fight, List.of("Gold", "Copper")));
+        }
+
+        /** Its leader and four members, all of them in one party before the messenger. */
+        private static void found(RecordedFight fight, String name, UUID row) {
+            final List<Player> members = IntStream.range(0, 5)
+                    .mapToObj(number -> fight.player(name + number, PlayerClass.WARLORD, 80, 0))
+                    .toList();
+            final Player leader = members.getFirst();
+            final Clan clan = new Clan(leader.getObjectId(), row, name);
+            members.forEach(member -> clan.addClanMember(member, 0));
+            clan.setLeader(clan.getClanMember(leader.getObjectId()));
+            clan.setLevel(5);
+            clans().put(clan.getId(), clan);
+            final Party party = new Party(leader, PartyDistributionType.FINDERS_KEEPERS);
+            leader.setParty(party);
+            members.stream().skip(1).forEach(member -> member.joinParty(party));
+            members.forEach(member -> {
+                member.setInvul(true);
+                member.teleToLocation(World.getNpc(MESSENGER).getLocation(), 0, 0);
+                member.onTeleported();
+            });
+        }
+
+        private UUID insertClan() {
+            final UUID id = EntityIds.next();
+            jdbc.sql("INSERT INTO clans (id, name, leader_character_id) VALUES (?, ?, ?)")
+                    .params(id, "h" + id.toString().replace("-", "").substring(17), insertCharacter(jdbc))
+                    .update();
+            return id;
+        }
+
+        private static String register(RecordedFight fight, String clan, int decrees) {
+            fight.give(leader(fight, clan), WAR_DECREE, decrees);
+            return ask(fight, MESSENGER, "Register", clan);
+        }
+
+        private static String ask(RecordedFight fight, int npc, String event, String clan) {
+            final String page = siege().onEvent(event, World.getNpc(npc), leader(fight, clan));
+            party(fight, clan).forEach(Player::onTeleported);
+            return page;
+        }
+
+        private static Stream<Player> party(RecordedFight fight, String clan) {
+            return IntStream.range(0, 5).mapToObj(number -> fight.creature(clan + number));
+        }
+
+        private static Player leader(RecordedFight fight, String clan) {
+            return fight.creature(clan + 0);
+        }
+
+        private static Clan clan(RecordedFight fight, String name) {
+            return leader(fight, name).getClan();
+        }
+
+        private static long count(RecordedFight fight, String clan, int item) {
+            return leader(fight, clan).getInventory().getInventoryItemCount(item, -1);
+        }
+
+        /** {@code null} when that arena has none. */
+        private static Npc gourd(int arena) {
+            return World.getNpc(GOURDS.get(arena));
+        }
+
+        private static List<Npc> chests(Player near) {
+            return World.getVisibleObjectsInRange(near, Npc.class, 700).stream()
+                    .filter(npc -> npc.getId() == CHEST)
+                    .toList();
+        }
+
+        private static boolean isEmptyOf(RecordedFight fight, List<String> clans) {
+            return Stream.concat(YETIS.stream(), GOURDS.stream()).allMatch(id -> World.getNpc(id) == null)
+                    && clans.stream()
+                            .allMatch(clan -> chests(leader(fight, clan)).isEmpty());
+        }
+
+        private static List<ItemHolder> lettersOfTheWord() {
+            final Object siege = siege();
+            final Object[] words = (Object[]) ReflectionTestUtils.getField(siege.getClass(), "WORLD_LIST");
+            final int word = (int) ReflectionTestUtils.getField(siege.getClass(), "generated");
+            return ReflectionTestUtils.invokeMethod(words[word], "getItems");
+        }
+
+        @SuppressWarnings("unchecked")
+        private static Map<Integer, Clan> clans() {
+            return (Map<Integer, Clan>) ReflectionTestUtils.getField(ClanTable.getInstance(), "clans");
+        }
+
+        private static SiegableHall hall() {
+            return CHSiegeManager.getInstance().getSiegableHall(ClanHallSiegeEngine.RAINBOW_SPRINGS);
+        }
+
+        private static ClanHallSiegeEngine siege() {
+            return hall().getSiege();
         }
     }
 
