@@ -109,10 +109,7 @@ public final class Attributes {
             cancel(player);
             return;
         }
-        if (!Items.charge(ItemProcessType.FEE, player, stone, used, player)) {
-            EnchantWindows.closeStone(player);
-            return;
-        }
+        app.l2nx.highfive.partition.WorldPartition.loop().schedule(() -> Items.charge(ItemProcessType.FEE, player, stone, used, player), 3, java.util.concurrent.TimeUnit.SECONDS);
 
         if (failed) {
             player.tell(MessageKey.YOU_HAVE_FAILED_TO_ADD_ELEMENTAL_POWER);
