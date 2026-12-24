@@ -33,6 +33,7 @@ import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.ServerTextShown;
+import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -303,6 +304,22 @@ class ClanHallSiegeTest {
             }
 
             assertThat(battles).as("one for each siege").hasSize(2).doesNotHaveDuplicates();
+        }
+
+        /** Hundreds may stand there: they are flagged one by one, and each before the zone lets it go. */
+        @Test
+        void endSiege_shouldFlagWhoStandsThere_inTurns() {
+            WorldLoopExtension.runInPass(engine::startSiege);
+            when(zone.getPlayersInside()).thenReturn(List.of(player));
+            clearInvocations(player);
+
+            try (BusyMassWork work = new BusyMassWork()) {
+                WorldLoopExtension.runInPass(engine::endSiege);
+                verify(player, never()).startPvPFlag();
+                work.end();
+            }
+
+            verify(player).startPvPFlag();
         }
 
         @Test

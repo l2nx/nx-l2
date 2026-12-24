@@ -33,7 +33,6 @@ import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.SiegableHallData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
-import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -515,6 +514,10 @@ public class ClanHallSiege<B extends HallBattle> implements Siegable {
         finalMsg.text(hall.getName());
         World.broadcastToAllOnlinePlayers(finalMsg.build());
         winner = null;
+        // Each before the zone lets it go, which waits for its turn as well.
+        for (Player player : hall.getSiegeZone().getPlayersInside()) {
+            MassWork.run(Kind.CROWD, player, player::startPvPFlag);
+        }
         hall.updateSiegeZone(false);
         hall.updateNextSiege();
         hall.spawnDoor(false);
@@ -522,13 +525,6 @@ public class ClanHallSiege<B extends HallBattle> implements Siegable {
 
         SiegeSides.ended(hall.getId());
         tellMembers();
-
-        // Update pvp flag for winners when siege zone becomes inactive.
-        for (Creature chr : hall.getSiegeZone().getCharactersInside()) {
-            if (chr instanceof Player chrPlayer) {
-                chrPlayer.startPvPFlag();
-            }
-        }
 
         onSiegeEnds();
         registrations.clear();
