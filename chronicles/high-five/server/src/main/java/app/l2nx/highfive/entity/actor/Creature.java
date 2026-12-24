@@ -1775,8 +1775,8 @@ public abstract non-sealed class Creature extends Damageable {
         }
 
         if ((this instanceof Player player)
-                && player.isInVehicle()
-                && player.getVehicle().isMoving()) {
+                && Vehicle.isAboard(player)
+                && Vehicle.of(player).isMoving()) {
             // The vehicle carries the player from now on: at the next stop its own walk would go on from here.
             this.move = null;
             return true;
@@ -1931,7 +1931,7 @@ public abstract non-sealed class Creature extends Damageable {
 
         move.moveTimestamp = now;
 
-        if ((this instanceof Player player) && player.isInVehicle() && Passengers.leaveBehind(player)) {
+        if ((this instanceof Player player) && Vehicle.isAboard(player) && Passengers.leaveBehind(player)) {
             move.onGeodataPathIndex = -1;
             stopMove(null);
             return true;
@@ -2010,7 +2010,7 @@ public abstract non-sealed class Creature extends Damageable {
         WorldPartition.assertOwner();
         final double speed = stat.getMoveSpeed();
         // An airship is left by its own command only, or a click on the ground would lead off it into the air.
-        final boolean inAirShip = (this instanceof Player player) && player.isInAirShip();
+        final boolean inAirShip = (this instanceof Player player) && Vehicle.isOnAirship(player);
         if ((speed <= 0) || isMovementDisabled() || inAirShip) {
             tell(ActionCancelled.INSTANCE);
             return true;
@@ -2100,8 +2100,8 @@ public abstract non-sealed class Creature extends Damageable {
         if (!move.disregardingGeodata && !flying && !isInWater && !cursorKeyMovement) {
             // The deck and the way between it and the shore are not in the geodata. How far that may lead, see below.
             final boolean isInVehicle = (this instanceof Player player)
-                    && (player.getVehicle() != null)
-                    && player.getVehicle().isNear(curX, curY, curZ);
+                    && Vehicle.isAboard(player)
+                    && Vehicle.of(player).isNear(curX, curY, curZ);
             if (isInVehicle) {
                 move.disregardingGeodata = true;
             }
@@ -2235,7 +2235,7 @@ public abstract non-sealed class Creature extends Damageable {
 
         // The keys may be let go while the walk goes on.
         move.askingAtEveryStep = (this instanceof Player player)
-                && !player.isInVehicle()
+                && !Vehicle.isAboard(player)
                 && !flying
                 && (cursorKeyMovement || isInWater || (distance >= 3000));
 

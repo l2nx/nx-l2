@@ -16,6 +16,7 @@ import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
@@ -27,6 +28,7 @@ import app.l2nx.highfive.util.FloodProtectors;
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -47,6 +49,12 @@ class AttackTargetHandlerTest {
     private final Player player = mock(Player.class);
     private final FloodProtectors limits = mock(FloodProtectors.class);
     private final WorldObject target = mock(WorldObject.class);
+    private final MockedStatic<Vehicle> ships = mockStatic(Vehicle.class);
+
+    @AfterEach
+    void closeStatics() {
+        ships.close();
+    }
 
     @BeforeEach
     void theTargetIsSelected() {
@@ -131,7 +139,7 @@ class AttackTargetHandlerTest {
 
     @Test
     void handle_shouldRefuseAPassengerOfABoat() {
-        when(player.isInBoat()).thenReturn(true);
+        ships.when(() -> Vehicle.isOnBoat(player)).thenReturn(true);
 
         attack();
 

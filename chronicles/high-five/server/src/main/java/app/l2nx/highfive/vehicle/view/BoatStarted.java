@@ -4,5 +4,7 @@
  */
 package app.l2nx.highfive.vehicle.view;
 
+import app.l2nx.highfive.movement.view.MovementEvent;
+
 /** A boat that lay still is about to sail. */
-public record BoatStarted(int handle) implements VehicleEvent {}
+public record BoatStarted(int handle) implements MovementEvent {}

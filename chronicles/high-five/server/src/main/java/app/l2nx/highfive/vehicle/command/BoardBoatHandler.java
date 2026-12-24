@@ -10,6 +10,7 @@ import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
+import app.l2nx.highfive.movement.WaysOnBoard;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.util.PacketLimit;
@@ -32,17 +33,17 @@ class BoardBoatHandler implements ContextCommandHandler<Player, BoardBoat> {
             return;
         }
 
-        final Vehicle boat =
-                player.isInBoat() ? player.getBoat() : BoatManager.getInstance().getBoat(command.boatHandle());
+        final Vehicle boat = BoatManager.getInstance().getBoat(command.boatHandle());
         if ((boat == null)
-                || (boat.getObjectId() != command.boatHandle())
+                || (Vehicle.isAboard(player) && !boat.carries(player))
                 || !Boarding.admits(boat, player)
                 || !Vehicle.isOnDeck(command.x(), command.y(), command.z())) {
             player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
-        Boarding.takeOnBoard(boat, player, new Location(command.x(), command.y(), command.z()));
+        WaysOnBoard.end(player);
+        boat.setOnDeck(player, new Location(command.x(), command.y(), command.z()));
         Replication.emit(player, PassengerBoarded.of(player, boat));
         player.setXYZ(boat.getX(), boat.getY(), boat.getZ());
         player.revalidateZone(true);

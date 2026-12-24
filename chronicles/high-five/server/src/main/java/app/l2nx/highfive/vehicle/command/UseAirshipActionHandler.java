@@ -10,6 +10,7 @@ import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.character.ReportedBots;
 import app.l2nx.highfive.entity.actor.Helm;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.util.PacketLimit;
@@ -48,18 +49,18 @@ class UseAirshipActionHandler implements ContextCommandHandler<Player, UseAirshi
             return;
         }
 
-        if (!player.isInAirShip()) {
+        if (!Vehicle.isOnAirship(player)) {
             return;
         }
 
         switch (action) {
-            case TAKE_HELM -> Helms.take(player.getAirShip(), player);
+            case TAKE_HELM -> Helms.take(Vehicle.of(player), player);
             case LEAVE_HELM -> leaveHelm(player);
             case SHOW_DESTINATIONS -> AirShipManager.getInstance().sendAirShipTeleportList(player);
             case GET_OFF -> {
                 if (Helm.isHeldBy(player)) {
                     leaveHelm(player);
-                } else if (player.getAirShip().isInDock()) {
+                } else if (Vehicle.of(player).isInDock() && !Vehicle.of(player).waitsForPassengers()) {
                     Passengers.putAshore(player);
                 }
             }
