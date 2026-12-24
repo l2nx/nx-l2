@@ -22,17 +22,24 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00137_TempleChampionPart1;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Temple Champion - 1 (137)
  * @author nonom
  */
-public class Q00137_TempleChampionPart1 extends Quest {
+@RequiredArgsConstructor
+public final class Q00137_TempleChampionPart1 implements Script {
     // NPCs
     private static final int SYLVAIN = 30070;
     private static final int[] MOBS = {
@@ -48,120 +55,117 @@ public class Q00137_TempleChampionPart1 extends Quest {
     private static final int FRAGMENT = 10340;
     private static final int EXECUTOR = 10334;
     private static final int MISSIONARY = 10339;
+    private static final int FRAGMENTS_NEEDED = 30;
 
-    public Q00137_TempleChampionPart1() {
-        super(137);
-        addStartNpc(SYLVAIN);
-        addTalkId(SYLVAIN);
-        addKillId(MOBS);
-        registerQuestItems(FRAGMENT);
-    }
+    // Misc
+    private static final int MIN_LEVEL = 35;
+    private static final int MAX_REWARD_LEVEL = 40;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return getNoQuestMsg(player);
-        }
+    private static final int PASS_THE_TEST = 1;
+    private static final int TRACE_THE_REPORT = 2;
+    private static final int BRING_THE_REPORT = 3;
 
-        switch (event) {
-            case "30070-02.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "30070-05.html": {
-                qs.set("talk", "1");
-                break;
-            }
-            case "30070-06.html": {
-                qs.set("talk", "2");
-                break;
-            }
-            case "30070-08.html": {
-                qs.unset("talk");
-                qs.setCond(2, true);
-                break;
-            }
-            case "30070-16.html": {
-                if (qs.isCond(3) && hasQuestItems(player, EXECUTOR) && hasQuestItems(player, MISSIONARY)) {
-                    takeItems(player, EXECUTOR, -1);
-                    takeItems(player, MISSIONARY, -1);
-                    giveAdena(player, 69146, true);
-                    if (player.getLevel() < 41) {
-                        addExpAndSp(player, 219975, 13047);
-                    }
+    private static final QuestCounter QUESTIONS_ANSWERED = QuestCounter.named("questionsAnswered");
+    private static final QuestCounter REPORT_HANDED_IN = QuestCounter.named("reportHandedIn");
 
-                    qs.exitQuest(false, true);
-                }
-                break;
-            }
-        }
-
-        return event;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && qs.isStarted() && qs.isCond(2) && (getQuestItemsCount(player, FRAGMENT) < 30)) {
-            collectItems(player, FRAGMENT, 1);
-            if (getQuestItemsCount(player, FRAGMENT) >= 30) {
-                qs.setCond(3, true);
-            } else {
-                playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 137).items(FRAGMENT);
+
+        quest.start(SYLVAIN)
+                .requires(
+                        player -> (player.getLevel() >= MIN_LEVEL) && items.hasAll(player, EXECUTOR, MISSIONARY),
+                        "30070-00.html")
+                .offer("30070-01.htm")
+                .accept("30070-02.htm");
+
+        registerTest(quest);
+
+        // Also at the next step, for who has lost a piece on the way.
+        quest.kill(MOBS).atStep(TRACE_THE_REPORT, BRING_THE_REPORT).byKiller().run(this::collectAFragment);
+        quest.talk(SYLVAIN).atStep(TRACE_THE_REPORT).open("30070-08.html");
+
+        quest.talk(SYLVAIN).atStep(BRING_THE_REPORT).run(this::handInTheReport);
+        quest.link(
+                        SYLVAIN,
+                        "30070-10.html",
+                        "30070-11.html",
+                        "30070-12.html",
+                        "30070-13.html",
+                        "30070-14.html",
+                        "30070-15.html")
+                .atStep(BRING_THE_REPORT)
+                .open();
+        quest.link(SYLVAIN, "30070-16.html").atStep(BRING_THE_REPORT).run(this::reward);
+    }
+
+    private void registerTest(QuestRegistration quest) {
+        quest.talk(SYLVAIN)
+                .atStep(PASS_THE_TEST)
+                .run(talk -> talk.open(
+                        switch (talk.progress().get(QUESTIONS_ANSWERED)) {
+                            case 1 -> "30070-05.html";
+                            case 2 -> "30070-06.html";
+                            default -> "30070-03.html";
+                        }));
+        quest.link(SYLVAIN, "30070-03.html", "30070-04.html", "30070-07.html")
+                .atStep(PASS_THE_TEST)
+                .open();
+        quest.link(SYLVAIN, "30070-05.html").atStep(PASS_THE_TEST).run(click -> {
+            click.progress().set(QUESTIONS_ANSWERED, 1);
+            click.open("30070-05.html");
+        });
+        quest.link(SYLVAIN, "30070-06.html").atStep(PASS_THE_TEST).run(click -> {
+            if (click.progress().get(QUESTIONS_ANSWERED) >= 1) {
+                click.progress().set(QUESTIONS_ANSWERED, 2);
+                click.open("30070-06.html");
             }
+        });
+        quest.link(SYLVAIN, "30070-08.html").atStep(PASS_THE_TEST).run(click -> {
+            if (click.progress().get(QUESTIONS_ANSWERED) == 2) {
+                click.progress().advanceTo(TRACE_THE_REPORT);
+                click.open("30070-08.html");
+            }
+        });
+    }
+
+    private void collectAFragment(QuestKill kill) {
+        if ((kill.progress().get(REPORT_HANDED_IN) == 0)
+                && items.collect(kill.player(), kill.npc(), FRAGMENT, 1, FRAGMENTS_NEEDED)) {
+            kill.progress().advanceQuietlyTo(BRING_THE_REPORT);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        if (qs.isCompleted()) {
-            return getAlreadyCompletedMsg(player);
+    private void handInTheReport(QuestTalk talk) {
+        final Player player = talk.player();
+        if (talk.progress().get(REPORT_HANDED_IN) == 1) {
+            talk.open("30070-10.html");
+        } else if (items.count(player, FRAGMENT) >= FRAGMENTS_NEEDED) {
+            items.takeAll(player, FRAGMENT);
+            talk.progress().set(REPORT_HANDED_IN, 1);
+            talk.open("30070-09.html");
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void reward(QuestClick click) {
+        if (click.progress().get(REPORT_HANDED_IN) == 0) {
+            return;
         }
 
-        String htmltext = getNoQuestMsg(player);
-
-        switch (qs.getCond()) {
-            case 1: {
-                switch (qs.getInt("talk")) {
-                    case 1: {
-                        htmltext = "30070-05.html";
-                        break;
-                    }
-                    case 2: {
-                        htmltext = "30070-06.html";
-                        break;
-                    }
-                    default: {
-                        htmltext = "30070-03.html";
-                        break;
-                    }
-                }
-                break;
+        final Player player = click.player();
+        if (items.hasAll(player, EXECUTOR, MISSIONARY)) {
+            items.takeAll(player, EXECUTOR, MISSIONARY);
+            items.rewardAdena(player, 69_146);
+            if (player.getLevel() <= MAX_REWARD_LEVEL) {
+                quests.rewardExperience(player, 219_975, 13_047);
             }
-            case 2: {
-                htmltext = "30070-08.html";
-                break;
-            }
-            case 3: {
-                if (qs.getInt("talk") == 1) {
-                    htmltext = "30070-10.html";
-                } else if (getQuestItemsCount(player, FRAGMENT) >= 30) {
-                    qs.set("talk", "1");
-                    htmltext = "30070-09.html";
-                    takeItems(player, FRAGMENT, -1);
-                }
-                break;
-            }
-            default: {
-                htmltext = ((player.getLevel() >= 35) && hasQuestItems(player, EXECUTOR, MISSIONARY))
-                        ? "30070-01.htm"
-                        : "30070-00.html";
-                break;
-            }
+            click.progress().finish();
         }
-
-        return htmltext;
+        click.open("30070-16.html");
     }
 }

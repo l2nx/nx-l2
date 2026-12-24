@@ -23,18 +23,32 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00143_FallenAngelRequestOfDusk;
 
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.CalledNpc;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.scripts.quests.Q00141_ShadowFoxPart3.Q00141_ShadowFoxPart3;
+import app.l2nx.highfive.scripts.quests.Q00142_FallenAngelRequestOfDawn.Q00142_FallenAngelRequestOfDawn;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import java.util.function.Consumer;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Fallen Angel - Request of Dusk (143)
  * @author Nono
  */
-public class Q00143_FallenAngelRequestOfDusk extends Quest {
+@RequiredArgsConstructor
+public final class Q00143_FallenAngelRequestOfDusk implements Script {
     // NPCs
     private static final int TOBIAS = 30297;
     private static final int CASIAN = 30612;
@@ -50,248 +64,209 @@ public class Q00143_FallenAngelRequestOfDusk extends Quest {
     private static final int ANGELS_MESSAGE = 10358;
 
     // Misc
+    private static final int MIN_LEVEL = 38;
     private static final int MAX_REWARD_LEVEL = 43;
+    private static final Duration STAY_OF_THE_ANGEL = Duration.ofMinutes(2);
+    private static final int STEP_FROM_THE_ROCK = 100;
+
+    private static final int REQUEST_OF_THE_DUSK = 1;
+    private static final int REVOLUTIONARY_AMBITION = 2;
+    private static final int FIND_ELDER_CASIAN = 3;
+    private static final int HEAL_THE_ANGEL = 4;
+    private static final int RETURN_TO_TOBIAS = 5;
+
+    private static final QuestCounter SEAL_HANDED_IN = QuestCounter.named("sealHandedIn");
+    private static final QuestCounter PROPHECY_HANDED_IN = QuestCounter.named("prophecyHandedIn");
+    /** 1 once the angel has the medicine, 2 once she has told the first part. */
+    private static final QuestCounter HEARD_FROM_THE_ANGEL = QuestCounter.named("heardFromTheAngel");
+
+    private final Quests quests;
+    private final Items items;
+    private final Spawns spawns;
+    private final Timers timers;
+
     private final CalledNpc angel = new CalledNpc();
 
-    public Q00143_FallenAngelRequestOfDusk() {
-        super(143);
-        addTalkId(NATOOLS, TOBIAS, CASIAN, ROCK, ANGEL);
-        registerQuestItems(
-                SEALED_PROPHECY_PATH_OF_THE_GOD,
-                PROPHECY_PATH_OF_THE_GOD,
-                EMPTY_SOUND_CRYSTAL,
-                ANGEL_MEDICINE,
-                ANGELS_MESSAGE);
+    @Override
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 143)
+                .items(
+                        SEALED_PROPHECY_PATH_OF_THE_GOD,
+                        PROPHECY_PATH_OF_THE_GOD,
+                        EMPTY_SOUND_CRYSTAL,
+                        ANGEL_MEDICINE,
+                        ANGELS_MESSAGE);
+
+        registerNatools(quest);
+        registerTobias(quest);
+        registerCasian(quest);
+        registerRock(quest);
+        registerAngel(quest);
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = event;
-        switch (event) {
-            case "30894-02.html":
-            case "30297-04.html":
-            case "30612-05.html":
-            case "30612-06.html":
-            case "30612-07.html":
-            case "30612-08.html":
-            case "32369-04.html":
-            case "32369-05.html":
-            case "32369-07.html":
-            case "32369-08.html":
-            case "32369-09.html":
-            case "32369-10.html": {
-                break;
-            }
-            case "30894-01.html": {
-                qs.startQuest();
-                break;
-            }
-            case "30894-03.html": {
-                if (!qs.isCond(1)) {
-                    return null;
-                }
-
-                qs.setCond(2, true);
-                giveItems(player, SEALED_PROPHECY_PATH_OF_THE_GOD, 1);
-                break;
-            }
-            case "30297-03.html": {
-                takeItems(player, SEALED_PROPHECY_PATH_OF_THE_GOD, -1);
-                qs.set("talk", "1");
-                break;
-            }
-            case "30297-05.html": {
-                if (!qs.isCond(2) || !qs.isSet("talk")) {
-                    return null;
-                }
-
-                qs.unset("talk");
-                qs.setCond(3, true);
-                giveItems(player, PROPHECY_PATH_OF_THE_GOD, 1);
-                giveItems(player, EMPTY_SOUND_CRYSTAL, 1);
-                break;
-            }
-            case "30612-03.html": {
-                takeItems(player, PROPHECY_PATH_OF_THE_GOD, -1);
-                qs.set("talk", "1");
-                break;
-            }
-            case "30612-09.html": {
-                if (!qs.isCond(3) || !qs.isSet("talk")) {
-                    return null;
-                }
-
-                qs.unset("talk");
-                qs.setCond(4, true);
-                giveItems(player, ANGEL_MEDICINE, 1);
-                break;
-            }
-            case "32368-04.html": {
-                if (angel.isThere()) {
-                    return "32368-03.html";
-                }
-
-                angel.set(addSpawn(ANGEL, npc.getX() + 100, npc.getY() + 100, npc.getZ(), 0, false, 120000), player);
-                break;
-            }
-            case "32369-03.html": {
-                takeItems(player, ANGEL_MEDICINE, -1);
-                qs.set("talk", "1");
-                break;
-            }
-            case "32369-06.html": {
-                qs.set("talk", "2");
-                break;
-            }
-            case "32369-11.html": {
-                if (!qs.isCond(4) || (qs.getInt("talk") != 2)) {
-                    return null;
-                }
-
-                qs.unset("talk");
-                takeItems(player, EMPTY_SOUND_CRYSTAL, -1);
-                giveItems(player, ANGELS_MESSAGE, 1);
-                qs.setCond(5, true);
-                npc.deleteMe();
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
-        }
-
-        return htmltext;
+    /** He offers both requests on one page, and who has taken one of them hears no more of the other. */
+    private void registerNatools(QuestRegistration quest) {
+        quest.start(NATOOLS)
+                .onlyFor(
+                        player -> quests.of(player, Q00141_ShadowFoxPart3.class).isCompleted()
+                                && quests.of(player, Q00142_FallenAngelRequestOfDawn.class)
+                                        .mayBegin())
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30894-00.html")
+                .offer("30894-05.htm")
+                .pages("30894-05.htm", "30894-06.htm")
+                .accept("30894-01.html");
+        quest.talk(NATOOLS).atStep(REQUEST_OF_THE_DUSK).open("30894-01.html");
+        quest.link(NATOOLS, "30894-02.html").atStep(REQUEST_OF_THE_DUSK).open();
+        quest.link(NATOOLS, "30894-03.html").atStep(REQUEST_OF_THE_DUSK).run(click -> {
+            click.progress().advanceTo(REVOLUTIONARY_AMBITION);
+            items.give(click.player(), SEALED_PROPHECY_PATH_OF_THE_GOD, 1);
+            click.open("30894-03.html");
+        });
+        quest.talk(NATOOLS)
+                .atStep(REVOLUTIONARY_AMBITION, FIND_ELDER_CASIAN, HEAL_THE_ANGEL, RETURN_TO_TOBIAS)
+                .open("30894-04.html");
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case NATOOLS: {
-                switch (qs.getState()) {
-                    case State.STARTED: {
-                        switch (qs.getCond()) {
-                            case 1: {
-                                htmltext = "30894-01.html";
-                                break;
-                            }
-                            default: {
-                                htmltext = "30894-04.html";
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = getAlreadyCompletedMsg(player);
-                        break;
-                    }
-                }
-                break;
+    private void registerTobias(QuestRegistration quest) {
+        quest.talk(TOBIAS).atStep(REQUEST_OF_THE_DUSK).open("30297-01.html");
+        quest.talk(TOBIAS)
+                .atStep(REVOLUTIONARY_AMBITION)
+                .run(talk -> talk.open(talk.progress().get(SEAL_HANDED_IN) == 1 ? "30297-04.html" : "30297-02.html"));
+        quest.link(TOBIAS, "30297-03.html").atStep(REVOLUTIONARY_AMBITION).run(click -> {
+            items.takeAll(click.player(), SEALED_PROPHECY_PATH_OF_THE_GOD);
+            click.progress().set(SEAL_HANDED_IN, 1);
+            click.open("30297-03.html");
+        });
+        quest.link(TOBIAS, "30297-04.html").atStep(REVOLUTIONARY_AMBITION).open();
+        quest.link(TOBIAS, "30297-05.html").atStep(REVOLUTIONARY_AMBITION).run(click -> {
+            if (click.progress().get(SEAL_HANDED_IN) == 1) {
+                click.progress().advanceTo(FIND_ELDER_CASIAN);
+                items.give(click.player(), PROPHECY_PATH_OF_THE_GOD, 1);
+                items.give(click.player(), EMPTY_SOUND_CRYSTAL, 1);
+                click.open("30297-05.html");
             }
-            case TOBIAS: {
-                if (qs.isStarted()) {
-                    switch (qs.getCond()) {
-                        case 1: {
-                            htmltext = "30297-01.html";
-                            break;
-                        }
-                        case 2: {
-                            htmltext = qs.isSet("talk") ? "30297-04.html" : "30297-02.html";
-                            break;
-                        }
-                        case 3:
-                        case 4: {
-                            htmltext = "30297-06.html";
-                            break;
-                        }
-                        case 5: {
-                            giveAdena(player, 89046, true);
-                            if (player.getLevel() <= MAX_REWARD_LEVEL) {
-                                addExpAndSp(player, 223036, 13901);
-                            }
+        });
+        quest.talk(TOBIAS).atStep(FIND_ELDER_CASIAN, HEAL_THE_ANGEL).open("30297-06.html");
+        quest.talk(TOBIAS).atStep(RETURN_TO_TOBIAS).run(this::reward);
+    }
 
-                            qs.exitQuest(false, true);
-                            htmltext = "30297-07.html";
-                            break;
-                        }
-                    }
-                }
-                break;
+    private void registerCasian(QuestRegistration quest) {
+        quest.talk(CASIAN).atStep(REQUEST_OF_THE_DUSK, REVOLUTIONARY_AMBITION).open("30612-01.html");
+        quest.talk(CASIAN)
+                .atStep(FIND_ELDER_CASIAN)
+                .run(talk ->
+                        talk.open(talk.progress().get(PROPHECY_HANDED_IN) == 1 ? "30612-04.html" : "30612-02.html"));
+        quest.link(CASIAN, "30612-03.html").atStep(FIND_ELDER_CASIAN).run(click -> {
+            items.takeAll(click.player(), PROPHECY_PATH_OF_THE_GOD);
+            click.progress().set(PROPHECY_HANDED_IN, 1);
+            click.open("30612-03.html");
+        });
+        quest.link(CASIAN, "30612-05.html", "30612-06.html", "30612-07.html", "30612-08.html")
+                .atStep(FIND_ELDER_CASIAN)
+                .open();
+        quest.link(CASIAN, "30612-09.html").atStep(FIND_ELDER_CASIAN).run(click -> {
+            if (click.progress().get(PROPHECY_HANDED_IN) == 1) {
+                click.progress().advanceTo(HEAL_THE_ANGEL);
+                items.give(click.player(), ANGEL_MEDICINE, 1);
+                click.open("30612-09.html");
             }
-            case CASIAN: {
-                if (qs.isStarted()) {
-                    switch (qs.getCond()) {
-                        case 1:
-                        case 2: {
-                            htmltext = "30612-01.html";
-                            break;
-                        }
-                        case 3: {
-                            htmltext = qs.isSet("talk") ? "30612-04.html" : "30612-02.html";
-                            break;
-                        }
-                        default: {
-                            htmltext = "30612-10.html";
-                            break;
-                        }
-                    }
-                }
-                break;
+        });
+        quest.talk(CASIAN).atStep(HEAL_THE_ANGEL, RETURN_TO_TOBIAS).open("30612-10.html");
+    }
+
+    private void registerRock(QuestRegistration quest) {
+        quest.talk(ROCK)
+                .atStep(REQUEST_OF_THE_DUSK, REVOLUTIONARY_AMBITION, FIND_ELDER_CASIAN)
+                .open("32368-01.html");
+        quest.talk(ROCK).atStep(HEAL_THE_ANGEL).open("32368-02.html");
+        quest.link(ROCK, "32368-04.html").atStep(HEAL_THE_ANGEL).run(this::callTheAngel);
+        quest.talk(ROCK).atStep(RETURN_TO_TOBIAS).open("32368-05.html");
+    }
+
+    private void registerAngel(QuestRegistration quest) {
+        quest.talk(ANGEL)
+                .atStep(REQUEST_OF_THE_DUSK, REVOLUTIONARY_AMBITION, FIND_ELDER_CASIAN)
+                .open("32369-01.html");
+        quest.talk(ANGEL).atStep(HEAL_THE_ANGEL).run(this::talkWithTheAngel);
+        ofTheCaller(quest, "32369-03.html", click -> {
+            if (click.progress().get(HEARD_FROM_THE_ANGEL) == 0) {
+                items.takeAll(click.player(), ANGEL_MEDICINE);
+                click.progress().set(HEARD_FROM_THE_ANGEL, 1);
             }
-            case ROCK: {
-                if (qs.isStarted()) {
-                    switch (qs.getCond()) {
-                        case 1:
-                        case 2:
-                        case 3: {
-                            htmltext = "32368-01.html";
-                            break;
-                        }
-                        case 4: {
-                            htmltext = "32368-02.html";
-                            break;
-                        }
-                        case 5: {
-                            htmltext = "32368-05.html";
-                            break;
-                        }
-                    }
-                }
-                break;
+            click.open("32369-03.html");
+        });
+        ofTheCaller(quest, "32369-04.html", click -> click.open("32369-04.html"));
+        ofTheCaller(quest, "32369-05.html", click -> click.open("32369-05.html"));
+        ofTheCaller(quest, "32369-06.html", click -> {
+            if (click.progress().get(HEARD_FROM_THE_ANGEL) >= 1) {
+                click.progress().set(HEARD_FROM_THE_ANGEL, 2);
+                click.open("32369-06.html");
             }
-            case ANGEL: {
-                if (qs.isStarted()) {
-                    switch (qs.getCond()) {
-                        case 1:
-                        case 2:
-                        case 3: {
-                            htmltext = "32369-01.html";
-                            break;
-                        }
-                        case 4: {
-                            if (qs.getInt("talk") == 1) {
-                                htmltext = "32369-04.html";
-                            } else if (qs.getInt("talk") == 2) {
-                                htmltext = "32369-07.html";
-                            } else {
-                                htmltext = "32369-02.html";
-                            }
-                            break;
-                        }
-                    }
-                }
-                break;
+        });
+        ofTheCaller(quest, "32369-07.html", click -> click.open("32369-07.html"));
+        ofTheCaller(quest, "32369-08.html", click -> click.open("32369-08.html"));
+        ofTheCaller(quest, "32369-09.html", click -> click.open("32369-09.html"));
+        ofTheCaller(quest, "32369-10.html", click -> click.open("32369-10.html"));
+        ofTheCaller(quest, "32369-11.html", this::takeTheMessage);
+    }
+
+    /** The angel answers only who has called her. */
+    private void ofTheCaller(QuestRegistration quest, String event, Consumer<QuestClick> handler) {
+        quest.link(ANGEL, event).atStep(HEAL_THE_ANGEL).run(click -> {
+            if (angel.isCalledBy(click.player())) {
+                handler.accept(click);
             }
+        });
+    }
+
+    private void callTheAngel(QuestClick click) {
+        if (angel.isThere()) {
+            click.open("32368-03.html");
+            return;
         }
 
-        return htmltext;
+        final Npc rock = click.npc();
+        final Location place =
+                new Location(rock.getX() + STEP_FROM_THE_ROCK, rock.getY() + STEP_FROM_THE_ROCK, rock.getZ());
+        final Npc called = spawns.spawn(ANGEL, place, rock.getInstanceId());
+        angel.set(called, click.player());
+        timers.with(called).after(STAY_OF_THE_ANGEL, () -> spawns.despawn(called));
+        click.open("32368-04.html");
+    }
+
+    private void talkWithTheAngel(QuestTalk talk) {
+        if (!angel.isCalledBy(talk.player())) {
+            talk.open("32369-01.html");
+            return;
+        }
+
+        talk.open(
+                switch (talk.progress().get(HEARD_FROM_THE_ANGEL)) {
+                    case 1 -> "32369-04.html";
+                    case 2 -> "32369-07.html";
+                    default -> "32369-02.html";
+                });
+    }
+
+    private void takeTheMessage(QuestClick click) {
+        if (click.progress().get(HEARD_FROM_THE_ANGEL) != 2) {
+            return;
+        }
+
+        items.takeAll(click.player(), EMPTY_SOUND_CRYSTAL);
+        items.give(click.player(), ANGELS_MESSAGE, 1);
+        click.progress().advanceTo(RETURN_TO_TOBIAS);
+        click.open("32369-11.html");
+        spawns.despawn(click.npc());
+    }
+
+    private void reward(QuestTalk talk) {
+        final Player player = talk.player();
+        items.rewardAdena(player, 89_046);
+        if (player.getLevel() <= MAX_REWARD_LEVEL) {
+            quests.rewardExperience(player, 223_036, 13_901);
+        }
+        talk.progress().finish();
+        talk.open("30297-07.html");
     }
 }

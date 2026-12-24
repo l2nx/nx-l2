@@ -19,21 +19,34 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00196_SevenSignsSealOfTheEmperor;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.CalledNpc;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.TimerScope;
+import app.l2nx.highfive.script.Timers;
 import app.l2nx.highfive.scripts.quests.Q00195_SevenSignsSecretRitualOfThePriests.Q00195_SevenSignsSecretRitualOfThePriests;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Seven Signs, Seal of the Emperor (196)
  * @author Adry_85
  */
-public class Q00196_SevenSignsSealOfTheEmperor extends Quest {
+@RequiredArgsConstructor
+public final class Q00196_SevenSignsSealOfTheEmperor implements Script {
     // NPCs
     private static final int IASON_HEINE = 30969;
     private static final int MERCHANT_OF_MAMMON = 32584;
@@ -49,282 +62,210 @@ public class Q00196_SevenSignsSealOfTheEmperor extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 79;
-    private boolean busy = false;
+    private static final int SEALS = 4;
+    private static final Location BESIDE_HEINE = new Location(109743, 219975, -3512);
+    private static final Duration STAY_OF_THE_MERCHANT = Duration.ofMinutes(2);
 
-    public Q00196_SevenSignsSealOfTheEmperor() {
-        super(196);
-        addFirstTalkId(MERCHANT_OF_MAMMON);
-        addStartNpc(IASON_HEINE);
-        addTalkId(IASON_HEINE, MERCHANT_OF_MAMMON, SHUNAIMAN, WOOD, COURT_MAGICIAN);
-        registerQuestItems(
-                ELMOREDEN_HOLY_WATER, COURT_MAGICIANS_MAGIC_STAFF, SEAL_OF_BINDING, SACRED_SWORD_OF_EINHASAD);
-    }
+    private static final int CALL_THE_MERCHANT = 1;
+    private static final int RETURN_TO_HEINE = 2;
+    private static final int FIND_THE_PROMISE = 3;
+    private static final int ACTIVATE_THE_DEVICES = 4;
+    private static final int REPORT_THE_CLUES = 5;
+    private static final int MEET_WOOD = 6;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if ((npc.getId() == MERCHANT_OF_MAMMON) && "DESPAWN".equals(event)) {
-            busy = false;
-            npc.say(ChatType.NPC_GENERAL, NpcStringId.THE_ANCIENT_PROMISE_TO_THE_EMPEROR_HAS_BEEN_FULFILLED);
-            npc.deleteMe();
-            return super.onEvent(event, npc, player);
-        }
+    private final CalledNpc merchant = new CalledNpc();
 
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = null;
-        switch (event) {
-            case "30969-02.htm":
-            case "30969-03.htm":
-            case "30969-04.htm": {
-                htmltext = event;
-                break;
-            }
-            case "30969-05.html": {
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "ssq_mammon": {
-                if (qs.isCond(1)) {
-                    if (!busy) {
-                        busy = true;
-                        npc.setScriptValue(1);
-                        final Npc merchant = addSpawn(MERCHANT_OF_MAMMON, 109743, 219975, -3512, 0, false, 0, false);
-                        merchant.say(ChatType.NPC_GENERAL, NpcStringId.WHO_DARES_SUMMON_THE_MERCHANT_OF_MAMMON);
-                        htmltext = "30969-06.html";
-                        startQuestTimer("DESPAWN", 120000, merchant, null);
-                    } else {
-                        htmltext = "30969-07.html";
-                    }
-                }
-                break;
-            }
-            case "30969-13.html": {
-                if (qs.isCond(5)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30969-14.html": {
-                if (qs.isCond(5)) {
-                    qs.setCond(6, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32584-02.html":
-            case "32584-03.html":
-            case "32584-04.html": {
-                if (qs.isCond(1)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32584-05.html": {
-                if (qs.isCond(1)) {
-                    qs.setCond(2, true);
-                    htmltext = event;
-                    cancelQuestTimers("DESPAWN");
-                    npc.deleteMe();
-                    busy = false;
-                }
-                break;
-            }
-            case "32586-02.html":
-            case "32586-03.html":
-            case "32586-04.html":
-            case "32586-05.html":
-            case "32586-06.html": {
-                if (qs.isCond(3)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32586-07.html": {
-                if (qs.isCond(3)) {
-                    giveItems(player, ELMOREDEN_HOLY_WATER, 1);
-                    giveItems(player, SACRED_SWORD_OF_EINHASAD, 1);
-                    qs.setCond(4, true);
-                    player.tell(MessageKey.BY_USING_THE_SKILL_OF_EINHASAD_S_HOLY_SWORD_DEFEAT_THE_EVIL_LILIMS);
-                    player.tell(
-                            MessageKey
-                                    .BY_USING_THE_HOLY_WATER_OF_EINHASAD_OPEN_THE_DOOR_POSSESSED_BY_THE_CURSE_OF_FLAMES);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32586-11.html":
-            case "32586-12.html":
-            case "32586-13.html": {
-                if (qs.isCond(4) && (getQuestItemsCount(player, SEAL_OF_BINDING) >= 4)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32586-14.html": {
-                if (qs.isCond(4) && (getQuestItemsCount(player, SEAL_OF_BINDING) >= 4)) {
-                    takeItems(
-                            player,
-                            -1,
-                            ELMOREDEN_HOLY_WATER,
-                            COURT_MAGICIANS_MAGIC_STAFF,
-                            SEAL_OF_BINDING,
-                            SACRED_SWORD_OF_EINHASAD);
-                    qs.setCond(5, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "finish": {
-                if (qs.isCond(6)) {
-                    if (player.getLevel() >= MIN_LEVEL) {
-                        addExpAndSp(player, 52518015, 5817677);
-                        qs.exitQuest(false, true);
-                        htmltext = "32593-02.html";
-                    } else {
-                        htmltext = "level_check.html";
-                    }
-                }
-                break;
-            }
-            case "32598-02.html": {
-                if (qs.isCond(3) || qs.isCond(4)) {
-                    giveItems(player, COURT_MAGICIANS_MAGIC_STAFF, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
+    private final Spawns spawns;
+    private final Speech speech;
+    private final Timers timers;
 
     @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        return "32584.htm";
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 196)
+                .items(ELMOREDEN_HOLY_WATER, COURT_MAGICIANS_MAGIC_STAFF, SEAL_OF_BINDING, SACRED_SWORD_OF_EINHASAD);
+
+        registerHeine(quest);
+
+        on.npc(MERCHANT_OF_MAMMON).firstTalk("32584.htm");
+        quest.talk(MERCHANT_OF_MAMMON)
+                .atStep(CALL_THE_MERCHANT)
+                .run(talk -> talk.open(merchant.isCalledBy(talk.player()) ? "32584-01.html" : "32584-06.html"));
+        for (String page : new String[] {"32584-02.html", "32584-03.html", "32584-04.html"}) {
+            quest.link(MERCHANT_OF_MAMMON, page)
+                    .atStep(CALL_THE_MERCHANT)
+                    .run(click -> click.open(merchant.isCalledBy(click.player()) ? page : "32584-06.html"));
+        }
+        quest.link(MERCHANT_OF_MAMMON, "32584-05.html")
+                .atStep(CALL_THE_MERCHANT)
+                .run(this::hearTheMerchantOut);
+
+        registerShunaiman(quest);
+
+        quest.talk(COURT_MAGICIAN)
+                .atStep(FIND_THE_PROMISE, ACTIVATE_THE_DEVICES)
+                .run(this::lookAtTheMagician);
+        quest.link(COURT_MAGICIAN, "32598-02.html")
+                .atStep(FIND_THE_PROMISE, ACTIVATE_THE_DEVICES)
+                .run(this::takeTheStaff);
+
+        quest.talk(WOOD).atStep(MEET_WOOD).open("32593-01.html");
+        quest.link(WOOD, "finish").atStep(MEET_WOOD).run(this::reward);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.COMPLETED: {
-                htmltext = getAlreadyCompletedMsg(player);
-                break;
-            }
-            case State.CREATED: {
-                if (npc.getId() == IASON_HEINE) {
-                    qs = player.getQuestState(Q00195_SevenSignsSecretRitualOfThePriests.class.getSimpleName());
-                    htmltext = ((player.getLevel() >= MIN_LEVEL) && (qs != null) && qs.isCompleted())
-                            ? "30969-01.htm"
-                            : "30969-08.html";
-                }
-                break;
-            }
-            case State.STARTED: {
-                switch (npc.getId()) {
-                    case IASON_HEINE: {
-                        switch (qs.getCond()) {
-                            case 1: {
-                                htmltext = "30969-09.html";
-                                break;
-                            }
-                            case 2: {
-                                qs.setCond(3, true);
-                                npc.setScriptValue(0);
-                                htmltext = "30969-10.html";
-                                break;
-                            }
-                            case 3:
-                            case 4: {
-                                htmltext = "30969-11.html";
-                                break;
-                            }
-                            case 5: {
-                                htmltext = "30969-12.html";
-                                break;
-                            }
-                            case 6: {
-                                htmltext = "30969-15.html";
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case MERCHANT_OF_MAMMON: {
-                        if (qs.isCond(1)) {
-                            if (npc.isScriptValue(0)) {
-                                npc.setScriptValue(player.getObjectId());
-                            }
+    private void registerHeine(QuestRegistration quest) {
+        quest.start(IASON_HEINE)
+                .requires(
+                        player -> (player.getLevel() >= MIN_LEVEL)
+                                && quests.of(player, Q00195_SevenSignsSecretRitualOfThePriests.class)
+                                        .isCompleted(),
+                        "30969-08.html")
+                .offer("30969-01.htm")
+                .pages("30969-02.htm", "30969-03.htm", "30969-04.htm")
+                .accept("30969-05.html");
+        quest.talk(IASON_HEINE).atStep(CALL_THE_MERCHANT).open("30969-09.html");
+        quest.link(IASON_HEINE, "ssq_mammon").atStep(CALL_THE_MERCHANT).run(this::callTheMerchant);
+        quest.talk(IASON_HEINE).atStep(RETURN_TO_HEINE).run(talk -> {
+            talk.progress().advanceTo(FIND_THE_PROMISE);
+            talk.open("30969-10.html");
+        });
+        quest.talk(IASON_HEINE).atStep(FIND_THE_PROMISE, ACTIVATE_THE_DEVICES).open("30969-11.html");
+        quest.talk(IASON_HEINE).atStep(REPORT_THE_CLUES).open("30969-12.html");
+        quest.link(IASON_HEINE, "30969-13.html").atStep(REPORT_THE_CLUES).open();
+        quest.link(IASON_HEINE, "30969-14.html").atStep(REPORT_THE_CLUES).run(click -> {
+            click.progress().advanceTo(MEET_WOOD);
+            click.open("30969-14.html");
+        });
+        quest.talk(IASON_HEINE).atStep(MEET_WOOD).open("30969-15.html");
+    }
 
-                            htmltext = npc.isScriptValue(player.getObjectId()) ? "32584-01.html" : "32584-06.html";
-                        }
-                        break;
-                    }
-                    case SHUNAIMAN: {
-                        switch (qs.getCond()) {
-                            case 3: {
-                                htmltext = "32586-01.html";
-                                break;
-                            }
-                            case 4: {
-                                if (getQuestItemsCount(player, SEAL_OF_BINDING) < 4) {
-                                    if (hasQuestItems(player, ELMOREDEN_HOLY_WATER, SACRED_SWORD_OF_EINHASAD)) {
-                                        htmltext = "32586-08.html";
-                                    } else if (!hasQuestItems(player, ELMOREDEN_HOLY_WATER)
-                                            && hasQuestItems(player, SACRED_SWORD_OF_EINHASAD)) {
-                                        htmltext = "32586-09.html";
-                                        giveItems(player, ELMOREDEN_HOLY_WATER, 1);
-                                    } else if (hasQuestItems(player, ELMOREDEN_HOLY_WATER)
-                                            && !hasQuestItems(player, SACRED_SWORD_OF_EINHASAD)) {
-                                        htmltext = "32586-09.html";
-                                        giveItems(player, SACRED_SWORD_OF_EINHASAD, 1);
-                                    }
-
-                                    player.tell(
-                                            MessageKey
-                                                    .BY_USING_THE_SKILL_OF_EINHASAD_S_HOLY_SWORD_DEFEAT_THE_EVIL_LILIMS);
-                                    player.tell(
-                                            MessageKey
-                                                    .BY_USING_THE_HOLY_WATER_OF_EINHASAD_OPEN_THE_DOOR_POSSESSED_BY_THE_CURSE_OF_FLAMES);
-                                } else {
-                                    htmltext = "32586-10.html";
-                                }
-                                break;
-                            }
-                            case 5: {
-                                htmltext = "32586-15.html";
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case WOOD: {
-                        if (qs.isCond(6)) {
-                            htmltext = "32593-01.html";
-                        }
-                        break;
-                    }
-                    case COURT_MAGICIAN: {
-                        if (qs.isCond(3) || qs.isCond(4)) {
-                            htmltext = !hasQuestItems(player, COURT_MAGICIANS_MAGIC_STAFF)
-                                    ? "32598-01.html"
-                                    : "32598-03.html";
-                            player.tell(
-                                    MessageKey
-                                            .BY_USING_THE_COURT_MAGICIAN_S_MAGIC_STAFF_OPEN_THE_DOOR_ON_WHICH_THE_MAGICIAN_S_BARRIER_IS_PLACED);
-                        }
-                        break;
-                    }
+    private void registerShunaiman(QuestRegistration quest) {
+        quest.talk(SHUNAIMAN).atStep(FIND_THE_PROMISE).open("32586-01.html");
+        quest.link(SHUNAIMAN, "32586-02.html", "32586-03.html", "32586-04.html", "32586-05.html", "32586-06.html")
+                .atStep(FIND_THE_PROMISE)
+                .open();
+        quest.link(SHUNAIMAN, "32586-07.html").atStep(FIND_THE_PROMISE).run(click -> {
+            items.give(click.player(), ELMOREDEN_HOLY_WATER, 1);
+            items.give(click.player(), SACRED_SWORD_OF_EINHASAD, 1);
+            click.progress().advanceTo(ACTIVATE_THE_DEVICES);
+            tellHowToUseTheGifts(click.player());
+            click.open("32586-07.html");
+        });
+        quest.talk(SHUNAIMAN).atStep(ACTIVATE_THE_DEVICES).run(this::askForTheSeals);
+        for (String page : new String[] {"32586-11.html", "32586-12.html", "32586-13.html"}) {
+            quest.link(SHUNAIMAN, page).atStep(ACTIVATE_THE_DEVICES).run(click -> {
+                if (hasTheSeals(click.player())) {
+                    click.open(page);
                 }
-                break;
-            }
+            });
+        }
+        quest.link(SHUNAIMAN, "32586-14.html").atStep(ACTIVATE_THE_DEVICES).run(this::handOverTheSeals);
+        quest.talk(SHUNAIMAN).atStep(REPORT_THE_CLUES).open("32586-15.html");
+    }
+
+    private void callTheMerchant(QuestClick click) {
+        if (merchant.isThere()) {
+            click.open("30969-07.html");
+            return;
         }
 
-        return htmltext;
+        final Player player = click.player();
+        final int playerId = player.getObjectId();
+        final Npc npc = spawns.spawn(MERCHANT_OF_MAMMON, BESIDE_HEINE);
+        merchant.set(npc, player);
+        speech.say(npc, NpcStringId.WHO_DARES_SUMMON_THE_MERCHANT_OF_MAMMON);
+
+        final TimerScope untilHeLeaves = timers.with(npc);
+        untilHeLeaves.after(STAY_OF_THE_MERCHANT, () -> {
+            speech.say(npc, NpcStringId.THE_ANCIENT_PROMISE_TO_THE_EMPEROR_HAS_BEEN_FULFILLED);
+            spawns.despawn(npc);
+        });
+        untilHeLeaves.every(Duration.ofSeconds(1), () -> {
+            // Who has come back is another object.
+            if (World.getPlayer(playerId) != player) {
+                spawns.despawn(npc);
+            }
+        });
+        click.open("30969-06.html");
+    }
+
+    private void hearTheMerchantOut(QuestClick click) {
+        if (!merchant.isCalledBy(click.player())) {
+            click.open("32584-06.html");
+            return;
+        }
+
+        click.progress().advanceTo(RETURN_TO_HEINE);
+        click.open("32584-05.html");
+        spawns.despawn(click.npc());
+    }
+
+    private void askForTheSeals(QuestTalk talk) {
+        final Player player = talk.player();
+        if (hasTheSeals(player)) {
+            talk.open("32586-10.html");
+            return;
+        }
+
+        final boolean lostTheWater = giveIfMissing(player, ELMOREDEN_HOLY_WATER);
+        final boolean lostTheSword = giveIfMissing(player, SACRED_SWORD_OF_EINHASAD);
+        tellHowToUseTheGifts(player);
+        talk.open(lostTheWater || lostTheSword ? "32586-09.html" : "32586-08.html");
+    }
+
+    /** @return whether the player had none */
+    private boolean giveIfMissing(Player player, int item) {
+        if (items.has(player, item)) {
+            return false;
+        }
+
+        items.give(player, item, 1);
+        return true;
+    }
+
+    private static void tellHowToUseTheGifts(Player player) {
+        player.tell(MessageKey.BY_USING_THE_SKILL_OF_EINHASAD_S_HOLY_SWORD_DEFEAT_THE_EVIL_LILIMS);
+        player.tell(MessageKey.BY_USING_THE_HOLY_WATER_OF_EINHASAD_OPEN_THE_DOOR_POSSESSED_BY_THE_CURSE_OF_FLAMES);
+    }
+
+    private boolean hasTheSeals(Player player) {
+        return items.count(player, SEAL_OF_BINDING) >= SEALS;
+    }
+
+    private void handOverTheSeals(QuestClick click) {
+        if (hasTheSeals(click.player())) {
+            items.takeAll(
+                    click.player(),
+                    ELMOREDEN_HOLY_WATER,
+                    COURT_MAGICIANS_MAGIC_STAFF,
+                    SEAL_OF_BINDING,
+                    SACRED_SWORD_OF_EINHASAD);
+            click.progress().advanceTo(REPORT_THE_CLUES);
+            click.open("32586-14.html");
+        }
+    }
+
+    private void lookAtTheMagician(QuestTalk talk) {
+        talk.player()
+                .tell(
+                        MessageKey
+                                .BY_USING_THE_COURT_MAGICIAN_S_MAGIC_STAFF_OPEN_THE_DOOR_ON_WHICH_THE_MAGICIAN_S_BARRIER_IS_PLACED);
+        talk.open(items.has(talk.player(), COURT_MAGICIANS_MAGIC_STAFF) ? "32598-03.html" : "32598-01.html");
+    }
+
+    private void takeTheStaff(QuestClick click) {
+        click.open(giveIfMissing(click.player(), COURT_MAGICIANS_MAGIC_STAFF) ? "32598-02.html" : "32598-03.html");
+    }
+
+    private void reward(QuestClick click) {
+        if (click.player().getLevel() < MIN_LEVEL) {
+            click.open("level_check.html");
+            return;
+        }
+
+        quests.rewardExperience(click.player(), 52_518_015, 5_817_677);
+        click.progress().finish();
+        click.open("32593-02.html");
     }
 }

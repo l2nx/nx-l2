@@ -5,6 +5,7 @@
 package app.l2nx.highfive.script;
 
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import java.util.Collection;
@@ -24,7 +25,16 @@ public class Scenes {
         return new Scene(() -> audience);
     }
 
+    public Scene forPlayer(Player player) {
+        return forPlayers(List.of(player));
+    }
+
     public Scene everywhere() {
         return new Scene(World::getPlayers);
+    }
+
+    /** @param look a number the model of the NPC knows; also who comes into view later sees the NPC like that */
+    public void changeLook(Npc npc, int look) {
+        npc.setDisplayEffect(look);
     }
 }

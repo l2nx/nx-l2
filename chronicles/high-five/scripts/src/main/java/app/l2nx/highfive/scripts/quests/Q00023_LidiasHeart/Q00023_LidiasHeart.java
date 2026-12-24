@@ -19,22 +19,36 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00023_LidiasHeart;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.CalledNpc;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Timers;
 import app.l2nx.highfive.scripts.quests.Q00022_TragedyInVonHellmannForest.Q00022_TragedyInVonHellmannForest;
 import app.l2nx.highfive.scripts.quests.Q00024_InhabitantsOfTheForestOfTheDead.Q00024_InhabitantsOfTheForestOfTheDead;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Lidia's Heart (23)
  * @author ivantotov
  */
-public class Q00023_LidiasHeart extends Quest {
+@RequiredArgsConstructor
+public final class Q00023_LidiasHeart implements Script {
     // NPCs
     private static final int HIGH_PRIEST_INNOCENTIN = 31328;
     private static final int TRADER_VIOLET = 31386;
@@ -54,374 +68,306 @@ public class Q00023_LidiasHeart extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 64;
+    private static final Duration STAY_OF_THE_GHOST = Duration.ofMinutes(5);
 
     // Locations
     private static final Location GHOST_SPAWN = new Location(51432, -54570, -3136);
 
-    public Q00023_LidiasHeart() {
-        super(23);
-        addStartNpc(HIGH_PRIEST_INNOCENTIN);
-        addTalkId(HIGH_PRIEST_INNOCENTIN, TRADER_VIOLET, TOMBSTONE, GHOST_OF_VON_HELLMANN, BROKEN_BOOKSHELF, BOX);
-        addSpawnId(GHOST_OF_VON_HELLMANN);
-        registerQuestItems(LIDIAS_DIARY, SILVER_KEY, SILVER_SPEAR);
-    }
+    private static final int ASK_ABOUT_THE_KEY = 1;
+    private static final int FIND_THE_LOCK = 2;
+    private static final int EMPTY_THE_CHEST = 3;
+    private static final int RETURN_TO_INNOCENTIN = 4;
+    private static final int READ_THE_DIARY = 5;
+    private static final int GIVE_THE_DIARY_TO_THE_GHOST = 6;
+    private static final int DIG_AT_THE_TOMBSTONE = 7;
+    private static final int TAKE_THE_KEY_TO_VIOLET = 8;
+    private static final int OPEN_THE_BOX = 9;
+    private static final int TAKE_THE_SPEAR_TO_VIOLET = 10;
+
+    private static final QuestCounter CHEST_OPENED = QuestCounter.named("chestOpened");
+    private static final QuestCounter SAID_TO_HAVE_READ = QuestCounter.named("saidToHaveRead");
+
+    private final Quests quests;
+    private final Items items;
+    private final Spawns spawns;
+    private final Speech speech;
+    private final Timers timers;
+
+    private final ScriptState<CalledNpc> ghosts = ScriptState.of(CalledNpc.class, CalledNpc::new);
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if ("DESPAWN".equals(event)) {
-            final Npc npc0 = npc.getVariables().getObject("npc0", Npc.class);
-            if (npc0 != null) {
-                npc0.getVariables().set("SPAWNED", false);
-            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 23).items(LIDIAS_DIARY, SILVER_KEY, SILVER_SPEAR);
 
-            npc.deleteMe();
-            return super.onEvent(event, npc, player);
-        }
+        quest.start(HIGH_PRIEST_INNOCENTIN)
+                .requires(
+                        player -> quests.of(player, Q00022_TragedyInVonHellmannForest.class)
+                                .isCompleted(),
+                        "31328-01a.html")
+                .offer("31328-01.htm")
+                .requires(click -> click.player().getLevel() >= MIN_LEVEL, "31328-02.htm")
+                .accept("ACCEPT", this::begin);
+        quest.giveAgain(
+                items,
+                HIGH_PRIEST_INNOCENTIN,
+                SILVER_KEY,
+                progress -> !isChestOpen(progress),
+                ASK_ABOUT_THE_KEY,
+                FIND_THE_LOCK,
+                EMPTY_THE_CHEST);
+        quest.talk(HIGH_PRIEST_INNOCENTIN).atStep(ASK_ABOUT_THE_KEY).open("31328-04.html");
+        quest.link(HIGH_PRIEST_INNOCENTIN, "31328-05.html", "31328-06.html")
+                .atStep(ASK_ABOUT_THE_KEY)
+                .open();
+        quest.link(HIGH_PRIEST_INNOCENTIN, "31328-07.html")
+                .atStep(ASK_ABOUT_THE_KEY)
+                .run(click -> {
+                    click.progress().advanceTo(FIND_THE_LOCK);
+                    click.open("31328-07.html");
+                });
+        quest.talk(HIGH_PRIEST_INNOCENTIN).atStep(FIND_THE_LOCK).open("31328-08.html");
+        quest.talk(HIGH_PRIEST_INNOCENTIN).atStep(EMPTY_THE_CHEST).run(talk -> {
+            if (isChestOpen(talk.progress())) {
+                talk.openNothingHere();
+            } else {
+                talk.open("31328-08.html");
+            }
+        });
+        registerTheChest(quest);
+        registerTheExamination(quest);
+        registerTheGhost(quest);
 
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = null;
-        switch (event) {
-            case "ACCEPT": {
-                if (!qs.isCreated()) {
-                    return null;
-                }
-
-                if (player.getLevel() < MIN_LEVEL) {
-                    htmltext = "31328-02.htm";
-                } else {
-                    if (!hasQuestItems(player, MAP_FOREST_OF_THE_DEAD)) {
-                        giveItems(player, MAP_FOREST_OF_THE_DEAD, 1);
-                    }
-
-                    giveItems(player, SILVER_KEY, 1);
-                    qs.startQuest();
-                    qs.setMemoState(1);
-                    htmltext = "31328-03.htm";
-                }
-                break;
+        quest.giveAgain(items, TOMBSTONE, SILVER_KEY, TAKE_THE_KEY_TO_VIOLET, OPEN_THE_BOX);
+        quest.talk(TRADER_VIOLET).atStep(TAKE_THE_KEY_TO_VIOLET).run(talk -> {
+            talk.progress().advanceTo(OPEN_THE_BOX);
+            talk.open("31386-01.html");
+        });
+        quest.talk(BOX).atStep(OPEN_THE_BOX).run(talk -> {
+            if (items.has(talk.player(), SILVER_KEY)) {
+                talk.open("31530-01.html");
+            } else {
+                talk.openNothingHere();
             }
-            case "31328-05.html":
-            case "31328-06.html":
-            case "31328-10.html":
-            case "31328-11.html":
-            case "31328-16.html":
-            case "31328-17.html":
-            case "31328-18.html":
-            case "31524-03.html":
-            case "31526-04.html":
-            case "31526-05.html":
-            case "31526-07a.html":
-            case "31526-09.html": {
-                htmltext = event;
-                break;
-            }
-            case "31328-07.html": {
-                if (qs.isMemoState(1)) {
-                    qs.setMemoState(2);
-                    qs.setCond(2, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31328-12.html": {
-                if (qs.isMemoState(5) || qs.isMemoState(6)) {
-                    qs.setMemoState(6);
-                    qs.setCond(5);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31328-13.html": {
-                if (qs.isMemoState(5) || qs.isMemoState(6)) {
-                    qs.setMemoState(7);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31328-19.html": {
-                playSound(player, QuestSound.AMBSOUND_MT_CREAK);
-                htmltext = event;
-                break;
-            }
-            case "31328-20.html": {
-                if (qs.isMemoState(7)) {
-                    qs.setMemoState(8);
-                    qs.setCond(6);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31328-21.html": {
-                qs.setCond(5);
-                htmltext = event;
-                break;
-            }
-            case "31523-02.html": {
-                if (qs.isMemoState(8) || qs.isMemoState(9)) {
-                    playSound(player, QuestSound.SKILLSOUND_HORROR_02);
-                    if (!npc.getVariables().getBoolean("SPAWNED", false)) {
-                        npc.getVariables().set("SPAWNED", true);
-                        final Npc ghost = addSpawn(npc, GHOST_OF_VON_HELLMANN, GHOST_SPAWN, false, 0);
-                        ghost.getVariables().set("npc0", npc);
-                        htmltext = event;
-                    } else {
-                        htmltext = "31523-03.html";
-                    }
-                }
-                break;
-            }
-            case "31523-06.html": {
-                if (qs.isMemoState(9)) {
-                    giveItems(player, SILVER_KEY, 1);
-                    qs.setMemoState(10);
-                    qs.setCond(8);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31524-02.html": {
-                playSound(player, QuestSound.CHRSOUND_MHFIGHTER_CRY);
-                htmltext = event;
-                break;
-            }
-            case "31524-04.html": {
-                if (qs.isMemoState(8)) {
-                    takeItems(player, LIDIAS_DIARY, 1);
-                    qs.setMemoState(9);
-                    qs.setCond(7);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31526-02.html": {
-                if (qs.isMemoState(2) && hasQuestItems(player, SILVER_KEY)) {
-                    takeItems(player, SILVER_KEY, -1);
-                    qs.setMemoState(3);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31526-06.html": {
-                if (!qs.isMemoState(3) && !qs.isMemoState(4)) {
-                    return null;
-                }
-
-                if (!hasQuestItems(player, LIDIAS_HAIRPIN)) {
-                    giveItems(player, LIDIAS_HAIRPIN, 1);
-                }
-
-                qs.setMemoState(qs.getMemoState() + 1);
-                if (hasQuestItems(player, LIDIAS_DIARY)) {
-                    qs.setCond(4);
-                }
-
-                htmltext = event;
-                break;
-            }
-            case "31526-08.html": {
-                playSound(player, QuestSound.ITEMSOUND_ARMOR_LEATHER);
-                htmltext = event;
-                break;
-            }
-            case "31526-10.html": {
-                playSound(player, QuestSound.AMBSOUND_EG_DRON);
-                htmltext = event;
-                break;
-            }
-            case "31526-11.html": {
-                if (!qs.isMemoState(3) && !qs.isMemoState(4)) {
-                    return null;
-                }
-
-                giveItems(player, LIDIAS_DIARY, 1);
-                qs.setMemoState(qs.getMemoState() + 1);
-                if (hasQuestItems(player, LIDIAS_HAIRPIN)) {
-                    qs.setCond(4);
-                }
-
-                htmltext = event;
-                break;
-            }
-            case "31530-02.html": {
-                if (qs.isMemoState(11) && hasQuestItems(player, SILVER_KEY)) {
-                    giveItems(player, SILVER_SPEAR, 1);
-                    takeItems(player, SILVER_KEY, -1);
-                    playSound(player, QuestSound.ITEMSOUND_WEAPON_SPEAR);
-                    qs.setCond(10);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+        });
+        quest.link(BOX, "31530-02.html").atStep(OPEN_THE_BOX).run(this::openTheBox);
+        quest.giveAgain(items, BOX, SILVER_SPEAR, TAKE_THE_SPEAR_TO_VIOLET);
+        quest.talk(BOX).atStep(TAKE_THE_SPEAR_TO_VIOLET).open("31530-03.html");
+        quest.talk(TRADER_VIOLET).atStep(OPEN_THE_BOX).open("31386-02.html");
+        quest.talk(TRADER_VIOLET).atStep(TAKE_THE_SPEAR_TO_VIOLET).run(this::reward);
+        quest.talkAfterwards(TRADER_VIOLET).run(this::hintAtTheNextQuest);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            if (npc.getId() == HIGH_PRIEST_INNOCENTIN) {
-                final QuestState q22 = player.getQuestState(Q00022_TragedyInVonHellmannForest.class.getSimpleName());
-                if ((q22 != null) && q22.isCompleted()) {
-                    htmltext = "31328-01.htm";
-                } else {
-                    htmltext = "31328-01a.html";
-                }
+    private void registerTheChest(QuestRegistration quest) {
+        quest.talk(BROKEN_BOOKSHELF).atStep(FIND_THE_LOCK, EMPTY_THE_CHEST).run(this::lookAtTheChest);
+        quest.link(BROKEN_BOOKSHELF, "31526-02.html").atStep(EMPTY_THE_CHEST).run(click -> {
+            if (!isChestOpen(click.progress()) && items.has(click.player(), SILVER_KEY)) {
+                items.takeAll(click.player(), SILVER_KEY);
+                click.progress().set(CHEST_OPENED, 1);
+                click.open("31526-02.html");
             }
-        } else if (qs.isStarted()) {
-            switch (npc.getId()) {
-                case HIGH_PRIEST_INNOCENTIN: {
-                    switch (qs.getMemoState()) {
-                        case 1: {
-                            htmltext = "31328-04.html";
-                            break;
-                        }
-                        case 2: {
-                            htmltext = "31328-08.html";
-                            break;
-                        }
-                        case 5: {
-                            htmltext = "31328-09.html";
-                            break;
-                        }
-                        case 6: {
-                            htmltext = "31328-14.html";
-                            break;
-                        }
-                        case 7: {
-                            htmltext = "31328-15.html";
-                            break;
-                        }
-                        case 8: {
-                            qs.setCond(6, true);
-                            htmltext = "31328-22.html";
-                            break;
-                        }
-                    }
-                    break;
-                }
-                case TRADER_VIOLET: {
-                    switch (qs.getMemoState()) {
-                        case 10: {
-                            if (hasQuestItems(player, SILVER_KEY)) {
-                                qs.setMemoState(11);
-                                qs.setCond(9, true);
-                                htmltext = "31386-01.html";
-                            }
-                            break;
-                        }
-                        case 11: {
-                            if (!hasQuestItems(player, SILVER_SPEAR)) {
-                                htmltext = "31386-02.html";
-                            } else {
-                                giveAdena(player, 350000, true);
-                                addExpAndSp(player, 456893, 42112);
-                                qs.exitQuest(false, true);
-                                htmltext = "31386-03.html";
-                            }
-                            break;
-                        }
-                    }
-                    break;
-                }
-                case TOMBSTONE: {
-                    switch (qs.getMemoState()) {
-                        case 8: {
-                            htmltext = "31523-01.html";
-                            break;
-                        }
-                        case 9: {
-                            htmltext = "31523-04.html";
-                            break;
-                        }
-                        case 10: {
-                            htmltext = "31523-05.html";
-                            break;
-                        }
-                    }
-                    break;
-                }
-                case GHOST_OF_VON_HELLMANN: {
-                    final int memoState = qs.getMemoState();
-                    if (memoState == 8) {
-                        htmltext = "31524-01.html";
-                    } else if (memoState == 9) {
-                        if (!hasQuestItems(player, SILVER_KEY)) {
-                            htmltext = "31524-05.html";
-                        }
-                    } else if ((memoState == 9) || (memoState == 10)) {
-                        if (hasQuestItems(player, SILVER_KEY)) {
-                            qs.setMemoState(10);
-                            htmltext = "31524-06.html";
-                        }
-                    }
-                    break;
-                }
-                case BROKEN_BOOKSHELF: {
-                    switch (qs.getMemoState()) {
-                        case 2: {
-                            if (hasQuestItems(player, SILVER_KEY)) {
-                                qs.setCond(3, true);
-                                htmltext = "31526-01.html";
-                            }
-                            break;
-                        }
-                        case 3: {
-                            htmltext = "31526-03.html";
-                            break;
-                        }
-                        case 4: {
-                            if (hasQuestItems(player, LIDIAS_HAIRPIN)) {
-                                htmltext = "31526-07.html";
-                            } else if (hasQuestItems(player, LIDIAS_DIARY)) {
-                                htmltext = "31526-12.html";
-                            }
-                            break;
-                        }
-                        case 5: {
-                            if (hasQuestItems(player, LIDIAS_HAIRPIN, LIDIAS_DIARY)) {
-                                htmltext = "31526-13.html";
-                            }
-                            break;
-                        }
-                    }
-                    break;
-                }
-                case BOX: {
-                    if (qs.getMemoState() == 11) {
-                        if (hasQuestItems(player, SILVER_KEY)) {
-                            htmltext = "31530-01.html";
-                        } else if (hasQuestItems(player, SILVER_SPEAR)) {
-                            htmltext = "31530-03.html";
-                        }
-                    }
-                    break;
-                }
-            }
-        } else if (qs.isCompleted()) {
-            if (npc.getId() == HIGH_PRIEST_INNOCENTIN) {
-                htmltext = getAlreadyCompletedMsg(player);
-            } else if (npc.getId() == TRADER_VIOLET) {
-                final QuestState q24 =
-                        player.getQuestState(Q00024_InhabitantsOfTheForestOfTheDead.class.getSimpleName());
-                if (q24 == null) {
-                    htmltext = "31386-04.html";
-                }
-            }
-        }
-
-        return htmltext;
+        });
+        quest.link(BROKEN_BOOKSHELF, "31526-04.html", "31526-05.html", "31526-07a.html", "31526-09.html")
+                .atStep(EMPTY_THE_CHEST)
+                .open();
+        quest.link(BROKEN_BOOKSHELF, "31526-06.html")
+                .atStep(EMPTY_THE_CHEST)
+                .run(click -> takeFromTheChest(click, LIDIAS_HAIRPIN, "31526-06.html"));
+        quest.link(BROKEN_BOOKSHELF, "31526-08.html").atStep(EMPTY_THE_CHEST).run(click -> {
+            click.player().tell(QuestSound.ITEMSOUND_ARMOR_LEATHER.getEvent());
+            click.open("31526-08.html");
+        });
+        quest.link(BROKEN_BOOKSHELF, "31526-10.html").atStep(EMPTY_THE_CHEST).run(click -> {
+            click.player().tell(QuestSound.AMBSOUND_EG_DRON.getEvent());
+            click.open("31526-10.html");
+        });
+        quest.link(BROKEN_BOOKSHELF, "31526-11.html")
+                .atStep(EMPTY_THE_CHEST)
+                .run(click -> takeFromTheChest(click, LIDIAS_DIARY, "31526-11.html"));
+        quest.talk(BROKEN_BOOKSHELF).atStep(RETURN_TO_INNOCENTIN).open("31526-13.html");
     }
 
-    @Override
-    public void onSpawn(Npc npc) {
-        startQuestTimer("DESPAWN", 300000, npc, null);
-        npc.say(ChatType.NPC_GENERAL, NpcStringId.WHO_AWOKE_ME);
+    private void registerTheExamination(QuestRegistration quest) {
+        quest.talk(HIGH_PRIEST_INNOCENTIN)
+                .atStep(RETURN_TO_INNOCENTIN)
+                .run(talk -> talk.open(hasRead(talk.progress()) ? "31328-15.html" : "31328-09.html"));
+        quest.talk(HIGH_PRIEST_INNOCENTIN)
+                .atStep(READ_THE_DIARY)
+                .run(talk -> talk.open(hasRead(talk.progress()) ? "31328-15.html" : "31328-14.html"));
+        quest.link(
+                        HIGH_PRIEST_INNOCENTIN,
+                        "31328-10.html",
+                        "31328-11.html",
+                        "31328-16.html",
+                        "31328-17.html",
+                        "31328-18.html")
+                .atStep(RETURN_TO_INNOCENTIN, READ_THE_DIARY)
+                .open();
+        quest.link(HIGH_PRIEST_INNOCENTIN, "31328-12.html")
+                .atStep(RETURN_TO_INNOCENTIN, READ_THE_DIARY)
+                .run(click -> {
+                    if (!hasRead(click.progress())) {
+                        click.progress().advanceQuietlyTo(READ_THE_DIARY);
+                        click.open("31328-12.html");
+                    }
+                });
+        quest.link(HIGH_PRIEST_INNOCENTIN, "31328-13.html")
+                .atStep(RETURN_TO_INNOCENTIN, READ_THE_DIARY)
+                .run(click -> {
+                    click.progress().set(SAID_TO_HAVE_READ, 1);
+                    click.open("31328-13.html");
+                });
+        quest.link(HIGH_PRIEST_INNOCENTIN, "31328-19.html")
+                .atStep(RETURN_TO_INNOCENTIN, READ_THE_DIARY)
+                .run(click -> {
+                    click.player().tell(QuestSound.AMBSOUND_MT_CREAK.getEvent());
+                    click.open("31328-19.html");
+                });
+        quest.link(HIGH_PRIEST_INNOCENTIN, "31328-20.html")
+                .atStep(RETURN_TO_INNOCENTIN, READ_THE_DIARY)
+                .run(click -> {
+                    if (hasRead(click.progress())) {
+                        click.progress().advanceQuietlyTo(GIVE_THE_DIARY_TO_THE_GHOST);
+                        click.open("31328-20.html");
+                    }
+                });
+        quest.link(HIGH_PRIEST_INNOCENTIN, "31328-21.html")
+                .atStep(RETURN_TO_INNOCENTIN, READ_THE_DIARY)
+                .run(click -> {
+                    click.progress().advanceQuietlyTo(READ_THE_DIARY);
+                    click.open("31328-21.html");
+                });
+        quest.talk(HIGH_PRIEST_INNOCENTIN).atStep(GIVE_THE_DIARY_TO_THE_GHOST).run(talk -> {
+            quests.playMilestone(talk.player());
+            talk.open("31328-22.html");
+        });
+    }
+
+    private void registerTheGhost(QuestRegistration quest) {
+        quest.talk(TOMBSTONE).atStep(GIVE_THE_DIARY_TO_THE_GHOST).open("31523-01.html");
+        quest.link(TOMBSTONE, "31523-02.html")
+                .atStep(GIVE_THE_DIARY_TO_THE_GHOST, DIG_AT_THE_TOMBSTONE)
+                .run(this::callTheGhost);
+        quest.talk(GHOST_OF_VON_HELLMANN).atStep(GIVE_THE_DIARY_TO_THE_GHOST).open("31524-01.html");
+        quest.link(GHOST_OF_VON_HELLMANN, "31524-02.html")
+                .atStep(GIVE_THE_DIARY_TO_THE_GHOST)
+                .run(click -> {
+                    click.player().tell(QuestSound.CHRSOUND_MHFIGHTER_CRY.getEvent());
+                    click.open("31524-02.html");
+                });
+        quest.link(GHOST_OF_VON_HELLMANN, "31524-03.html")
+                .atStep(GIVE_THE_DIARY_TO_THE_GHOST)
+                .open();
+        quest.link(GHOST_OF_VON_HELLMANN, "31524-04.html")
+                .atStep(GIVE_THE_DIARY_TO_THE_GHOST)
+                .run(click -> {
+                    items.takeAll(click.player(), LIDIAS_DIARY);
+                    click.progress().advanceQuietlyTo(DIG_AT_THE_TOMBSTONE);
+                    click.open("31524-04.html");
+                });
+        quest.talk(GHOST_OF_VON_HELLMANN).atStep(DIG_AT_THE_TOMBSTONE).open("31524-05.html");
+        quest.talk(TOMBSTONE).atStep(DIG_AT_THE_TOMBSTONE).open("31523-04.html");
+        quest.link(TOMBSTONE, "31523-06.html").atStep(DIG_AT_THE_TOMBSTONE).run(click -> {
+            items.give(click.player(), SILVER_KEY, 1);
+            click.progress().advanceQuietlyTo(TAKE_THE_KEY_TO_VIOLET);
+            click.open("31523-06.html");
+        });
+        quest.talk(GHOST_OF_VON_HELLMANN).atStep(TAKE_THE_KEY_TO_VIOLET).open("31524-06.html");
+        quest.talk(TOMBSTONE).atStep(TAKE_THE_KEY_TO_VIOLET).open("31523-05.html");
+    }
+
+    private static boolean isChestOpen(QuestProgress progress) {
+        return progress.get(CHEST_OPENED) != 0;
+    }
+
+    private static boolean hasRead(QuestProgress progress) {
+        return progress.get(SAID_TO_HAVE_READ) != 0;
+    }
+
+    private void begin(QuestClick click) {
+        final Player player = click.player();
+        if (!items.has(player, MAP_FOREST_OF_THE_DEAD)) {
+            items.give(player, MAP_FOREST_OF_THE_DEAD, 1);
+        }
+        items.give(player, SILVER_KEY, 1);
+        click.open("31328-03.htm");
+    }
+
+    private void lookAtTheChest(QuestTalk talk) {
+        final Player player = talk.player();
+        if (isChestOpen(talk.progress())) {
+            if (items.has(player, LIDIAS_HAIRPIN)) {
+                talk.open("31526-07.html");
+            } else {
+                talk.open(items.has(player, LIDIAS_DIARY) ? "31526-12.html" : "31526-03.html");
+            }
+        } else if (items.has(player, SILVER_KEY)) {
+            talk.progress().advanceTo(EMPTY_THE_CHEST);
+            talk.open("31526-01.html");
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void takeFromTheChest(QuestClick click, int item, String page) {
+        final Player player = click.player();
+        if (!isChestOpen(click.progress())) {
+            return;
+        }
+
+        if (!items.has(player, item)) {
+            items.give(player, item, 1);
+        }
+        if (items.hasAll(player, LIDIAS_HAIRPIN, LIDIAS_DIARY)) {
+            click.progress().advanceQuietlyTo(RETURN_TO_INNOCENTIN);
+        }
+        click.open(page);
+    }
+
+    private void callTheGhost(QuestClick click) {
+        click.player().tell(QuestSound.SKILLSOUND_HORROR_02.getEvent());
+        final CalledNpc called = ghosts.of(click.npc());
+        if (called.isThere()) {
+            click.open("31523-03.html");
+            return;
+        }
+
+        final Npc ghost = spawns.spawn(GHOST_OF_VON_HELLMANN, GHOST_SPAWN);
+        called.set(ghost, click.player());
+        timers.with(ghost).after(STAY_OF_THE_GHOST, () -> spawns.despawn(ghost));
+        speech.say(ghost, NpcStringId.WHO_AWOKE_ME);
+        click.open("31523-02.html");
+    }
+
+    private void openTheBox(QuestClick click) {
+        final Player player = click.player();
+        if (items.has(player, SILVER_KEY)) {
+            items.give(player, SILVER_SPEAR, 1);
+            items.takeAll(player, SILVER_KEY);
+            player.tell(QuestSound.ITEMSOUND_WEAPON_SPEAR.getEvent());
+            click.progress().advanceQuietlyTo(TAKE_THE_SPEAR_TO_VIOLET);
+            click.open("31530-02.html");
+        }
+    }
+
+    private void reward(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.has(player, SILVER_SPEAR)) {
+            talk.open("31386-02.html");
+            return;
+        }
+
+        items.rewardAdena(player, 350_000);
+        quests.rewardExperience(player, 456_893, 42_112);
+        talk.progress().finish();
+        talk.open("31386-03.html");
+    }
+
+    private void hintAtTheNextQuest(QuestTalk talk) {
+        final QuestProgress next = quests.of(talk.player(), Q00024_InhabitantsOfTheForestOfTheDead.class);
+        if (next.isStarted() || next.isCompleted()) {
+            talk.openNothingHere();
+        } else {
+            talk.open("31386-04.html");
+        }
     }
 }

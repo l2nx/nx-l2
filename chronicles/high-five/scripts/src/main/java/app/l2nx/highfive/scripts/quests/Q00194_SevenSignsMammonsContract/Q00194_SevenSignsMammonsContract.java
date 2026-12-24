@@ -32,7 +32,6 @@ import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q00193_SevenSignsDyingMessage.Q00193_SevenSignsDyingMessage;
 import app.l2nx.highfive.world.casting.Casting;
-import java.util.List;
 import lombok.Builder;
 import lombok.RequiredArgsConstructor;
 
@@ -224,7 +223,7 @@ public final class Q00194_SevenSignsMammonsContract implements Script {
                 .atStep(LISTEN_TO_ATHEBALDT)
                 .run(click -> {
                     click.progress().advanceTo(HEAR_THE_REST);
-                    scenes.forPlayers(List.of(click.player())).movie(Movie.SSQ_CONTRACT_OF_MAMMON);
+                    scenes.forPlayer(click.player()).movie(Movie.SSQ_CONTRACT_OF_MAMMON);
                 });
         quest.talk(SIR_GUSTAV_ATHEBALDT).atStep(HEAR_THE_REST).open("30760-06.html");
         quest.link(SIR_GUSTAV_ATHEBALDT, "30760-07.html").atStep(HEAR_THE_REST).run(click -> {
