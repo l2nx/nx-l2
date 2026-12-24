@@ -7,7 +7,6 @@ package app.l2nx.highfive.skill.command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -16,7 +15,6 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerSkillLearn;
@@ -31,6 +29,9 @@ import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.shortcut.Shortcuts;
+import app.l2nx.highfive.skill.Certificate;
+import app.l2nx.highfive.skill.CertificateProof;
+import app.l2nx.highfive.skill.Certificates;
 import app.l2nx.highfive.skill.ClanTeaching;
 import app.l2nx.highfive.skill.LearnPrice;
 import app.l2nx.highfive.skill.SkillLearning;
@@ -40,7 +41,7 @@ import app.l2nx.highfive.skill.SkillTreeKind;
 import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.skill.view.SkillLearned;
 import app.l2nx.highfive.util.PacketLimit;
-import java.util.UUID;
+import java.util.Map;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -52,10 +53,6 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 class LearnSkillHandler implements ContextCommandHandler<Player, LearnSkill> {
-    private static final String[] CERTIFICATES = {
-        "EmergentAbility65-", "EmergentAbility70-", "ClassAbility75-", "ClassAbility80-"
-    };
-
     private final SkillLearning learning;
     private final SkillData skills;
     private final ClanTeaching teaching;
@@ -154,35 +151,27 @@ class LearnSkillHandler implements ContextCommandHandler<Player, LearnSkill> {
         learning.show(leader, kind);
     }
 
-    /** Each certificate of a subclass is one book, and the variable that named the book names the skill afterwards. */
+    /** Each certificate of a subclass is one book, and after the lesson it is the skill in place of the book. */
     private void teachByCertificate(Player player, Npc trainer, SkillLearn learn, Skill skill, LearnPrice price) {
-        final String certificate = certificateFor(player, price);
+        final Certificate certificate = certificateFor(player, price);
         if (certificate == null) {
             refuse(player, MessageKey.YOU_DO_NOT_HAVE_THE_NECESSARY_MATERIALS_OR_PREREQUISITES_TO_LEARN_THIS_SKILL);
         } else if (pay(player, trainer, SkillTreeKind.SUBCLASS, learn, price)) {
-            player.getVariables().set(certificate, skill.getId() + ";");
+            Certificates.giveFor(player, certificate, skill.getId());
             teach(player, trainer, SkillTreeKind.SUBCLASS, skill);
         }
     }
 
-    /** @return the variable of the book that pays; {@code null} when the player holds none for this skill */
-    private static @Nullable String certificateFor(Player player, LearnPrice price) {
-        for (String certificate : CERTIFICATES) {
-            for (int subclass = 1; subclass <= PlayerConfig.MAX_SUBCLASS; subclass++) {
-                final String variable = certificate + subclass;
-                final String book = player.getVariables().getString(variable, "0");
-                if (book.equals("0") || book.endsWith(";")) {
-                    continue;
-                }
-
-                final Item held = player.getInventory()
-                        .getItemByObjectId(IdManager.getInstance()
-                                .findHandle(UUID.fromString(book))
-                                .orElse(0));
+    /** @return the one whose book pays; {@code null} when the player holds none for this skill */
+    private static @Nullable Certificate certificateFor(Player player, LearnPrice price) {
+        for (Map.Entry<Certificate, CertificateProof> taken :
+                Certificates.of(player).entrySet()) {
+            if (taken.getValue() instanceof CertificateProof.Book book) {
+                final Item held = Certificates.find(player.getInventory(), book);
                 if (held == null) {
-                    log.warn("{} no longer holds the book {} of {}", player, book, variable);
+                    log.warn("{} no longer holds the {} of {}", player, book, taken.getKey());
                 } else if (price.items().stream().mapToInt(ItemHolder::getId).anyMatch(id -> id == held.getId())) {
-                    return variable;
+                    return taken.getKey();
                 }
             }
         }

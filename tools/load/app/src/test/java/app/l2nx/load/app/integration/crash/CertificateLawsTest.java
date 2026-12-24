@@ -17,8 +17,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class CertificateLawsTest {
-    private static final String FIRST = "EmergentAbility65-1";
-    private static final String SECOND = "EmergentAbility70-1";
+    private static final String FIRST = "65-1";
+    private static final String SECOND = "70-1";
 
     private final CertificateLaws laws = new CertificateLaws();
     private int commits;
@@ -49,7 +49,7 @@ class CertificateLawsTest {
                 adena(90_000_000),
                 gone(book("b", 1)),
                 gone(skill(631, 1)),
-                record(FIRST, "0"),
+                gone(record(FIRST, "631;")),
                 gone(record(SECOND, "b")));
 
         assertThat(laws.violation()).isEmpty();
@@ -97,7 +97,7 @@ class CertificateLawsTest {
     @Test
     void accept_shouldRefuseACancellationNobodyPaidFor() {
         commit(record(FIRST, "631;"), skill(631, 1));
-        commit(record(FIRST, "0"), gone(skill(631, 1)));
+        commit(gone(record(FIRST, "631;")), gone(skill(631, 1)));
 
         assertThat(laws.violation()).isPresent();
     }
@@ -105,7 +105,7 @@ class CertificateLawsTest {
     @Test
     void accept_shouldRefuseACancellation_thatLeavesASkill() {
         commit(record(FIRST, "631;"), skill(631, 1));
-        commit(adena(90_000_000), record(FIRST, "0"));
+        commit(adena(90_000_000), gone(record(FIRST, "631;")));
 
         assertThat(laws.violation()).isPresent();
     }
@@ -153,7 +153,20 @@ class CertificateLawsTest {
     }
 
     private static RowChange record(String certificate, String proof) {
-        return row("game.character_variables", "character_id", "1", "name", certificate, "content", proof);
+        final String[] key = certificate.split("-");
+        final boolean skill = CertificateLaws.isASkill(proof);
+        return row(
+                "game.character_certificates",
+                "character_id",
+                "1",
+                "certificate_level",
+                key[0],
+                "class_index",
+                key[1],
+                "item_id",
+                skill ? null : proof,
+                "skill_id",
+                skill ? String.valueOf(CertificateLaws.skill(proof)) : null);
     }
 
     private static RowChange skill(int skill, int level) {

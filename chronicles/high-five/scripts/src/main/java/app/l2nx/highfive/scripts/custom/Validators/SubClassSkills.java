@@ -24,7 +24,6 @@
 package app.l2nx.highfive.scripts.custom.Validators;
 
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.ClassListData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.IllegalActionPunishmentType;
@@ -36,11 +35,15 @@ import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.playerclass.PlayerClasses;
+import app.l2nx.highfive.skill.Certificate;
+import app.l2nx.highfive.skill.CertificateProof;
+import app.l2nx.highfive.skill.Certificates;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.apache.commons.lang3.ArrayUtils;
 
@@ -79,9 +82,8 @@ public class SubClassSkills extends Script {
     };
     // @formatter:on
 
-    private static final String[] VARS = {
-        "EmergentAbility65-", "EmergentAbility70-", "ClassAbility75-", "ClassAbility80-"
-    };
+    /** Of the certificates, in the order of the arrays above. */
+    private static final List<Integer> LEVELS = List.of(65, 70, 75, 80);
 
     private SubClassSkills() {
         setOnEnterWorld(true);
@@ -135,112 +137,32 @@ public class SubClassSkills extends Script {
             qs = newQuestState(player);
         }
 
-        String qName;
-        String qValue;
-        int id;
-        int index;
-        for (int i = VARS.length; --i >= 0; ) {
-            for (int j = PlayerConfig.MAX_SUBCLASS; j > 0; j--) {
-                qName = VARS[i] + j;
-                qValue = player.getVariables().getString(qName, "");
-                if ((qValue == null) || qValue.isEmpty()) {
-                    continue;
-                }
-
-                if (qValue.endsWith(";")) // found skill
-                {
-                    try {
-                        id = Integer.parseInt(qValue.replace(";", ""));
-                        Skill skill = null;
-                        if (certSkills != null) {
-                            // searching skill in test array
-                            if (cSkills != null) {
-                                for (index = certSkills.size(); --index >= 0; ) {
-                                    if (cSkills[index][0] == id) {
-                                        skill = certSkills.get(index);
-                                        cSkills[index][1]--;
-                                        break;
-                                    }
-                                }
-                            }
-
-                            if (skill != null) {
-                                if (!ArrayUtils.contains(certSkillsByLevel[i], id)) {
-                                    // should remove this skill ?
-                                    PunishmentManager.handleIllegalPlayerAction(
-                                            player,
-                                            "Invalid cert variable WITH skill:" + qName + "=" + qValue
-                                                    + " - skill does not match certificate level",
-                                            IllegalActionPunishmentType.NONE);
-                                }
-                            } else {
-                                PunishmentManager.handleIllegalPlayerAction(
-                                        player,
-                                        "Invalid cert variable:" + qName + "=" + qValue + " - skill not found",
-                                        IllegalActionPunishmentType.NONE);
-                            }
-                        } else {
-                            PunishmentManager.handleIllegalPlayerAction(
-                                    player,
-                                    "Invalid cert variable:" + qName + "=" + qValue + " - no certified skills found",
-                                    IllegalActionPunishmentType.NONE);
+        for (Map.Entry<Certificate, CertificateProof> taken :
+                Certificates.of(player).entrySet()) {
+            final int level = LEVELS.indexOf(taken.getKey().level());
+            switch (taken.getValue()) {
+                case CertificateProof.Taught(int skillId) -> {
+                    final int index = lastIndexOf(cSkills, skillId);
+                    if (index < 0) {
+                        report(player, taken, "skill not found");
+                    } else {
+                        cSkills[index][1]--;
+                        if (!ArrayUtils.contains(certSkillsByLevel[level], skillId)) {
+                            report(player, taken, "skill does not match certificate level");
                         }
-                    } catch (NumberFormatException e) {
-                        PunishmentManager.handleIllegalPlayerAction(
-                                player,
-                                "Invalid cert variable:" + qName + "=" + qValue + " - not a number",
-                                IllegalActionPunishmentType.NONE);
                     }
-                } else
-                // found item
-                {
-                    try {
-                        if (qValue.equals("0")) {
-                            continue;
+                }
+                case CertificateProof.Book(UUID itemId) -> {
+                    final int index = lastIndexOf(
+                            cItems, IdManager.getInstance().findHandle(itemId).orElse(0));
+                    if (index < 0) {
+                        report(player, taken, "item not found");
+                    } else {
+                        cItems[index][1]--;
+                        if (!ArrayUtils.contains(
+                                certItemsByLevel[level], certItems.get(index).getId())) {
+                            report(player, taken, "item found but does not match certificate level");
                         }
-
-                        id = IdManager.getInstance()
-                                .findHandle(UUID.fromString(qValue))
-                                .orElse(0);
-                        Item item = null;
-                        if (certItems != null) {
-                            // searching item in test array
-                            if (cItems != null) {
-                                for (index = certItems.size(); --index >= 0; ) {
-                                    if (cItems[index][0] == id) {
-                                        item = certItems.get(index);
-                                        cItems[index][1]--;
-                                        break;
-                                    }
-                                }
-                            }
-
-                            if (item != null) {
-                                if (!ArrayUtils.contains(certItemsByLevel[i], item.getId())) {
-                                    PunishmentManager.handleIllegalPlayerAction(
-                                            player,
-                                            "Invalid cert variable:" + qName + "=" + qValue
-                                                    + " - item found but does not match certificate level",
-                                            IllegalActionPunishmentType.NONE);
-                                }
-                            } else {
-                                PunishmentManager.handleIllegalPlayerAction(
-                                        player,
-                                        "Invalid cert variable:" + qName + "=" + qValue + " - item not found",
-                                        IllegalActionPunishmentType.NONE);
-                            }
-                        } else {
-                            PunishmentManager.handleIllegalPlayerAction(
-                                    player,
-                                    "Invalid cert variable:" + qName + "=" + qValue
-                                            + " - no cert item found in inventory",
-                                    IllegalActionPunishmentType.NONE);
-                        }
-                    } catch (IllegalArgumentException e) {
-                        PunishmentManager.handleIllegalPlayerAction(
-                                player,
-                                "Invalid cert variable:" + qName + "=" + qValue + " - not an item id",
-                                IllegalActionPunishmentType.NONE);
                     }
                 }
             }
@@ -294,6 +216,23 @@ public class SubClassSkills extends Script {
                         IllegalActionPunishmentType.NONE);
             }
         }
+    }
+
+    /** @param counted pairs of an id and how many of it are left */
+    private static int lastIndexOf(int[][] counted, int id) {
+        for (int index = counted.length; --index >= 0; ) {
+            if (counted[index][0] == id) {
+                return index;
+            }
+        }
+        return -1;
+    }
+
+    private static void report(Player player, Map.Entry<Certificate, CertificateProof> taken, String reason) {
+        PunishmentManager.handleIllegalPlayerAction(
+                player,
+                "Invalid " + taken.getKey() + " with " + taken.getValue() + " - " + reason,
+                IllegalActionPunishmentType.NONE);
     }
 
     private List<Skill> getCertSkills(Player player) {
