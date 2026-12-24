@@ -72,7 +72,7 @@ class DamageTest {
             monster.getStatus().stopHpMpRegeneration();
 
             assertThat(monster.getMaxHp() - monster.vitals().hp()).isEqualTo(100.0);
-            assertThat(monster.getAttackByList()).contains(attacker);
+            assertThat(monster.isAttackedBy(attacker)).isTrue();
         });
     }
 

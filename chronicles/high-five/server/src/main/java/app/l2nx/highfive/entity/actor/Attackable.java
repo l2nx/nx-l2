@@ -87,8 +87,6 @@ import app.l2nx.highfive.vitality.Vitality;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMaps;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import it.unimi.dsi.fastutil.objects.ObjectLists;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -1051,29 +1049,6 @@ public class Attackable extends Npc {
         }
 
         return mostHated;
-    }
-
-    /**
-     * @return a read-only list of the attackers, {@code null} when the aggro list is empty or this attackable is dead
-     */
-    public List<Creature> getHateList() {
-        WorldPartition.assertOwner();
-        if (aggroList.isEmpty() || isAlikeDead()) {
-            return null;
-        }
-
-        final ObjectArrayList<Creature> result = new ObjectArrayList<>(aggroList.size());
-        for (AggroInfo ai : aggroList.values()) {
-            if (ai == null) {
-                continue;
-            }
-
-            ai.checkHate(this);
-
-            result.add(ai.getAttacker());
-        }
-
-        return ObjectLists.unmodifiable(result);
     }
 
     /** Walks a copy of the aggro list, so the filter may call out and change it. */

@@ -479,10 +479,7 @@ class AttackableTest {
                             attackable -> attackable.getAggroList().clear()),
                     Named.of(
                             "getAggroList values",
-                            attackable -> attackable.getAggroList().values().clear()),
-                    Named.of(
-                            "getHateList",
-                            attackable -> attackable.getHateList().clear()));
+                            attackable -> attackable.getAggroList().values().clear()));
         }
 
         @Test
