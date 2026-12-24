@@ -104,12 +104,12 @@ class TargetsTest {
 
     @Test
     void show_shouldSelectTheHelmOfAnAirship() {
-        final Vehicle ship = target(Vehicle.class);
+        final Vehicle ship = mock(Vehicle.class);
         final Helm helm = mock(Helm.class);
         when(helm.handle()).thenReturn(9);
         when(ship.helm()).thenReturn(helm);
 
-        show(ship, false);
+        WorldLoopExtension.runInPass(() -> Targets.show(player, ship));
 
         assertThat(own.getLast())
                 .isInstanceOfSatisfying(
