@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.PlayerInventory;
+import java.util.Set;
 
 /**
  * @author Mobius
@@ -54,5 +55,16 @@ public class AdminDestroyItems implements IAdminCommandHandler {
     @Override
     public String[] getCommandList() {
         return ADMIN_COMMANDS;
+    }
+
+    @Override
+    public Set<String> valueCommands() {
+        return Set.of(ADMIN_COMMANDS);
+    }
+
+    /** The bag of the game master, whatever the target is. */
+    @Override
+    public Player valueReceiver(String command, Player player) {
+        return player;
     }
 }

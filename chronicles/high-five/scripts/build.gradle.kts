@@ -9,6 +9,7 @@ dependencies {
 
     testImplementation(testFixtures(project(":chronicles:high-five:server")))
     testImplementation(testFixtures(project(":engine:core")))
+    testImplementation(testFixtures(project(":libs:logging")))
     testImplementation(libs.spring.boot.starter.test)
     testImplementation(libs.fastutil)
 }
