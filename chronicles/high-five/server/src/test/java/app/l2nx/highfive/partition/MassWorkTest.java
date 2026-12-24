@@ -206,30 +206,6 @@ class MassWorkTest {
     }
 
     @Test
-    void prepare_shouldTakeItsTimeFromThePiecesThatFollow() {
-        WorldLoopExtension.runInPass(() -> {
-            assertThat(MassWork.<String>prepare(() -> {
-                        nanos += MassWork.SHARE.toNanos();
-                        return "ready";
-                    }))
-                    .isEqualTo("ready");
-            ask(Kind.HIT, 3);
-        });
-        assertThat(done).isEmpty();
-
-        WorldLoopExtension.passAfter(MassWork.INTERVAL);
-        assertThat(done).containsExactly(0, 1);
-    }
-
-    @Test
-    void prepare_shouldNotWait_whenThereIsNoTimeLeft() {
-        WorldLoopExtension.runInPass(() -> {
-            ask(Kind.CROWD, 3);
-            assertThat(MassWork.<Integer>prepare(done::size)).isEqualTo(2);
-        });
-    }
-
-    @Test
     void kinds_shouldEachStandInOneOfTheTwoLists() {
         assertThat(Kind.values())
                 .allSatisfy(

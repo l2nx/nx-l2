@@ -20,7 +20,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 import java.util.function.Predicate;
-import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -154,12 +153,6 @@ public final class MassWork {
     public static boolean runNow(Kind kind, Runnable work) {
         WorldPartition.assertOwner();
         return installed.tryNow(kind, work);
-    }
-
-    /** What has to be done at once before pieces can be made of the rest. Its time is taken from theirs: after a long one they begin later. */
-    public static <T> T prepare(Supplier<T> work) {
-        WorldPartition.assertOwner();
-        return installed.counted(work);
     }
 
     /** As {@link #run(Kind, Runnable)}, but never later than {@link #finish(Player)}. */
@@ -347,24 +340,13 @@ public final class MassWork {
         if (!mayRunAtOnce(kind)) {
             return false;
         }
-        counted(() -> {
-            work.run();
-            return null;
-        });
-        return true;
-    }
-
-    private <T> T counted(Supplier<T> work) {
-        if (stopping || running) {
-            return work.get();
-        }
-        beginInterval();
         final long start = nanoClock.getAsLong();
         try {
-            return work.get();
+            work.run();
         } finally {
             spentNanos += nanoClock.getAsLong() - start;
         }
+        return true;
     }
 
     public static final List<List<Long>> ALL_WAITS =
@@ -390,18 +372,13 @@ public final class MassWork {
     }
 
     private boolean hasTime() {
-        beginInterval();
-        return spentNanos < SHARE.toNanos();
-    }
-
-    /** Nothing while one lasts. */
-    private void beginInterval() {
         final Loop loop = WorldPartition.loop();
         final long now = loop.gameNow();
         if (now >= intervalUntil) {
             intervalUntil = now + (loop.isBehind() ? BUSY_INTERVAL : INTERVAL).toMillis();
             spentNanos = 0;
         }
+        return spentNanos < SHARE.toNanos();
     }
 
     private void runWaiting() {
