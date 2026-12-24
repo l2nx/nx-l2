@@ -170,7 +170,12 @@ import app.l2nx.highfive.skill.view.HpRecoveryShown;
 import app.l2nx.highfive.skill.view.SkillsInspected;
 import app.l2nx.highfive.skill.view.SkillsShown;
 import app.l2nx.highfive.skill.view.SoulTaken;
+import app.l2nx.highfive.teleport.command.ChangeBookmark;
+import app.l2nx.highfive.teleport.command.DeleteBookmark;
 import app.l2nx.highfive.teleport.command.LeaveObservation;
+import app.l2nx.highfive.teleport.command.SaveBookmark;
+import app.l2nx.highfive.teleport.command.ShowBookmarks;
+import app.l2nx.highfive.teleport.command.TeleportToBookmark;
 import app.l2nx.highfive.teleport.view.ObservationEnded;
 import app.l2nx.highfive.teleport.view.ObservationStarted;
 import app.l2nx.highfive.territory.command.ChangeTerritoryWarEntry;
@@ -1196,6 +1201,22 @@ class BothClientsTest {
                 Arguments.of(new ShowInventory(), "d0 7600", "d0 7600"),
                 Arguments.of(new ListStartingClasses(), "13", "13"),
                 Arguments.of(new ListManorCastles(), "d0 0100", "d0 0100"),
+                Arguments.of(ShowBookmarks.INSTANCE, "d0 5100" + " 00000000", "d0 4e00" + " 00000000"),
+                Arguments.of(
+                        new SaveBookmark("Inn", 5, "I"),
+                        "d0 5100" + " 01000000" + text("Inn") + "05000000" + text("I"),
+                        "d0 4e00" + " 01000000" + text("Inn") + "05000000" + text("I")),
+                Arguments.of(
+                        new SaveBookmark("Inn", 5, null),
+                        "d0 5100" + " 01000000" + text("Inn") + "05000000" + text(""),
+                        "d0 4e00" + " 01000000" + text("Inn") + "05000000" + text("")),
+                Arguments.of(
+                        new ChangeBookmark(2, "Inn", 5, "I"),
+                        "d0 5100" + " 02000000 02000000" + text("Inn") + "05000000" + text("I"),
+                        "d0 4e00" + " 02000000 02000000" + text("Inn") + "05000000" + text("I")),
+                Arguments.of(new DeleteBookmark(2), "d0 5100" + " 03000000 02000000", "d0 4e00" + " 03000000 02000000"),
+                Arguments.of(
+                        new TeleportToBookmark(2), "d0 5100" + " 04000000 02000000", "d0 4e00" + " 04000000 02000000"),
                 Arguments.of(new PressTutorialMark(7), "87 07000000", "87 07000000"),
                 Arguments.of(new ReportTutorialEvent(2), "88 02000000", "88 02000000"),
                 Arguments.of(
