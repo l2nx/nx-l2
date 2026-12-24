@@ -185,9 +185,12 @@ public class EventDispatcher {
                 final T rb = listener.executeEvent(event, returnBackClass);
                 if (rb == null) {
                     continue;
-                } else if ((callback == null) || rb.override()) {
+                }
+
+                if ((callback == null) || rb.override()) {
                     callback = rb;
-                } else if (rb.abort()) {
+                }
+                if (rb.abort()) {
                     break;
                 }
             } catch (Exception e) {
