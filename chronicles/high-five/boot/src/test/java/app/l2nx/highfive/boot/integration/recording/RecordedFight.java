@@ -67,10 +67,14 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -89,6 +93,8 @@ import org.springframework.core.ResolvableType;
  * on the loop of the server. Who has to reach somebody starts beside it, or the scene is one of {@link #stageAlive}.
  */
 public final class RecordedFight {
+    private static final int[][] BESIDE = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+
     private static final int LEVEL = 40;
     /** Of the same level, with nothing but its claws. */
     private static final int MONSTER = 20_148;
@@ -509,23 +515,58 @@ public final class RecordedFight {
         for (Supplier<List<? extends Creature>> who : walkers) {
             for (Creature walker : who.get()) {
                 final Location now = new Location(walker);
-                final Location before = stood.put(walker.getObjectId(), now);
-                if ((before == null) || (before.getInstanceId() != now.getInstanceId())) {
-                    continue;
-                }
-                if (!Geo.canMove(
-                        before.getX(),
-                        before.getY(),
-                        before.getZ(),
-                        now.getX(),
-                        now.getY(),
-                        now.getZ(),
-                        now.getInstanceId())) {
+                final Location before = stood.get(walker.getObjectId());
+                final Location open = (before == null) || (before.getInstanceId() != now.getInstanceId())
+                        ? now
+                        : openPlaceAt(now, before);
+                if (open == null) {
                     throw new AssertionError("%s walked through a wall from %s to %s after %d ms"
                             .formatted(walker, before, now, playedMillis));
                 }
+                stood.put(walker.getObjectId(), open);
             }
         }
+    }
+
+    /**
+     * The server checks a way from cell to cell, but walks beside their middle, so it may cut a corner by one cell. The
+     * place it is measured from stays on this side of a wall, and the next step beyond is too far from it.
+     *
+     * @return where it could have walked to, at most one cell from where it is; {@code null} when a wall stands between
+     */
+    private static Location openPlaceAt(Location now, Location before) {
+        if (isOpen(before, now)) {
+            return now;
+        }
+        final int steps = cellsBetween(before, now) + 2;
+        final List<Location> places = new ArrayList<>(List.of(before));
+        final Set<Long> seen = new HashSet<>();
+        for (int step = 0, from = 0; step < steps; step++) {
+            final int to = places.size();
+            for (Location place : List.copyOf(places.subList(from, to))) {
+                for (int[] beside : BESIDE) {
+                    final int x = place.getX() + (beside[0] * Geodata.CELL_SIZE);
+                    final int y = place.getY() + (beside[1] * Geodata.CELL_SIZE);
+                    final Location next =
+                            new Location(x, y, Geo.height(x, y, place.getZ()), now.getHeading(), now.getInstanceId());
+                    if (isOpen(place, next) && seen.add(((long) x << 32) | (y & 0xFFFF_FFFFL))) {
+                        places.add(next);
+                    }
+                }
+            }
+            from = to;
+        }
+        final Location nearest = Collections.min(places, Comparator.comparingInt(place -> cellsBetween(place, now)));
+        return cellsBetween(nearest, now) <= 1 ? nearest : null;
+    }
+
+    private static boolean isOpen(Location from, Location to) {
+        return Geo.canMove(
+                from.getX(), from.getY(), from.getZ(), to.getX(), to.getY(), to.getZ(), from.getInstanceId());
+    }
+
+    private static int cellsBetween(Location a, Location b) {
+        return Math.ceilDiv(Math.max(Math.abs(a.getX() - b.getX()), Math.abs(a.getY() - b.getY())), Geodata.CELL_SIZE);
     }
 
     /** One pass after that time, without what the server drives each second. */
