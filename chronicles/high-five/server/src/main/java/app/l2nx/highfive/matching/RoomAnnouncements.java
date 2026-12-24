@@ -114,7 +114,7 @@ public class RoomAnnouncements {
         }
     }
 
-    private static void tell(List<Player> players, Player owner, PartyRoomAnnounced event) {
+    static void tell(List<Player> players, Player owner, PartyRoomAnnounced event) {
         Replication.tell(
                 players.stream()
                         .filter(Player::isOnline)
