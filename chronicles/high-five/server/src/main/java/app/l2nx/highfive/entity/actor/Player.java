@@ -158,7 +158,6 @@ import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.inventory.view.GroupReuseShown;
 import app.l2nx.highfive.inventory.view.StorageLimitsShown;
 import app.l2nx.highfive.item.Inventory;
-import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.item.KeptPetItems;
 import app.l2nx.highfive.item.PlayerFreight;
@@ -441,9 +440,6 @@ public class Player extends Playable {
     private boolean dietMode = false; // ignore weight penalty
 
     private Party party;
-
-    private Item arrowItem;
-    private Item boltItem;
 
     private Weapon fistsWeaponItem;
 
@@ -1930,64 +1926,6 @@ public class Player extends Playable {
     public boolean isClanLeader() {
         WorldPartition.assertOwner();
         return (clan != null) && (getObjectId() == clan.getLeaderId());
-    }
-
-    @Override
-    public void reduceArrowCount(boolean bolts) {
-        WorldPartition.assertOwner();
-        final Item arrows = inventory.getPaperdollItem(Inventory.PAPERDOLL_LHAND);
-        if ((arrows != null)
-                && ItemTransfers.take(ItemProcessType.NONE, this, arrows, 1, null)
-                && (arrows.getCount() > 0)) {
-            return;
-        }
-
-        inventory.unEquipItemInSlot(Inventory.PAPERDOLL_LHAND);
-        if (bolts) {
-            boltItem = null;
-        } else {
-            arrowItem = null;
-        }
-        inventory.show(false);
-    }
-
-    @Override
-    public boolean checkAndEquipArrows() {
-        WorldPartition.assertOwner();
-        if (inventory.getPaperdollItem(Inventory.PAPERDOLL_LHAND) == null) {
-            arrowItem = inventory.findArrowForBow(getActiveWeaponItem());
-            if (arrowItem != null) {
-                inventory.setPaperdollItem(Inventory.PAPERDOLL_LHAND, arrowItem);
-
-                inventory.show(false);
-            }
-        } else {
-            arrowItem = inventory.getPaperdollItem(Inventory.PAPERDOLL_LHAND);
-        }
-
-        return canShootFrom(arrowItem);
-    }
-
-    @Override
-    public boolean checkAndEquipBolts() {
-        WorldPartition.assertOwner();
-        if (inventory.getPaperdollItem(Inventory.PAPERDOLL_LHAND) == null) {
-            boltItem = inventory.findBoltForCrossBow(getActiveWeaponItem());
-            if (boltItem != null) {
-                inventory.setPaperdollItem(Inventory.PAPERDOLL_LHAND, boltItem);
-
-                inventory.show(false);
-            }
-        } else {
-            boltItem = inventory.getPaperdollItem(Inventory.PAPERDOLL_LHAND);
-        }
-
-        return canShootFrom(boltItem);
-    }
-
-    // A pending stack does not exist for gameplay: its last piece could not be destroyed after the shot.
-    private static boolean canShootFrom(Item ammunition) {
-        return (ammunition != null) && !ammunition.isPending();
     }
 
     public boolean disarmWeapons() {

@@ -65,6 +65,7 @@ class AttacksTest {
     private final Player attacker = WorldTestObjects.player(1);
     private final Player enemy = WorldTestObjects.player(2);
     private boolean inSight = true;
+    private boolean hasArrows;
 
     @BeforeEach
     void bothStandSideBySide() {
@@ -144,7 +145,7 @@ class AttacksTest {
         when(bow.isBow()).thenReturn(true);
         when(attacker.getActiveWeaponItem()).thenReturn(bow);
         when(attacker.getAttackType()).thenReturn(WeaponType.BOW);
-        when(attacker.checkAndEquipArrows()).thenReturn(true);
+        hasArrows = true;
         when(attacker.calcStat(eq(Stat.BOW_MP_CONSUME_RATE), anyDouble(), any(), any()))
                 .thenReturn(5.0);
 
@@ -242,7 +243,7 @@ class AttacksTest {
     @Test
     void start_shouldTakeTheMpOfOneShot_andReloadBeforeTheNext() {
         final PlayerStatus status = takeABow();
-        when(attacker.checkAndEquipArrows()).thenReturn(true);
+        hasArrows = true;
 
         attack(enemy);
         verify(status).reduceMp(5);
@@ -290,8 +291,10 @@ class AttacksTest {
     private void attack(Creature target) {
         try (MockedStatic<Geo> geo = mockStatic(Geo.class);
                 MockedStatic<Formulas> formulas = mockStatic(Formulas.class);
+                MockedStatic<Ammunition> ammunition = mockStatic(Ammunition.class);
                 MockedStatic<AttackStanceTaskManager> stances = mockStatic(AttackStanceTaskManager.class)) {
             geo.when(() -> Geo.canSee(attacker, target)).thenReturn(inSight);
+            ammunition.when(() -> Ammunition.takeInHand(eq(attacker), any())).thenReturn(hasArrows);
             stances.when(AttackStanceTaskManager::getInstance).thenReturn(mock(AttackStanceTaskManager.class));
             WorldLoopExtension.runInPass(() -> Attacks.start(attacker, target));
         }
