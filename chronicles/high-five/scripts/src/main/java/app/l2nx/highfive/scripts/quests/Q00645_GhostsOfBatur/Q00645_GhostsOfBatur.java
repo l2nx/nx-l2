@@ -38,8 +38,10 @@ import lombok.RequiredArgsConstructor;
  */
 @RequiredArgsConstructor
 public final class Q00645_GhostsOfBatur implements Script {
-    // NPC
+    // NPCs
     private static final int KARUDA = 32017;
+    /** Settles the quests of hunting grounds that have changed, for who still has one. */
+    private static final int NEWS_INFORMER = 32648;
 
     // Monsters
     private static final Map<Integer, Double> CHANCES_OF_AN_ITEM = Map.of(
@@ -70,14 +72,16 @@ public final class Q00645_GhostsOfBatur implements Script {
                 .requires(Q00645_GhostsOfBatur::isStrongEnough, "32017-02.html")
                 .offer("32017-01.htm")
                 .accept("32017-03.htm");
-        quest.talk(KARUDA).atAnyStep().run(this::showProgress);
-        quest.link(KARUDA, "32017-06.html").atAnyStep().run(click -> {
-            if (isStrongEnough(click.player())) {
-                click.open("32017-06.html");
-            }
-        });
-        quest.link(KARUDA, "32017-08.html").atAnyStep().run(this::continueHunting);
-        quest.link(KARUDA, "32017-09.html").atAnyStep().run(this::quit);
+        for (int npc : new int[] {KARUDA, NEWS_INFORMER}) {
+            quest.talk(npc).atAnyStep().run(this::showProgress);
+            quest.link(npc, "32017-06.html").atAnyStep().run(click -> {
+                if (isStrongEnough(click.player())) {
+                    click.open("32017-06.html");
+                }
+            });
+            quest.link(npc, "32017-08.html").atAnyStep().run(this::continueHunting);
+            quest.link(npc, "32017-09.html").atAnyStep().run(this::quit);
+        }
 
         CHANCES_OF_AN_ITEM.forEach((monster, chance) ->
                 quest.kill(monster).atStep(COLLECT).byRandomMember().run(kill -> collect(kill, chance)));

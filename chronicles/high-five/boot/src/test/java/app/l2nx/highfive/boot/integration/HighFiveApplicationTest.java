@@ -145,6 +145,7 @@ import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.handler.VoicedCommandHandler;
 import app.l2nx.highfive.html.DialogAction.ScriptEvent;
+import app.l2nx.highfive.html.DialogAction.TalkToScript;
 import app.l2nx.highfive.html.DialogLinks;
 import app.l2nx.highfive.html.command.FollowLink;
 import app.l2nx.highfive.interfaces.ILocational;
@@ -299,6 +300,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -510,6 +512,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
         private static final int MASTER_YOGI = 32_599;
         private static final Pattern SCRIPT_LINK = Pattern.compile(
                 "=\"bypass\\s+(?:-h\\s+)?(?:npc_%objectId%_)?(Script [^\"$]*)\"", Pattern.CASE_INSENSITIVE);
+        private static final Pattern PAGE_OF_AN_NPC = Pattern.compile("(\\d{4,6})\\b.*\\.html?");
 
         @Autowired
         GameProtocolRegistry protocolRegistry;
@@ -619,6 +622,39 @@ class HighFiveApplicationTest extends BootSmokeTest {
                                     && !scripts.eventsOf(link.script()).contains(link.event()))
                             .toList()));
             assertThat(dead.get(1, TimeUnit.MINUTES)).isEmpty();
+        }
+
+        /** The menu of an NPC may lead to a quest of another one. */
+        @Test
+        void everyTalkAPageOfAnNpcLeadsTo_shouldBeKnownToTheScript() throws Exception {
+            final Map<String, Set<Integer>> npcsByScript = new HashMap<>();
+            try (Stream<Path> pages = Files.walk(Path.of("data"))) {
+                for (Path page : pages.toList()) {
+                    final Matcher name =
+                            PAGE_OF_AN_NPC.matcher(page.getFileName().toString());
+                    if (!name.matches()) {
+                        continue;
+                    }
+                    SCRIPT_LINK
+                            .matcher(Files.readString(page))
+                            .results()
+                            .map(link -> DialogLinks.parse(link.group(1).trim()))
+                            .filter(TalkToScript.class::isInstance)
+                            .map(TalkToScript.class::cast)
+                            .forEach(talk -> npcsByScript
+                                    .computeIfAbsent(talk.script(), _ -> new TreeSet<>())
+                                    .add(Integer.parseInt(name.group(1))));
+                }
+            }
+
+            final CompletableFuture<Map<String, Set<Integer>>> silent = new CompletableFuture<>();
+            WorldPartition.loop().execute(() -> {
+                npcsByScript.keySet().removeIf(script -> !scripts.owns(script));
+                npcsByScript.forEach((script, npcs) -> npcs.removeAll(scripts.npcsOf(script)));
+                npcsByScript.values().removeIf(Set::isEmpty);
+                silent.complete(npcsByScript);
+            });
+            assertThat(silent.get(1, TimeUnit.MINUTES)).isEmpty();
         }
 
         @Test

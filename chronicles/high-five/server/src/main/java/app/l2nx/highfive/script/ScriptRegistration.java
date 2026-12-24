@@ -68,6 +68,10 @@ public final class ScriptRegistration {
         return links.keySet().stream().map(Link::event).collect(Collectors.toUnmodifiableSet());
     }
 
+    Set<Integer> npcs() {
+        return Set.copyOf(talks.keySet());
+    }
+
     /** From now on the script is asked. @param conflicts gets one line for each first talk another script answers */
     void react(List<String> conflicts) {
         for (ConsumerEventListener listener : listeners) {
