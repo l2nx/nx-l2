@@ -171,8 +171,7 @@ final class WarScenes {
 
         herald.recall(SiegeScenes.KEEPER);
         CrashRunTest.await("the keeper is before the castle", this::isKeeperBesideTheHerald);
-        loop.submit(keeper::buildOutpost).sync();
-        CrashRunTest.await("the outpost is stored", () -> outposts() == 1);
+        keeper.build("outpost", keeper::buildOutpost, () -> outposts() == 1);
         assertNotBroken();
         TimeUnit.MILLISECONDS.sleep(random.nextLong(SAVES.toMillis()));
     }

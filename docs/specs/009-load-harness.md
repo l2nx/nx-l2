@@ -320,6 +320,9 @@ other and checks that no crash loses or doubles one
 
 **What makes a fault likely**
 
+- **In the rounds of the sieges every odd seed takes one piece of the mass work at a time** (`OnePieceAtATime`, on the class
+  path as well), as with thousands around. With a handful of characters the end of a siege is one pass, and a save it
+  forgets to link still comes with the rest.
 - **One in four background tasks begins 40 ms late** (`LateTasks`), a decorator the test puts on the class path. On an
   idle machine a save is written before anything changes, and a writer that reads the live character instead of the
   snapshot shows only this way.
