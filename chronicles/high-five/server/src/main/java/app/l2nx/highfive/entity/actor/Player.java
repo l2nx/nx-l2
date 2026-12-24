@@ -2511,10 +2511,7 @@ public class Player extends Playable {
                     level,
                     this);
         } else if (level > 0) {
-            log.warn(
-                    "{} access level set for character {}! Just a warning to be careful ;)",
-                    accessLevel.getName(),
-                    getName());
+            log.info("{} access level set for character {}", accessLevel.getName(), getName());
         }
     }
 
