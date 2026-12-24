@@ -9,7 +9,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import lombok.Builder;
 
 /**
- * One of its clan is attacked nearby, and the NPC is asked to help.
+ * One of its clan is attacked nearby, and the NPC is asked to help: with each blow, also with the one that has killed.
  *
  * @param caller the one that is attacked
  */
