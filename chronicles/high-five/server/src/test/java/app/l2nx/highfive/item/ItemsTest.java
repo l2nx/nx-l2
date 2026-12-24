@@ -364,15 +364,16 @@ class ItemsTest {
         }
 
         @Test
-        void collect_shouldGiveNothing_whenTheBagIsFull() {
+        void collect_shouldGiveAboveTheLimitsOfTheBag_andSayThatItIsFull() {
             when(player.getInventoryLimit()).thenReturn(0);
             when(player.getQuestInventoryLimit()).thenReturn(0);
+            when(player.getMaxLoad()).thenReturn(0);
 
             WorldLoopExtension.runInPass(() -> {
-                assertThat(items.collect(player, null, HERB_ID, 1, 1)).isFalse();
-                assertThat(items.count(player, HERB_ID)).isZero();
+                assertThat(items.collect(player, null, HERB_ID, 1, 3)).isTrue();
+                assertThat(items.count(player, HERB_ID)).isEqualTo(3);
             });
-            verifyNoInteractions(port);
+            verify(port).emit(MessageShown.of(MessageKey.YOUR_INVENTORY_IS_FULL));
         }
     }
 
