@@ -414,6 +414,7 @@ other and checks that no crash loses or doubles one
 | `RegistrationScenes` | a leader registers its clan for the siege of a fortress, another one for a war of the flags | `RegistrationLaws`: the clan is registered in the commit with its price, with the date of the siege or its flag, and stays registered |
 | `NoviceScenes` | a novice gets the weapon coupons of a newbie guide, once | `NoviceLaws`: it has the coupons in the commit that says it got them |
 | `SupplyScenes` | a character uses up stones, weapons, boxes and potions | `SupplyLaws`: each goes in the commit with the attribute, the crystals, the contents or the effect that came of it |
+| `GiftScenes` | a character takes dimensional items that wait for it, in parts and to the last piece | `GiftLaws`: a piece is with the merchant or in the bag, in each commit |
 | `BadgeClient` | takes the badges for a territory war, at any moment around the kill | `BadgeLaws`: either the points or what is given for them |
 | `SiegeScenes` | one castle siege over four servers: a gate falls and a headquarters stands, the castle changes hands, the siege ends; a kill after each, the last one during the commit of the end | `SiegeLaws`: one end with one reward and one new date, and what has fallen stays down until then |
 | `WarScenes` | one territory war over four servers: its begin, a gate, a catapult and an outpost, its end; a kill after each, the last one during the commit of the end | `TerritoryLaws`: one begin and one end, what has fallen stays down and the counters stay until then, and nothing of the war is left after it |
@@ -456,8 +457,7 @@ a clan's warehouse, a sale paid a second later.
 that fails, and the removal of an attribute; a scroll whose cast takes time; items with an augmentation that move; saved
 effects of a pet; a craft that may fail; raids, command channels, herbs and events; cooldowns, dyes and recipes of a
 class; squad skills; restocking, mercenary tickets and the shop of a pet; the body of a pet that goes while its owner is
-there; the settings of a manor, mercenaries; GM commands and purges; dimensional items, which no NPC offers
-([#758](https://github.com/l2nx/nx-l2/issues/758)); a crash of PostgreSQL. Open steps:
+there; the settings of a manor, mercenaries; GM commands and purges; a crash of PostgreSQL. Open steps:
 [#335](https://github.com/l2nx/nx-l2/issues/335), then [#416](https://github.com/l2nx/nx-l2/issues/416).
 
 ## 10. Stages
