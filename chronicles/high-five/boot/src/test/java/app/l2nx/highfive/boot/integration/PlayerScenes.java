@@ -135,6 +135,7 @@ import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.replication.ReplicationLane;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
+import app.l2nx.highfive.repository.character.model.Faction;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.Scripts;
@@ -276,6 +277,95 @@ abstract class PlayerScenes extends HighFiveServerTest {
                 leader.setParty(new Party(leader, PartyDistributionType.FINDERS_KEEPERS));
             }
             member.joinParty(leader.getParty());
+        }
+    }
+
+    /** What of a character comes back with the next login, and what keeps them from leaving. */
+    @Nested
+    @Order(3)
+    class ComingBack {
+        private void played(Consumer<RecordedFight> scene) {
+            onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                fight.act(() -> fight.player("hero", PlayerClass.WARRIOR, 1));
+                fight.play(Duration.ofSeconds(1));
+                scene.accept(fight);
+            }));
+        }
+
+        private static Faction storedFaction(RecordedFight fight) {
+            final Faction[] faction = new Faction[1];
+            fight.act(() ->
+                    faction[0] = fight.<Player>creature("hero").characterRow().faction());
+            return faction[0];
+        }
+
+        private static boolean mayLeave(RecordedFight fight) {
+            final boolean[] may = new boolean[1];
+            fight.act(() -> may[0] = fight.<Player>creature("hero").canLogout());
+            return may[0];
+        }
+
+        /** What is worn and the effects raise the maximums on the way in, and the values with them or not. */
+        @Test
+        void vitals_shouldBeThoseOfTheLogout_howeverTheyChangeOnTheWayIn() {
+            played(fight -> {
+                fight.act(() -> {
+                    final Player hero = fight.creature("hero");
+                    Health.setHp(hero, 500);
+                    Health.setMp(hero, 200);
+                    Health.setCp(hero, 100);
+                });
+                fight.act(() -> {
+                    fight.reenter("hero", StatScenario::saved);
+                    final Player hero = fight.creature("hero");
+                    Health.setHp(hero, 1);
+                    Health.setMp(hero, 1);
+                    Health.setCp(hero, 1);
+                    hero.onPlayerEnter();
+                });
+
+                fight.play(Duration.ofMillis(400));
+
+                fight.act(() -> {
+                    final Player hero = fight.creature("hero");
+                    assertThat(hero.getCurrentHp()).isBetween(499.0, 550.0);
+                    assertThat(hero.getCurrentMp()).isBetween(199.0, 230.0);
+                    assertThat(hero.getCurrentCp()).isBetween(99.0, 150.0);
+                });
+            });
+        }
+
+        @Test
+        void faction_shouldBeStoredAndComeBack() {
+            played(fight -> {
+                assertThat(storedFaction(fight)).isNull();
+
+                fight.act(() -> fight.<Player>creature("hero").setGood());
+                assertThat(storedFaction(fight)).isEqualTo(Faction.GOOD);
+
+                fight.act(() -> fight.<Player>creature("hero").setEvil());
+                fight.act(() -> fight.reenter("hero", StatScenario::saved));
+                assertThat(storedFaction(fight)).isEqualTo(Faction.EVIL);
+            });
+        }
+
+        @Test
+        void eventPlayer_shouldStay_untilTheEventLetsThemGo() {
+            played(fight -> {
+                assertThat(mayLeave(fight)).isTrue();
+
+                fight.act(() -> fight.<Player>creature("hero").setRegisteredOnEvent(true));
+                assertThat(mayLeave(fight)).as("registered").isFalse();
+
+                fight.act(() -> {
+                    fight.<Player>creature("hero").setOnEvent(true);
+                    fight.<Player>creature("hero").setRegisteredOnEvent(false);
+                });
+                assertThat(mayLeave(fight)).as("on the event").isFalse();
+
+                fight.act(() -> fight.<Player>creature("hero").setOnEvent(false));
+                assertThat(mayLeave(fight)).isTrue();
+            });
         }
     }
 
