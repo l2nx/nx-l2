@@ -39,6 +39,7 @@ import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -259,6 +260,7 @@ final class StatScenario implements AutoCloseable {
                         .currentHp(100)
                         .currentCp(50)
                         .currentMp(30)
+                        .lastAccessAt(Instant.EPOCH)
                         .build())
                 .subclasses(List.of())
                 .classIndex(0)
