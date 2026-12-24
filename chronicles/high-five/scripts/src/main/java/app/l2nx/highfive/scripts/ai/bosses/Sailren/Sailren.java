@@ -403,6 +403,9 @@ public class Sailren extends Script {
      * It is invoked either when the fight duration expires or when an inactivity timeout is triggered.
      */
     private void handleTimeout() {
+        cancelQuestTimer(EVENT_SPAWN_VELOCIRAPTORS, null, null);
+        cancelQuestTimer(EVENT_SPAWN_SAILREN, null, null);
+
         if (raidStatus == STATUS_IN_FIGHT) {
             raidStatus = STATUS_ALIVE;
         }

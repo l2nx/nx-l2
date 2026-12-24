@@ -1862,16 +1862,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
         @Test
         void lair_shouldBeReadyForTheNextRaid_whetherTheOneBeforeWaitedOrWon() {
             StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
-                fight.act(() -> {
-                    script().cancelAllQuestTimers();
-                    script().onEvent("CLEAR_STATUS", null, null);
-                    for (String name : List.of("hero", "mate", "late")) {
-                        fight.player(name, PlayerClass.WARLORD, 80, 0).setInvul(true);
-                    }
-                    final Party party = new Party(hero(fight), PartyDistributionType.FINDERS_KEEPERS);
-                    hero(fight).setParty(party);
-                    fight.<Player>creature("mate").joinParty(party);
-                });
+                gather(fight);
                 try {
                     fight.act(() -> {
                         assertThat(enter(fight, "late")).as("alone").isEqualTo("32109-01.html");
@@ -1927,13 +1918,55 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     fight.act(() -> fight.give(hero(fight), GAZKH, 1));
                     awaitTheFirst(fight);
                 } finally {
-                    fight.act(() -> {
-                        script().cancelAllQuestTimers();
-                        script().onEvent("TIME_OUT", null, null);
-                        RAID.forEach(name -> forget(fight.creature(name)));
-                    });
+                    leave(fight);
                 }
             }));
+        }
+
+        @Test
+        void raid_shouldPlanNothingAnyMore_whenItIsOver() {
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                gather(fight);
+                try {
+                    fight.act(() -> fight.give(hero(fight), GAZKH, 1));
+                    awaitTheFirst(fight);
+                    for (int i = 0; i < 10; i++) {
+                        fight.play(Duration.ofMinutes(5));
+                        fight.act(() -> one(VELOCIRAPTOR).reduceCurrentHp(1, hero(fight), null));
+                    }
+                    for (int beast : List.of(VELOCIRAPTOR, VELOCIRAPTOR, VELOCIRAPTOR, PTEROSAUR, TYRANNOSAURUS)) {
+                        slay(fight, beast);
+                    }
+                    fight.require("the time is not over yet", () -> isInside(fight, "hero"));
+                    fight.play(Duration.ofMinutes(5));
+                    fight.act(() -> arrive(fight));
+                    fight.require("then the raid is put out", () -> !isInside(fight, "hero"));
+                    fight.require("and the lair stays empty", () -> beasts() == 0);
+                } finally {
+                    leave(fight);
+                }
+            }));
+        }
+
+        private static void gather(RecordedFight fight) {
+            fight.act(() -> {
+                script().cancelAllQuestTimers();
+                script().onEvent("CLEAR_STATUS", null, null);
+                for (String name : List.of("hero", "mate", "late")) {
+                    fight.player(name, PlayerClass.WARLORD, 80, 0).setInvul(true);
+                }
+                final Party party = new Party(hero(fight), PartyDistributionType.FINDERS_KEEPERS);
+                hero(fight).setParty(party);
+                fight.<Player>creature("mate").joinParty(party);
+            });
+        }
+
+        private static void leave(RecordedFight fight) {
+            fight.act(() -> {
+                script().cancelAllQuestTimers();
+                script().onEvent("TIME_OUT", null, null);
+                RAID.forEach(name -> forget(fight.creature(name)));
+            });
         }
 
         private static void awaitTheFirst(RecordedFight fight) {
