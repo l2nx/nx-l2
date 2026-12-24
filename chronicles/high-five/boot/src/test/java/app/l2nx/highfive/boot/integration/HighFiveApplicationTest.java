@@ -10855,7 +10855,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 war of the first                                 | 0 won, 1 murders, karma 720
                 war of the second                                | 0 won, 1 murders, karma 720
                 first in a duel, second in the same duel         | 0 won, 0 murders, karma 0
-                first in a duel, second in another duel          | 0 won, 0 murders, karma 0
+                first in a duel, second in another duel          | 0 won, 1 murders, karma 720
                 first in a duel                                  | 0 won, 1 murders, karma 720
                 """)
         void kill_shouldCountAsAFightOrAsAMurder(String words, String expected) {
