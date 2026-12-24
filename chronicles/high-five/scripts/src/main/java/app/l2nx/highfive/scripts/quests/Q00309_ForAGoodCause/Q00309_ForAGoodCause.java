@@ -30,9 +30,9 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.message.Radar;
 import app.l2nx.highfive.scripts.quests.Q00239_WontYouJoinUs.Q00239_WontYouJoinUs;
 import app.l2nx.highfive.scripts.quests.Q00308_ReedFieldMaintenance.Q00308_ReedFieldMaintenance;
-import app.l2nx.highfive.util.ArrayUtil;
 import java.util.HashMap;
 import java.util.Map;
+import org.apache.commons.lang3.ArrayUtils;
 
 /**
  * For A Good Cause (309)
@@ -176,7 +176,7 @@ public class Q00309_ForAGoodCause extends Quest {
     private String onItemExchangeRequest(Player player, int item, int quanty) {
         String htmltext;
         if (canGiveItem(player, quanty)) {
-            if (ArrayUtil.contains(MOIRAI_PIECES, item)) {
+            if (ArrayUtils.contains(MOIRAI_PIECES, item)) {
                 giveItems(player, item, getRandom(1, 4));
             } else {
                 giveItems(player, item, 1);

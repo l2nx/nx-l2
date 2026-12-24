@@ -58,7 +58,6 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.siege.model.RainbowSpringsAttacker;
 import app.l2nx.highfive.script.OldScriptEvents;
-import app.l2nx.highfive.util.ArrayUtil;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
@@ -70,6 +69,7 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ArrayUtils;
 
 /**
  * @author LordWinter
@@ -481,7 +481,7 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
             final String main = (hall.isInSiege() || !hall.isWaitingBattle()) ? "35603-00.htm" : "35603-01.htm";
             html.setFile(player, "data/scripts/conquerablehalls/RainbowSpringsChateau/" + main);
             player.showHtml(html);
-        } else if (ArrayUtil.contains(YETIS, npcId)) {
+        } else if (ArrayUtils.contains(YETIS, npcId)) {
             final Clan clan = player.getClan();
             if (acceptedClans.contains(clan)) {
                 final int index = acceptedClans.indexOf(clan);
@@ -635,7 +635,7 @@ public class RainbowSpringsChateau extends ClanHallSiegeEngine {
             npc.say(ChatType.NPC_SHOUT, NpcStringId.OOOH_WHO_POURED_NECTAR_ON_MY_HEAD_WHILE_I_WAS_SLEEPING);
         }
 
-        if (ArrayUtil.contains(GOURDS, npc.getId())) {
+        if (ArrayUtils.contains(GOURDS, npc.getId())) {
             npc.disableCoreAI(true);
             npc.setImmobilized(true);
         }

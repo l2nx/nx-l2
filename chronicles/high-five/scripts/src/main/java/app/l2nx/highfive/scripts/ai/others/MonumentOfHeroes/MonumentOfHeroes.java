@@ -23,7 +23,7 @@ import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.util.ArrayUtil;
+import org.apache.commons.lang3.ArrayUtils;
 
 /**
  * Monument of Heroes AI.
@@ -91,7 +91,7 @@ public class MonumentOfHeroes extends Script {
                 }
 
                 final int weaponId = Integer.parseInt(event);
-                if (ArrayUtil.contains(WEAPONS, weaponId)) {
+                if (ArrayUtils.contains(WEAPONS, weaponId)) {
                     giveItems(player, weaponId, 1);
                 }
                 break;

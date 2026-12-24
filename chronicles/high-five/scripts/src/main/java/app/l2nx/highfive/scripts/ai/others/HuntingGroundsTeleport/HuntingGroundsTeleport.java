@@ -23,7 +23,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
-import app.l2nx.highfive.util.ArrayUtil;
+import org.apache.commons.lang3.ArrayUtils;
 
 /**
  * Hunting Grounds teleport AI.
@@ -52,7 +52,7 @@ public class HuntingGroundsTeleport extends Script {
         final SevenSigns ss = SevenSigns.getInstance();
         final int playerCabal = ss.getPlayerCabal(player.getObjectId());
         if (playerCabal == SevenSigns.CABAL_NULL) {
-            return ArrayUtil.contains(DAWN_NPCS, npc.getId()) ? "dawn_tele-no.htm" : "dusk_tele-no.htm";
+            return ArrayUtils.contains(DAWN_NPCS, npc.getId()) ? "dawn_tele-no.htm" : "dusk_tele-no.htm";
         }
 
         String htmltext = "";
