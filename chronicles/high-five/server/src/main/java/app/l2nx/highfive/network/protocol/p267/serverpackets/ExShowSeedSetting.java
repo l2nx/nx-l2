@@ -19,83 +19,41 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.managers.CastleManorManager;
-import app.l2nx.highfive.mechanics.siege.manor.Seed;
-import app.l2nx.highfive.mechanics.siege.manor.SeedProduction;
+import app.l2nx.highfive.manor.view.SeedPlanShown;
+import app.l2nx.highfive.manor.view.SeedPlanShown.Row;
+import app.l2nx.highfive.manor.view.SeedPlanShown.Sale;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Set;
 
 /**
  * @author l3x
  */
 public class ExShowSeedSetting extends ServerPacket {
-    private final int manorId;
-    private final Set<Seed> seeds;
-    private final Map<Integer, SeedProduction> current = new HashMap<>();
-    private final Map<Integer, SeedProduction> next = new HashMap<>();
+    private final SeedPlanShown event;
 
-    public ExShowSeedSetting(int manorId) {
-        final CastleManorManager manor = CastleManorManager.getInstance();
-        this.manorId = manorId;
-        seeds = manor.getSeedsForCastle(this.manorId);
-        for (Seed s : seeds) {
-            // Current period
-            SeedProduction sp = manor.getSeedProduct(manorId, s.getSeedId(), false);
-            if (sp != null) {
-                current.put(s.getSeedId(), sp);
-            }
-
-            // Next period
-            sp = manor.getSeedProduct(manorId, s.getSeedId(), true);
-            if (sp != null) {
-                next.put(s.getSeedId(), sp);
-            }
-        }
+    public ExShowSeedSetting(SeedPlanShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_SHOW_SEED_SETTING.writeId(this, buffer);
-        buffer.writeInt(manorId); // manor id
-        buffer.writeInt(seeds.size()); // size
-        SeedProduction sp;
-        for (Seed s : seeds) {
-            buffer.writeInt(s.getSeedId()); // seed id
-            buffer.writeInt(s.getLevel()); // level
-            buffer.writeByte(1);
-            buffer.writeInt(s.getReward(1)); // reward 1 id
-            buffer.writeByte(1);
-            buffer.writeInt(s.getReward(2)); // reward 2 id
-            buffer.writeInt(s.getSeedLimit()); // next sale limit
-            buffer.writeInt(s.getSeedReferencePrice()); // price for castle to produce 1
-            buffer.writeInt(s.getSeedMinPrice()); // min seed price
-            buffer.writeInt(s.getSeedMaxPrice()); // max seed price
-
-            // Current period
-            if (current.containsKey(s.getSeedId())) {
-                sp = current.get(s.getSeedId());
-                buffer.writeLong(sp.getStartAmount()); // sales
-                buffer.writeLong(sp.getPrice()); // price
-            } else {
-                buffer.writeLong(0);
-                buffer.writeLong(0);
-            }
-
-            // Next period
-            if (next.containsKey(s.getSeedId())) {
-                sp = next.get(s.getSeedId());
-                buffer.writeLong(sp.getStartAmount()); // sales
-                buffer.writeLong(sp.getPrice()); // price
-            } else {
-                buffer.writeLong(0);
-                buffer.writeLong(0);
-            }
+        buffer.writeInt(event.castleId());
+        buffer.writeInt(event.rows().size());
+        for (Row row : event.rows()) {
+            buffer.writeInt(row.seedId());
+            ExShowSeedInfo.writeTraits(buffer, row.traits());
+            buffer.writeInt(row.limit());
+            buffer.writeInt(row.cost());
+            buffer.writeInt(row.minPrice());
+            buffer.writeInt(row.maxPrice());
+            writeSale(buffer, row.current());
+            writeSale(buffer, row.next());
         }
+    }
 
-        current.clear();
-        next.clear();
+    private static void writeSale(PacketWriter buffer, Sale sale) {
+        buffer.writeLong(sale == null ? 0 : sale.count());
+        buffer.writeLong(sale == null ? 0 : sale.price());
     }
 }

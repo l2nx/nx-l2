@@ -18,6 +18,7 @@ import app.l2nx.highfive.chat.view.TimerShown;
 import app.l2nx.highfive.communityboard.command.OpenBoard;
 import app.l2nx.highfive.communityboard.command.WriteOnBoard;
 import app.l2nx.highfive.communityboard.view.BoardShown;
+import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.duel.DuelAnswer;
 import app.l2nx.highfive.duel.command.AnswerDuelChallenge;
 import app.l2nx.highfive.duel.command.ChallengeToDuel;
@@ -39,6 +40,18 @@ import app.l2nx.highfive.login.view.SecondaryPasswordAsked.Need;
 import app.l2nx.highfive.login.view.SecondaryPasswordChecked;
 import app.l2nx.highfive.login.view.SecondaryPasswordChecked.Result;
 import app.l2nx.highfive.login.view.SecondaryPasswordSet;
+import app.l2nx.highfive.manor.command.BuySeeds;
+import app.l2nx.highfive.manor.command.PlanCrops;
+import app.l2nx.highfive.manor.command.PlanSeeds;
+import app.l2nx.highfive.manor.command.SellCrops;
+import app.l2nx.highfive.manor.view.CropBuyersShown;
+import app.l2nx.highfive.manor.view.CropPlanShown;
+import app.l2nx.highfive.manor.view.CropProcurementShown;
+import app.l2nx.highfive.manor.view.CropsToSellShown;
+import app.l2nx.highfive.manor.view.ManorBasicsShown;
+import app.l2nx.highfive.manor.view.SeedPlanShown;
+import app.l2nx.highfive.manor.view.SeedProductionShown;
+import app.l2nx.highfive.manor.view.SeedTraits;
 import app.l2nx.highfive.mechanics.olympiad.CompetitionType;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadInfo;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
@@ -111,6 +124,11 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -119,7 +137,23 @@ import org.junit.jupiter.params.provider.MethodSource;
  * One event in the bytes of either client. Those of High Five are what its packets were before they became events; for the
  * other one the fields are taken to be the same, and no real client has confirmed it.
  */
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock("PlayerConfig")
 class BothClientsTest {
+    private final int mostRows = PlayerConfig.MAX_ITEM_IN_PACKET;
+
+    @BeforeEach
+    void allowRows() {
+        PlayerConfig.MAX_ITEM_IN_PACKET = 10;
+    }
+
+    @AfterEach
+    void restore() {
+        PlayerConfig.MAX_ITEM_IN_PACKET = mostRows;
+    }
+
+    private static final SeedTraits SEED = new SeedTraits(5, 101, 102);
+    private static final String TRAITS = "05000000 01 65000000 01 66000000";
     private static final String MATCHES = "00000000 03000000 00000000 03000000 01000000 02000000"
             + text("Al") + text("Bo") + "04000000 02000000 01000000" + text("Al") + text("Bo")
             + "05000000 ffffffff 02000000" + text("Al") + text("Bo");
@@ -492,6 +526,70 @@ class BothClientsTest {
                         territoryWar(null),
                         "fe 9000 51000000" + text("No Owner") + text("No Owner") + text("No Ally") + REGISTRY,
                         "fe 9100 51000000" + text("No Owner") + text("No Owner") + text("No Ally") + REGISTRY),
+                row(
+                        "the seeds a manor sells",
+                        new SeedProductionShown(3, true, List.of(new SeedProductionShown.Row(81, 4, 9, 50, SEED))),
+                        "fe 2300"
+                                + "01 03000000 00000000 01000000 51000000 0400000000000000 0900000000000000 3200000000000000"
+                                + TRAITS,
+                        "fe 2300"
+                                + "01 03000000 00000000 01000000 51000000 0400000000000000 0900000000000000 3200000000000000"
+                                + TRAITS),
+                row(
+                        "the crops a manor buys",
+                        new CropProcurementShown(
+                                3, false, List.of(new CropProcurementShown.Row(82, 4, 9, 50, 2, SEED))),
+                        "fe 2400"
+                                + "00 03000000 00000000 01000000 52000000 0400000000000000 0900000000000000 3200000000000000 02"
+                                + TRAITS,
+                        "fe 2400"
+                                + "00 03000000 00000000 01000000 52000000 0400000000000000 0900000000000000 3200000000000000 02"
+                                + TRAITS),
+                row(
+                        "the seeds of all manors",
+                        new ManorBasicsShown(false, List.of(new ManorBasicsShown.Row(82, 7, 8, SEED))),
+                        "fe 2500" + "00 01000000 52000000 05000000 07000000 08000000 01 65000000 01 66000000",
+                        "fe 2500" + "00 01000000 52000000 05000000 07000000 08000000 01 65000000 01 66000000"),
+                row(
+                        "the plan of the seeds",
+                        new SeedPlanShown(
+                                3,
+                                List.of(new SeedPlanShown.Row(
+                                        81, SEED, 6, 7, 8, 9, null, new SeedPlanShown.Sale(4, 50)))),
+                        "fe 2600" + "03000000 01000000 51000000" + TRAITS + "06000000 07000000 08000000 09000000"
+                                + "0000000000000000 0000000000000000 0400000000000000 3200000000000000",
+                        "fe 2600" + "03000000 01000000 51000000" + TRAITS + "06000000 07000000 08000000 09000000"
+                                + "0000000000000000 0000000000000000 0400000000000000 3200000000000000"),
+                row(
+                        "the plan of the crops",
+                        new CropPlanShown(
+                                3,
+                                List.of(new CropPlanShown.Row(
+                                        82, SEED, 6, 8, 9, new CropPlanShown.Purchase(4, 50, 2), null))),
+                        "fe 2b00" + "03000000 01000000 52000000" + TRAITS + "06000000 00000000 08000000 09000000"
+                                + "0400000000000000 3200000000000000 02 0000000000000000 0000000000000000 00",
+                        "fe 2b00" + "03000000 01000000 52000000" + TRAITS + "06000000 00000000 08000000 09000000"
+                                + "0400000000000000 3200000000000000 02 0000000000000000 0000000000000000 00"),
+                row(
+                        "the crops a player may sell",
+                        new CropsToSellShown(
+                                3,
+                                List.of(
+                                        new CropsToSellShown.Row(7, 82, SEED, new CropsToSellShown.Demand(4, 50, 2), 6),
+                                        new CropsToSellShown.Row(8, 83, SEED, null, 1))),
+                        "fe 2c00" + "03000000 02000000 07000000 52000000" + TRAITS
+                                + "03000000 0400000000000000 3200000000000000 02 0600000000000000 08000000 53000000"
+                                + TRAITS
+                                + "ffffffff 0000000000000000 0000000000000000 00 0100000000000000",
+                        "fe 2c00" + "03000000 02000000 07000000 52000000" + TRAITS
+                                + "03000000 0400000000000000 3200000000000000 02 0600000000000000 08000000 53000000"
+                                + TRAITS
+                                + "ffffffff 0000000000000000 0000000000000000 00 0100000000000000"),
+                row(
+                        "the manors that buy a crop",
+                        new CropBuyersShown(82, List.of(new CropBuyersShown.Row(3, 4, 50, 2))),
+                        "fe 7800" + "52000000 01000000 03000000 0400000000000000 3200000000000000 02",
+                        "fe 7900" + "52000000 01000000 03000000 0400000000000000 3200000000000000 02"),
                 row("the window of a servitor", new SummonWindowShown(false), "b1 01000000", "b1 01000000"),
                 row("the window of a pet", new SummonWindowShown(true), "b1 02000000", "b1 02000000"),
                 row(
@@ -601,6 +699,22 @@ class BothClientsTest {
                         new ChangeTerritoryWarEntry(81, false, true),
                         "d0 5700 51000000 00000000 01000000",
                         "d0 5400 51000000 00000000 01000000"),
+                Arguments.of(
+                        new BuySeeds(3, List.of(new BuySeeds.Line(81, 4))),
+                        "c5 03000000 01000000 51000000 0400000000000000",
+                        "c5 03000000 01000000 51000000 0400000000000000"),
+                Arguments.of(
+                        new SellCrops(List.of(new SellCrops.Line(7, 82, 3, 4))),
+                        "d0 0200 01000000 07000000 52000000 03000000 0400000000000000",
+                        "d0 0200 01000000 07000000 52000000 03000000 0400000000000000"),
+                Arguments.of(
+                        new PlanSeeds(3, List.of(new PlanSeeds.Line(81, 4, 50))),
+                        "d0 0300 03000000 01000000 51000000 0400000000000000 3200000000000000",
+                        "d0 0300 03000000 01000000 51000000 0400000000000000 3200000000000000"),
+                Arguments.of(
+                        new PlanCrops(3, List.of(new PlanCrops.Line(82, 4, 50, 2))),
+                        "d0 0400 03000000 01000000 52000000 0400000000000000 3200000000000000 02",
+                        "d0 0400 03000000 01000000 52000000 0400000000000000 3200000000000000 02"),
                 Arguments.of(new PressTutorialMark(7), "87 07000000", "87 07000000"),
                 Arguments.of(new ReportTutorialEvent(2), "88 02000000", "88 02000000"),
                 Arguments.of(
