@@ -39,7 +39,7 @@ import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.network.enums.Movie;
+import app.l2nx.highfive.message.view.Movie;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.vehicle.AirShipManager;
 import app.l2nx.highfive.vehicle.DockKeeper;
