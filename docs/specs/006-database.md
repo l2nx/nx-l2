@@ -160,10 +160,20 @@ later, together with the module that owns them.
   | `fort_states`               | owner, state, supply and siege values the game writes                 |
   | `clan_hall_states`          | owner, lease paid until, auction values the game writes               |
   | `siegable_clan_hall_states` | owner, next siege                                                     |
-  | `territory_states`          | owned wards, the NPCs killed and wards captured in the last war       |
+  | `territory_states`          | owned wards; of the last war: NPCs killed, wards captured, whether the catapult fell |
 
   The exact columns are what the game code writes today; values it only reads move to XML. A living grand boss is
   restored at its stored position; the datapack spawn point is used after a respawn.
+
+- **A castle siege and a territory war go on after a restart until their usual end;** the time the server was down counts.
+  A row of `castle_sieges`, or one of `territory_wars` that is `UNDER_WAY`, holds the begin. Beside it stand what has
+  fallen (`castle_siege_ruins`, `territory_war_ruins`, `territory_states.catapult_destroyed`) and the headquarters and outposts
+  (`castle_siege_headquarters`, `territory_war_headquarters`). The HP of what is only damaged are not stored, it stands whole.
+  - The rows are read off the world with each save: a dead gate, a dead tower, a flag that stands. Until the siege stands
+    again after a start, what was loaded answers for it.
+  - The end commits as one transaction: the row goes with the reward of the clans, the date of the next one and the cleared
+    registrations. An end that passed while the server was down is made up for once at the start.
+  - Fortress and clan hall sieges still end with a restart.
 
 - **State rows are created by an upsert on first write,** not seeded: the datapack stays the only list of castles,
   bosses and halls. Mercenaries placed by a castle owner are player state and stay in their table.

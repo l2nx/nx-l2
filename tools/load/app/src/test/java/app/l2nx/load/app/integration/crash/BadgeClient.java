@@ -62,8 +62,8 @@ final class BadgeClient extends TownClient {
             statement.execute("""
                 UPDATE game.characters
                 SET class_id = %2$d, base_class_id = %2$d, character_level = %3$d, exp = %4$d WHERE name = '%1$s';
-                INSERT INTO game.global_variables (name, content) VALUES ('lastTWStartDate', '%7$d')
-                ON CONFLICT (name) DO UPDATE SET content = excluded.content;
+                DELETE FROM game.territory_wars;
+                INSERT INTO game.territory_wars (begins_at, course) VALUES (to_timestamp(%7$d / 1000), 'OVER');
                 INSERT INTO game.character_territory_points (
                     character_id, war_started_at, territory_id, player_kill_count, quest_count, npc_kill_count,
                     catapult_kill_count, ward_count, online_minutes)
