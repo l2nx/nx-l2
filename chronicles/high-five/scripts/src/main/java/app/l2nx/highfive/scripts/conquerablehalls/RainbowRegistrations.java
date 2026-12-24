@@ -98,7 +98,7 @@ public final class RainbowRegistrations implements SiegeRegistrations {
         return clans.attacker(clanId);
     }
 
-    /** One a game master brings when the arenas are given already stays out. */
+    /** One a game master brings when the arenas are given already stays out: from then on nothing changes who plays. */
     @Override
     public void add(SiegeClan clan) {
         WorldPartition.assertOwner();
@@ -111,11 +111,12 @@ public final class RainbowRegistrations implements SiegeRegistrations {
         chooseFinalists();
     }
 
+    /** A clan that is dissolved when the arenas are given leaves its arena empty: the others have paid, and play. */
     @Override
     public void remove(int clanId) {
         WorldPartition.assertOwner();
-        forget(clanId);
         if (hall.isRegistering()) {
+            forget(clanId);
             chooseFinalists();
         }
     }
