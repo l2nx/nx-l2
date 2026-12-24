@@ -22,35 +22,28 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.shortcut.view.KeyMappingLoaded;
 import app.l2nx.network.codec.PacketWriter;
 
 /**
  * @author Mobius
  */
 public class ExUISetting extends ServerPacket {
-    public static final String SPLIT_VAR = "	";
+    private final KeyMappingLoaded event;
 
-    private final byte[] uiKeyMapping;
-
-    public ExUISetting(Player player) {
-        if (player.getVariables().hasVariable(PlayerVariables.UI_KEY_MAPPING)) {
-            uiKeyMapping = player.getVariables().getByteArray(PlayerVariables.UI_KEY_MAPPING, SPLIT_VAR);
-        } else {
-            uiKeyMapping = null;
-        }
+    public ExUISetting(KeyMappingLoaded event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_UI_SETTING.writeId(this, buffer);
-        if (uiKeyMapping != null) {
-            buffer.writeInt(uiKeyMapping.length);
-            buffer.writeBytes(uiKeyMapping);
-        } else {
+        if (event.mapping() == null) {
             buffer.writeInt(0);
+            return;
         }
+        buffer.writeInt(event.mapping().length);
+        buffer.writeBytes(event.mapping());
     }
 }
