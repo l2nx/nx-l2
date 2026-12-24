@@ -84,6 +84,7 @@ import app.l2nx.highfive.util.LocationUtil;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -117,7 +118,6 @@ public class CrystalCaverns extends InstanceScript {
         private boolean usedInvulSkill = false;
         private long dragonScaleStart = 0;
         private int dragonScaleNeed = 0;
-        private int cleanedRooms = 0;
         private long endTime = 0;
         private List<Npc> copys = new ArrayList<>();
         private Map<Npc, CrystalGolem> crystalGolems = new HashMap<>();
@@ -206,16 +206,6 @@ public class CrystalCaverns extends InstanceScript {
             dragonScaleNeed--;
         }
 
-        public int getCleanedRooms() {
-            WorldPartition.assertOwner();
-            return cleanedRooms;
-        }
-
-        public void incrementCleanedRooms() {
-            WorldPartition.assertOwner();
-            cleanedRooms++;
-        }
-
         public long getEndTime() {
             WorldPartition.assertOwner();
             return endTime;
@@ -299,6 +289,11 @@ public class CrystalCaverns extends InstanceScript {
         public void setRoomsStatus(int index, int value) {
             WorldPartition.assertOwner();
             roomsStatus[index] = value;
+        }
+
+        public boolean areRoomsCleared() {
+            WorldPartition.assertOwner();
+            return Arrays.stream(roomsStatus).allMatch(status -> status == 2);
         }
 
         public void putOpenedDoors(Door key, Player value) {
@@ -536,6 +531,7 @@ public class CrystalCaverns extends InstanceScript {
     private static final int WEYLIN = 22298;
     private static final int GUARDIAN_OF_THE_SQUARE = 22303;
     private static final int GUARDIAN_OF_THE_EMERALD = 22304;
+    private static final int GUARDIAN_OF_DARNEL = 22302;
     private static final int TEARS = 25534;
     private static final int TEARS_COPY = 25535;
     private static final int KECHI = 25532;
@@ -823,6 +819,7 @@ public class CrystalCaverns extends InstanceScript {
                 KECHI,
                 GUARDIAN_OF_THE_SQUARE,
                 GUARDIAN_OF_THE_EMERALD,
+                GUARDIAN_OF_DARNEL,
                 TOURMALINE,
                 BAYLOR,
                 ALARM);
@@ -1893,13 +1890,10 @@ public class CrystalCaverns extends InstanceScript {
                     if ((world.getRoomsStatus(i) == 1) && checkKillProgress(i + 1, npc, world)) {
                         world.setRoomsStatus(i, 2);
                     }
+                }
 
-                    if (world.getRoomsStatus(i) == 2) {
-                        world.incrementCleanedRooms();
-                        if (world.getCleanedRooms() == 21) {
-                            runDarnel(world);
-                        }
-                    }
+                if (world.areRoomsCleared()) {
+                    runDarnel(world);
                 }
             } else if ((world.getStatus() >= 22) && (world.getStatus() <= 25)) {
                 if (npc.getId() == 22416) {
