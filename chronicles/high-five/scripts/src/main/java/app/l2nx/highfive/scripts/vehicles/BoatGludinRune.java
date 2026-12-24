@@ -19,12 +19,14 @@
  */
 package app.l2nx.highfive.scripts.vehicles;
 
-import app.l2nx.highfive.entity.actor.instance.Boat;
+import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.SoundPlayedAt;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.vehicle.BoatManager;
+import app.l2nx.highfive.vehicle.Passengers;
 import app.l2nx.highfive.vehicle.VehiclePathPoint;
 import app.l2nx.highfive.vehicle.Voyages;
 import lombok.extern.slf4j.Slf4j;
@@ -96,7 +98,7 @@ public class BoatGludinRune extends Script implements Runnable {
 
     private static final VehiclePathPoint[] GLUDIN_DOCK = {new VehiclePathPoint(-95686, 150514, -3610, 150, 800)};
 
-    private Boat boat;
+    private Vehicle boat;
     private int cycle = 0;
     private int shoutCount = 0;
 
@@ -105,12 +107,12 @@ public class BoatGludinRune extends Script implements Runnable {
 
     @Override
     public void onActivate() {
-        boat = BoatManager.getInstance().getNewBoat(3, -95686, 150514, -3610, 16723);
+        boat = BoatManager.getInstance().getNewBoat(-95686, 150514, -3610, 16723);
         if (boat != null) {
             gludinSound = SoundPlayedAt.effectFrom(boat, GLUDIN_DOCK[0], "itemsound.ship_arrival_departure");
             runeSound = SoundPlayedAt.effectFrom(boat, RUNE_DOCK[0], "itemsound.ship_arrival_departure");
-            boat.registerEngine(this);
-            boat.runEngine(180000);
+            Voyages.keepTimetable(boat, this);
+            Voyages.callTimetable(boat, 180000);
             BoatManager.getInstance().holdDock(boat, BoatManager.GLUDIN_HARBOR);
         }
     }
@@ -125,7 +127,7 @@ public class BoatGludinRune extends Script implements Runnable {
                                     GLUDIN_DOCK[0],
                                     RUNE_DOCK[0],
                                     MessageKey.DEPARTURE_FOR_RUNE_HARBOR_WILL_TAKE_PLACE_IN_FIVE_MINUTES);
-                    boat.runEngine(240000);
+                    Voyages.callTimetable(boat, 240000);
                     break;
                 }
                 case 1: {
@@ -134,7 +136,7 @@ public class BoatGludinRune extends Script implements Runnable {
                                     GLUDIN_DOCK[0],
                                     RUNE_DOCK[0],
                                     MessageKey.DEPARTURE_FOR_RUNE_HARBOR_WILL_TAKE_PLACE_IN_ONE_MINUTE);
-                    boat.runEngine(40000);
+                    Voyages.callTimetable(boat, 40000);
                     break;
                 }
                 case 2: {
@@ -143,7 +145,7 @@ public class BoatGludinRune extends Script implements Runnable {
                                     GLUDIN_DOCK[0],
                                     RUNE_DOCK[0],
                                     MessageKey.MAKE_HASTE_WE_WILL_BE_DEPARTING_FOR_GLUDIN_HARBOR_SHORTLY_2);
-                    boat.runEngine(20000);
+                    Voyages.callTimetable(boat, 20000);
                     break;
                 }
                 case 3: {
@@ -154,9 +156,9 @@ public class BoatGludinRune extends Script implements Runnable {
                                     RUNE_DOCK[0],
                                     MessageKey.WE_ARE_NOW_DEPARTING_FOR_GLUDIN_HARBOR_HOLD_ON_AND_ENJOY_THE_RIDE);
                     Replication.emit(boat, gludinSound);
-                    boat.payForRide(7905, 1, -90015, 150422, -3610);
+                    Passengers.takeFares(boat, 7905, 1, new Location(-90015, 150422, -3610));
                     Voyages.follow(boat, GLUDIN_TO_RUNE);
-                    boat.runEngine(250000);
+                    Voyages.callTimetable(boat, 250000);
                     break;
                 }
                 case 4: {
@@ -166,7 +168,7 @@ public class BoatGludinRune extends Script implements Runnable {
                                     GLUDIN_DOCK[0],
                                     MessageKey
                                             .THE_FERRY_FROM_GLUDIN_HARBOR_WILL_BE_ARRIVING_AT_RUNE_HARBOR_IN_APPROXIMATELY_15_MINUTES);
-                    boat.runEngine(300000);
+                    Voyages.callTimetable(boat, 300000);
                     break;
                 }
                 case 5: {
@@ -176,7 +178,7 @@ public class BoatGludinRune extends Script implements Runnable {
                                     GLUDIN_DOCK[0],
                                     MessageKey
                                             .THE_FERRY_FROM_GLUDIN_HARBOR_WILL_BE_ARRIVING_AT_RUNE_HARBOR_IN_APPROXIMATELY_10_MINUTES);
-                    boat.runEngine(300000);
+                    Voyages.callTimetable(boat, 300000);
                     break;
                 }
                 case 6: {
@@ -186,7 +188,7 @@ public class BoatGludinRune extends Script implements Runnable {
                                     GLUDIN_DOCK[0],
                                     MessageKey
                                             .THE_FERRY_FROM_GLUDIN_HARBOR_WILL_BE_ARRIVING_AT_RUNE_HARBOR_IN_APPROXIMATELY_5_MINUTES);
-                    boat.runEngine(240000);
+                    Voyages.callTimetable(boat, 240000);
                     break;
                 }
                 case 7: {
@@ -213,7 +215,7 @@ public class BoatGludinRune extends Script implements Runnable {
                             shoutCount = 0;
                         }
 
-                        boat.runEngine(5000);
+                        Voyages.callTimetable(boat, 5000);
                         return;
                     }
 
@@ -229,7 +231,7 @@ public class BoatGludinRune extends Script implements Runnable {
                                     MessageKey.WELCOME_TO_RUNE_HARBOR,
                                     MessageKey.THE_FERRY_WILL_LEAVE_FOR_GLUDIN_HARBOR_AFTER_ANCHORING_FOR_TEN_MINUTES);
                     Replication.emit(boat, runeSound);
-                    boat.runEngine(300000);
+                    Voyages.callTimetable(boat, 300000);
                     break;
                 }
                 case 10: {
@@ -238,7 +240,7 @@ public class BoatGludinRune extends Script implements Runnable {
                                     RUNE_DOCK[0],
                                     GLUDIN_DOCK[0],
                                     MessageKey.DEPARTURE_FOR_GLUDIN_HARBOR_WILL_TAKE_PLACE_IN_FIVE_MINUTES);
-                    boat.runEngine(240000);
+                    Voyages.callTimetable(boat, 240000);
                     break;
                 }
                 case 11: {
@@ -247,7 +249,7 @@ public class BoatGludinRune extends Script implements Runnable {
                                     RUNE_DOCK[0],
                                     GLUDIN_DOCK[0],
                                     MessageKey.DEPARTURE_FOR_GLUDIN_HARBOR_WILL_TAKE_PLACE_IN_ONE_MINUTE);
-                    boat.runEngine(40000);
+                    Voyages.callTimetable(boat, 40000);
                     break;
                 }
                 case 12: {
@@ -256,7 +258,7 @@ public class BoatGludinRune extends Script implements Runnable {
                                     RUNE_DOCK[0],
                                     GLUDIN_DOCK[0],
                                     MessageKey.MAKE_HASTE_WE_WILL_BE_DEPARTING_FOR_GLUDIN_HARBOR_SHORTLY);
-                    boat.runEngine(20000);
+                    Voyages.callTimetable(boat, 20000);
                     break;
                 }
                 case 13: {
@@ -267,9 +269,9 @@ public class BoatGludinRune extends Script implements Runnable {
                                     GLUDIN_DOCK[0],
                                     MessageKey.WE_ARE_NOW_DEPARTING_FOR_GLUDIN_HARBOR_HOLD_ON_AND_ENJOY_THE_RIDE);
                     Replication.emit(boat, runeSound);
-                    boat.payForRide(7904, 1, 34513, -38009, -3640);
+                    Passengers.takeFares(boat, 7904, 1, new Location(34513, -38009, -3640));
                     Voyages.follow(boat, RUNE_TO_GLUDIN);
-                    boat.runEngine(60000);
+                    Voyages.callTimetable(boat, 60000);
                     break;
                 }
                 case 14: {
@@ -279,7 +281,7 @@ public class BoatGludinRune extends Script implements Runnable {
                                     RUNE_DOCK[0],
                                     MessageKey
                                             .THE_FERRY_FROM_RUNE_HARBOR_WILL_BE_ARRIVING_AT_GLUDIN_HARBOR_IN_APPROXIMATELY_15_MINUTES);
-                    boat.runEngine(300000);
+                    Voyages.callTimetable(boat, 300000);
                     break;
                 }
                 case 15: {
@@ -289,7 +291,7 @@ public class BoatGludinRune extends Script implements Runnable {
                                     RUNE_DOCK[0],
                                     MessageKey
                                             .THE_FERRY_FROM_RUNE_HARBOR_WILL_BE_ARRIVING_AT_GLUDIN_HARBOR_IN_APPROXIMATELY_10_MINUTES);
-                    boat.runEngine(300000);
+                    Voyages.callTimetable(boat, 300000);
                     break;
                 }
                 case 16: {
@@ -299,7 +301,7 @@ public class BoatGludinRune extends Script implements Runnable {
                                     RUNE_DOCK[0],
                                     MessageKey
                                             .THE_FERRY_FROM_RUNE_HARBOR_WILL_BE_ARRIVING_AT_GLUDIN_HARBOR_IN_APPROXIMATELY_5_MINUTES);
-                    boat.runEngine(240000);
+                    Voyages.callTimetable(boat, 240000);
                     break;
                 }
                 case 17: {
@@ -326,7 +328,7 @@ public class BoatGludinRune extends Script implements Runnable {
                             shoutCount = 0;
                         }
 
-                        boat.runEngine(5000);
+                        Voyages.callTimetable(boat, 5000);
                         return;
                     }
 
@@ -343,7 +345,7 @@ public class BoatGludinRune extends Script implements Runnable {
                                     MessageKey
                                             .DEPARTURE_FOR_RUNE_HARBOR_WILL_TAKE_PLACE_AFTER_ANCHORING_FOR_TEN_MINUTES);
                     Replication.emit(boat, gludinSound);
-                    boat.runEngine(300000);
+                    Voyages.callTimetable(boat, 300000);
                     break;
                 }
             }

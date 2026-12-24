@@ -11,9 +11,6 @@ import app.l2nx.highfive.world.view.PlaceView;
 
 public record VehicleStopped(int handle, VehicleKind kind, PlaceView place) implements VehicleEvent {
     public static VehicleStopped of(Vehicle vehicle) {
-        return new VehicleStopped(
-                vehicle.getObjectId(),
-                vehicle.isBoat() ? VehicleKind.BOAT : VehicleKind.AIRSHIP,
-                new ObjectPlace(vehicle));
+        return new VehicleStopped(vehicle.getObjectId(), vehicle.kind(), new ObjectPlace(vehicle));
     }
 }

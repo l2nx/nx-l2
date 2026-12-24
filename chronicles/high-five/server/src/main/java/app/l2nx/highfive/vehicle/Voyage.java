@@ -19,6 +19,7 @@ public final class Voyage {
     private Leg leg;
     private long steppedAt;
     private ScheduledFuture<?> steps;
+    private Runnable timetable;
 
     public boolean isUnderWay() {
         WorldPartition.assertOwner();
@@ -62,6 +63,15 @@ public final class Voyage {
     void sail(Leg begun) {
         leg = begun;
         steppedAt = begun.startedAt();
+    }
+
+    /** @return {@code null} for a ship that sails by none */
+    Runnable timetable() {
+        return timetable;
+    }
+
+    void keep(Runnable kept) {
+        timetable = kept;
     }
 
     boolean isStepping() {

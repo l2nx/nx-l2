@@ -28,10 +28,10 @@ import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.movement.ReportedPlaces;
 import app.l2nx.highfive.movement.Routes;
+import app.l2nx.highfive.movement.WaysOnBoard;
 import app.l2nx.highfive.movement.view.PositionCorrected;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
@@ -98,7 +98,7 @@ class ReportPositionHandler implements ContextCommandHandler<Player, ReportPosit
 
         final GeoPoint reported = new GeoPoint(x, y, z);
         final GeoPoint before = new GeoPoint(player.getX(), player.getY(), player.getZ());
-        final double unitsToDeck = Boat.unitsToMissedDeck(player, x, y, z);
+        final double unitsToDeck = WaysOnBoard.unitsToMissedDeck(player, x, y, z);
         if ((unitsToDeck > 0) && places.followStraight(player, unitsToDeck, x, y, z)) {
             Replication.emitPlaceToViewers(player, PositionCorrected.of(player));
             keepLastPlace(player, before, reported);

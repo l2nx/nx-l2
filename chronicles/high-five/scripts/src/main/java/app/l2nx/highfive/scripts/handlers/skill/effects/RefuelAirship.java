@@ -20,12 +20,13 @@
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.entity.actor.Creature;
-import app.l2nx.highfive.entity.actor.instance.AirShip;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.util.StatSet;
+import app.l2nx.highfive.vehicle.Helms;
 
 /**
  * Refuel Airship effect implementation.
@@ -52,8 +53,8 @@ public class RefuelAirship extends AbstractEffect {
 
     @Override
     public void onStart(Creature effector, Creature effected, Skill skill) {
-        final AirShip ship = effector.asPlayer().getAirShip();
-        ship.setFuel(ship.getFuel() + value);
-        ship.updateAbnormalEffect();
+        final Vehicle airship = effector.asPlayer().getVehicle();
+        Helms.setFuel(airship, airship.helm().fuel() + value);
+        Helms.tellChanged(airship);
     }
 }

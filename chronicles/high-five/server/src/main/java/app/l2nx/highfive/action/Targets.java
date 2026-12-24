@@ -12,7 +12,7 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.ControllableAirShip;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.message.MessageKey;
@@ -72,7 +72,9 @@ public final class Targets {
 
     /** An airship is selected by its helm; the others see the ship as the target. */
     private static int clickedHandleOf(WorldObject target) {
-        return (target instanceof ControllableAirShip ship) ? ship.getHelmObjectId() : target.getObjectId();
+        return (target instanceof Vehicle ship) && (ship.helm() != null)
+                ? ship.helm().handle()
+                : target.getObjectId();
     }
 
     /** What a client may name in a click or an attack: nothing hidden from it, nothing of another instance. */
@@ -111,8 +113,9 @@ public final class Targets {
         if (player.getTargetId() == handle) {
             return player.getTarget();
         }
-        if (player.isInAirShip() && (player.getAirShip().getHelmObjectId() == handle)) {
-            return player.getAirShip();
+        final Vehicle vehicle = player.getVehicle();
+        if ((vehicle != null) && (vehicle.helm() != null) && (vehicle.helm().handle() == handle)) {
+            return vehicle;
         }
         return World.findObject(handle);
     }

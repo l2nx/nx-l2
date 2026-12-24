@@ -112,8 +112,6 @@ import app.l2nx.highfive.entity.actor.holders.player.AutoPlaySettingsHolder;
 import app.l2nx.highfive.entity.actor.holders.player.AutoUseSettingsHolder;
 import app.l2nx.highfive.entity.actor.holders.player.ContactList;
 import app.l2nx.highfive.entity.actor.holders.player.MovieHolder;
-import app.l2nx.highfive.entity.actor.instance.AirShip;
-import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.entity.actor.instance.ControlTower;
 import app.l2nx.highfive.entity.actor.instance.Cubic;
 import app.l2nx.highfive.entity.actor.instance.Decoy;
@@ -311,6 +309,8 @@ import app.l2nx.highfive.trade.BuffSales;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.trade.StoreWindows;
 import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.vehicle.Helms;
+import app.l2nx.highfive.vehicle.Passengers;
 import app.l2nx.highfive.vehicle.view.PassengerBoarded;
 import app.l2nx.highfive.vitality.Vitality;
 import app.l2nx.highfive.world.combat.Hostility;
@@ -5180,9 +5180,9 @@ public class Player extends Playable {
         return (vehicle != null) && vehicle.isBoat();
     }
 
-    public Boat getBoat() {
+    public Vehicle getBoat() {
         WorldPartition.assertOwner();
-        return (Boat) vehicle;
+        return vehicle;
     }
 
     public boolean isInAirShip() {
@@ -5190,9 +5190,9 @@ public class Player extends Playable {
         return (vehicle != null) && vehicle.isAirShip();
     }
 
-    public AirShip getAirShip() {
+    public Vehicle getAirShip() {
         WorldPartition.assertOwner();
-        return (AirShip) vehicle;
+        return vehicle;
     }
 
     /** A boat is a peace zone for who is on board, but only as long as the player is there: asked, not counted. */
@@ -5215,6 +5215,7 @@ public class Player extends Playable {
         }
 
         if (vehicle != null) {
+            Helms.leave(this);
             vehicle.removePassenger(this);
         }
 
@@ -5332,7 +5333,7 @@ public class Player extends Playable {
             }
 
             if (vehicle != null) {
-                vehicle.oustPlayer(this);
+                Passengers.putAshore(this);
             }
         });
         PlayerLifecycles.guarded("instance", this, () -> {
