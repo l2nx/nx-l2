@@ -5,7 +5,6 @@
 package app.l2nx.highfive.movement;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
-import app.l2nx.engine.core.session.outbound.LegacyPacket;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.movement.view.MovementStarted;
 import app.l2nx.highfive.movement.view.MovementStopped;
@@ -59,9 +58,6 @@ final class WalkingClient implements ClientPort {
     public void emitAndClose(ViewEvent event) {
         throw new UnsupportedOperationException();
     }
-
-    @Override
-    public void legacy(LegacyPacket packet) {}
 
     void walks() {
         final double left = Math.hypot(goalX - x, goalY - y);

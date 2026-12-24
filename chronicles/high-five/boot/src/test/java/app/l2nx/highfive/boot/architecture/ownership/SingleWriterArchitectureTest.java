@@ -22,7 +22,7 @@ import java.util.List;
 class SingleWriterArchitectureTest {
     private static final int SINGLE_WRITER_TYPES = 425;
     private static final int UNANNOTATED_SUBCLASSES = 9;
-    private static final int OFF_LOOP_TYPES = 19;
+    private static final int OFF_LOOP_TYPES = 18;
 
     @ArchTest
     static final ArchRule noConcurrentState = SingleWriterRules.NO_CONCURRENT_STATE.allowEmptyShould(false);

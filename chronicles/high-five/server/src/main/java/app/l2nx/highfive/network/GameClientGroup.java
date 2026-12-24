@@ -6,14 +6,12 @@ package app.l2nx.highfive.network;
 
 import app.l2nx.engine.core.session.outbound.Broadcast;
 import app.l2nx.engine.core.session.outbound.ClientPort;
-import app.l2nx.engine.core.session.outbound.LegacyPacket;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.network.protocol.GameProtocolAdapter;
 import app.l2nx.network.channel.outbound.Members;
 import app.l2nx.network.channel.outbound.OutboundGroup;
 import app.l2nx.network.channel.outbound.OutboundHandoff;
 import app.l2nx.network.channel.outbound.OutboundLane;
-import app.l2nx.network.metrics.model.Direction;
 import app.l2nx.protocol.codec.Frames;
 import io.netty.buffer.ByteBuf;
 import java.util.Arrays;
@@ -102,27 +100,6 @@ public final class GameClientGroup implements ClientPort {
     public void emitAndClose(ViewEvent event) {
         for (ClientPort member : each()) {
             member.emitAndClose(event);
-        }
-    }
-
-    @Override
-    public void legacy(LegacyPacket packet) {
-        final OutboundHandoff handoff = GameClientAdapter.handoff();
-        if (!open(handoff) || !protocol.sharesLegacy(packet)) {
-            for (ClientPort member : each()) {
-                member.legacy(packet);
-            }
-            return;
-        }
-        final GameConnection any = connection(members.get(0));
-        any.metrics().legacyPackets(packet.getClass(), Direction.OUT, members.size());
-        for (int at = 0; at < members.size(); at++) {
-            final ByteBuf frame =
-                    protocol.serializeLegacy(packet, connection(members.get(at)).client(), any.alloc());
-            if (frame != null) {
-                outbound.send(frame, handoff);
-                return;
-            }
         }
     }
 

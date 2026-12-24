@@ -45,7 +45,6 @@ import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.network.Disconnection;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.CrowdEvent;
@@ -1067,21 +1066,6 @@ public class World {
             walkVisible(player, Player.class, true, range, players, World::addMatch);
             players.removeIf(viewer -> !Replication.reaches(player, event.crowdKind(), viewer));
             Replication.tell(players, event);
-        }
-    }
-
-    public static void broadcastToAllOnlinePlayers(ServerPacket packet) {
-        WorldPartition.checkOwner();
-        // A failed send can close the session, which takes the player out of the world.
-        try (ScratchBuffers.Snapshot<Player> players = ScratchBuffers.snapshot(allPlayers.values())) {
-            packet.<Player>sendTo(send -> {
-                for (int i = 0; i < players.size(); i++) {
-                    final Player player = players.get(i);
-                    if (player.isOnline()) {
-                        send.accept(player);
-                    }
-                }
-            });
         }
     }
 

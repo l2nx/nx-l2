@@ -5,7 +5,6 @@
 package app.l2nx.highfive.network.protocol;
 
 import app.l2nx.engine.core.session.command.Command;
-import app.l2nx.engine.core.session.outbound.LegacyPacket;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.GameConnection;
@@ -94,16 +93,6 @@ public class StubAdapter implements GameProtocolAdapter {
     @Override
     public Object frameVariant(ViewEvent event, GameClient viewer) {
         return "all";
-    }
-
-    @Override
-    public boolean sharesLegacy(LegacyPacket packet) {
-        return true;
-    }
-
-    @Override
-    public ByteBuf serializeLegacy(LegacyPacket packet, GameClient viewer, ByteBufAllocator alloc) {
-        return null;
     }
 
     @Override
