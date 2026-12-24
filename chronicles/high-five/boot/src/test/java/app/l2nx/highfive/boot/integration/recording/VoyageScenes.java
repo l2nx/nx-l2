@@ -12,6 +12,7 @@ import app.l2nx.highfive.entity.actor.instance.AirShip;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.vehicle.AirShipManager;
 import app.l2nx.highfive.vehicle.VehiclePathPoint;
+import app.l2nx.highfive.vehicle.Voyages;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -62,7 +63,7 @@ public final class VoyageScenes {
     /** @param firstTicket what the ride costs, 0 for a free one */
     private static void ferry(
             RecordedFight fight, String script, Location from, Location to, int firstTicket, int secondTicket) {
-        Voyages.sail(fight, voyages -> {
+        VoyageStage.sail(fight, voyages -> {
             final Quest[] route = new Quest[1];
             final Vehicle[] ship = new Vehicle[1];
             fight.act(() -> {
@@ -99,7 +100,7 @@ public final class VoyageScenes {
                     fight.act(() -> voyages.player("late", PlayerClass.WARRIOR, beside(ship[0].getLocation(), 500)));
                 }
                 under = sails;
-                if (seen && ((int) Voyages.read(route[0].getClass(), route[0], "cycle") == 0)) {
+                if (seen && ((int) VoyageStage.read(route[0].getClass(), route[0], "cycle") == 0)) {
                     return;
                 }
             }
@@ -109,7 +110,7 @@ public final class VoyageScenes {
 
     private static void leavesTheGame(RecordedFight fight) {
         final Location pier = new Location(111264, 226240, -3610);
-        Voyages.sail(fight, voyages -> {
+        VoyageStage.sail(fight, voyages -> {
             final Vehicle[] ship = new Vehicle[1];
             fight.act(() -> {
                 ship[0] = voyages.shipOf(voyages.begin("vehicles.BoatInnadrilTour"), "boat");
@@ -135,7 +136,7 @@ public final class VoyageScenes {
     }
 
     private static void airship(RecordedFight fight) {
-        Voyages.sail(fight, voyages -> {
+        VoyageStage.sail(fight, voyages -> {
             final Quest[] route = new Quest[1];
             final Vehicle[] ship = new Vehicle[1];
             fight.act(() -> {
@@ -154,7 +155,7 @@ public final class VoyageScenes {
                 fight.play(EVERY);
                 voyages.log(ship[0]);
                 voyages.appear("rider");
-                final int cycle = (int) Voyages.read(route[0].getClass(), route[0], "cycle");
+                final int cycle = (int) VoyageStage.read(route[0].getClass(), route[0], "cycle");
                 gone |= cycle > 4;
                 if (gone && (cycle == 1)) {
                     return;
@@ -166,13 +167,13 @@ public final class VoyageScenes {
 
     private static void airshipOfAClan(RecordedFight fight) {
         try {
-            Voyages.sail(fight, voyages -> voyageOfAClan(fight, voyages));
+            VoyageStage.sail(fight, voyages -> voyageOfAClan(fight, voyages));
         } finally {
             fight.act(() -> AirShipManager.getInstance().releaseClan(CLAN));
         }
     }
 
-    private static void voyageOfAClan(RecordedFight fight, Voyages voyages) {
+    private static void voyageOfAClan(RecordedFight fight, VoyageStage voyages) {
         final Vehicle[] ship = new Vehicle[1];
         fight.act(() -> {
             AirShipManager.getInstance().registerLicense(CLAN);
@@ -186,8 +187,8 @@ public final class VoyageScenes {
         });
         final AirShip airship = (AirShip) ship[0];
         fight.record();
-        fight.act(() ->
-                airship.executePath(new VehiclePathPoint[] {new VehiclePathPoint(-246445, 252331, 4359, 280, 2_000)}));
+        fight.act(() -> Voyages.follow(
+                airship, new VehiclePathPoint[] {new VehiclePathPoint(-246445, 252331, 4359, 280, 2_000)}));
         voyages.play(airship, Duration.ofSeconds(20), Duration.ofSeconds(1));
         fight.require("it lies in the dock", airship::isInDock);
 
@@ -243,7 +244,7 @@ public final class VoyageScenes {
         fight.play(A_MOMENT);
     }
 
-    private static void steer(RecordedFight fight, Voyages voyages, Vehicle ship, int order, int x, int y) {
+    private static void steer(RecordedFight fight, VoyageStage voyages, Vehicle ship, int order, int x, int y) {
         fight.send(
                 "captain",
                 "d03800 " + RecordedFight.hex(order) + " " + RecordedFight.hex(x) + " " + RecordedFight.hex(y));

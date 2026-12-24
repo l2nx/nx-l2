@@ -32,6 +32,7 @@ import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.vehicle.AirShipManager;
 import app.l2nx.highfive.vehicle.VehiclePathPoint;
+import app.l2nx.highfive.vehicle.Voyages;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -207,7 +208,7 @@ public class AirShipGludioGracia extends Script implements Runnable {
                             NpcStringId
                                     .THE_REGULARLY_SCHEDULED_AIRSHIP_THAT_FLIES_TO_THE_GRACIA_CONTINENT_HAS_DEPARTED);
                     ship.setInDock(0);
-                    ship.executePath(GLUDIO_TO_WARPGATE);
+                    Voyages.follow(ship, GLUDIO_TO_WARPGATE);
                     break;
                 }
                 case 1: {
@@ -217,7 +218,7 @@ public class AirShipGludioGracia extends Script implements Runnable {
                     break;
                 }
                 case 2: {
-                    ship.executePath(WARPGATE_TO_GRACIA);
+                    Voyages.follow(ship, WARPGATE_TO_GRACIA);
                     break;
                 }
                 case 3: {
@@ -233,7 +234,7 @@ public class AirShipGludioGracia extends Script implements Runnable {
                     broadcastInGracia(
                             NpcStringId.THE_REGULARLY_SCHEDULED_AIRSHIP_THAT_FLIES_TO_THE_ADEN_CONTINENT_HAS_DEPARTED);
                     ship.setInDock(0);
-                    ship.executePath(GRACIA_TO_WARPGATE);
+                    Voyages.follow(ship, GRACIA_TO_WARPGATE);
                     break;
                 }
                 case 5: {
@@ -243,7 +244,7 @@ public class AirShipGludioGracia extends Script implements Runnable {
                     break;
                 }
                 case 6: {
-                    ship.executePath(WARPGATE_TO_GLUDIO);
+                    Voyages.follow(ship, WARPGATE_TO_GLUDIO);
                     break;
                 }
                 case 7: {

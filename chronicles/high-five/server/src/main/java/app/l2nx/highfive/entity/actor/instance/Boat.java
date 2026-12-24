@@ -31,9 +31,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.vehicle.BoatManager;
 import app.l2nx.highfive.vehicle.VehicleKind;
-import app.l2nx.highfive.vehicle.view.VehicleSailed;
 import app.l2nx.highfive.vehicle.view.VehicleShown;
-import app.l2nx.highfive.vehicle.view.VehicleStopped;
 import app.l2nx.highfive.vehicle.view.WentAshore;
 import java.util.concurrent.TimeUnit;
 
@@ -61,17 +59,6 @@ public class Boat extends Vehicle {
     public int getId() {
         WorldPartition.assertOwner();
         return 0;
-    }
-
-    @Override
-    public boolean moveToNextRoutePoint() {
-        WorldPartition.assertOwner();
-        final boolean result = super.moveToNextRoutePoint();
-        if (result) {
-            Replication.emit(this, VehicleSailed.of(this));
-        }
-
-        return result;
     }
 
     /** Whether the player may be on deck: it rides, or it is next to the boat while the boat waits. */
@@ -189,14 +176,6 @@ public class Boat extends Vehicle {
         } else {
             player.setXYZInvisible(loc.getX(), loc.getY(), loc.getZ()); // offline player: no client to teleport
         }
-    }
-
-    @Override
-    public void stopMove(Location loc) {
-        WorldPartition.assertOwner();
-        super.stopMove(loc);
-
-        Replication.emit(this, VehicleStopped.of(this));
     }
 
     @Override
