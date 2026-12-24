@@ -75,8 +75,8 @@ l2nx:
     auto-create-accounts: true
     datapack-root: .
   password:
-    # Each Argon2id hash makes about 19.8 MiB of garbage: more at once need more of the -Xmx512m heap, or they wait for the
-    # collector.
-    max-concurrent-hashes: 4
-    # Eight to twelve seconds of work: whoever comes later is told to try again instead of waiting longer.
+    # Zero takes half of the processors, at most 4: a game server on the same machine needs the other half. Each Argon2id
+    # hash makes about 19.8 MiB of garbage: more at once need more of the -Xmx512m heap, or they wait for the collector.
+    max-concurrent-hashes: 0
+    # Eight to twelve seconds of work for 4 at once, 23 for 2: whoever comes later is told to try again instead.
     max-queued-hashes: 1000

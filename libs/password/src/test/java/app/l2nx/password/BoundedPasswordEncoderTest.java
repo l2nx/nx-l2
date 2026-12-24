@@ -13,6 +13,8 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -71,6 +73,30 @@ class BoundedPasswordEncoderTest {
             assertThat(actual).isTrue();
             delegate.release.countDown();
             join(holders);
+        }
+    }
+
+    @Nested
+    class Order {
+        @Test
+        void execute_shouldTakeThemInTheOrderTheyCame() throws Exception {
+            final List<Integer> order = new CopyOnWriteArrayList<>();
+            final CompletableFuture<Void> free = new CompletableFuture<>();
+            try (PasswordHashing one = new PasswordHashing(
+                    PasswordProperties.builder()
+                            .maxConcurrentHashes(1)
+                            .maxQueuedHashes(CALLERS)
+                            .build(),
+                    new SimpleMeterRegistry())) {
+                one.execute(free::join);
+                for (int caller = 0; caller < CALLERS; caller++) {
+                    final int number = caller;
+                    one.execute(() -> order.add(number));
+                }
+                free.complete(null);
+            }
+
+            assertThat(order).containsExactly(0, 1, 2, 3, 4);
         }
     }
 
