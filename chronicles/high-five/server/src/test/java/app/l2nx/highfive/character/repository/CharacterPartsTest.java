@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
+import app.l2nx.highfive.mail.ContactList;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.playerclass.HeldClasses;
@@ -495,8 +496,7 @@ class CharacterPartsTest {
                             "character_contacts",
                             (Consumer<StoredCharacter.StoredCharacterBuilder>)
                                     stored -> stored.contacts(Map.of(OTHER_ID, "Gone")),
-                            (Consumer<Player>)
-                                    player -> when(player.contactRows()).thenReturn(List.of(contactAdded)),
+                            (Consumer<Player>) player -> ContactList.of(player).restore(Map.of(ADDED_ID, "Added")),
                             new CharacterContact(CharacterContact.Key.builder()
                                     .characterId(CHARACTER_ID)
                                     .contactCharacterId(OTHER_ID)

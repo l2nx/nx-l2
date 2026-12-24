@@ -83,6 +83,7 @@ import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.KeptPetItems;
 import app.l2nx.highfive.item.PlayerInventoryHooksExtension;
+import app.l2nx.highfive.mail.ContactList;
 import app.l2nx.highfive.managers.AccountStates;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.IdManager;
@@ -1928,9 +1929,9 @@ class PlayerLoadTest {
                         .build());
                 when(CharInfoTable.getInstance().getIdByName("Added")).thenReturn(registry.handleOf(addedId));
                 when(CharInfoTable.getInstance().getIdByName("Gone")).thenReturn(registry.handleOf(goneId));
-                player.getContactList().add("Added");
-                player.getContactList().remove("Gone");
-                return player.contactRows();
+                ContactList.of(player).add("Added");
+                ContactList.of(player).remove("Gone");
+                return ContactList.of(player).rows(characterId);
             });
 
             assertThat(actual)
@@ -1954,7 +1955,7 @@ class PlayerLoadTest {
 
                 return List.of(
                         player.relationRows(),
-                        player.contactRows(),
+                        ContactList.of(player).rows(characterId),
                         List.copyOf(player.getAccountChars().values()));
             });
 

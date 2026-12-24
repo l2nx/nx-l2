@@ -17,6 +17,7 @@ import app.l2nx.highfive.config.custom.TransmogConfig;
 import app.l2nx.highfive.entity.PlayerTable;
 import app.l2nx.highfive.entity.SavedRows;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.mail.ContactList;
 import app.l2nx.highfive.managers.Rebirths;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.playerclass.PlayerClasses;
@@ -144,7 +145,7 @@ public class CharacterParts {
                                         .contactCharacterId(contactId)
                                         .build()))
                                 .toList(),
-                        player::contactRows,
+                        () -> ContactList.of(player).rows(characterId),
                         CharacterRows.of(
                                 characterId,
                                 contacts::findAllByCharacterIds,
