@@ -264,7 +264,7 @@ class ClanHallAggregateWriteTest extends RepositoryTest {
             }
 
             assertThatTheClanOwnsTheOther();
-            assertThat(transactionOf(other.getId())).isEqualTo(transactionOf(hallId));
+            assertThat(transactionOf(HALL_IDS.get())).isEqualTo(transactionOf(hallId));
         }
 
         private static String transactionOf(int id) {
