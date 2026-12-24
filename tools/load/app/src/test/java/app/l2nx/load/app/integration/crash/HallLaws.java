@@ -12,38 +12,47 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Clans bid for one hall with the adena of their warehouses. In each commit the warehouses change by exactly what the bids
- * in it explain: a bid is taken whole, a bid that goes comes back but for a tenth, that of the winner does not come back.
- * The hall has an owner once its sale is gone, and the first lease is taken once.
+ * Clans bid for halls with the adena of their warehouses, and sell their own. In each commit the warehouses change by exactly
+ * what the bids and the sales in it explain: a bid is taken whole; a bid that goes comes back but for a tenth; that of a
+ * winner goes to the seller, but for a tenth, with the deposit the seller has paid; the server keeps it for a hall of its
+ * own. A hall gets a new owner only for the highest bid, and a lease is taken once.
  */
 final class HallLaws {
     private static final String CHARACTERS = "game.characters";
     private static final String CLANS = "game.clans";
     private static final String ITEMS = "game.items";
+    private static final String SALES = "game.clan_hall_auctions";
     private static final String BIDS = "game.clan_hall_auction_bids";
     private static final String HALLS = "game.clan_hall_states";
 
     private final Set<String> names;
-    private final int hall;
+    private final Set<Integer> halls;
+    /** Also the deposit of a sale. */
     private final long lease;
 
     private final Set<String> leaders = new HashSet<>();
     private final Set<String> clans = new HashSet<>();
     private final Map<String, Long> adena = new HashMap<>();
-    private final Map<String, Long> bids = new HashMap<>();
-    private String owner;
-    private boolean paid;
+    /** By hall and clan. */
+    private final Map<Integer, Map<String, Long>> bids = new HashMap<>();
+
+    /** Who sells a hall, by hall; nobody for one of the server. */
+    private final Map<Integer, Optional<String>> sellers = new HashMap<>();
+
+    private final Map<Integer, Owned> owned = new HashMap<>();
+    private int sold;
     private boolean begun;
     private String violation;
 
-    HallLaws(Set<String> names, int hall, long lease) {
+    HallLaws(Set<String> names, Set<Integer> halls, long lease) {
         this.names = Set.copyOf(names);
-        this.hall = hall;
+        this.halls = Set.copyOf(halls);
         this.lease = lease;
     }
 
@@ -55,9 +64,10 @@ final class HallLaws {
     /** @return the commit without what the clans hold, for the laws of all others */
     Commit accept(Commit commit) {
         final long adenaBefore = sum(adena);
-        final Map<String, Long> bidsBefore = Map.copyOf(bids);
-        final String ownerBefore = owner;
-        final boolean paidBefore = paid;
+        final Map<Integer, Map<String, Long>> bidsBefore = new HashMap<>();
+        bids.forEach((hall, ofHall) -> bidsBefore.put(hall, Map.copyOf(ofHall)));
+        final Map<Integer, Optional<String>> sellersBefore = Map.copyOf(sellers);
+        final Map<Integer, Owned> ownedBefore = Map.copyOf(owned);
         final List<RowChange> ofOthers = new ArrayList<>();
         for (RowChange change : commit.changes()) {
             if (!apply(change)) {
@@ -65,21 +75,34 @@ final class HallLaws {
             }
         }
         if (begun && violation == null) {
-            final boolean sold = ownerBefore == null && owner != null;
-            long explained = paid && !paidBefore ? -lease : 0;
-            for (String clan : clans) {
-                final long before = bidsBefore.getOrDefault(clan, 0L);
-                final long after = bids.getOrDefault(clan, 0L);
-                final boolean won = sold && clan.equals(owner);
-                explained += after > 0 || won ? (won ? 0 : before - after) : returned(before);
+            final List<String> broken = new ArrayList<>();
+            long explained = 0;
+            for (int hall : halls) {
+                final Sale before = new Sale(
+                        bidsBefore.getOrDefault(hall, Map.of()),
+                        sellersBefore.get(hall),
+                        ownedBefore.getOrDefault(hall, Owned.BY_NOBODY));
+                final Sale after = new Sale(
+                        bids.getOrDefault(hall, Map.of()),
+                        sellers.get(hall),
+                        owned.getOrDefault(hall, Owned.BY_NOBODY));
+                explained += explained(before, after);
+                final String winner = after.owned().clan();
+                if (winner != null && !winner.equals(before.owned().clan())) {
+                    sold++;
+                    final long highest = before.bids().values().stream()
+                            .mapToLong(Long::longValue)
+                            .max()
+                            .orElse(0);
+                    if (before.bids().getOrDefault(winner, 0L) != highest || highest == 0 || !after.isOver()) {
+                        broken.add(
+                                "the hall %d goes to %s: %s before, %s after".formatted(hall, winner, before, after));
+                    }
+                }
             }
             final long changed = sum(adena) - adenaBefore;
-            final List<String> broken = new ArrayList<>();
             if (changed != explained) {
-                broken.add("the warehouses have %d adena more, and the bids explain %d".formatted(changed, explained));
-            }
-            if (sold && (!bids.isEmpty() || !bidsBefore.containsKey(owner))) {
-                broken.add("the hall goes to %s, the bids were %s and are %s".formatted(owner, bidsBefore, bids));
+                broken.add("the warehouses have %d adena more, and the sales explain %d".formatted(changed, explained));
             }
             if (!broken.isEmpty()) {
                 violation = "Commit %d (transaction %d): %s\n%s"
@@ -96,12 +119,37 @@ final class HallLaws {
         return commit.toBuilder().changes(ofOthers).build();
     }
 
+    private long explained(Sale before, Sale after) {
+        final String winner = after.owned().clan();
+        final boolean isSold = winner != null && !winner.equals(before.owned().clan());
+        long explained = 0;
+        for (String clan : clans) {
+            final long bidBefore = before.bids().getOrDefault(clan, 0L);
+            final long bidAfter = after.bids().getOrDefault(clan, 0L);
+            if (bidAfter > 0) {
+                explained += bidBefore - bidAfter;
+            } else if (!isSold || !clan.equals(winner)) {
+                explained += returned(bidBefore);
+            } else if (before.isOfAClan()) {
+                explained += returned(bidBefore) + lease;
+            }
+        }
+        if (after.isOfAClan() && before.isOver()) {
+            explained -= lease;
+        }
+        if (!isSold && after.owned().paidUntil().compareTo(before.owned().paidUntil()) > 0) {
+            explained -= lease;
+        }
+        return explained;
+    }
+
     boolean hasBegun() {
         return begun;
     }
 
-    boolean isSold() {
-        return owner != null;
+    /** How many halls have a new owner. */
+    int sold() {
+        return sold;
     }
 
     /** The first broken law with the commit that broke it. */
@@ -128,19 +176,29 @@ final class HallLaws {
                     clans.add(row.get("id"));
                 }
             }
+            case SALES -> {
+                final int hall = Integer.parseInt(row.get("clan_hall_id"));
+                if (gone) {
+                    sellers.remove(hall);
+                } else {
+                    sellers.put(hall, Optional.ofNullable(row.get("seller_clan_id")));
+                }
+            }
             case BIDS -> {
-                if (Integer.parseInt(row.get("clan_hall_id")) == hall) {
-                    if (gone) {
-                        bids.remove(row.get("clan_id"));
-                    } else {
-                        bids.put(row.get("clan_id"), Long.parseLong(row.get("bid_amount")));
-                    }
+                final Map<String, Long> ofHall =
+                        bids.computeIfAbsent(Integer.parseInt(row.get("clan_hall_id")), _ -> new HashMap<>());
+                if (gone) {
+                    ofHall.remove(row.get("clan_id"));
+                } else {
+                    ofHall.put(row.get("clan_id"), Long.parseLong(row.get("bid_amount")));
                 }
             }
             case HALLS -> {
-                if (Integer.parseInt(row.get("clan_hall_id")) == hall) {
-                    owner = gone ? null : row.get("owner_clan_id");
-                    paid = !gone && "true".equals(row.get("paid"));
+                final int hall = Integer.parseInt(row.get("clan_hall_id"));
+                if (gone) {
+                    owned.remove(hall);
+                } else {
+                    owned.put(hall, new Owned(row.get("owner_clan_id"), Objects.toString(row.get("paid_until"), "")));
                 }
             }
             case ITEMS -> {
@@ -154,5 +212,21 @@ final class HallLaws {
             default -> {}
         }
         return false;
+    }
+
+    /** @param paidUntil as the database writes it: a later time is a greater text */
+    private record Owned(String clan, String paidUntil) {
+        private static final Owned BY_NOBODY = new Owned(null, "");
+    }
+
+    /** @param seller {@code null} when the hall is not for sale, empty for a hall of the server */
+    private record Sale(Map<String, Long> bids, Optional<String> seller, Owned owned) {
+        private boolean isOver() {
+            return seller == null;
+        }
+
+        private boolean isOfAClan() {
+            return seller != null && seller.isPresent();
+        }
     }
 }
