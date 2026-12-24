@@ -21,8 +21,6 @@ package app.l2nx.highfive.entity.instancezone;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.Audience;
-import app.l2nx.highfive.chat.ChatService;
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.GeneralConfig;
@@ -549,7 +547,6 @@ public class Instance {
     }
 
     protected void doCheckTimeUp(int value) {
-        String notice = null;
         int timeLeft;
         int interval;
         int remaining = value;
@@ -587,18 +584,13 @@ public class Instance {
         } else if (remaining > 30000) {
             timeLeft = remaining / 1000;
             interval = 30000;
-            notice = timeLeft + " seconds left.";
+            sendSecondsLeft(timeLeft);
             remaining -= 30000;
         } else {
             timeLeft = remaining / 1000;
             interval = 10000;
-            notice = timeLeft + " seconds left.";
+            sendSecondsLeft(timeLeft);
             remaining -= 10000;
-        }
-
-        if (notice != null) {
-            final String text = notice;
-            forEachPlayerInside(false, player -> ChatService.notice(player, ChatType.ALLIANCE, "Notice", text));
         }
 
         cancelTimer();
@@ -616,6 +608,13 @@ public class Instance {
                         .THIS_DUNGEON_WILL_EXPIRE_IN_S1_MINUTE_S_YOU_WILL_BE_FORCED_OUT_OF_THE_DUNGEON_WHEN_THE_TIME_EXPIRES);
         sm.text(Integer.toString(minutesLeft));
         Audience.emit(sm.build(), send -> forEachPlayerInside(true, player -> send.accept(player.getPort())));
+    }
+
+    private void sendSecondsLeft(int seconds) {
+        final MessageShown message = MessageShown.builder(MessageKey.REMAINING_TIME_S1_SECOND_S)
+                .number(seconds)
+                .build();
+        Audience.emit(message, send -> forEachPlayerInside(true, player -> send.accept(player.getPort())));
     }
 
     private void forEachPlayerInside(boolean onlineOnly, Consumer<Player> action) {

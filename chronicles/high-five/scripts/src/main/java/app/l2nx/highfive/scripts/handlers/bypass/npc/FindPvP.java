@@ -22,8 +22,8 @@
  */
 package app.l2nx.highfive.scripts.handlers.bypass.npc;
 
-import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
+import app.l2nx.highfive.chat.view.ServerLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PvpConfig;
 import app.l2nx.highfive.config.custom.FindPvpConfig;
@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.handler.IBypassHandler;
+import app.l2nx.highfive.scripts.ScriptText;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -107,11 +108,9 @@ public class FindPvP implements IBypassHandler {
                 }
 
                 if (biggestAllyId == allyId) {
-                    ChatService.notice(
-                            player,
-                            ChatType.WHISPER,
-                            target.getName(),
-                            "Sorry, your clan/ally is outnumbering the place already so you can't move there.");
+                    player.tell(ServerLineShown.saying(
+                                    ChatType.WHISPER, target.getName(), ScriptText.PVP_PLACE_FULL_OF_YOUR_CLAN)
+                            .build());
                     return true;
                 }
             }
@@ -127,8 +126,8 @@ public class FindPvP implements IBypassHandler {
                 player.startPvPFlag();
             }
         } else {
-            ChatService.notice(
-                    player, ChatType.WHISPER, target.getName(), "Sorry, I can't find anyone in flag status right now.");
+            player.tell(ServerLineShown.saying(ChatType.WHISPER, target.getName(), ScriptText.NOBODY_IN_PVP)
+                    .build());
         }
 
         return false;

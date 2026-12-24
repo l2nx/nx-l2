@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.view.ChatMessage;
+import app.l2nx.highfive.chat.view.ServerLineShown;
 import app.l2nx.highfive.matching.view.PartyRoomAnnounced;
 import app.l2nx.highfive.matching.view.RoomEvents;
 import app.l2nx.highfive.message.MessageParam;
@@ -120,6 +121,26 @@ class ChatMappersTest {
                         .text("Hunters wanted")
                         .parameters(List.of())
                         .build());
+        assertThat(row.variant(event, reader)).isEqualTo("ru");
+    }
+
+    @Test
+    void serverLine_shouldBeALineOfTheChannel_inTheLanguageOfTheReader() {
+        final ServerTexts texts = mock(ServerTexts.class);
+        final ServerLineShown event = ServerLineShown.saying(ChatType.WHISPER, "B", ServerText.NEXT_RESTART_AT)
+                .text("6:00")
+                .build();
+        when(texts.text(event.key(), event.params(), "ru")).thenReturn("Restart at 6:00");
+        final GameClient reader = mock(GameClient.class);
+        when(reader.language()).thenReturn("ru");
+        final ViewMapping<?> row = new ChatMappers(texts)
+                .rows().stream()
+                        .filter(mapping -> mapping.event() == ServerLineShown.class)
+                        .findFirst()
+                        .orElseThrow();
+
+        assertThat(row.map(event, reader))
+                .isEqualTo(new ChatMessageMapper().map(ChatMessage.ofServer(ChatType.WHISPER, "B", "Restart at 6:00")));
         assertThat(row.variant(event, reader)).isEqualTo("ru");
     }
 }

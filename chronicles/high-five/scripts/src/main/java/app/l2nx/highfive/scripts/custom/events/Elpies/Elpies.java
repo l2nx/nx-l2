@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.custom.events.Elpies;
 
+import app.l2nx.highfive.chat.view.ServerLineShown;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -29,6 +30,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.EventMonster;
 import app.l2nx.highfive.mechanics.script.Event;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.util.StatSet;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -120,14 +122,14 @@ public class Elpies extends Event {
                     ELPY, randomLoc.getRandomX(), randomLoc.getRandomY(), randomLoc.getZ(), 0, true, despawnDelay));
         }
 
-        World.broadcastToAllOnlinePlayers("*Squeak Squeak*");
-        World.broadcastToAllOnlinePlayers("Elpy invasion in " + randomLoc.getName());
-        World.broadcastToAllOnlinePlayers("Help us exterminate them!");
-        World.broadcastToAllOnlinePlayers("You have " + EVENT_DURATION_MINUTES + " minutes!");
+        World.broadcastToAllOnlinePlayers(ServerLineShown.announcing(ScriptText.ELPIES_INVADE)
+                .text(randomLoc.getName())
+                .number(EVENT_DURATION_MINUTES)
+                .build());
         eventTask = WorldPartition.loop()
                 .schedule(
                         () -> {
-                            World.broadcastToAllOnlinePlayers("Time is up!");
+                            announce(ScriptText.EVENT_TIME_UP, ScriptText.NAME_OF_ELPIES);
                             eventStop();
                         },
                         despawnDelay,
@@ -153,8 +155,7 @@ public class Elpies extends Event {
 
         elpies.clear();
 
-        World.broadcastToAllOnlinePlayers("*Squeak Squeak*");
-        World.broadcastToAllOnlinePlayers("Elpy Event finished!");
+        announce(ScriptText.EVENT_OVER, ScriptText.NAME_OF_ELPIES);
         return true;
     }
 
@@ -166,7 +167,7 @@ public class Elpies extends Event {
             dropItem(npc, killer, DROPLIST_CONSUMABLES);
             dropItem(npc, killer, DROPLIST_CRYSTALS);
             if (elpies.isEmpty()) {
-                World.broadcastToAllOnlinePlayers("All elpies have been killed!");
+                World.broadcastToAllOnlinePlayers(ServerLineShown.announcement(ScriptText.ELPIES_ALL_KILLED));
                 eventStop();
             }
         }

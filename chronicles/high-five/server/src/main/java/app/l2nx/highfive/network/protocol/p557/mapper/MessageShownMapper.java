@@ -86,6 +86,8 @@ final class MessageShownMapper {
                         .build();
             case MessageParam.Element element -> new SystemMessageParam.ElementName(element.id());
             case MessageParam.ClientString string -> new SystemMessageParam.SystemString(string.id());
+            case MessageParam.OwnText own ->
+                throw new IllegalArgumentException("A message of the client has no place for " + own.key());
         };
     }
 

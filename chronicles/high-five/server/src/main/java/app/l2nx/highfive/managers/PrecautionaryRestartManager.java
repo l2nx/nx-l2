@@ -24,6 +24,7 @@ package app.l2nx.highfive.managers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.Shutdown;
+import app.l2nx.highfive.chat.view.ServerLineShown;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
@@ -32,6 +33,7 @@ import app.l2nx.highfive.entity.actor.instance.GrandBoss;
 import app.l2nx.highfive.entity.actor.instance.RaidBoss;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.BackgroundTasks;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.lang.management.ManagementFactory;
@@ -95,7 +97,9 @@ public class PrecautionaryRestartManager {
     }
 
     private static void restart() {
-        World.broadcastToAllOnlinePlayers("Server will restart in 10 minutes.", false);
+        World.broadcastToAllOnlinePlayers(ServerLineShown.announcing(ServerText.RESTART_IN_MINUTES)
+                .number(10)
+                .build());
         Shutdown.getInstance().startShutdown(null, 600, true);
     }
 
