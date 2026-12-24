@@ -79,6 +79,9 @@ public class ClanHallAuction {
     private static final Set<Duration> SALE_DURATIONS =
             Set.of(Duration.ofDays(1), Duration.ofDays(3), Duration.ofDays(7));
 
+    /** As the dialog of the cancellation says. */
+    private static final Duration BAN_AFTER_A_CANCELLED_SALE = Duration.ofDays(7);
+
     private static final int MIN_CLAN_LEVEL = 2;
 
     private static final String NPC_SELLER_NAME = "NPC";
@@ -226,6 +229,10 @@ public class ClanHallAuction {
             return null;
         }
 
+        if (isBannedFromSelling(player)) {
+            return null;
+        }
+
         if (!SALE_DURATIONS.contains(duration)) {
             player.tell(ServerText.INVALID_AUCTION_DURATION);
             return null;
@@ -253,6 +260,15 @@ public class ClanHallAuction {
 
         player.tell(MessageKey.YOU_DO_NOT_MEET_THE_REQUIREMENTS_TO_PARTICIPATE_IN_AN_AUCTION);
         return false;
+    }
+
+    private static boolean isBannedFromSelling(Player player) {
+        if (!player.getClan().isBannedFromHallSales()) {
+            return false;
+        }
+
+        player.tell(MessageKey.IT_HAS_NOT_YET_BEEN_SEVEN_DAYS_SINCE_CANCELING_AN_AUCTION);
+        return true;
     }
 
     // A clan can lose its hall while the sale waits for the confirmation or runs.
@@ -655,6 +671,7 @@ public class ClanHallAuction {
         WorldPartition.writeBehind().move(() -> {
             deleteAuctionFromDB();
             removeBids();
+            player.getClan().banHallSalesUntil(ClockBridge.wallMillis() + BAN_AFTER_A_CANCELLED_SALE.toMillis());
         });
         player.tell(ServerText.CLAN_HALL_AUCTION_CANCELLED);
     }
@@ -685,7 +702,7 @@ public class ClanHallAuction {
      */
     public void confirmAuction(Player player) {
         WorldPartition.assertOwner();
-        if (!maySell(player)) {
+        if (!maySell(player) || isBannedFromSelling(player)) {
             return;
         }
 
