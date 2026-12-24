@@ -126,7 +126,6 @@ import app.l2nx.highfive.repository.character.model.CharacterSkill;
 import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
 import app.l2nx.highfive.repository.character.model.CharacterSubclass;
 import app.l2nx.highfive.repository.character.model.CharacterTransmog;
-import app.l2nx.highfive.repository.character.model.CharacterVariable;
 import app.l2nx.highfive.repository.character.model.OnlineStatus;
 import app.l2nx.highfive.repository.character.model.SkillRestoreType;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
@@ -1860,32 +1859,6 @@ class PlayerLoadTest {
     }
 
     @Nested
-    class VariableRows {
-        @Test
-        void variableRows_shouldCarryTheVariablesOfMemory_withoutAWrite() {
-            final List<CharacterVariable> actual = inWorld(() -> {
-                final Player player = Player.load(stored(null).toBuilder()
-                        .variables(Map.of("OLD", "1", "KEPT", "2"))
-                        .build());
-                clearInvocations(stores.get(PlayerPersistenceManager.class));
-                player.getVariables().set("NEW", 3);
-                player.getVariables().remove("OLD");
-                return player.variableRows();
-            });
-
-            assertThat(actual).containsExactlyInAnyOrder(variableRow("KEPT", "2"), variableRow("NEW", "3"));
-            assertThat(persistenceWrites()).isEmpty();
-        }
-
-        private CharacterVariable variableRow(String name, String content) {
-            return CharacterVariable.builder()
-                    .id(new CharacterVariable.Key(characterId, name))
-                    .content(content)
-                    .build();
-        }
-    }
-
-    @Nested
     class RelationRows {
         @Test
         void relationRows_shouldCarryTheFriendsAndTheBlockedOfMemory_withoutAWrite() {
@@ -2222,7 +2195,6 @@ class PlayerLoadTest {
                 .friends(List.of(friendId))
                 .blocked(List.of())
                 .contacts(Map.of())
-                .variables(Map.of())
                 .accountVariables(Map.of())
                 .rebirthSkillIds(List.of())
                 .summons(List.of())

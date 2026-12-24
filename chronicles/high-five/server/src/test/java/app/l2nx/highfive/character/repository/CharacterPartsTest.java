@@ -39,7 +39,6 @@ import app.l2nx.highfive.repository.character.CharacterSkillRepository;
 import app.l2nx.highfive.repository.character.CharacterSkillSaveRepository;
 import app.l2nx.highfive.repository.character.CharacterSubclassRepository;
 import app.l2nx.highfive.repository.character.CharacterTransmogRepository;
-import app.l2nx.highfive.repository.character.CharacterVariableRepository;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterItemReuse;
 import app.l2nx.highfive.repository.character.model.CharacterPremium;
@@ -50,7 +49,6 @@ import app.l2nx.highfive.repository.character.model.CharacterSkill;
 import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
 import app.l2nx.highfive.repository.character.model.CharacterSubclass;
 import app.l2nx.highfive.repository.character.model.CharacterTransmog;
-import app.l2nx.highfive.repository.character.model.CharacterVariable;
 import app.l2nx.highfive.repository.character.model.OnlineStatus;
 import app.l2nx.highfive.repository.character.model.SkillRestoreType;
 import app.l2nx.highfive.repository.item.ItemRepository;
@@ -124,7 +122,6 @@ class CharacterPartsTest {
             mock(CharacterSkillRepository.class),
             mock(CharacterSkillSaveRepository.class),
             List.of(TABLE),
-            mock(CharacterVariableRepository.class),
             mock(CharacterContactRepository.class),
             mock(CharacterRelationRepository.class),
             mock(CharacterPremiumItemRepository.class),
@@ -195,7 +192,6 @@ class CharacterPartsTest {
                 .friends(List.of())
                 .blocked(List.of())
                 .contacts(Map.of())
-                .variables(Map.of())
                 .rebirthSkillIds(List.of())
                 .summons(List.of())
                 .summonSkillSaves(List.of())
@@ -231,7 +227,6 @@ class CharacterPartsTest {
                             "character_skills",
                             "character_skill_saves",
                             "rows_of_a_slice",
-                            "character_variables",
                             "character_contacts",
                             "character_relations",
                             "character_premium_items",
@@ -447,7 +442,6 @@ class CharacterPartsTest {
             final CharacterSkill skillAdded = skill(0, 3);
             final CharacterSkillSave saveGone = save(0, 1068);
             final CharacterSkillSave saveAdded = save(1, 1068);
-            final CharacterVariable variableAdded = variable("NEW", "2");
             final CharacterContact contactAdded = new CharacterContact(CharacterContact.Key.builder()
                     .characterId(CHARACTER_ID)
                     .contactCharacterId(ADDED_ID)
@@ -497,14 +491,6 @@ class CharacterPartsTest {
                                     player -> when(TABLE.rows(player)).thenReturn(List.of("added")),
                             "gone",
                             "added"),
-                    Arguments.of(
-                            "character_variables",
-                            (Consumer<StoredCharacter.StoredCharacterBuilder>)
-                                    stored -> stored.variables(Map.of("OLD", "1")),
-                            (Consumer<Player>)
-                                    player -> when(player.variableRows()).thenReturn(List.of(variableAdded)),
-                            variable("OLD", "1"),
-                            variableAdded),
                     Arguments.of(
                             "character_contacts",
                             (Consumer<StoredCharacter.StoredCharacterBuilder>)
@@ -608,13 +594,6 @@ class CharacterPartsTest {
                     .itemTemplateId(1060)
                     .reuseDelayMs(60_000)
                     .reuseEndsAt(REENTER_AT)
-                    .build();
-        }
-
-        private static CharacterVariable variable(String name, String content) {
-            return CharacterVariable.builder()
-                    .id(new CharacterVariable.Key(CHARACTER_ID, name))
-                    .content(content)
                     .build();
         }
 
