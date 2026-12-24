@@ -31,6 +31,7 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.playerclass.Subclass;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.util.PacketLimit;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -69,7 +70,6 @@ class SubclassDialogTest {
     /** A knight by a subclass at the first place, who waits for an Olympiad game. */
     @BeforeEach
     void playerFacesTheTrainer() {
-        when(player.getTransformation()).thenReturn(null);
         when(player.isInventoryUnder90(true)).thenReturn(true);
         when(player.getClient().getFloodProtectors().admits(PacketLimit.SUBCLASS))
                 .thenReturn(true);
@@ -180,7 +180,7 @@ class SubclassDialogTest {
 
         @Test
         void answer_shouldRefuse_whenThePlayerIsTransformed() {
-            when(player.getTransformation()).thenReturn(mock(Transform.class));
+            WorldLoopExtension.runInPass(() -> Shapes.set(player, mock(Transform.class)));
 
             click("Subclass 4 5");
 

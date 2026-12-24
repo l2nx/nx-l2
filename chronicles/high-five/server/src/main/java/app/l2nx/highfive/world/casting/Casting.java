@@ -7,6 +7,7 @@ package app.l2nx.highfive.world.casting;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.transform.Transformations;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.partition.MassWork;
@@ -53,7 +54,7 @@ public class Casting {
 
     /** Every other effect of the player stays. */
     public void endTransformation(Player player) {
-        player.untransform();
+        Transformations.end(player);
     }
 
     /** What the skill does to each of them, with nobody who casts it. In portions: a whole crowd may stand there. */

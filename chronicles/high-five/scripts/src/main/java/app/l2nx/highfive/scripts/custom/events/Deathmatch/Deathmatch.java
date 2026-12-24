@@ -71,6 +71,7 @@ import app.l2nx.highfive.minigame.view.MatchScoresShown;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.scripts.ScriptText;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.util.MapUtil;
 import app.l2nx.highfive.util.StatSet;
@@ -587,7 +588,7 @@ public class Deathmatch extends Event {
             return false;
         }
 
-        if (player.isTransformed()) {
+        if (Shapes.isTransformed(player)) {
             player.tell(ScriptText.EVENT_TRANSFORMED);
             return false;
         }

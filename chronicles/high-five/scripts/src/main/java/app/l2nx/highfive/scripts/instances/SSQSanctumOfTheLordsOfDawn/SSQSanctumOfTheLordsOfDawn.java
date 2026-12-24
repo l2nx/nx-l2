@@ -33,6 +33,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.Movie;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.scripts.quests.Q00195_SevenSignsSecretRitualOfThePriests.Q00195_SevenSignsSecretRitualOfThePriests;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 
 /**
@@ -177,7 +178,7 @@ public class SSQSanctumOfTheLordsOfDawn extends InstanceScript {
                 if ((qs != null)
                         && qs.isCond(3)
                         && hasQuestItems(talker, IDENTITY_CARD)
-                        && (talker.getTransformationId() == 113)) {
+                        && (Shapes.idOf(talker) == 113)) {
                     enterInstance(talker, TEMPLATE_ID);
                     return "32575-01.html";
                 }
@@ -187,7 +188,7 @@ public class SSQSanctumOfTheLordsOfDawn extends InstanceScript {
             case IDENTITY_CONFIRM_DEVICE: {
                 final InstanceWorld world = InstanceManager.getInstance().getWorld(npc);
                 if (world != null) {
-                    if (hasQuestItems(talker, IDENTITY_CARD) && (talker.getTransformationId() == 113)) {
+                    if (hasQuestItems(talker, IDENTITY_CARD) && (Shapes.idOf(talker) == 113)) {
                         final int doorst = world.getParameters().getInt("doorst", 0);
                         if (doorst == 0) {
                             world.openDoor(DOOR_ONE);

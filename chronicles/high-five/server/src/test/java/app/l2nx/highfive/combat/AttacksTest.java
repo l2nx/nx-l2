@@ -42,6 +42,7 @@ import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.pvp.PvpFlag;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import java.time.Duration;
 import java.util.List;
@@ -225,8 +226,7 @@ class AttacksTest {
                     when(test.attacker.getActiveWeaponItem()).thenReturn(rod);
                 }),
                 refusal("the shape of the attacker cannot fight", test -> {
-                    when(test.attacker.isTransformed()).thenReturn(true);
-                    when(test.attacker.getTransformation()).thenReturn(mock(Transform.class));
+                    WorldLoopExtension.runInPass(() -> Shapes.set(test.attacker, mock(Transform.class)));
                 }));
     }
 

@@ -56,6 +56,7 @@ import app.l2nx.highfive.entity.actor.instance.BabyPet;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.actor.instance.Servitor;
 import app.l2nx.highfive.entity.actor.instance.SiegeFlag;
+import app.l2nx.highfive.entity.actor.transform.Transform;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
@@ -65,7 +66,9 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.pet.SummonOrder;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.PacketLimit;
 import java.util.ArrayList;
@@ -78,11 +81,18 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
 class OrderSummonHandlerTest {
     private static final int FOLLOW_OR_STAY = 21;
     private static final int ATTACK = 22;
@@ -143,7 +153,8 @@ class OrderSummonHandlerTest {
     }
 
     private void order(int number, boolean force) {
-        new OrderSummonHandler().handle(player, new OrderSummon(SummonOrder.byNumber(number), force, false));
+        WorldLoopExtension.runInPass(() ->
+                new OrderSummonHandler().handle(player, new OrderSummon(SummonOrder.byNumber(number), force, false)));
     }
 
     private void verifyRefused(MessageKey reason) {
@@ -229,7 +240,7 @@ class OrderSummonHandlerTest {
         when(player.isOutOfControl()).thenReturn(true);
         order(STOP);
         when(player.isOutOfControl()).thenReturn(false);
-        when(player.isTransformed()).thenReturn(true);
+        WorldLoopExtension.runInPass(() -> Shapes.set(player, mock(Transform.class)));
         try (MockedStatic<Mounts> mounts = mockStatic(Mounts.class)) {
             order(MOUNT);
             mounts.verifyNoInteractions();

@@ -42,6 +42,7 @@ import app.l2nx.highfive.mechanics.skill.holders.EnchantSkillLearn;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.playerclass.PlayerClasses;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.skill.SkillList;
 import app.l2nx.highfive.skill.SkillSource;
@@ -173,8 +174,8 @@ public final class SkillEnchants {
 
     private static boolean isBusy(Player player) {
         return PlayerClasses.of(player).isChanging()
-                || player.isTransformed()
-                || player.isInStance()
+                || Shapes.isTransformed(player)
+                || Shapes.isInStance(player)
                 || AttackStanceTaskManager.getInstance().hasAttackStanceTask(player)
                 || player.isCastingNow()
                 || player.isCastingSimultaneouslyNow()
