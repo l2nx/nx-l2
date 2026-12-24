@@ -58,7 +58,9 @@ public class AdminHelp implements IAdminCommandHandler {
                         sb.append("<tr><td height=40 width=400><font color=\"LEVEL\">//");
                         sb.append(access.getCommand().substring(6));
                         sb.append("</font></td><td height=40 width=400>");
-                        sb.append(access.getDescription());
+                        if (access.getDescription() != null) {
+                            sb.append(access.getDescription());
+                        }
                         sb.append("</td></tr>");
                     })
                     .build();
