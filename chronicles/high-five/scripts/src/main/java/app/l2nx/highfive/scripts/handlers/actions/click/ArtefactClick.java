@@ -34,7 +34,7 @@ public class ArtefactClick implements IActionClickHandler {
      * <b><u>Actions</u>:</b><br>
      * <li>Set the Npc as target of the Player player (if necessary)</li>
      * <li>Send a Server->Client packet MyTargetSelected to the Player player (display the select window)</li>
-     * <li>Send a Server->Client packet ValidateLocation to correct the Npc position and heading on the client</li><br>
+     * <li>Correct the Npc position and heading on the client</li><br>
      * <br>
      * <b><u>Example of use</u>:</b><br>
      * <li>Client packet : Action, AttackRequest</li>
