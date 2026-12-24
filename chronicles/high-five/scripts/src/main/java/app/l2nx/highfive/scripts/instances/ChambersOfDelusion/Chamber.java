@@ -45,6 +45,7 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.reflection.EntryRefusals;
 import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.concurrent.ScheduledFuture;
@@ -137,7 +138,7 @@ public abstract class Chamber extends InstanceScript {
                     final MessageShownBuilder sm = MessageShown.builder(
                             MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
                     sm.player(partyMember.getAppearance().getVisibleName());
-                    party.tell(sm.build());
+                    EntryRefusals.tell(player, party, sm.build());
                     return false;
                 }
 
@@ -145,7 +146,7 @@ public abstract class Chamber extends InstanceScript {
                     final MessageShownBuilder sm = MessageShown.builder(
                             MessageKey.C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED);
                     sm.player(partyMember.getAppearance().getVisibleName());
-                    party.tell(sm.build());
+                    EntryRefusals.tell(player, party, sm.build());
                     return false;
                 }
 
@@ -154,7 +155,7 @@ public abstract class Chamber extends InstanceScript {
                     if (ClockBridge.wallMillis() < reentertime) {
                         final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_MAY_NOT_RE_ENTER_YET);
                         sm.player(partyMember.getAppearance().getVisibleName());
-                        party.tell(sm.build());
+                        EntryRefusals.tell(player, party, sm.build());
                         return false;
                     }
                 }
