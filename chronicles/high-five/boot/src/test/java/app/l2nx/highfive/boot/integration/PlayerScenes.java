@@ -76,6 +76,7 @@ import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.handler.BypassHandler;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.ItemViews;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.item.view.ItemView;
 import app.l2nx.highfive.itemauction.command.ShowItemAuction;
 import app.l2nx.highfive.managers.CastleManager;
@@ -94,6 +95,7 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.QuestTimer;
 import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCTeam;
 import app.l2nx.highfive.message.view.Movie;
 import app.l2nx.highfive.minigame.KrateiCube;
@@ -1203,6 +1205,73 @@ abstract class PlayerScenes extends HighFiveServerTest {
                             .filter(at -> before.charAt(at) != after.charAt(at))
                             .mapToObj(at -> before.charAt(at) + " to " + after.charAt(at)))
                     .containsExactly("0 to 1");
+        }
+    }
+
+    /** What a player carries slows them down in steps, and more than the most they can carry holds them. */
+    @Nested
+    @Order(3)
+    class LoadCarried {
+        private static final int POTION = 1_060;
+        private static final int WEIGHT_OF_A_POTION = 5;
+
+        private static void carry(RecordedFight fight, int permille) {
+            fight.act(() -> {
+                final Player porter = fight.creature("porter");
+                final long wanted = Math.ceilDiv((long) porter.getMaxLoad() * permille, 1_000L * WEIGHT_OF_A_POTION);
+                final long held = porter.getInventory().getInventoryItemCount(POTION, -1);
+                if (wanted > held) {
+                    fight.give(porter, POTION, wanted - held);
+                } else {
+                    Items.charge(ItemProcessType.DESTROY, porter, POTION, held - wanted, null);
+                }
+            });
+        }
+
+        private static String penalty(RecordedFight fight) {
+            final String[] penalty = new String[1];
+            fight.act(() -> {
+                final Player porter = fight.creature("porter");
+                penalty[0] = Skills.levelFrom(porter, SkillSource.WEIGHT, CommonSkill.WEIGHT_PENALTY.getId())
+                        + (porter.isOverloaded() ? " held" : "");
+            });
+            return penalty[0];
+        }
+
+        @Test
+        void penalty_shouldFollowTheLoad_upAndDown() {
+            final List<String> penalties = new ArrayList<>();
+            onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                fight.act(() -> fight.player("porter", PlayerClass.WARRIOR, 1));
+                for (int permille : new int[] {490, 510, 660, 670, 790, 810, 990, 1_100, 990, 700, 510, 490}) {
+                    carry(fight, permille);
+                    penalties.add(permille + ": " + penalty(fight));
+                }
+            }));
+
+            assertThat(penalties)
+                    .containsExactly(
+                            "490: 0",
+                            "510: 1",
+                            "660: 1",
+                            "670: 2",
+                            "790: 2",
+                            "810: 3",
+                            "990: 3",
+                            "1100: 4 held",
+                            "990: 3",
+                            "700: 2",
+                            "510: 1",
+                            "490: 0");
+        }
+
+        @Test
+        void penalty_shouldNotBeOfAGameMasterOnADiet() {
+            onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                fight.act(() -> fight.player("porter", PlayerClass.WARRIOR, 1).setDietMode(true));
+                carry(fight, 1_100);
+                assertThat(penalty(fight)).isEqualTo("0");
+            }));
         }
     }
 
