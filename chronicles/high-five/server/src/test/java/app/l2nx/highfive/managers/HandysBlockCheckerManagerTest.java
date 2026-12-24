@@ -12,15 +12,16 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
-import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.teleport.ReturnPlace;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -70,12 +71,10 @@ class HandysBlockCheckerManagerTest {
         @Test
         void onDisconnect_shouldReturnTheCharacterToTheLobbyAtTheNextLogin_whenThePlayerLeavesDuringTheMatch() {
             final Player leaver = WorldTestObjects.player(1);
-            final PlayerVariables variables = mock(PlayerVariables.class);
             when(leaver.getTeam()).thenReturn(Team.RED);
             when(leaver.getInventory()).thenReturn(mock(PlayerInventory.class));
-            when(leaver.getVariables()).thenReturn(variables);
 
-            WorldLoopExtension.runInPass(() -> {
+            final Location place = WorldLoopExtension.callInPass(() -> {
                 final HandysBlockCheckerManager manager = HandysBlockCheckerManager.getInstance();
                 manager.startUpParticipantsQueue();
                 manager.getHolder(ARENA).addPlayer(leaver, RED);
@@ -84,9 +83,10 @@ class HandysBlockCheckerManagerTest {
 
                 manager.onDisconnect(leaver);
                 manager.clearPaticipantQueueByArenaId(ARENA);
+                return ReturnPlace.take(leaver);
             });
 
-            verify(variables).set(PlayerVariables.RESTORE_LOCATION, "-57478;-60367;-2370");
+            assertThat(place).isEqualTo(new Location(-57478, -60367, -2370));
         }
     }
 }

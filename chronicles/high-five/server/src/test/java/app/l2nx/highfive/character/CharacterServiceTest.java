@@ -28,7 +28,10 @@ import app.l2nx.highfive.character.view.ServerClosed;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.sql.OfflineTraderTable;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.instancezone.Instance;
+import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.OfflineRows;
@@ -36,6 +39,7 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.model.CharacterSlotRow;
 import app.l2nx.highfive.session.SessionKey;
+import app.l2nx.highfive.teleport.ReturnPlace;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -123,6 +127,27 @@ class CharacterServiceTest {
 
             verify(player).removeFromBossZone();
             verify(olympiad).unRegisterNoble(player);
+        }
+
+        @Test
+        void endActivities_shouldLetTheCharacterComeBackAtTheExitOfTheDungeonItLeavesTheGameIn() {
+            final Instance dungeon = mock(Instance.class);
+            when(dungeon.getExitLoc()).thenReturn(new Location(10, 20, 30));
+            final InstanceManager dungeons = mock(InstanceManager.class);
+            when(dungeons.getInstance(7)).thenReturn(dungeon);
+            when(player.getInstanceId()).thenReturn(7);
+
+            final Location place = WorldLoopExtension.callInPass(() -> {
+                try (MockedStatic<OlympiadManager> olympiads = mockStatic(OlympiadManager.class);
+                        MockedStatic<InstanceManager> instances = mockStatic(InstanceManager.class)) {
+                    olympiads.when(OlympiadManager::getInstance).thenReturn(mock(OlympiadManager.class));
+                    instances.when(InstanceManager::getInstance).thenReturn(dungeons);
+                    service.endActivities(player);
+                }
+                return ReturnPlace.take(player);
+            });
+
+            assertThat(place).isEqualTo(new Location(10, 20, 30));
         }
 
         @ParameterizedTest
