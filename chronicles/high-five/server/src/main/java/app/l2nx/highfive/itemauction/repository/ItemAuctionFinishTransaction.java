@@ -49,7 +49,7 @@ public record ItemAuctionFinishTransaction(
 
     @Override
     public List<CommittedItemRow> execute(ValueContext context) throws ValueRefusal {
-        if (!auctions.finish(auctionId)) {
+        if (!auctions.finish(auctionId, winnerId)) {
             throw new ValueRefusal(Refusal.ALREADY_FINISHED);
         }
         final ItemTransfer won = rows.create(Holder.warehouse(winnerId), item, warehouseStacks, Refusal.ADENA_LIMIT);

@@ -19,4 +19,5 @@ public record ItemAuctionRow(
         int auctionItemId,
         Instant startingTime,
         Instant endingTime,
-        ItemAuctionState state) {}
+        ItemAuctionState state,
+        Integer winnerId) {}
