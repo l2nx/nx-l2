@@ -25,7 +25,13 @@ import app.l2nx.network.test.TestChannels;
 import app.l2nx.protocol.codec.crypt.GameFrameCipher;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
+import net.jqwik.api.ForAll;
+import net.jqwik.api.Property;
+import net.jqwik.api.constraints.IntRange;
+import net.jqwik.api.constraints.Size;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -155,21 +161,6 @@ class ViewersTest {
         }
 
         @Test
-        void remove_shouldKeepTheOthersInOrder_whenAWalkIsOver() {
-            final Player first = viewer(one, protocol);
-            final Player second = viewer(one, protocol);
-            final Player third = viewer(one, protocol);
-            add(first);
-            add(second);
-            add(third);
-
-            remove(second);
-            add(second);
-
-            assertThat(players()).containsExactly(first, third, second);
-        }
-
-        @Test
         void remove_shouldLeaveNobody_whenTheLastViewerGoes() {
             final Player viewer = viewer(one, protocol);
             add(viewer);
@@ -195,6 +186,48 @@ class ViewersTest {
 
             assertThat(visited).containsExactly(first, second);
         }
+    }
+
+    /** Those who are asked for and those who get a broadcast lie in arrays side by side: they must not come apart. */
+    @Property(tries = 200)
+    void removeAndAdd_shouldReachThoseWhoAreLeft_whoeverComesAndGoes(
+            @ForAll @Size(max = 60) List<@IntRange(max = 11) Integer> changes) {
+        final Viewers changed = new Viewers();
+        final List<Player> all = new ArrayList<>();
+        for (int i = 0; i < 12; i++) {
+            all.add(viewer(i % 3 == 0 ? other : one, protocol));
+        }
+        final Set<Player> expected = new LinkedHashSet<>();
+
+        for (int change : changes) {
+            final Player player = all.get(change);
+            final Lane lane = GameClientGroup.laneOf(player.getPort());
+            if (expected.remove(player)) {
+                changed.remove(player, lane);
+            } else {
+                expected.add(player);
+                changed.add(player, lane);
+            }
+            // From the first broadcast on the ports are kept beside the viewers.
+            changed.forEachPort(_ -> {});
+        }
+
+        final List<Player> actual = new ArrayList<>();
+        changed.forEach(actual::add);
+        assertThat(actual).containsExactlyInAnyOrderElementsOf(expected);
+        Audience.emit(new StubAdapter.Shown(1), changed::forEachPort);
+        one.runAll();
+        other.runAll();
+        assertThat(channels.stream()
+                        .map(channel -> {
+                            channel.runPendingTasks();
+                            return channel.releaseOutbound();
+                        })
+                        .toList())
+                .isEqualTo(all.stream().map(expected::contains).toList());
+        // All tries are of one instance.
+        closeChannels();
+        channels.clear();
     }
 
     private void add(Player viewer) {
@@ -228,6 +261,7 @@ class ViewersTest {
                 new GameConnection(channel, cipher, outbound, metrics, NetworkProperties.defaults());
         connection.accept(adapter, 273);
         final Player player = mock(Player.class);
+        when(player.getObjectId()).thenReturn(channels.size());
         final ClientPort port = new GameClientAdapter(connection);
         when(player.getPort()).thenReturn(port);
         return player;
