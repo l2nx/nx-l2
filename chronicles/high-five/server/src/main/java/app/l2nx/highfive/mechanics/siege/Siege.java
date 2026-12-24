@@ -73,6 +73,7 @@ import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.repository.siege.model.CastleSiege;
 import app.l2nx.highfive.repository.siege.model.CastleSiegeHeadquarters;
 import app.l2nx.highfive.repository.siege.model.CastleSiegeRuin;
@@ -422,7 +423,7 @@ public class Siege implements Siegable {
                     for (ClanMember member : members) {
                         if (member != null) {
                             final Player player = member.getPlayer();
-                            if ((player != null) && player.isNoble()) {
+                            if ((player != null) && Ranks.isNoble(player)) {
                                 Hero.getInstance().setCastleTaken(player.getObjectId(), castle.getResidenceId());
                             }
                         }

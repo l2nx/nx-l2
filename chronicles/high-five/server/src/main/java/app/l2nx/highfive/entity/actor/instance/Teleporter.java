@@ -30,6 +30,7 @@ import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.rank.Ranks;
 import java.util.StringTokenizer;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -77,7 +78,8 @@ public class Teleporter extends Merchant {
         switch (st.nextToken()) {
             case "showNoblesSelect": {
                 sendHtmlMessage(
-                        player, "data/html/teleporter/" + (player.isNoble() ? "nobles_select" : "not_nobles") + ".htm");
+                        player,
+                        "data/html/teleporter/" + (Ranks.isNoble(player) ? "nobles_select" : "not_nobles") + ".htm");
                 break;
             }
             case "showTeleports": {

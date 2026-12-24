@@ -45,6 +45,7 @@ import app.l2nx.highfive.party.Parties;
 import app.l2nx.highfive.raidboss.BossFight;
 import app.l2nx.highfive.raidboss.BossStatus;
 import app.l2nx.highfive.raidboss.GrandBosses;
+import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.script.Approach;
 import app.l2nx.highfive.script.Attack;
 import app.l2nx.highfive.script.Cast;
@@ -346,7 +347,7 @@ public final class Antharas implements Script, BossFight {
                     boss,
                     Player.class,
                     4_000,
-                    Player::isHero,
+                    Ranks::isHero,
                     hero -> scene().screenLine(
                                     NpcStringId.S1_YOU_CANNOT_HOPE_TO_DEFEAT_ME_WITH_YOUR_MEAGER_STRENGTH,
                                     Duration.ofSeconds(4),

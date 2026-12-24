@@ -33,6 +33,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.TextKey;
 import app.l2nx.highfive.message.view.ServerTextShown;
+import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.util.PacketLimit;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -122,7 +123,7 @@ class OpenChannels {
     }
 
     private static ChatRefusal refusedByHeroes(Player speaker) {
-        if (!speaker.isHero() && !speaker.isGM()) {
+        if (!Ranks.isHero(speaker) && !speaker.isGM()) {
             return ChatRefusal.of(ServerText.HERO_CHANNEL_ONLY_HEROES);
         }
 

@@ -28,6 +28,7 @@ import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.QuestType;
 import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.rank.Ranks;
 
 /**
  * Olympiad Starter (551)
@@ -175,14 +176,14 @@ public class Q00551_OlympiadStarter extends Quest {
     public String onTalk(Npc npc, Player player) {
         final QuestState qs = getQuestState(player, true);
         String htmltext = getNoQuestMsg(player);
-        if ((player.getLevel() < 75) || !player.isNoble()) {
+        if ((player.getLevel() < 75) || !Ranks.isNoble(player)) {
             htmltext = "31688-00.htm";
         } else if (qs.isCreated()) {
             htmltext = "31688-01.htm";
         } else if (qs.isCompleted()) {
             if (qs.isNowAvailable()) {
                 qs.setState(State.CREATED);
-                htmltext = (player.getLevel() < 75) || !player.isNoble() ? "31688-00.htm" : "31688-01.htm";
+                htmltext = (player.getLevel() < 75) || !Ranks.isNoble(player) ? "31688-00.htm" : "31688-01.htm";
             } else {
                 htmltext = "31688-05.html";
             }

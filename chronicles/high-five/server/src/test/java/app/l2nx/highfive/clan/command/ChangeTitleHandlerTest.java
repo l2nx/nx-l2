@@ -16,6 +16,7 @@ import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.request.RequestingPlayers;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -68,7 +69,7 @@ class ChangeTitleHandlerTest {
     void noble_shouldChangeTheirOwn_withoutAClan() {
         when(ann.getClan()).thenReturn(null);
         when(ann.hasAccess(ClanAccess.ASSIGN_TITLE)).thenReturn(false);
-        when(ann.isNoble()).thenReturn(true);
+        WorldLoopExtension.runInPass(() -> Ranks.keep(ann, true, false));
 
         annGives("ann");
 

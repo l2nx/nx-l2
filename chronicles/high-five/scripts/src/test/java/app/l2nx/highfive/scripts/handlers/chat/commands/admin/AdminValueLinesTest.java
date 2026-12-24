@@ -57,6 +57,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.reload.Reloads;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
@@ -492,7 +493,12 @@ class AdminValueLinesTest {
     void givehero_shouldNameTheHero() {
         final Hero heroes = mock(Hero.class);
         when(heroes.isUnclaimedHero(LEADER)).thenReturn(true);
-        doAnswer(_ -> when(leader.isHero()).thenReturn(true)).when(heroes).claimHero(leader);
+        doAnswer(_ -> {
+                    Ranks.keep(leader, false, true);
+                    return null;
+                })
+                .when(heroes)
+                .claimHero(leader);
         bind(Hero.class, Hero::getInstance, heroes);
 
         run(new AdminAdmin(), "admin_givehero");

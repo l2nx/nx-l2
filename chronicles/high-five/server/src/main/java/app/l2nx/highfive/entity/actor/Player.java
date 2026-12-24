@@ -56,7 +56,6 @@ import app.l2nx.highfive.character.view.TitleChanged;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.clan.ClanMemberships;
-import app.l2nx.highfive.clan.ClanSkillGrants;
 import app.l2nx.highfive.clan.ClanWindows;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.DeathPenalty;
@@ -82,7 +81,6 @@ import app.l2nx.highfive.data.sql.SummonEffectTable;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.PlayerTemplateData;
-import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.death.Death;
 import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.ClientView;
@@ -220,6 +218,7 @@ import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.pvp.Kills;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.quest.QuestLog;
+import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.recipe.WorkshopWindows;
 import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.replication.Replication;
@@ -331,10 +330,6 @@ public class Player extends Playable {
             pet.getInventory().willDiffer(item);
         }
     });
-
-    private boolean noble = false;
-
-    private boolean hero = false;
 
     private Summon summon = null;
     private Decoy decoy = null;
@@ -480,16 +475,6 @@ public class Player extends Playable {
     public PlayerWarehouse getWarehouse() {
         WorldPartition.assertOwner();
         return warehouse;
-    }
-
-    public boolean isNoble() {
-        WorldPartition.assertOwner();
-        return noble;
-    }
-
-    public boolean isHero() {
-        WorldPartition.assertOwner();
-        return hero;
     }
 
     public void setDecoy(Decoy decoy) {
@@ -1241,7 +1226,7 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         this.clan = clan;
         if (clan == null) {
-            if (!noble) {
+            if (!Ranks.isNoble(this)) {
                 setTitle(null);
             }
             clanId = 0;
@@ -1488,7 +1473,7 @@ public class Player extends Playable {
                 // Persists the character's own level, not the server-wide EverybodyHasAdminRights override.
                 .accessLevel(accessLevel == null ? 0 : accessLevel.getLevel())
                 .onlineTimeSeconds(PlayTimes.secondsOf(this, savedAt))
-                .noble(noble)
+                .noble(Ranks.isNoble(this))
                 .inSevenSignsDungeon(SevenSignsDungeon.holds(this))
                 .faction(FactionSides.of(this))
                 .language(textOrNull(lang))
@@ -1573,7 +1558,7 @@ public class Player extends Playable {
         Kills.setWon(player, character.pvpKills());
         Kills.setMurders(player, character.pkKills());
         PlayTimes.startWith(player, character.onlineTimeSeconds(), character.lastAccessAt());
-        player.setNoble(character.noble());
+        RankChanges.setNoble(player, character.noble());
 
         if (character.faction() != null) {
             FactionSides.join(player, character.faction());
@@ -1630,7 +1615,7 @@ public class Player extends Playable {
 
         player.setLang(character.language());
 
-        player.setHero(Hero.getInstance().isHero(objectId));
+        RankChanges.setHero(player, Hero.getInstance().isHero(objectId));
 
         final int clanId = handleOrZero(character.clanId());
         if (clanId > 0) {
@@ -2022,38 +2007,6 @@ public class Player extends Playable {
     public boolean getDietMode() {
         WorldPartition.assertOwner();
         return dietMode;
-    }
-
-    public void setHero(boolean hero) {
-        WorldPartition.assertOwner();
-        if (hero && (PlayerClasses.of(this).getBase() == PlayerClasses.of(this).getActive())) {
-            Skills.grant(
-                    this,
-                    SkillSource.HERO,
-                    SkillTreeData.getInstance().getHeroSkillTree().values());
-        } else {
-            Skills.revoke(this, SkillSource.HERO);
-        }
-
-        this.hero = hero;
-        ClanSkillGrants.refresh(this);
-        SkillList.showSoon(this);
-    }
-
-    public void setNoble(boolean value) {
-        WorldPartition.assertOwner();
-        if (value) {
-            Skills.grant(
-                    this,
-                    SkillSource.NOBLE,
-                    SkillTreeData.getInstance().getNobleSkillTree().values());
-        } else {
-            Skills.revoke(this, SkillSource.NOBLE);
-        }
-
-        noble = value;
-        ClanSkillGrants.refresh(this);
-        SkillList.showSoon(this);
     }
 
     @Override

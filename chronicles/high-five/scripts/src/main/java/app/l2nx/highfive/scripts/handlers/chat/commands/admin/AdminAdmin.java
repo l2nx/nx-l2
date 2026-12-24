@@ -30,6 +30,7 @@ import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.RankChanges;
 import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
@@ -38,6 +39,7 @@ import app.l2nx.highfive.mechanics.olympiad.Olympiad;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.penalty.LoadPenalty;
+import app.l2nx.highfive.rank.Ranks;
 import java.util.Set;
 import java.util.StringTokenizer;
 import java.util.concurrent.TimeUnit;
@@ -189,7 +191,7 @@ public class AdminAdmin implements IAdminCommandHandler {
             final Player target =
                     activeChar.getTarget().isPlayer() ? activeChar.getTarget().asPlayer() : activeChar;
             ValueDeed.changes(target);
-            target.setHero(!target.isHero());
+            RankChanges.setHero(target, !Ranks.isHero(target));
             target.broadcastUserInfo();
         } else if (command.startsWith("admin_givehero")) {
             if (activeChar.getTarget() == null) {

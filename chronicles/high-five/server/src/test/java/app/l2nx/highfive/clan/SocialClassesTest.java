@@ -13,6 +13,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.rank.Ranks;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -79,8 +80,7 @@ class SocialClassesTest {
     @ParameterizedTest(name = "noble {0}, hero {1}: {2}, as the leader of a clan of level 11: {3}")
     @CsvSource({"false, false, 0, 11", "true, false, 5, 11", "false, true, 8, 11", "true, true, 8, 11"})
     void of_shouldBeAtLeastThatOfANobleOrAHero(boolean noble, boolean hero, int withoutAClan, int asALeader) {
-        when(player.isNoble()).thenReturn(noble);
-        when(player.isHero()).thenReturn(hero);
+        WorldLoopExtension.runInPass(() -> Ranks.keep(player, noble, hero));
 
         final int alone = WorldLoopExtension.callInPass(() -> SocialClasses.of(player));
 
@@ -90,8 +90,7 @@ class SocialClassesTest {
     @ParameterizedTest(name = "noble {0}, hero {1}: {2}")
     @CsvSource({"true, false, 5", "false, true, 8"})
     void of_shouldRaiseAMemberOfALowerClass(boolean noble, boolean hero, int expected) {
-        when(player.isNoble()).thenReturn(noble);
-        when(player.isHero()).thenReturn(hero);
+        WorldLoopExtension.runInPass(() -> Ranks.keep(player, noble, hero));
 
         assertThat(in(11, Clan.SUBUNIT_ACADEMY, 0, false)).isEqualTo(expected);
     }

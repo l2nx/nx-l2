@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.rank.Ranks;
 
 @SingleWriter
 public class VillageMasterKamael extends VillageMaster {
@@ -56,7 +57,7 @@ public class VillageMasterKamael extends VillageMaster {
     @Override
     public boolean checkQuests(Player player) {
         WorldPartition.assertOwner();
-        if (player.isNoble()) {
+        if (Ranks.isNoble(player)) {
             return true;
         }
 
