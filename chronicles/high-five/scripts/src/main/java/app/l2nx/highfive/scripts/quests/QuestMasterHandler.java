@@ -89,40 +89,6 @@ import app.l2nx.highfive.scripts.quests.Q00063_PathOfTheWarder.Q00063_PathOfTheW
 import app.l2nx.highfive.scripts.quests.Q00064_CertifiedBerserker.Q00064_CertifiedBerserker;
 import app.l2nx.highfive.scripts.quests.Q00065_CertifiedSoulBreaker.Q00065_CertifiedSoulBreaker;
 import app.l2nx.highfive.scripts.quests.Q00066_CertifiedArbalester.Q00066_CertifiedArbalester;
-import app.l2nx.highfive.scripts.quests.Q00067_SagaOfTheDoombringer.Q00067_SagaOfTheDoombringer;
-import app.l2nx.highfive.scripts.quests.Q00068_SagaOfTheSoulHound.Q00068_SagaOfTheSoulHound;
-import app.l2nx.highfive.scripts.quests.Q00069_SagaOfTheTrickster.Q00069_SagaOfTheTrickster;
-import app.l2nx.highfive.scripts.quests.Q00070_SagaOfThePhoenixKnight.Q00070_SagaOfThePhoenixKnight;
-import app.l2nx.highfive.scripts.quests.Q00071_SagaOfEvasTemplar.Q00071_SagaOfEvasTemplar;
-import app.l2nx.highfive.scripts.quests.Q00072_SagaOfTheSwordMuse.Q00072_SagaOfTheSwordMuse;
-import app.l2nx.highfive.scripts.quests.Q00073_SagaOfTheDuelist.Q00073_SagaOfTheDuelist;
-import app.l2nx.highfive.scripts.quests.Q00074_SagaOfTheDreadnought.Q00074_SagaOfTheDreadnought;
-import app.l2nx.highfive.scripts.quests.Q00075_SagaOfTheTitan.Q00075_SagaOfTheTitan;
-import app.l2nx.highfive.scripts.quests.Q00076_SagaOfTheGrandKhavatari.Q00076_SagaOfTheGrandKhavatari;
-import app.l2nx.highfive.scripts.quests.Q00077_SagaOfTheDominator.Q00077_SagaOfTheDominator;
-import app.l2nx.highfive.scripts.quests.Q00078_SagaOfTheDoomcryer.Q00078_SagaOfTheDoomcryer;
-import app.l2nx.highfive.scripts.quests.Q00079_SagaOfTheAdventurer.Q00079_SagaOfTheAdventurer;
-import app.l2nx.highfive.scripts.quests.Q00080_SagaOfTheWindRider.Q00080_SagaOfTheWindRider;
-import app.l2nx.highfive.scripts.quests.Q00081_SagaOfTheGhostHunter.Q00081_SagaOfTheGhostHunter;
-import app.l2nx.highfive.scripts.quests.Q00082_SagaOfTheSagittarius.Q00082_SagaOfTheSagittarius;
-import app.l2nx.highfive.scripts.quests.Q00083_SagaOfTheMoonlightSentinel.Q00083_SagaOfTheMoonlightSentinel;
-import app.l2nx.highfive.scripts.quests.Q00084_SagaOfTheGhostSentinel.Q00084_SagaOfTheGhostSentinel;
-import app.l2nx.highfive.scripts.quests.Q00085_SagaOfTheCardinal.Q00085_SagaOfTheCardinal;
-import app.l2nx.highfive.scripts.quests.Q00086_SagaOfTheHierophant.Q00086_SagaOfTheHierophant;
-import app.l2nx.highfive.scripts.quests.Q00087_SagaOfEvasSaint.Q00087_SagaOfEvasSaint;
-import app.l2nx.highfive.scripts.quests.Q00088_SagaOfTheArchmage.Q00088_SagaOfTheArchmage;
-import app.l2nx.highfive.scripts.quests.Q00089_SagaOfTheMysticMuse.Q00089_SagaOfTheMysticMuse;
-import app.l2nx.highfive.scripts.quests.Q00090_SagaOfTheStormScreamer.Q00090_SagaOfTheStormScreamer;
-import app.l2nx.highfive.scripts.quests.Q00091_SagaOfTheArcanaLord.Q00091_SagaOfTheArcanaLord;
-import app.l2nx.highfive.scripts.quests.Q00092_SagaOfTheElementalMaster.Q00092_SagaOfTheElementalMaster;
-import app.l2nx.highfive.scripts.quests.Q00093_SagaOfTheSpectralMaster.Q00093_SagaOfTheSpectralMaster;
-import app.l2nx.highfive.scripts.quests.Q00094_SagaOfTheSoultaker.Q00094_SagaOfTheSoultaker;
-import app.l2nx.highfive.scripts.quests.Q00095_SagaOfTheHellKnight.Q00095_SagaOfTheHellKnight;
-import app.l2nx.highfive.scripts.quests.Q00096_SagaOfTheSpectralDancer.Q00096_SagaOfTheSpectralDancer;
-import app.l2nx.highfive.scripts.quests.Q00097_SagaOfTheShillienTemplar.Q00097_SagaOfTheShillienTemplar;
-import app.l2nx.highfive.scripts.quests.Q00098_SagaOfTheShillienSaint.Q00098_SagaOfTheShillienSaint;
-import app.l2nx.highfive.scripts.quests.Q00099_SagaOfTheFortuneSeeker.Q00099_SagaOfTheFortuneSeeker;
-import app.l2nx.highfive.scripts.quests.Q00100_SagaOfTheMaestro.Q00100_SagaOfTheMaestro;
 import app.l2nx.highfive.scripts.quests.Q00101_SwordOfSolidarity.Q00101_SwordOfSolidarity;
 import app.l2nx.highfive.scripts.quests.Q00102_SeaOfSporesFever.Q00102_SeaOfSporesFever;
 import app.l2nx.highfive.scripts.quests.Q00103_SpiritOfCraftsman.Q00103_SpiritOfCraftsman;
@@ -581,40 +547,6 @@ public class QuestMasterHandler {
         Q00064_CertifiedBerserker.class,
         Q00065_CertifiedSoulBreaker.class,
         Q00066_CertifiedArbalester.class,
-        Q00067_SagaOfTheDoombringer.class,
-        Q00068_SagaOfTheSoulHound.class,
-        Q00069_SagaOfTheTrickster.class,
-        Q00070_SagaOfThePhoenixKnight.class,
-        Q00071_SagaOfEvasTemplar.class,
-        Q00072_SagaOfTheSwordMuse.class,
-        Q00073_SagaOfTheDuelist.class,
-        Q00074_SagaOfTheDreadnought.class,
-        Q00075_SagaOfTheTitan.class,
-        Q00076_SagaOfTheGrandKhavatari.class,
-        Q00077_SagaOfTheDominator.class,
-        Q00078_SagaOfTheDoomcryer.class,
-        Q00079_SagaOfTheAdventurer.class,
-        Q00080_SagaOfTheWindRider.class,
-        Q00081_SagaOfTheGhostHunter.class,
-        Q00082_SagaOfTheSagittarius.class,
-        Q00083_SagaOfTheMoonlightSentinel.class,
-        Q00084_SagaOfTheGhostSentinel.class,
-        Q00085_SagaOfTheCardinal.class,
-        Q00086_SagaOfTheHierophant.class,
-        Q00087_SagaOfEvasSaint.class,
-        Q00088_SagaOfTheArchmage.class,
-        Q00089_SagaOfTheMysticMuse.class,
-        Q00090_SagaOfTheStormScreamer.class,
-        Q00091_SagaOfTheArcanaLord.class,
-        Q00092_SagaOfTheElementalMaster.class,
-        Q00093_SagaOfTheSpectralMaster.class,
-        Q00094_SagaOfTheSoultaker.class,
-        Q00095_SagaOfTheHellKnight.class,
-        Q00096_SagaOfTheSpectralDancer.class,
-        Q00097_SagaOfTheShillienTemplar.class,
-        Q00098_SagaOfTheShillienSaint.class,
-        Q00099_SagaOfTheFortuneSeeker.class,
-        Q00100_SagaOfTheMaestro.class,
         Q00101_SwordOfSolidarity.class,
         Q00102_SeaOfSporesFever.class,
         Q00103_SpiritOfCraftsman.class,

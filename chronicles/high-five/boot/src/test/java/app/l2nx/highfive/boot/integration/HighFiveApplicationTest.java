@@ -218,6 +218,7 @@ import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.ClanPlace;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.script.CharacterValue;
+import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.ScriptLoader;
 import app.l2nx.highfive.script.ScriptState;
 import app.l2nx.highfive.script.Scripts;
@@ -7298,67 +7299,43 @@ class HighFiveApplicationTest extends BootSmokeTest {
         private static final int FIRST_ENEMY = 27_286;
         private static final int ARCHON = 27_219;
         private static final int LAST_ENEMY = 27_278;
-        private static final int MINION_OF_AN_ARCHON = 21_646;
-        private static final int MARK_OF_HALISHA = 7_485;
+        private static final int THIRD_TABLET = 31_650;
 
-        /** The notes are those of a player whose server went down while the NPC stood there. */
         @ParameterizedTest(name = "{0} at step {1}")
-        @CsvSource({"7-1, 8, spawned, 7-02.htm, 27286", "10-1, 17, Quest0, 10-02.htm, 27278"})
-        void enemy_shouldBeCalledAgain_afterARestart(String event, int step, String mark, String page, int enemy) {
+        @CsvSource({"7-1, 8, 31650, 27286", "10-1, 17, 31657, 27278"})
+        void enemy_shouldBeCalledOnce_whileItIsThere(String event, int step, int tablet, int enemy) {
             play(hero -> {
-                begin(hero, Map.of("cond", Integer.toString(step), mark, "1"));
+                begin(hero, step);
 
-                assertThat(saga().onEvent(event, null, hero)).isEqualTo(page);
+                click(hero, tablet, event);
+                click(hero, tablet, event);
 
                 assertThat(World.getNpc(enemy)).isNotNull();
-                assertThat(saga().onEvent(event, null, hero))
-                        .as("while it is there")
-                        .isNotEqualTo(page);
+                World.getNpc(enemy).deleteMe();
+                assertThat(World.getNpc(enemy)).as("a second one").isNull();
             });
-        }
-
-        @Test
-        void archon_shouldComeAgain_afterARestart() {
-            StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 70, fight -> {
-                fight.act(() -> {
-                    final Player hero = fight.player("hero", PlayerClass.PALADIN, 1);
-                    begin(hero, Map.of("cond", "15", "spawned", "1"));
-                    fight.give(hero, MARK_OF_HALISHA, 700);
-                    saga().onKill(fight.monster("minion", MINION_OF_AN_ARCHON, 20), hero, false);
-
-                    assertThat(World.getNpc(ARCHON)).isNotNull();
-                });
-                fight.act(() -> leave(fight.creature("hero")));
-                fight.play(Duration.ofSeconds(1));
-                fight.act(SagaOfThePhoenixKnight::clear);
-            }));
         }
 
         @Test
         void enemy_shouldGoWithItsPlayer_andBeCalledAgainByIt() {
             StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 70, fight -> {
-                final Map<String, String> stored = new HashMap<>();
                 fight.act(() -> {
                     final Player hero = fight.player("hero", PlayerClass.PALADIN, 1);
-                    begin(hero, Map.of("cond", "8"));
-                    assertThat(saga().onEvent("7-1", null, hero)).isEqualTo("7-02.htm");
-                    for (String name : List.of("cond", "spawned")) {
-                        final String value = hero.getQuestState(NAME).get(name);
-                        if (value != null) {
-                            stored.put(name, value);
-                        }
-                    }
+                    begin(hero, 8);
+                    click(hero, THIRD_TABLET, "7-1");
+                    assertThat(World.getNpc(FIRST_ENEMY)).isNotNull();
                 });
                 fight.act(() -> leave(fight.creature("hero")));
-                fight.play(Duration.ofSeconds(1));
+                fight.play(Duration.ofSeconds(2));
                 fight.act(() -> {
                     final Npc left = World.getNpc(FIRST_ENEMY);
                     clear();
                     final Player back = fight.player("back", PlayerClass.PALADIN, 1);
-                    begin(back, stored);
+                    begin(back, 8);
 
                     assertThat(left).as("who stays after the player").isNull();
-                    assertThat(saga().onEvent("7-1", null, back)).isEqualTo("7-02.htm");
+                    click(back, THIRD_TABLET, "7-1");
+                    assertThat(World.getNpc(FIRST_ENEMY)).isNotNull();
                 });
                 fight.act(() -> leave(fight.creature("back")));
                 fight.play(Duration.ofSeconds(1));
@@ -7378,14 +7355,18 @@ class HighFiveApplicationTest extends BootSmokeTest {
             }));
         }
 
-        private static Quest saga() {
-            return ScriptManager.getInstance().getScript(NAME);
+        private static void begin(Player player, int step) {
+            final QuestState state = ScriptManager.getInstance().getScript(NAME).newQuestState(player);
+            state.setState(State.STARTED);
+            state.setCond(step);
+            // As the entry to the world does.
+            Lives.begin(player);
         }
 
-        private static void begin(Player player, Map<String, String> notes) {
-            final QuestState state = saga().newQuestState(player);
-            state.setState(State.STARTED);
-            notes.forEach(state::setInternal);
+        private void click(Player player, int tablet, String event) {
+            final Npc npc = Quest.addSpawn(tablet, player);
+            context.getBean(Scripts.class).click(NAME, event, player, npc);
+            npc.deleteMe();
         }
 
         private static void leave(Player player) {
