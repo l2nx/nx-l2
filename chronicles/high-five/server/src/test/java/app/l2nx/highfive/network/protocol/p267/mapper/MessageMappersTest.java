@@ -23,10 +23,8 @@ import app.l2nx.highfive.message.view.GaugeShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.Rows;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SetupGauge;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SystemMessage;
 import app.l2nx.highfive.network.protocol.text.ServerTexts;
 import app.l2nx.protocol.game.p267.serverpackets.SSystemMsg;
 import app.l2nx.protocol.game.p267.serverpackets.SystemMessageParam;
@@ -36,7 +34,6 @@ import io.netty.buffer.UnpooledByteBufAllocator;
 import java.time.Duration;
 import java.util.HexFormat;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -46,6 +43,9 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 class MessageMappersTest {
+    /** {@code $s1}: the client shows the parameter as it is. */
+    private static final int PLAIN_TEXT = 1_983;
+
     @Nested
     class ServerTextMapping {
         @Test
@@ -70,8 +70,7 @@ class MessageMappersTest {
                                     .rows(),
                             event,
                             viewer))
-                    .isEqualTo(new SSystemMsg(
-                            SystemMessageId.S1_2.getId(), List.of(new SystemMessageParam.Text("Rápido"))));
+                    .isEqualTo(new SSystemMsg(PLAIN_TEXT, List.of(new SystemMessageParam.Text("Rápido"))));
         }
     }
 
@@ -84,25 +83,23 @@ class MessageMappersTest {
         void map_shouldBeTheSystemMessageOfTheKey_whenThereAreNoParameters() {
             final MessageShown event = MessageShown.of(MessageKey.CANNOT_RESTART_IN_COMBAT);
 
-            assertThat(mapper.map(event, null))
-                    .isEqualTo(new SSystemMsg(SystemMessageId.YOU_CANNOT_RESTART_WHILE_IN_COMBAT.getId(), List.of()));
+            assertThat(mapper.map(event, null)).isEqualTo(new SSystemMsg(102, List.of()));
         }
 
         @Test
         void map_shouldWriteTheAccountKickMessage() {
             final MessageShown event = MessageShown.of(MessageKey.ACCOUNT_LOGGED_IN_ELSEWHERE);
 
-            assertThat(mapper.map(event, null))
-                    .isEqualTo(new SSystemMsg(
-                            SystemMessageId.ANOTHER_PERSON_HAS_LOGGED_IN_WITH_THE_SAME_ACCOUNT.getId(), List.of()));
+            assertThat(mapper.map(event, null)).isEqualTo(new SSystemMsg(421, List.of()));
         }
 
-        // S1_2 ("$s1") takes one parameter, so filling it never grows a shared message id's parameter count.
         @ParameterizedTest
         @MethodSource("parameters")
-        void map_shouldTurnTheParameterIntoItsWireParameter(MessageParam param, SystemMessageParam expected) {
-            assertThat(mapper.map(SystemMessageId.S1_2, List.of(param)))
-                    .isEqualTo(new SSystemMsg(SystemMessageId.S1_2.getId(), List.of(expected)));
+        void map_shouldTurnTheParametersIntoTheirWireParameters(
+                MessageShown.MessageShownBuilder event, List<SystemMessageParam> expected) {
+            final SSystemMsg actual = mapper.map(event.build());
+
+            assertThat(actual.params()).isEqualTo(expected);
         }
 
         @Test
@@ -113,26 +110,24 @@ class MessageMappersTest {
 
         static Stream<Arguments> parameters() {
             return Stream.of(
-                    argumentSet("text", new MessageParam.Text("x"), new SystemMessageParam.Text("x")),
-                    argumentSet("number", new MessageParam.Numeric(5), new SystemMessageParam.LongNumber(5)),
+                    argumentSet(
+                            "text",
+                            MessageShown.builder(MessageKey.PLAIN_TEXT).text("x"),
+                            List.of(new SystemMessageParam.Text("x"))),
                     argumentSet(
                             "player name",
-                            new MessageParam.PlayerName("Alice"),
-                            new SystemMessageParam.PlayerName("Alice")));
-        }
-
-        static Stream<Arguments> likeTheLegacyMessage() {
-            return Stream.of(
+                            MessageShown.builder(MessageKey.PLAIN_TEXT).player("Alice"),
+                            List.of(new SystemMessageParam.PlayerName("Alice"))),
                     argumentSet(
                             "an amount of adena has 64 bits",
                             MessageShown.builder(MessageKey.S1_ADENA_DISAPPEARED)
                                     .number(5),
-                            new SystemMessage(SystemMessageId.S1_ADENA_DISAPPEARED).addLong(5)),
+                            List.of(new SystemMessageParam.LongNumber(5))),
                     argumentSet(
                             "any other number has 32",
                             MessageShown.builder(MessageKey.YOU_HIT_FOR_S1_DAMAGE)
                                     .number(5),
-                            new SystemMessage(SystemMessageId.YOU_HIT_FOR_S1_DAMAGE).addInt(5)),
+                            List.of(new SystemMessageParam.IntNumber(5))),
                     argumentSet(
                             "the count has 32, the price behind it 64",
                             MessageShown.builder(MessageKey.C1_CREATED_S2_S3_AT_THE_PRICE_OF_S4_ADENA)
@@ -140,37 +135,35 @@ class MessageMappersTest {
                                     .number(2)
                                     .text("Sword")
                                     .number(100),
-                            new SystemMessage(SystemMessageId.C1_CREATED_S2_S3_AT_THE_PRICE_OF_S4_ADENA)
-                                    .addString("Alice")
-                                    .addInt(2)
-                                    .addString("Sword")
-                                    .addLong(100)),
+                            List.of(
+                                    new SystemMessageParam.Text("Alice"),
+                                    new SystemMessageParam.IntNumber(2),
+                                    new SystemMessageParam.Text("Sword"),
+                                    new SystemMessageParam.LongNumber(100))),
                     argumentSet(
                             "residence",
                             MessageShown.builder(MessageKey.PLAIN_TEXT).residence(3),
-                            new SystemMessage(SystemMessageId.S1_2).addCastleId(3)),
+                            List.of(new SystemMessageParam.CastleName(3))),
                     argumentSet(
                             "instance",
                             MessageShown.builder(MessageKey.PLAIN_TEXT).instance(57),
-                            new SystemMessage(SystemMessageId.S1_2).addInstanceName(57)),
+                            List.of(new SystemMessageParam.InstanceName(57))),
                     argumentSet(
                             "place",
                             MessageShown.builder(MessageKey.PLAIN_TEXT).place(1, 2, 3),
-                            new SystemMessage(SystemMessageId.S1_2).addZoneName(1, 2, 3)),
+                            List.of(SystemMessageParam.ZoneName.builder()
+                                    .x(1)
+                                    .y(2)
+                                    .z(3)
+                                    .build())),
                     argumentSet(
                             "element",
                             MessageShown.builder(MessageKey.PLAIN_TEXT).element(2),
-                            new SystemMessage(SystemMessageId.S1_2).addElemental(2)),
+                            List.of(new SystemMessageParam.ElementName(2))),
                     argumentSet(
                             "string of the client",
                             MessageShown.builder(MessageKey.PLAIN_TEXT).clientString(1031),
-                            new SystemMessage(SystemMessageId.S1_2).addSystemString(1031)));
-        }
-
-        @ParameterizedTest
-        @MethodSource("likeTheLegacyMessage")
-        void map_shouldBeWhatTheLegacyMessageWas(MessageShown.MessageShownBuilder event, SystemMessage legacy) {
-            assertThat(mapper.map(event.build())).isEqualTo(legacy.toWire());
+                            List.of(new SystemMessageParam.SystemString(1031))));
         }
 
         @Test
@@ -182,9 +175,7 @@ class MessageMappersTest {
                             UnpooledByteBufAllocator.DEFAULT)
                     .getFirst();
 
-            assertThat(payload(frame))
-                    .isEqualTo("62" + littleEndian(SystemMessageId.YOU_CANNOT_RESTART_WHILE_IN_COMBAT.getId())
-                            + "00000000");
+            assertThat(payload(frame)).isEqualTo("62" + littleEndian(102) + "00000000");
         }
     }
 
@@ -285,7 +276,7 @@ class MessageMappersTest {
         }
 
         private SystemMessageParam map(MessageParam param) {
-            final SSystemMsg message = (SSystemMsg) mapper.map(SystemMessageId.S1_2, List.of(param));
+            final SSystemMsg message = mapper.map(MessageShown.of(MessageKey.PLAIN_TEXT, param));
             assertThat(message.params()).hasSize(1);
             return message.params().getFirst();
         }
@@ -293,26 +284,6 @@ class MessageMappersTest {
 
     @Nested
     class Id {
-        @Test
-        void id_shouldMapEveryKeyToAHighFiveMessage() {
-            assertThat(MessageKey.values())
-                    .allSatisfy(key -> assertThat(P267Messages.id(key)).isNotNull());
-        }
-
-        @Test
-        void id_shouldFollowTheNameOfTheKey_exceptForTheTwoWhoseNameIsTaken() {
-            final List<MessageKey> named = Stream.of(MessageKey.values())
-                    .filter(key -> key.compareTo(MessageKey.ITEM_CANNOT_BE_DESTROYED) > 0)
-                    .toList();
-            final Map<MessageKey, SystemMessageId> renamed = Map.of(
-                    MessageKey.IN_MESSAGE_REFUSAL_MODE, SystemMessageId.MESSAGE_REFUSAL_MODE,
-                    MessageKey.WRONG_ITEM_COUNT, SystemMessageId.INCORRECT_ITEM_COUNT);
-
-            assertThat(named)
-                    .allSatisfy(key -> assertThat(P267Messages.id(key))
-                            .isSameAs(renamed.getOrDefault(key, SystemMessageId.getSystemMessageId(key.name()))));
-        }
-
         /** The messages the game sent with 64-bit numbers before the width was a matter of this table. */
         @ParameterizedTest
         @EnumSource(

@@ -42,7 +42,6 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.GameConnection;
-import app.l2nx.highfive.network.SystemMessageId;
 import app.l2nx.highfive.network.protocol.mail.MailNumbers;
 import app.l2nx.highfive.network.protocol.mail.MailSubjects;
 import app.l2nx.highfive.network.protocol.p267.mapper.MessageShownMapper;
@@ -608,9 +607,7 @@ class MailMappersTest {
             final MailRefused event = new MailRefused(MailAction.SEND, MailRefusal.RECEIVER_BLOCKED, "Bob");
 
             assertThat(new MailRefusedMapper(messages).map(event, null))
-                    .isEqualTo(new SSystemMsg(
-                            SystemMessageId.C1_HAS_BLOCKED_YOU_YOU_CANNOT_SEND_MAIL_TO_C1.getId(),
-                            List.of(new SystemMessageParam.PlayerName("Bob"))));
+                    .isEqualTo(new SSystemMsg(1_228, List.of(new SystemMessageParam.PlayerName("Bob"))));
         }
     }
 
