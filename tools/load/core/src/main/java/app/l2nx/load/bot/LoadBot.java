@@ -23,6 +23,7 @@ import app.l2nx.load.bot.model.Union;
 import app.l2nx.load.bot.observation.CastStarted;
 import app.l2nx.load.bot.observation.ClanShown;
 import app.l2nx.load.bot.observation.Died;
+import app.l2nx.load.bot.observation.DoorSeen;
 import app.l2nx.load.bot.observation.Entered;
 import app.l2nx.load.bot.observation.Invited;
 import app.l2nx.load.bot.observation.ObjectGone;
@@ -94,6 +95,7 @@ public final class LoadBot implements LoadBotView {
     private final Map<IntentKind, ArrayDeque<Pending>> pending = new EnumMap<>(IntentKind.class);
     private final Int2ObjectOpenHashMap<ObjectSeen> visible = new Int2ObjectOpenHashMap<>();
     private final Collection<ObjectSeen> visibleView = Collections.unmodifiableCollection(visible.values());
+    private final Int2ObjectOpenHashMap<DoorSeen> doors = new Int2ObjectOpenHashMap<>();
     private final long[] failedIntents = new long[IntentKind.values().length];
     private final long[] levelSent;
     private final long[] levelTimeouts;
@@ -319,6 +321,11 @@ public final class LoadBot implements LoadBotView {
     @Override
     public boolean casting() {
         return timeline.now() < castEnd;
+    }
+
+    @Override
+    public DoorSeen door(int doorId) {
+        return doors.get(doorId);
     }
 
     @Override
@@ -818,6 +825,7 @@ public final class LoadBot implements LoadBotView {
             }
             case RunSpeedChanged changed -> runSpeed = changed.runSpeed();
             case WeightPenaltyShown shown -> overweight |= shown.level() > 0;
+            case DoorSeen door -> doors.put(door.doorId(), door);
             case Invited invited -> invitation = invited.union();
             case ClanShown _ -> inClan = true;
             case ObjectSeen seen -> {

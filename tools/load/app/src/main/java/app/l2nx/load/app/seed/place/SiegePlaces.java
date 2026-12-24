@@ -33,6 +33,8 @@ public record SiegePlaces(
         List<Position> camp,
         List<Position> front,
         Position entrance,
+        List<Position> beforeGate,
+        List<Integer> outerGate,
         List<Integer> gates) {
     /** Made by the Gradle task {@code siegePlaces}: a line per list, the castle and the name of the list first. */
     public static final String RESOURCE = "/siege-places.txt";
@@ -64,13 +66,17 @@ public record SiegePlaces(
                             .front(Points.parse(castle.getValue().get("front")))
                             .entrance(Points.parse(castle.getValue().get("entrance"))
                                     .getFirst())
-                            .gates(Arrays.stream(castle.getValue().get("gates").split(";"))
-                                    .map(Integer::valueOf)
-                                    .toList())
+                            .beforeGate(Points.parse(castle.getValue().get("before-gate")))
+                            .outerGate(doors(castle.getValue().get("outer-gate")))
+                            .gates(doors(castle.getValue().get("gates")))
                             .build())
                     .collect(Collectors.toUnmodifiableMap(SiegePlaces::castle, Function.identity()));
         } catch (IOException e) {
             throw new UncheckedIOException("Unable to read " + RESOURCE, e);
         }
+    }
+
+    private static List<Integer> doors(String ids) {
+        return Arrays.stream(ids.split(";")).map(Integer::valueOf).toList();
     }
 }

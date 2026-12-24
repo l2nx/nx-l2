@@ -27,8 +27,8 @@ import java.util.random.RandomGenerator;
 import java.util.stream.Stream;
 
 /**
- * The siege of a castle whose gates have fallen. The first load bot begins it and opens them; the attackers come from their
- * camp, and both sides meet between the walls. Needs a snapshot seeded for this castle and for as many load bots.
+ * The siege of a castle. The first load bot begins it; the attackers come from their camp and strike the outer gate, and
+ * once it is open both sides meet between the walls. Needs a snapshot seeded for this castle and for as many load bots.
  */
 public final class SiegeLoadScenario implements LoadScenario {
     public static final String ID = "load-siege";
@@ -51,16 +51,20 @@ public final class SiegeLoadScenario implements LoadScenario {
     private final SiegeArmy army;
     private final int fightPercent;
     private final int walkPercent;
+    private final Duration gatesStand;
+    private volatile boolean gateFallen;
     private volatile boolean gatesOpen;
 
     /**
      * @param army {@code null} when no castle is set
      * @param fightPercent of the soldiers so many fight and {@code walkPercent} walk about, the others stand
+     * @param gatesStand the marshal opens the gates after so long, if no blow has broken the outer one before
      */
-    public SiegeLoadScenario(SiegeArmy army, int fightPercent, int walkPercent) {
+    public SiegeLoadScenario(SiegeArmy army, int fightPercent, int walkPercent, Duration gatesStand) {
         this.army = army;
         this.fightPercent = fightPercent;
         this.walkPercent = walkPercent;
+        this.gatesStand = gatesStand;
     }
 
     @Override
@@ -109,7 +113,21 @@ public final class SiegeLoadScenario implements LoadScenario {
                 List.of(army.among(places.front(), index), places.entrance(), army.among(places.inside(), index)),
                 army.leads(index) ? new UseSkill(BUILD_HEADQUARTERS) : null,
                 () -> gatesOpen,
+                () -> assault(index),
                 part);
+    }
+
+    private LoadBehaviour assault(int index) {
+        if (army.heals(index) || SiegeArmy.placeOf(index) >= fightPercent) {
+            return LoadBehaviour.idle();
+        }
+        final SiegePlaces places = army.places();
+        final List<Integer> wings = places.outerGate();
+        return new GateBehaviour(
+                wings.get(index % wings.size()),
+                army.among(places.beforeGate(), index),
+                CharacterKit.of(index),
+                () -> gateFallen = true);
     }
 
     private LoadBehaviour part(int index, Ground ground) {
@@ -137,7 +155,10 @@ public final class SiegeLoadScenario implements LoadScenario {
                 && army.areEnemies(index, seen.loadBot());
     }
 
-    /** Begins the siege, and opens the gates once the server has put them up again for it. */
+    /**
+     * Begins the siege, and opens what still stands once the outer gate has fallen or has stood for long enough. Never before
+     * the server has put the gates up again for the siege.
+     */
     private final class Marshal implements LoadBehaviour {
         private static final ActionSchedule SCHEDULE = ActionSchedule.builder()
                 .interval(Duration.ofSeconds(1))
@@ -161,7 +182,7 @@ public final class SiegeLoadScenario implements LoadScenario {
         @Override
         public Intent next(LoadBotView bot, RandomGenerator random) {
             second++;
-            if (second > 1 && second <= BEGINNING) {
+            if (second > 1 && (second <= BEGINNING || !gateFallen && second <= gatesStand.toSeconds())) {
                 return null;
             }
             if (gates.hasNext()) {
