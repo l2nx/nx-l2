@@ -98,9 +98,12 @@ record QuestSources(
             Pattern.compile("\\bcase\\s+\"([^\"]+)\""),
             Pattern.compile("\\bevent\\.equals(?:IgnoreCase)?\\(\\s*\"([^\"]+)\""),
             Pattern.compile("\"([^\"]+)\"\\.equals(?:IgnoreCase)?\\(\\s*event\\s*\\)"));
-    private static final Pattern ASKS_FOR_ITEMS = Pattern.compile("\\b(?:hasQuestItems|hasAtLeastOneQuestItem|hasItem"
-            + "|hasAllItems|getQuestItemsCount|takeItems|takeItem|takeAllItems"
-            + "|items\\.(?:has|hasAll|owns|count|take|takeAll))\\(\\s*[\\w.()]+\\s*,([^;{]*)");
+    private static final List<Pattern> ASKS_FOR_ITEMS = List.of(
+            Pattern.compile("\\b(?:hasQuestItems|hasAtLeastOneQuestItem|hasItem"
+                    + "|hasAllItems|getQuestItemsCount|takeItems|takeItem|takeAllItems"
+                    + "|items\\.(?:hasAll|takeAll))\\(\\s*[\\w.()]+\\s*,([^;{]*)"),
+            // What follows the item is a count.
+            Pattern.compile("\\bitems\\.(?:has|owns|count|take)\\(\\s*[\\w.()]+\\s*,([^;{,)]*)"));
     private static final List<Pattern> ASKS_FOR_SKILL = List.of(
             Pattern.compile("\\b(?:skill(?:\\(\\))?|lastSkillOf\\(\\w+\\))\\.getId\\(\\)\\s*[=!]=\\s*(\\w+)"),
             Pattern.compile("\\b([A-Z_]+)\\.contains\\((?:\\w+\\.)?skill(?:\\(\\))?\\.getId\\(\\)\\)"));
@@ -208,7 +211,8 @@ record QuestSources(
                 .filter(level -> (level > 0) && (level < QuestStart.HIGHEST_LEVEL))
                 .forEach(levels::add);
         EVENTS.forEach(pattern -> matches(pattern, source).forEach(events::add));
-        matches(ASKS_FOR_ITEMS, source)
+        ASKS_FOR_ITEMS.stream()
+                .flatMap(pattern -> matches(pattern, source))
                 .flatMap(asked -> NAME_OR_NUMBER.matcher(asked).results().map(MatchResult::group))
                 .distinct()
                 .flatMap(name -> numbersOf(name, source))
