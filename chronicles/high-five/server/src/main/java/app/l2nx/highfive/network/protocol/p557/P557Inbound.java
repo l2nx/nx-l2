@@ -130,6 +130,7 @@ import app.l2nx.highfive.movement.command.StartTurn;
 import app.l2nx.highfive.network.protocol.InboundDecoder;
 import app.l2nx.highfive.network.protocol.OpcodeTable;
 import app.l2nx.highfive.network.protocol.OpcodeTable.RouteKind;
+import app.l2nx.highfive.network.protocol.VehicleDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.ActionDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.AugmentationDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.BlockDecoders;
@@ -219,6 +220,12 @@ import app.l2nx.highfive.trade.command.OpenBuyStore;
 import app.l2nx.highfive.trade.command.OpenSellStore;
 import app.l2nx.highfive.trade.command.SellToStore;
 import app.l2nx.highfive.trade.command.WriteSign;
+import app.l2nx.highfive.vehicle.command.BoardBoat;
+import app.l2nx.highfive.vehicle.command.LeaveBoat;
+import app.l2nx.highfive.vehicle.command.SteerAirship;
+import app.l2nx.highfive.vehicle.command.StopOnBoat;
+import app.l2nx.highfive.vehicle.command.WalkOnAirship;
+import app.l2nx.highfive.vehicle.command.WalkOnBoat;
 import app.l2nx.highfive.vitality.command.Recommend;
 import app.l2nx.highfive.warehouse.command.DepositItems;
 import app.l2nx.highfive.warehouse.command.WithdrawItems;
@@ -332,6 +339,12 @@ final class P557Inbound {
 
     private static final int ICON_ACTION = 0x56;
     private static final int ANSWER_COUPLE_ACTION = 0x07A;
+    private static final int BOARD_BOAT = 0x53;
+    private static final int LEAVE_BOAT = 0x54;
+    private static final int WALK_ON_BOAT = 0x75;
+    private static final int STOP_ON_BOAT = 0x76;
+    private static final int WALK_ON_AIRSHIP = 0x020;
+    private static final int STEER_AIRSHIP = 0x035;
     private static final int LEAVE_PARTY = 0x44;
     private static final int SET_CLAN_CREST = 0x09;
     private static final int SET_ALLIANCE_CREST = 0x91;
@@ -434,11 +447,17 @@ final class P557Inbound {
         table.command(GameClientOpcode.APPEARING.opcode(), CompleteTeleport.class, MovementDecoders::appearing);
         table.command(START_ROTATING, StartTurn.class, MovementDecoders::startTurn);
         table.command(FINISH_ROTATING, EndTurn.class, MovementDecoders::endTurn);
+        table.command(BOARD_BOAT, BoardBoat.class, VehicleDecoders::board);
+        table.command(LEAVE_BOAT, LeaveBoat.class, VehicleDecoders::leave);
+        table.command(WALK_ON_BOAT, WalkOnBoat.class, VehicleDecoders::walkOnBoat);
+        table.command(STOP_ON_BOAT, StopOnBoat.class, VehicleDecoders::stopOnBoat);
+        table.exCommand(WALK_ON_AIRSHIP, WalkOnAirship.class, VehicleDecoders::walkOnAirship);
+        table.exCommand(STEER_AIRSHIP, SteerAirship.class, VehicleDecoders::steer);
         table.command(GameClientOpcode.LOGOUT.opcode(), Logout.class, CharacterDecoders::logout);
         table.command(GameClientOpcode.ACTION.opcode(), ClickObject.class, ActionDecoders::action);
         table.exCommand(RECOMMEND, Recommend.class, ActionDecoders::recommend);
         table.exCommand(CExTargetActionMenu.EX_OPCODE, SelectTarget.class, ActionDecoders::select);
-        // An order to a summon has a command of its own.
+        // An order to a summon and a button of an airship have commands of their own.
         table.command(ICON_ACTION, Command.class, ActionDecoders::use);
         table.exCommand(ANSWER_COUPLE_ACTION, AnswerCoupleGesture.class, ActionDecoders::answerCouple);
         table.command(GameClientOpcode.TARGET_UNSELECTED.opcode(), ClearTarget.class, ActionDecoders::targetUnselected);
@@ -478,6 +497,9 @@ final class P557Inbound {
         table.extraCost(CMoveToLocation.OPCODE, SHOWN);
         table.extraCost(GameClientOpcode.VALIDATE_POSITION.opcode(), SHOWN);
         table.extraCost(ICON_ACTION, SHOWN);
+        table.extraCost(BOARD_BOAT, SHOWN);
+        table.extraCost(LEAVE_BOAT, SHOWN);
+        table.extraCost(WALK_ON_BOAT, SHOWN);
         table.exExtraCost(CExTargetActionMenu.EX_OPCODE, SHOWN);
         // Every item of the bag, each time it changes.
         table.exExtraCost(CExSaveInventoryOrder.EX_OPCODE, COSTLY);

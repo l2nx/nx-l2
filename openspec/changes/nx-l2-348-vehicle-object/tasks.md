@@ -1,7 +1,7 @@
 ## 1. What ships do today
 
 - [x] 1.1 Recorded on the old code: the whole round of all five ferries and of the airship to Gracia, a voyage of a clan airship with helm, map, fuel and teleport; seen by a passenger, a stowaway, both piers and somebody who comes up under way (`VoyageScenes`).
-- [x] 1.2 Measured on the old code (`VoyageSpeeds`): over three runs a step takes 7, 7 and 13 to 27 us with 0, 50 and 500 passengers, the slowest 3.5 ms; 500 put ashore in one pass take 21 to 39 ms, 42 ms the first time. So each step goes on moving every passenger, and only the way ashore is divided.
+- [x] 1.2 Measured on the old code (`VoyageSpeeds`): over three runs a step takes 7, 7 and 13 to 27 us with 0, 50 and 500 passengers, the slowest 3.5 ms; 500 put ashore in one pass take 21 to 39 ms, 42 ms the first time. So each step goes on moving every passenger, and only the way ashore is divided. On the new code a step takes 9, 8 and 18 us.
 
 ## 2. A ship that is no creature
 
@@ -11,7 +11,7 @@
 - [x] 2.4 `Aboard` and `Passengers`: one list. Ashore in portions: 500 on board, one logs out half way, one dies.
 - [x] 2.5 `Vehicle` on `WorldObject`; the AI classes, the stats, the templates and the subclasses go.
 - [x] 2.6 The fuel in the licence (#638).
-- [ ] 2.7 The other client sees ships.
+- [x] 2.7 The other client sees ships and steers them (`VehicleMappers` and `VehicleDecoders`). No real client confirms the packets.
 
 ## 3. Walks over the creatures of the world
 
