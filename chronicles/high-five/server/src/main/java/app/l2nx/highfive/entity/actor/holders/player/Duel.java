@@ -56,6 +56,7 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.MusicPlayed;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.replication.Replication;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
@@ -92,6 +93,7 @@ public class Duel {
 
     // Everybody who waits for the start: who agreed, though some leave their party until then, and who joined since.
     private final Set<Player> waiting = new LinkedHashSet<>();
+    private boolean relationsDue;
     private final Party partyA;
     private final Party partyB;
 
@@ -423,6 +425,16 @@ public class Duel {
             if (waiting.add(player)) {
                 Duels.agree(player);
             }
+        }
+    }
+
+    /** Who fights whom has changed, for its own players only. They are told at the end of the pass, once for all of them. */
+    public void tellRelations() {
+        WorldPartition.assertOwner();
+        if (!relationsDue) {
+            relationsDue = true;
+            WorldPartition.loop().defer(() -> relationsDue = false);
+            RelationUpdates.changedAmong(waiting);
         }
     }
 

@@ -22,6 +22,7 @@ import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.request.PlayerRequests;
 import app.l2nx.highfive.request.ReceivedRequest;
 import app.l2nx.highfive.session.GameContexts;
@@ -81,6 +82,7 @@ class AnswerClanInvitationHandler implements ContextCommandHandler<Player, Answe
         ClanWindows.show(player);
         player.broadcastUserInfo();
         SiegeSides.clanChanged(player);
+        RelationUpdates.changedBothWays(player);
     }
 
     private static void giveResidentialSkills(Player player, Clan clan) {

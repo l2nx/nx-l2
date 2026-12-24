@@ -18,7 +18,6 @@ import app.l2nx.highfive.world.view.StandingView.SiegeSide;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import java.util.Collection;
-import java.util.List;
 
 /**
  * On which side a player stands, from the registration of the siege. A player keeps only the siege zone it is in: a clan may
@@ -71,8 +70,6 @@ public final class SiegeSides {
         }
         player.stopFameTask();
         giveFame(player);
-        // Who sees it learns the new relation with its looks.
-        RelationUpdates.changedFor(List.of(player));
     }
 
     /** Their sides have changed: each learns its own, and everybody in sight what they are to it now. */
