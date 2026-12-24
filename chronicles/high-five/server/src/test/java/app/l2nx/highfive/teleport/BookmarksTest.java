@@ -52,6 +52,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.movement.Perils;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.sevensigns.SevenSignsDungeon;
 import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.teleport.repository.BookmarkTable;
 import app.l2nx.highfive.teleport.repository.CharacterTeleportBookmark;
@@ -240,7 +241,8 @@ class BookmarksTest {
                     states(),
                     Stream.of(
                             obstacle(
-                                    player -> when(player.isIn7sDungeon()).thenReturn(true),
+                                    player -> WorldLoopExtension.runInPass(
+                                            () -> SevenSignsDungeon.setInside(player, true)),
                                     MessageKey.BOOKMARK_NO_SAVING_HERE),
                             zone(ZoneId.JAIL, MessageKey.BOOKMARK_NO_SAVING_HERE),
                             zone(ZoneId.NO_BOOKMARK, MessageKey.BOOKMARK_NO_SAVING_HERE)));

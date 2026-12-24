@@ -40,6 +40,7 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.question.Question;
 import app.l2nx.highfive.question.Questions;
+import app.l2nx.highfive.sevensigns.SevenSignsDungeon;
 import app.l2nx.highfive.siege.CombatFlags;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.StatSet;
@@ -179,7 +180,7 @@ public class CallPc extends AbstractEffect {
 
         // TODO: on retail character can enter 7s dungeon with summon friend, but should be teleported away by mobs,
         // because currently this is not working in L2J we do not allowing summoning.
-        if (activeChar.isIn7sDungeon()) {
+        if (SevenSignsDungeon.holds(activeChar)) {
             final int targetCabal = SevenSigns.getInstance().getPlayerCabal(target.getObjectId());
             if (SevenSigns.getInstance().isSealValidationPeriod()) {
                 if (targetCabal != SevenSigns.getInstance().getCabalHighestScore()) {
