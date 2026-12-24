@@ -93,11 +93,14 @@ final class StraightSwim {
     private boolean isWalled(int floor, int nextX, int nextY, int nextFloor) {
         final int onward = Direction.towards(geoX, geoY, nextX, nextY);
         final boolean closedHere = (floor != NO_FLOOR) && !geodata.canStep(geoX, geoY, floor, onward);
+        final int back = Direction.towards(nextX, nextY, geoX, geoY);
+        final boolean closedThere = !geodata.canStep(nextX, nextY, nextFloor, back);
+        if (isSteep(floor, closedHere, nextFloor, closedThere)) {
+            return false;
+        }
         if (touches(floor) && closedHere) {
             return true;
         }
-        final int back = Direction.towards(nextX, nextY, geoX, geoY);
-        final boolean closedThere = !geodata.canStep(nextX, nextY, nextFloor, back);
         if ((Math.max(z, nextFloor) - nextFloor <= STEP) && closedThere) {
             return true;
         }
@@ -105,6 +108,14 @@ final class StraightSwim {
         return (closedHere || closedThere)
                 && (geodata.ceilingZ(geoX, geoY, z) <= (z + HIGHEST_ROOM))
                 && (Math.abs((long) nextFloor - floor) <= STEP);
+    }
+
+    /** A side closed from the lower cell alone keeps a walker from climbing, and nobody from swimming. */
+    private static boolean isSteep(int floor, boolean closedHere, int nextFloor, boolean closedThere) {
+        if ((floor == NO_FLOOR) || (closedHere == closedThere)) {
+            return false;
+        }
+        return closedHere ? (floor < nextFloor) : (nextFloor < floor);
     }
 
     private boolean touches(int floor) {
