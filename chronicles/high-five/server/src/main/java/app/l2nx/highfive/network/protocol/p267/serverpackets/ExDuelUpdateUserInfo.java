@@ -19,32 +19,34 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.duel.view.OpponentShown;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.world.view.VitalsView;
 import app.l2nx.network.codec.PacketWriter;
 
 /**
  * @author KenM
  */
 public class ExDuelUpdateUserInfo extends ServerPacket {
-    private final Player player;
+    private final OpponentShown event;
 
-    public ExDuelUpdateUserInfo(Player player) {
-        this.player = player;
+    public ExDuelUpdateUserInfo(OpponentShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
+        final VitalsView vitals = event.vitals();
         ServerPackets.EX_DUEL_UPDATE_USER_INFO.writeId(this, buffer);
-        buffer.writeString(player.getName());
-        buffer.writeInt(player.getObjectId());
-        buffer.writeInt(player.getPlayerClass().getId());
-        buffer.writeInt(player.getLevel());
-        buffer.writeInt((int) player.getCurrentHp());
-        buffer.writeInt(player.getMaxHp());
-        buffer.writeInt((int) player.getCurrentMp());
-        buffer.writeInt(player.getMaxMp());
-        buffer.writeInt((int) player.getCurrentCp());
-        buffer.writeInt(player.getMaxCp());
+        buffer.writeString(event.name());
+        buffer.writeInt(event.handle());
+        buffer.writeInt(event.classId());
+        buffer.writeInt(event.level());
+        buffer.writeInt((int) vitals.hp());
+        buffer.writeInt(vitals.maxHp());
+        buffer.writeInt((int) vitals.mp());
+        buffer.writeInt(vitals.maxMp());
+        buffer.writeInt((int) vitals.cp());
+        buffer.writeInt(vitals.maxCp());
     }
 }

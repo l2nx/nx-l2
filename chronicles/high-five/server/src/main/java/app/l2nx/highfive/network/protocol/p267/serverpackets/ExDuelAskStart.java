@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
+import app.l2nx.highfive.duel.view.DuelAsked;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
 
@@ -26,18 +27,16 @@ import app.l2nx.network.codec.PacketWriter;
  * @author KenM
  */
 public class ExDuelAskStart extends ServerPacket {
-    private final String requestorName;
-    private final int partyDuel;
+    private final DuelAsked event;
 
-    public ExDuelAskStart(String requestor, int partyDuel) {
-        requestorName = requestor;
-        this.partyDuel = partyDuel;
+    public ExDuelAskStart(DuelAsked event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_DUEL_ASK_START.writeId(this, buffer);
-        buffer.writeString(requestorName);
-        buffer.writeInt(partyDuel);
+        buffer.writeString(event.challenger());
+        buffer.writeInt(event.party());
     }
 }
