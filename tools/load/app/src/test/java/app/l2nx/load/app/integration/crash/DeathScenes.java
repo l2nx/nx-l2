@@ -314,11 +314,14 @@ final class DeathScenes {
     }
 
     private void pickUp(GameClient client) throws Exception {
-        final int before = things(client).size();
         final GroundItem fallen = fallen();
-        await(client.account() + " sees the thing", () -> client.ground().containsKey(fallen.objectId()));
+        // Who has just lost it may hear of that after the others see it lie there.
+        await(
+                client.account() + " sees the thing, and no more in its bag",
+                () -> client.ground().containsKey(fallen.objectId())
+                        && !client.bag().containsKey(fallen.objectId()));
         client.click(fallen.objectId());
-        await(client.account() + " has taken it", () -> things(client).size() == before + 1);
+        await(client.account() + " has taken it", () -> client.bag().containsKey(fallen.objectId()));
         // Else the next step takes it for the thing that falls then.
         await(
                 "nobody sees it lie there any more",
