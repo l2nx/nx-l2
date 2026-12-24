@@ -31,6 +31,7 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.communityboard.BoardAccess;
 import app.l2nx.highfive.communityboard.BoardFavorites;
+import app.l2nx.highfive.communityboard.view.BoardClosed;
 import app.l2nx.highfive.config.custom.CommunityBoardConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -48,7 +49,6 @@ import app.l2nx.highfive.managers.PremiumManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.TextKey;
 import app.l2nx.highfive.message.view.ServerTextShown;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ShowBoard;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.shop.Multisells;
@@ -170,7 +170,7 @@ public class HomeBoard implements IParseBoardHandler {
             if ((CommunityBoardConfig.COMMUNITY_AVAILABLE_TELEPORTS.get(teleBuypass) != null)
                     && pay(player, CommunityBoardConfig.COMMUNITYBOARD_TELEPORT_PRICE)) {
                 Cooldowns.turnSkillsOff(player);
-                player.sendPacket(new ShowBoard());
+                player.tell(BoardClosed.INSTANCE);
                 player.setIn7sDungeon(false);
                 player.setInstanceId(0);
                 player.teleToLocation(CommunityBoardConfig.COMMUNITY_AVAILABLE_TELEPORTS.get(teleBuypass), 0);
