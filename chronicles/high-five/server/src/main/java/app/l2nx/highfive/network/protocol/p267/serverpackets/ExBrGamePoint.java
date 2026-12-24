@@ -22,32 +22,25 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.shop.view.GamePointsShown;
 import app.l2nx.network.codec.PacketWriter;
 
 /**
  * @author Mobius
  */
 public class ExBrGamePoint extends ServerPacket {
-    private final int playerObj;
-    private long points;
+    private final GamePointsShown event;
 
-    public ExBrGamePoint(Player player) {
-        playerObj = player.getObjectId();
-        if (GeneralConfig.PRIME_SHOP_ITEM_ID == -1) {
-            points = player.getGamePoints();
-        } else {
-            points = player.getInventory().getInventoryItemCount(GeneralConfig.PRIME_SHOP_ITEM_ID, -1);
-        }
+    public ExBrGamePoint(GamePointsShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_BR_GAME_POINT.writeId(this, buffer);
-        buffer.writeInt(playerObj);
-        buffer.writeLong(points);
+        buffer.writeInt(event.playerHandle());
+        buffer.writeLong(event.points());
         buffer.writeInt(0);
     }
 }

@@ -37,7 +37,7 @@
 - [x] 8.5 Manors.
 - [x] 8.6 Seven Signs, records of raids and of fishing.
 - [x] 8.7 The address book of the mail, colours of a name, premium items.
-- [ ] 8.8 The auction of items, the item mall.
+- [x] 8.8 The auction of items, the item mall.
 - [ ] 8.9 Block Checker, Kratei's Cube, the coliseum, team events, races.
 - [ ] 8.10 The tools of game masters.
 
