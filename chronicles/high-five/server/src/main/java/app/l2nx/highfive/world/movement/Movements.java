@@ -7,7 +7,9 @@ package app.l2nx.highfive.world.movement;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.WalkingManager;
+import app.l2nx.highfive.util.LocationUtil;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -39,6 +41,20 @@ public class Movements {
     public void stay(Npc npc) {
         npc.setTarget(null);
         npc.getAI().setIntentionIdle();
+    }
+
+    /** Runs straight away from the danger, as far as the ground lets it. What it does otherwise is for {@code NpcAi} to say. */
+    public void fleeFrom(Npc npc, Location danger, int distance) {
+        final double away = Math.toRadians(LocationUtil.calculateAngleFrom(danger, npc));
+        final int x = (int) (npc.getX() + (distance * Math.cos(away)));
+        final int y = (int) (npc.getY() + (distance * Math.sin(away)));
+        npc.setRunning();
+        moveTo(npc, Geo.reachable(npc, x, y, npc.getZ()));
+    }
+
+    /** It turns, fights and casts, but never leaves its place. */
+    public void immobilize(Npc npc) {
+        npc.setImmobilized(true);
     }
 
     public void walk(Npc npc) {
