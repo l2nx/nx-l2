@@ -263,6 +263,7 @@ import app.l2nx.highfive.repository.pet.model.CharacterSummonSkillSave;
 import app.l2nx.highfive.repository.social.model.CharacterContact;
 import app.l2nx.highfive.repository.social.model.CharacterRelation;
 import app.l2nx.highfive.repository.social.model.RelationType;
+import app.l2nx.highfive.sevensigns.SevenSignsDungeon;
 import app.l2nx.highfive.shop.Refunds;
 import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.siege.CombatFlags;
@@ -359,8 +360,6 @@ public class Player extends Playable {
     private ScheduledFuture<?> teleportWatchdog;
 
     private int curWeightPenalty = 0;
-
-    private boolean in7sDungeon = false;
 
     private final ContactList contactList = new ContactList(this);
 
@@ -556,16 +555,6 @@ public class Player extends Playable {
     public PlayerAppearance getAppearance() {
         WorldPartition.assertOwner();
         return appearance;
-    }
-
-    public boolean isIn7sDungeon() {
-        WorldPartition.assertOwner();
-        return in7sDungeon;
-    }
-
-    public void setIn7sDungeon(boolean in7sDungeon) {
-        WorldPartition.assertOwner();
-        this.in7sDungeon = in7sDungeon;
     }
 
     public ContactList getContactList() {
@@ -2247,7 +2236,7 @@ public class Player extends Playable {
                 .onlineTimeSeconds(PlayTimes.secondsOf(this, savedAt))
                 .newbie(newbie)
                 .noble(noble)
-                .inSevenSignsDungeon(in7sDungeon)
+                .inSevenSignsDungeon(SevenSignsDungeon.holds(this))
                 .faction(faction)
                 .language(textOrNull(lang))
                 .vitalityPoints(Vitality.pointsOf(this))
@@ -2367,7 +2356,7 @@ public class Player extends Playable {
         Subclasses.load(player, character.baseClassId(), activeClassId, stored.classIndex(), stored.subclasses());
 
         player.setLvlJoinedAcademy(zeroIfNull(character.academyJoinLevel()));
-        player.setIn7sDungeon(character.inSevenSignsDungeon());
+        SevenSignsDungeon.setInside(player, character.inSevenSignsDungeon());
         CursedWeaponsManager.getInstance().checkPlayer(player);
 
         // Without the command nobody could ever switch it on again.
@@ -3293,17 +3282,17 @@ public class Player extends Playable {
                 || SevenSigns.getInstance().isCompResultsPeriod()) {
             // After a draw nobody has won, whoever has no cabal least of all.
             if (!isGM()
-                    && isIn7sDungeon()
+                    && SevenSignsDungeon.holds(this)
                     && (cabal == SevenSigns.CABAL_NULL
                             || cabal != SevenSigns.getInstance().getCabalHighestScore())) {
                 teleToLocation(TeleportWhereType.TOWN);
-                setIn7sDungeon(false);
+                SevenSignsDungeon.setInside(this, false);
                 tell(ServerText.SENT_TO_TOWN_BY_SEAL_VALIDATION);
             }
         } else {
-            if (!isGM() && isIn7sDungeon() && cabal == SevenSigns.CABAL_NULL) {
+            if (!isGM() && SevenSignsDungeon.holds(this) && cabal == SevenSigns.CABAL_NULL) {
                 teleToLocation(TeleportWhereType.TOWN);
-                setIn7sDungeon(false);
+                SevenSignsDungeon.setInside(this, false);
                 tell(ServerText.SENT_TO_TOWN_WITHOUT_CABAL);
             }
         }

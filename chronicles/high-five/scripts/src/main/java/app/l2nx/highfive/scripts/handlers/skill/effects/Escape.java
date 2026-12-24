@@ -30,6 +30,7 @@ import app.l2nx.highfive.mechanics.krateisCube.KrateiArena;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.minigame.KrateiCube;
 import app.l2nx.highfive.minigame.UndergroundColiseum;
+import app.l2nx.highfive.sevensigns.SevenSignsDungeon;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -76,7 +77,7 @@ public class Escape extends AbstractEffect {
             effected.setHeading(effected.asNpc().getSpawn().getHeading());
         } else {
             effected.teleToLocation(MapRegionData.getInstance().getTeleToLocation(effected, escapeType), true);
-            effected.asPlayer().setIn7sDungeon(false);
+            SevenSignsDungeon.setInside(effected.asPlayer(), false);
             effected.setInstanceId(0);
         }
     }

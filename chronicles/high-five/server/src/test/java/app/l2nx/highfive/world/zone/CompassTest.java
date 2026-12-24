@@ -18,6 +18,7 @@ import app.l2nx.highfive.message.Surroundings;
 import app.l2nx.highfive.message.view.SurroundingsShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.pvp.PvpFlag;
+import app.l2nx.highfive.sevensigns.SevenSignsDungeon;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -56,7 +57,7 @@ class CompassTest {
     void read_shouldTellTheStrongestZone(int left, boolean dungeon, Surroundings expected) {
         final List<ZoneId> order = List.of(ZoneId.ALTERED, ZoneId.SIEGE, ZoneId.PVP, ZoneId.PEACE, ZoneId.NO_PVP);
         zones.addAll(order.subList(left, order.size()));
-        when(player.isIn7sDungeon()).thenReturn(dungeon);
+        WorldLoopExtension.runInPass(() -> SevenSignsDungeon.setInside(player, dungeon));
 
         read();
 

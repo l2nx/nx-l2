@@ -53,6 +53,7 @@ import app.l2nx.highfive.question.Question;
 import app.l2nx.highfive.question.Questions;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.scripts.ScriptText;
+import app.l2nx.highfive.sevensigns.SevenSignsDungeon;
 import app.l2nx.highfive.siege.CombatFlags;
 import app.l2nx.highfive.skill.Casts;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
@@ -354,7 +355,7 @@ public class Wedding implements IVoicedCommandHandler {
             return false;
         }
 
-        if (partner.isIn7sDungeon() && !activeChar.isIn7sDungeon()) {
+        if (SevenSignsDungeon.holds(partner) && !SevenSignsDungeon.holds(activeChar)) {
             final int playerCabal = SevenSigns.getInstance().getPlayerCabal(activeChar.getObjectId());
             final boolean isSealValidationPeriod = SevenSigns.getInstance().isSealValidationPeriod();
             final int compWinner = SevenSigns.getInstance().getCabalHighestScore();
@@ -393,7 +394,8 @@ public class Wedding implements IVoicedCommandHandler {
         Replication.emit(activeChar, SkillAnimationPlayed.of(activeChar, 1050, 1, teleportTimer));
         activeChar.tell(GaugeShown.full(activeChar, Gauge.CAST, teleportTimer));
 
-        final EscapeFinalizer ef = new EscapeFinalizer(activeChar, partner.getLocation(), partner.isIn7sDungeon());
+        final EscapeFinalizer ef =
+                new EscapeFinalizer(activeChar, partner.getLocation(), SevenSignsDungeon.holds(partner));
 
         Casts.hold(activeChar, teleportTimer, ef);
 
@@ -424,7 +426,7 @@ public class Wedding implements IVoicedCommandHandler {
                 return;
             }
 
-            player.setIn7sDungeon(to7sDungeon);
+            SevenSignsDungeon.setInside(player, to7sDungeon);
 
             try {
                 player.teleToLocation(partnerLoc);

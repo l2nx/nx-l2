@@ -36,6 +36,7 @@ import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.sevensigns.SevenSignsDungeon;
 import java.util.StringTokenizer;
 import lombok.extern.slf4j.Slf4j;
 
@@ -93,7 +94,7 @@ public class DungeonGatekeeper extends Npc {
                 player.showHtml(html);
             } else {
                 doTeleport(player, Integer.parseInt(st.nextToken()));
-                player.setIn7sDungeon(true);
+                SevenSignsDungeon.setInside(player, true);
             }
         } else if (actualCommand.startsWith("cata")) {
             boolean canPort = true;
@@ -126,11 +127,11 @@ public class DungeonGatekeeper extends Npc {
                 player.showHtml(html);
             } else {
                 doTeleport(player, Integer.parseInt(st.nextToken()));
-                player.setIn7sDungeon(true);
+                SevenSignsDungeon.setInside(player, true);
             }
         } else if (actualCommand.startsWith("exit")) {
             doTeleport(player, Integer.parseInt(st.nextToken()));
-            player.setIn7sDungeon(false);
+            SevenSignsDungeon.setInside(player, false);
         } else if (actualCommand.startsWith("goto")) {
             doTeleport(player, Integer.parseInt(st.nextToken()));
         } else {
