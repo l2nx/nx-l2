@@ -13,10 +13,12 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.item.Bag;
+import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.scripts.quests.Q10290_LandDragonConqueror.Q10290_LandDragonConqueror;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
@@ -65,6 +67,33 @@ class DragonSlayerCourseTest {
         when(onTheQuest.isInParty()).thenReturn(true);
 
         play.kill(killer, ANTHARAS);
+
+        assertThat(bag.content()).isEqualTo(Map.of(MIRACLE_NECKLACE, 1L));
+        assertThat(play.stepOf(onTheQuest, NAME)).isEqualTo(2);
+    }
+
+    /** The channel is dissolved as soon as the dragon is dead, and most of it still waits for its turn. */
+    @Test
+    void kill_shouldChangeTheNecklace_alsoWhenTheRaidIsDissolvedAtOnce() {
+        final List<Player> raid = new ArrayList<>(List.of(onTheQuest));
+        while (raid.size() < 10) {
+            final Player member = play.player();
+            play.startQuest(member, NAME, 1);
+            raid.add(member);
+        }
+        final Party party = mock(Party.class);
+        doAnswer(call -> call.<List<Player>>getArgument(0).addAll(raid))
+                .when(party)
+                .collectMembers(any());
+        when(onTheQuest.getParty()).thenReturn(party);
+        when(onTheQuest.isInParty()).thenReturn(true);
+
+        try (BusyMassWork crowd = new BusyMassWork()) {
+            play.kill(onTheQuest, ANTHARAS);
+            when(onTheQuest.getParty()).thenReturn(null);
+            when(onTheQuest.isInParty()).thenReturn(false);
+            crowd.end();
+        }
 
         assertThat(bag.content()).isEqualTo(Map.of(MIRACLE_NECKLACE, 1L));
         assertThat(play.stepOf(onTheQuest, NAME)).isEqualTo(2);
