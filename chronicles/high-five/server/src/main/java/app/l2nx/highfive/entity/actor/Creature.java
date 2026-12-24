@@ -2063,6 +2063,20 @@ public abstract class Creature extends WorldObject {
             distance = Math.sqrt((dx * dx) + (dy * dy));
         }
 
+        if ((this instanceof Player player) && (offset == 0) && !cursorKeyMovement && Routes.swims(player)) {
+            // The client is told of no place its steps do not lead to.
+            final GeoPoint reached = Routes.swim(player, x, y, z);
+            if ((reached.x() != x) || (reached.y() != y)) {
+                x = reached.x();
+                y = reached.y();
+                z = reached.z();
+                dx = (x - curX);
+                dy = (y - curY);
+                dz = (z - curZ);
+                distance = Math.sqrt((dx * dx) + (dy * dy));
+            }
+        }
+
         // @formatter:off
         // ^
         // |    X (x,y)

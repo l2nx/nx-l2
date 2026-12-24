@@ -23,9 +23,9 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.geo.GeoEngine;
 import app.l2nx.engine.geo.GeoPath;
 import app.l2nx.engine.geo.GeoPoint;
-import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.engine.geo.PathSearch;
 import app.l2nx.highfive.action.view.ActionCancelled;
+import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldRegion;
@@ -359,7 +359,7 @@ class PlayerWalkTest {
     @ParameterizedTest(name = "wall at {0}: told of {1}, on its way {2}")
     @CsvSource({"250,250,true", "100,100,false"})
     void moveToLocation_shouldTellOfASwim_asFarAsItLeads(int wall, int told, boolean moves) {
-        doNothing().when(player).tell(any());
+        doNothing().when(player).tell(any(ActionCancelled.class));
         final PlayerAI ai = mock(PlayerAI.class);
         doReturn(ai).when(player).getAI();
 
