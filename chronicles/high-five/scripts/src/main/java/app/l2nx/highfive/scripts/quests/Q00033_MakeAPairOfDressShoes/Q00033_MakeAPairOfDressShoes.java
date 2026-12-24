@@ -19,18 +19,24 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00033_MakeAPairOfDressShoes;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Inventory;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Make a Pair of Dress Shoes (33)
  * @author malyelfik
  */
-public class Q00033_MakeAPairOfDressShoes extends Quest {
+@RequiredArgsConstructor
+public final class Q00033_MakeAPairOfDressShoes implements Script {
     // NPCs
     private static final int IAN = 30164;
     private static final int WOODLEY = 30838;
@@ -45,146 +51,94 @@ public class Q00033_MakeAPairOfDressShoes extends Quest {
     private static final int MIN_LEVEL = 60;
     private static final int LEATHER_COUNT = 200;
     private static final int THREAD_COUNT = 600;
-    private static final int ADENA_COUNT = 500000;
-    private static final int ADENA_COUNT2 = 200000;
-    private static final int ADENA_COUNT3 = 300000;
+    /** What the player must have at once: Woodley's price and the debt paid to Ian. */
+    private static final int WHOLE_PRICE = 500000;
 
-    public Q00033_MakeAPairOfDressShoes() {
-        super(33);
-        addStartNpc(WOODLEY);
-        addTalkId(WOODLEY, IAN, LEIKAR);
-    }
+    private static final int WOODLEYS_PRICE = 200000;
+    private static final int DEBT_TO_IAN = 300000;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    private static final int MEET_LEIKAR = 1;
+    private static final int MEET_WOODLEY = 2;
+    private static final int GATHER_INGREDIENTS = 3;
+    private static final int PAY_IAN = 4;
+    private static final int RETURN_TO_WOODLEY = 5;
 
-        String htmltext = event;
-        switch (event) {
-            case "30838-03.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "30838-06.html": {
-                qs.setCond(3, true);
-                break;
-            }
-            case "30838-09.html": {
-                if ((getQuestItemsCount(player, LEATHER) >= LEATHER_COUNT)
-                        && (getQuestItemsCount(player, THREAD) >= THREAD_COUNT)
-                        && (player.getAdena() >= ADENA_COUNT2)) {
-                    takeItems(player, LEATHER, LEATHER_COUNT);
-                    takeItems(player, THREAD, THREAD_COUNT);
-                    takeItems(player, Inventory.ADENA_ID, ADENA_COUNT2);
-                    qs.setCond(4, true);
-                } else {
-                    htmltext = "30838-10.html";
-                }
-                break;
-            }
-            case "30838-13.html": {
-                if (!qs.isCond(5)) {
-                    return null;
-                }
-
-                giveItems(player, DRESS_SHOES_BOX, 1);
-                qs.exitQuest(false, true);
-                break;
-            }
-            case "31520-02.html": {
-                qs.setCond(2, true);
-                break;
-            }
-            case "30164-02.html": {
-                if (player.getAdena() < ADENA_COUNT3) {
-                    return "30164-03.html";
-                }
-
-                takeItems(player, Inventory.ADENA_ID, ADENA_COUNT3);
-                qs.setCond(5, true);
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case WOODLEY: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        htmltext = (player.getLevel() >= MIN_LEVEL) ? "30838-01.htm" : "30838-02.html";
-                        break;
-                    }
-                    case State.STARTED: {
-                        switch (qs.getCond()) {
-                            case 1: {
-                                htmltext = "30838-04.html";
-                                break;
-                            }
-                            case 2: {
-                                htmltext = "30838-05.html";
-                                break;
-                            }
-                            case 3: {
-                                htmltext = ((getQuestItemsCount(player, LEATHER) >= LEATHER_COUNT)
-                                                && (getQuestItemsCount(player, THREAD) >= THREAD_COUNT)
-                                                && (player.getAdena() >= ADENA_COUNT))
-                                        ? "30838-07.html"
-                                        : "30838-08.html";
-                                break;
-                            }
-                            case 4: {
-                                htmltext = "30838-11.html";
-                                break;
-                            }
-                            case 5: {
-                                htmltext = "30838-12.html";
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = getAlreadyCompletedMsg(player);
-                        break;
-                    }
-                }
-                break;
-            }
-            case LEIKAR: {
-                if (qs.isStarted()) {
-                    if (qs.isCond(1)) {
-                        htmltext = "31520-01.html";
-                    } else if (qs.isCond(2)) {
-                        htmltext = "31520-03.html";
-                    }
-                }
-                break;
-            }
-            case IAN: {
-                if (qs.isStarted()) {
-                    if (qs.isCond(4)) {
-                        htmltext = "30164-01.html";
-                    } else if (qs.isCond(5)) {
-                        htmltext = "30164-04.html";
-                    }
-                }
-                break;
-            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 33);
+
+        quest.start(WOODLEY)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30838-02.html")
+                .offer("30838-01.htm")
+                .accept("30838-03.htm");
+        quest.talk(WOODLEY).atStep(MEET_LEIKAR).open("30838-04.html");
+        quest.talk(WOODLEY).atStep(MEET_WOODLEY).open("30838-05.html");
+        quest.talk(WOODLEY).atStep(GATHER_INGREDIENTS).run(this::askForIngredients);
+        quest.talk(WOODLEY).atStep(PAY_IAN).open("30838-11.html");
+        quest.talk(WOODLEY).atStep(RETURN_TO_WOODLEY).open("30838-12.html");
+        quest.link(WOODLEY, "30838-06.html").atStep(MEET_WOODLEY).run(this::agreeToGather);
+        quest.link(WOODLEY, "30838-09.html").atStep(GATHER_INGREDIENTS).run(this::takeIngredients);
+        quest.link(WOODLEY, "30838-13.html").atStep(RETURN_TO_WOODLEY).run(this::reward);
+
+        quest.talk(LEIKAR).atStep(MEET_LEIKAR).open("31520-01.html");
+        quest.talk(LEIKAR).atStep(MEET_WOODLEY).open("31520-03.html");
+        quest.link(LEIKAR, "31520-02.html").atStep(MEET_LEIKAR).run(this::sendBackToWoodley);
+
+        quest.talk(IAN).atStep(PAY_IAN).open("30164-01.html");
+        quest.talk(IAN).atStep(RETURN_TO_WOODLEY).open("30164-04.html");
+        quest.link(IAN, "30164-02.html").atStep(PAY_IAN).run(this::payTheDebt);
+    }
+
+    private void askForIngredients(QuestTalk talk) {
+        final Player player = talk.player();
+        final boolean enough = (items.count(player, LEATHER) >= LEATHER_COUNT)
+                && (items.count(player, THREAD) >= THREAD_COUNT)
+                && (player.getAdena() >= WHOLE_PRICE);
+        talk.open(enough ? "30838-07.html" : "30838-08.html");
+    }
+
+    private void agreeToGather(QuestClick click) {
+        click.progress().advanceTo(GATHER_INGREDIENTS);
+        click.open("30838-06.html");
+    }
+
+    private void takeIngredients(QuestClick click) {
+        final boolean taken = items.take(
+                click.player(),
+                List.of(
+                        Items.item(LEATHER, LEATHER_COUNT),
+                        Items.item(THREAD, THREAD_COUNT),
+                        Items.adena(WOODLEYS_PRICE)));
+        if (!taken) {
+            click.open("30838-10.html");
+            return;
         }
 
-        return htmltext;
+        click.progress().advanceTo(PAY_IAN);
+        click.open("30838-09.html");
+    }
+
+    private void sendBackToWoodley(QuestClick click) {
+        click.progress().advanceTo(MEET_WOODLEY);
+        click.open("31520-02.html");
+    }
+
+    private void payTheDebt(QuestClick click) {
+        if (!items.take(click.player(), Inventory.ADENA_ID, DEBT_TO_IAN)) {
+            click.open("30164-03.html");
+            return;
+        }
+
+        click.progress().advanceTo(RETURN_TO_WOODLEY);
+        click.open("30164-02.html");
+    }
+
+    private void reward(QuestClick click) {
+        items.give(click.player(), DRESS_SHOES_BOX, 1);
+        click.progress().finish();
+        click.open("30838-13.html");
     }
 }

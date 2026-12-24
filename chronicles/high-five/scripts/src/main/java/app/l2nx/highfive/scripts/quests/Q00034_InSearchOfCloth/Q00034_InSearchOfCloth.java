@@ -19,18 +19,22 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00034_InSearchOfCloth;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * In Search of Cloth (34)
  * @author malyelfik
  */
-public class Q00034_InSearchOfCloth extends Quest {
+@RequiredArgsConstructor
+public final class Q00034_InSearchOfCloth implements Script {
     // NPCs
     private static final int RADIA = 30088;
     private static final int RALFORD = 30165;
@@ -52,171 +56,93 @@ public class Q00034_InSearchOfCloth extends Quest {
     // Misc
     private static final int MIN_LEVEL = 60;
     private static final int SPINNERET_COUNT = 10;
+    private static final double SPINNERET_CHANCE = 0.5;
     private static final int SUEDE_COUNT = 3000;
     private static final int THREAD_COUNT = 5000;
 
-    public Q00034_InSearchOfCloth() {
-        super(34);
-        addStartNpc(RADIA);
-        addTalkId(RADIA, RALFORD, VARAN);
-        addKillId(MOBS);
-        registerQuestItems(SKEIN_OF_YARN, SPINNERET);
-    }
+    private static final int GO_TO_VARAN = 1;
+    private static final int RETURN_TO_RADIA_FROM_VARAN = 2;
+    private static final int GO_TO_RALFORD = 3;
+    private static final int SQUASH_THE_SPIDERS = 4;
+    private static final int RETURN_TO_RALFORD = 5;
+    private static final int RETURN_TO_RADIA = 6;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 34).items(SKEIN_OF_YARN, SPINNERET);
 
-        String htmltext = event;
-        switch (event) {
-            case "30088-03.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "30294-02.html": {
-                qs.setCond(2, true);
-                break;
-            }
-            case "30088-06.html": {
-                qs.setCond(3, true);
-                break;
-            }
-            case "30165-02.html": {
-                qs.setCond(4, true);
-                break;
-            }
-            case "30165-05.html": {
-                if (getQuestItemsCount(player, SPINNERET) < SPINNERET_COUNT) {
-                    return getNoQuestMsg(player);
-                }
+        quest.start(RADIA)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30088-02.html")
+                .offer("30088-01.htm")
+                .accept("30088-03.htm");
 
-                takeItems(player, SPINNERET, SPINNERET_COUNT);
-                giveItems(player, SKEIN_OF_YARN, 1);
-                qs.setCond(6, true);
-                break;
-            }
-            case "30088-10.html": {
-                if ((getQuestItemsCount(player, SUEDE) >= SUEDE_COUNT)
-                        && (getQuestItemsCount(player, THREAD) >= THREAD_COUNT)
-                        && hasQuestItems(player, SKEIN_OF_YARN)) {
-                    takeItems(player, SKEIN_OF_YARN, 1);
-                    takeItems(player, SUEDE, SUEDE_COUNT);
-                    takeItems(player, THREAD, THREAD_COUNT);
-                    giveItems(player, MYSTERIOUS_CLOTH, 1);
-                    qs.exitQuest(false, true);
-                } else {
-                    htmltext = "30088-11.html";
-                }
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
-        }
+        quest.talk(RADIA).atStep(GO_TO_VARAN).open("30088-04.html");
+        quest.talk(RADIA).atStep(RETURN_TO_RADIA_FROM_VARAN).open("30088-05.html");
+        quest.talk(RADIA).atStep(GO_TO_RALFORD).open("30088-07.html");
+        quest.talk(RADIA)
+                .atStep(RETURN_TO_RADIA)
+                .run(talk -> talk.open(hasMaterials(talk.player()) ? "30088-08.html" : "30088-09.html"));
+        quest.talk(VARAN).atStep(GO_TO_VARAN).open("30294-01.html");
+        quest.talk(VARAN).atStep(RETURN_TO_RADIA_FROM_VARAN).open("30294-03.html");
+        quest.talk(RALFORD).atStep(GO_TO_RALFORD).open("30165-01.html");
+        quest.talk(RALFORD).atStep(SQUASH_THE_SPIDERS).open("30165-03.html");
+        quest.talk(RALFORD).atStep(RETURN_TO_RALFORD).open("30165-04.html");
+        quest.talk(RALFORD).atStep(RETURN_TO_RADIA).open("30165-06.html");
 
-        return htmltext;
+        quest.link(VARAN, "30294-02.html").atStep(GO_TO_VARAN).run(click -> {
+            click.progress().advanceTo(RETURN_TO_RADIA_FROM_VARAN);
+            click.open("30294-02.html");
+        });
+        quest.link(RADIA, "30088-06.html").atStep(RETURN_TO_RADIA_FROM_VARAN).run(click -> {
+            click.progress().advanceTo(GO_TO_RALFORD);
+            click.open("30088-06.html");
+        });
+        quest.link(RALFORD, "30165-02.html").atStep(GO_TO_RALFORD).run(click -> {
+            click.progress().advanceTo(SQUASH_THE_SPIDERS);
+            click.open("30165-02.html");
+        });
+        quest.link(RALFORD, "30165-05.html").atStep(RETURN_TO_RALFORD).run(this::spin);
+        quest.link(RADIA, "30088-10.html").atStep(RETURN_TO_RADIA).run(this::weave);
+
+        quest.kill(MOBS).atStep(SQUASH_THE_SPIDERS).byRandomMember().run(this::collect);
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, 4, npc);
-        if ((qs != null) && getRandomBoolean()) {
-            final Player member = qs.getPlayer();
-            collectItems(member, SPINNERET, 1);
-            if (getQuestItemsCount(member, SPINNERET) >= SPINNERET_COUNT) {
-                qs.setCond(5, true);
-            } else {
-                playSound(member, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            }
+    private void collect(QuestKill kill) {
+        if (items.collect(kill.player(), kill.npc(), SPINNERET, 1, SPINNERET_COUNT, SPINNERET_CHANCE)) {
+            kill.progress().advanceQuietlyTo(RETURN_TO_RALFORD);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case RADIA: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        htmltext = (player.getLevel() >= MIN_LEVEL) ? "30088-01.htm" : "30088-02.html";
-                        break;
-                    }
-                    case State.STARTED: {
-                        switch (qs.getCond()) {
-                            case 1: {
-                                htmltext = "30088-04.html";
-                                break;
-                            }
-                            case 2: {
-                                htmltext = "30088-05.html";
-                                break;
-                            }
-                            case 3: {
-                                htmltext = "30088-07.html";
-                                break;
-                            }
-                            case 6: {
-                                htmltext = ((getQuestItemsCount(player, SUEDE) >= SUEDE_COUNT)
-                                                && (getQuestItemsCount(player, THREAD) >= THREAD_COUNT))
-                                        ? "30088-08.html"
-                                        : "30088-09.html";
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = getAlreadyCompletedMsg(player);
-                        break;
-                    }
-                }
-                break;
-            }
-            case VARAN: {
-                if (qs.isStarted()) {
-                    switch (qs.getCond()) {
-                        case 1: {
-                            htmltext = "30294-01.html";
-                            break;
-                        }
-                        case 2: {
-                            htmltext = "30294-03.html";
-                            break;
-                        }
-                    }
-                }
-                break;
-            }
-            case RALFORD: {
-                if (qs.isStarted()) {
-                    switch (qs.getCond()) {
-                        case 3: {
-                            htmltext = "30165-01.html";
-                            break;
-                        }
-                        case 4: {
-                            htmltext = "30165-03.html";
-                            break;
-                        }
-                        case 5: {
-                            htmltext = "30165-04.html";
-                            break;
-                        }
-                        case 6: {
-                            htmltext = "30165-06.html";
-                            break;
-                        }
-                    }
-                }
-                break;
-            }
+    private void spin(QuestClick click) {
+        if (!items.take(click.player(), SPINNERET, SPINNERET_COUNT)) {
+            click.openNothingHere();
+            return;
         }
 
-        return htmltext;
+        items.give(click.player(), SKEIN_OF_YARN, 1);
+        click.progress().advanceTo(RETURN_TO_RADIA);
+        click.open("30165-05.html");
+    }
+
+    private boolean hasMaterials(Player player) {
+        return (items.count(player, SUEDE) >= SUEDE_COUNT) && (items.count(player, THREAD) >= THREAD_COUNT);
+    }
+
+    private void weave(QuestClick click) {
+        final Player player = click.player();
+        if (!hasMaterials(player) || !items.has(player, SKEIN_OF_YARN)) {
+            click.open("30088-11.html");
+            return;
+        }
+
+        items.give(player, MYSTERIOUS_CLOTH, 1);
+        items.take(player, SKEIN_OF_YARN, 1);
+        items.take(player, SUEDE, SUEDE_COUNT);
+        items.take(player, THREAD, THREAD_COUNT);
+        click.progress().finish();
+        click.open("30088-10.html");
     }
 }

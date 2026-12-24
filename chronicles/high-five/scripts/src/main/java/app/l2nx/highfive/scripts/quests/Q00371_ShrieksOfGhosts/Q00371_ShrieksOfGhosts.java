@@ -19,37 +19,22 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00371_ShrieksOfGhosts;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.util.LocationUtil;
-import java.util.HashMap;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.appraisal.Appraisal;
+import app.l2nx.highfive.scripts.quests.appraisal.AppraisalCourse;
+import java.util.List;
 import java.util.Map;
-import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Shrieks of Ghosts (371)
  * @author Adry_85
  */
-public class Q00371_ShrieksOfGhosts extends Quest {
-    private static class DropInfo {
-        @Getter
-        public int firstChance;
-
-        @Getter
-        public int secondChance;
-
-        public DropInfo(int firstChance, int secondChance) {
-            this.firstChance = firstChance;
-            this.secondChance = secondChance;
-        }
-    }
-
-    // NPCs
+@RequiredArgsConstructor
+public final class Q00371_ShrieksOfGhosts implements Script {
+    // NPC
     private static final int REVA = 30867;
-    private static final int PATRIN = 30929;
 
     // Items
     private static final int ANCIENT_ASH_URN = 5903;
@@ -59,130 +44,59 @@ public class Q00371_ShrieksOfGhosts extends Quest {
     private static final int ANCIENT_PORCELAIN_LOW_QUALITY = 6005;
     private static final int ANCIENT_PORCELAIN_LOWEST_QUALITY = 6006;
 
-    // Misc
-    private static final int MIN_LEVEL = 59;
+    // Monsters
+    private static final int HALLATES_WARRIOR = 20818;
+    private static final int HALLATES_KNIGHT = 20820;
+    private static final int HALLATES_COMMANDER = 20824;
 
-    private static final Map<Integer, DropInfo> MOBS = new HashMap<>();
+    private static final Appraisal HUNT = Appraisal.builder()
+            .questId(371)
+            .giver(REVA)
+            .minLevel(59)
+            .trophy(ANCIENT_ASH_URN)
+            .price(1000)
+            .bonus(15000)
+            .bigLotBonus(37700)
+            .raw(ANCIENT_PORCELAIN)
+            .monsters(Map.of(
+                    HALLATES_WARRIOR, monster(350, 400),
+                    HALLATES_KNIGHT, monster(583, 673),
+                    HALLATES_COMMANDER, monster(458, 538)))
+            .tooLowPage("30867-03.html")
+            .offerPage("30867-01.htm")
+            .storyPages(List.of())
+            .acceptPage("30867-02.htm")
+            .withRawPage("30867-04.html")
+            .withoutRawPage("30867-10.html")
+            .nothingToPayPage("30867-05.html")
+            .paidPage("30867-06.html")
+            .bigLotPaidPage("30867-07.html")
+            .goOnPage("30867-08.html")
+            .quitPage("30867-09.html")
+            .nothingToAppraisePage("30929-03.html")
+            .grades(List.of(
+                    grade(ANCIENT_PORCELAIN_EXCELLENT, "30929-04.html"),
+                    grade(ANCIENT_PORCELAIN_HIGH_QUALITY, "30929-05.html"),
+                    grade(ANCIENT_PORCELAIN_LOW_QUALITY, "30929-06.html"),
+                    grade(ANCIENT_PORCELAIN_LOWEST_QUALITY, "30929-07.html")))
+            .brokenPage("30929-08.html")
+            .build();
 
-    static {
-        MOBS.put(20818, new DropInfo(350, 400)); // hallates_warrior
-        MOBS.put(20820, new DropInfo(583, 673)); // hallates_knight
-        MOBS.put(20824, new DropInfo(458, 538)); // hallates_commander
-    }
-
-    public Q00371_ShrieksOfGhosts() {
-        super(371);
-        addStartNpc(REVA);
-        addTalkId(REVA, PATRIN);
-        addKillId(MOBS.keySet());
-        registerQuestItems(ANCIENT_ASH_URN);
-    }
-
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = null;
-        switch (event) {
-            case "30867-02.htm": {
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "30867-05.html": {
-                final long ancientAshUrnCount = getQuestItemsCount(player, ANCIENT_ASH_URN);
-                if (ancientAshUrnCount < 1) {
-                    htmltext = event;
-                } else if (ancientAshUrnCount < 100) {
-                    giveAdena(player, (ancientAshUrnCount * 1000) + 15000, true);
-                    takeItems(player, ANCIENT_ASH_URN, -1);
-                    htmltext = "30867-06.html";
-                } else {
-                    giveAdena(player, (ancientAshUrnCount * 1000) + 37700, true);
-                    takeItems(player, ANCIENT_ASH_URN, -1);
-                    htmltext = "30867-07.html";
-                }
-                break;
-            }
-            case "30867-08.html":
-            case "30929-01.html":
-            case "30929-02.html": {
-                htmltext = event;
-                break;
-            }
-            case "30867-09.html": {
-                if (!qs.isStarted()) {
-                    return null;
-                }
-
-                giveAdena(player, getQuestItemsCount(player, ANCIENT_ASH_URN) * 1000, true);
-                qs.exitQuest(true, true);
-                htmltext = "30867-09.html";
-                break;
-            }
-            case "30929-03.html": {
-                if (!hasQuestItems(player, ANCIENT_PORCELAIN)) {
-                    htmltext = event;
-                } else {
-                    final int random = getRandom(100);
-                    if (random < 2) {
-                        giveItems(player, ANCIENT_PORCELAIN_EXCELLENT, 1);
-                        htmltext = "30929-04.html";
-                    } else if (random < 32) {
-                        giveItems(player, ANCIENT_PORCELAIN_HIGH_QUALITY, 1);
-                        htmltext = "30929-05.html";
-                    } else if (random < 62) {
-                        giveItems(player, ANCIENT_PORCELAIN_LOW_QUALITY, 1);
-                        htmltext = "30929-06.html";
-                    } else if (random < 77) {
-                        giveItems(player, ANCIENT_PORCELAIN_LOWEST_QUALITY, 1);
-                        htmltext = "30929-07.html";
-                    } else {
-                        htmltext = "30929-08.html";
-                    }
-
-                    takeItems(player, ANCIENT_PORCELAIN, 1);
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final AppraisalCourse course;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs == null) || !LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
-            return;
-        }
-
-        final DropInfo info = MOBS.get(npc.getId());
-        final int random = getRandom(1000);
-        if (random < info.getFirstChance()) {
-            giveItemRandomly(qs.getPlayer(), npc, ANCIENT_ASH_URN, 1, 0, 1, true);
-        } else if (random < info.getSecondChance()) {
-            giveItemRandomly(qs.getPlayer(), npc, ANCIENT_PORCELAIN, 1, 0, 1, true);
-        }
+    public void register(ScriptRegistration on) {
+        course.register(on, HUNT);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            htmltext = (player.getLevel() >= MIN_LEVEL) ? "30867-01.htm" : "30867-03.html";
-        } else if (qs.isStarted()) {
-            if (npc.getId() == REVA) {
-                htmltext = hasQuestItems(player, ANCIENT_PORCELAIN) ? "30867-04.html" : "30867-10.html";
-            } else {
-                htmltext = "30929-01.html";
-            }
-        }
+    private static Appraisal.Monster monster(int trophyBelow, int rawBelow) {
+        return Appraisal.Monster.builder()
+                .trophyBelow(trophyBelow)
+                .rawBelow(rawBelow)
+                .build();
+    }
 
-        return htmltext;
+    private static Appraisal.Grade grade(int item, String page) {
+        return Appraisal.Grade.builder().item(item).page(page).build();
     }
 }

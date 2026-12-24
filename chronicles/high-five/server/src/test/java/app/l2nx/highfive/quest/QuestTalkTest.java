@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptPlay;
@@ -103,6 +104,20 @@ class QuestTalkTest {
             play.talk(player, GIVER);
 
             assertThat(play.pagesOf(player)).containsExactly("begun.htm", "go.htm");
+        }
+    }
+
+    @Test
+    void talk_shouldOnlySayWhy_whenTheQuestIsClosed() {
+        try (ScriptPlay play = new ScriptPlay(new Closed())) {
+            final Player player = play.player();
+
+            play.talk(player, GIVER);
+            play.talk(player, GIVER);
+
+            assertThat(play.pagesOf(player)).containsExactly("closed.htm", "closed.htm");
+            assertThat(WorldLoopExtension.<QuestState>callInPass(() -> player.getQuestState("Closed")))
+                    .isNull();
         }
     }
 
@@ -217,6 +232,13 @@ class QuestTalkTest {
             final QuestRegistration quest = new Quests().define(on, 1);
             quest.start(GIVER).startAtOnce("begun.htm");
             quest.talk(GIVER).atStep(1).open("go.htm");
+        }
+    }
+
+    private static final class Closed implements Script {
+        @Override
+        public void register(ScriptRegistration on) {
+            new Quests().define(on, 1).start(GIVER).closed("closed.htm");
         }
     }
 
