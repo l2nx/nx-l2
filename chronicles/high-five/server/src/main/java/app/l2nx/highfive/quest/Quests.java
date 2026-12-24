@@ -41,6 +41,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class Quests {
     private static final int VICTORY = 3;
+    private static final String FOUND = "ItemSound.quest_itemget";
     private static final String MILESTONE = "ItemSound.quest_middle";
 
     private final Set<String> daily = new HashSet<>();
@@ -71,6 +72,11 @@ public class Quests {
 
     void repeatDaily(Quest quest) {
         daily.add(quest.getName());
+    }
+
+    /** The sound of a trophy found, where {@code Items} gives it without one. */
+    public void playFound(Player player) {
+        player.getPort().emit(new SoundPlayed(FOUND));
     }
 
     /** The sound of a new step, where the quest stays at its step. */

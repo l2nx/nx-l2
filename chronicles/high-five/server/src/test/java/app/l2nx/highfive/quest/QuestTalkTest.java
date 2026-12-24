@@ -88,6 +88,18 @@ class QuestTalkTest {
     }
 
     @Test
+    void click_shouldOpenThePageOfNothing_whereTheQuestHasNone() {
+        try (ScriptPlay play = new ScriptPlay(new Reminder())) {
+            final Player player = play.player();
+            play.startQuest(player, "Reminder", 1);
+
+            play.click(player, GIVER, "nothing");
+
+            assertThat(play.pagesOf(player)).containsExactly("noquest.htm");
+        }
+    }
+
+    @Test
     void acceptAndShowAgain_shouldStartTheQuestOnce_andOnlyOpenThePageLater() {
         try (ScriptPlay play = new ScriptPlay(new Reminder())) {
             final Player player = play.player();
@@ -184,6 +196,7 @@ class QuestTalkTest {
         public void register(ScriptRegistration on) {
             final QuestRegistration quest = new Quests().define(on, 1, 640);
             quest.start(GIVER).offer("offer.htm").acceptAndShowAgain("begun.htm");
+            quest.link(GIVER, "nothing").atStep(1).run(QuestClick::openNothingHere);
             quest.link(GIVER, "go on").atStep(1).run(click -> click.progress().advanceTo(2));
         }
     }
