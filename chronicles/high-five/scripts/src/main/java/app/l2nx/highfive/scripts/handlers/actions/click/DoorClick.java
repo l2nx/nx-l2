@@ -109,7 +109,7 @@ public class DoorClick implements IActionClickHandler {
         final Fort fort = door.getFort();
         return (fort != null)
                 && (clan == fort.getOwnerClan())
-                && door.isOpenableBySkill()
+                && door.isOpenableByClick()
                 && !fort.getSiege().isInProgress();
     }
 
