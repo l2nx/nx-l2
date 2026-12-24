@@ -5,8 +5,10 @@
 package app.l2nx.highfive.managers;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -18,6 +20,7 @@ import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.PetitionVotePacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Clock;
 import java.time.Duration;
@@ -30,6 +33,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
@@ -97,7 +102,40 @@ class PetitionManagerTest {
 
                 assertThat(manager.consultationOf(gm)).containsExactly(returned, gm);
             });
-            verify(returned).setLastPetitionGmId(268_435_457);
+        }
+
+        @Test
+        void vote_shouldNameTheGameMasterOfTheConsultationThatEnds() {
+            WorldLoopExtension.runInPass(() -> {
+                try (MockedStatic<PetitionManager> managers = mockStatic(PetitionManager.class)) {
+                    managers.when(PetitionManager::getInstance).thenReturn(manager);
+                    manager.endActivePetition(gm);
+                }
+            });
+
+            verify(petitioner).setLastPetitionGmId(268_435_457);
+            verify(petitioner).sendPacket(PetitionVotePacket.STATIC_PACKET);
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = {true, false})
+        void vote_shouldNotOpen_whenNobodyHasAnsweredThePetition(boolean rejected) {
+            final Player waiting = player(268_435_458, "Waiting");
+            WorldLoopExtension.runInPass(() -> {
+                try (MockedStatic<PetitionManager> managers = mockStatic(PetitionManager.class)) {
+                    managers.when(PetitionManager::getInstance).thenReturn(manager);
+                    final int petition = manager.submitPetition(waiting, "Nobody answers", 1);
+                    if (rejected) {
+                        manager.rejectPetition(gm, petition);
+                    } else {
+                        manager.cancelActivePetition(waiting);
+                    }
+                    assertThat(manager.isPlayerPetitionPending(waiting)).isFalse();
+                }
+            });
+
+            verify(waiting, never()).setLastPetitionGmId(anyInt());
+            verify(waiting, never()).sendPacket(PetitionVotePacket.STATIC_PACKET);
         }
 
         @Test
