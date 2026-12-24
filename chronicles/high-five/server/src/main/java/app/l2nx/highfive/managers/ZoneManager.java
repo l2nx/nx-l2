@@ -760,6 +760,7 @@ public class ZoneManager implements IXmlReader {
 
     /** Asked for every step of everybody. */
     public static boolean areInOneRegion(int x, int y, int otherX, int otherY) {
+        WorldPartition.assertOwner();
         return ((x >> SHIFT_BY) == (otherX >> SHIFT_BY)) && ((y >> SHIFT_BY) == (otherY >> SHIFT_BY));
     }
 
