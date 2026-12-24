@@ -24,6 +24,7 @@ import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.partition.SceneLoop;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
 import java.time.Duration;
@@ -202,6 +203,7 @@ public final class DoorCases {
 
     /** @param skill 0 for a blow */
     private static String hateOfTheGuard(RecordedFight fight, int skill) {
+        SceneLoop.expectWarning("Defender spawned outside of Fortress");
         begin(fight, GATE_OF_GLUDIO, hero -> {
             fight.equip(hero, 1);
             fight.place("guard", new Defender(NpcData.getInstance().getTemplate(GUARD)), -REACH);
