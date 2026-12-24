@@ -79,8 +79,10 @@ import app.l2nx.highfive.html.LanguageWindow;
 import app.l2nx.highfive.inventory.view.StorageLimitsShown;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.item.view.PremiumItemsWaiting;
 import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.mail.WorldMail;
+import app.l2nx.highfive.mail.view.MailContactsShown;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
@@ -109,8 +111,6 @@ import app.l2nx.highfive.movement.view.Turned;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.holders.ClientHardwareInfoHolder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExNotifyPremiumItem;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowContactList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.quest.QuestLog;
@@ -214,7 +214,7 @@ public final class PlayerWorldEntry {
         if (PlayerConfig.NEVIT_ENABLED) {
             Recommendations.show(player);
         }
-        player.sendPacket(new ExShowContactList(player));
+        player.tell(new MailContactsShown(player.getContactList().getAllContacts()));
     }
 
     private static void greet(Player player) {
@@ -565,7 +565,7 @@ public final class PlayerWorldEntry {
         }
 
         if (player.hasPremiumItems()) {
-            player.sendPacket(ExNotifyPremiumItem.STATIC_PACKET);
+            player.tell(PremiumItemsWaiting.INSTANCE);
         }
 
         if (player.getVariables().getBoolean("EXPOFF", false)) {

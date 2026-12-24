@@ -23,6 +23,7 @@
 package app.l2nx.highfive.mechanics.krateisCube;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.character.view.PcCafePointsShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
@@ -44,7 +45,6 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.minigame.KrateiCube;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPCCafePointInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCMyRecord;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCRecord;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCRetire;
@@ -591,7 +591,7 @@ public class KrateiArena {
                                         pl.getPlayer().setPcCafePoints((int)
                                                 (pl.getPlayer().getPcCafePoints() + amount));
                                         pl.getPlayer()
-                                                .sendPacket(new ExPCCafePointInfo(
+                                                .tell(new PcCafePointsShown(
                                                         pl.getPlayer().getPcCafePoints(), (int) amount, 1));
                                     } else if (reward.id() == -200) {
                                         if (pl.getPlayer().getClan() != null) {
