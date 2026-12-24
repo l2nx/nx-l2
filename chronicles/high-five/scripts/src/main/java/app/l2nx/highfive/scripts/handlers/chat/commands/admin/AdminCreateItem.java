@@ -39,10 +39,12 @@ import app.l2nx.highfive.handler.ItemHandler;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.view.InventoryInspected;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.StringTokenizer;
+import java.util.function.Consumer;
 
 /**
  * This class handles following admin commands: - itemcreate = show menu - create_item <id> [num] = creates num items with respective id, if num is not specified, assumes 1.
@@ -159,8 +161,6 @@ public class AdminCreateItem implements IAdminCommandHandler {
                 numval = 1;
             }
 
-            int counter = 0;
-            final List<String> without = new ArrayList<>();
             final ItemTemplate template = ItemData.getInstance().getTemplate(idval);
             if (template == null) {
                 activeChar.sendSysMessage("This item doesn't exist.");
@@ -171,30 +171,7 @@ public class AdminCreateItem implements IAdminCommandHandler {
                 return false;
             }
 
-            try {
-                for (Player onlinePlayer : World.getPlayers()) {
-                    if ((activeChar != onlinePlayer)
-                            && onlinePlayer.isOnline()
-                            && ((onlinePlayer.getClient() != null)
-                                    && !onlinePlayer.getClient().isDetached())) {
-                        final Item given =
-                                ItemTransfers.give(ItemProcessType.REWARD, onlinePlayer, idval, numval, activeChar);
-                        if ((given == null) || isAtTheLimit(given)) {
-                            without.add(onlinePlayer.getName());
-                            continue;
-                        }
-                        onlinePlayer.sendMessage(
-                                "Admin spawned " + numval + " " + template.getName() + " in your inventory.");
-                        counter++;
-                    }
-                }
-
-            } finally {
-                // Also for a gift that breaks off in the middle.
-                ValueDeed.add("item %d, %d each, to %d players, not or not all of it to %s"
-                        .formatted(idval, numval, counter, without));
-            }
-            activeChar.sendMessage(counter + " players rewarded with " + template.getName());
+            giveToAll(activeChar, template, numval);
         } else if (command.startsWith("admin_delete_item")) {
             final String val = command.substring(18);
             final StringTokenizer st = new StringTokenizer(val);
@@ -296,6 +273,36 @@ public class AdminCreateItem implements IAdminCommandHandler {
                 "admin_give_item_to_all",
                 "admin_delete_item",
                 "admin_use_item");
+    }
+
+    private static void giveToAll(Player activeChar, ItemTemplate template, long count) {
+        final Consumer<String> audit = ValueDeed.answerLater();
+        final List<String> served = new ArrayList<>();
+        final List<String> without = new ArrayList<>();
+        Crowd.<Player>each(
+                Kind.LOOT,
+                World.getPlayers(),
+                player -> {
+                    if ((player == activeChar)
+                            || !player.isOnline()
+                            || (player.getClient() == null)
+                            || player.getClient().isDetached()) {
+                        return;
+                    }
+                    final Item given =
+                            ItemTransfers.give(ItemProcessType.REWARD, player, template.getId(), count, activeChar);
+                    if ((given == null) || isAtTheLimit(given)) {
+                        without.add(player.getName());
+                        return;
+                    }
+                    player.sendMessage("Admin spawned " + count + " " + template.getName() + " in your inventory.");
+                    served.add(player.getName());
+                },
+                () -> {
+                    activeChar.sendMessage(served.size() + " players rewarded with " + template.getName());
+                    audit.accept("item %d, %d each, to %d players, not or not all of it to %s"
+                            .formatted(template.getId(), count, served.size(), without));
+                });
     }
 
     private static boolean isAtTheLimit(Item item) {

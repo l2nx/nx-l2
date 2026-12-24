@@ -37,14 +37,18 @@ import app.l2nx.highfive.message.view.EarthquakeFelt;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MusicPlayed;
 import app.l2nx.highfive.message.view.RedSkyShown;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.view.EmitterSwitched;
 import app.l2nx.highfive.sevensigns.SevenSignsSky;
 import app.l2nx.highfive.sevensigns.view.SevenSignsSkyShown;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.StringTokenizer;
+import java.util.function.Consumer;
 import org.apache.commons.lang3.StringUtils;
 
 /**
@@ -192,7 +196,7 @@ public class AdminEffects implements IAdminCommandHandler {
                 activeChar.sendSysMessage("Usage: //play_sound <soundname>");
             }
         } else if (command.equals("admin_para_all")) {
-            World.forEachVisibleObject(activeChar, Player.class, player -> {
+            forEverybodyAround(activeChar, player -> {
                 if (!player.isGM()) {
                     player.startAbnormalVisualEffect(true, AbnormalVisualEffect.PARALYZE);
                     player.setParalyzed(true);
@@ -200,7 +204,7 @@ public class AdminEffects implements IAdminCommandHandler {
                 }
             });
         } else if (command.equals("admin_unpara_all")) {
-            World.forEachVisibleObject(activeChar, Player.class, player -> {
+            forEverybodyAround(activeChar, player -> {
                 player.stopAbnormalVisualEffect(true, AbnormalVisualEffect.PARALYZE);
                 player.setParalyzed(false);
             });
@@ -278,7 +282,7 @@ public class AdminEffects implements IAdminCommandHandler {
                 // Not important.
             }
         } else if (command.equals("admin_clearteams")) {
-            World.forEachVisibleObject(activeChar, Player.class, player -> {
+            forEverybodyAround(activeChar, player -> {
                 player.setTeam(Team.NONE);
                 player.broadcastUserInfo();
             });
@@ -291,7 +295,11 @@ public class AdminEffects implements IAdminCommandHandler {
                 }
 
                 final Team team = Team.valueOf(val.toUpperCase(Locale.ROOT));
-                World.forEachVisibleObjectInRange(activeChar, Player.class, radius, player -> player.setTeam(team));
+                Crowd.<Player>each(
+                        Kind.CROWD,
+                        World.getVisibleObjectsInRange(activeChar, Player.class, radius),
+                        player -> player.setTeam(team),
+                        () -> {});
             } catch (Exception e) {
                 activeChar.sendSysMessage("Usage: //setteam_close <none|blue|red> [radius]");
             }
@@ -534,6 +542,12 @@ public class AdminEffects implements IAdminCommandHandler {
     private void playAdminSound(Player activeChar, String sound) {
         Replication.emit(activeChar, new MusicPlayed(sound));
         activeChar.sendSysMessage("Playing " + sound + ".");
+    }
+
+    private static void forEverybodyAround(Player activeChar, Consumer<Player> work) {
+        final List<Player> crowd = new ArrayList<>();
+        World.forEachVisibleObject(activeChar, Player.class, crowd::add);
+        Crowd.each(Kind.CROWD, crowd, work, () -> {});
     }
 
     @Override

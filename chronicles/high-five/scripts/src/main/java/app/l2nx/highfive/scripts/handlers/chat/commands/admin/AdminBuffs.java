@@ -41,6 +41,7 @@ import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
@@ -213,13 +214,13 @@ public class AdminBuffs implements IAdminCommandHandler {
             final String val = st.nextToken();
             try {
                 final int radius = Integer.parseInt(val);
-                final int[] affected = {0};
-                World.forEachVisibleObjectInRange(activeChar, Player.class, radius, player -> {
-                    player.stopAllEffects();
-                    affected[0]++;
-                });
-
-                activeChar.sendSysMessage("Effects canceled for " + affected[0] + " player(s) within radius " + radius);
+                final List<Player> crowd = World.getVisibleObjectsInRange(activeChar, Player.class, radius);
+                Crowd.<Player>each(
+                        Kind.CROWD,
+                        crowd,
+                        Player::stopAllEffects,
+                        () -> activeChar.sendSysMessage(
+                                "Effects canceled for " + crowd.size() + " player(s) within radius " + radius));
                 return true;
             } catch (NumberFormatException e) {
                 activeChar.sendSysMessage("Invalid radius value.");
