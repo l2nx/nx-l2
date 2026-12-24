@@ -149,7 +149,6 @@ import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.DimensionalRiftManager;
 import app.l2nx.highfive.managers.FortManager;
-import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
@@ -1529,7 +1528,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
 
         private static boolean isAttacked() {
-            return GlobalVariablesManager.getInstance().getBoolean("Core_Attacked", false);
+            return ServerValue.named("Core", "attacked").get() == 1;
         }
 
         private static long guards() {
