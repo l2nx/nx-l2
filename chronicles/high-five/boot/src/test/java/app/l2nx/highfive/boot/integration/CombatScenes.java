@@ -41,6 +41,7 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.RankChanges;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.instance.EffectPoint;
 import app.l2nx.highfive.entity.actor.instance.Merchant;
@@ -1684,8 +1685,8 @@ abstract class CombatScenes extends HighFiveServerTest {
                 Skills.grant(player, SkillSource.GAME_MASTER, List.of(skill(7_029, 1)));
                 DeathPenalty.load(player, 2);
                 DeathPenalty.applySkill(player);
-                player.setNoble(true);
-                player.setHero(true);
+                RankChanges.setNoble(player, true);
+                RankChanges.setHero(player, true);
                 final Set<Integer> before = Set.copyOf(Skills.all(player).keySet());
 
                 assertThat(Subclasses.add(player, PlayerClass.SORCERER.getId())).isTrue();

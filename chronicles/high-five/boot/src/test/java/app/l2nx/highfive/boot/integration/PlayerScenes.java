@@ -62,6 +62,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.RankChanges;
 import app.l2nx.highfive.entity.actor.enums.creature.FenceState;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
@@ -2723,10 +2724,10 @@ abstract class PlayerScenes extends HighFiveServerTest {
                     PlayerClass.WARRIOR,
                     fight -> fight.act(() -> {
                         final Player hero = fight.creature("hero");
-                        hero.setNoble(true);
-                        hero.setHero(true);
-                        hero.setNoble(false);
-                        hero.setHero(false);
+                        RankChanges.setNoble(hero, true);
+                        RankChanges.setHero(hero, true);
+                        RankChanges.setNoble(hero, false);
+                        RankChanges.setHero(hero, false);
                     }));
 
             assertThat(lines).filteredOn(line -> line.contains(" hero gets 5f")).hasSize(1);

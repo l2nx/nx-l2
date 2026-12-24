@@ -43,6 +43,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.pvp.PvpFlag;
+import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import java.time.Duration;
@@ -128,7 +129,7 @@ class AttacksTest {
     })
     void start_shouldTakeTheCp_betweenACursedWeaponAndItsHunters(
             boolean cursed, boolean invulnerable, boolean hero, boolean enemyIsCursed, boolean taken) {
-        when(attacker.isHero()).thenReturn(hero);
+        WorldLoopExtension.runInPass(() -> Ranks.keep(attacker, false, hero));
         when(enemy.isInvul()).thenReturn(invulnerable);
         WorldLoopExtension.runInPass(() -> {
             enemy.vitals().setCp(100, 100);

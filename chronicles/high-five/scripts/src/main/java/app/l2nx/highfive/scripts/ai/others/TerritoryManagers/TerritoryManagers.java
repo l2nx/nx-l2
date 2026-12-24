@@ -26,6 +26,7 @@ package app.l2nx.highfive.scripts.ai.others.TerritoryManagers;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.RankChanges;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
@@ -39,6 +40,7 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.rank.Ranks;
 import app.l2nx.highfive.shop.Multisells;
 import app.l2nx.highfive.territory.WarPointsOfPlayers;
 import java.util.List;
@@ -101,7 +103,7 @@ public class TerritoryManagers extends Script {
             case "MakeMeNoble": {
                 final List<ItemHolder> badges = List.of(
                         new ItemHolder(itemId, TerritoryWarManager.getInstance().getMinTwBadgeForNobless()));
-                if (player.isNoble()) {
+                if (Ranks.isNoble(player)) {
                     htmltext = "36490-05.html";
                 } else if (player.getLevel() < 75) {
                     htmltext = "36490-06.html";
@@ -122,7 +124,7 @@ public class TerritoryManagers extends Script {
 
                     Items.grant(ItemProcessType.REWARD, player, 7694, 1, npc);
 
-                    player.setNoble(true);
+                    RankChanges.setNoble(player, true);
                     player.updateUserInfo();
 
                     // Seeds of Chaos (236) for Kamael, Mimir's Elixir (235) otherwise.

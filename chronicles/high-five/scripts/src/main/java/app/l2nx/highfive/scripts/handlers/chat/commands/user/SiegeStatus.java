@@ -27,6 +27,7 @@ import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.rank.Ranks;
 
 /**
  * @author Tryskell
@@ -43,7 +44,7 @@ public class SiegeStatus implements IUserCommandHandler {
             return false;
         }
 
-        if (!player.isNoble() || !player.isClanLeader()) {
+        if (!Ranks.isNoble(player) || !player.isClanLeader()) {
             player.tell(
                     MessageKey
                             .ONLY_A_CLAN_LEADER_THAT_IS_A_NOBLESSE_CAN_VIEW_THE_SIEGE_WAR_STATUS_WINDOW_DURING_A_SIEGE_WAR);
