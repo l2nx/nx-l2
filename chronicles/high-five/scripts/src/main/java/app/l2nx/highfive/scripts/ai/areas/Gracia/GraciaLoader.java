@@ -25,16 +25,9 @@ package app.l2nx.highfive.scripts.ai.areas.Gracia;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.EnergySeeds;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.Lindvior;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.Maguen;
-import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.AbyssGaze.AbyssGaze;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.DestroyedTumors.DestroyedTumors;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.EkimusMouth.EkimusMouth;
-import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.FortuneTelling.FortuneTelling;
-import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.GeneralDilios.GeneralDilios;
-import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.Klemis.Klemis;
-import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.Lekon.Lekon;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.Nemo.Nemo;
-import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.Nottingale.Nottingale;
-import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.Seyo.Seyo;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.ZealotOfShilen.ZealotOfShilen;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.SeedOfAnnihilation.SeedOfAnnihilation;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.StarStones;
@@ -73,15 +66,8 @@ public class GraciaLoader {
         DestroyedTumors.class,
 
         // NPCs
-        AbyssGaze.class,
         EkimusMouth.class,
-        FortuneTelling.class,
-        GeneralDilios.class,
-        Klemis.class,
-        Lekon.class,
         Nemo.class,
-        Nottingale.class,
-        Seyo.class,
         ZealotOfShilen.class,
 
         // Seed of Annihilation

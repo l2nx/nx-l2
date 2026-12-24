@@ -19,71 +19,59 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Buron;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.hellbound.Hellbound;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.item.Items.Exchanged;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Talk;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Buron AI.
+ * Buron makes armour of the natives for badges of Darion.
+ *
  * @author DS
  */
-public class Buron extends Script {
-    private static final Hellbound HELLBOUND = new Hellbound();
-
-    private static final Items ITEMS = new Items();
-
+@RequiredArgsConstructor
+public final class Buron implements Script {
     private static final int BURON = 32345;
     private static final int HELMET = 9669;
     private static final int TUNIC = 9670;
     private static final int PANTS = 9671;
-    private static final int DARION_BADGE = 9674;
+    private static final int DARIONS_BADGE = 9674;
+    private static final int PRICE = 10;
+    private static final int MIN_LEVEL = 2;
 
-    public Buron() {
-        addFirstTalkId(BURON);
-        addStartNpc(BURON);
-        addTalkId(BURON);
-    }
-
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final int level = HELLBOUND.level();
-        return switch (event) {
-            case "Rumor" -> "32345-" + level + "r.htm";
-            case "Helmet" -> craft(player, HELMET, level);
-            case "Tunic" -> craft(player, TUNIC, level);
-            case "Pants" -> craft(player, PANTS, level);
-            // The way back from a refusal.
-            default -> onFirstTalk(npc, player);
-        };
-    }
-
-    private static String craft(Player player, int itemId, int level) {
-        if (level < 2) {
-            return "32345-lowlvl.htm";
-        }
-        return ITEMS.exchange(player, Items.item(DARION_BADGE, 10), Items.item(itemId, 1)) == Exchanged.NOT_ENOUGH
-                ? "32345-noitems.htm"
-                : null;
-    }
+    private final Items items;
+    private final Hellbound hellbound;
 
     @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        getQuestState(player, true);
-        switch (HELLBOUND.level()) {
-            case 1: {
-                return "32345-01.htm";
-            }
-            case 2:
-            case 3:
-            case 4: {
-                return "32345-02.htm";
-            }
-            default: {
-                return "32345-01a.htm";
-            }
+    public void register(ScriptRegistration on) {
+        on.npc(BURON)
+                .firstTalk(this::greet)
+                .pages("32345-01.htm", "32345-02.htm")
+                .link("Rumor", click -> click.open("32345-" + hellbound.level() + "r.htm"))
+                .link("Helmet", click -> make(click, HELMET))
+                .link("Tunic", click -> make(click, TUNIC))
+                .link("Pants", click -> make(click, PANTS));
+    }
+
+    private void greet(Talk talk) {
+        talk.open(
+                switch (hellbound.level()) {
+                    case 1 -> "32345-01.htm";
+                    case 2, 3, 4 -> "32345-02.htm";
+                    default -> "32345-01a.htm";
+                });
+    }
+
+    private void make(Click click, int item) {
+        if (hellbound.level() < MIN_LEVEL) {
+            click.open("32345-lowlvl.htm");
+        } else if (items.exchange(click.player(), Items.item(DARIONS_BADGE, PRICE), Items.item(item, 1))
+                == Exchanged.NOT_ENOUGH) {
+            click.open("32345-noitems.htm");
         }
     }
 }

@@ -24,19 +24,8 @@ import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Chimeras;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.DemonPrince;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.HellboundCore;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Keltas;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Bernarde.Bernarde;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Budenka.Budenka;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Buron.Buron;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Deltuva.Deltuva;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Falk.Falk;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Hude.Hude;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Jude.Jude;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Kanaf.Kanaf;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Kief.Kief;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Natives.Natives;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Quarry.Quarry;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Shadai.Shadai;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Solomon.Solomon;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NaiaLock;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.OutpostCaptain;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Ranku;
@@ -75,19 +64,8 @@ public class HellboundLoader {
         Typhoon.class,
 
         // NPCs
-        Bernarde.class,
-        Budenka.class,
-        Buron.class,
-        Deltuva.class,
-        Falk.class,
-        Hude.class,
-        Jude.class,
-        Kanaf.class,
-        Kief.class,
-        Natives.class,
         Quarry.class,
         Shadai.class,
-        Solomon.class,
 
         // Zones
         AnomicFoundry.class,

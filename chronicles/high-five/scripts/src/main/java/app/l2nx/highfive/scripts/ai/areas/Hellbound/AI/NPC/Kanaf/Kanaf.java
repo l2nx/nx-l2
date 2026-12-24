@@ -19,35 +19,26 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Kanaf;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.List;
 
 /**
- * Kanaf AI.
+ * Kanaf tells one of three things about the city, whichever comes to his mind.
+ *
  * @author GKR
  */
-public class Kanaf extends Script {
-    // NPCs
+public final class Kanaf implements Script {
     private static final int KANAF = 32346;
-
-    public Kanaf() {
-        addStartNpc(KANAF);
-        addTalkId(KANAF);
-        addFirstTalkId(KANAF);
-    }
+    private static final List<String> STORIES = List.of("32346-01.htm", "32346-02.htm", "32346-03.htm");
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (event.equals("info")) {
-            return "32346-0" + getRandom(1, 3) + ".htm";
-        }
-
-        return super.onEvent(event, npc, player);
-    }
-
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        return npc.getId() + ".html";
+    public void register(ScriptRegistration on) {
+        on.npc(KANAF)
+                .firstTalk("32346.html")
+                .link(
+                        "info",
+                        click -> click.open(STORIES.get(ClockBridge.random().nextInt(STORIES.size()))));
     }
 }
