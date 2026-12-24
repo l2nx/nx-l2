@@ -52,6 +52,7 @@ public final class SliceLayoutRules {
             "autoplay",
             "enchant",
             "exchange",
+            "hellbound",
             "henna",
             "inventory",
             "minigame",
