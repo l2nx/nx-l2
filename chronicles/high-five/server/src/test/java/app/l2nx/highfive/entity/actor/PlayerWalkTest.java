@@ -34,7 +34,6 @@ import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.type.WaterZone;
 import app.l2nx.highfive.geo.Geo;
-import app.l2nx.highfive.geo.PathSearchLimit;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.movement.Falls;
 import app.l2nx.highfive.movement.LastPlace;
@@ -251,7 +250,6 @@ class PlayerWalkTest {
         final WorldRegion region = mock(WorldRegion.class);
         when(region.areNeighborsActive()).thenReturn(true);
         doReturn(region).when(player).getWorldRegion();
-        doReturn(PathSearchLimit.newBucket()).when(player).getPathSearches();
 
         final int goal = WorldLoopExtension.callInPass(() -> {
             Geo.bind(geo, null);
