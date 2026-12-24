@@ -248,6 +248,8 @@ class P267InboundRoutesTest {
                     Arguments.of("TRADE_DONE", new int[] {0x1C}, 9),
                     Arguments.of("ANSWER_TRADE_REQUEST", new int[] {0x55}, 9),
                     Arguments.of("SET_PRIVATE_STORE_WHOLE_MSG", new int[] {P267Inbound.EX_PREFIX, 0x4A}, 9),
+                    Arguments.of("REQUEST_KEY_MAPPING", new int[] {P267Inbound.EX_PREFIX, 0x21}, 24),
+                    Arguments.of("REQUEST_SAVE_KEY_MAPPING", new int[] {P267Inbound.EX_PREFIX, 0x22}, 24),
                     Arguments.of("MOVE_BACKWARD_TO_LOCATION", new int[] {0x0F}, 1),
                     Arguments.of("VALIDATE_POSITION", new int[] {0x59}, 1),
                     Arguments.of("REQUEST_ACTION_USE", new int[] {0x56}, 1),
@@ -268,9 +270,8 @@ class P267InboundRoutesTest {
                     .forEach(entry -> actual.put(entry.getKey(), entry.getValue()));
 
             assertThat(actual)
-                    .containsExactlyInAnyOrderEntriesOf(Map.ofEntries(
-                            Map.entry("REQUEST_HARDWARE_INFO", GameContext.ACCOUNT),
-                            Map.entry("REQUEST_KEY_MAPPING", GameContext.CHARACTER)));
+                    .containsExactlyInAnyOrderEntriesOf(
+                            Map.ofEntries(Map.entry("REQUEST_HARDWARE_INFO", GameContext.ACCOUNT)));
         }
     }
 

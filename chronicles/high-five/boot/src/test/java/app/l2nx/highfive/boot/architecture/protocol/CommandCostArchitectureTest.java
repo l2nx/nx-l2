@@ -109,6 +109,7 @@ class CommandCostArchitectureTest {
                             "ShowCooldowns",
                             "ShowCraft",
                             "ShowDrawnHennas",
+                            "ShowEventRanking",
                             "ShowFishingRanking",
                             "ShowFortressMap",
                             "ShowFortresses",
