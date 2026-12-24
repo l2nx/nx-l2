@@ -27,26 +27,22 @@ import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.WarehouseItem;
-import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.recipe.RecipeList;
 import app.l2nx.highfive.entity.item.type.CrystalType;
 import app.l2nx.highfive.entity.item.type.EtcItemType;
 import app.l2nx.highfive.entity.item.type.MaterialType;
-import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.enums.WarehouseListType;
 import app.l2nx.highfive.warehouse.WarehouseKind;
 import app.l2nx.highfive.warehouse.Warehouses;
 import app.l2nx.network.codec.PacketWriter;
+import it.unimi.dsi.fastutil.ints.IntSet;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.function.Predicate;
 import lombok.extern.slf4j.Slf4j;
 
@@ -297,7 +293,7 @@ public class SortedWareHouseWithdrawalList extends ServerPacket {
             case RECIPE -> orMoney(item -> isEtcItemOf(item, EtcItemType.RECIPE));
             case AMULETT -> orMoney(item -> item.isEtcItem() && isAmulet(item));
             case SPELLBOOK -> {
-                final Set<Integer> bookIds = bookIds();
+                final IntSet bookIds = SkillTreeData.getInstance().getClassSkillItemIds();
                 yield orMoney(item -> item.isEtcItem() && bookIds.contains(item.getId()) && !isAmulet(item));
             }
             case CONSUMABLE ->
@@ -325,21 +321,6 @@ public class SortedWareHouseWithdrawalList extends ServerPacket {
 
     private static boolean isAmulet(Item item) {
         return item.getName().toUpperCase().startsWith("AMULET");
-    }
-
-    private static Set<Integer> bookIds() {
-        final Set<Integer> bookIds = new HashSet<>();
-        for (PlayerClass playerClass : PlayerClass.values()) {
-            for (SkillLearn skillLearn : SkillTreeData.getInstance()
-                    .getCompleteClassSkillTree(playerClass)
-                    .values()) {
-                for (ItemHolder requiredItem : skillLearn.getRequiredItems()) {
-                    bookIds.add(requiredItem.getId());
-                }
-            }
-        }
-
-        return bookIds;
     }
 
     @Override
