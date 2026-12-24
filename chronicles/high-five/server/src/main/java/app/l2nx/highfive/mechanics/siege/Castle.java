@@ -325,7 +325,6 @@ public class Castle extends AbstractResidence {
         }
 
         treasury += taken;
-        WorldPartition.writeBehind().join(persistentId);
     }
 
     public boolean withdraw(long amount) {
