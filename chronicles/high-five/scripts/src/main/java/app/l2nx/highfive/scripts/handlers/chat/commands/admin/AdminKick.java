@@ -54,7 +54,7 @@ public class AdminKick implements IAdminCommandHandler {
             for (Player player : World.getPlayers()) {
                 if (!player.isGM()) {
                     counter++;
-                    MassWork.run(Kind.PLAYER, () -> Disconnection.throwOut(player));
+                    MassWork.run(Kind.LEAVING, () -> Disconnection.throwOut(player));
                 }
             }
 
