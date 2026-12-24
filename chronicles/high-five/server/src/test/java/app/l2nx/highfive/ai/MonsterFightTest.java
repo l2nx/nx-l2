@@ -55,6 +55,14 @@ class MonsterFightTest {
                 scene("an enemy out of sight", s -> s.enemyAt(700).hidden(), "walk to 700,0,0"),
                 scene("an enemy out of sight and far", s -> s.enemyAt(6_000).hidden(), ""),
                 scene(
+                        "on its way around a wall, as far from its spawn as it may go",
+                        s -> s.enemyAt(700).hidden().moving().spawnedAt(1_500),
+                        "walk to 700,0,0"),
+                scene(
+                        "on its way around a wall, farther from its spawn than it may go",
+                        s -> s.enemyAt(700).hidden().moving().spawnedAt(1_501),
+                        "stop hitting, forget everybody, go to 1501,0,0"),
+                scene(
                         "away from its spawn",
                         s -> s.enemyAt(50).spawnedAt(5_000),
                         "stop hitting, forget everybody, go to 5000,0,0"),
