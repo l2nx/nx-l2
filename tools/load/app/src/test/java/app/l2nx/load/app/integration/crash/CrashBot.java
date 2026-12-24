@@ -98,8 +98,6 @@ final class CrashBot extends StoreClient {
     private static final int TRADE_OTHER_ADDED = 0x1B;
     private static final int TRADE_ENDED = 0x1C;
     private static final int SYSTEM_MESSAGE = 0x62;
-    /** "You cannot exit the game while in combat." */
-    private static final int STAYS_IN_COMBAT = 101;
 
     private static final int TRADE_DENIED = 119;
     private static final int TRADE_SUCCESSFUL = 123;
@@ -332,19 +330,6 @@ final class CrashBot extends StoreClient {
     private void goOut() {
         left = true;
         leave();
-    }
-
-    /** As a player does. Only after a refusal: a request without an answer has to end the run. */
-    private void askAgainToLeave() {
-        log.info("{} may not leave the world in combat and asks again", account());
-        loop.schedule(
-                () -> {
-                    if (!stopped().isDone()) {
-                        leave();
-                    }
-                },
-                1,
-                TimeUnit.SECONDS);
     }
 
     /** Called on the event loop. It ends what it is doing and starts nothing new, and calls off a trade it was not told to make. */
@@ -1665,9 +1650,6 @@ final class CrashBot extends StoreClient {
                 if (message == SERVER_TEXT) {
                     own.skipBytes(2 * Integer.BYTES); // one parameter, a text
                     serverText = Wire.readString(own);
-                }
-                if (message == STAYS_IN_COMBAT) {
-                    askAgainToLeave();
                 }
                 if (message == TRADE_SUCCESSFUL) {
                     exchangeSuccessful = true;

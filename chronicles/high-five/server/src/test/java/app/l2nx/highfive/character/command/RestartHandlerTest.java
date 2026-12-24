@@ -18,6 +18,7 @@ import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.character.CharacterService;
 import app.l2nx.highfive.character.view.RestartAnswered;
+import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
@@ -40,7 +41,8 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 
-@ExtendWith(WorldLoopExtension.class)
+@ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
+@ResourceLock(ClockBridgeExtension.LOCK)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class RestartHandlerTest {

@@ -30,6 +30,7 @@ import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.character.CharacterService;
+import app.l2nx.highfive.character.LeaveRefusal;
 import app.l2nx.highfive.character.view.RestartAnswered;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.actor.Player;
@@ -41,6 +42,7 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.npcservice.RefusalLog;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.playerclass.PlayerClasses;
@@ -67,20 +69,22 @@ class RestartHandler implements ContextCommandHandler<Player, Restart> {
     public void handle(Player player, Restart command) {
         MassWork.run(Kind.PLAYER, () -> {
             // Asked twice, or the connection was lost before its turn.
-            if (player.getClient() != null) {
-                restart(player);
+            if (player.getClient() == null) {
+                log.debug("{} has no client any more when its way back to the characters has its turn", player);
+                return;
             }
+            restart(player);
         });
     }
 
     private void restart(Player player) {
         if (PlayerClasses.of(player).isChanging()) {
-            log.warn("{} tried to restart during class change.", player);
-            refuse(player);
+            refuse(player, LeaveRefusal.CHANGES_CLASS);
             return;
         }
 
         if (PrivateStores.isOpen(player)) {
+            RefusalLog.note(player, LeaveRefusal.TRADES, "the way back to the characters");
             player.tell(ServerText.CANNOT_RESTART_WHILE_TRADING);
             player.getPort().emit(RestartAnswered.REFUSED);
             return;
@@ -89,14 +93,14 @@ class RestartHandler implements ContextCommandHandler<Player, Restart> {
         if (AttackStanceTaskManager.getInstance().hasAttackStanceTask(player)
                 && !(player.isGM() && GeneralConfig.GM_RESTART_FIGHTING)) {
             player.getPort().emit(MessageShown.of(MessageKey.CANNOT_RESTART_IN_COMBAT));
-            refuse(player);
+            refuse(player, LeaveRefusal.IN_COMBAT);
             return;
         }
 
         if (player.isFestivalParticipant()) {
             if (SevenSignsFestival.getInstance().isFestivalInitialized()) {
                 player.tell(ServerText.CANNOT_RESTART_IN_FESTIVAL);
-                refuse(player);
+                refuse(player, LeaveRefusal.IN_FESTIVAL);
                 return;
             }
 
@@ -123,6 +127,11 @@ class RestartHandler implements ContextCommandHandler<Player, Restart> {
         // The disconnection unbinds the player from the client, so the answer goes through the client's own port.
         client.port().emit(RestartAnswered.ACCEPTED);
         characters.showCharacterList(client);
+    }
+
+    private static void refuse(Player player, LeaveRefusal reason) {
+        RefusalLog.note(player, reason, "the way back to the characters");
+        refuse(player);
     }
 
     private static void refuse(Player player) {

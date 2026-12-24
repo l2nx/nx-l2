@@ -876,6 +876,9 @@ class CrashRunTest {
         options.add("--l2nx.mail.send-interval=0s");
         // Bots walk up to each other, and a client the server has elsewhere is refused every trade.
         options.add("--logging.level.app.l2nx.highfive.movement.ReportedPlaces=DEBUG");
+        // What the server drops without a word to the client, for a bot that waits in vain.
+        options.add("--logging.level.app.l2nx.engine.core.session=DEBUG");
+        options.add("--logging.level.app.l2nx.highfive.character.command=DEBUG");
         if (round.lateCommits()) {
             options.add("--spring.datasource.hikari.data-source-properties.socketTimeout="
                     + LateCommits.PATIENCE.toSeconds());
