@@ -925,9 +925,9 @@ public class TerritoryWarManager implements Siegable {
                 }
             }
 
+            t.getQuestDone()[0] = 0;
+            t.getQuestDone()[1] = 0;
             if (goesOn == null) {
-                t.getQuestDone()[0] = 0; // killed npc
-                t.getQuestDone()[1] = 0; // captured wards
                 t.catapultDestroyed = false;
             }
         }
