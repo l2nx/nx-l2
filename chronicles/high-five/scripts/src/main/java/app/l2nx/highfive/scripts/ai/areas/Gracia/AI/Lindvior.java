@@ -31,7 +31,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.network.enums.Movie;
+import app.l2nx.highfive.message.view.Movie;
 import java.util.Calendar;
 
 /**
