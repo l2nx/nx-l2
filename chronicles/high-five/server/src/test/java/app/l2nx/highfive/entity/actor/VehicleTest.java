@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -18,9 +19,11 @@ import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldRegion;
+import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.vehicle.VehicleKind;
 import app.l2nx.highfive.vehicle.Voyages;
 import java.time.Clock;
@@ -40,6 +43,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -76,11 +80,36 @@ class VehicleTest {
 
     @Nested
     class Passengers {
+        private static Player passenger() {
+            final Player player = mock(Player.class);
+            WorldTestObjects.place(player);
+            return player;
+        }
+
+        /** A boat is a peace zone, so a click on who is on board does another thing than on the pier. */
+        @Test
+        void passenger_shouldBeToldAnew_whenItComesAboardAndGoesAshore_notWithEveryStepOnTheDeck() {
+            final Player player = passenger();
+
+            WorldLoopExtension.runInPass(() -> {
+                final Vehicle boat = newBoat();
+                try (MockedStatic<RelationUpdates> relations = mockStatic(RelationUpdates.class)) {
+                    boat.setOnDeck(player, DECK);
+                    boat.setOnDeck(player, new Location(4, 5, 6));
+                    relations.verify(() -> RelationUpdates.placeChanged(player), times(1));
+
+                    boat.takeOff(player);
+                    boat.takeOff(player);
+                    relations.verify(() -> RelationUpdates.placeChanged(player), times(2));
+                }
+            });
+        }
+
         @Test
         void getPassengers_shouldKeepBoardingOrder() {
-            final Player first = mock(Player.class);
-            final Player second = mock(Player.class);
-            final Player third = mock(Player.class);
+            final Player first = passenger();
+            final Player second = passenger();
+            final Player third = passenger();
 
             final Collection<Player> actual = WorldLoopExtension.callInPass(() -> {
                 final Vehicle boat = newBoat();
@@ -96,7 +125,7 @@ class VehicleTest {
         @ParameterizedTest(name = "{0} units from the boat, instance {1}: with it {2}")
         @CsvSource({"900, 0, true", "1100, 0, false", "900, 7, false"})
         void isWith_shouldEndFarAwayAndInAnotherInstance(int away, int instance, boolean expected) {
-            final Player player = mock(Player.class);
+            final Player player = passenger();
             when(player.getX()).thenReturn(away);
             when(player.getInstanceId()).thenReturn(instance);
 
@@ -111,7 +140,7 @@ class VehicleTest {
 
         @Test
         void isWith_shouldHoldForWhomItCarriesUnderWay_howeverFarBehind() {
-            final Player player = mock(Player.class);
+            final Player player = passenger();
             when(player.getX()).thenReturn(5_000);
 
             final List<Boolean> actual = WorldLoopExtension.callInPass(() -> {
@@ -130,7 +159,7 @@ class VehicleTest {
 
         @Test
         void carryTo_shouldQueueAPassengerOnce_howeverManyStepsItWaits() {
-            final Player player = mock(Player.class);
+            final Player player = passenger();
             when(player.getWorldRegion()).thenReturn(mock(WorldRegion.class));
             // By this clock the time of every pass is spent at once.
             final long[] now = new long[1];
@@ -159,8 +188,8 @@ class VehicleTest {
 
         @Test
         void getPassengers_shouldNotFollowLaterBoarding() {
-            final Player first = mock(Player.class);
-            final Player second = mock(Player.class);
+            final Player first = passenger();
+            final Player second = passenger();
 
             final Collection<Player> actual = WorldLoopExtension.callInPass(() -> {
                 final Vehicle boat = newBoat();
