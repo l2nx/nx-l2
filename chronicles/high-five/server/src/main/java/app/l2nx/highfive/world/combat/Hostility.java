@@ -60,6 +60,7 @@ import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.siege.SiegeSides;
 
@@ -172,8 +173,8 @@ public final class Hostility {
                     && OlympiadMatches.hasBegun(target)
                     && (OlympiadMatches.idOf(controller) == OlympiadMatches.idOf(target));
         }
-        if (target.isOnEvent()) {
-            return target.isOnSoloEvent() || (target.getTeam() != attacker.getTeam());
+        if (EventPlayers.isOn(target)) {
+            return EventPlayers.isSolo(target) || (target.getTeam() != attacker.getTeam());
         }
         if (attacker.isPlayable()) {
             // After the olympiad and the event: opponents of a match may belong to one command channel.

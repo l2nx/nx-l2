@@ -243,11 +243,6 @@ public abstract class Playable extends Creature {
 
     public abstract void restoreEffects();
 
-    public boolean isOnEvent() {
-        WorldPartition.assertOwner();
-        return false;
-    }
-
     @Override
     public boolean isPlayable() {
         WorldPartition.assertOwner();

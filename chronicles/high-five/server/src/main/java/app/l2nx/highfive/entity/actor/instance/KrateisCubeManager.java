@@ -33,6 +33,7 @@ import app.l2nx.highfive.minigame.KrateiCube;
 import app.l2nx.highfive.minigame.UndergroundColiseum;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.playerevent.EventPlayers;
 
 /**
  * @author LordWinter
@@ -58,8 +59,8 @@ public class KrateisCubeManager extends Folk {
             if ((KrateiCube.arenaOf(player) == null)
                     && (OlympiadManager.getInstance().isRegistered(player)
                             || OlympiadMatches.isInArena(player)
-                            || player.isOnEvent()
-                            || player.isRegisteredOnEvent())) {
+                            || EventPlayers.isOn(player)
+                            || EventPlayers.isRegistered(player))) {
                 player.tell(
                         MessageKey
                                 .YOU_CANNOT_BE_SIMULTANEOUSLY_REGISTERED_FOR_PVP_MATCHES_SUCH_AS_THE_OLYMPIAD_UNDERGROUND_COLISEUM_AERIAL_CLEFT_KRATEI_S_CUBE_AND_HANDY_S_BLOCK_CHECKERS);

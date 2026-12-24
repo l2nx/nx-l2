@@ -36,6 +36,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.GaugeShown;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
+import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.sevensigns.SevenSignsDungeon;
@@ -51,7 +52,7 @@ public class Unstuck implements IUserCommandHandler {
 
     @Override
     public boolean onCommand(int id, Player player) {
-        if (player.isRegisteredOnEvent()) {
+        if (EventPlayers.isRegistered(player)) {
             player.tell(ActionCancelled.INSTANCE);
             return false;
         } else if (player.isJailed()) {
@@ -59,7 +60,9 @@ public class Unstuck implements IUserCommandHandler {
             return false;
         }
 
-        if (FactionSystemConfig.FACTION_SYSTEM_ENABLED && !FactionSides.isGood(player) && !FactionSides.isEvil(player)) {
+        if (FactionSystemConfig.FACTION_SYSTEM_ENABLED
+                && !FactionSides.isGood(player)
+                && !FactionSides.isEvil(player)) {
             player.tell(ScriptText.UNSTUCK_NEUTRAL);
             return false;
         }

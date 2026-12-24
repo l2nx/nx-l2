@@ -41,6 +41,7 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.pvp.Kills;
 import app.l2nx.highfive.util.StatSet;
 import java.util.Map;
@@ -225,7 +226,11 @@ class DeathDropsTest {
                         t -> when(t.dead.isFestivalParticipant()).thenReturn(true),
                         false,
                         0),
-                death("a monster, on an event", t -> when(t.dead.isOnEvent()).thenReturn(true), false, 0),
+                death(
+                        "a monster, on an event",
+                        t -> WorldLoopExtension.runInPass(() -> EventPlayers.enter(t.dead)),
+                        false,
+                        0),
                 death("a monster, a game master", t -> when(t.dead.isGM()).thenReturn(true), false, 0),
                 death("a monster, a murderer", DeathDropsTest::murderer, false, 2),
                 death("a player, an innocent", _ -> {}, true, 0),

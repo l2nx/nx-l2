@@ -34,6 +34,7 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
+import app.l2nx.highfive.playerevent.EventPlayers;
 
 /** Who may be in one party. Asked for the invitation and again for the answer: much can happen between the two. */
 public final class PartyRules {
@@ -76,11 +77,11 @@ public final class PartyRules {
     }
 
     private static ViewEvent refusalInAGame(Player inviter, Player invited) {
-        if (inviter.isRegisteredOnEvent() || invited.isRegisteredOnEvent()) {
+        if (EventPlayers.isRegistered(inviter) || EventPlayers.isRegistered(invited)) {
             if (!GeneralConfig.ALLOW_PARTY_IN_SAME_EVENT
                     || (inviter.getInstanceId() != invited.getInstanceId())
-                    || !inviter.isRegisteredOnEvent()
-                    || !invited.isRegisteredOnEvent()) {
+                    || !EventPlayers.isRegistered(inviter)
+                    || !EventPlayers.isRegistered(invited)) {
                 return ServerTextShown.of(ServerText.CANNOT_INVITE_EVENT_PARTICIPANT);
             }
             if (inviter.getTeam() != invited.getTeam()) {
