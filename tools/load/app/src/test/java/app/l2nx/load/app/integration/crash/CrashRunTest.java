@@ -306,6 +306,11 @@ class CrashRunTest {
 
     private static final int LINES_OF_A_PLACE = 12;
 
+    private static final String PORT_IS_OPEN = ": Started HighFiveApplication in ";
+    private static final Pattern LONG_PASS = Pattern.compile(".*Loop world pass .* on the CPU ([\\d.]+) ms;.*");
+    /** Everybody comes at once here to a server that has just started, and the first of all costs up to 60. */
+    private static final double MAX_CPU_MILLIS_OF_A_PASS = 100;
+
     private static final int LAST_DEEDS_AT_THE_CASTLE = 3;
     private static final Duration CASTLE_PLAY = Duration.ofSeconds(45);
     private static final Pattern RESTORED = Pattern.compile("Loaded (\\d+) offline traders");
@@ -602,6 +607,7 @@ class CrashRunTest {
             // A broken assertion of the server may be why, and it names the place.
             try {
                 assertNoBrokenAssertion();
+                assertNoPassTooMuch();
             } catch (AssertionError broken) {
                 broken.addSuppressed(e);
                 throw broken;
@@ -611,6 +617,7 @@ class CrashRunTest {
             throw e;
         }
         assertNoBrokenAssertion();
+        assertNoPassTooMuch();
     }
 
     /** With everybody gone the server has in memory what lies on the ground and what the clans keep, no item more. */
@@ -3918,6 +3925,33 @@ class CrashRunTest {
             }
         }
         assertThat(broken).as("broken assertions of the game server").isEmpty();
+    }
+
+    /**
+     * By the time on the CPU: how long a pass takes depends on what else this machine does. That none takes 50 ms by the
+     * clock is seen on a quiet machine only, with real clients.
+     */
+    private void assertNoPassTooMuch() throws IOException {
+        final List<String> tooMuch = new ArrayList<>();
+        try (Stream<Path> logs = Files.list(evidence)) {
+            for (Path file : logs.filter(log -> log.getFileName().toString().startsWith("game-"))
+                    .sorted()
+                    .toList()) {
+                try (Stream<String> lines = Files.lines(file, StandardCharsets.ISO_8859_1)) {
+                    lines.dropWhile(line -> !line.contains(PORT_IS_OPEN))
+                            .filter(line -> LONG_PASS
+                                    .matcher(line)
+                                    .results()
+                                    .anyMatch(pass -> Double.parseDouble(pass.group(1)) > MAX_CPU_MILLIS_OF_A_PASS))
+                            .forEach(line -> tooMuch.add(file.getFileName() + ": " + line));
+                }
+            }
+        }
+        assertThat(tooMuch)
+                .as(
+                        "passes of the world with more than %s ms of work while players may be in the game",
+                        MAX_CPU_MILLIS_OF_A_PASS)
+                .isEmpty();
     }
 
     private List<String> errors(String phase) throws IOException {
