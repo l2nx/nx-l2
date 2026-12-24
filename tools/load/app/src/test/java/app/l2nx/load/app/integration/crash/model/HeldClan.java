@@ -10,10 +10,11 @@ import lombok.Builder;
 /**
  * What a clan leader and the clan have.
  *
+ * @param airship whether the clan may summon one
  * @param items in the bag of the leader, by template
  */
 @Builder(toBuilder = true)
-public record HeldClan(int level, long reputation, long sp, long fame, Map<Integer, Long> items) {
+public record HeldClan(int level, boolean airship, long reputation, long sp, long fame, Map<Integer, Long> items) {
     public HeldClan {
         items = Map.copyOf(items);
     }

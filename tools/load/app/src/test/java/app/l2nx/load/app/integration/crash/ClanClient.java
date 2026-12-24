@@ -17,12 +17,14 @@ final class ClanClient extends DialogClient<HeldClan> {
     static final int MASTER = 30_026;
     static final int TRADER = 32_024;
     static final int MANAGER_OF_FAME = 36_479;
+    static final int CONTROLLER_OF_AIRSHIPS = 32_606;
 
     private static final int LEVEL_REACHED = 274;
     private static final int REPUTATION_ADDED = 1781;
     private static final int REPUTATION_FOR_FAME = 2326;
+    private static final int LICENCE_ENTERED = 2777;
 
-    /** Before it a clan has no reputation. */
+    /** Before it a clan has no reputation and no airship. */
     private static final int LEVEL_WITH_REPUTATION = 5;
 
     /** Not each time: the last levels shall come late in a round. */
@@ -49,6 +51,8 @@ final class ClanClient extends DialogClient<HeldClan> {
         final boolean isYoung = has().level() < LEVEL_WITH_REPUTATION;
         if (isYoung || (ClanLaws.LEVELS.containsKey(has().level()) && random.nextInt(ONE_IN) == 0)) {
             deed = level();
+        } else if (!has().airship() && random.nextInt(ONE_IN) == 0) {
+            deed = airship();
         } else {
             final List<Integer> items =
                     ClanLaws.EXCHANGES.keySet().stream().sorted().toList();
@@ -83,6 +87,18 @@ final class ClanClient extends DialogClient<HeldClan> {
                 has().toBuilder()
                         .reputation(has().reputation() + exchange.reputation())
                         .items(without(item, exchange.count()))
+                        .build());
+    }
+
+    private Deed airship() {
+        return new Deed(
+                CONTROLLER_OF_AIRSHIPS,
+                List.of(),
+                "Script KeucereusNorthController register",
+                LICENCE_ENTERED,
+                has().toBuilder()
+                        .airship(true)
+                        .items(without(ClanLaws.AIRSHIP_LICENCE, 1))
                         .build());
     }
 
