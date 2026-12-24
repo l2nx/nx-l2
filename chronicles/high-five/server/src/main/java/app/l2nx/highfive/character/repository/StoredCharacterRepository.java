@@ -37,7 +37,6 @@ import app.l2nx.highfive.repository.pet.SummonSkillSaveRepository;
 import app.l2nx.highfive.repository.social.CharacterContactRepository;
 import app.l2nx.highfive.repository.social.CharacterRelationRepository;
 import app.l2nx.highfive.repository.social.model.RelationType;
-import app.l2nx.highfive.security.SecondaryPasswords;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -120,7 +119,7 @@ public class StoredCharacterRepository {
                 .blocked(relations.findTargets(characterId, RelationType.BLOCK))
                 .contacts(contactNames(characterId))
                 .accountVariables(variables(
-                        accountVariables.findAllWithoutPrefix(accountId, SecondaryPasswords.VARIABLE_PREFIX),
+                        accountVariables.findAllByAccountId(accountId),
                         row -> row.id().name(),
                         AccountVariable::content))
                 .rebirthCount(rebirth.map(CharacterRebirth::rebirthCount).orElse(0))
