@@ -5,7 +5,6 @@
 package app.l2nx.highfive.network.protocol.p267.decoder;
 
 import app.l2nx.highfive.network.GameConnection;
-import app.l2nx.highfive.network.protocol.OpcodeTable;
 import app.l2nx.highfive.network.protocol.p267.P267Adapter;
 import app.l2nx.highfive.shortcut.Macro;
 import app.l2nx.highfive.shortcut.MacroType;
@@ -79,14 +78,9 @@ public final class ShortcutDecoders {
         return new LoadKeyMapping(P267Adapter.ID);
     }
 
-    /** An empty one leaves the stored mapping as it is: whether the player means it is not known of this client. */
     public static Object saveKeyMapping(ByteBuf frame, GameConnection connection) {
         return Bodies.parse("RequestSaveKeyMapping", frame, in -> {
-            final int length = Bodies.count(in.readIntLE(), in, Byte.BYTES);
-            if (length == 0) {
-                return OpcodeTable.IGNORED;
-            }
-            final byte[] mapping = new byte[length];
+            final byte[] mapping = new byte[Bodies.count(in.readIntLE(), in, Byte.BYTES)];
             in.readBytes(mapping);
             return new SaveKeyMapping(P267Adapter.ID, mapping);
         });
