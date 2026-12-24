@@ -274,11 +274,11 @@ Sub-features: illegal-player-action task · punishment per violation.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/tasks/player/IllegalPlayerActionTask.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/Player.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/npcservice/RefusalLog.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/npcservice/ImpossibleRequest.java`
 - `mobius-il:java/org/l2jmobius/gameserver/entity/actor/tasks/player/IllegalPlayerActionTask.java`
 
 Packets: none dedicated (raised from handlers of enchant, bypass, use-item packets).
 
-Notes: present by class name in every sampled root of all three versions.
+Notes: present by class name in every sampled root of all three versions. nx-l2 refuses and logs, and punishes nobody.
 
 Known fixes: `lineage21-l2jenergy@1cc11dba30` (2020-08-31, other) — Removing custom class FastStringBuilder Fixing invalid DefaultPunish configuration options; `l2j-server@f9ec03dfc2` (2020-08-30, other) — Fixing invalid DefaultPunish configuration options

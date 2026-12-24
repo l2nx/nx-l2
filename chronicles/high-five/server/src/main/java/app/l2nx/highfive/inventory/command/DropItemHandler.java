@@ -21,11 +21,12 @@ import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.loot.GroundItems;
-import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.ServerTextShown;
+import app.l2nx.highfive.npcservice.ImpossibleRequest;
+import app.l2nx.highfive.npcservice.RefusalLog;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.skill.Casts;
 import app.l2nx.highfive.trade.PrivateStores;
@@ -106,11 +107,7 @@ class DropItemHandler implements ContextCommandHandler<Player, DropItem> {
             return false;
         }
         if ((command.count() < 0) || (!item.isStackable() && (command.count() > 1))) {
-            PunishmentManager.handleIllegalPlayerAction(
-                    player,
-                    "Character " + player.getName() + " of account " + player.getAccountName() + " tried to drop "
-                            + command.count() + " of the item " + command.itemHandle(),
-                    GeneralConfig.DEFAULT_PUNISH);
+            RefusalLog.write(player, ImpossibleRequest.DROP_COUNT, command);
             player.tell(ActionCancelled.INSTANCE);
             return false;
         }

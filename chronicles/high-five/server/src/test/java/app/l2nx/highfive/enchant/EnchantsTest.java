@@ -32,7 +32,6 @@ import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.item.HeldItems;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.PlayerInventoryHooksExtension;
-import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.conditions.Condition;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -542,22 +541,19 @@ class EnchantsTest {
     }
 
     @Test
-    void putItem_shouldRefuseAnItemThatIsGone_withoutPunishment_andWaitForAnother() {
+    void putItem_shouldRefuseAnItemThatIsGone_andWaitForAnother() {
         final int gone = 1;
 
-        try (MockedStatic<PunishmentManager> punishments = mockStatic(PunishmentManager.class)) {
-            final boolean enchanting = WorldLoopExtension.callInPass(() -> {
-                EnchantWindows.openWithScroll(player, scrolls);
-                Enchants.putItem(player, gone);
-                assertThat(EnchantWindows.isEnchanting(player)).isFalse();
+        final boolean enchanting = WorldLoopExtension.callInPass(() -> {
+            EnchantWindows.openWithScroll(player, scrolls);
+            Enchants.putItem(player, gone);
+            assertThat(EnchantWindows.isEnchanting(player)).isFalse();
 
-                Enchants.putItem(player, sword.getObjectId());
-                return EnchantWindows.isEnchanting(player);
-            });
+            Enchants.putItem(player, sword.getObjectId());
+            return EnchantWindows.isEnchanting(player);
+        });
 
-            assertThat(enchanting).isTrue();
-            punishments.verifyNoInteractions();
-        }
+        assertThat(enchanting).isTrue();
         verify(player).tell(MessageKey.INAPPROPRIATE_ENCHANT_CONDITIONS);
         verify(player).tell(new EnchantItemPlaced(0));
     }

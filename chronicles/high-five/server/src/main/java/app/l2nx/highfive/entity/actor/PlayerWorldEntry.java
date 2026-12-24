@@ -67,7 +67,6 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.entity.actor.enums.player.IllegalActionPunishmentType;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -86,6 +85,7 @@ import app.l2nx.highfive.login.LoginService;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.mail.view.MailContactsShown;
 import app.l2nx.highfive.managers.AntiFeedManager;
+import app.l2nx.highfive.managers.AuditLog;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.DimensionalRiftManager;
@@ -94,7 +94,6 @@ import app.l2nx.highfive.managers.FortSiegeManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.PetitionManager;
-import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.managers.ServerRestartManager;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
@@ -507,22 +506,19 @@ public final class PlayerWorldEntry {
         }
 
         if (PlayerConfig.OVER_ENCHANT_PROTECTION && !player.isGM()) {
-            boolean punish = false;
+            boolean found = false;
             try (Snapshot<Item> overEnchanted = ScratchBuffers.empty()) {
                 player.getInventory().collectItems(overEnchanted, EnchantItemGroupsData.getInstance()::isOverEnchanted);
                 for (Item item : overEnchanted) {
-                    log.info("Over-enchanted (+{}) {} has been removed from {}", item.getEnchantLevel(), item, player);
+                    AuditLog.found(player, "over-enchanted, taken away: +" + item.getEnchantLevel() + " " + item);
                     ItemTransfers.take(ItemProcessType.DESTROY, player, item, item.getCount(), null);
-                    punish = true;
+                    found = true;
                 }
             }
 
-            if (punish && (PlayerConfig.OVER_ENCHANT_PUNISHMENT != IllegalActionPunishmentType.NONE)) {
+            if (found) {
                 player.tell(ServerText.OVER_ENCHANTED_ITEMS);
-                player.tell(ServerText.RESPECT_THE_RULES);
                 player.tell(ScreenTextShown.of(ServerText.OVER_ENCHANTED_ITEMS, Duration.ofSeconds(6)));
-                PunishmentManager.handleIllegalPlayerAction(
-                        player, player.getName() + " has over-enchanted items.", PlayerConfig.OVER_ENCHANT_PUNISHMENT);
             }
         }
 

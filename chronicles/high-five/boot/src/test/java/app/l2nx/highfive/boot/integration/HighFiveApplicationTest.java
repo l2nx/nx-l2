@@ -146,7 +146,6 @@ import app.l2nx.highfive.gracia.GraciaSeeds;
 import app.l2nx.highfive.gracia.SeedState;
 import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
-import app.l2nx.highfive.handler.VoicedCommandHandler;
 import app.l2nx.highfive.html.DialogAction.ScriptEvent;
 import app.l2nx.highfive.html.DialogLinks;
 import app.l2nx.highfive.html.command.FollowLink;
@@ -8811,7 +8810,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                         final Player player = fight.player("dead", PlayerClass.WARRIOR, 1);
                         final long before = player.getExp();
                         final long sp = player.getSp();
-                        VoicedCommandHandler.getInstance().getHandler("expoff").onCommand("expoff", player, null);
+                        ExperienceSwitch.turnOff(player);
 
                         player.addExpAndSp(1_000, 10);
                         assertThat(List.of(player.getExp(), player.getSp())).containsExactly(before, sp + 10);

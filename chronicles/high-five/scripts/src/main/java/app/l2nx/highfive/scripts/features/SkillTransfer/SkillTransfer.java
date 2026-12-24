@@ -20,17 +20,17 @@
 package app.l2nx.highfive.scripts.features.SkillTransfer;
 
 import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.data.xml.ClassListData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.IllegalActionPunishmentType;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.PlayerInventory;
-import app.l2nx.highfive.managers.PunishmentManager;
+import app.l2nx.highfive.managers.AuditLog;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerProfessionCancel;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerProfessionChange;
 import app.l2nx.highfive.mechanics.script.Script;
@@ -122,11 +122,10 @@ public class SkillTransfer extends Script {
                             final String className = ClassListData.getInstance()
                                     .getClass(player.getPlayerClass())
                                     .className();
-                            PunishmentManager.handleIllegalPlayerAction(
-                                    player,
-                                    player + " has too many transfered skills or items, skill:" + s.getName() + " ("
-                                            + sk.getId() + "/" + sk.getLevel() + "), class:" + className,
-                                    IllegalActionPunishmentType.BROADCAST);
+                            final String found = player + " has too many transfered skills or items, skill:"
+                                    + s.getName() + " (" + sk.getId() + "/" + sk.getLevel() + "), class:" + className;
+                            AuditLog.found(player, found);
+                            GmListTable.getInstance().broadcastMessageToGMs(found);
                             if (GeneralConfig.SKILL_CHECK_REMOVE) {
                                 LearnedSkills.forget(player, sk.getId());
                             }

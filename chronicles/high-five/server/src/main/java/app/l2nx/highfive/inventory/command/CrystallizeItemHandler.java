@@ -7,7 +7,6 @@ package app.l2nx.highfive.inventory.command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
@@ -18,11 +17,12 @@ import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.ItemTransfers.Refusal;
 import app.l2nx.highfive.item.ItemTransfers.Transfer;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.npcservice.ImpossibleRequest;
+import app.l2nx.highfive.npcservice.RefusalLog;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.PacketLimit;
@@ -43,11 +43,7 @@ class CrystallizeItemHandler implements ContextCommandHandler<Player, Crystalliz
             return;
         }
         if (command.count() < 1) {
-            PunishmentManager.handleIllegalPlayerAction(
-                    player,
-                    "Character " + player.getName() + " of account " + player.getAccountName()
-                            + " tried to crystallize " + command.count() + " of the item " + command.itemHandle(),
-                    GeneralConfig.DEFAULT_PUNISH);
+            RefusalLog.write(player, ImpossibleRequest.CRYSTALLIZE_COUNT, command);
             return;
         }
         if (PrivateStores.isOpen(player)) {

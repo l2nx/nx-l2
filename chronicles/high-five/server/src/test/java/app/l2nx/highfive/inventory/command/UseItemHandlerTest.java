@@ -24,7 +24,6 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.EnchantItemGroupsData;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.enums.player.IllegalActionPunishmentType;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.Weapon;
@@ -268,19 +267,16 @@ class UseItemHandlerTest {
         private final Weapon sword = new Weapon(
                 new StatSet(Map.of("item_id", SWORD_ID, "name", "Sword", "bodypart", "rhand", "is_destroyable", true)));
         private final boolean protection = PlayerConfig.OVER_ENCHANT_PROTECTION;
-        private final IllegalActionPunishmentType punishment = PlayerConfig.OVER_ENCHANT_PUNISHMENT;
 
         @AfterEach
         void restoreTheSettings() {
             PlayerConfig.OVER_ENCHANT_PROTECTION = protection;
-            PlayerConfig.OVER_ENCHANT_PUNISHMENT = punishment;
         }
 
         @ParameterizedTest(name = "above the limit: {0}, a game master: {1}, kept: {2}")
         @CsvSource({"true, false, false", "false, false, true", "true, true, true"})
         void use_shouldTakeAwayWhatNoScrollCanMake(boolean above, boolean gameMaster, boolean kept) {
             PlayerConfig.OVER_ENCHANT_PROTECTION = true;
-            PlayerConfig.OVER_ENCHANT_PUNISHMENT = IllegalActionPunishmentType.NONE;
             when(player.isGM()).thenReturn(gameMaster);
             final EnchantItemGroupsData limits = mock(EnchantItemGroupsData.class);
             when(limits.isOverEnchanted(any())).thenReturn(above);

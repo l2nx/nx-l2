@@ -8,7 +8,6 @@ import static org.junit.jupiter.api.Named.named;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -31,10 +30,11 @@ import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.loot.GroundItems;
-import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.npcservice.ImpossibleRequest;
+import app.l2nx.highfive.npcservice.RefusalLog;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.skill.Casts;
 import app.l2nx.highfive.trade.PrivateStores;
@@ -70,7 +70,7 @@ class DropItemHandlerTest {
     private final MockedStatic<Exchanges> exchanges = mockStatic(Exchanges.class);
     private final MockedStatic<PrivateStores> stores = mockStatic(PrivateStores.class);
     private final MockedStatic<Angling> angling = mockStatic(Angling.class);
-    private final MockedStatic<PunishmentManager> punishments = mockStatic(PunishmentManager.class);
+    private final MockedStatic<RefusalLog> refusalLog = mockStatic(RefusalLog.class);
     private final MockedStatic<GroundItems> ground = mockStatic(GroundItems.class);
     private final PlayerInventory inventory = mock(PlayerInventory.class);
     private final Player player = mock(Player.class);
@@ -111,7 +111,7 @@ class DropItemHandlerTest {
         GeneralConfig.JAIL_DISABLE_TRANSACTION = jailed;
         GeneralConfig.GM_TRADE_RESTRICTED_ITEMS = restricted;
         PlayerConfig.PLAYER_SPAWN_PROTECTION = protection;
-        List.of(exchanges, stores, angling, punishments, ground).forEach(MockedStatic::close);
+        List.of(exchanges, stores, angling, refusalLog, ground).forEach(MockedStatic::close);
     }
 
     @Test
@@ -159,10 +159,10 @@ class DropItemHandlerTest {
     }
 
     @Test
-    void handle_shouldPunishACountTheClientNeverSends() {
+    void handle_shouldRefuseACountTheClientNeverSends() {
         drop(-1);
 
-        punishments.verify(() -> PunishmentManager.handleIllegalPlayerAction(eq(player), anyString(), any()));
+        refusalLog.verify(() -> RefusalLog.write(eq(player), eq(ImpossibleRequest.DROP_COUNT), any()));
         assertNothingDropped();
     }
 
@@ -259,12 +259,12 @@ class DropItemHandlerTest {
     }
 
     @Test
-    void handle_shouldPunishTwoOfAnItemThatDoesNotStack() {
+    void handle_shouldRefuseTwoOfAnItemThatDoesNotStack() {
         when(arrows.isStackable()).thenReturn(false);
 
         drop(2);
 
-        punishments.verify(() -> PunishmentManager.handleIllegalPlayerAction(eq(player), anyString(), any()));
+        refusalLog.verify(() -> RefusalLog.write(eq(player), eq(ImpossibleRequest.DROP_COUNT), any()));
         assertNothingDropped();
     }
 

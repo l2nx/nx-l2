@@ -42,8 +42,9 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.npcservice.ImpossibleRequest;
+import app.l2nx.highfive.npcservice.RefusalLog;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.skill.view.CastLaunched;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
@@ -201,8 +202,7 @@ public class PetManager extends Merchant {
 
         final Pet currentPet = player.getSummon().asPet();
         if (currentPet.isAlikeDead()) {
-            PunishmentManager.handleIllegalPlayerAction(
-                    player, player + " tried to use death pet exploit!", GeneralConfig.DEFAULT_PUNISH);
+            RefusalLog.write(player, ImpossibleRequest.EVOLUTION_OF_A_DEAD_PET, currentPet);
             return false;
         }
 

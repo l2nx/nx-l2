@@ -42,6 +42,8 @@ import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.mechanics.sevensigns.DimensionalRift;
 import app.l2nx.highfive.mechanics.sevensigns.DimensionalRiftRoom;
 import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.npcservice.ImpossibleRequest;
+import app.l2nx.highfive.npcservice.RefusalLog;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -258,11 +260,7 @@ public class DimensionalRiftManager {
         WorldPartition.assertOwner();
         showHtmlFile(player, "data/html/seven_signs/rift/Cheater.htm", npc);
         if (!player.isGM()) {
-            log.warn("{} was cheating in dimension rift area!", player);
-            PunishmentManager.handleIllegalPlayerAction(
-                    player,
-                    "Warning!! Character " + player.getName() + " tried to cheat in dimensional rift.",
-                    GeneralConfig.DEFAULT_PUNISH);
+            RefusalLog.write(player, ImpossibleRequest.RIFT, npc);
         }
     }
 
