@@ -56,7 +56,9 @@ final class ClanClient extends DialogClient<HeldClan> {
         } else {
             final List<Integer> items =
                     ClanLaws.EXCHANGES.keySet().stream().sorted().toList();
-            final int choice = random.nextInt(items.size() + 1);
+            // The server lets nobody have more fame than the leader begins with: it may come to an end.
+            final int choices = items.size() + (has().fame() >= ClanLaws.FAME ? 1 : 0);
+            final int choice = random.nextInt(choices);
             deed = choice == items.size() ? fame() : exchange(items.get(choice));
         }
         talk(deed.npc(), deed.links());
