@@ -29,7 +29,6 @@ import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.login.ListingStatus;
 import app.l2nx.highfive.login.LoginService;
-import app.l2nx.highfive.util.MathUtil;
 import java.util.StringTokenizer;
 
 /**
@@ -143,7 +142,7 @@ public class AdminLogin implements IAdminCommandHandler {
     private String getServerTypeName(int serverType) {
         String nameType = "";
         for (int i = 0; i < 7; i++) {
-            final int currentType = serverType & (int) MathUtil.pow(2, i);
+            final int currentType = serverType & (1 << i);
             if (currentType > 0) {
                 if (!nameType.isEmpty()) {
                     nameType += "+";
