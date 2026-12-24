@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -49,7 +53,7 @@ public class TimakOrcTroopLeader extends Script {
 
     @Override
     public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        if (npc.isMonster()) {
+        if (npc.isMonster() && !npc.isDead()) {
             final Monster monster = npc.asMonster();
             if (!monster.isTeleporting()
                     && (getRandom(1, 100) <= npc.getTemplate().getParameters().getInt("SummonPrivateRate", 0))
