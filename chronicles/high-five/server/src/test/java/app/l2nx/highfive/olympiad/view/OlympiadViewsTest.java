@@ -18,6 +18,8 @@ import app.l2nx.highfive.mechanics.olympiad.Olympiad;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadGameManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadGameTask;
 import app.l2nx.highfive.mechanics.olympiad.Participant;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
+import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.StatSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -52,7 +54,7 @@ class OlympiadViewsTest {
     @Test
     void participant_shouldBeShownWithWhatIsLeftOfHpAndCp() {
         final Player player = mock(Player.class);
-        when(player.getOlympiadSide()).thenReturn(1);
+        WorldLoopExtension.runInPass(() -> OlympiadMatches.enterArena(player, 1, 1, 0));
         when(player.getObjectId()).thenReturn(7);
         when(player.getName()).thenReturn("Al");
         when(player.getPlayerClass()).thenReturn(PlayerClass.DUELIST);
@@ -61,7 +63,7 @@ class OlympiadViewsTest {
         when(player.getCurrentCp()).thenReturn(30.9);
         when(player.getMaxCp()).thenReturn(40);
 
-        assertThat(OlympiadParticipantShown.of(player))
+        assertThat(WorldLoopExtension.callInPass(() -> OlympiadParticipantShown.of(player)))
                 .isEqualTo(new OlympiadParticipantShown(1, 7, "Al", PlayerClass.DUELIST.getId(), 10, 20, 30, 40));
     }
 

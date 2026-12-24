@@ -30,6 +30,7 @@ import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.stats.Formulas;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.StatSet;
 import java.util.List;
@@ -81,7 +82,7 @@ public class DispelByCategory extends AbstractEffect {
 
         if (!CancelReturnConfig.CANCEL_RETURN_PLAYER_OLYS
                 && effected.isPlayer()
-                && effected.asPlayer().isInOlympiadMode()) {
+                && OlympiadMatches.isInArena(effected.asPlayer())) {
             normalCancel(effector, effected, skill);
             return;
         }

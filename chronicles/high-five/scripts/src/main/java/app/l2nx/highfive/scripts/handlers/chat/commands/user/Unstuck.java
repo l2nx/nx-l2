@@ -34,6 +34,7 @@ import app.l2nx.highfive.message.Gauge;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.GaugeShown;
 import app.l2nx.highfive.message.view.ServerTextShown;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.sevensigns.SevenSignsDungeon;
@@ -63,7 +64,7 @@ public class Unstuck implements IUserCommandHandler {
         }
 
         final int unstuckTimer = (player.getAccessLevel().isGm() ? 1000 : PlayerConfig.UNSTUCK_INTERVAL * 1000);
-        if (player.isInOlympiadMode()) {
+        if (OlympiadMatches.isInArena(player)) {
             player.tell(MessageKey.YOU_CANNOT_USE_THAT_SKILL_IN_A_GRAND_OLYMPIAD_MATCH);
             return false;
         }

@@ -24,6 +24,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.type.OlympiadStadiumZone;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ZoneManager;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.ints.IntList;
 import java.util.Collection;
@@ -196,7 +197,7 @@ public class OlympiadGameManager implements Runnable {
             return;
         }
 
-        final int id = player.getOlympiadGameId();
+        final int id = OlympiadMatches.idOf(player);
         if ((id < 0) || (id >= tasks.length)) {
             return;
         }

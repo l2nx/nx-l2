@@ -28,6 +28,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 
 /**
  * Player Call Pc condition implementation.
@@ -52,7 +53,7 @@ public class ConditionPlayerCallPc extends Condition {
             sm.player(effectedPlayer.getAppearance().getVisibleName());
             player.tell(sm.build());
             canCallPlayer = false;
-        } else if (player.isInOlympiadMode()) {
+        } else if (OlympiadMatches.isInArena(player)) {
             player.tell(MessageKey.YOU_MAY_NOT_SUMMON_FROM_YOUR_CURRENT_LOCATION);
             canCallPlayer = false;
         } else if (player.inObserverMode()) {

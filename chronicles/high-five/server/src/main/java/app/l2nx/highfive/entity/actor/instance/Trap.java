@@ -43,6 +43,7 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
@@ -144,9 +145,9 @@ public class Trap extends Npc {
                 return false;
             }
 
-            if (owner.isInOlympiadMode()
-                    && player.isInOlympiadMode()
-                    && (player.getOlympiadSide() != owner.getOlympiadSide())) {
+            if (OlympiadMatches.isInArena(owner)
+                    && OlympiadMatches.isInArena(player)
+                    && (OlympiadMatches.sideOf(player) != OlympiadMatches.sideOf(owner))) {
                 return false;
             }
         }
@@ -180,10 +181,10 @@ public class Trap extends Npc {
         }
 
         if ((owner != null)
-                && owner.isInOlympiadMode()
+                && OlympiadMatches.isInArena(owner)
                 && (player != null)
-                && player.isInOlympiadMode()
-                && (player.getOlympiadSide() == owner.getOlympiadSide())) {
+                && OlympiadMatches.isInArena(player)
+                && (OlympiadMatches.sideOf(player) == OlympiadMatches.sideOf(owner))) {
             return false;
         }
 
@@ -272,10 +273,10 @@ public class Trap extends Npc {
             return;
         }
 
-        if (owner.isInOlympiadMode()
+        if (OlympiadMatches.isInArena(owner)
                 && (target instanceof Player player)
-                && player.isInOlympiadMode()
-                && (player.getOlympiadGameId() == owner.getOlympiadGameId())) {
+                && OlympiadMatches.isInArena(player)
+                && (OlympiadMatches.idOf(player) == OlympiadMatches.idOf(owner))) {
             OlympiadGameManager.getInstance().notifyCompetitorDamage(getOwner(), damage);
         }
 

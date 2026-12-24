@@ -58,6 +58,7 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.request.PlayerRequests;
@@ -204,7 +205,9 @@ class ClanMembershipCommandsTest {
         when(castles.getCastleByOwner(clan)).thenReturn(castle);
         when(clan.getCastleId()).thenReturn(1);
         when(ann.hasAccess(ClanAccess.INVITE_MEMBER)).thenReturn(true);
-        when(bob.isInOlympiadMode()).thenReturn(playing);
+        if (playing) {
+            WorldLoopExtension.runInPass(() -> OlympiadMatches.enterArena(bob, 1, 1, 0));
+        }
         doAnswer(_ -> when(bob.getClan()).thenReturn(clan)).when(clan).addClanMember(bob, 0);
         annInvitesBobInto(0);
 

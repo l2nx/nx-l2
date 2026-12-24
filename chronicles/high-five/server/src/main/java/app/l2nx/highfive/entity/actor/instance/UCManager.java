@@ -37,6 +37,7 @@ import app.l2nx.highfive.mechanics.undergroundColiseum.UCBestTeam;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCWaiting;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.List;
 import java.util.StringTokenizer;
@@ -66,7 +67,7 @@ public class UCManager extends Folk {
                 }
 
                 if ((OlympiadManager.getInstance().isRegistered(player)
-                        || player.isInOlympiadMode()
+                        || OlympiadMatches.isInArena(player)
                         || player.isOnEvent()
                         || player.isRegisteredOnEvent())) {
                     player.tell(

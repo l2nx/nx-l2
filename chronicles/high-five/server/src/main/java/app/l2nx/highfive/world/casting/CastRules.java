@@ -50,6 +50,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.siege.Gates;
 import app.l2nx.highfive.skill.Cooldowns;
@@ -224,7 +225,7 @@ public final class CastRules {
         if (player.isInsidePeaceZone(player, target) && !goesAnywhere) {
             return refuse(player, MessageKey.YOU_MAY_NOT_ATTACK_THIS_TARGET_IN_A_PEACEFUL_ZONE);
         }
-        if (player.isInOlympiadMode() && !player.isOlympiadStart()) {
+        if (OlympiadMatches.isInArena(player) && !OlympiadMatches.hasBegun(player)) {
             return refuse(player);
         }
         if (Hostility.areSiegeAllies(player, target)) {
@@ -318,10 +319,10 @@ public final class CastRules {
         if (Duels.areInOneDuel(caster, other)) {
             return true;
         }
-        if (caster.isInOlympiadMode()
-                && other.isInOlympiadMode()
-                && (caster.getOlympiadGameId() == other.getOlympiadGameId())) {
-            return caster.isOlympiadStart();
+        if (OlympiadMatches.isInArena(caster)
+                && OlympiadMatches.isInArena(other)
+                && (OlympiadMatches.idOf(caster) == OlympiadMatches.idOf(other))) {
+            return OlympiadMatches.hasBegun(caster);
         }
         if (target.isInsideZone(ZoneId.PEACE)) {
             return false;

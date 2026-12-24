@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.instance.StaticObject;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.movement.view.RunningChanged;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.ChangedState;
 import app.l2nx.highfive.replication.Replication;
@@ -218,10 +219,10 @@ class TargetsTest {
         when(members.containsPlayer(other)).thenReturn(party);
         when(player.isInParty()).thenReturn(true);
         when(player.getParty()).thenReturn(members);
-        when(player.isInOlympiadMode()).thenReturn(true);
-        when(other.isInOlympiadMode()).thenReturn(true);
-        when(player.getOlympiadGameId()).thenReturn(3);
-        when(other.getOlympiadGameId()).thenReturn(match ? 3 : 4);
+        WorldLoopExtension.runInPass(() -> {
+            OlympiadMatches.enterArena(player, 3, 1, 0);
+            OlympiadMatches.enterArena(other, match ? 3 : 4, 1, 0);
+        });
         when(player.isGM()).thenReturn(gm);
 
         try (MockedStatic<Duels> duels = mockStatic(Duels.class)) {

@@ -60,6 +60,7 @@ import app.l2nx.highfive.mechanics.siege.TerritoryWard;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.InTurns;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.territory.TerritoryRegistrationRepository;
@@ -419,7 +420,7 @@ public class TerritoryWarManager implements Siegable {
         final Castle castle = CastleManager.getInstance().getCastleById(castleId);
         for (Player member : territory.getOwnerClan().getOnlineMembers(0)) {
             // Who plays an Olympiad game gets them after it.
-            if (!member.isInOlympiadMode()) {
+            if (!OlympiadMatches.isInArena(member)) {
                 castle.giveResidentialSkills(member);
             }
         }

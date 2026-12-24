@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
@@ -27,9 +28,13 @@ class LeaveObservationHandlerTest {
     void handle_shouldEndTheObservation_onlyOutsideTheOlympiad(boolean observes, int game, boolean ends) {
         final Player player = mock(Player.class);
         when(player.inObserverMode()).thenReturn(observes);
-        when(player.getOlympiadGameId()).thenReturn(game);
 
-        new LeaveObservationHandler().handle(player, LeaveObservation.INSTANCE);
+        WorldLoopExtension.runInPass(() -> {
+            if (game >= 0) {
+                OlympiadMatches.take(player, game);
+            }
+            new LeaveObservationHandler().handle(player, LeaveObservation.INSTANCE);
+        });
 
         verify(player, times(ends ? 1 : 0)).leaveObserverMode();
     }

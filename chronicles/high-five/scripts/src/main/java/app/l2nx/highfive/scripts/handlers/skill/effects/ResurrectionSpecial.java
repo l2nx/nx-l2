@@ -26,6 +26,7 @@ import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectFlag;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -58,7 +59,7 @@ public class ResurrectionSpecial extends AbstractEffect {
         }
 
         final Player player = effected.asPlayer();
-        if (player.isInOlympiadMode()) {
+        if (OlympiadMatches.isInArena(player)) {
             return;
         }
 

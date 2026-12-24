@@ -15,6 +15,7 @@ import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.actor.status.PlayerStatus;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.fishing.FishingPlayers;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.trade.PrivateStores;
 import java.util.function.Consumer;
@@ -134,7 +135,9 @@ class DuelsTest {
                     obstacle(
                             player -> WorldLoopExtension.runInPass(() -> Duels.agree(player)),
                             DuelRefusal.ALREADY_IN_A_DUEL),
-                    obstacle(player -> when(player.isInOlympiadMode()).thenReturn(true), DuelRefusal.IN_THE_OLYMPIAD),
+                    obstacle(
+                            player -> WorldLoopExtension.runInPass(() -> OlympiadMatches.enterArena(player, 1, 1, 0)),
+                            DuelRefusal.IN_THE_OLYMPIAD),
                     obstacle(
                             player -> when(player.isCursedWeaponEquipped()).thenReturn(true),
                             DuelRefusal.HOLDS_A_CURSED_WEAPON),

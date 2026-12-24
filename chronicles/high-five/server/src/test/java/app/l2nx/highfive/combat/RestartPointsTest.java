@@ -62,6 +62,7 @@ import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiege;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.minigame.UndergroundColiseum;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Duration;
 import java.util.EnumSet;
@@ -398,7 +399,7 @@ class RestartPointsTest {
         /** The match counts who is still alive, so a fallen fighter must not rise before it has done so. */
         @Test
         void choose_shouldLeaveAFighterOfTheOlympiadThere() {
-            when(player.isInOlympiadMode()).thenReturn(true);
+            WorldLoopExtension.runInPass(() -> OlympiadMatches.enterArena(player, 1, 1, 0));
 
             inTheWorld(() -> {
                 RestartPoints.offer(player);
