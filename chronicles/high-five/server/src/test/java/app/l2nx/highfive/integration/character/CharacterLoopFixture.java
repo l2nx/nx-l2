@@ -90,7 +90,6 @@ import app.l2nx.highfive.repository.character.CharacterSkillRepository;
 import app.l2nx.highfive.repository.character.CharacterSkillSaveRepository;
 import app.l2nx.highfive.repository.character.CharacterSubclassRepository;
 import app.l2nx.highfive.repository.character.CharacterTransmogRepository;
-import app.l2nx.highfive.repository.character.CharacterVariableRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.offline.CharacterOfflinePlayPartyMemberRepository;
 import app.l2nx.highfive.repository.offline.CharacterOfflinePlaySettingRepository;
@@ -410,7 +409,6 @@ abstract class CharacterLoopFixture extends RepositoryTest {
                 data.repository(CharacterSkillRepository.class),
                 data.repository(CharacterSkillSaveRepository.class),
                 List.of(quests, reentries, macros, points),
-                data.repository(CharacterVariableRepository.class),
                 data.repository(CharacterContactRepository.class),
                 data.repository(CharacterRelationRepository.class),
                 data.repository(CharacterPremiumItemRepository.class),

@@ -277,7 +277,6 @@ final class StatScenario implements AutoCloseable {
                 .friends(List.of())
                 .blocked(List.of())
                 .contacts(Map.of())
-                .variables(Map.of())
                 .accountVariables(Map.of())
                 .rebirthSkillIds(List.of())
                 .summons(List.of())
