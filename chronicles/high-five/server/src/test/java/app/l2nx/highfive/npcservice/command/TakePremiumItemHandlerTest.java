@@ -35,7 +35,6 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -83,6 +82,27 @@ class TakePremiumItemHandlerTest {
         verify(player, fits ? never() : times(1)).tell(MessageKey.YOU_HAVE_EXCEEDED_YOUR_OUT_OF_POCKET_ADENA_LIMIT);
     }
 
+    /** The client keeps the window open after the last item, so a second click is no trick. */
+    @Test
+    void handle_shouldOnlySaySo_whenNothingIsLeft() {
+        final Player player = items.player(80, 80, 1_000);
+        final FloodProtectors limits = mock(FloodProtectors.class);
+        when(limits.admits(PacketLimit.TRANSACTION)).thenReturn(true);
+        final GameClient client = mock(GameClient.class);
+        when(client.getFloodProtectors()).thenReturn(limits);
+        when(player.getClient()).thenReturn(client);
+
+        try (MockedStatic<NpcServices> services = mockStatic(NpcServices.class);
+                RecordedLogs logs = RecordedLogs.of(RefusalLog.class)) {
+            services.when(() -> NpcServices.admits(any(), any())).thenReturn(true);
+            WorldLoopExtension.runInPass(() ->
+                    new TakePremiumItemHandler().handle(player, new TakePremiumItem(ENTRY, player.getObjectId(), 1)));
+
+            assertThat(logs.events()).isEmpty();
+        }
+        verify(player).tell(MessageKey.THERE_ARE_NO_MORE_DIMENSIONAL_ITEMS_TO_BE_FOUND);
+    }
+
     @Test
     void handle_shouldGiveNothing_whenNoNpcOpenedTheService() {
         final Player player = items.player(80, 80, 1_000);
@@ -103,17 +123,16 @@ class TakePremiumItemHandlerTest {
         verify(player, never()).deletePremiumItem(ENTRY);
     }
 
-    @ParameterizedTest(name = "of another owner: {0}")
-    @ValueSource(booleans = {true, false})
-    void handle_shouldGiveNothing_whenNoHonestClientAsksSo(boolean another) {
+    @Test
+    void handle_shouldGiveNothing_whenNoHonestClientAsksSo() {
         final Player player = items.player(80, 80, 1_000);
         final FloodProtectors limits = mock(FloodProtectors.class);
         when(limits.admits(PacketLimit.TRANSACTION)).thenReturn(true);
         final GameClient client = mock(GameClient.class);
         when(client.getFloodProtectors()).thenReturn(limits);
         when(player.getClient()).thenReturn(client);
-        when(player.hasPremiumItems()).thenReturn(another);
-        final int owner = player.getObjectId() + (another ? 1 : 0);
+        when(player.hasPremiumItems()).thenReturn(true);
+        final int owner = player.getObjectId() + 1;
 
         try (MockedStatic<NpcServices> services = mockStatic(NpcServices.class);
                 RecordedLogs logs = RecordedLogs.of(RefusalLog.class)) {
