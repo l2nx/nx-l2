@@ -23,6 +23,7 @@
  */
 package app.l2nx.highfive.autoplay.repository;
 
+import app.l2nx.highfive.autoplay.AutoPlayChoices;
 import app.l2nx.highfive.autoplay.model.AutoUseKind;
 import app.l2nx.highfive.entity.PlayerTable;
 import app.l2nx.highfive.entity.actor.Player;
@@ -62,7 +63,7 @@ public class AutoUseTable implements PlayerTable<CharacterAutoUse.Key, Character
 
     @Override
     public List<CharacterAutoUse> rows(Player player) {
-        final AutoUseSettingsHolder held = player.getAutoUseSettings();
+        final AutoUseSettingsHolder held = AutoPlayChoices.useOf(player);
         if (held.isEmpty()) {
             return List.of();
         }
