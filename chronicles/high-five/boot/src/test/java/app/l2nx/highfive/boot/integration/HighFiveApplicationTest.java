@@ -57,6 +57,7 @@ import app.l2nx.highfive.character.ExperienceSwitch;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.character.command.EndMovie;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.Whispers;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.combat.DeathPenalty;
@@ -10849,6 +10850,90 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 case null -> Stream.empty();
                 default -> Stream.of(field);
             };
+        }
+    }
+
+    /** A game master refuses whispers with one command and takes them again with the same one. */
+    @Nested
+    @Order(3)
+    class WhispersRefused {
+        private static final String ICONS_WITH_CHAT_BLOCKED = "f9000000000000000001000000";
+
+        private void withAGameMaster(boolean answersAreTaken, Consumer<RecordedFight> scene) {
+            StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                final boolean before = PlayerConfig.SILENCE_MODE_EXCLUDE;
+                PlayerConfig.SILENCE_MODE_EXCLUDE = answersAreTaken;
+                fight.act(() -> {
+                    for (String name : List.of("master", "asker", "stranger")) {
+                        CharInfoTable.getInstance().addName(fight.player(name, PlayerClass.WARRIOR, 1));
+                    }
+                });
+                fight.record();
+                try {
+                    scene.accept(fight);
+                } finally {
+                    PlayerConfig.SILENCE_MODE_EXCLUDE = before;
+                    fight.act(() -> {
+                        for (String name : List.of("master", "asker", "stranger")) {
+                            CharInfoTable.getInstance()
+                                    .removeName(fight.creature(name).getObjectId());
+                        }
+                    });
+                }
+            }));
+        }
+
+        private static void switchSilence(RecordedFight fight) {
+            fight.act(() -> AdminCommandHandler.getInstance()
+                    .getHandler("admin_silence")
+                    .onCommand("admin_silence", fight.creature("master")));
+        }
+
+        private boolean reaches(RecordedFight fight, String speaker, String receiver, String text) {
+            fight.act(() -> context.getBean(Whispers.class)
+                    .say(
+                            fight.creature(speaker),
+                            fight.<Player>creature(receiver).getName(),
+                            text));
+            return fight.read(receiver, text);
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = {true, false})
+        void whisper_shouldReachTheMaster_onlyWhileTheyTakeWhispers(boolean answersAreTaken) {
+            withAGameMaster(answersAreTaken, fight -> {
+                assertThat(reaches(fight, "asker", "master", "before")).isTrue();
+
+                switchSilence(fight);
+                assertThat(fight.got("master", ICONS_WITH_CHAT_BLOCKED)).isTrue();
+                assertThat(reaches(fight, "asker", "master", "refused")).isFalse();
+
+                switchSilence(fight);
+                assertThat(reaches(fight, "asker", "master", "after")).isTrue();
+            });
+        }
+
+        @Test
+        void answer_shouldReachTheMaster_onlyOfWhomTheyHaveWrittenTo_untilTheySwitchAgain() {
+            withAGameMaster(true, fight -> {
+                switchSilence(fight);
+                assertThat(reaches(fight, "master", "asker", "question")).isTrue();
+                assertThat(reaches(fight, "asker", "master", "answer")).isTrue();
+                assertThat(reaches(fight, "stranger", "master", "uninvited")).isFalse();
+
+                switchSilence(fight);
+                switchSilence(fight);
+                assertThat(reaches(fight, "asker", "master", "too late")).isFalse();
+            });
+        }
+
+        @Test
+        void answer_shouldNotReachTheMaster_whereTheServerMakesNoExceptions() {
+            withAGameMaster(false, fight -> {
+                switchSilence(fight);
+                assertThat(reaches(fight, "master", "asker", "question")).isTrue();
+                assertThat(reaches(fight, "asker", "master", "answer")).isFalse();
+            });
         }
     }
 
