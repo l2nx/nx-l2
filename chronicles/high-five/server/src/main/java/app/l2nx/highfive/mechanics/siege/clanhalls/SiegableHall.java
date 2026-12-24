@@ -34,6 +34,7 @@ import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.residences.ClanHall;
+import app.l2nx.highfive.entity.zone.type.ResidenceHallTeleportZone;
 import app.l2nx.highfive.entity.zone.type.SiegableHallZone;
 import app.l2nx.highfive.entity.zone.type.SiegeZone;
 import app.l2nx.highfive.managers.ClanHallSiegeAggregate;
@@ -185,6 +186,17 @@ public class SiegableHall extends ClanHall {
         callendar.set(Calendar.MINUTE, scheduleConfig[4]);
         callendar.set(Calendar.SECOND, 0);
         siegeDate.setTimeInMillis(callendar.getTimeInMillis());
+    }
+
+    /** Whoever stands in the camp is taken out of it in half a minute. */
+    public void openTeleport(int camp) {
+        WorldPartition.assertOwner();
+        for (ResidenceHallTeleportZone zone : ZoneManager.getInstance().getAllZones(ResidenceHallTeleportZone.class)) {
+            if ((zone.getResidenceId() == getId()) && (zone.getResidenceZoneId() == camp)) {
+                zone.checkTeleportTask();
+                break;
+            }
+        }
     }
 
     public void addAttacker(Clan clan) {

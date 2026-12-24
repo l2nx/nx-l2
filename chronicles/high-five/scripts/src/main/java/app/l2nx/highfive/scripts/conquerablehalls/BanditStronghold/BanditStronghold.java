@@ -26,46 +26,47 @@
  */
 package app.l2nx.highfive.scripts.conquerablehalls.BanditStronghold;
 
-import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiege;
-import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.conquerablehalls.FlagWar;
 import app.l2nx.highfive.scripts.conquerablehalls.FlagWarHall;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
  * @author LordWinter
  */
-@SingleWriter
-public class BanditStronghold extends FlagWar {
-    public BanditStronghold() {
-        super(FlagWarHall.builder()
-                .hallId(ClanHallSiege.BANDIT_STRONGHOLD)
-                .messenger(35_437)
-                .firstTeleporter(35_560)
-                .flagOfTheOwner(35_422)
-                .firstFlag(35_423)
-                .firstWarrior(35_428)
-                .outerDoors(List.of(22_170_001, 22_170_002))
-                .innerDoors(List.of(22_170_003, 22_170_004))
-                .placesOfTheChallengers(List.of(
-                        new Location(83699, -17468, -1774, 19048),
-                        new Location(82053, -17060, -1784, 5432),
-                        new Location(82142, -15528, -1799, 58792),
-                        new Location(83544, -15266, -1770, 44976),
-                        new Location(84609, -16041, -1769, 35816)))
-                .placeOfTheOwner(new Location(81981, -15708, -1858, 60392))
-                .placeOfTheLast(new Location(84375, -17060, -1860, 27712))
-                .center(new Location(82882, -16280, -1894, 0))
-                .certificate(5_009)
-                .proof(4_332)
-                .proofsNeeded(30)
-                .build());
-    }
+@RequiredArgsConstructor
+public final class BanditStronghold implements Script {
+    private static final FlagWarHall PLACES = FlagWarHall.builder()
+            .hallId(ClanHallSiege.BANDIT_STRONGHOLD)
+            .messenger(35_437)
+            .firstTeleporter(35_560)
+            .flagOfTheOwner(35_422)
+            .firstFlag(35_423)
+            .firstWarrior(35_428)
+            .outerDoors(List.of(22_170_001, 22_170_002))
+            .innerDoors(List.of(22_170_003, 22_170_004))
+            .placesOfTheChallengers(List.of(
+                    new Location(83699, -17468, -1774, 19048),
+                    new Location(82053, -17060, -1784, 5432),
+                    new Location(82142, -15528, -1799, 58792),
+                    new Location(83544, -15266, -1770, 44976),
+                    new Location(84609, -16041, -1769, 35816)))
+            .placeOfTheOwner(new Location(81981, -15708, -1858, 60392))
+            .placeOfTheLast(new Location(84375, -17060, -1860, 27712))
+            .center(new Location(82882, -16280, -1894, 0))
+            .certificate(5_009)
+            .proof(4_332)
+            .proofsNeeded(30)
+            .build();
 
-    public static void main(String[] args) {
-        WorldPartition.assertOwner();
-        new BanditStronghold();
+    private final FlagWar wars;
+
+    @Override
+    public void register(ScriptRegistration on) {
+        wars.register(on, PLACES);
     }
 }

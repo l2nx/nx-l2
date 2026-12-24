@@ -34,6 +34,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiege;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
+import app.l2nx.highfive.mechanics.siege.clanhalls.HallSiegeKind;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.HashMap;
 import java.util.Map;
@@ -52,7 +53,7 @@ public class FortressOfTheDead extends ClanHallSiegeEngine {
     private static Map<Integer, Integer> damageToLidia = new HashMap<>();
 
     public FortressOfTheDead() {
-        super(ClanHallSiege.FORTRESS_OF_DEAD);
+        super(ClanHallSiege.FORTRESS_OF_DEAD, HallSiegeKind.STORM);
         addKillId(LIDIA);
         addKillId(ALFRED);
         addKillId(GISELLE);
