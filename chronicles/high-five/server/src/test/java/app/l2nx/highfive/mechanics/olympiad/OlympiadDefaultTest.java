@@ -119,6 +119,24 @@ class OlympiadDefaultTest {
                         .toList());
     }
 
+    @Test
+    void result_shouldBeATieOfBoth_whenBothAreGone() {
+        WorldLoopExtension.runInPass(() -> new OlympiadGameNonClassed(
+                        GAME, new Participant[] {participant(1, false), participant(2, false)})
+                .validateWinner(stadium));
+
+        final ArgumentCaptor<OlympiadMatchDecided> decided = ArgumentCaptor.forClass(OlympiadMatchDecided.class);
+        verify(stadium).tell(decided.capture());
+        final OlympiadMatchDecided result = decided.getValue();
+        assertThat(result.tie()).isTrue();
+        assertThat(Stream.of(result.winners(), result.losers()).flatMap(List::stream))
+                .hasSize(2)
+                .allSatisfy(noble -> {
+                    assertThat(noble.currentPoints()).isEqualTo(30);
+                    assertThat(noble.diffPoints()).isZero();
+                });
+    }
+
     private static List<OlympiadInfo> rows(int pointsOfTheFirst, Participant[] team) {
         return IntStream.range(0, team.length)
                 .mapToObj(i -> {
