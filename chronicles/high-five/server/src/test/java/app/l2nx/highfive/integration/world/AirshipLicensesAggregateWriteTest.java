@@ -15,6 +15,7 @@ import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.highfive.data.sql.ClanTable;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.managers.IdManager;
@@ -70,7 +71,7 @@ class AirshipLicensesAggregateWriteTest extends RepositoryTest {
         flying = clan(insertClan());
         dissolved = insertClan();
         JDBC.sql("DELETE FROM airships").update();
-        JDBC.sql("INSERT INTO airships (clan_id, fuel) VALUES (?, 600), (?, 300)")
+        JDBC.sql("INSERT INTO airships (clan_id, fuel, summon_paid) VALUES (?, 600, false), (?, 300, true)")
                 .params(flying, dissolved)
                 .update();
         WorldLoopExtension.runInPass(manager::load);
@@ -110,7 +111,33 @@ class AirshipLicensesAggregateWriteTest extends RepositoryTest {
 
             assertThat(outcomes).containsExactly(new SaveOutcome.Committed());
             assertThat(licenseRows.findAll())
-                    .containsExactlyInAnyOrder(new AirshipLicense(flying, 420), new AirshipLicense(buyer, 600));
+                    .containsExactlyInAnyOrder(
+                            new AirshipLicense(flying, 420, false), new AirshipLicense(buyer, 600, false));
+        }
+
+        @Test
+        void aPaidSummon_shouldOutliveARestart_untilItsAirshipIsPutAway() {
+            final int clan = registry.handleOf(flying);
+            final Vehicle airship = WorldLoopExtension.callInPass(() -> {
+                manager.summonPaid(clan);
+                return manager.getNewAirShip(-200_000, 250_000, 1_000, 0, clan);
+            });
+            save();
+
+            assertThat(isPaidAfterARestart(clan)).isTrue();
+
+            WorldLoopExtension.runInPass(() -> manager.putAway(airship));
+            WorldLoopExtension.passAfter(Duration.ZERO);
+            save();
+            assertThat(isPaidAfterARestart(clan)).isFalse();
+        }
+
+        private boolean isPaidAfterARestart(int clan) {
+            return licenseRows.findAll().stream()
+                    .filter(row -> registry.handleOf(row.clanId()) == clan)
+                    .findFirst()
+                    .orElseThrow()
+                    .summonPaid();
         }
 
         @Test

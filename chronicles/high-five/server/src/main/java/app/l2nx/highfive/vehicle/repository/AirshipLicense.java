@@ -11,4 +11,4 @@ import org.springframework.data.relational.core.mapping.Table;
 
 @Table("airships")
 @Builder(toBuilder = true)
-public record AirshipLicense(@Id UUID clanId, int fuel) {}
+public record AirshipLicense(@Id UUID clanId, int fuel, boolean summonPaid) {}
