@@ -64,6 +64,16 @@ dependencies {
     questRecordFixtures(testFixtures(project(":chronicles:high-five:server")))
 }
 
+val crowdFixtures = configurations.create("crowdFixtures") {
+    isCanBeConsumed = false
+    isTransitive = false
+    attributes { attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME)) }
+}
+dependencies {
+    crowdFixtures(testFixtures(project(":chronicles:high-five:server")))
+    crowdFixtures(testFixtures(project(":libs:network")))
+}
+
 val fightSpeedTag = "fight-speed"
 val wornRecordTag = "worn-record"
 
@@ -75,14 +85,14 @@ tasks.register<Test>("measureFights") {
     group = "verification"
     description = "Prints what a blow and a cast cost on the booted server. Compare two versions in turns on one machine."
     testClassesDirs = sourceSets.test.get().output.classesDirs
-    classpath = sourceSets.test.get().runtimeClasspath
+    classpath = sourceSets.test.get().runtimeClasspath + crowdFixtures
     useJUnitPlatform { includeTags(fightSpeedTag) }
     // The assertions of tests check the owner of the loop on every call, which costs more than what is measured.
     enableAssertions = false
     // Not those of the other tests, whose heap grows while they run.
     minHeapSize = null
     maxHeapSize = null
-    jvmArgs(memoryFlags)
+    jvmArgs(memoryFlags + listOf("-Xms9g", "-Xmx9g"))
     // The same for the search for leaked buffers, which notes a stack trace for every byte written.
     systemProperty("io.netty.leakDetection.level", "disabled")
     testLogging.showStandardStreams = true
