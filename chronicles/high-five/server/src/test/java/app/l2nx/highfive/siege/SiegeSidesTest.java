@@ -15,6 +15,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.managers.TerritoryWarManager;
@@ -56,6 +57,7 @@ class SiegeSidesTest {
         final Player member = mock(Player.class);
         when(member.getClan()).thenReturn(clan);
         when(member.changedState(any())).thenReturn(new ChangedState());
+        WorldTestObjects.place(member);
         return member;
     }
 
