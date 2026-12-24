@@ -243,11 +243,9 @@ public class PlayerPersistenceManager {
     }
 
     private List<Integer> deleteRows(int objectId) {
-        return transactionTemplate.execute(status -> {
-            final List<Integer> deletedItems = itemRepository.deleteByOwner(objectId);
-            characterRepository.delete(objectId);
-            return deletedItems;
-        });
+        final List<Integer> deletedItems = transactionTemplate.execute(status -> itemRepository.deleteByOwner(objectId));
+        transactionTemplate.executeWithoutResult(status -> characterRepository.delete(objectId));
+        return deletedItems;
     }
 
     // TODO: remove getInstance when callers receive the bean through their constructor (#41).
