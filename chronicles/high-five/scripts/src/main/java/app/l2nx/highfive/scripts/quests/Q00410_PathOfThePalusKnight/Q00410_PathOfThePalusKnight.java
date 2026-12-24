@@ -92,6 +92,8 @@ public final class Q00410_PathOfThePalusKnight implements Script {
                 .link("ACCEPT", this::answer)
                 .requires(click -> INVITATION.equals(answer(click.player())), "30329-03.htm")
                 .accept("30329-06.htm", this::begin);
+        quest.talkAfterwards(MASTER_VIRGIL, player -> items.has(player, GAZE_OF_ABYSS))
+                .open("30329-04.htm");
         quest.talk(MASTER_VIRGIL).atStep(HUNT_LYCANTHROPES, BRING_THE_SKULLS).run(this::countTheSkulls);
         quest.link(MASTER_VIRGIL, "30329-10.html")
                 .atStep(HUNT_LYCANTHROPES, BRING_THE_SKULLS)

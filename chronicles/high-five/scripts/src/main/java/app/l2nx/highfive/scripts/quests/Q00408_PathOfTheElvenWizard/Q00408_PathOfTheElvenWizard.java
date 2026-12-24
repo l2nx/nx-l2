@@ -105,6 +105,8 @@ public final class Q00408_PathOfTheElvenWizard implements Script {
                 .requires(click -> !items.has(click.player(), ETERNITY_DIAMOND), "30414-05.htm")
                 .pages("30414-02.htm")
                 .accept("ACCEPT", this::begin);
+        quest.talkAfterwards(ROSSELA, player -> items.has(player, ETERNITY_DIAMOND))
+                .open("30414-05.htm");
         quest.talk(ROSSELA).atStep(ERRANDS).run(this::talkToRossela);
         quest.talk(GREENIS).atStep(ERRANDS).run(this::talkToGreenis);
         quest.talk(THALIA).atStep(ERRANDS).run(this::talkToThalia);

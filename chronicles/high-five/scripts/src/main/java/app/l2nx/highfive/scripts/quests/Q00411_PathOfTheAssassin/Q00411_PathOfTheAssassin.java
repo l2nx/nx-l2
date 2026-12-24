@@ -92,6 +92,7 @@ public final class Q00411_PathOfTheAssassin implements Script {
                 .requires(click -> click.player().getLevel() >= MIN_LEVEL, "30416-03.htm")
                 .requires(click -> !items.has(click.player(), IRON_HEART), "30416-04.htm")
                 .accept("ACCEPT", this::begin);
+        quest.talkAfterwards(TRISKEL, player -> items.has(player, IRON_HEART)).open("30416-04.htm");
         // At any step: the items tell how far the player is.
         quest.talk(TRISKEL).atAnyStep().run(this::talkToTriskel);
         quest.talk(GUARD_LEIKAN).atAnyStep().run(this::talkToLeikan);
