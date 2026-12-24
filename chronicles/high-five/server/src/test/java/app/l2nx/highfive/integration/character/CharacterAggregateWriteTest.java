@@ -78,6 +78,7 @@ import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.managers.Premiums;
 import app.l2nx.highfive.managers.Rebirths;
+import app.l2nx.highfive.managers.Transmogs;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
@@ -570,7 +571,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                 when(player.getCharacterId()).thenReturn(characterId);
                 WorldLoopExtension.runInPass(
                         () -> Rebirths.load(player, rebirth.rebirthCount(), rebirth.selectedSkillIds()));
-                when(player.transmogRows()).thenReturn(transmogs);
+                WorldLoopExtension.runInPass(() -> Transmogs.load(player, List.of(6379)));
                 when(player.summonRows()).thenReturn(summons);
                 when(player.summonSkillSaveRows()).thenReturn(summonSaves);
                 final WriteBehind writeBehind = writeBehind(loop);
