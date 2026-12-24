@@ -19,8 +19,8 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
-import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.vitality.model.NevitProgress;
 import app.l2nx.highfive.vitality.model.Recommendation;
 import java.util.concurrent.Future;
 import org.junit.jupiter.api.AfterEach;
@@ -50,14 +50,16 @@ class PlayerStatTest {
         when(access.canGainExp()).thenReturn(true);
         when(player.getAccessLevel()).thenReturn(access);
         when(player.getEffectList()).thenReturn(effects);
-        when(player.getVariables()).thenReturn(mock(PlayerVariables.class));
         when(player.getPort()).thenReturn(mock(ClientPort.class));
         stat = spy(new PlayerStat(player));
         doReturn(true).when(stat).addExp(anyLong());
         doReturn(false).when(stat).addSp(anyLong());
         recommendation.setBonusMillisLeft(1_800_000);
         recommendation.setPaused(true);
-        WorldLoopExtension.runInPass(() -> Recommendation.KEY.attach(player, recommendation));
+        WorldLoopExtension.runInPass(() -> {
+            Recommendation.KEY.attach(player, recommendation);
+            NevitProgress.KEY.attach(player, NevitProgress.NONE);
+        });
     }
 
     @AfterEach

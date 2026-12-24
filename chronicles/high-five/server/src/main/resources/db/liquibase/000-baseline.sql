@@ -835,6 +835,14 @@ CREATE TABLE character_recipe_shop_items (
     PRIMARY KEY (character_id, recipe_id)
 );
 
+CREATE TABLE character_nevit_progress (
+    character_id         uuid PRIMARY KEY REFERENCES characters (id) ON DELETE CASCADE,
+    points               integer NOT NULL CHECK (points >= 0),
+    -- Used of the hunting time of the day.
+    hunting_time_s       integer NOT NULL CHECK (hunting_time_s >= 0),
+    blessing_time_left_s integer NOT NULL CHECK (blessing_time_left_s >= 0)
+);
+
 CREATE TABLE character_recommendations (
     character_id       uuid PRIMARY KEY REFERENCES characters (id) ON DELETE CASCADE,
     received           integer NOT NULL DEFAULT 0 CHECK (received >= 0),
