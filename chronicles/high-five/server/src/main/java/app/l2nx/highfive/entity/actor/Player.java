@@ -105,7 +105,6 @@ import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.enums.player.MountType;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.enums.player.Sex;
-import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.actor.holders.player.AutoPlaySettingsHolder;
 import app.l2nx.highfive.entity.actor.holders.player.AutoUseSettingsHolder;
 import app.l2nx.highfive.entity.actor.holders.player.ContactList;
@@ -143,7 +142,6 @@ import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.entity.item.type.ActionType;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneRegion;
-import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.entity.zone.type.BossZone;
 import app.l2nx.highfive.fame.Fame;
 import app.l2nx.highfive.friend.FriendLists;
@@ -191,7 +189,6 @@ import app.l2nx.highfive.mechanics.punishment.PunishmentType;
 import app.l2nx.highfive.mechanics.script.PlayerTimers;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.timers.TimerHolder;
-import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
@@ -2989,26 +2986,6 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         BreakAdvice.begin(this);
 
-        final int cabal = SevenSigns.getInstance().getPlayerCabal(getObjectId());
-        if (SevenSigns.getInstance().isSealValidationPeriod()
-                || SevenSigns.getInstance().isCompResultsPeriod()) {
-            // After a draw nobody has won, whoever has no cabal least of all.
-            if (!isGM()
-                    && SevenSignsDungeon.holds(this)
-                    && (cabal == SevenSigns.CABAL_NULL
-                            || cabal != SevenSigns.getInstance().getCabalHighestScore())) {
-                teleToLocation(TeleportWhereType.TOWN);
-                SevenSignsDungeon.setInside(this, false);
-                tell(ServerText.SENT_TO_TOWN_BY_SEAL_VALIDATION);
-            }
-        } else {
-            if (!isGM() && SevenSignsDungeon.holds(this) && cabal == SevenSigns.CABAL_NULL) {
-                teleToLocation(TeleportWhereType.TOWN);
-                SevenSignsDungeon.setInside(this, false);
-                tell(ServerText.SENT_TO_TOWN_WITHOUT_CABAL);
-            }
-        }
-
         if (isGM() && !GeneralConfig.GM_STARTUP_BUILDER_HIDE) {
             if (isInvul()) {
                 sendMessage("Entering world in Invulnerable mode.");
@@ -3031,14 +3008,6 @@ public class Player extends Playable {
 
         if (!isGM() && PlayerConfig.DECREASE_SKILL_LEVEL) {
             checkPlayerSkills();
-        }
-
-        try {
-            for (ZoneType zone : ZoneManager.getInstance().getZones(this)) {
-                zone.onPlayerLoginInside(this);
-            }
-        } catch (Exception e) {
-            log.error("", e);
         }
 
         if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_LOGIN, this)) {

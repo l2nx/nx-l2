@@ -1211,6 +1211,22 @@ public class SevenSigns implements CharacterRowHolder {
         }
     }
 
+    /** @return why the player may not enter the game in the dungeon it was saved in, {@code null} when it may or was in none */
+    public ServerText refusalOfTheDungeon(Player player) {
+        WorldPartition.assertOwner();
+        if (!SevenSignsDungeon.holds(player)) {
+            return null;
+        }
+        final int cabal = getPlayerCabal(player.getObjectId());
+        if (isSealValidationPeriod() || isCompResultsPeriod()) {
+            // After a draw nobody has won, whoever has no cabal least of all.
+            return (cabal == CABAL_NULL) || (cabal != getCabalHighestScore())
+                    ? ServerText.SENT_TO_TOWN_BY_SEAL_VALIDATION
+                    : null;
+        }
+        return cabal == CABAL_NULL ? ServerText.SENT_TO_TOWN_WITHOUT_CABAL : null;
+    }
+
     private void sendOutOfDungeon(Player player, String compWinner) {
         // Left the dungeon or the game before its turn; a login asks the same question.
         if (!player.isOnline() || !SevenSignsDungeon.holds(player) || player.isGM()) {

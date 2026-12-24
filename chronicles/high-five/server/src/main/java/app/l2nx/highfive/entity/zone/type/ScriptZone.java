@@ -20,9 +20,13 @@
 package app.l2nx.highfive.entity.zone.type;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneType;
+import app.l2nx.highfive.partition.WorldPartition;
+import java.util.function.Function;
 
 /**
  * A scripted zone... Creation of such a zone should require somekind of script reference which can handle onEnter() / onExit()
@@ -30,8 +34,22 @@ import app.l2nx.highfive.entity.zone.ZoneType;
  */
 @SingleWriter
 public class ScriptZone extends ZoneType {
+    private Function<Player, Location> wayOut = _ -> null;
+
     public ScriptZone(int id) {
         super(id);
+    }
+
+    /** @param wayOut answers for {@link #wayOutAtEntry} */
+    public void setWayOutAtEntry(Function<Player, Location> wayOut) {
+        WorldPartition.assertOwner();
+        this.wayOut = wayOut;
+    }
+
+    @Override
+    public Location wayOutAtEntry(Player player) {
+        WorldPartition.assertOwner();
+        return wayOut.apply(player);
     }
 
     @Override

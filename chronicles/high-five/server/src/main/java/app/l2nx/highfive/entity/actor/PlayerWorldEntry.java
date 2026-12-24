@@ -68,7 +68,6 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
@@ -89,7 +88,6 @@ import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.AuditLog;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
-import app.l2nx.highfive.managers.DimensionalRiftManager;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.FortSiegeManager;
 import app.l2nx.highfive.managers.IdManager;
@@ -478,11 +476,6 @@ public final class PlayerWorldEntry {
             }
         }
 
-        if (DimensionalRiftManager.getInstance()
-                .checkIfInRiftZone(player.getX(), player.getY(), player.getZ(), false)) {
-            DimensionalRiftManager.getInstance().teleportToWaitingRoom(player);
-        }
-
         if (player.getClanJoinExpiryTime() > ClockBridge.wallMillis()) {
             player.tell(
                     MessageKey
@@ -502,10 +495,7 @@ public final class PlayerWorldEntry {
             CastleManager.getInstance().removeCircletsOfOthers(player);
         }
 
-        // Settled when it was selected; a siege may have begun since.
-        if (EntryPlace.isForbidden(player)) {
-            player.teleToLocation(TeleportWhereType.TOWN);
-        }
+        EntryPlace.leaveWhatHasClosedSince(player);
 
         if (PlayerConfig.OVER_ENCHANT_PROTECTION && !player.isGM()) {
             boolean found = false;
