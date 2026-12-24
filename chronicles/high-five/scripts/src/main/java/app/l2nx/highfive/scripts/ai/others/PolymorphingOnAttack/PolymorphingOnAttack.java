@@ -70,7 +70,7 @@ public final class PolymorphingOnAttack implements Script {
             Map.entry(21265, new Change(21271, 100, 33, FIRST_WORDS)),
             Map.entry(21266, new Change(21269, 100, 100, SILENT)),
             Map.entry(21267, new Change(21270, 100, 100, SILENT)),
-            Map.entry(21271, new Change(21272, 66, 10, SECOND_WORDS)),
+            Map.entry(21271, new Change(21272, 33, 10, SECOND_WORDS)),
             Map.entry(21272, new Change(21273, 33, 5, THIRD_WORDS)),
             // Those of Splendor
             Map.entry(21521, new Change(21522, 100, 30, SILENT)),

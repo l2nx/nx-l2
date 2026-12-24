@@ -54,7 +54,7 @@ public final class PriestOfBlessing implements Script {
     private static final int PRIEST = 32783;
     private static final int VOICE_OF_NEVIT = 17094;
     private static final int PRICE_OF_THE_VOICE = 100_000;
-    private static final Duration UNTIL_THE_NEXT = Duration.ofHours(20);
+    private static final Duration UNTIL_THE_NEXT = Duration.ofHours(24);
     private static final CharacterValue VOICE_AGAIN_AT = CharacterValue.named("PriestOfBlessing", "voiceAgainAt");
 
     /** There are five of each kind, one after the other. */

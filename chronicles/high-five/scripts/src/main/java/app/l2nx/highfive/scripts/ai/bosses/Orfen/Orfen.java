@@ -143,7 +143,6 @@ public final class Orfen implements Script {
         final boolean inTheNest = ZoneManager.getInstance().getZoneById(LAIR).isInsideZone(orfen);
         if (flight.toTheNest ? orfen.getCurrentHp() > (orfen.getMaxHp() * LEAVES_THE_NEST_ABOVE) : !inTheNest) {
             goTo(orfen, PLACES.get(roll(PLACES.size())));
-            flight.toTheNest = false;
         } else if (flight.toTheNest && !inTheNest) {
             goTo(orfen, NEST);
         }
