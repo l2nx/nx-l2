@@ -316,8 +316,6 @@ public class Player extends Playable {
 
     private ScheduledFuture<?> teleportWatchdog;
 
-    private int teleMode = 0;
-
     private final PlayerInventory inventory = new PlayerInventory(this);
 
     private final PlayerFreight freight = new PlayerFreight(this);
@@ -356,8 +354,6 @@ public class Player extends Playable {
     private int wantsPeace = 0;
 
     private AccessLevel accessLevel;
-
-    private boolean dietMode = false; // ignore weight penalty
 
     private Party party;
 
@@ -428,16 +424,6 @@ public class Player extends Playable {
     public PlayerAppearance getAppearance() {
         WorldPartition.assertOwner();
         return appearance;
-    }
-
-    public int getTeleMode() {
-        WorldPartition.assertOwner();
-        return teleMode;
-    }
-
-    public void setTeleMode(int teleMode) {
-        WorldPartition.assertOwner();
-        this.teleMode = teleMode;
     }
 
     public PlayerInventory getInventory() {
@@ -564,11 +550,6 @@ public class Player extends Playable {
     public void setWantsPeace(int wantsPeace) {
         WorldPartition.assertOwner();
         this.wantsPeace = wantsPeace;
-    }
-
-    public void setDietMode(boolean dietMode) {
-        WorldPartition.assertOwner();
-        this.dietMode = dietMode;
     }
 
     public Party getParty() {
@@ -2004,11 +1985,6 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         super.setInvisible(invisible);
         HiddenGameMasters.refresh(this);
-    }
-
-    public boolean getDietMode() {
-        WorldPartition.assertOwner();
-        return dietMode;
     }
 
     @Override

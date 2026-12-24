@@ -60,6 +60,7 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Door;
+import app.l2nx.highfive.entity.actor.GameMasterStates;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.RankChanges;
@@ -1687,7 +1688,7 @@ abstract class PlayerScenes extends HighFiveServerTest {
         @Test
         void penalty_shouldNotBeOfAGameMasterOnADiet() {
             onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
-                fight.act(() -> fight.player("porter", PlayerClass.WARRIOR, 1).setDietMode(true));
+                fight.act(() -> GameMasterStates.setDiet(fight.player("porter", PlayerClass.WARRIOR, 1), true));
                 carry(fight, 1_100);
                 assertThat(penalty(fight)).isEqualTo("0");
             }));
