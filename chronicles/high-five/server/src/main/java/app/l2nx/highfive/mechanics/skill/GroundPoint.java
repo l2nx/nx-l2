@@ -12,6 +12,7 @@ import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.mechanics.skill.holders.SkillUseHolder;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.skill.CastPoint;
+import app.l2nx.highfive.world.casting.PressedSkills;
 
 /** The point a player casts a skill of the type {@link TargetType#GROUND} at. It is fixed for as long as the cast lasts. */
 public final class GroundPoint {
@@ -38,17 +39,17 @@ public final class GroundPoint {
     /** During another cast the skill waits in the queue and keeps its own point there. */
     public static void cast(Player player, Skill skill, Location point, boolean ctrlPressed, boolean shiftPressed) {
         if (!player.isCastingNow()) {
-            final Location before = player.getCurrentSkillWorldPosition();
-            player.setCurrentSkillWorldPosition(point);
+            final Location before = PressedSkills.point(player);
+            PressedSkills.aimAt(player, point);
             if (!player.useMagic(skill, ctrlPressed, shiftPressed)) {
                 // The character may still walk to the point of the cast before.
-                player.setCurrentSkillWorldPosition(before);
+                PressedSkills.aimAt(player, before);
             }
             return;
         }
 
         player.useMagic(skill, ctrlPressed, shiftPressed);
-        final SkillUseHolder queued = player.getQueuedSkill();
+        final SkillUseHolder queued = PressedSkills.next(player);
         if ((queued != null) && (queued.getSkillId() == skill.getId())) {
             queued.setPoint(point);
         }
@@ -59,7 +60,7 @@ public final class GroundPoint {
         if ((skill.getTargetType() != TargetType.GROUND) || !(caster instanceof Player player)) {
             return null;
         }
-        final Location point = player.getCurrentSkillWorldPosition();
+        final Location point = PressedSkills.point(player);
         return new CastPoint(point.getX(), point.getY(), point.getZ());
     }
 
@@ -69,7 +70,7 @@ public final class GroundPoint {
             return true;
         }
 
-        final Location point = player.getCurrentSkillWorldPosition();
+        final Location point = PressedSkills.point(player);
         return (point != null)
                 && player.isInsideRadius2D(
                         point,

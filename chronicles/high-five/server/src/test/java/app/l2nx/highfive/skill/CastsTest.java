@@ -43,6 +43,8 @@ import app.l2nx.highfive.skill.view.CastCancelled;
 import app.l2nx.highfive.skill.view.CastLaunched;
 import app.l2nx.highfive.skill.view.CastPaid;
 import app.l2nx.highfive.skill.view.CastStarted;
+import app.l2nx.highfive.world.casting.CastRules;
+import app.l2nx.highfive.world.casting.PressedSkills;
 import app.l2nx.highfive.world.combat.CreatureDied;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -223,11 +225,19 @@ class CastsTest {
             start(skill(1, CAST_MILLIS));
 
             WorldLoopExtension.runInPass(() -> Casts.breakOff(caster));
-            when(caster.getCurrentSkill()).thenReturn(mock(SkillUseHolder.class));
+            // Pressed while the cast before was ending.
+            final Skill next = skill(2, CAST_MILLIS);
+            WorldLoopExtension.runInPass(() -> {
+                try (MockedStatic<CastRules> rules = mockStatic(CastRules.class)) {
+                    PressedSkills.use(caster, next, false, false);
+                }
+            });
             let(0);
 
             verify(mind).notifyActionFinishCasting();
-            verify(caster, never()).setCurrentSkill(null, false, false);
+            assertThat(WorldLoopExtension.<SkillUseHolder>callInPass(() -> PressedSkills.current(caster))
+                            .getSkillId())
+                    .isEqualTo(2);
         }
 
         /** Else a stunned monster would look for its next target at once. */

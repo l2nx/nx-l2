@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.util.StatSet;
+import app.l2nx.highfive.world.casting.PressedSkills;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -96,7 +97,7 @@ final class TargetScene implements AutoCloseable {
         npc("chest", new Chest(template(CHEST)), 70);
         npc("artefact", new Artefact(template(ARTEFACT)), 90);
         place("gate", new Door(new DoorTemplate(DoorData.getInstance().getDoorTemplate(GATE))), 220);
-        caster.setCurrentSkillWorldPosition(new Location(CENTRE, 1, 0));
+        PressedSkills.aimAt(caster, new Location(CENTRE, 1, 0));
     }
 
     private static void join(Party party, Player member) {

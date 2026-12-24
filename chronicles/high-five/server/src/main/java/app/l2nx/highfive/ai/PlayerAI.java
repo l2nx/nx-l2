@@ -32,6 +32,7 @@ import app.l2nx.highfive.loot.GroundItems;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.world.casting.PressedSkills;
 import lombok.Getter;
 
 public class PlayerAI extends PlayableAI {
@@ -340,7 +341,7 @@ public class PlayerAI extends PlayableAI {
 
         final WorldObject target = getCastTarget();
         if ((skill.getTargetType() == TargetType.GROUND) && (actor instanceof Player player)) {
-            if (maybeMoveToPosition(player.getCurrentSkillWorldPosition(), actor.getMagicalAttackRange(skill))) {
+            if (maybeMoveToPosition(PressedSkills.point(player), actor.getMagicalAttackRange(skill))) {
                 return;
             }
         } else {

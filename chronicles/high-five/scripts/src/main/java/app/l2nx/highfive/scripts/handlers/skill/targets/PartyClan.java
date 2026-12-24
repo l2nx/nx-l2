@@ -29,6 +29,7 @@ import app.l2nx.highfive.handler.ITargetTypeHandler;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.skill.Reach;
+import app.l2nx.highfive.world.casting.CastRules;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -108,7 +109,7 @@ public class PartyClan implements ITargetTypeHandler {
 
             // Don't add this target if this is a Pc->Pc pvp
             // casting and pvp condition not met
-            if (!player.checkPvpSkill(obj, skill)) {
+            if (!CastRules.mayLandOn(player, obj, skill)) {
                 continue;
             }
 

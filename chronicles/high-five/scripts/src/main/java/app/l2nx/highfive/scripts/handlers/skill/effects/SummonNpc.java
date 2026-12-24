@@ -35,6 +35,7 @@ import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.util.StatSet;
+import app.l2nx.highfive.world.casting.PressedSkills;
 import java.util.random.RandomGenerator;
 import lombok.extern.slf4j.Slf4j;
 
@@ -111,7 +112,7 @@ public class SummonNpc extends AbstractEffect {
                 int y = player.getY();
                 int z = player.getZ();
                 if (skill.getTargetType() == TargetType.GROUND) {
-                    final Location wordPosition = player.getCurrentSkillWorldPosition();
+                    final Location wordPosition = PressedSkills.point(player);
                     if (wordPosition != null) {
                         x = wordPosition.getX();
                         y = wordPosition.getY();

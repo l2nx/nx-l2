@@ -89,6 +89,7 @@ import app.l2nx.highfive.replication.view.OwnSummonShown;
 import app.l2nx.highfive.replication.view.SummonShown;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.teleport.ArrivalProtection;
+import app.l2nx.highfive.world.casting.CastRules;
 import app.l2nx.highfive.world.combat.Hostility;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -588,8 +589,6 @@ public abstract class Summon extends Playable {
             return false;
         }
 
-        owner.setCurrentPetSkill(skill, forceUse, dontMove);
-
         WorldObject target = null;
         switch (skill.getTargetType()) {
             case OWNER_PET: {
@@ -750,7 +749,7 @@ public abstract class Summon extends Playable {
     public void doCast(Skill skill) {
         WorldPartition.assertOwner();
         final Player actingPlayer = getOwner();
-        if (!actingPlayer.checkPvpSkill(getTarget(), skill)
+        if (!CastRules.mayLandOn(actingPlayer, getTarget(), skill)
                 && !actingPlayer.getAccessLevel().allowPeaceAttack()) {
             actingPlayer.tell(MessageKey.THAT_IS_AN_INCORRECT_TARGET);
 

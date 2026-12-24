@@ -47,6 +47,7 @@ import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.skill.Charges;
 import app.l2nx.highfive.skill.Cooldowns;
+import app.l2nx.highfive.world.casting.PressedSkills;
 import app.l2nx.highfive.world.combat.Hostility;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import java.util.ArrayList;
@@ -311,9 +312,7 @@ public class AutoUseTaskManager {
                             }
 
                             if (!(target instanceof Damageable aim) || aim.isDead()) {
-                                if (player.getQueuedSkill() != null) {
-                                    player.setQueuedSkill(null, false, false);
-                                }
+                                PressedSkills.forgetNext(player);
                                 break SKILLS;
                             }
 

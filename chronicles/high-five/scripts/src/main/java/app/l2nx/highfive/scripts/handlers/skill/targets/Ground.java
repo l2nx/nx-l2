@@ -30,6 +30,7 @@ import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.skill.Reach;
+import app.l2nx.highfive.world.casting.PressedSkills;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -40,7 +41,7 @@ public class Ground implements ITargetTypeHandler {
     @Override
     public List<WorldObject> getTargetList(Skill skill, Creature creature, boolean onlyFirst, Damageable target) {
         final List<WorldObject> targetList = new ArrayList<>();
-        final Location place = creature.asPlayer().getCurrentSkillWorldPosition();
+        final Location place = PressedSkills.point(creature.asPlayer());
         final int limit = skill.getAffectLimit();
         final boolean srcInArena = (creature.isInsideZone(ZoneId.PVP) && !creature.isInsideZone(ZoneId.SIEGE));
         final List<Creature> inRange = World.getVisibleObjects(
