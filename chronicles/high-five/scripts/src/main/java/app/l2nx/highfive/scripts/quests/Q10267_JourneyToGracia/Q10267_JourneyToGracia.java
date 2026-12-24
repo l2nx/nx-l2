@@ -22,18 +22,21 @@
  */
 package app.l2nx.highfive.scripts.quests.Q10267_JourneyToGracia;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Journey To Gracia (10267)<br>
  * Original Jython script by Kerberos.
  * @author nonom
  */
-public class Q10267_JourneyToGracia extends Quest {
+@RequiredArgsConstructor
+public final class Q10267_JourneyToGracia implements Script {
     // NPCs
     private static final int ORVEN = 30857;
     private static final int KEUCEREUS = 32548;
@@ -42,87 +45,50 @@ public class Q10267_JourneyToGracia extends Quest {
     // Item
     private static final int LETTER = 13810;
 
-    public Q10267_JourneyToGracia() {
-        super(10267);
-        addStartNpc(ORVEN);
-        addTalkId(ORVEN, KEUCEREUS, PAPIKU);
-        registerQuestItems(LETTER);
-    }
+    // Misc
+    private static final int MIN_LEVEL = 75;
+
+    private static final int LEAVE_FOR_GRACIA = 1;
+    private static final int ABOARD_AN_AIRSHIP = 2;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return getNoQuestMsg(player);
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 10267).items(LETTER);
 
-        switch (event) {
-            case "30857-06.html": {
-                if (!qs.isCreated()) {
-                    return null;
-                }
+        quest.start(ORVEN)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30857-00.html")
+                .offer("30857-01.htm")
+                .pages("30857-02.htm", "30857-03.htm", "30857-04.html", "30857-05.htm")
+                .accept("30857-06.html", this::handOverLetter);
+        quest.talk(ORVEN).atStep(LEAVE_FOR_GRACIA, ABOARD_AN_AIRSHIP).open("30857-07.html");
+        quest.talkAfterwards(ORVEN).open("30857-0a.html");
 
-                qs.startQuest();
-                giveItems(player, LETTER, 1);
-                break;
-            }
-            case "32564-02.html": {
-                qs.setCond(2, true);
-                break;
-            }
-            case "32548-02.html": {
-                if (qs.getCond() != 2) {
-                    return null;
-                }
+        quest.talk(PAPIKU).atStep(LEAVE_FOR_GRACIA).open("32564-01.html");
+        quest.link(PAPIKU, "32564-02.html").atStep(LEAVE_FOR_GRACIA).run(this::sendAboard);
+        quest.talk(PAPIKU).atStep(ABOARD_AN_AIRSHIP).open("32564-03.html");
 
-                giveAdena(player, 92500, true);
-                addExpAndSp(player, 75480, 7570);
-                qs.exitQuest(false, true);
-                break;
-            }
-        }
-
-        return event;
+        quest.talk(KEUCEREUS).atStep(ABOARD_AN_AIRSHIP).open("32548-01.html");
+        quest.link(KEUCEREUS, "32548-02.html").atStep(ABOARD_AN_AIRSHIP).run(this::reward);
+        quest.talkAfterwards(KEUCEREUS).open("32548-03.html");
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case ORVEN: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        htmltext = (player.getLevel() < 75) ? "30857-00.html" : "30857-01.htm";
-                        break;
-                    }
-                    case State.STARTED: {
-                        htmltext = "30857-07.html";
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = "30857-0a.html";
-                        break;
-                    }
-                }
-                break;
-            }
-            case PAPIKU: {
-                if (qs.isStarted()) {
-                    htmltext = qs.isCond(1) ? "32564-01.html" : "32564-03.html";
-                }
-                break;
-            }
-            case KEUCEREUS: {
-                if (qs.isStarted() && qs.isCond(2)) {
-                    htmltext = "32548-01.html";
-                } else if (qs.isCompleted()) {
-                    htmltext = "32548-03.html";
-                }
-                break;
-            }
-        }
+    private void handOverLetter(QuestClick click) {
+        items.give(click.player(), LETTER, 1);
+        click.open("30857-06.html");
+    }
 
-        return htmltext;
+    private void sendAboard(QuestClick click) {
+        click.progress().advanceTo(ABOARD_AN_AIRSHIP);
+        click.open("32564-02.html");
+    }
+
+    private void reward(QuestClick click) {
+        items.rewardAdena(click.player(), 92500);
+        quests.rewardExperience(click.player(), 75480, 7570);
+        click.progress().finish();
+        click.open("32548-02.html");
     }
 }

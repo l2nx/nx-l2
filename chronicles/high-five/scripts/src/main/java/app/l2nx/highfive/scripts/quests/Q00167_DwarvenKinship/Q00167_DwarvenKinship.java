@@ -19,17 +19,21 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00167_DwarvenKinship;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Dwarven Kinship (167)
  * @author xban1x
  */
-public class Q00167_DwarvenKinship extends Quest {
+@RequiredArgsConstructor
+public final class Q00167_DwarvenKinship implements Script {
     // NPCs
     private static final int NORMAN = 30210;
     private static final int HAPROCK = 30255;
@@ -42,105 +46,68 @@ public class Q00167_DwarvenKinship extends Quest {
     // Misc
     private static final int MIN_LEVEL = 15;
 
-    public Q00167_DwarvenKinship() {
-        super(167);
-        addStartNpc(CARLON);
-        addTalkId(CARLON, NORMAN, HAPROCK);
-        registerQuestItems(CARLONS_LETTER, NORMANS_LETTER);
-    }
+    private static final int DELIVER_TO_HAPROCK = 1;
+    private static final int DELIVER_TO_NORMAN = 2;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs != null) {
-            switch (event) {
-                case "30210-02.html": {
-                    if (qs.isCond(2) && hasQuestItems(player, NORMANS_LETTER)) {
-                        giveAdena(player, 20000, true);
-                        qs.exitQuest(false, true);
-                        htmltext = event;
-                    }
-                    break;
-                }
-                case "30255-02.html": {
-                    htmltext = event;
-                    break;
-                }
-                case "30255-03.html": {
-                    if (qs.isCond(1) && hasQuestItems(player, CARLONS_LETTER)) {
-                        takeItems(player, CARLONS_LETTER, -1);
-                        giveItems(player, NORMANS_LETTER, 1);
-                        giveAdena(player, 2000, true);
-                        qs.setCond(2);
-                        htmltext = event;
-                    }
-                    break;
-                }
-                case "30255-04.html": {
-                    if (qs.isCond(1) && hasQuestItems(player, CARLONS_LETTER)) {
-                        giveAdena(player, 15000, true);
-                        qs.exitQuest(false, true);
-                        htmltext = event;
-                    }
-                    break;
-                }
-                case "30350-03.htm": {
-                    if (!qs.isCreated()) {
-                        return null;
-                    }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 167).items(CARLONS_LETTER, NORMANS_LETTER);
 
-                    qs.startQuest();
-                    giveItems(player, CARLONS_LETTER, 1);
-                    htmltext = event;
-                    break;
-                }
-            }
-        }
+        quest.start(CARLON)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30350-01.htm")
+                .offer("30350-02.htm")
+                .accept("30350-03.htm", click -> {
+                    items.give(click.player(), CARLONS_LETTER, 1);
+                    click.open("30350-03.htm");
+                });
+        quest.talk(CARLON).atStep(DELIVER_TO_HAPROCK).open("30350-04.html");
 
-        return htmltext;
+        quest.talk(HAPROCK)
+                .atStep(DELIVER_TO_HAPROCK)
+                .run(talk -> openWithLetter(talk, CARLONS_LETTER, "30255-01.html"));
+        quest.link(HAPROCK, "30255-02.html").atStep(DELIVER_TO_HAPROCK).open();
+        quest.link(HAPROCK, "30255-03.html").atStep(DELIVER_TO_HAPROCK).run(this::takeNormansLetter);
+        quest.link(HAPROCK, "30255-04.html").atStep(DELIVER_TO_HAPROCK).run(this::decline);
+        quest.talk(HAPROCK).atStep(DELIVER_TO_NORMAN).open("30255-05.html");
+
+        quest.talk(NORMAN).atStep(DELIVER_TO_NORMAN).run(talk -> openWithLetter(talk, NORMANS_LETTER, "30210-01.html"));
+        quest.link(NORMAN, "30210-02.html").atStep(DELIVER_TO_NORMAN).run(this::reward);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case CARLON: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        htmltext = (player.getLevel() >= MIN_LEVEL) ? "30350-02.htm" : "30350-01.htm";
-                        break;
-                    }
-                    case State.STARTED: {
-                        if (qs.isCond(1) && hasQuestItems(player, CARLONS_LETTER)) {
-                            htmltext = "30350-04.html";
-                        }
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = getAlreadyCompletedMsg(player);
-                        break;
-                    }
-                }
-                break;
-            }
-            case HAPROCK: {
-                if (qs.isCond(1) && hasQuestItems(player, CARLONS_LETTER)) {
-                    htmltext = "30255-01.html";
-                } else if (qs.isCond(2) && hasQuestItems(player, NORMANS_LETTER)) {
-                    htmltext = "30255-05.html";
-                }
-                break;
-            }
-            case NORMAN: {
-                if (qs.isCond(2) && hasQuestItems(player, NORMANS_LETTER)) {
-                    htmltext = "30210-01.html";
-                }
-                break;
-            }
+    private void openWithLetter(QuestTalk talk, int letter, String page) {
+        if (items.has(talk.player(), letter)) {
+            talk.open(page);
+        } else {
+            talk.openNothingHere();
         }
+    }
 
-        return htmltext;
+    private void takeNormansLetter(QuestClick click) {
+        if (items.has(click.player(), CARLONS_LETTER)) {
+            items.takeAll(click.player(), CARLONS_LETTER);
+            items.give(click.player(), NORMANS_LETTER, 1);
+            items.rewardAdena(click.player(), 2000);
+            click.progress().advanceQuietlyTo(DELIVER_TO_NORMAN);
+            click.open("30255-03.html");
+        }
+    }
+
+    private void decline(QuestClick click) {
+        if (items.has(click.player(), CARLONS_LETTER)) {
+            items.rewardAdena(click.player(), 15000);
+            click.progress().finish();
+            click.open("30255-04.html");
+        }
+    }
+
+    private void reward(QuestClick click) {
+        if (items.has(click.player(), NORMANS_LETTER)) {
+            items.rewardAdena(click.player(), 20000);
+            click.progress().finish();
+            click.open("30210-02.html");
+        }
     }
 }

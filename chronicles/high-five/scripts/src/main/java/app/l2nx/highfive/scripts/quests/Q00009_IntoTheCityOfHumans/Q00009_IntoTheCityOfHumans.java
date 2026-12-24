@@ -19,18 +19,21 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00009_IntoTheCityOfHumans;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Into the City of Humans (9)
  * @author malyelfik
  */
-public class Q00009_IntoTheCityOfHumans extends Quest {
+@RequiredArgsConstructor
+public final class Q00009_IntoTheCityOfHumans implements Script {
     // NPCs
     private static final int PETUKAI = 30583;
     private static final int TANAPI = 30571;
@@ -43,88 +46,40 @@ public class Q00009_IntoTheCityOfHumans extends Quest {
     // Misc
     private static final int MIN_LEVEL = 3;
 
-    public Q00009_IntoTheCityOfHumans() {
-        super(9);
-        addStartNpc(PETUKAI);
-        addTalkId(PETUKAI, TANAPI, TAMIL);
-    }
+    private static final int VISIT_TANAPI = 1;
+    private static final int VISIT_TAMIL = 2;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 9);
 
-        String htmltext = event;
-        switch (event) {
-            case "30583-04.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "30576-02.html": {
-                if (qs.getCond() != 2) {
-                    return null;
-                }
+        quest.start(PETUKAI)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30583-03.html")
+                .requires(player -> player.getRace() == Race.ORC, "30583-02.html")
+                .offer("30583-01.htm")
+                .accept("30583-04.htm");
+        quest.talk(PETUKAI).atStep(VISIT_TANAPI).open("30583-05.html");
 
-                giveItems(player, MARK_OF_TRAVELER, 1);
-                giveItems(player, SCROLL_OF_ESCAPE_GIRAN, 1);
-                qs.exitQuest(false, true);
-                break;
-            }
-            case "30571-02.html": {
-                qs.setCond(2, true);
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
-        }
+        quest.talk(TANAPI).atStep(VISIT_TANAPI).open("30571-01.html");
+        quest.talk(TANAPI).atStep(VISIT_TAMIL).open("30571-03.html");
+        quest.link(TANAPI, "30571-02.html").atStep(VISIT_TANAPI).run(this::sendToTamil);
 
-        return htmltext;
+        quest.talk(TAMIL).atStep(VISIT_TAMIL).open("30576-01.html");
+        quest.link(TAMIL, "30576-02.html").atStep(VISIT_TAMIL).run(this::reward);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case PETUKAI: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        htmltext = (player.getLevel() >= MIN_LEVEL)
-                                ? (player.getRace() == Race.ORC) ? "30583-01.htm" : "30583-02.html"
-                                : "30583-03.html";
-                        break;
-                    }
-                    case State.STARTED: {
-                        if (qs.isCond(1)) {
-                            htmltext = "30583-05.html";
-                        }
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = getAlreadyCompletedMsg(player);
-                        break;
-                    }
-                }
-                break;
-            }
-            case TANAPI: {
-                if (qs.isStarted()) {
-                    htmltext = (qs.isCond(1)) ? "30571-01.html" : "30571-03.html";
-                }
-                break;
-            }
-            case TAMIL: {
-                if (qs.isStarted() && qs.isCond(2)) {
-                    htmltext = "30576-01.html";
-                }
-                break;
-            }
-        }
+    private void sendToTamil(QuestClick click) {
+        click.progress().advanceTo(VISIT_TAMIL);
+        click.open("30571-02.html");
+    }
 
-        return htmltext;
+    private void reward(QuestClick click) {
+        items.give(click.player(), MARK_OF_TRAVELER, 1);
+        items.give(click.player(), SCROLL_OF_ESCAPE_GIRAN, 1);
+        click.progress().finish();
+        click.open("30576-02.html");
     }
 }

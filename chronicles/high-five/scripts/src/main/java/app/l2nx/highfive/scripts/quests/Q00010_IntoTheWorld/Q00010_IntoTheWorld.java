@@ -19,18 +19,21 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00010_IntoTheWorld;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Into the World (10)
  * @author malyelfik
  */
-public class Q00010_IntoTheWorld extends Quest {
+@RequiredArgsConstructor
+public final class Q00010_IntoTheWorld implements Script {
     // NPCs
     private static final int REED = 30520;
     private static final int BALANKI = 30533;
@@ -44,130 +47,65 @@ public class Q00010_IntoTheWorld extends Quest {
     // Misc
     private static final int MIN_LEVEL = 3;
 
-    public Q00010_IntoTheWorld() {
-        super(10);
-        addStartNpc(BALANKI);
-        addTalkId(BALANKI, REED, GERALD);
-        registerQuestItems(VERY_EXPENSIVE_NECKLACE);
-    }
+    private static final int VISIT_REED = 1;
+    private static final int VISIT_GERALD = 2;
+    private static final int REPORT_TO_REED = 3;
+    private static final int RETURN_TO_BALANKI = 4;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 10).items(VERY_EXPENSIVE_NECKLACE);
 
-        String htmltext = event;
-        switch (event) {
-            case "30533-03.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "30533-06.html": {
-                if (!qs.isCond(4)) {
-                    return null;
-                }
+        quest.start(BALANKI)
+                .requires(
+                        player -> (player.getLevel() >= MIN_LEVEL) && (player.getRace() == Race.DWARF), "30533-02.html")
+                .offer("30533-01.htm")
+                .accept("30533-03.htm");
+        quest.talk(BALANKI).atStep(VISIT_REED).open("30533-04.html");
+        quest.talk(BALANKI).atStep(RETURN_TO_BALANKI).open("30533-05.html");
+        quest.link(BALANKI, "30533-06.html").atStep(RETURN_TO_BALANKI).run(this::reward);
 
-                giveItems(player, MARK_OF_TRAVELER, 1);
-                giveItems(player, SCROLL_OF_ESCAPE_GIRAN, 1);
-                qs.exitQuest(false, true);
-                break;
-            }
-            case "30520-02.html": {
-                if (!qs.isCond(1)) {
-                    return null;
-                }
+        quest.talk(REED).atStep(VISIT_REED).open("30520-01.html");
+        quest.talk(REED).atStep(VISIT_GERALD).open("30520-03.html");
+        quest.talk(REED).atStep(REPORT_TO_REED).open("30520-04.html");
+        quest.talk(REED).atStep(RETURN_TO_BALANKI).open("30520-06.html");
+        quest.link(REED, "30520-02.html").atStep(VISIT_REED).run(this::handOverNecklace);
+        quest.link(REED, "30520-05.html").atStep(REPORT_TO_REED).run(this::grantPermission);
 
-                giveItems(player, VERY_EXPENSIVE_NECKLACE, 1);
-                qs.setCond(2, true);
-                break;
-            }
-            case "30520-05.html": {
-                qs.setCond(4, true);
-                break;
-            }
-            case "30650-02.html": {
-                if (!hasQuestItems(player, VERY_EXPENSIVE_NECKLACE)) {
-                    return "30650-03.html";
-                }
-
-                takeItems(player, VERY_EXPENSIVE_NECKLACE, -1);
-                qs.setCond(3, true);
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
-        }
-
-        return htmltext;
+        quest.talk(GERALD).atStep(VISIT_GERALD).open("30650-01.html");
+        quest.talk(GERALD).atStep(REPORT_TO_REED).open("30650-04.html");
+        quest.link(GERALD, "30650-02.html").atStep(VISIT_GERALD).run(this::deliverNecklace);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case BALANKI: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        htmltext = ((player.getLevel() >= MIN_LEVEL) && (player.getRace() == Race.DWARF))
-                                ? "30533-01.htm"
-                                : "30533-02.html";
-                        break;
-                    }
-                    case State.STARTED: {
-                        if (qs.isCond(1)) {
-                            htmltext = "30533-04.html";
-                        } else if (qs.isCond(4)) {
-                            htmltext = "30533-05.html";
-                        }
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = getAlreadyCompletedMsg(player);
-                        break;
-                    }
-                }
-                break;
-            }
-            case REED: {
-                if (qs.isStarted()) {
-                    switch (qs.getCond()) {
-                        case 1: {
-                            htmltext = "30520-01.html";
-                            break;
-                        }
-                        case 2: {
-                            htmltext = "30520-03.html";
-                            break;
-                        }
-                        case 3: {
-                            htmltext = "30520-04.html";
-                            break;
-                        }
-                        case 4: {
-                            htmltext = "30520-06.html";
-                            break;
-                        }
-                    }
-                }
-                break;
-            }
-            case GERALD: {
-                if (qs.isStarted()) {
-                    if (qs.isCond(2)) {
-                        htmltext = "30650-01.html";
-                    } else if (qs.isCond(3)) {
-                        htmltext = "30650-04.html";
-                    }
-                }
-                break;
-            }
+    private void handOverNecklace(QuestClick click) {
+        items.give(click.player(), VERY_EXPENSIVE_NECKLACE, 1);
+        click.progress().advanceTo(VISIT_GERALD);
+        click.open("30520-02.html");
+    }
+
+    private void deliverNecklace(QuestClick click) {
+        if (!items.has(click.player(), VERY_EXPENSIVE_NECKLACE)) {
+            click.open("30650-03.html");
+            return;
         }
 
-        return htmltext;
+        items.takeAll(click.player(), VERY_EXPENSIVE_NECKLACE);
+        click.progress().advanceTo(REPORT_TO_REED);
+        click.open("30650-02.html");
+    }
+
+    private void grantPermission(QuestClick click) {
+        click.progress().advanceTo(RETURN_TO_BALANKI);
+        click.open("30520-05.html");
+    }
+
+    private void reward(QuestClick click) {
+        items.give(click.player(), MARK_OF_TRAVELER, 1);
+        items.give(click.player(), SCROLL_OF_ESCAPE_GIRAN, 1);
+        click.progress().finish();
+        click.open("30533-06.html");
     }
 }

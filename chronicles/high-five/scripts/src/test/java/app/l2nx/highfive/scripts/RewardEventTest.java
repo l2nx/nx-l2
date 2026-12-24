@@ -20,7 +20,6 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.scripts.ai.others.MonumentOfHeroes.MonumentOfHeroes;
-import app.l2nx.highfive.scripts.quests.Q00153_DeliverGoods.Q00153_DeliverGoods;
 import app.l2nx.highfive.scripts.quests.Q00359_ForASleeplessDeadman.Q00359_ForASleeplessDeadman;
 import app.l2nx.highfive.scripts.quests.Q00401_PathOfTheWarrior.Q00401_PathOfTheWarrior;
 import java.util.stream.Stream;
@@ -72,9 +71,7 @@ class RewardEventTest {
     }
 
     static Stream<Arguments> accepts() {
-        return Stream.of(
-                Arguments.of(Q00153_DeliverGoods.class, "30041-02.html", 30041),
-                Arguments.of(Q00401_PathOfTheWarrior.class, "30010-06.htm", 30010));
+        return Stream.of(Arguments.of(Q00401_PathOfTheWarrior.class, "30010-06.htm", 30010));
     }
 
     @ParameterizedTest(name = "{0} {1}")

@@ -36,11 +36,6 @@ import app.l2nx.highfive.scripts.quests.Q00001_LettersOfLove.Q00001_LettersOfLov
 import app.l2nx.highfive.scripts.quests.Q00002_WhatWomenWant.Q00002_WhatWomenWant;
 import app.l2nx.highfive.scripts.quests.Q00004_LongLiveThePaagrioLord.Q00004_LongLiveThePaagrioLord;
 import app.l2nx.highfive.scripts.quests.Q00005_MinersFavor.Q00005_MinersFavor;
-import app.l2nx.highfive.scripts.quests.Q00006_StepIntoTheFuture.Q00006_StepIntoTheFuture;
-import app.l2nx.highfive.scripts.quests.Q00007_ATripBegins.Q00007_ATripBegins;
-import app.l2nx.highfive.scripts.quests.Q00008_AnAdventureBegins.Q00008_AnAdventureBegins;
-import app.l2nx.highfive.scripts.quests.Q00009_IntoTheCityOfHumans.Q00009_IntoTheCityOfHumans;
-import app.l2nx.highfive.scripts.quests.Q00010_IntoTheWorld.Q00010_IntoTheWorld;
 import app.l2nx.highfive.scripts.quests.Q00022_TragedyInVonHellmannForest.Q00022_TragedyInVonHellmannForest;
 import app.l2nx.highfive.scripts.quests.Q00023_LidiasHeart.Q00023_LidiasHeart;
 import app.l2nx.highfive.scripts.quests.Q00024_InhabitantsOfTheForestOfTheDead.Q00024_InhabitantsOfTheForestOfTheDead;
@@ -52,11 +47,6 @@ import app.l2nx.highfive.scripts.quests.Q00034_InSearchOfCloth.Q00034_InSearchOf
 import app.l2nx.highfive.scripts.quests.Q00037_MakeFormalWear.Q00037_MakeFormalWear;
 import app.l2nx.highfive.scripts.quests.Q00038_DragonFangs.Q00038_DragonFangs;
 import app.l2nx.highfive.scripts.quests.Q00040_ASpecialOrder.Q00040_ASpecialOrder;
-import app.l2nx.highfive.scripts.quests.Q00045_ToTalkingIsland.Q00045_ToTalkingIsland;
-import app.l2nx.highfive.scripts.quests.Q00046_OnceMoreInTheArmsOfTheMotherTree.Q00046_OnceMoreInTheArmsOfTheMotherTree;
-import app.l2nx.highfive.scripts.quests.Q00047_IntoTheDarkElvenForest.Q00047_IntoTheDarkElvenForest;
-import app.l2nx.highfive.scripts.quests.Q00048_ToTheImmortalPlateau.Q00048_ToTheImmortalPlateau;
-import app.l2nx.highfive.scripts.quests.Q00049_TheRoadHome.Q00049_TheRoadHome;
 import app.l2nx.highfive.scripts.quests.Q00060_GoodWorksReward.Q00060_GoodWorksReward;
 import app.l2nx.highfive.scripts.quests.Q00061_LawEnforcement.Q00061_LawEnforcement;
 import app.l2nx.highfive.scripts.quests.Q00062_PathOfTheTrooper.Q00062_PathOfTheTrooper;
@@ -100,13 +90,8 @@ import app.l2nx.highfive.scripts.quests.Q00144_PailakaInjuredDragon.Q00144_Paila
 import app.l2nx.highfive.scripts.quests.Q00147_PathtoBecominganEliteMercenary.Q00147_PathtoBecominganEliteMercenary;
 import app.l2nx.highfive.scripts.quests.Q00148_PathtoBecominganExaltedMercenary.Q00148_PathtoBecominganExaltedMercenary;
 import app.l2nx.highfive.scripts.quests.Q00151_CureForFever.Q00151_CureForFever;
-import app.l2nx.highfive.scripts.quests.Q00153_DeliverGoods.Q00153_DeliverGoods;
-import app.l2nx.highfive.scripts.quests.Q00156_MillenniumLove.Q00156_MillenniumLove;
 import app.l2nx.highfive.scripts.quests.Q00158_SeedOfEvil.Q00158_SeedOfEvil;
-import app.l2nx.highfive.scripts.quests.Q00160_NerupasRequest.Q00160_NerupasRequest;
-import app.l2nx.highfive.scripts.quests.Q00161_FruitOfTheMotherTree.Q00161_FruitOfTheMotherTree;
 import app.l2nx.highfive.scripts.quests.Q00166_MassOfDarkness.Q00166_MassOfDarkness;
-import app.l2nx.highfive.scripts.quests.Q00167_DwarvenKinship.Q00167_DwarvenKinship;
 import app.l2nx.highfive.scripts.quests.Q00169_OffspringOfNightmares.Q00169_OffspringOfNightmares;
 import app.l2nx.highfive.scripts.quests.Q00171_ActsOfEvil.Q00171_ActsOfEvil;
 import app.l2nx.highfive.scripts.quests.Q00174_SupplyCheck.Q00174_SupplyCheck;
@@ -215,7 +200,6 @@ import app.l2nx.highfive.scripts.quests.Q00454_CompletelyLost.Q00454_CompletelyL
 import app.l2nx.highfive.scripts.quests.Q00455_WingsOfSand.Q00455_WingsOfSand;
 import app.l2nx.highfive.scripts.quests.Q00456_DontKnowDontCare.Q00456_DontKnowDontCare;
 import app.l2nx.highfive.scripts.quests.Q00458_PerfectForm.Q00458_PerfectForm;
-import app.l2nx.highfive.scripts.quests.Q00461_RumbleInTheBase.Q00461_RumbleInTheBase;
 import app.l2nx.highfive.scripts.quests.Q00463_IMustBeaGenius.Q00463_IMustBeaGenius;
 import app.l2nx.highfive.scripts.quests.Q00464_Oath.Q00464_Oath;
 import app.l2nx.highfive.scripts.quests.Q00501_ProofOfClanAlliance.Q00501_ProofOfClanAlliance;
@@ -235,8 +219,6 @@ import app.l2nx.highfive.scripts.quests.Q00610_MagicalPowerOfWaterPart2.Q00610_M
 import app.l2nx.highfive.scripts.quests.Q00615_MagicalPowerOfFirePart1.Q00615_MagicalPowerOfFirePart1;
 import app.l2nx.highfive.scripts.quests.Q00616_MagicalPowerOfFirePart2.Q00616_MagicalPowerOfFirePart2;
 import app.l2nx.highfive.scripts.quests.Q00620_FourGoblets.Q00620_FourGoblets;
-import app.l2nx.highfive.scripts.quests.Q00621_EggDelivery.Q00621_EggDelivery;
-import app.l2nx.highfive.scripts.quests.Q00622_SpecialtyLiquorDelivery.Q00622_SpecialtyLiquorDelivery;
 import app.l2nx.highfive.scripts.quests.Q00625_TheFinestIngredientsPart2.Q00625_TheFinestIngredientsPart2;
 import app.l2nx.highfive.scripts.quests.Q00627_HeartInSearchOfPower.Q00627_HeartInSearchOfPower;
 import app.l2nx.highfive.scripts.quests.Q00632_NecromancersRequest.Q00632_NecromancersRequest;
@@ -268,22 +250,12 @@ import app.l2nx.highfive.scripts.quests.Q00715_PathToBecomingALordGoddard.Q00715
 import app.l2nx.highfive.scripts.quests.Q00716_PathToBecomingALordRune.Q00716_PathToBecomingALordRune;
 import app.l2nx.highfive.scripts.quests.Q00726_LightWithinTheDarkness.Q00726_LightWithinTheDarkness;
 import app.l2nx.highfive.scripts.quests.Q00727_HopeWithinTheDarkness.Q00727_HopeWithinTheDarkness;
-import app.l2nx.highfive.scripts.quests.Q00901_HowLavasaurusesAreMade.Q00901_HowLavasaurusesAreMade;
-import app.l2nx.highfive.scripts.quests.Q00902_ReclaimOurEra.Q00902_ReclaimOurEra;
-import app.l2nx.highfive.scripts.quests.Q00903_TheCallOfAntharas.Q00903_TheCallOfAntharas;
-import app.l2nx.highfive.scripts.quests.Q00904_DragonTrophyAntharas.Q00904_DragonTrophyAntharas;
 import app.l2nx.highfive.scripts.quests.Q00905_RefinedDragonBlood.Q00905_RefinedDragonBlood;
-import app.l2nx.highfive.scripts.quests.Q00907_DragonTrophyValakas.Q00907_DragonTrophyValakas;
 import app.l2nx.highfive.scripts.quests.Q00998_FallenAngelSelect.Q00998_FallenAngelSelect;
-import app.l2nx.highfive.scripts.quests.Q10267_JourneyToGracia.Q10267_JourneyToGracia;
-import app.l2nx.highfive.scripts.quests.Q10268_ToTheSeedOfInfinity.Q10268_ToTheSeedOfInfinity;
-import app.l2nx.highfive.scripts.quests.Q10269_ToTheSeedOfDestruction.Q10269_ToTheSeedOfDestruction;
 import app.l2nx.highfive.scripts.quests.Q10270_BirthOfTheSeed.Q10270_BirthOfTheSeed;
-import app.l2nx.highfive.scripts.quests.Q10271_TheEnvelopingDarkness.Q10271_TheEnvelopingDarkness;
 import app.l2nx.highfive.scripts.quests.Q10272_LightFragment.Q10272_LightFragment;
 import app.l2nx.highfive.scripts.quests.Q10273_GoodDayToFly.Q10273_GoodDayToFly;
 import app.l2nx.highfive.scripts.quests.Q10274_CollectingInTheAir.Q10274_CollectingInTheAir;
-import app.l2nx.highfive.scripts.quests.Q10282_ToTheSeedOfAnnihilation.Q10282_ToTheSeedOfAnnihilation;
 import app.l2nx.highfive.scripts.quests.Q10283_RequestOfIceMerchant.Q10283_RequestOfIceMerchant;
 import app.l2nx.highfive.scripts.quests.Q10284_AcquisitionOfDivineSword.Q10284_AcquisitionOfDivineSword;
 import app.l2nx.highfive.scripts.quests.Q10285_MeetingSirra.Q10285_MeetingSirra;
@@ -306,11 +278,6 @@ public class QuestMasterHandler {
         Q00002_WhatWomenWant.class,
         Q00004_LongLiveThePaagrioLord.class,
         Q00005_MinersFavor.class,
-        Q00006_StepIntoTheFuture.class,
-        Q00007_ATripBegins.class,
-        Q00008_AnAdventureBegins.class,
-        Q00009_IntoTheCityOfHumans.class,
-        Q00010_IntoTheWorld.class,
         Q00022_TragedyInVonHellmannForest.class,
         Q00023_LidiasHeart.class,
         Q00024_InhabitantsOfTheForestOfTheDead.class,
@@ -322,11 +289,6 @@ public class QuestMasterHandler {
         Q00037_MakeFormalWear.class,
         Q00038_DragonFangs.class,
         Q00040_ASpecialOrder.class,
-        Q00045_ToTalkingIsland.class,
-        Q00046_OnceMoreInTheArmsOfTheMotherTree.class,
-        Q00047_IntoTheDarkElvenForest.class,
-        Q00048_ToTheImmortalPlateau.class,
-        Q00049_TheRoadHome.class,
         Q00057_NewbieShots.class,
         Q00060_GoodWorksReward.class,
         Q00061_LawEnforcement.class,
@@ -371,13 +333,8 @@ public class QuestMasterHandler {
         Q00147_PathtoBecominganEliteMercenary.class,
         Q00148_PathtoBecominganExaltedMercenary.class,
         Q00151_CureForFever.class,
-        Q00153_DeliverGoods.class,
-        Q00156_MillenniumLove.class,
         Q00158_SeedOfEvil.class,
-        Q00160_NerupasRequest.class,
-        Q00161_FruitOfTheMotherTree.class,
         Q00166_MassOfDarkness.class,
-        Q00167_DwarvenKinship.class,
         Q00169_OffspringOfNightmares.class,
         Q00171_ActsOfEvil.class,
         Q00174_SupplyCheck.class,
@@ -495,7 +452,6 @@ public class QuestMasterHandler {
         Q00455_WingsOfSand.class,
         Q00456_DontKnowDontCare.class,
         Q00458_PerfectForm.class,
-        Q00461_RumbleInTheBase.class,
         Q00463_IMustBeaGenius.class,
         Q00464_Oath.class,
         Q00501_ProofOfClanAlliance.class,
@@ -515,8 +471,6 @@ public class QuestMasterHandler {
         Q00615_MagicalPowerOfFirePart1.class,
         Q00616_MagicalPowerOfFirePart2.class,
         Q00620_FourGoblets.class,
-        Q00621_EggDelivery.class,
-        Q00622_SpecialtyLiquorDelivery.class,
         Q00625_TheFinestIngredientsPart2.class,
         Q00627_HeartInSearchOfPower.class,
         Q00632_NecromancersRequest.class,
@@ -548,22 +502,12 @@ public class QuestMasterHandler {
         Q00716_PathToBecomingALordRune.class,
         Q00726_LightWithinTheDarkness.class,
         Q00727_HopeWithinTheDarkness.class,
-        Q00901_HowLavasaurusesAreMade.class,
-        Q00902_ReclaimOurEra.class,
-        Q00903_TheCallOfAntharas.class,
-        Q00904_DragonTrophyAntharas.class,
         Q00905_RefinedDragonBlood.class,
-        Q00907_DragonTrophyValakas.class,
         Q00998_FallenAngelSelect.class,
-        Q10267_JourneyToGracia.class,
-        Q10268_ToTheSeedOfInfinity.class,
-        Q10269_ToTheSeedOfDestruction.class,
         Q10270_BirthOfTheSeed.class,
-        Q10271_TheEnvelopingDarkness.class,
         Q10272_LightFragment.class,
         Q10273_GoodDayToFly.class,
         Q10274_CollectingInTheAir.class,
-        Q10282_ToTheSeedOfAnnihilation.class,
         Q10283_RequestOfIceMerchant.class,
         Q10284_AcquisitionOfDivineSword.class,
         Q10285_MeetingSirra.class,

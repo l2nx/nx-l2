@@ -19,154 +19,114 @@
  */
 package app.l2nx.highfive.scripts.quests.Q10271_TheEnvelopingDarkness;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q10269_ToTheSeedOfDestruction.Q10269_ToTheSeedOfDestruction;
+import lombok.RequiredArgsConstructor;
 
 /**
  * The Enveloping Darkness (10271)
  * @author Gladicek
  */
-public class Q10271_TheEnvelopingDarkness extends Quest {
+@RequiredArgsConstructor
+public final class Q10271_TheEnvelopingDarkness implements Script {
+    // NPCs
     private static final int ORBYU = 32560;
     private static final int EL = 32556;
     private static final int MEDIBAL_CORPSE = 32528;
+
+    // Item
     private static final int MEDIBAL_DOCUMENT = 13852;
 
-    public Q10271_TheEnvelopingDarkness() {
-        super(10271);
-        addStartNpc(ORBYU);
-        addTalkId(ORBYU, EL, MEDIBAL_CORPSE);
-        registerQuestItems(MEDIBAL_DOCUMENT);
-    }
+    // Misc
+    private static final int MIN_LEVEL = 75;
+
+    private static final int SEE_EL = 1;
+    private static final int FIND_THE_DOCUMENTS = 2;
+    private static final int RETURN_TO_EL = 3;
+    private static final int RETURN_TO_ORBYU = 4;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return getNoQuestMsg(player);
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 10271).items(MEDIBAL_DOCUMENT);
 
-        switch (event) {
-            case "32560-05.html": {
-                qs.startQuest();
-                break;
-            }
-            case "32556-06.html": {
-                qs.setCond(2, true);
-                break;
-            }
-            case "32556-09.html": {
-                if (hasQuestItems(player, MEDIBAL_DOCUMENT)) {
-                    takeItems(player, MEDIBAL_DOCUMENT, -1);
-                    qs.setCond(4, true);
-                }
-                break;
-            }
-            default: {
-                break;
-            }
-        }
+        quest.start(ORBYU)
+                .requires(this::isReady, "32560-02.html")
+                .offer("32560-01.htm")
+                .pages("32560-04.htm")
+                .accept("32560-05.html");
+        quest.talk(ORBYU).atStep(SEE_EL).open("32560-05.html");
+        quest.talk(ORBYU).atStep(FIND_THE_DOCUMENTS).open("32560-06.html");
+        quest.talk(ORBYU).atStep(RETURN_TO_EL).open("32560-07.html");
+        quest.talk(ORBYU).atStep(RETURN_TO_ORBYU).run(this::reward);
+        quest.talkAfterwards(ORBYU).open("32560-03.html");
 
-        return event;
+        quest.talk(EL).atStep(SEE_EL).open("32556-01.html");
+        quest.link(EL, "32556-03.html", "32556-04.html", "32556-05.html")
+                .atStep(SEE_EL)
+                .open();
+        quest.link(EL, "32556-06.html").atStep(SEE_EL).run(this::sendForDocuments);
+        quest.talk(EL).atStep(FIND_THE_DOCUMENTS).open("32556-07.html");
+        quest.talk(EL).atStep(RETURN_TO_EL).open("32556-08.html");
+        quest.link(EL, "32556-09.html").atStep(RETURN_TO_EL).run(this::handOverDocuments);
+        quest.talk(EL).atStep(RETURN_TO_ORBYU).open("32556-09.html");
+        quest.talkAfterwards(EL).open("32556-02.html");
+
+        quest.talk(MEDIBAL_CORPSE).atStep(FIND_THE_DOCUMENTS).run(this::search);
+        quest.talk(MEDIBAL_CORPSE).atStep(RETURN_TO_EL).run(this::searchAgain);
+        quest.talk(MEDIBAL_CORPSE).atStep(RETURN_TO_ORBYU).open("32528-03.html");
+        quest.talkAfterwards(MEDIBAL_CORPSE).open("32528-02.html");
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        String htmltext = getNoQuestMsg(player);
-        QuestState qs = getQuestState(player, true);
+    private boolean isReady(Player player) {
+        return (player.getLevel() >= MIN_LEVEL)
+                && quests.of(player, Q10269_ToTheSeedOfDestruction.class).isCompleted();
+    }
 
-        switch (npc.getId()) {
-            case ORBYU: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        qs = player.getQuestState(Q10269_ToTheSeedOfDestruction.class.getSimpleName());
-                        htmltext = ((player.getLevel() >= 75) && (qs != null) && qs.isCompleted())
-                                ? "32560-01.htm"
-                                : "32560-02.html";
-                        break;
-                    }
-                    case State.STARTED: {
-                        switch (qs.getCond()) {
-                            case 1: {
-                                htmltext = "32560-05.html"; // TODO this html should most probably be different
-                                break;
-                            }
-                            case 2: {
-                                htmltext = "32560-06.html";
-                                break;
-                            }
-                            case 3: {
-                                htmltext = "32560-07.html";
-                                break;
-                            }
-                            case 4: {
-                                htmltext = "32560-08.html";
-                                giveAdena(player, 62516, true);
-                                addExpAndSp(player, 377403, 37867);
-                                qs.exitQuest(false, true);
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = "32560-03.html";
-                        break;
-                    }
-                }
-                break;
-            }
-            case EL: {
-                if (qs.isCompleted()) {
-                    htmltext = "32556-02.html";
-                } else if (qs.isStarted()) {
-                    switch (qs.getCond()) {
-                        case 1: {
-                            htmltext = "32556-01.html";
-                            break;
-                        }
-                        case 2: {
-                            htmltext = "32556-07.html";
-                            break;
-                        }
-                        case 3: {
-                            htmltext = "32556-08.html";
-                            break;
-                        }
-                        case 4: {
-                            htmltext = "32556-09.html";
-                            break;
-                        }
-                    }
-                }
-                break;
-            }
-            case MEDIBAL_CORPSE: {
-                if (qs.isCompleted()) {
-                    htmltext = "32528-02.html";
-                } else if (qs.isStarted()) {
-                    switch (qs.getCond()) {
-                        case 2: {
-                            htmltext = "32528-01.html";
-                            qs.setCond(3, true);
-                            giveItems(player, MEDIBAL_DOCUMENT, 1);
-                            break;
-                        }
-                        case 3:
-                        case 4: {
-                            htmltext = "32528-03.html";
-                            break;
-                        }
-                    }
-                }
-                break;
-            }
+    private void sendForDocuments(QuestClick click) {
+        click.progress().advanceTo(FIND_THE_DOCUMENTS);
+        click.open("32556-06.html");
+    }
+
+    private void search(QuestTalk talk) {
+        talk.progress().advanceTo(RETURN_TO_EL);
+        items.give(talk.player(), MEDIBAL_DOCUMENT, 1);
+        talk.open("32528-01.html");
+    }
+
+    /** El takes the documents only, so who has lost them finds them here again. */
+    private void searchAgain(QuestTalk talk) {
+        if (items.has(talk.player(), MEDIBAL_DOCUMENT)) {
+            talk.open("32528-03.html");
+            return;
         }
 
-        return htmltext;
+        items.give(talk.player(), MEDIBAL_DOCUMENT, 1);
+        talk.open("32528-01.html");
+    }
+
+    private void handOverDocuments(QuestClick click) {
+        if (items.has(click.player(), MEDIBAL_DOCUMENT)) {
+            items.takeAll(click.player(), MEDIBAL_DOCUMENT);
+            click.progress().advanceTo(RETURN_TO_ORBYU);
+        }
+
+        click.open("32556-09.html");
+    }
+
+    private void reward(QuestTalk talk) {
+        items.rewardAdena(talk.player(), 62516);
+        quests.rewardExperience(talk.player(), 377403, 37867);
+        talk.progress().finish();
+        talk.open("32560-08.html");
     }
 }
