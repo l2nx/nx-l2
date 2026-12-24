@@ -101,7 +101,7 @@ public class DwarfWarehouseChange1 extends Script {
                 }
             } else if (hasQuestItems(player, RING_OF_RAVEN)) {
                 takeItems(player, RING_OF_RAVEN, -1);
-                ClassTransfers.transfer(player, SCAVENGER);
+                app.l2nx.highfive.partition.WorldPartition.loop().schedule(() -> ClassTransfers.transfer(player, SCAVENGER), 3, java.util.concurrent.TimeUnit.SECONDS);
 
                 // SystemMessage and cast skill is done by setClassId.
                 player.broadcastUserInfo();
