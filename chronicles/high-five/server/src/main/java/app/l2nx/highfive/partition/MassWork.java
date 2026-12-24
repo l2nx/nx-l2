@@ -57,6 +57,8 @@ public final class MassWork {
         LOOT,
         /** A monster looks for a way around what stands before it. */
         WAY,
+        /** An NPC hears what another one around it has told. */
+        HEAR,
         /** What the hour changes: the creatures of day and night, and who feels it. */
         HOUR,
         /** A piece of what a player has ordered to be crafted. */
@@ -73,7 +75,7 @@ public final class MassWork {
     static final Duration SHARE = Duration.ofMillis(5);
 
     // A kind in neither list would never get its turn.
-    static final List<Kind> FIGHT = List.of(Kind.HIT, Kind.FLAG, Kind.WAY);
+    static final List<Kind> FIGHT = List.of(Kind.HIT, Kind.FLAG, Kind.WAY, Kind.HEAR);
     /** Whoever looks at a screen has three turns while those who are gone have one. */
     static final List<Kind> OTHERS = List.of(
             Kind.PLAYER,
