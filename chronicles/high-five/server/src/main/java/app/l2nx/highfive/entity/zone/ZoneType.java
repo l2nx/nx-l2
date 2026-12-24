@@ -132,16 +132,6 @@ public abstract class ZoneType extends ListenersContainer {
         return targetType;
     }
 
-    public int getInstanceTemplateId() {
-        WorldPartition.assertOwner();
-        return instanceTemplateId;
-    }
-
-    public void setInstanceTemplateId(int instanceTemplateId) {
-        WorldPartition.assertOwner();
-        this.instanceTemplateId = instanceTemplateId;
-    }
-
     public int getInstanceId() {
         WorldPartition.assertOwner();
         return instanceId;
@@ -467,12 +457,6 @@ public abstract class ZoneType extends ListenersContainer {
             collectPlayers(players);
             packet.sendToAll(players);
         }
-    }
-
-    public void setTargetType(InstanceType type) {
-        WorldPartition.assertOwner();
-        targetType = type;
-        checkAffected = true;
     }
 
     public boolean getAllowStore() {

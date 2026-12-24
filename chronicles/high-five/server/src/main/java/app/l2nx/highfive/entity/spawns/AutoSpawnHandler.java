@@ -403,11 +403,6 @@ public class AutoSpawnHandler {
             return respawnDelay;
         }
 
-        public int getDespawnDelay() {
-            WorldPartition.assertOwner();
-            return despawnDelay;
-        }
-
         public int getSpawnCount() {
             WorldPartition.assertOwner();
             return spawnCount;
@@ -423,19 +418,9 @@ public class AutoSpawnHandler {
             return spawnActive;
         }
 
-        public boolean isRandomSpawn() {
-            WorldPartition.assertOwner();
-            return randomSpawn;
-        }
-
         public void setRandomSpawn(boolean randomSpawn) {
             WorldPartition.assertOwner();
             this.randomSpawn = randomSpawn;
-        }
-
-        public boolean isBroadcasting() {
-            WorldPartition.assertOwner();
-            return broadcasting;
         }
 
         public void setBroadcast(boolean broadcastValue) {

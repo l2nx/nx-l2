@@ -54,10 +54,6 @@ public enum CrystalType {
         this.crystalEnchantBonusWeapon = crystalEnchantBonusWeapon;
     }
 
-    public boolean isGreater(CrystalType crystalType) {
-        return getLevel() > crystalType.getLevel();
-    }
-
     public boolean isLesser(CrystalType crystalType) {
         return getLevel() < crystalType.getLevel();
     }

@@ -113,16 +113,6 @@ public class EffectList {
         into.addAll(debuffs);
     }
 
-    public List<BuffInfo> getTriggered() {
-        WorldPartition.assertOwner();
-        return snapshotOf(triggered);
-    }
-
-    public List<BuffInfo> getDances() {
-        WorldPartition.assertOwner();
-        return snapshotOf(dances);
-    }
-
     public List<BuffInfo> getToggles() {
         WorldPartition.assertOwner();
         return snapshotOf(toggles);
@@ -339,16 +329,6 @@ public class EffectList {
     public int getDanceCount() {
         WorldPartition.assertOwner();
         return dances.size();
-    }
-
-    public int getTriggeredBuffCount() {
-        WorldPartition.assertOwner();
-        return triggered.size();
-    }
-
-    public int getHiddenBuffsCount() {
-        WorldPartition.assertOwner();
-        return hiddenBuffs;
     }
 
     private boolean stopAndRemove(
@@ -617,34 +597,9 @@ public class EffectList {
         return buffs.isEmpty() && triggered.isEmpty() && dances.isEmpty() && debuffs.isEmpty() && toggles.isEmpty();
     }
 
-    public boolean hasBuffs() {
-        WorldPartition.assertOwner();
-        return !buffs.isEmpty();
-    }
-
-    public boolean hasTriggered() {
-        WorldPartition.assertOwner();
-        return !triggered.isEmpty();
-    }
-
     public boolean hasDances() {
         WorldPartition.assertOwner();
         return !dances.isEmpty();
-    }
-
-    public boolean hasToggles() {
-        WorldPartition.assertOwner();
-        return !toggles.isEmpty();
-    }
-
-    public boolean hasDebuffs() {
-        WorldPartition.assertOwner();
-        return !debuffs.isEmpty();
-    }
-
-    public boolean hasPassives() {
-        WorldPartition.assertOwner();
-        return !passives.isEmpty();
     }
 
     /** A buff stopped by an earlier call is not passed to {@code function} again. */

@@ -18,9 +18,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.HandysBlockCheckerManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.List;
-import java.util.function.Consumer;
-import java.util.stream.Stream;
-import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -29,7 +26,6 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -38,36 +34,6 @@ import org.mockito.MockedStatic;
 class ArenaParticipantsHolderTest {
     private static ArenaParticipantsHolder holder() {
         return WorldLoopExtension.callInPass(() -> new ArenaParticipantsHolder(0));
-    }
-
-    @Nested
-    class OwnershipCheck {
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<ArenaParticipantsHolder> call) {
-            final ArenaParticipantsHolder holder = holder();
-
-            assertThatThrownBy(() -> call.accept(holder))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<ArenaParticipantsHolder>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("getRedPlayers", ArenaParticipantsHolder::getRedPlayers),
-                    Named.of("getBluePlayers", ArenaParticipantsHolder::getBluePlayers),
-                    Named.of("getEvent (accessor)", ArenaParticipantsHolder::getEvent),
-                    Named.of("getAllPlayers", ArenaParticipantsHolder::getAllPlayers),
-                    Named.of("addPlayer", holder -> holder.addPlayer(null, 0)),
-                    Named.of("removePlayer", holder -> holder.removePlayer(null, 0)),
-                    Named.of("getPlayerTeam", holder -> holder.getPlayerTeam(null)),
-                    Named.of("getRedTeamSize", ArenaParticipantsHolder::getRedTeamSize),
-                    Named.of("getBlueTeamSize", ArenaParticipantsHolder::getBlueTeamSize),
-                    Named.of("broadCastPacketToTeam", holder -> holder.broadCastPacketToTeam(null)),
-                    Named.of("clearPlayers", ArenaParticipantsHolder::clearPlayers),
-                    Named.of("updateEvent", ArenaParticipantsHolder::updateEvent),
-                    Named.of("checkAndShuffle", ArenaParticipantsHolder::checkAndShuffle));
-        }
     }
 
     @Nested

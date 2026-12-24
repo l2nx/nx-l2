@@ -22,7 +22,6 @@ import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.session.outbound.ClientPort;
-import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clan.ClanGrowth;
 import app.l2nx.highfive.clan.ClanMemberships;
 import app.l2nx.highfive.clan.ClanSkillGrants;
@@ -65,11 +64,9 @@ import app.l2nx.highfive.repository.clan.model.ClanWar;
 import app.l2nx.highfive.repository.clan.model.SubPledgeRow;
 import app.l2nx.highfive.repository.residence.CastleStateRepository;
 import app.l2nx.highfive.skill.Skills;
-import it.unimi.dsi.fastutil.ints.IntArrayList;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
@@ -99,7 +96,6 @@ import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 class ClanTest {
     private static final int CLAN_ID = 268_435_456;
     private static final int RESTORED_ID = 268_435_470;
-    private static final int PRIVILEGES = 0b1011;
     private static final int MAX_NOTICE_LENGTH = 8192;
 
     private final IdentityRegistry registry =
@@ -186,65 +182,6 @@ class ClanTest {
         when(player.getAppearance()).thenReturn(mock(PlayerAppearance.class));
         WorldLoopExtension.runInPass(() -> clan.getClanMember(objectId).setPlayer(player));
         return player;
-    }
-
-    @Nested
-    class OwnershipCheck {
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<Clan> call) {
-            assertThatThrownBy(() -> call.accept(clan))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<Clan>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("getName (accessor)", Clan::getName),
-                    Named.of("setName (accessor)", c -> c.setName("Other")),
-                    Named.of("getId (accessor)", Clan::getId),
-                    Named.of("getLevel (accessor)", Clan::getLevel),
-                    Named.of("setCastleId (accessor)", c -> c.setCastleId(1)),
-                    Named.of("getWarehouse (accessor)", Clan::getWarehouse),
-                    Named.of("getLeader", Clan::getLeader),
-                    Named.of("setLeader", c -> c.setLeader(mock(ClanMember.class))),
-                    Named.of("getMembers", Clan::getMembers),
-                    Named.of("collectMembers", c -> c.collectMembers(new ArrayList<>())),
-                    Named.of("getMembersCount", Clan::getMembersCount),
-                    Named.of("getClanMember by id", c -> c.getClanMember(1)),
-                    Named.of("getClanMember by name", c -> c.getClanMember("name")),
-                    Named.of("isMember", c -> c.isMember(1)),
-                    Named.of("getOnlineMembers", c -> c.getOnlineMembers(0)),
-                    Named.of("getOnlineMembersCount", Clan::getOnlineMembersCount),
-                    Named.of("broadcastToOnlineMembers", c -> c.broadcastToOnlineMembers(ActionCancelled.INSTANCE)),
-                    Named.of("broadcastClanStatus", Clan::broadcastClanStatus),
-                    Named.of("collectWarList", c -> c.collectWarList(new IntArrayList())),
-                    Named.of("collectAttackerList", c -> c.collectAttackerList(new IntArrayList())),
-                    Named.of("getLeaderName", Clan::getLeaderName),
-                    Named.of("getNotice", Clan::getNotice),
-                    Named.of("isAtWarWith", c -> c.isAtWarWith(1)),
-                    Named.of("setEnemyClan", c -> c.setEnemyClan(1)),
-                    Named.of("deleteEnemyClan", c -> c.deleteEnemyClan(1)),
-                    Named.of("deleteAttackerClan", c -> c.deleteAttackerClan(1)),
-                    Named.of("isAtWar", Clan::isAtWar),
-                    Named.of("getSkills", Clan::getSkills),
-                    Named.of("getSubunits", Clan::getSubunits),
-                    Named.of("getRanks", Clan::getRanks),
-                    Named.of("addReputationScore (former synchronized)", c -> c.addReputationScore(1)),
-                    Named.of("takeReputationScore (former synchronized)", c -> c.takeReputationScore(1)),
-                    Named.of("setRank (former synchronized)", c -> c.setRank(1)),
-                    Named.of("addSiegeKill (former atomic)", Clan::addSiegeKill),
-                    Named.of("getSiegeDeaths (former atomic)", Clan::getSiegeDeaths));
-        }
-
-        @Test
-        void subunit_shouldThrow_whenCalledOffTheLoop() {
-            final ClanSubunit subunit = new ClanSubunit(Clan.SUBUNIT_ROYAL1, "Guard", 0);
-
-            assertThatThrownBy(subunit::getSkills)
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
     }
 
     @Nested

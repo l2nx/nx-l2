@@ -58,11 +58,6 @@ public class BossZone extends ZoneType {
         GrandBossManager.getInstance().addZone(this);
     }
 
-    public int getTimeInvade() {
-        WorldPartition.assertOwner();
-        return timeInvade;
-    }
-
     @Override
     public void setParameter(String name, String value) {
         WorldPartition.assertOwner();

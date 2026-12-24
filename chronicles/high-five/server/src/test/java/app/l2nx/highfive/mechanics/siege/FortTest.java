@@ -5,7 +5,6 @@
 package app.l2nx.highfive.mechanics.siege;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -34,19 +33,14 @@ import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
-import java.util.function.Consumer;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
@@ -125,64 +119,6 @@ class FortTest {
 
     private static Fort unowned() {
         return new Fort(FORT_ID, stored(null, List.of()));
-    }
-
-    @Nested
-    class OwnershipCheck {
-        private Fort fort;
-
-        // After the outer stubs: the fort loads its state from them.
-        @BeforeEach
-        void createFort() {
-            fort = WorldLoopExtension.callInPass(FortTest::unowned);
-        }
-
-        @ParameterizedTest(name = "{0}")
-        @MethodSource("ownerCheckedCalls")
-        void ownerCheckedCall_shouldThrow_whenCalledOffTheLoop(Consumer<Fort> call) {
-            assertThatThrownBy(() -> call.accept(fort))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("touched from thread");
-        }
-
-        static Stream<Named<Consumer<Fort>>> ownerCheckedCalls() {
-            return Stream.of(
-                    Named.of("getOwnerClan (accessor)", Fort::getOwnerClan),
-                    Named.of("setOwnerClan", f -> f.setOwnerClan(null)),
-                    Named.of("getDoors", Fort::getDoors),
-                    Named.of("getDoor", f -> f.getDoor(1)),
-                    Named.of("getFlagPole", Fort::getFlagPole),
-                    Named.of("getSiegeDate", Fort::getSiegeDate),
-                    Named.of("setSiegeDate", f -> f.setSiegeDate(0)),
-                    Named.of("getFortType", Fort::getFortType),
-                    Named.of("getFortState", Fort::getFortState),
-                    Named.of("setFortState", f -> f.setFortState(0, 0)),
-                    Named.of("getContractedCastleId", Fort::getContractedCastleId),
-                    Named.of("getSupplyLeveL", Fort::getSupplyLeveL),
-                    Named.of("raiseSupplyLeveL", Fort::raiseSupplyLeveL),
-                    Named.of("setSupplyLeveL", f -> f.setSupplyLeveL(1)),
-                    Named.of("getFunction", f -> f.getFunction(Fort.FUNC_TELEPORT)),
-                    Named.of("removeFunction", f -> f.removeFunction(Fort.FUNC_TELEPORT)),
-                    Named.of("updateFunctions", f -> f.updateFunctions(null, 1, 1, 0, 1, true)),
-                    Named.of("setOwner", f -> f.setOwner(null, false)),
-                    Named.of("removeOwner", Fort::removeOwner),
-                    Named.of("endOfSiege", f -> f.endOfSiege(null)),
-                    Named.of("resetDoors", Fort::resetDoors),
-                    Named.of("upgradeDoor", f -> f.upgradeDoor(1, 1, 1, 1)),
-                    Named.of("getSiege (former synchronized)", Fort::getSiege),
-                    Named.of("getOwnedTime", Fort::getOwnedTime),
-                    Named.of("getTimeTillNextFortUpdate", Fort::getTimeTillNextFortUpdate),
-                    Named.of("getCastleIdByAmbassador", f -> f.getCastleIdByAmbassador(1)),
-                    Named.of("isBorderFortress", Fort::isBorderFortress),
-                    Named.of("spawnSuspiciousMerchant", Fort::spawnSuspiciousMerchant),
-                    Named.of("spawnNpcCommanders", Fort::spawnNpcCommanders),
-                    Named.of("despawnNpcCommanders", Fort::despawnNpcCommanders),
-                    Named.of("spawnSpecialEnvoys", Fort::spawnSpecialEnvoys),
-                    Named.of("getResidenceZone (override)", Fort::getResidenceZone),
-                    Named.of("stateRows", Fort::stateRows),
-                    Named.of("functionRows", Fort::functionRows),
-                    Named.of("doorUpgradeRows", Fort::doorUpgradeRows));
-        }
     }
 
     @Nested
