@@ -60,9 +60,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class CharacterRepository {
     private static final String COLUMNS = """
         id, account_id, name, title, title_color, race, sex, face, hair_style, hair_color, class_id, base_class_id,
-        character_level, exp, exp_before_death, sp, max_hp, current_hp, max_cp, current_cp, max_mp, current_mp,
-        x, y, z, heading, karma, fame, pvp_kills, pk_kills, access_level, online_status, online_time_s, newbie_flags,
-        noble, in_seven_signs_dungeon, faction, language, vitality_points, exp_gain_off, death_penalty_level,
+        character_level, exp, exp_before_death, sp, max_hp, current_hp, current_cp, max_mp, current_mp,
+        x, y, z, heading, karma, fame, pvp_kills, pk_kills, access_level, online_status, online_time_s, noble,
+        in_seven_signs_dungeon, faction, language, vitality_points, exp_gain_off, death_penalty_level,
         bookmark_slots, pc_cafe_points, clan_id, pledge_type, power_grade, academy_join_level, apprentice_id,
         sponsor_id, wants_peace, clan_join_penalty_ends_at, clan_create_penalty_ends_at, delete_at, created_at,
         last_access_at\
@@ -71,9 +71,9 @@ public class CharacterRepository {
         INSERT INTO characters (%s)
         VALUES (
             :id, :accountId, :name, :title, :titleColor, :race, :sex, :face, :hairStyle, :hairColor, :classId,
-            :baseClassId, :level, :exp, :expBeforeDeath, :sp, :maxHp, :currentHp, :maxCp, :currentCp, :maxMp,
+            :baseClassId, :level, :exp, :expBeforeDeath, :sp, :maxHp, :currentHp, :currentCp, :maxMp,
             :currentMp, :x, :y, :z, :heading, :karma, :fame, :pvpKills, :pkKills, :accessLevel, :onlineStatus,
-            :onlineTime, :newbie, :noble, :inSevenSignsDungeon, :faction, :language, :vitalityPoints,
+            :onlineTime, :noble, :inSevenSignsDungeon, :faction, :language, :vitalityPoints,
             :expGainOff, :deathPenaltyLevel, :bookmarkSlots, :pcCafePoints, :clanId, :pledgeType, :powerGrade,
             :academyJoinLevel, :apprenticeId, :sponsorId, :wantsPeace, :clanJoinPenaltyEndsAt,
             :clanCreatePenaltyEndsAt, :deleteAt, :createdAt, :lastAccessAt)\
@@ -181,7 +181,6 @@ public class CharacterRepository {
                 .param("sp", row.sp())
                 .param("maxHp", row.maxHp())
                 .param("currentHp", row.currentHp())
-                .param("maxCp", row.maxCp())
                 .param("currentCp", row.currentCp())
                 .param("maxMp", row.maxMp())
                 .param("currentMp", row.currentMp())
@@ -196,7 +195,6 @@ public class CharacterRepository {
                 .param("accessLevel", row.accessLevel())
                 .param("onlineStatus", row.onlineStatus().name())
                 .param("onlineTime", row.onlineTimeSeconds())
-                .param("newbie", row.newbie())
                 .param("noble", row.noble())
                 .param("inSevenSignsDungeon", row.inSevenSignsDungeon())
                 .param("faction", row.faction() == null ? null : row.faction().name())
