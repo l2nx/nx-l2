@@ -27,6 +27,7 @@ import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
+import app.l2nx.highfive.chat.view.TimerShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.Location;
@@ -53,11 +54,10 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.variables.NpcVariables;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.FreyaHallShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.enums.Movie;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExChangeClientEffectInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSendUIEvent;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.reflection.EntryRefusals;
 import app.l2nx.highfive.reflection.Reentries;
@@ -360,7 +360,7 @@ public class IceQueensCastleBattle extends InstanceScript {
                     }
                     case "STAGE_3_START": {
                         final boolean isHardMode = params.getBoolean("isHardCore", false);
-                        showHall(world, ExChangeClientEffectInfo.STATIC_FREYA_DESTROYED, true);
+                        showHall(world, true);
 
                         final Npc frey = addSpawn(
                                 (isHardMode ? FREYA_STAND_HARD : FREYA_STAND_EASY),
@@ -618,7 +618,7 @@ public class IceQueensCastleBattle extends InstanceScript {
                             freya.decayMe();
                         }
 
-                        world.broadcastPacket(ExChangeClientEffectInfo.STATIC_FREYA_DEFAULT);
+                        world.tell(new FreyaHallShown(false));
 
                         finishInstance(world);
                         break;
@@ -1132,7 +1132,7 @@ public class IceQueensCastleBattle extends InstanceScript {
                 }
             }
 
-            showHall(world, ExChangeClientEffectInfo.STATIC_FREYA_DEFAULT, false);
+            showHall(world, false);
 
             world.setParameter("playersInside", playersInside);
         } else {
@@ -1239,15 +1239,15 @@ public class IceQueensCastleBattle extends InstanceScript {
     private void manageTimer(InstanceWorld world, int time, NpcStringId npcStringId) {
         for (Player players : world.getParameters().getList("playersInside", Player.class)) {
             if ((players != null) && (players.getInstanceId() == world.getInstanceId())) {
-                players.sendPacket(new ExSendUIEvent(players, false, false, time, 0, npcStringId));
+                players.tell(TimerShown.down(players, time, 0, npcStringId));
             }
         }
     }
 
-    private static void showHall(InstanceWorld world, ExChangeClientEffectInfo look, boolean triggered) {
-        world.broadcastPacket(look);
+    private static void showHall(InstanceWorld world, boolean destroyed) {
+        world.tell(new FreyaHallShown(destroyed));
         for (int emitter : EMMITERS) {
-            world.tell(new EmitterSwitched(emitter, triggered));
+            world.tell(new EmitterSwitched(emitter, destroyed));
         }
     }
 

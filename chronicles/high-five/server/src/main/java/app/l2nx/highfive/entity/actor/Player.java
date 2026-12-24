@@ -241,6 +241,7 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.GaugeShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.message.view.MovieStarted;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.movement.Posture;
 import app.l2nx.highfive.movement.SitAnimation;
@@ -250,7 +251,6 @@ import app.l2nx.highfive.movement.view.PostureChanged;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMode;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExStartScenePlayer;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ObservationMode;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ObservationReturn;
@@ -4969,7 +4969,7 @@ public class Player extends Playable {
         SummonArrival.follow(this);
 
         if (movieHolder != null) {
-            sendPacket(new ExStartScenePlayer(movieHolder.getMovie()));
+            tell(new MovieStarted(movieHolder.getMovie().getClientId()));
         }
 
         if (AutoPlayConfig.ENABLE_AUTO_PLAY) {
@@ -5754,7 +5754,7 @@ public class Player extends Playable {
         stopMove(null);
         setMovieHolder(holder);
         if (!isTeleporting()) {
-            sendPacket(new ExStartScenePlayer(holder.getMovie()));
+            tell(new MovieStarted(holder.getMovie().getClientId()));
         }
     }
 
