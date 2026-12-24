@@ -161,7 +161,7 @@ class LearnSkillHandler implements ContextCommandHandler<Player, LearnSkill> {
             refuse(player, MessageKey.YOU_DO_NOT_HAVE_THE_NECESSARY_MATERIALS_OR_PREREQUISITES_TO_LEARN_THIS_SKILL);
         } else if (pay(player, trainer, SkillTreeKind.SUBCLASS, learn, price)) {
             player.getVariables().set(certificate, skill.getId() + ";");
-            teach(player, trainer, SkillTreeKind.SUBCLASS, skill);
+            app.l2nx.highfive.partition.WorldPartition.loop().schedule(() -> teach(player, trainer, SkillTreeKind.SUBCLASS, skill), 1000, java.util.concurrent.TimeUnit.MILLISECONDS);
         }
     }
 
