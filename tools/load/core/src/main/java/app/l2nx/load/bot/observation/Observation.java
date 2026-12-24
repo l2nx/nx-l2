@@ -8,6 +8,8 @@ public sealed interface Observation
         permits Entered,
                 RunSpeedChanged,
                 WeightPenaltyShown,
+                Invited,
+                ClanShown,
                 ObjectSeen,
                 ObjectGone,
                 ObjectMoved,

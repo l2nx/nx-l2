@@ -9,6 +9,7 @@ import app.l2nx.load.bot.intent.IntentKind;
 import app.l2nx.load.bot.model.LoadBotIdentity;
 import app.l2nx.load.bot.model.LoadBotState;
 import app.l2nx.load.bot.model.Position;
+import app.l2nx.load.bot.model.Union;
 import app.l2nx.load.bot.observation.ObjectSeen;
 import java.util.Collection;
 import java.util.EnumMap;
@@ -79,6 +80,16 @@ final class FakeBot implements LoadBotView {
     @Override
     public boolean dead() {
         return dead;
+    }
+
+    @Override
+    public Union invitation() {
+        return null;
+    }
+
+    @Override
+    public boolean inClan() {
+        return false;
     }
 
     @Override

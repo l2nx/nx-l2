@@ -4,11 +4,13 @@
  */
 package app.l2nx.load.protocol.p267.game;
 
+import app.l2nx.load.bot.intent.AcceptInvitation;
 import app.l2nx.load.bot.intent.AdminCommand;
 import app.l2nx.load.bot.intent.AdminTeleport;
 import app.l2nx.load.bot.intent.Attack;
 import app.l2nx.load.bot.intent.Intent;
 import app.l2nx.load.bot.intent.IntentKind;
+import app.l2nx.load.bot.intent.Invite;
 import app.l2nx.load.bot.intent.MoveTo;
 import app.l2nx.load.bot.intent.ResurrectInPlace;
 import app.l2nx.load.bot.intent.ReviveAtRestartPoint;
@@ -17,8 +19,11 @@ import app.l2nx.load.bot.intent.UseItem;
 import app.l2nx.load.bot.intent.UseSkill;
 import app.l2nx.load.bot.model.CharacterTeam;
 import app.l2nx.load.bot.model.Position;
+import app.l2nx.load.bot.model.Union;
 import app.l2nx.load.bot.observation.CastStarted;
+import app.l2nx.load.bot.observation.ClanShown;
 import app.l2nx.load.bot.observation.Died;
+import app.l2nx.load.bot.observation.Invited;
 import app.l2nx.load.bot.observation.ObjectGone;
 import app.l2nx.load.bot.observation.ObjectMoved;
 import app.l2nx.load.bot.observation.ObjectSeen;
@@ -77,6 +82,18 @@ final class GameWorld {
     static final Duration VALIDATE_INTERVAL = Duration.ofSeconds(1);
 
     private static final int USE_ITEM = 0x19;
+    private static final int REQUEST_JOIN_PLEDGE = 0x26;
+    private static final int REQUEST_ANSWER_JOIN_PLEDGE = 0x27;
+    private static final int REQUEST_JOIN_ALLY = 0x8C;
+    private static final int REQUEST_ANSWER_JOIN_ALLY = 0x8D;
+    private static final int ASK_JOIN_PLEDGE = 0x2C;
+    private static final int JOIN_PLEDGE = 0x2D;
+    private static final int PLEDGE_SHOW_MEMBER_LIST_ALL = 0x5A;
+    private static final int ASK_JOIN_ALLIANCE = 0xBB;
+
+    /** "You have accepted the alliance". */
+    private static final int ALLIANCE_ACCEPTED = 517;
+
     private static final int ETC_STATUS_UPDATE = 0xF9;
     private static final int NO_TARGET = 0;
     // Destinations the server never echoed stay until this many newer ones pushed them out.
@@ -153,6 +170,8 @@ final class GameWorld {
             case ReviveAtRestartPoint _ -> revive(IntentKind.REVIVE_AT_RESTART_POINT, CRestartPoint.TO_RESTART_POINT);
             case ResurrectInPlace _ -> revive(IntentKind.RESURRECT_IN_PLACE, CRestartPoint.IN_PLACE);
             case UseItem use -> useItem(use.itemTemplateId());
+            case Invite invite -> invite(invite);
+            case AcceptInvitation accepted -> accept(accepted.union());
             case AdminCommand admin -> {
                 out.accept(new CSysCmd2(admin.command())::encode);
                 listener.acknowledged(IntentKind.ADMIN_COMMAND);
@@ -213,6 +232,11 @@ final class GameWorld {
                     status(SStatusUpdate.read(body));
                 }
             }
+            case SYSTEM_MSG -> {
+                if (body.readIntLE() == ALLIANCE_ACCEPTED) {
+                    listener.acknowledged(IntentKind.ACCEPT_INVITATION, Union.ALLIANCE);
+                }
+            }
             case MY_TARGET_SELECTED ->
                 targetSelected(SMyTargetSelected.read(body).objectId());
             default -> {}
@@ -221,15 +245,38 @@ final class GameWorld {
 
     /** The frames the protocol library has no opcode for. */
     void otherFrame(int opcode, ByteBuf body) {
-        if (opcode == Inventory.ITEM_LIST) {
-            inventory.list(body);
-        } else if (opcode == Inventory.INVENTORY_UPDATE) {
-            inventory.update(body).forEach(template -> listener.acknowledged(IntentKind.USE_ITEM, template));
-        } else if (opcode == ETC_STATUS_UPDATE) {
+        switch (opcode) {
+            case Inventory.ITEM_LIST -> inventory.list(body);
+            case Inventory.INVENTORY_UPDATE ->
+                inventory.update(body).forEach(template -> listener.acknowledged(IntentKind.USE_ITEM, template));
             // The charges come first.
-            listener.observed(
-                    new WeightPenaltyShown(body.skipBytes(Integer.BYTES).readIntLE()));
+            case ETC_STATUS_UPDATE ->
+                listener.observed(
+                        new WeightPenaltyShown(body.skipBytes(Integer.BYTES).readIntLE()));
+            case ASK_JOIN_PLEDGE -> listener.observed(new Invited(Union.CLAN));
+            case ASK_JOIN_ALLIANCE -> listener.observed(new Invited(Union.ALLIANCE));
+            case JOIN_PLEDGE -> listener.acknowledged(IntentKind.ACCEPT_INVITATION, Union.CLAN);
+            case PLEDGE_SHOW_MEMBER_LIST_ALL -> listener.observed(new ClanShown());
+            default -> {}
         }
+    }
+
+    private void invite(Invite invite) {
+        switch (invite.union()) {
+            // Into the main part of the clan.
+            case CLAN ->
+                out.accept(frame -> frame.writeByte(REQUEST_JOIN_PLEDGE)
+                        .writeIntLE(invite.objectId())
+                        .writeIntLE(0));
+            case ALLIANCE ->
+                out.accept(frame -> frame.writeByte(REQUEST_JOIN_ALLY).writeIntLE(invite.objectId()));
+        }
+        listener.acknowledged(IntentKind.INVITE);
+    }
+
+    private void accept(Union union) {
+        final int answer = union == Union.CLAN ? REQUEST_ANSWER_JOIN_PLEDGE : REQUEST_ANSWER_JOIN_ALLY;
+        out.accept(frame -> frame.writeByte(answer).writeIntLE(1));
     }
 
     private void useItem(int itemTemplateId) {

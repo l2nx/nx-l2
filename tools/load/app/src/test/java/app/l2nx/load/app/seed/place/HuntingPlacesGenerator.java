@@ -5,10 +5,6 @@
 package app.l2nx.load.app.seed.place;
 
 import app.l2nx.engine.geo.GeoEngine;
-import app.l2nx.engine.geo.Obstacles;
-import app.l2nx.engine.geo.classic.ClassicGeoEngine;
-import app.l2nx.engine.geo.classic.ClassicGeoSettings;
-import app.l2nx.engine.geo.classic.geodata.Geodata;
 import app.l2nx.load.bot.model.Position;
 import java.awt.Polygon;
 import java.io.IOException;
@@ -44,18 +40,6 @@ final class HuntingPlacesGenerator {
     private static final Set<String> SKIPPED =
             Set.of("Catacombs", "Castles", "Others", "Hellbound", "Kamael", "Gracia");
 
-    private static final Obstacles NO_DOORS = new Obstacles() {
-        @Override
-        public boolean blockSight(int x, int y, int z, int targetX, int targetY, int targetZ, int instanceId) {
-            return false;
-        }
-
-        @Override
-        public boolean blockMovement(int x, int y, int z, int targetX, int targetY, int targetZ, int instanceId) {
-            return false;
-        }
-    };
-
     private final GeoEngine geo;
 
     private HuntingPlacesGenerator(GeoEngine geo) {
@@ -65,18 +49,7 @@ final class HuntingPlacesGenerator {
     /** @param args the data directory of the datapack, the geodata directory, the file to write */
     public static void main(String[] args) throws Exception {
         final Path data = Path.of(args[0]);
-        // The defaults of GeoEngine.ini; only straight walks are asked for, so the path search never runs.
-        final ClassicGeoSettings settings = ClassicGeoSettings.builder()
-                .pathfinding(true)
-                .pathBufferSizes(List.of(100, 128, 192, 256, 320, 384, 500))
-                .lowWeight(0.5f)
-                .mediumWeight(2)
-                .highWeight(3)
-                .diagonalWeight(0.707f)
-                .advancedDiagonalStrategy(true)
-                .maxPostfilterPasses(3)
-                .build();
-        final GeoEngine geo = new ClassicGeoEngine(Geodata.load(Path.of(args[1])), NO_DOORS, settings);
+        final GeoEngine geo = GroundWithoutDoors.load(Path.of(args[1]));
         final List<HuntingPlace> places = new HuntingPlacesGenerator(geo).places(data);
         Files.writeString(
                 Path.of(args[2]),

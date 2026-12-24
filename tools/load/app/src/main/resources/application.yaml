@@ -40,6 +40,10 @@ l2nx:
       walk-percent: 10
       walk-every: 4s
       buff-percent: 10
+    # With a castle, giran, the seed also makes a character of each account for its siege, their clans and alliances.
+    siege:
+      castle:
+      defending-every: 5
     in-memory:
       step-delay: 10ms
       ack-latency: 5ms

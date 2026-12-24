@@ -64,6 +64,7 @@ public record LoadProperties(
         @NotNull @Valid Accounts accounts,
         @NotNull @Valid LoginStorm loginStorm,
         @NotNull @Valid Town town,
+        @NotNull @Valid Siege siege,
         @NotNull @Valid InMemory inMemory,
         @NotNull @Valid C621 c621,
         @NotNull @Valid Prometheus prometheus,
@@ -99,6 +100,17 @@ public record LoadProperties(
         public Accounts {
             prefix = StringUtils.trimToNull(prefix);
             password = normalizedPassword(password);
+        }
+    }
+
+    /**
+     * @param castle as the server's admin commands name it; its places are in {@code siege-places.txt}. {@code null}: the
+     *     seed makes nothing for a siege
+     * @param defendingEvery of so many alliances one defends, the first among them, and the others attack
+     */
+    public record Siege(String castle, @Min(2) int defendingEvery) {
+        public Siege {
+            castle = StringUtils.trimToNull(castle);
         }
     }
 

@@ -8,6 +8,7 @@ import app.l2nx.load.bot.intent.IntentKind;
 import app.l2nx.load.bot.model.LoadBotIdentity;
 import app.l2nx.load.bot.model.LoadBotState;
 import app.l2nx.load.bot.model.Position;
+import app.l2nx.load.bot.model.Union;
 import app.l2nx.load.bot.observation.ObjectSeen;
 import java.util.Collection;
 
@@ -33,6 +34,11 @@ public interface LoadBotView {
     boolean dead();
 
     boolean casting();
+
+    /** @return {@code null} when nobody has asked, or the load bot has accepted */
+    Union invitation();
+
+    boolean inClan();
 
     /** Visible world objects with their latest position and state; a live, unmodifiable view. */
     Collection<ObjectSeen> visibleObjects();
