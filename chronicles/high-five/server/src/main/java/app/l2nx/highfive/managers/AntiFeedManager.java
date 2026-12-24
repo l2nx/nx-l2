@@ -37,6 +37,7 @@ import it.unimi.dsi.fastutil.ints.IntSet;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 
 @SingleWriter
 public class AntiFeedManager {
@@ -112,7 +113,8 @@ public class AntiFeedManager {
                 return !PvpConfig.ANTIFEED_DISCONNECTED_AS_DUALBOX;
             }
 
-            return !targetClient.getIp().equals(attackerClient.getIp());
+            // An address is null once the socket has gone.
+            return !Objects.equals(targetClient.getIp(), attackerClient.getIp());
         }
 
         return true;

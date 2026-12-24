@@ -127,10 +127,6 @@ public final class OpcodeTable {
             return addMain(opcode, notCommand(kind), null, decoder, false);
         }
 
-        public Builder preAuthRoute(int opcode, RouteKind kind, InboundDecoder decoder) {
-            return addMain(opcode, notCommand(kind), null, decoder, true);
-        }
-
         public Builder exCommand(int exOpcode, Class<? extends Command> type, InboundDecoder decoder) {
             return addEx(exOpcode, RouteKind.COMMAND, type, decoder);
         }
