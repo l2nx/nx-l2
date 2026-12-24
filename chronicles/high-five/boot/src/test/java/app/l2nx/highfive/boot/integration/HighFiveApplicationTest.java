@@ -67,6 +67,7 @@ import app.l2nx.highfive.config.GrandBossConfig;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.ServerConfig;
+import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.data.holders.AccessRight;
 import app.l2nx.highfive.data.holders.GrandBossSpawn;
 import app.l2nx.highfive.data.sql.CharInfoTable;
@@ -232,6 +233,7 @@ import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.script.CharacterValue;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.ScriptLoader;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.script.ScriptState;
 import app.l2nx.highfive.script.Scripts;
 import app.l2nx.highfive.script.ServerValue;
@@ -1542,13 +1544,12 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
 
         /** Whoever stands there has lived by the clock of the server, or was slain by another scene. */
-        private static void begin(RecordedFight fight, String script, String comes, int boss, Set<Integer> guards) {
+        private void begin(RecordedFight fight, String script, String comes, int boss, Set<Integer> guards) {
             fight.act(() -> {
-                script(script).cancelAllQuestTimers();
                 all(guards).forEach(Npc::deleteMe);
                 all(Set.of(CUBE)).forEach(Npc::deleteMe);
                 all(Set.of(boss)).forEach(Npc::deleteMe);
-                script(script).onEvent(comes, null, null);
+                callTheBoss(script, comes);
                 final Player hero = fight.player("hero", PlayerClass.WARLORD, 50, 0);
                 hero.setInvul(true);
                 hero.teleToLocation(one(boss).getLocation(), 0, 0);
@@ -1865,12 +1866,24 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
     }
 
+    /** As its script does when the time has come, old or new. Its former timers run by the clock of the server. */
+    private void callTheBoss(String name, String comes) {
+        final Quest old = ScriptManager.getInstance().getScript(name);
+        if (old != null) {
+            old.cancelAllQuestTimers();
+            old.onEvent(comes, null, null);
+            return;
+        }
+        final Map<String, ScriptRegistration> scripts = (Map<String, ScriptRegistration>)
+                ReflectionTestUtils.getField(context.getBean(Scripts.class), "registrations");
+        ReflectionTestUtils.invokeMethod(scripts.get(name).script(), "comeBack");
+    }
+
     /** What the clients are sent when a script outside the quests is played, to compare a rewritten one with the old one. */
     @Nested
     @Order(3)
     class RecordsOfScripts {
         private static final int ADENA = 57;
-        private static final Location DRILL_GROUND = new Location(88_347, 56_213, -3_495);
 
         private enum Play {
             ASHER(false),
@@ -1879,7 +1892,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
             TREES(false),
             POLYMORPH(false),
             WARPGATE(true),
-            DRILL(true),
+            DRILL(false),
             ICE_CASTLE(true),
             SHYEED(true),
             ORFEN(true);
@@ -1990,6 +2003,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
         private static void flee(RecordedFight fight) {
             final Player hero = hero(fight, 40);
             final Npc elpy = npc(fight, "elpy", 20_432, 100);
+            // Neither before nor behind it: a way straight on would hide where it flees from.
+            go(fight, "hero", new Location(100, 200, 0));
             for (int i = 0; i < 3; i++) {
                 fight.act(() -> elpy.reduceCurrentHp(1, hero, null));
                 fight.play(Duration.ofSeconds(2));
@@ -2041,19 +2056,49 @@ class HighFiveApplicationTest extends BootSmokeTest {
             fight.play(Duration.ofSeconds(3));
         }
 
+        /** A chief with ten of his soldiers, away from everybody else. */
         private static void drill(RecordedFight fight) {
             final Player hero = hero(fight, 85);
-            go(fight, "hero", DRILL_GROUND);
-            fight.play(Duration.ofSeconds(70));
-            for (int i = 0; i < 15; i++) {
-                fight.act(() -> nearest(hero, 22_782).reduceCurrentHp(1, hero, null));
+            final List<Npc> group = new ArrayList<>();
+            fight.act(() -> {
+                // The old script looks after the ranks by one timer from the start of the server.
+                final Quest old = ScriptManager.getInstance().getScript("SelMahumDrill");
+                if (old != null) {
+                    old.cancelAllQuestTimers();
+                    old.startQuestTimer("return_home", 120_000, null, null, true);
+                }
+                group.add(stand(22_775, 200, 0));
+                for (int i = 0; i < 10; i++) {
+                    group.add(stand(i < 5 ? 22_782 : 22_784, 260 + ((i % 5) * 60), 60 + ((i / 5) * 60)));
+                }
+            });
+            fight.play(Duration.ofMinutes(5));
+            for (int i = 0; i < 30; i++) {
+                fight.act(() -> group.get(1).reduceCurrentHp(1, hero, null));
                 fight.play(Duration.ofSeconds(1));
             }
-            fight.act(() -> {
-                final Npc chief = nearest(hero, 22_775);
-                chief.reduceCurrentHp(chief.getMaxHp() + 1, hero, null);
-            });
+            fight.act(() -> group.getFirst().reduceCurrentHp(group.getFirst().getMaxHp() + 1, hero, null));
             fight.play(Duration.ofSeconds(130));
+            fight.act(() -> group.forEach(npc -> {
+                SpawnTable.getInstance().removeSpawn(npc.getSpawn());
+                npc.getSpawn().stopRespawn();
+                npc.deleteMe();
+            }));
+        }
+
+        private static Npc stand(int id, int x, int y) {
+            try {
+                final Spawn spawn = new Spawn(id);
+                spawn.setXYZ(x, y, 0);
+                spawn.setAmount(1);
+                spawn.setName("smtg_drill_group_of_the_scene");
+                SpawnTable.getInstance().addSpawn(spawn);
+                final Npc npc = spawn.doSpawn(false);
+                spawn.stopRespawn();
+                return npc;
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
         }
 
         private void iceCastle(RecordedFight fight) {
@@ -2063,7 +2108,10 @@ class HighFiveApplicationTest extends BootSmokeTest {
             fight.act(() -> hero.getStat().setLevel((byte) 82));
             offerTheCastle(fight, hero, jinia);
             arrive(fight, "hero");
-            fight.play(Duration.ofSeconds(215));
+            // From the entrance nobody sees Freya.
+            fight.act(() -> hero.teleToLocation(new Location(114_600, -114_600, -11_200), hero.getInstanceId(), 0));
+            arrive(fight, "hero");
+            fight.play(Duration.ofSeconds(240));
             arrive(fight, "hero");
         }
 
@@ -2076,19 +2124,33 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
 
         private static void shyeed(RecordedFight fight) {
-            fight.act(() -> begin("QueenShyeed", 25_671, "respawn"));
             final Player hero = hero(fight, 80);
             go(fight, "hero", new Location(79_634, -55_000, -6_104));
             fight.play(Duration.ofSeconds(5));
-            fight.act(() -> nearest(hero, 25_671).reduceCurrentHp(1e9, hero, null));
-            fight.play(Duration.ofSeconds(8));
+            // The first has lived by the clock of the server, the second by that of the scene.
+            for (int queen = 0; queen < 2; queen++) {
+                fight.act(() -> nearest(hero, 25_671).reduceCurrentHp(1e9, hero, null));
+                fight.play(Duration.ofSeconds(8));
+                fight.skip(Duration.ofDays(1));
+                fight.play(Duration.ofSeconds(5));
+            }
+            fight.skip(Duration.ofHours(3));
+            fight.play(Duration.ofSeconds(5));
             fight.skip(Duration.ofDays(1));
             fight.play(Duration.ofSeconds(5));
             fight.act(() -> forget(hero));
         }
 
-        private static void orfen(RecordedFight fight) {
-            fight.act(() -> begin("Orfen", 29_014, "orfen_unlock"));
+        private void orfen(RecordedFight fight) {
+            fight.act(() -> {
+                World.getVisibleObjects().stream()
+                        .filter(object -> (object instanceof Npc npc)
+                                && Set.of(29_014, 29_016).contains(npc.getId()))
+                        .map(Npc.class::cast)
+                        .toList()
+                        .forEach(Npc::deleteMe);
+                callTheBoss("Orfen", "orfen_unlock");
+            });
             final Player hero = hero(fight, 50);
             final Location[] place = new Location[1];
             fight.act(() -> place[0] = new Location(any(29_014)));
@@ -2105,18 +2167,6 @@ class HighFiveApplicationTest extends BootSmokeTest {
             fight.act(() -> forget(hero));
         }
 
-        /** Whoever stands there has lived by the clock of the server. */
-        private static void begin(String script, int boss, String comes) {
-            ScriptManager.getInstance().getScript(script).cancelAllQuestTimers();
-            World.getVisibleObjects().stream()
-                    .filter(object -> (object instanceof Npc npc) && (npc.getId() == boss))
-                    .map(Npc.class::cast)
-                    .toList()
-                    .forEach(Npc::deleteMe);
-            ServerValue.named(script, "comesAt").set(0);
-            ScriptManager.getInstance().getScript(script).onEvent(comes, null, null);
-        }
-
         private static Npc any(int id) {
             return World.getVisibleObjects().stream()
                     .filter(object -> (object instanceof Npc npc) && !npc.isDead() && (npc.getId() == id))
@@ -2129,7 +2179,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
             return World.getVisibleObjects().stream()
                     .filter(object -> (object instanceof Npc npc) && !npc.isDead() && (npc.getId() == id))
                     .map(Npc.class::cast)
-                    .min(Comparator.comparingDouble(player::calculateDistance3D).thenComparingInt(Npc::getObjectId))
+                    .min(Comparator.comparingDouble((Npc npc) -> player.calculateDistance3D(npc))
+                            .thenComparingInt(Npc::getObjectId))
                     .orElseThrow();
         }
     }
