@@ -43,6 +43,7 @@ import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.ai.SummonAI;
 import app.l2nx.highfive.block.BlockLists;
+import app.l2nx.highfive.character.LeaveRefusal;
 import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.chat.ChatService;
@@ -260,6 +261,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.Ride;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.npcservice.NpcServices;
+import app.l2nx.highfive.npcservice.RefusalLog;
 import app.l2nx.highfive.partition.LoadedGameAccounts;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -3642,18 +3644,20 @@ public class Player extends Playable {
     public boolean canLogout() {
         WorldPartition.assertOwner();
         if (PlayerClasses.of(this).isChanging()) {
-            log.warn("Player {} tried to restart/logout during class change.", getName());
+            RefusalLog.note(this, LeaveRefusal.CHANGES_CLASS, "leaving the world");
             return false;
         }
 
         if (AttackStanceTaskManager.getInstance().hasAttackStanceTask(this)
                 && !(isGM() && GeneralConfig.GM_RESTART_FIGHTING)) {
             getPort().emit(MessageShown.of(MessageKey.CANNOT_LOGOUT_IN_COMBAT));
+            RefusalLog.note(this, LeaveRefusal.IN_COMBAT, "leaving the world");
             return false;
         }
 
         if (isRegisteredOnEvent()) {
             tell(ServerText.CANNOT_LEAVE_BOSS_ZONE);
+            RefusalLog.note(this, LeaveRefusal.ON_EVENT, "leaving the world");
             return false;
         }
 
@@ -3661,6 +3665,7 @@ public class Player extends Playable {
         if (isFestivalParticipant()) {
             if (SevenSignsFestival.getInstance().isFestivalInitialized()) {
                 tell(ServerText.CANNOT_LOG_OUT_IN_FESTIVAL);
+                RefusalLog.note(this, LeaveRefusal.IN_FESTIVAL, "leaving the world");
                 return false;
             }
 

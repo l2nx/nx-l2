@@ -11,6 +11,7 @@ import java.util.HashMap;
 import java.util.Map;
 import lombok.Builder;
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.event.Level;
 
 /** One line a minute for a player and what was refused, or one client fills the disk. */
 @Slf4j
@@ -21,6 +22,15 @@ public final class RefusalLog {
     private RefusalLog() {}
 
     public static void write(Player player, Enum<?> refused, Object subject) {
+        write(Level.WARN, player, refused, subject);
+    }
+
+    /** What an honest player is refused in ordinary play, kept to find out later why something did not happen. */
+    public static void note(Player player, Enum<?> refused, Object subject) {
+        write(Level.INFO, player, refused, subject);
+    }
+
+    private static void write(Level level, Player player, Enum<?> refused, Object subject) {
         Refusals refusals = REFUSALS.get(player);
         if (refusals == null) {
             refusals = new Refusals();
@@ -33,12 +43,13 @@ public final class RefusalLog {
             return;
         }
         refusals.lines.put(refused, new Line(now, 0));
-        log.warn(
-                "{} was refused: {}, {}; {} more of these since the line before",
-                player,
-                refused,
-                subject,
-                last == null ? 0 : last.unwritten());
+        log.atLevel(level)
+                .log(
+                        "{} was refused: {}, {}; {} more of these since the line before",
+                        player,
+                        refused,
+                        subject,
+                        last == null ? 0 : last.unwritten());
     }
 
     private static final class Refusals {

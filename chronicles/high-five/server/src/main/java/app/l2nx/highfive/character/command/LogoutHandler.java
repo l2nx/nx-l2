@@ -8,10 +8,12 @@ import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.character.CharacterService;
+import app.l2nx.highfive.character.LeaveRefusal;
 import app.l2nx.highfive.character.view.WorldLeft;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.npcservice.RefusalLog;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.session.GameContexts;
@@ -42,6 +44,7 @@ class LogoutHandler implements ContextCommandHandler<GameClient, Logout> {
         }
         // A half-loaded character must not run the logout.
         if (!player.hasEnteredWorld()) {
+            RefusalLog.note(player, LeaveRefusal.STILL_ENTERS, "leaving the world");
             return;
         }
 

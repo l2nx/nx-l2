@@ -16,11 +16,14 @@ import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.character.CharacterService;
 import app.l2nx.highfive.character.view.WorldLeft;
+import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.npcservice.RefusalLog;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.logging.RecordedLogs;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -30,8 +33,9 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 
-@ExtendWith(WorldLoopExtension.class)
+@ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
 class LogoutHandlerTest {
     private final CharacterService characters = mock(CharacterService.class);
@@ -78,8 +82,13 @@ class LogoutHandlerTest {
     void handle_shouldIgnoreTheRequest_whenTheCharacterIsStillEntering() {
         when(player.hasEnteredWorld()).thenReturn(false);
 
-        handle();
+        try (RecordedLogs logs = RecordedLogs.of(RefusalLog.class)) {
+            handle();
 
+            assertThat(logs.events())
+                    .singleElement()
+                    .satisfies(line -> assertThat(line.getFormattedMessage()).contains("STILL_ENTERS"));
+        }
         verifyNoInteractions(characters, disconnection, port);
     }
 
