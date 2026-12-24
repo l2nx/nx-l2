@@ -112,6 +112,17 @@ public final class LocalServers implements AutoCloseable {
         gameJvmOptions.add("-D" + LateTasks.SEED + "=" + seed);
     }
 
+    /** A command of a game master that asks whether it is meant would wait for an answer of the bot. */
+    public void askNothingBefore(String command) throws IOException {
+        final Path file = gameDistribution.resolve("config").resolve("AdminCommands.xml");
+        final String text = Files.readString(file);
+        final String asked = text.replaceAll("(<admin command=\"" + command + "\" [^>]*) confirmDlg=\"true\"", "$1");
+        if (asked.equals(text)) {
+            throw new IllegalArgumentException(command + " asks nothing");
+        }
+        Files.writeString(file, asked);
+    }
+
     /** Takes effect at the next start. */
     public void configureGame(String fileName, Map<String, String> values) throws IOException {
         final Path file = gameDistribution.resolve("config").resolve(fileName);
