@@ -23,6 +23,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.geo.GeoEngine;
 import app.l2nx.engine.geo.GeoPath;
 import app.l2nx.engine.geo.GeoPoint;
+import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.engine.geo.PathSearch;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
@@ -354,7 +355,39 @@ class PlayerWalkTest {
         assertThat(actual.x()).isLessThanOrEqualTo(wall);
     }
 
+    /** It was told of 700 units and stopped at the first step, however often it was clicked. */
+    @ParameterizedTest(name = "wall at {0}: told of {1}, on its way {2}")
+    @CsvSource({"250,250,true", "100,100,false"})
+    void moveToLocation_shouldTellOfASwim_asFarAsItLeads(int wall, int told, boolean moves) {
+        doNothing().when(player).tell(any());
+        final PlayerAI ai = mock(PlayerAI.class);
+        doReturn(ai).when(player).getAI();
+
+        inTheSea(
+                call -> new GeoPoint(Math.min(wall, call.<Integer>getArgument(3)), 0, 0),
+                () -> WorldLoopExtension.runInPass(() -> {
+                    player.moveToLocation(400, 0, 0, 0);
+
+                    assertThat(player.isMoving()).isEqualTo(moves);
+                    assertThat(player.getXdestination()).isEqualTo(told);
+                }));
+    }
+
     private GeoPoint swimTo(int goalX, int goalZ, Answer<GeoPoint> swim) {
+        inTheSea(swim, () -> {
+            WorldLoopExtension.runInPass(() -> player.moveToLocation(goalX, 0, goalZ, 0));
+            boolean ended = false;
+            // 700 units take 3.5 s: a goal out of reach in height must not slow the swim down.
+            for (int tick = 0; (tick < 40) && !ended; tick++) {
+                ended = finishes();
+            }
+            assertThat(ended).as("the swim ends").isTrue();
+        });
+        final Location place = (Location) ReflectionTestUtils.getField(player, "location");
+        return new GeoPoint(place.getX(), place.getY(), place.getZ());
+    }
+
+    private void inTheSea(Answer<GeoPoint> swim, Runnable story) {
         final GeoEngine geo = mock(GeoEngine.class);
         when(geo.covers(anyInt(), anyInt())).thenReturn(true);
         when(geo.swim(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
@@ -368,20 +401,10 @@ class PlayerWalkTest {
             final WaterZone sea = mock(WaterZone.class);
             zones.when(ZoneManager::getInstance).thenReturn(waters);
             when(waters.getZones(player)).thenReturn(List.of(sea));
-            WorldLoopExtension.runInPass(() -> {
-                Geo.bind(geo, null);
-                player.moveToLocation(goalX, 0, goalZ, 0);
-            });
-            boolean ended = false;
-            // 700 units take 3.5 s: a goal out of reach in height must not slow the swim down.
-            for (int tick = 0; (tick < 40) && !ended; tick++) {
-                ended = finishes();
-            }
-            assertThat(ended).as("the swim ends").isTrue();
+            WorldLoopExtension.runInPass(() -> Geo.bind(geo, null));
+            story.run();
         } finally {
             WorldLoopExtension.runInPass(() -> Geo.bind(null, null));
         }
-        final Location place = (Location) ReflectionTestUtils.getField(player, "location");
-        return new GeoPoint(place.getX(), place.getY(), place.getZ());
     }
 }

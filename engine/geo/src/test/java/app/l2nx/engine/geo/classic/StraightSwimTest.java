@@ -31,6 +31,7 @@ class StraightSwimTest {
             .pathBufferSizes(List.of(100, 128))
             .build();
     private static final Layer BED = new Layer(-800, Direction.ALL);
+    private static final Layer ROOF = new Layer(-8, Direction.ALL);
     private static final int EAST_ONLY_CLOSED = Direction.ALL & ~Direction.EAST;
     private static final int WEST_ONLY_CLOSED = Direction.ALL & ~Direction.WEST;
 
@@ -114,6 +115,39 @@ class StraightSwimTest {
                         -8,
                         15,
                         -8),
+                way(
+                        "along the bottom down a slope that is too steep to climb",
+                        tile -> beyond(tile, new Layer(-816, Direction.ALL))
+                                .cells(10, 0, 10, 10, new Layer(-816, WEST_ONLY_CLOSED)),
+                        -800,
+                        -800,
+                        15,
+                        -800),
+                way(
+                        "along the bottom up that slope",
+                        tile -> beyond(tile, new Layer(-784, Direction.ALL))
+                                .cells(9, 0, 9, 10, new Layer(-800, EAST_ONLY_CLOSED)),
+                        -800,
+                        -800,
+                        15,
+                        -784),
+                way(
+                        "along the bottom to a fence on a slope",
+                        tile -> beyond(tile, new Layer(-816, WEST_ONLY_CLOSED))
+                                .cells(9, 0, 9, 10, new Layer(-800, EAST_ONLY_CLOSED)),
+                        -800,
+                        -800,
+                        9,
+                        -800),
+                way(
+                        "down a steep slope in a flooded cave",
+                        tile -> tile.cells(0, 0, 9, 10, BED, ROOF)
+                                .cells(10, 0, 10, 10, new Layer(-816, WEST_ONLY_CLOSED), ROOF)
+                                .cells(11, 0, 20, 10, new Layer(-816, Direction.ALL), ROOF),
+                        -400,
+                        -400,
+                        15,
+                        -400),
                 way("the wall of a flooded room", StraightSwimTest::room, -400, -400, 9, -400),
                 way("through the ceiling of a room", StraightSwimTest::room, -400, 400, 9, -9));
     }
@@ -127,8 +161,7 @@ class StraightSwimTest {
     }
 
     private static TestTile room(TestTile tile) {
-        final Layer roof = new Layer(-8, Direction.ALL);
-        return tile.cells(0, 0, 20, 10, BED, roof).cells(9, 0, 9, 10, new Layer(-800, EAST_ONLY_CLOSED), roof);
+        return tile.cells(0, 0, 20, 10, BED, ROOF).cells(9, 0, 9, 10, new Layer(-800, EAST_ONLY_CLOSED), ROOF);
     }
 
     @ParameterizedTest(name = "{0}: from {1} to {2}")
