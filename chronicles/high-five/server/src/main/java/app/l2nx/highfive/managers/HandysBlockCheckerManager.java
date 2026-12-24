@@ -144,10 +144,10 @@ public class HandysBlockCheckerManager {
         }
 
         if (OlympiadManager.getInstance().isRegistered(player)) {
-            OlympiadManager.getInstance().unRegisterNoble(player);
             player.tell(
                     MessageKey
                             .APPLICANTS_FOR_THE_OLYMPIAD_UNDERGROUND_COLISEUM_OR_KRATEI_S_CUBE_MATCHES_CANNOT_REGISTER);
+            return false;
         }
 
         if (registrationPenalty.contains(player.getObjectId())) {
