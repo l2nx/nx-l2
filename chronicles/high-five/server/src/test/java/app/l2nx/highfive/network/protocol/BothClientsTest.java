@@ -31,6 +31,14 @@ import app.l2nx.highfive.entity.actor.enums.player.MountType;
 import app.l2nx.highfive.inventory.command.CrystallizeItem;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.view.CalculatorShown;
+import app.l2nx.highfive.login.command.AskSecondaryPassword;
+import app.l2nx.highfive.login.command.EnterSecondaryPassword;
+import app.l2nx.highfive.login.command.SetSecondaryPassword;
+import app.l2nx.highfive.login.view.SecondaryPasswordAsked;
+import app.l2nx.highfive.login.view.SecondaryPasswordAsked.Need;
+import app.l2nx.highfive.login.view.SecondaryPasswordChecked;
+import app.l2nx.highfive.login.view.SecondaryPasswordChecked.Result;
+import app.l2nx.highfive.login.view.SecondaryPasswordSet;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
 import app.l2nx.highfive.message.view.FreyaHallShown;
 import app.l2nx.highfive.message.view.MovieStarted;
@@ -331,6 +339,46 @@ class BothClientsTest {
                                 .build(),
                         "fd 16000000 01 02 02 01 02 00 01 02 01 01 02 02",
                         "fd 16000000 01 02 02 01 02 00 01 02 01 01 02 02"),
+                row(
+                        "a second password to create",
+                        new SecondaryPasswordAsked(Need.CREATE),
+                        "fe e500 00000000 00000000",
+                        "fe 0801 00000000 00000000"),
+                row(
+                        "a second password to enter",
+                        new SecondaryPasswordAsked(Need.ENTER),
+                        "fe e500 01000000 00000000",
+                        "fe 0801 01000000 00000000"),
+                row(
+                        "no second password is needed",
+                        new SecondaryPasswordAsked(Need.NOTHING),
+                        "fe e500 02000000 00000000",
+                        "fe 0801 02000000 00000000"),
+                row(
+                        "the right second password",
+                        new SecondaryPasswordChecked(Result.ACCEPTED, 1),
+                        "fe e600 00000000 01000000",
+                        "fe 0901 00000000 01000000"),
+                row(
+                        "a wrong second password",
+                        new SecondaryPasswordChecked(Result.WRONG, 3),
+                        "fe e600 01000000 03000000",
+                        "fe 0901 01000000 03000000"),
+                row(
+                        "one wrong second password too many",
+                        new SecondaryPasswordChecked(Result.BANNED, 5),
+                        "fe e600 02000000 05000000",
+                        "fe 0901 02000000 05000000"),
+                row(
+                        "a new second password",
+                        new SecondaryPasswordSet(true),
+                        "fe e700 00 00000000 00000000",
+                        "fe 0a01 00 00000000 00000000"),
+                row(
+                        "a second password too easy to guess",
+                        new SecondaryPasswordSet(false),
+                        "fe e700 00 01000000 00000000",
+                        "fe 0a01 00 01000000 00000000"),
                 row("the window of a servitor", new SummonWindowShown(false), "b1 01000000", "b1 01000000"),
                 row("the window of a pet", new SummonWindowShown(true), "b1 02000000", "b1 02000000"),
                 row(
@@ -414,6 +462,17 @@ class BothClientsTest {
                         "ae 03000000 07000000 01000000"),
                 Arguments.of(new ChooseSiegeTime(3, NOW), "af 03000000 00000065", "af 03000000 00000065"),
                 Arguments.of(ShowFortressSieges.INSTANCE, "d0 3f00", "d0 3c00"),
+                Arguments.of(AskSecondaryPassword.INSTANCE, "d0 9300", "d0 a900"),
+                Arguments.of(
+                        new EnterSecondaryPassword("864209"), "d0 9400" + text("864209"), "d0 aa00" + text("864209")),
+                Arguments.of(
+                        new SetSecondaryPassword(null, "864209"),
+                        "d0 9500 00" + text("864209"),
+                        "d0 ab00 00" + text("864209")),
+                Arguments.of(
+                        new SetSecondaryPassword("864209", "975310"),
+                        "d0 9500 02" + text("864209") + text("975310"),
+                        "d0 ab00 02" + text("864209") + text("975310")),
                 Arguments.of(new PressTutorialMark(7), "87 07000000", "87 07000000"),
                 Arguments.of(new ReportTutorialEvent(2), "88 02000000", "88 02000000"),
                 Arguments.of(
