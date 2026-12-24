@@ -28,7 +28,6 @@ import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.ItemTransfers.Transfer;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.item.WornItems;
-import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
@@ -96,10 +95,9 @@ public final class Enchants {
         }
         final Item item = player.getInventory().getItemByObjectId(itemHandle);
         if (item == null) {
-            PunishmentManager.handleIllegalPlayerAction(
-                    player,
-                    player + " put an item into the enchant window that it does not have",
-                    GeneralConfig.DEFAULT_PUNISH);
+            // It may have left the inventory before the client knew.
+            player.tell(MessageKey.INAPPROPRIATE_ENCHANT_CONDITIONS);
+            player.tell(new EnchantItemPlaced(0));
             return;
         }
         final EnchantScroll data = EnchantItemData.getInstance().getEnchantScroll(scroll);
