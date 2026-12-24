@@ -203,7 +203,7 @@ public class TeleportHolder {
             return;
         }
 
-        player.teleToLocation(loc);
+        app.l2nx.highfive.partition.WorldPartition.loop().schedule(() -> player.teleToLocation(loc), 3, java.util.concurrent.TimeUnit.SECONDS);
     }
 
     /**
