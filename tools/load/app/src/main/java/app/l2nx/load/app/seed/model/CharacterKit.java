@@ -76,6 +76,17 @@ public record CharacterKit(
             .itemCount(100)
             .build();
 
+    public static final int GREATER_BATTLE_HEAL = 1218;
+    public static final int RESURRECTION = 1016;
+
+    /** Bishop, for the healers of a siege, with the skills above and no-grade spiritshots. */
+    public static final CharacterKit HEALER = MAGE.toBuilder()
+            .classId(16)
+            .skillId(GREATER_BATTLE_HEAL)
+            .areaSkillId(null)
+            .slowSkillId(null)
+            .build();
+
     /** In pairs of indexes, as teams go by parity: each team gets both kits. */
     public static CharacterKit of(int index) {
         return (index / 2) % 2 == 0 ? FIGHTER : MAGE;
