@@ -379,7 +379,7 @@ public class Siege implements Siegable {
         }
         if (inProgress && !ending) {
             // Together: a server that dies in it gives the reward once, and plans one next siege.
-            WorldPartition.writeBehind().move(this::settle);
+            settle();
             removeFlags(); // Removes all flags. Note: Remove flag before teleporting players.
             teleportPlayer(
                     SiegeTeleportWhoType.NotOwner, TeleportWhereType.TOWN); // Teleport to the second closest town.
