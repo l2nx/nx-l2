@@ -207,6 +207,7 @@ import app.l2nx.highfive.network.protocol.p557.P557Adapter;
 import app.l2nx.highfive.network.protocol.text.TextFiles;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.raidboss.BossStatus;
 import app.l2nx.highfive.reload.Reload;
 import app.l2nx.highfive.reload.Reloads;
 import app.l2nx.highfive.replication.RelationUpdates;
@@ -1055,6 +1056,153 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         private static Quest script() {
             return ScriptManager.getInstance().getScript("Valakas");
+        }
+    }
+
+    /** Antharas: a raid that only waits is put out, and one that slays him leaves its nest to the next one. */
+    @Nested
+    @Order(3)
+    class RaidsOnAntharas {
+        private static final int ANTHARAS = 29_068;
+        private static final Set<Integer> MINIONS = Set.of(29_069, 29_190);
+        private static final int HEART_OF_WARDING = 13_001;
+        private static final int CUBE = 31_859;
+        private static final int PORTAL_STONE = 3_865;
+        private static final int NEST = 70_050;
+        private static final Location IDLE = new Location(185_708, 114_298, -8_221);
+        private static final List<String> RAID = List.of("hero", "mate");
+        private static final Duration OPENING_SCENE = Duration.ofSeconds(30);
+
+        @Test
+        void nest_shouldBeReadyForTheNextRaid_whetherTheOneBeforeWaitedOrWon() {
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                fight.act(() -> {
+                    // Another scene may have slain him; it does nothing when he lives.
+                    bosses().getFight(ANTHARAS).respawn();
+                    for (String name : List.of("hero", "mate", "late")) {
+                        final Player player = fight.player(name, PlayerClass.WARLORD, 80, 0);
+                        player.setInvul(true);
+                    }
+                    final Party party = new Party(hero(fight), PartyDistributionType.FINDERS_KEEPERS);
+                    hero(fight).setParty(party);
+                    fight.<Player>creature("mate").joinParty(party);
+                });
+                try {
+                    fight.act(() -> enter(fight, "hero"));
+                    fight.require("without a portal stone nobody enters", () -> !isInside(fight, "hero"));
+                    fight.act(() -> {
+                        fight.give(hero(fight), PORTAL_STONE, 1);
+                        fight.give(fight.creature("late"), PORTAL_STONE, 1);
+                        enter(fight, "mate");
+                    });
+                    fight.require("nor at the word of a member", () -> !isInside(fight, "mate"));
+
+                    awaitHim(fight);
+                    fight.act(() -> enter(fight, "late"));
+                    fight.require("nobody enters during the fight", () -> !isInside(fight, "late"));
+                    fight.play(Duration.ofMinutes(16));
+                    fight.act(() -> arrive(fight));
+                    fight.require(
+                            "nobody strikes him for a quarter of an hour, and he goes back",
+                            () -> (status() == BossStatus.ALIVE) && antharas().isInsideRadius2D(IDLE, 300));
+                    fight.require("the raid is put out", () -> RAID.stream().noneMatch(name -> isInside(fight, name)));
+
+                    awaitHim(fight);
+                    fight.act(() -> antharas().reduceCurrentHp(1, hero(fight), null));
+                    fight.play(Duration.ofMinutes(5));
+                    fight.require("his minions come", () -> minions() >= 2);
+                    fight.act(() -> antharas().reduceCurrentHp(antharas().getMaxHp() + 1, hero(fight), null));
+                    fight.play(Duration.ofSeconds(1));
+                    fight.require("he is slain", () -> status() == BossStatus.DEAD);
+                    fight.require("and his minions are gone", () -> minions() == 0);
+                    fight.act(() -> {
+                        click("EXIT", fight.creature("mate"), World.getNpc(CUBE));
+                        arrive(fight);
+                        enter(fight, "late");
+                    });
+                    fight.require("a cube leads out", () -> !isInside(fight, "mate"));
+                    fight.require("who wants to go", () -> isInside(fight, "hero"));
+                    fight.require("and nobody in", () -> !isInside(fight, "late"));
+                    fight.play(Duration.ofMinutes(15));
+                    fight.act(() -> arrive(fight));
+                    fight.require(
+                            "after a quarter of an hour the nest is empty",
+                            () -> !isInside(fight, "hero") && (World.getNpc(CUBE) == null));
+
+                    fight.skip(Duration.ofHours(
+                            GrandBossConfig.ANTHARAS_SPAWN_INTERVAL + GrandBossConfig.ANTHARAS_SPAWN_RANDOM));
+                    fight.require(
+                            "until his time has come",
+                            () -> (status() == BossStatus.ALIVE) && antharas().isInsideRadius2D(IDLE, 300));
+                    fight.act(() -> enter(fight, "late"));
+                    fight.require("for the next raid", () -> isInside(fight, "late"));
+                } finally {
+                    fight.act(() -> {
+                        fight.<Player>creature("late")
+                                .teleToLocation(World.getNpc(HEART_OF_WARDING).getLocation());
+                        bosses().setStatus(ANTHARAS, BossStatus.ALIVE.ordinal());
+                        RAID.forEach(name -> forget(fight.creature(name)));
+                    });
+                }
+            }));
+        }
+
+        private void awaitHim(RecordedFight fight) {
+            fight.act(() -> enter(fight, "hero"));
+            fight.require("the leader takes the raid in", () -> RAID.stream().allMatch(name -> isInside(fight, name)));
+            fight.require("before he comes", () -> status() == BossStatus.WAITING);
+            fight.skip(Duration.ofMinutes(GrandBossConfig.ANTHARAS_WAIT_TIME));
+            fight.play(OPENING_SCENE);
+            fight.require(
+                    "he comes into the nest",
+                    () -> (status() == BossStatus.IN_FIGHT) && nest().isInsideZone(antharas()));
+            fight.require("and is awake", () -> !((Attackable) antharas()).isCoreAIDisabled());
+        }
+
+        private void enter(RecordedFight fight, String name) {
+            final Npc heart = World.getNpc(HEART_OF_WARDING);
+            final List<String> group = RAID.contains(name) ? RAID : List.of(name);
+            group.forEach(each -> {
+                final Player player = fight.creature(each);
+                player.teleToLocation(heart.getLocation(), 0, 0);
+                player.onTeleported();
+            });
+            click("ENTER", fight.creature(name), heart);
+            group.forEach(each -> fight.<Player>creature(each).onTeleported());
+        }
+
+        private void click(String link, Player player, Npc npc) {
+            context.getBean(Scripts.class).click("Antharas", link, player, npc);
+        }
+
+        private static void arrive(RecordedFight fight) {
+            RAID.forEach(name -> fight.<Player>creature(name).onTeleported());
+        }
+
+        private static boolean isInside(RecordedFight fight, String name) {
+            return nest().isInsideZone(fight.<Player>creature(name));
+        }
+
+        private static long minions() {
+            return nest().getCharactersInside().stream()
+                    .filter(inside -> MINIONS.contains(inside.getId()) && !inside.isDead())
+                    .count();
+        }
+
+        private static Npc antharas() {
+            return World.getNpc(ANTHARAS);
+        }
+
+        private static BossStatus status() {
+            return BossStatus.values()[bosses().getStatus(ANTHARAS)];
+        }
+
+        private static GrandBossManager bosses() {
+            return GrandBossManager.getInstance();
+        }
+
+        private static ZoneType nest() {
+            return ZoneManager.getInstance().getZoneById(NEST);
         }
     }
 
