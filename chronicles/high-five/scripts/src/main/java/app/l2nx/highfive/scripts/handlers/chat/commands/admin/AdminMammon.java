@@ -36,8 +36,6 @@ public class AdminMammon implements IAdminCommandHandler {
         "admin_mammon_find", "admin_mammon_respawn",
     };
 
-    private final boolean sealValidation = SevenSigns.getInstance().isSealValidationPeriod();
-
     @Override
     public boolean onCommand(String command, Player activeChar) {
         int teleportIndex = -1;
@@ -55,7 +53,7 @@ public class AdminMammon implements IAdminCommandHandler {
                 return false;
             }
 
-            if (!sealValidation) {
+            if (!SevenSigns.getInstance().isSealValidationPeriod()) {
                 activeChar.tell(MessageKey.THE_SSQ_COMPETITION_PERIOD_IS_UNDERWAY);
                 return false;
             }
@@ -86,7 +84,7 @@ public class AdminMammon implements IAdminCommandHandler {
                 activeChar.sendSysMessage("Merchant of Mammon isn't registered for spawn.");
             }
         } else if (command.startsWith("admin_mammon_respawn")) {
-            if (!sealValidation) {
+            if (!SevenSigns.getInstance().isSealValidationPeriod()) {
                 activeChar.tell(MessageKey.THE_SSQ_COMPETITION_PERIOD_IS_UNDERWAY);
                 return true;
             }
