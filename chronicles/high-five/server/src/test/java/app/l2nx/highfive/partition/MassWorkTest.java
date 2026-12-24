@@ -165,6 +165,17 @@ class MassWorkTest {
     }
 
     @Test
+    void goOnLeaving_shouldBeOfWhoLooksAtAScreen_whenThePlayerHasLeftAtItsOwnWord() {
+        WorldLoopExtension.runInPass(() -> {
+            ask(Kind.CROWD, 2);
+            MassWork.goOnLeaving(() -> piece(10));
+        });
+
+        assertThat(work.waiting(Kind.PLAYER)).isOne();
+        assertThat(work.waiting(Kind.LEAVING)).isZero();
+    }
+
+    @Test
     void run_shouldGoOn_whenAPieceFails() {
         WorldLoopExtension.runInPass(() -> {
             MassWork.run(Kind.CROWD, () -> piece(0));
