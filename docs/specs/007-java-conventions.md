@@ -209,3 +209,21 @@ coverage tools skip them and ArchUnit can find generated builders.
   (`annotationProcessor`, `testAnnotationProcessor`, `testFixturesAnnotationProcessor`, `jmhAnnotationProcessor`),
   and `slf4j-api` as `implementation`: `@Slf4j` needs it at compile time in every module, not only in `boot`.
   Lombok is not on any runtime classpath, so the `scripts` artifact carries no Lombok dependency.
+
+## 10. Scenes on the started server
+
+A scene is a test that plays on a server with its real scripts, data and database. The server keeps its world in static
+fields and starts once per JVM, so all scenes of a chronicle share one start and one world:
+
+- **`HighFiveApplicationTest`** (`chronicles/high-five/boot`) is the only class JUnit starts. It holds the tests of the
+  start and the stop, and one empty `@Nested` class per group.
+- **A new scene goes into the file of its group, in alphabetical order**, never at the end and never into
+  `HighFiveApplicationTest`: branches that all append in one place conflict with each other. The groups are
+  `ScriptScenes`, `RaidScenes`, `GraciaScenes`, `ReflectionScenes`, `SiegeScenes`, `CombatScenes`, `PlayerScenes` and
+  `WorldScenes`.
+- **A helper** stays in the file of its group until a second group needs it; then it moves to `HighFiveServerTest`, the
+  parent of them all, in a commit of its own.
+- **No scene lives by its neighbour.** It makes what it needs, and takes away what it has put into the world: NPCs left
+  alive keep their timers and break a later scene. A shuffled order has to be green.
+- **A scene is proved by breaking the code it is about.** One that stays green then checks nothing.
+- One scene is run by its name: `./gradlew :chronicles:high-five:boot:test --tests '*RaidsOnAntharas*'`.
