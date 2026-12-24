@@ -29,16 +29,13 @@ public class KeyMappings implements PlayerLifecycle {
                 : null;
     }
 
-    /** @param mapping up to {@link #MAX_BYTES} long; an empty one is stored as none */
+    /**
+     * @param mapping up to {@link #MAX_BYTES} long. An empty one leaves the stored mapping as it is: whether a client sends
+     *     it only when the player resets the keys is not known, and all of them would be lost otherwise
+     */
     public void store(Player player, String clientFormat, byte[] mapping) {
-        if (!PlayerConfig.STORE_UI_SETTINGS) {
-            return;
-        }
-        final StoredKeyMappings stored = StoredKeyMappings.KEY.require(player);
-        if (mapping.length == 0) {
-            stored.getByClientFormat().remove(clientFormat);
-        } else {
-            stored.getByClientFormat().put(clientFormat, mapping);
+        if (PlayerConfig.STORE_UI_SETTINGS && (mapping.length > 0)) {
+            StoredKeyMappings.KEY.require(player).getByClientFormat().put(clientFormat, mapping);
         }
     }
 
