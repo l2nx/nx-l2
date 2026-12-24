@@ -40,8 +40,8 @@ public final class QuestKillReceiver {
         return byRandomMember(PartyDraw.LOTS_OF_THE_KILLER, condition);
     }
 
-    /** With another number of lots for the killer; each other member has one. */
-    public QuestKillAnswer byRandomMember(int lotsOfTheKiller) {
+    /** The killer has this many lots instead of the usual three, each other member has one. */
+    public QuestKillAnswer byRandomMemberWithKillerLots(int lotsOfTheKiller) {
         return byRandomMember(lotsOfTheKiller, _ -> true);
     }
 
