@@ -148,7 +148,7 @@ class CrowdAppearanceTest {
         ReflectionTestUtils.setField(player, "objectId", objectId);
         ReflectionTestUtils.setField(player, "spawned", true);
         stand(player, 0);
-        WorldTestObjects.giveView(player);
+        WorldTestObjects.giveView(player, objectId);
         doReturn(new RecordingPort()).when(player).getPort();
         doReturn(mock(PlayerStatus.class, withSettings().stubOnly()))
                 .when(player)

@@ -27,6 +27,12 @@ the routing of events to the clients that know the object.
   ([#695](https://github.com/l2nx/nx-l2/issues/695)). Who sees at least one of 2,500 is asked when a siege begins: read
   one by one that is 6.25 million viewers, half a second in one pass. Only a crowd had such a row, and it begins up to
   2 s after its viewers have come. Rejected: a crowd at once, since it was prepared by the same walk.
+- **The tables of two views do not grow together** (`ViewTables`, [#830](https://github.com/l2nx/nx-l2/issues/830)). In a
+  crowd all views have the same size, so with one load factor the 769th in a place made the tables of the other 768 grow
+  in one pass: 20 to 60 ms among 1,000, and 70 to 148 ms for the 1,537th of 2,500 (the tables alone, outside a server).
+  The load factor of a view follows from the id of its player, between 0.5 and 0.75, so only a few grow at an arrival:
+  up to 1.2 and 2.7 ms in those two crowds, the tables alone. They shrink in pieces of `MassWork`. Rejected: the largest
+  size from the start, about 100 KB for every player who stands alone.
 - **A crowd that is sent away vanishes first** (`Parting`, [#569](https://github.com/l2nx/nx-l2/issues/569),
   [#585](https://github.com/l2nx/nx-l2/issues/585)). One after another each would take itself out of the lists of all
   the others. So each gets at once an instance of its own, a number below every real one: every rule of reach compares

@@ -70,7 +70,7 @@ class BoatPeaceTest {
         // A mock runs no initializers.
         set(Creature.class, "zones", new byte[ZoneId.getZoneCount()]);
         set(WorldObject.class, "location", new Location(0, 0, 0));
-        doReturn(new ClientView(player)).when(player).clientView();
+        doReturn(new ClientView(player, 0)).when(player).clientView();
         doReturn(0).when(player).getInstanceId();
         doReturn(false).when(player).isTeleporting();
         doReturn(false).when(player).isGM();
