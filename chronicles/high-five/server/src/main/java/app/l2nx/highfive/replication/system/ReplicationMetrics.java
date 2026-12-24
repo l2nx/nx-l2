@@ -5,6 +5,7 @@
 package app.l2nx.highfive.replication.system;
 
 import app.l2nx.highfive.replication.ReplicationLane;
+import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.DistributionSummary;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
@@ -18,6 +19,9 @@ public final class ReplicationMetrics {
 
     private final Map<ReplicationLane, Timer> wait = new EnumMap<>(ReplicationLane.class);
     private final Map<ReplicationLane, DistributionSummary> waiting = new EnumMap<>(ReplicationLane.class);
+    private final DistributionSummary crowdPlayers;
+    private final Counter choicesOfTheSame;
+    private final DistributionSummary changedByChoice;
 
     public ReplicationMetrics(MeterRegistry registry) {
         for (ReplicationLane lane : ReplicationLane.values()) {
@@ -35,10 +39,33 @@ public final class ReplicationMetrics {
                             .tag(LANE, tag)
                             .register(registry));
         }
+        crowdPlayers = DistributionSummary.builder("l2nx.replication.crowd.players")
+                .description("Players shown whole to their nearest viewers only, counted at each look for crowds")
+                .register(registry);
+        choicesOfTheSame = Counter.builder("l2nx.replication.crowd.same")
+                .description("Choices of the nearest viewers of a player that changed nobody")
+                .register(registry);
+        changedByChoice = DistributionSummary.builder("l2nx.replication.crowd.changed")
+                .description(
+                        "Viewers that began or ceased to see a player whole by one choice, without the choices that"
+                                + " changed nobody")
+                .register(registry);
     }
 
     void waiting(ReplicationLane lane, int creatures) {
         waiting.get(lane).record(creatures);
+    }
+
+    void crowdPlayers(int players) {
+        crowdPlayers.record(players);
+    }
+
+    void chosen(int changed) {
+        if (changed == 0) {
+            choicesOfTheSame.increment();
+        } else {
+            changedByChoice.record(changed);
+        }
     }
 
     void sent(ReplicationLane lane, long longestWaitMillis) {

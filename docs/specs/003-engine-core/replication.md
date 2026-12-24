@@ -129,6 +129,8 @@ changes the state marks it; the inventory marks every change of equipment itself
 - **A pass has a budget** (`pass-budget`, 10 ms) for all queues, relations one of their own. What does not fit waits for
   a pass 1 ms later, after the input that came meanwhile. Each queue sends at least one creature per pass, in the order
   they were marked, so none is starved (`l2nx.replication.waiting`, `l2nx.replication.wait`).
+- **Players in a crowd and the choices of their viewers are counted** ([#822](https://github.com/l2nx/nx-l2/issues/822)): how many players are in one (`l2nx.replication.crowd.players`), and of the choices of the nearest viewers those that changed nobody
+  (`l2nx.replication.crowd.same`) and how many the others changed (`l2nx.replication.crowd.changed`).
 - **What waits goes before the next thing the viewers see of the same creature** (`Replication.sendMovement`): a hit or
   a cast behind a waiting stop would lose its animation, one before a waiting target would fall on the target before.
 - **`Die` and `Revive` send a pending `STATUS` first,** so no client shows a corpse with HP left. Only the HP: the
