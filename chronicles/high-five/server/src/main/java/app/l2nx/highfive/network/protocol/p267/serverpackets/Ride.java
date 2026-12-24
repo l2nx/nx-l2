@@ -22,41 +22,26 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.character.view.MountChanged;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.network.codec.PacketWriter;
 
-public class Ride extends ServerPacket implements CrowdEvent {
-    private final int objectId;
-    private final boolean mounted;
-    private final int rideType;
-    private final int rideNpcId;
-    private final Location loc;
+public class Ride extends ServerPacket {
+    private final MountChanged event;
 
-    public Ride(Player player) {
-        objectId = player.getObjectId();
-        mounted = player.isMounted();
-        rideType = player.getMountType().ordinal();
-        rideNpcId = player.getMountNpcId() + 1000000;
-        loc = player.getLocation();
+    public Ride(MountChanged event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.RIDE.writeId(this, buffer);
-        buffer.writeInt(objectId);
-        buffer.writeInt(mounted);
-        buffer.writeInt(rideType);
-        buffer.writeInt(rideNpcId);
-        buffer.writeInt(loc.getX());
-        buffer.writeInt(loc.getY());
-        buffer.writeInt(loc.getZ());
-    }
-
-    @Override
-    public Kind crowdKind() {
-        return Kind.SHAPE;
+        buffer.writeInt(event.handle());
+        buffer.writeInt(event.mounted());
+        buffer.writeInt(event.mount().ordinal());
+        buffer.writeInt(event.npcId() + 1000000);
+        buffer.writeInt(event.x());
+        buffer.writeInt(event.y());
+        buffer.writeInt(event.z());
     }
 }
