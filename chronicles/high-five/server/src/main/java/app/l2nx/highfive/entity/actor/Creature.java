@@ -2161,14 +2161,7 @@ public abstract non-sealed class Creature extends Damageable {
                         isPlayer() && (ZoneManager.getInstance().getZone(x, y, z, WaterZone.class) != null);
 
                 if (directMove //
-                        || (!isInVehicle
-                                && !isDestinationInWater
-                                && !(isPlayer() && (distance > 3000))
-                                && !(isMonster()
-                                        && !pursuit
-                                        && (Math.abs(dz) > 100)
-                                        && Geo.canSee(this, target)))) // Monsters can move on ledges.
-                {
+                        || (!isInVehicle && !isDestinationInWater && !(isPlayer() && (distance > 3000)))) {
                     final Location destination = Geo.reachable(curX, curY, curZ, x, y, z, getInstanceId());
                     x = destination.getX();
                     y = destination.getY();
