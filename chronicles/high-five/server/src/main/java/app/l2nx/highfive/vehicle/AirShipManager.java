@@ -182,6 +182,7 @@ public class AirShipManager {
             airShips.values().remove(airship);
             IdManager.getInstance().releaseId(airship.getObjectId());
             airship.helm().refreshHandle();
+            keepSummonPaid(airship.helm(), false);
         });
     }
 
@@ -242,8 +243,28 @@ public class AirShipManager {
             return;
         }
 
-        grant(ownerId, Helm.MAX_FUEL);
+        grant(ownerId, Helm.MAX_FUEL, false);
         WorldPartition.writeBehind().join(AGGREGATE_ID);
+    }
+
+    /** Whether the last airship the clan has paid for was lost with the server. */
+    public boolean isSummonPaid(int clanId) {
+        WorldPartition.assertOwner();
+        final Helm helm = licences.get(clanId);
+        return (helm != null) && helm.isSummonPaid();
+    }
+
+    /** Commits with the stones the move takes for it. */
+    public void summonPaid(int clanId) {
+        WorldPartition.assertOwner();
+        keepSummonPaid(licences.get(clanId), true);
+    }
+
+    private static void keepSummonPaid(Helm helm, boolean paid) {
+        WorldPartition.writeBehind().move(() -> {
+            helm.setSummonPaid(paid);
+            WorldPartition.writeBehind().join(AGGREGATE_ID);
+        });
     }
 
     /**
@@ -315,15 +336,16 @@ public class AirShipManager {
         licences.forEach((clanId, helm) -> {
             final Clan clan = ClanTable.getInstance().getClan(clanId);
             if (clan != null) {
-                rows.add(new AirshipLicense(clan.getPersistentId(), helm.fuel()));
+                rows.add(new AirshipLicense(clan.getPersistentId(), helm.fuel(), helm.isSummonPaid()));
             }
         });
         return rows;
     }
 
-    private void grant(int clanId, int fuel) {
+    private void grant(int clanId, int fuel, boolean summonPaid) {
         final Helm helm = new Helm(clanId);
         helm.setFuel(fuel);
+        helm.setSummonPaid(summonPaid);
         licences.put(clanId, helm);
     }
 
@@ -332,7 +354,7 @@ public class AirShipManager {
         WorldPartition.assertOwner();
         final List<AirshipLicense> stored = airshipRepository.findAll();
         for (AirshipLicense license : stored) {
-            grant(IdManager.getInstance().handleOf(license.clanId()), license.fuel());
+            grant(IdManager.getInstance().handleOf(license.clanId()), license.fuel(), license.summonPaid());
         }
 
         WorldPartition.writeBehind()

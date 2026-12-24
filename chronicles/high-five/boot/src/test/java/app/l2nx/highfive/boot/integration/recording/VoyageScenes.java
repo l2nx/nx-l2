@@ -10,6 +10,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.vehicle.AirShipManager;
 import app.l2nx.highfive.vehicle.Passengers;
 import app.l2nx.highfive.vehicle.VehiclePathPoint;
@@ -61,6 +62,7 @@ public final class VoyageScenes {
         scenes.put("ferry with a dead passenger", VoyageScenes::dies);
         scenes.put("airship Gludio Gracia", VoyageScenes::airship);
         scenes.put("airship of a clan", VoyageScenes::airshipOfAClan);
+        scenes.put("airship of a clan the server falls with", VoyageScenes::serverFalls);
         return scenes;
     }
 
@@ -206,6 +208,42 @@ public final class VoyageScenes {
         } finally {
             fight.act(() -> AirShipManager.getInstance().releaseClan(CLAN));
         }
+    }
+
+    /** What is stored of a passenger in the air when the server is gone at once. */
+    private static void serverFalls(RecordedFight fight) {
+        try {
+            VoyageStage.sail(fight, voyages -> {
+                final Vehicle[] ship = new Vehicle[1];
+                fight.act(() -> {
+                    AirShipManager.getInstance().registerLicense(CLAN);
+                    ship[0] = voyages.take(AirShipManager.getInstance()
+                            .getNewAirShip(SUMMONED_AT.getX(), SUMMONED_AT.getY(), SUMMONED_AT.getZ(), 0, CLAN));
+                    fight.name(ship[0].helm().handle(), "helm");
+                    voyages.player("crew", PlayerClass.MAGE, beside(SEED_OF_DESTRUCTION, 150));
+                });
+                final Vehicle airship = ship[0];
+                sailTo(fight, airship, new VehiclePathPoint(-246445, 252331, 4359, 280, 2_000));
+                fight.require("it lies in the dock", airship::isInDock);
+                fight.act(() -> Passengers.board(airship, fight.creature("crew")));
+                fight.record();
+                sailTo(fight, airship, new VehiclePathPoint(-245245, 251040, 6_000, 280, 2_000));
+                fight.require("it is in the air", () -> !airship.isInDock());
+                fight.require("with its crew", () -> Vehicle.isAboard(fight.creature("crew")));
+                fight.act(() -> {
+                    final CharacterEntity stored =
+                            fight.<Player>creature("crew").characterRow();
+                    fight.note("- crew is found at %d %d %d next time".formatted(stored.x(), stored.y(), stored.z()));
+                });
+            });
+        } finally {
+            fight.act(() -> AirShipManager.getInstance().releaseClan(CLAN));
+        }
+    }
+
+    private static void sailTo(RecordedFight fight, Vehicle airship, VehiclePathPoint place) {
+        fight.act(() -> Voyages.follow(airship, new VehiclePathPoint[] {place}));
+        fight.play(Duration.ofSeconds(20));
     }
 
     private static void voyageOfAClan(RecordedFight fight, VoyageStage voyages) {

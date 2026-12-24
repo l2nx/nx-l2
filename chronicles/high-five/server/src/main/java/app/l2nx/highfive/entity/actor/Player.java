@@ -2006,7 +2006,7 @@ public class Player extends Playable {
             faction = null;
         }
 
-        final ILocational place = ReturnPlace.toSave(this, observerMode ? lastLocation : this);
+        final ILocational place = ReturnPlace.toSave(this, observerMode ? lastLocation : Passengers.toSave(this));
         return CharacterEntity.builder()
                 .id(characterId)
                 .accountId(accountId)

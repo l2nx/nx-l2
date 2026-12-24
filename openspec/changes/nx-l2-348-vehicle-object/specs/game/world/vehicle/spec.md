@@ -50,3 +50,26 @@ The fuel of a clan airship SHALL be kept with the licence of the clan, also whil
 
 - **WHEN** a clan airship with half of its fuel is put away and summoned again after a restart
 - **THEN** it has half of its fuel
+
+### Requirement: A clan pays once for a summon
+
+A summon of the clan airship SHALL be paid from the moment the stones are taken until the airship is put away. When the server stops or falls in between, the airship is gone, and the next summon of the clan SHALL be free, at any dock.
+
+#### Scenario: The server falls while the airship is out
+
+- **WHEN** a clan has paid for its airship, the server is started again, and the clan summons it
+- **THEN** no stones are taken, and the airship comes
+
+#### Scenario: The airship was put away
+
+- **WHEN** the airship of a clan has been put away as usual, and the clan summons it again
+- **THEN** the stones are taken
+
+### Requirement: No ship outlives the server
+
+Whoever is on board SHALL be stored ashore: where the ship last put passengers ashore, or in the nearest town.
+
+#### Scenario: The server falls while an airship is in the air
+
+- **WHEN** a passenger enters the game after the start of the server
+- **THEN** it stands ashore, not in the air

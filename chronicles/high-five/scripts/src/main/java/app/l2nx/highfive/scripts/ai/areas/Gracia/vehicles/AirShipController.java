@@ -150,7 +150,8 @@ public abstract class AirShipController extends Script implements DockKeeper {
                 return null;
             }
 
-            if (!Items.chargeAll(ItemProcessType.FEE, player, List.of(new ItemHolder(STARSTONE, SUMMON_COST)), npc)) {
+            if (!AirShipManager.getInstance().isSummonPaid(ownerId)
+                    && !WorldPartition.writeBehind().move(() -> paySummon(player, npc))) {
                 player.tell(SM_NEED_MORE);
                 return null;
             }
@@ -240,6 +241,15 @@ public abstract class AirShipController extends Script implements DockKeeper {
         } else {
             return event;
         }
+    }
+
+    /** One move: the summon is paid in the commit that takes the stones. */
+    private static boolean paySummon(Player player, Npc npc) {
+        if (!Items.chargeAll(ItemProcessType.FEE, player, List.of(new ItemHolder(STARSTONE, SUMMON_COST)), npc)) {
+            return false;
+        }
+        AirShipManager.getInstance().summonPaid(player.getClanId());
+        return true;
     }
 
     /** One move: the clan has the airship in the commit that takes the licence. */
