@@ -8,8 +8,6 @@ app.l2nx.highfive.entity.WorldObject references app.l2nx.highfive.network.protoc
 app.l2nx.highfive.entity.actor.Creature references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld
 app.l2nx.highfive.entity.actor.Player references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
-app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.network.protocol.p267.serverpackets.ExNotifyPremiumItem
-app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowContactList
 app.l2nx.highfive.entity.actor.PlayerWorldEntry references app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld
 app.l2nx.highfive.entity.actor.Summon references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.entity.actor.holders.player.ArenaParticipantsHolder references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
@@ -29,7 +27,6 @@ app.l2nx.highfive.managers.CaptchaManager references app.l2nx.highfive.network.p
 app.l2nx.highfive.managers.HandysBlockCheckerManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameAddPlayer
 app.l2nx.highfive.managers.HandysBlockCheckerManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameChangeTeam
 app.l2nx.highfive.managers.HandysBlockCheckerManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameRemovePlayer
-app.l2nx.highfive.managers.PcCafePointsManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPCCafePointInfo
 app.l2nx.highfive.managers.ZoneBuildManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ExServerPrimitive
 app.l2nx.highfive.managers.games.BlockCheckerManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameChangePoints
 app.l2nx.highfive.managers.games.BlockCheckerManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameCloseUI
@@ -39,14 +36,12 @@ app.l2nx.highfive.managers.games.MonsterRaceManager references app.l2nx.highfive
 app.l2nx.highfive.managers.games.MonsterRaceManager references app.l2nx.highfive.network.protocol.p267.serverpackets.MonRaceInfo
 app.l2nx.highfive.managers.games.MonsterRaceManager references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.mechanics.captcha.Captcha references app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeCrest
-app.l2nx.highfive.mechanics.krateisCube.KrateiArena references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPCCafePointInfo
 app.l2nx.highfive.mechanics.krateisCube.KrateiArena references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCMyRecord
 app.l2nx.highfive.mechanics.krateisCube.KrateiArena references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCRecord
 app.l2nx.highfive.mechanics.krateisCube.KrateiArena references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCRetire
 app.l2nx.highfive.mechanics.undergroundColiseum.UCArena references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchRecord
 app.l2nx.highfive.mechanics.undergroundColiseum.UCArena references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchUserDie
 app.l2nx.highfive.mechanics.undergroundColiseum.UCArena references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
-app.l2nx.highfive.mechanics.undergroundColiseum.UCTeam references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPCCafePointInfo
 app.l2nx.highfive.mechanics.undergroundColiseum.UCTeam references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchUserDie
 app.l2nx.highfive.network.Disconnection references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
 app.l2nx.highfive.network.GameClient references app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket
@@ -59,7 +54,6 @@ app.l2nx.highfive.scripts.custom.events.TeamVsTeam.TvT references app.l2nx.highf
 app.l2nx.highfive.scripts.handlers.bypass.npc.ClanWarehouse references app.l2nx.highfive.network.protocol.p267.serverpackets.SortedWareHouseWithdrawalList
 app.l2nx.highfive.scripts.handlers.bypass.npc.ItemAuctionLink references app.l2nx.highfive.network.protocol.p267.serverpackets.ExItemAuctionInfoPacket
 app.l2nx.highfive.scripts.handlers.bypass.npc.PrivateWarehouse references app.l2nx.highfive.network.protocol.p267.serverpackets.SortedWareHouseWithdrawalList
-app.l2nx.highfive.scripts.handlers.bypass.npc.ReceivePremium references app.l2nx.highfive.network.protocol.p267.serverpackets.ExGetPremiumItemList
 app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminChangeAccessLevel references app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld
 app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminCreateItem references app.l2nx.highfive.network.protocol.p267.serverpackets.GMViewItemList
 app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminDebug references app.l2nx.highfive.network.protocol.p267.serverpackets.ExServerPrimitive
@@ -72,10 +66,7 @@ app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminEffects references a
 app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminKick references app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld
 app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminMenu references app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld
 app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminPForge references app.l2nx.highfive.network.protocol.p267.serverpackets.AdminForgePacket
-app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminPcCafePoints references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPCCafePointInfo
 app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminRegions references app.l2nx.highfive.network.protocol.p267.serverpackets.ExServerPrimitive
-app.l2nx.highfive.scripts.handlers.items.NicknameColor references app.l2nx.highfive.network.protocol.p267.serverpackets.ExRequestChangeNicknameColor
 app.l2nx.highfive.scripts.handlers.items.SpecialXMas references app.l2nx.highfive.network.protocol.p267.serverpackets.ShowXMasSeal
 app.l2nx.highfive.scripts.handlers.punishments.BanHandler references app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld
-app.l2nx.highfive.scripts.instances.RimKamaloka.RimKamaloka references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPCCafePointInfo
 app.l2nx.highfive.util.GeoUtils references app.l2nx.highfive.network.protocol.p267.serverpackets.ExServerPrimitive
