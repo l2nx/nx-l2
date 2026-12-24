@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.network.protocol.p267.clientpackets;
+package app.l2nx.highfive.duel.command;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -13,6 +13,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.duel.DuelAnswer;
 import app.l2nx.highfive.duel.DuelChallenge;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldTestObjects;
@@ -38,54 +39,54 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-class RequestDuelAnswerStartTest {
+class AnswerDuelChallengeHandlerTest {
     private final Player challenger = WorldTestObjects.player(1);
     private final Player challenged = WorldTestObjects.player(2);
     private final DuelManager duels = mock(DuelManager.class);
 
-    @ParameterizedTest(name = "party duel {0}, the answer says {1}")
-    @CsvSource({"false, 1, 0", "false, 0, 0", "true, 0, 1", "true, 1, 1"})
-    void run_shouldStartTheDuelOfTheChallenge_whateverTheAnswerSays(boolean partyDuel, int answered, int started) {
+    @ParameterizedTest(name = "party duel {0}")
+    @CsvSource({"false, 0", "true, 1"})
+    void handle_shouldStartTheDuelOfTheChallenge(boolean partyDuel, int started) {
         lead(challenger, true);
         lead(challenged, true);
 
-        accept(partyDuel, answered);
+        accept(partyDuel);
 
         verify(duels).addDuel(challenger, challenged, started);
     }
 
     @ParameterizedTest(name = "in a party {0}, its leader {1}")
     @CsvSource({"false, false", "true, false"})
-    void run_shouldStartNothing_whenTheChallengedLeadsNoPartyAnyMore(boolean inParty, boolean leads) {
+    void handle_shouldStartNothing_whenTheChallengedLeadsNoPartyAnyMore(boolean inParty, boolean leads) {
         lead(challenger, true);
         if (inParty) {
             lead(challenged, leads);
         }
 
-        accept(true, 1);
+        accept(true);
 
         verify(duels, never()).addDuel(any(), any(), anyInt());
     }
 
     @ParameterizedTest(name = "party duel {0}, the challenger fights already {1}, the challenged {2}: started {3}")
     @CsvSource({"false, true, false, 0", "false, false, true, 0", "true, false, true, 0", "true, false, false, 1"})
-    void run_shouldStartNothing_whenAFightHasBegunSinceTheChallenge(
+    void handle_shouldStartNothing_whenAFightHasBegunSinceTheChallenge(
             boolean partyDuel, boolean challengerFights, boolean challengedFights, int started) {
         lead(challenger, true);
         lead(challenged, true);
         when(challenger.isInCombat()).thenReturn(challengerFights);
         when(challenged.isInCombat()).thenReturn(challengedFights);
 
-        accept(partyDuel, 0);
+        accept(partyDuel);
 
         verify(duels, times(started)).addDuel(any(), any(), anyInt());
     }
 
     @Test
-    void run_shouldStartNothing_whenTheTwoAreFarFromEachOtherByNow() {
+    void handle_shouldStartNothing_whenTheTwoAreFarFromEachOtherByNow() {
         when(challenger.isInsideRadius2D(challenged, 250)).thenReturn(false);
 
-        accept(false, 0);
+        accept(false);
 
         verify(duels, never()).addDuel(any(), any(), anyInt());
     }
@@ -109,7 +110,7 @@ class RequestDuelAnswerStartTest {
         when(party.getMembers()).thenReturn(List.of(player));
     }
 
-    private void accept(boolean partyDuel, int answered) {
+    private void accept(boolean partyDuel) {
         RequestingPlayers.asksWithoutALimit(challenger);
         WorldLoopExtension.runInPass(() -> {
             World.addObject(challenger);
@@ -118,7 +119,8 @@ class RequestDuelAnswerStartTest {
         });
         try (MockedStatic<DuelManager> manager = mockStatic(DuelManager.class)) {
             manager.when(DuelManager::getInstance).thenReturn(duels);
-            Packets.send(challenged, new RequestDuelAnswerStart(), answered, 0, 1);
+            WorldLoopExtension.runInPass(() ->
+                    new AnswerDuelChallengeHandler().handle(challenged, new AnswerDuelChallenge(DuelAnswer.ACCEPTED)));
         }
     }
 }

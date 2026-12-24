@@ -22,6 +22,7 @@ import app.l2nx.highfive.combat.StandIns;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.DuelResult;
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.managers.InstanceManager;
@@ -180,6 +181,9 @@ class DuelTest {
         @Test
         void startDuel_shouldReleaseTheMember_whoLeftThePartySinceTheAgreement() {
             joinParties();
+            for (Player duelist : List.of(playerA, playerB, memberB)) {
+                when(duelist.getPlayerClass()).thenReturn(PlayerClass.WARRIOR);
+            }
             final InstanceManager instances = mock(InstanceManager.class);
             when(instances.getInstance(anyInt())).thenReturn(mock(Instance.class));
 
