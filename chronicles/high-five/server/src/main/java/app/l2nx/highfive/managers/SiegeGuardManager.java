@@ -34,7 +34,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.mechanics.siege.Castle;
-import app.l2nx.highfive.mechanics.siege.SiegeGuards;
+import app.l2nx.highfive.partition.InTurns;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.model.CastleMercenary;
 import java.util.ArrayList;
@@ -46,7 +46,7 @@ import lombok.extern.slf4j.Slf4j;
 public class SiegeGuardManager {
 
     private final Castle castle;
-    private final SiegeGuards guards = new SiegeGuards();
+    private final InTurns turns = new InTurns();
 
     // Replaced whole on every change, so a walk over it walks a snapshot.
     private List<Spawn> siegeGuardSpawn = List.of();
@@ -101,7 +101,7 @@ public class SiegeGuardManager {
         final boolean isHired = castle.getOwnerId() > 0;
         final int hiredMax = MercTicketManager.getInstance().getMaxAllowedMerc(castle.getResidenceId());
         final int count = isHired ? Math.min(hiredMax + 1, spawns.size()) : spawns.size();
-        guards.bring(spawns.subList(0, count), spawn -> {
+        turns.bring(spawns.subList(0, count), spawn -> {
             spawn.init();
             if (isHired || spawn.getRespawnDelay() == 0) {
                 spawn.stopRespawn();
@@ -113,7 +113,7 @@ public class SiegeGuardManager {
         WorldPartition.assertOwner();
         final List<Spawn> spawns = siegeGuardSpawn;
         siegeGuardSpawn = List.of();
-        guards.sendAway(spawns, Npc::deleteMe);
+        turns.sendAwaySpawned(spawns, Npc::deleteMe);
     }
 
     private void loadSiegeGuard() {

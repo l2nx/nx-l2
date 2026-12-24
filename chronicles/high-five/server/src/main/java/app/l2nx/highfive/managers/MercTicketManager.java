@@ -30,20 +30,20 @@ import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.data.xml.NpcData;
-import app.l2nx.highfive.entity.ScratchBuffers;
-import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Defender;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.mechanics.siege.Castle;
+import app.l2nx.highfive.partition.InTurns;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.CastleMercenaryRepository;
 import app.l2nx.highfive.repository.residence.model.CastleMercenary;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -69,6 +69,8 @@ public class MercTicketManager {
     private static MercTicketManager instance;
 
     private final Set<GroundItem> droppedTickets = new ObjectLinkedOpenHashSet<>();
+    private final Set<GroundItem> spentTickets = new ReferenceOpenHashSet<>();
+    private final InTurns turns = new InTurns();
 
     // TODO: move all these values into siege.properties
     // @formatter:off
@@ -434,13 +436,21 @@ public class MercTicketManager {
 
     public void deleteTickets(int castleId) {
         WorldPartition.assertOwner();
-        try (Snapshot<GroundItem> tickets = ScratchBuffers.snapshot(droppedTickets)) {
-            for (GroundItem item : tickets) {
-                if ((getTicketCastleId(item.getId()) == castleId) && droppedTickets.remove(item)) {
-                    item.decayMe();
-                }
-            }
-        }
+        final List<GroundItem> ofTheCastle = droppedTickets.stream()
+                .filter(ticket -> getTicketCastleId(ticket.getId()) == castleId)
+                .toList();
+        ofTheCastle.forEach(droppedTickets::remove);
+        spentTickets.addAll(ofTheCastle);
+        turns.sendAway(ofTheCastle, ticket -> {
+            spentTickets.remove(ticket);
+            ticket.decayMe();
+        });
+    }
+
+    /** A ticket that only waits to vanish from the ground: its mercenary fights already. */
+    public boolean isSpent(GroundItem item) {
+        WorldPartition.assertOwner();
+        return spentTickets.contains(item);
     }
 
     public void removeTicket(GroundItem item) {
