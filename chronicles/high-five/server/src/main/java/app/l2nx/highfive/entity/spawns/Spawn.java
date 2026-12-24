@@ -38,6 +38,7 @@ import app.l2nx.highfive.entity.zone.type.WaterZone;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.interfaces.IPositionable;
+import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.WalkingManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
@@ -170,8 +171,14 @@ public class Spawn extends Location {
         return respawnEnabled ? doSpawn(false) : null;
     }
 
+    /** @return {@code null} when there is nobody to spawn, or its instance is closed */
     public Npc doSpawn(boolean isSummonSpawn) {
         WorldPartition.assertOwner();
+        // Its instance refuses an NPC that comes too late, and the NPC would stand in the open world instead.
+        if ((getInstanceId() > 0) && (InstanceManager.getInstance().getInstance(getInstanceId()) == null)) {
+            return null;
+        }
+
         try {
             if (template.isType("Pet") || template.isType("Decoy") || template.isType("Trap")) {
                 currentCount++;

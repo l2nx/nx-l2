@@ -82,7 +82,8 @@ public class Spawns {
             throw new IllegalStateException("The NPC " + npcId + " has no class", e);
         }
         if (npc == null) {
-            throw new IllegalStateException("The NPC " + npcId + " cannot appear at " + place);
+            throw new IllegalStateException(
+                    "The NPC " + npcId + " cannot appear at " + place + " in the reflection " + reflection);
         }
 
         // The random spawns of monsters move it; a script means the place it names.
