@@ -31,6 +31,7 @@ import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.skill.Souls;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -76,9 +77,7 @@ public class PhysicalSoulDamage extends DamageEffect {
         damage = (int) Formulas.calcPhysDam(effector, effected, skill, shld, false, ss);
         if ((skill.getMaxSoulConsumeCount() > 0) && effector.isPlayer()) {
             // Souls Formula (each soul increase +4.8%).
-            final int chargedSouls = (effector.asPlayer().getChargedSouls() <= skill.getMaxSoulConsumeCount())
-                    ? effector.asPlayer().getChargedSouls()
-                    : skill.getMaxSoulConsumeCount();
+            final int chargedSouls = Math.min(Souls.of(effector.asPlayer()), skill.getMaxSoulConsumeCount());
             damage *= 1 + (chargedSouls * 0.048);
         }
 

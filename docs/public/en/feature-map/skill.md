@@ -277,12 +277,12 @@ reset after a timeout. Sub-features: charges · souls · reset tasks · conditio
 | Chronicle | Present | Builds (evidence)                    | Difference                                                                         |
 | --------- | ------- | ------------------------------------ | ---------------------------------------------------------------------------------- |
 | Interlude | differs | mobius-il, acis, l2jfrozen           | charges only (no Kamael, no souls): `ResetChargesTask`, `ConditionPlayerCharges`   |
-| High Five | yes     | nx-l2, l2j-server, sunrise, eternity | baseline: charges + souls, `ResetChargesTask` / `ResetSoulsTask`                   |
+| High Five | yes     | nx-l2, l2j-server, sunrise, eternity | baseline: charges + souls, each with one timer (`Charges`, `Souls`)                |
 | Essence   | yes     | mobius-ess, mobius-ess               | same tasks (`ResetChargesTask` identical); soul effects `FocusSouls`, `SoulEating` |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/tasks/player/ResetChargesTask.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/tasks/player/ResetSoulsTask.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/conditions/ConditionPlayerCharges.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/conditions/ConditionPlayerSouls.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/skill/Charges.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/skill/Souls.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/conditions/ConditionPlayerCharges.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/conditions/ConditionPlayerSouls.java`
 - `mobius-il:java/org/l2jmobius/gameserver/entity/actor/tasks/player/ResetChargesTask.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/tasks/player/ResetChargesTask.java`, `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/tasks/player/ResetSoulsTask.java`, `mobius-ess:dist/game/data/scripts/handlers/skill/effects/FocusSouls.java`, `mobius-ess:dist/game/data/scripts/handlers/skill/effects/SoulEating.java`
 

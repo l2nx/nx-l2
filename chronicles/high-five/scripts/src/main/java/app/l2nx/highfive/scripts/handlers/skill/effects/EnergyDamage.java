@@ -34,6 +34,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.BaseStat;
 import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.Stat;
+import app.l2nx.highfive.skill.Charges;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -108,7 +109,7 @@ public class EnergyDamage extends DamageEffect {
             }
 
             // Charges are already consumed before effects run, so add the consumed count back.
-            final double energyChargesBoost = (((attacker.getCharges() + skill.getChargeConsumeCount()) - 1) * 0.2) + 1;
+            final double energyChargesBoost = (((Charges.of(attacker) + skill.getChargeConsumeCount()) - 1) * 0.2) + 1;
             attack += power;
             attack *= ssBoost;
             attack *= energyChargesBoost;

@@ -25,6 +25,7 @@ import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.skill.Souls;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -54,12 +55,9 @@ public class FocusSouls extends AbstractEffect {
         final Player target = effected.asPlayer();
         final int maxSouls = (int) target.calcStat(Stat.MAX_SOULS, 0, null, null);
         if (maxSouls > 0) {
-            final int amount = charge;
-            if ((target.getChargedSouls() < maxSouls)) {
-                final int count = ((target.getChargedSouls() + amount) <= maxSouls)
-                        ? amount
-                        : (maxSouls - target.getChargedSouls());
-                target.increaseSouls(count);
+            final int souls = Souls.of(target);
+            if (souls < maxSouls) {
+                Souls.add(target, Math.min(charge, maxSouls - souls));
             } else {
                 target.tell(MessageKey.SOUL_CANNOT_BE_INCREASED_ANYMORE);
             }

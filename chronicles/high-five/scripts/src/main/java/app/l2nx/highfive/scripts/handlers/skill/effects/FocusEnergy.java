@@ -22,6 +22,7 @@ package app.l2nx.highfive.scripts.handlers.skill.effects;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.skill.Charges;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -48,6 +49,6 @@ public class FocusEnergy extends AbstractEffect {
             return;
         }
 
-        effected.asPlayer().increaseCharges(1, charge);
+        Charges.add(effected.asPlayer(), 1, charge);
     }
 }

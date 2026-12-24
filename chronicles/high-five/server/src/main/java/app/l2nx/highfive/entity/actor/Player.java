@@ -132,8 +132,6 @@ import app.l2nx.highfive.entity.actor.tasks.player.FameTask;
 import app.l2nx.highfive.entity.actor.tasks.player.InventoryEnableTask;
 import app.l2nx.highfive.entity.actor.tasks.player.PetFeedTask;
 import app.l2nx.highfive.entity.actor.tasks.player.RentPetTask;
-import app.l2nx.highfive.entity.actor.tasks.player.ResetChargesTask;
-import app.l2nx.highfive.entity.actor.tasks.player.ResetSoulsTask;
 import app.l2nx.highfive.entity.actor.tasks.player.SitDownTask;
 import app.l2nx.highfive.entity.actor.tasks.player.StandUpTask;
 import app.l2nx.highfive.entity.actor.tasks.player.TeleportWatchdogTask;
@@ -287,10 +285,12 @@ import app.l2nx.highfive.repository.social.model.CharacterRelation;
 import app.l2nx.highfive.repository.social.model.RelationType;
 import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.siege.Gates;
+import app.l2nx.highfive.skill.Charges;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.ItemCooldown;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
+import app.l2nx.highfive.skill.Souls;
 import app.l2nx.highfive.skill.view.CooldownsShown;
 import app.l2nx.highfive.skill.view.SkillsShown;
 import app.l2nx.highfive.skill.view.SkillsShown.ShownSkill;
@@ -498,13 +498,6 @@ public class Player extends Playable {
     private int lvlJoinedAcademy = 0;
 
     private int wantsPeace = 0;
-
-    private int charges;
-    private ScheduledFuture<?> chargeTask = null;
-
-    private int chargedSouls = 0;
-
-    private ScheduledFuture<?> soulTask = null;
 
     // Target of TARGET_SIGNET_GROUND skills.
     private Location currentSkillWorldPosition;
@@ -1003,11 +996,6 @@ public class Player extends Playable {
         this.wantsPeace = wantsPeace;
     }
 
-    public int getChargedSouls() {
-        WorldPartition.assertOwner();
-        return chargedSouls;
-    }
-
     public Location getCurrentSkillWorldPosition() {
         WorldPartition.assertOwner();
         return currentSkillWorldPosition;
@@ -1418,7 +1406,7 @@ public class Player extends Playable {
                 }
 
                 broadcastUserInfo();
-                getPort().emit(StatusIconsShown.of(this));
+                showStatusIcons();
             }
         }
     }
@@ -1460,7 +1448,7 @@ public class Player extends Playable {
         }
         if (Skills.grant(this, SkillSource.GRADE_PENALTY, penalties)) {
             sendSkillList();
-            getPort().emit(StatusIconsShown.of(this));
+            showStatusIcons();
         }
     }
 
@@ -1928,7 +1916,7 @@ public class Player extends Playable {
             return false;
         }
 
-        if ((charges < skill.getChargeConsumeCount())
+        if ((Charges.of(this) < skill.getChargeConsumeCount())
                 || (Vehicle.isOnAirship(this) && !skill.hasEffectType(EffectType.REFUEL_AIRSHIP))) {
             final MessageShownBuilder sm = MessageShown.builder(MessageKey.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
             sm.skill(skill.getId(), skill.getLevel());
@@ -1937,6 +1925,11 @@ public class Player extends Playable {
         }
 
         return true;
+    }
+
+    public void showStatusIcons() {
+        WorldPartition.assertOwner();
+        getPort().emit(StatusIconsShown.of(this));
     }
 
     // UserInfo carries private data (max HP, STR, DEX), so other players only get CharInfo.
@@ -2404,8 +2397,8 @@ public class Player extends Playable {
         storePetFood(mountNpcId);
         stopRentPet();
         stopPvpRegTask();
-        stopSoulTask();
-        dropCharges();
+        Souls.drop(this);
+        Charges.drop(this);
         stopFameTask();
     }
 
@@ -2832,7 +2825,7 @@ public class Player extends Playable {
     /** The icons of the penalties and the blocked chat. */
     public void refreshStatusIcons() {
         WorldPartition.assertOwner();
-        getPort().emit(StatusIconsShown.of(this));
+        showStatusIcons();
     }
 
     @Override
@@ -4753,7 +4746,7 @@ public class Player extends Playable {
         DecayTaskManager.getInstance().cancel(this);
 
         updateEffectIcons();
-        getPort().emit(StatusIconsShown.of(this));
+        showStatusIcons();
         Resurrections.withdraw(this);
 
         if (isInsideZone(ZoneId.PEACE) && (summon != null) && !summon.isInsideZone(ZoneId.SIEGE)) {
@@ -5299,61 +5292,6 @@ public class Player extends Playable {
         return cursedWeaponEquippedId != 0;
     }
 
-    public void increaseSouls(int count) {
-        WorldPartition.assertOwner();
-        chargedSouls += count;
-        final MessageShownBuilder sm =
-                MessageShown.builder(MessageKey.YOUR_SOUL_COUNT_HAS_INCREASED_BY_S1_IT_IS_NOW_AT_S2);
-        sm.number(count);
-        sm.number(chargedSouls);
-        tell(sm.build());
-        restartSoulTask();
-        getPort().emit(StatusIconsShown.of(this));
-    }
-
-    public boolean decreaseSouls(int count) {
-        WorldPartition.assertOwner();
-        chargedSouls -= count;
-        if (chargedSouls < 0) {
-            chargedSouls = 0;
-        }
-
-        if (chargedSouls == 0) {
-            stopSoulTask();
-        } else {
-            restartSoulTask();
-        }
-
-        getPort().emit(StatusIconsShown.of(this));
-        return true;
-    }
-
-    public void clearSouls() {
-        WorldPartition.assertOwner();
-        chargedSouls = 0;
-        stopSoulTask();
-        getPort().emit(StatusIconsShown.of(this));
-    }
-
-    private void restartSoulTask() {
-        if (soulTask != null) {
-            soulTask.cancel(false);
-            soulTask = null;
-        }
-
-        soulTask = WorldPartition.loop().schedule(new ResetSoulsTask(this), 600000, TimeUnit.MILLISECONDS);
-    }
-
-    public void stopSoulTask() {
-        WorldPartition.assertOwner();
-        if (soulTask == null) {
-            return;
-        }
-
-        soulTask.cancel(false);
-        soulTask = null;
-    }
-
     @Override
     public void sendDamageMessage(Damageable target, int damage, boolean mcrit, boolean pcrit, boolean miss) {
         WorldPartition.assertOwner();
@@ -5559,75 +5497,6 @@ public class Player extends Playable {
         return isTransformed() && transformation.isFlying();
     }
 
-    public int getCharges() {
-        WorldPartition.assertOwner();
-        return charges;
-    }
-
-    public void increaseCharges(int count, int max) {
-        WorldPartition.assertOwner();
-        if (charges >= max) {
-            tell(MessageKey.YOUR_FORCE_HAS_REACHED_MAXIMUM_CAPACITY);
-            return;
-        }
-
-        restartChargeTask();
-
-        charges += count;
-        if (charges >= max) {
-            charges = max;
-            tell(MessageKey.YOUR_FORCE_HAS_REACHED_MAXIMUM_CAPACITY);
-        } else {
-            final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOUR_FORCE_HAS_INCREASED_TO_LEVEL_S1);
-            sm.number(charges);
-            tell(sm.build());
-        }
-
-        getPort().emit(StatusIconsShown.of(this));
-    }
-
-    public boolean decreaseCharges(int count) {
-        WorldPartition.assertOwner();
-        if (charges < count) {
-            return false;
-        }
-
-        charges -= count;
-        if (charges == 0) {
-            dropCharges();
-        } else {
-            restartChargeTask();
-        }
-
-        getPort().emit(StatusIconsShown.of(this));
-        return true;
-    }
-
-    public void clearCharges() {
-        WorldPartition.assertOwner();
-        charges = 0;
-        getPort().emit(StatusIconsShown.of(this));
-    }
-
-    private void restartChargeTask() {
-        if (chargeTask != null) {
-            chargeTask.cancel(false);
-        }
-
-        chargeTask = WorldPartition.loop().schedule(new ResetChargesTask(this), 600000, TimeUnit.MILLISECONDS);
-    }
-
-    public void dropCharges() {
-        WorldPartition.assertOwner();
-        charges = 0;
-        if (chargeTask == null) {
-            return;
-        }
-
-        chargeTask.cancel(false);
-        chargeTask = null;
-    }
-
     @Override
     public void sendInfo(Player player) {
         WorldPartition.assertOwner();
@@ -5756,7 +5625,7 @@ public class Player extends Playable {
             silenceModeExcluded.clear();
         }
 
-        getPort().emit(StatusIconsShown.of(this));
+        showStatusIcons();
     }
 
     public void addSilenceModeExcluded(int playerObjId) {
@@ -6183,15 +6052,8 @@ public class Player extends Playable {
             teleportWatchdog = null;
         }
 
-        if ((chargeTask != null) && !chargeTask.isDone() && !chargeTask.isCancelled()) {
-            chargeTask.cancel(false);
-            chargeTask = null;
-        }
-
-        if ((soulTask != null) && !soulTask.isDone() && !soulTask.isCancelled()) {
-            soulTask.cancel(false);
-            soulTask = null;
-        }
+        Charges.drop(this);
+        Souls.drop(this);
 
         if ((taskRentPet != null) && !taskRentPet.isDone() && !taskRentPet.isCancelled()) {
             taskRentPet.cancel(false);

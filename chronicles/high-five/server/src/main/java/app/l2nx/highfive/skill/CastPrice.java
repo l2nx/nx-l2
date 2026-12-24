@@ -124,9 +124,11 @@ final class CastPrice {
         }
         if (caster instanceof Player player) {
             if (skill.getChargeConsumeCount() > 0) {
-                player.decreaseCharges(skill.getChargeConsumeCount());
+                Charges.spend(player, skill.getChargeConsumeCount());
             }
-            return (skill.getMaxSoulConsumeCount() <= 0) || player.decreaseSouls(skill.getMaxSoulConsumeCount());
+            if (skill.getMaxSoulConsumeCount() > 0) {
+                Souls.spend(player, skill.getMaxSoulConsumeCount());
+            }
         }
         return true;
     }
