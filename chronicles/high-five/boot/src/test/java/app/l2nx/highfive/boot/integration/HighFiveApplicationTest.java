@@ -62,6 +62,7 @@ import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.data.holders.AccessRight;
 import app.l2nx.highfive.data.holders.GrandBossSpawn;
 import app.l2nx.highfive.data.sql.CharInfoTable;
+import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.data.xml.BuyListData;
 import app.l2nx.highfive.data.xml.DoorData;
@@ -87,12 +88,14 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
+import app.l2nx.highfive.entity.actor.instance.ControlTower;
 import app.l2nx.highfive.entity.actor.instance.EffectPoint;
 import app.l2nx.highfive.entity.actor.instance.GrandBoss;
 import app.l2nx.highfive.entity.actor.instance.Merchant;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.instance.RaidBoss;
 import app.l2nx.highfive.entity.actor.instance.Servitor;
+import app.l2nx.highfive.entity.actor.instance.SiegeFlag;
 import app.l2nx.highfive.entity.actor.instance.TamedBeast;
 import app.l2nx.highfive.entity.actor.instance.Trap;
 import app.l2nx.highfive.entity.actor.stat.StatChanges;
@@ -142,6 +145,7 @@ import app.l2nx.highfive.managers.RaidBossPointsManager;
 import app.l2nx.highfive.managers.RaidBossSpawnManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.SeedOfInfinityManager;
+import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.managers.WalkingManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
@@ -156,7 +160,11 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.sevensigns.DimensionalRift;
+import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
+import app.l2nx.highfive.mechanics.siege.InterruptedSiege;
+import app.l2nx.highfive.mechanics.siege.Siege;
+import app.l2nx.highfive.mechanics.siege.SiegeClanType;
 import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.GroundPoint;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
@@ -188,6 +196,7 @@ import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.ClanPlace;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
+import app.l2nx.highfive.repository.siege.model.CastleSiegeHeadquarters;
 import app.l2nx.highfive.script.ScriptLoader;
 import app.l2nx.highfive.script.ScriptState;
 import app.l2nx.highfive.script.Scripts;
@@ -215,6 +224,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import java.awt.Rectangle;
 import java.io.DataInputStream;
 import java.io.IOException;
@@ -299,6 +309,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.context.event.EventListener;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -4679,6 +4690,135 @@ class HighFiveApplicationTest extends BootSmokeTest {
     }
 
     /** The battlefields of Dion and Oren lie on both sides of a line of the zone grid, 32,768 units apart. */
+    @Nested
+    @Order(3)
+    class CastleSiegeOverARestart {
+        private static final int GIRAN = 3;
+        private static final Location CAMP = new Location(110_000, 145_000, -2_700);
+
+        private final UUID leaderId = EntityIds.next();
+        private final UUID clanId = EntityIds.next();
+        private int attacker;
+
+        @BeforeEach
+        void storeAClan() {
+            final JdbcTemplate jdbc = context.getBean(JdbcTemplate.class);
+            jdbc.update("""
+                INSERT INTO characters (
+                    id, account_id, name, race, sex, face, hair_style, hair_color, class_id, base_class_id,
+                    character_level, max_hp, current_hp, max_cp, current_cp, max_mp, current_mp,
+                    x, y, z, created_at, last_access_at)
+                VALUES (?, ?, 'besieger', 'HUMAN', 'MALE', 0, 0, 0, 0, 0, 1, 100, 100, 50, 50, 30, 30, 0, 0, 0, now(), now())
+                """, leaderId, EntityIds.next());
+            jdbc.update(
+                    "INSERT INTO clans (id, name, leader_character_id) VALUES (?, 'Besiegers', ?)", clanId, leaderId);
+            StatCalculation.onLoop(() -> {
+                attacker = IdManager.getInstance().handleOf(clanId);
+                clans().put(attacker, new Clan(attacker, clanId, "Besiegers"));
+                return null;
+            });
+        }
+
+        @AfterEach
+        void forgetTheClan() {
+            StatCalculation.onLoop(() -> clans().remove(attacker));
+            context.getBean(JdbcTemplate.class).update("DELETE FROM clans WHERE id = ?", clanId);
+            context.getBean(JdbcTemplate.class).update("DELETE FROM characters WHERE id = ?", leaderId);
+        }
+
+        private static Int2ObjectMap<Clan> clans() {
+            return (Int2ObjectMap<Clan>) ReflectionTestUtils.getField(ClanTable.getInstance(), "clans");
+        }
+
+        /** The gate that was only damaged stands whole. */
+        @Test
+        void siege_shouldGoOn_withItsRuinsAndTheHeadquarters() {
+            final List<Object> before = new ArrayList<>();
+            final List<Object> after = new ArrayList<>();
+            final List<Object> goesOn = new ArrayList<>();
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final Siege[] interrupted = new Siege[1];
+                fight.act(() -> {
+                    sieges().saveSiegeClan(GIRAN, attacker, SiegeClanType.ATTACKER);
+                    interrupted[0] = giran().getSiege();
+                    interrupted[0].startAutoTask();
+                    interrupted[0].startSiege();
+                });
+                fight.play(Duration.ofSeconds(1));
+                fight.act(() -> {
+                    giran().getDoors().getFirst().destroy();
+                    final Door damaged = giran().getDoors().get(1);
+                    Health.setHp(damaged, 1);
+                    towersOf(interrupted[0]).get(1).doDie(null);
+                    SiegeFlag.stand(
+                            interrupted[0],
+                            clans().get(attacker),
+                            CastleSiegeHeadquarters.builder()
+                                    .id(new CastleSiegeHeadquarters.Key(
+                                            GIRAN, clanId, CAMP.getX(), CAMP.getY(), CAMP.getZ()))
+                                    .heading(7)
+                                    .advanced(true)
+                                    .build());
+                    before.addAll(sieges().ruinRows(giran()));
+                    before.addAll(sieges().headquartersRows(giran()));
+
+                    final InterruptedSiege stored = InterruptedSiege.builder()
+                            .course(sieges().courseRows(giran()).getFirst())
+                            .ruins(sieges().ruinRows(giran()))
+                            .headquarters(sieges().headquartersRows(giran()))
+                            .build();
+                    forget(interrupted[0], giran());
+                    ((Int2ObjectMap<InterruptedSiege>) ReflectionTestUtils.getField(sieges(), "interrupted"))
+                            .put(GIRAN, stored);
+                    ReflectionTestUtils.setField(giran(), "siege", null);
+                    giran().getSiege();
+                });
+                fight.play(Duration.ofSeconds(3));
+                fight.act(() -> {
+                    after.addAll(sieges().ruinRows(giran()));
+                    after.addAll(sieges().headquartersRows(giran()));
+                    goesOn.addAll(List.of(
+                            giran().getSiege().isInProgress(),
+                            giran().getZone().isActive(),
+                            towersOf(giran().getSiege()).size(),
+                            giran().getDoors().get(1).getCurrentHp()
+                                    == giran().getDoors().get(1).getMaxHp()));
+                    giran().getSiege().endSiege();
+                });
+                fight.play(Duration.ofSeconds(1));
+                fight.act(() -> goesOn.add(sieges().courseRows(giran()).isEmpty()));
+            }));
+
+            assertThat(before).hasSize(3);
+            assertThat(after).containsExactlyInAnyOrderElementsOf(before);
+            assertThat(goesOn).startsWith(true, true).endsWith(true, true);
+        }
+
+        private static SiegeManager sieges() {
+            return SiegeManager.getInstance();
+        }
+
+        private static Castle giran() {
+            return CastleManager.getInstance().getCastleById(GIRAN);
+        }
+
+        private static List<ControlTower> towersOf(Siege siege) {
+            return (List<ControlTower>) ReflectionTestUtils.getField(siege, "controlTowers");
+        }
+
+        /** What the end of the process does to it. */
+        private static void forget(Siege siege, Castle castle) {
+            ReflectionTestUtils.invokeMethod(siege, "removeTowers");
+            ReflectionTestUtils.invokeMethod(siege, "removeFlags");
+            ReflectionTestUtils.setField(siege, "inProgress", false);
+            castle.getZone().setActive(false);
+            for (Door door : castle.getDoors()) {
+                door.rebuild(door.getMaxHp());
+                Health.setHp(door, door.getMaxHp());
+            }
+        }
+    }
+
     @Nested
     @Order(3)
     class SiegeOnBothSidesOfAGridLine {
