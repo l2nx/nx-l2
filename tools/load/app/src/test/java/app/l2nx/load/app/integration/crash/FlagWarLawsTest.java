@@ -54,6 +54,21 @@ class FlagWarLawsTest {
     }
 
     @Test
+    void accept_shouldTakeAHallThatComesWithItsOwnerAndItsWar() {
+        final FlagWarLaws fresh = new FlagWarLaws(Integer.parseInt(BANDIT_STRONGHOLD));
+
+        fresh.accept(Commit.builder()
+                .number(1)
+                .transactionId(1)
+                .marks(List.of())
+                .changes(List.of(hall(OWNER, "today", "noon")))
+                .build());
+
+        assertThat(fresh.violation()).isEmpty();
+        assertThat(fresh.begins()).isEqualTo(1);
+    }
+
+    @Test
     void accept_shouldLetTheTestMakeTheWarOlder() {
         commit(hall(OWNER, "today", "morning"));
 

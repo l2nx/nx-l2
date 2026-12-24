@@ -33,7 +33,7 @@ final class FortScenes {
     /** Its clan attacks the fortress. */
     static final String RAIDER = "crashraidfort";
 
-    private static final String WARDEN = "crashwarden";
+    private static final String WARDEN = "crashcaptain";
     /** Its clan has the hall. */
     private static final String HOLDER = "crashholder";
 
