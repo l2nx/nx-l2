@@ -48,7 +48,7 @@ public class NpcClick implements IActionClickHandler {
      * <li>Set the Npc as target of the Player player (if necessary)</li>
      * <li>Send a Server->Client packet MyTargetSelected to the Player player (display the select window)</li>
      * <li>If Npc is autoAttackable, send a Server->Client packet StatusUpdate to the Player in order to update Npc HP bar</li>
-     * <li>Send a Server->Client packet ValidateLocation to correct the Npc position and heading on the client</li><br>
+     * <li>Correct the Npc position and heading on the client</li><br>
      * <br>
      * <b><u>Actions on second click on the Npc (Attack it/Intercat with it)</u>:</b><br>
      * <li>Send a Server->Client packet MyTargetSelected to the Player player (display the select window)</li>

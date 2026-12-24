@@ -104,6 +104,7 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.ServerTextShown;
+import app.l2nx.highfive.movement.view.PositionCorrected;
 import app.l2nx.highfive.movement.view.Turned;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
@@ -111,7 +112,6 @@ import app.l2nx.highfive.network.holders.ClientHardwareInfoHolder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExNotifyPremiumItem;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowContactList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.script.OldScriptEvents;
@@ -571,7 +571,7 @@ public final class PlayerWorldEntry {
 
         player.broadcastUserInfo();
 
-        player.sendPacket(new ValidateLocation(player));
+        player.tell(PositionCorrected.of(player));
 
         // Unstuck players that had client open when server crashed.
         player.tell(ActionCancelled.INSTANCE);
