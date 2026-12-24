@@ -296,6 +296,7 @@ class CrashRunTest {
     private final ShopGoods shopGoods = new ShopGoods();
     private ShopScenes shops;
     private AuctionScenes auctions;
+    private HallScenes halls;
     /** Turns of {@link DeathScenes} that came to their end, each with a death. */
     private int wholeDeaths;
     /** Not in every round. */
@@ -331,6 +332,7 @@ class CrashRunTest {
         clanPrices = SkillPrices.ofTheClan(gameDistribution);
         shopGoods.write(gameDistribution);
         AuctionScenes.write(gameDistribution);
+        HallScenes.write(gameDistribution);
         database.start();
         servers = new LocalServers(database, database.getDatabaseName(), evidence);
         servers.enableItemLog();
@@ -523,6 +525,7 @@ class CrashRunTest {
         LateCommits.install(connection);
         shops.install();
         auctions.install();
+        halls.install(AuctionScenes.HELD_END);
         DeathScenes.install(connection);
         LootScenes.install(connection);
         execute(connection, """
@@ -542,6 +545,7 @@ class CrashRunTest {
             }
             if (round == CASTLE_ENDS) {
                 auctions.letThemEnd();
+                halls.letItEnd(AuctionScenes.UNTIL_THE_HELD_END);
             }
             startGame(connection, round);
             if (round == OPEN_COMMIT) {
@@ -551,6 +555,9 @@ class CrashRunTest {
             } else {
                 playAndKill(connection, loop, round);
             }
+        }
+        if (rounds.contains(CASTLE_ENDS)) {
+            halls.letTheLeaseFallDue();
         }
         startGame(connection, LAST);
         final List<CrashBot> bots = enter(connection, loop, names);
@@ -577,6 +584,7 @@ class CrashRunTest {
         shops.leave();
         if (rounds.contains(CASTLE_ENDS)) {
             auctions.assertEnded(protocol(servers.loginPort(), servers.serverId()));
+            halls.assertSold();
         }
         final SubclassClient changing = enterChanging(connection, loop);
         final EnchantClient enchanting = enterEnchanting(connection, loop);
@@ -645,6 +653,7 @@ class CrashRunTest {
         others.addAll(DeathScenes.NAMES);
         others.addAll(LootScenes.NAMES);
         others.addAll(AuctionScenes.NAMES);
+        others.addAll(HallScenes.NAMES);
         for (String name : others) {
             final GameClient client = new GameClient(
                     loop,
@@ -701,6 +710,10 @@ class CrashRunTest {
         auctions = new AuctionScenes(loop, connection, random.split());
         auctions.store();
         CommitStream.mark(connection, StreamMark.BIDDERS_STORED);
+        connection.commit();
+        halls = new HallScenes(loop, connection, random.split());
+        halls.store();
+        CommitStream.mark(connection, StreamMark.HALL_BIDDERS_STORED);
         connection.commit();
         connection.setAutoCommit(true);
     }
@@ -924,7 +937,10 @@ class CrashRunTest {
         execute(
                 connection,
                 "UPDATE game.characters SET %s WHERE name IN ('%s')"
-                        .formatted(AuctionScenes.PLACE, String.join("', '", AuctionScenes.NAMES)));
+                        .formatted(
+                                AuctionScenes.PLACE,
+                                Stream.concat(AuctionScenes.NAMES.stream(), HallScenes.NAMES.stream())
+                                        .collect(Collectors.joining("', '"))));
         DeathScenes.store(connection);
         LootScenes.store(connection, round.groundSaved());
         CommitStream.mark(connection, StreamMark.MORTALS_STORED);
@@ -966,9 +982,12 @@ class CrashRunTest {
     private void playAuctions(Connection connection, EventLoop loop, Round round) throws Exception {
         final P267Protocol protocol = protocol(servers.loginPort(), servers.serverId());
         try {
+            halls.enter(protocol);
             if (round == CASTLE_BIDS) {
+                halls.play();
                 auctions.playBids(protocol);
             } else {
+                halls.bidForTheEnd();
                 auctions.playEnds(protocol);
             }
         } catch (AssertionError e) {
@@ -976,12 +995,22 @@ class CrashRunTest {
             throw e;
         }
         auctions.assertNotBroken();
+        halls.assertNotBroken();
         final long killedAtNanos = System.nanoTime();
         if (round == CASTLE_ENDS) {
             servers.killGame();
             auctions.letTheEndCommit();
+            await("the sale of the hall that was open", halls::isSold);
         } else {
             killGame(connection);
+            for (HallBidClient client : halls.clients()) {
+                assertOneToldIsStored(
+                        client.account(),
+                        halls.stored(client.account()),
+                        loop.submit(client::told).get(),
+                        loop.submit(client::asked).get(),
+                        killedAtNanos);
+            }
         }
         for (AuctionClient client : auctions.clients()) {
             assertOneToldIsStored(
@@ -3212,11 +3241,12 @@ class CrashRunTest {
         final SmithLaws forging = new SmithLaws(SmithClient.NAME);
         final CafeLaws cafe = new CafeLaws();
         final AuctionLaws bidding = new AuctionLaws(Set.copyOf(AuctionScenes.NAMES), AuctionScenes.PRIZES);
+        final HallLaws sale = new HallLaws(Set.copyOf(HallScenes.NAMES), HallScenes.HALL, HallScenes.LEASE);
         commits.forEach(commit -> {
             dying.accept(commit);
             war.accept(commit);
             loot.accept(commit);
-            laws.accept(bidding.accept(forging.accept(hennas.accept(shopping.accept(commit)))));
+            laws.accept(sale.accept(bidding.accept(forging.accept(hennas.accept(shopping.accept(commit))))));
             learning.accept(commit);
             classes.accept(commit);
             enchants.accept(commit);
@@ -3263,7 +3293,11 @@ class CrashRunTest {
                 .as("the laws of the auctions know the beginning")
                 .isTrue();
         assertThat(bidding.violation()).as("the laws of the auctions").isEmpty();
-        log.info("{} auctions of items have ended", bidding.ended());
+        assertThat(sale.hasBegun())
+                .as("the laws of the hall know the beginning")
+                .isTrue();
+        assertThat(sale.violation()).as("the laws of the hall").isEmpty();
+        log.info("{} auctions of items have ended, the hall is sold: {}", bidding.ended(), sale.isSold());
         return laws;
     }
 

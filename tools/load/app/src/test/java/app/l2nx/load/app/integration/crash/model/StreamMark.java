@@ -22,6 +22,8 @@ public enum StreamMark {
     SMITH_STORED,
     /** What those who bid at the auctions of items begin with is there, and the auctions have begun. */
     BIDDERS_STORED,
+    /** What the two clans who bid for a clan hall begin with is there. */
+    HALL_BIDDERS_STORED,
     /** No server is running and one is about to start. */
     STARTING,
     /** The server about to start keeps the items on the ground over a restart. */
