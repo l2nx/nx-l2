@@ -170,6 +170,10 @@ public final class RecordedFight {
                 }
                 try {
                     scene.accept(fight);
+                    // In portions something may still wait.
+                    if (budgets == Budgets.ENDLESS) {
+                        fight.requireThatClientsKnowTheirRelations();
+                    }
                 } catch (RuntimeException | Error e) {
                     fight.endAfter(e);
                     throw e;
@@ -182,6 +186,21 @@ public final class RecordedFight {
             MassWork.swap(workOfTheServer);
         }
         return transcript;
+    }
+
+    /** Whatever the scene is about: each client knows what the players it sees are to its own one. */
+    private void requireThatClientsKnowTheirRelations() {
+        recording = false;
+        // What still waits for its turn goes out.
+        for (int i = 0; i < 4; i++) {
+            skip(Duration.ofMillis(STEP_MILLIS));
+        }
+        final List<String> outdated = new ArrayList<>();
+        act(() -> outdated.addAll(KnownRelations.outdated()));
+        if (!outdated.isEmpty()) {
+            throw new IllegalStateException("An event has changed a relation and told nobody, see RelationUpdates: "
+                    + String.join("; ", outdated));
+        }
     }
 
     private void endAfter(Throwable failure) {
