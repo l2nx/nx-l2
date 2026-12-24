@@ -7,13 +7,16 @@ package app.l2nx.highfive.entity;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
@@ -44,6 +47,7 @@ import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.view.Despawned;
 import app.l2nx.highfive.replication.view.PlayerShown;
+import app.l2nx.logging.RecordedLogs;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.Collections;
@@ -528,6 +532,134 @@ class CrowdViewsTest {
             shown.forEachViewer(viewers::add);
             assertThat(viewers).hasSize(5).anyMatch(viewer -> viewer == back).noneMatch(viewer -> viewer == leaves);
             assertThat(shown.viewerCount()).isEqualTo(5);
+        });
+    }
+
+    private final List<String> happened = new ArrayList<>();
+
+    private void leaveTheGame(Player player) {
+        MassWork.leaveGame(Kind.LEAVING, () -> {
+            happened.add("goes " + player.getObjectId());
+            loseClientAndLeave(player);
+            player.clientView().whenLeft(() -> happened.add("gone " + player.getObjectId()));
+        });
+    }
+
+    @Test
+    void thoseWhoLeaveBehindEachOther_shouldLeaveTheListsTogether_inTheOrderTheyCame() {
+        final List<Player> crowd = crowd(6);
+
+        try (BusyMassWork work = new BusyMassWork()) {
+            WorldLoopExtension.runInPass(() -> crowd.subList(0, 3).forEach(this::leaveTheGame));
+            work.end();
+        }
+
+        assertThat(happened).containsExactly("goes 0", "goes 1", "goes 2", "gone 0", "gone 1", "gone 2");
+        requireThatOnlyTheseAreViewers(crowd.subList(3, 6));
+    }
+
+    @Test
+    void whoLeavesFirst_shouldNotWaitForAllWhoLeaveBehindIt() {
+        final List<Player> crowd = crowd(MassWork.MOST_TOGETHER + 4);
+
+        try (BusyMassWork work = new BusyMassWork()) {
+            WorldLoopExtension.runInPass(
+                    () -> crowd.subList(0, MassWork.MOST_TOGETHER + 2).forEach(this::leaveTheGame));
+            work.end();
+        }
+
+        assertThat(happened.indexOf("gone " + (MassWork.MOST_TOGETHER - 1)))
+                .isLessThan(happened.indexOf("goes " + MassWork.MOST_TOGETHER));
+        requireThatOnlyTheseAreViewers(crowd.subList(MassWork.MOST_TOGETHER + 2, MassWork.MOST_TOGETHER + 4));
+    }
+
+    /** More than may end together: those who left at their own word wait for nobody's turn to do their part. */
+    @Test
+    void allWhoLeaveInOnePass_shouldBeGone_howeverManyTheyAre() {
+        final List<Player> crowd = crowd(2 * MassWork.MOST_TOGETHER + 5);
+
+        try (BusyMassWork work = new BusyMassWork()) {
+            WorldLoopExtension.runInPass(() -> crowd.subList(0, 2 * MassWork.MOST_TOGETHER + 3)
+                    .forEach(player -> {
+                        loseClientAndLeave(player);
+                        player.clientView().whenLeft(() -> happened.add("gone " + player.getObjectId()));
+                    }));
+            work.end();
+        }
+
+        assertThat(happened)
+                .containsExactlyElementsOf(IntStream.range(0, 2 * MassWork.MOST_TOGETHER + 3)
+                        .mapToObj(number -> "gone " + number)
+                        .toList());
+        requireThatOnlyTheseAreViewers(crowd.subList(2 * MassWork.MOST_TOGETHER + 3, crowd.size()));
+    }
+
+    /** As after a teleport, until its screen has loaded: it has no number either. */
+    @Test
+    void whoSeesNothing_shouldBeGoneAtOnce_amongOthersWhoLeave() {
+        final List<Player> crowd = crowd(40);
+        final Player loading = player();
+
+        try (RecordedLogs logs = RecordedLogs.of(PlayerLifecycles.class);
+                BusyMassWork work = new BusyMassWork()) {
+            WorldLoopExtension.runInPass(() -> {
+                leaveTheGame(crowd.getFirst());
+                leaveTheGame(loading);
+                leaveTheGame(crowd.get(1));
+            });
+            work.end();
+
+            assertThat(logs.events()).isEmpty();
+        }
+        assertThat(happened).containsExactly("goes 0", "goes 40", "gone 40", "goes 1", "gone 0", "gone 1");
+        requireThatOnlyTheseAreViewers(crowd.subList(2, 40));
+    }
+
+    @Test
+    void whoLeavesWithOthers_shouldBeGone_whateverGoesWrongWithThem() {
+        final List<Player> crowd = crowd(6);
+        final Player inAListThatFails = crowd.get(1);
+        final Player shown = crowd.get(4);
+        final Viewers failing = spy((Viewers) ReflectionTestUtils.getField(shown, "viewers"));
+        doThrow(new IllegalStateException("a list")).when(failing).remove(same(inAListThatFails), any());
+        ReflectionTestUtils.setField(shown, "viewers", failing);
+
+        try (BusyMassWork work = new BusyMassWork()) {
+            WorldLoopExtension.runInPass(() -> {
+                MassWork.leaveGame(Kind.LEAVING, () -> {
+                    loseClientAndLeave(crowd.getFirst());
+                    crowd.getFirst().clientView().whenLeft(() -> {
+                        throw new IllegalStateException("who waits for the end");
+                    });
+                    crowd.getFirst().clientView().whenLeft(() -> happened.add("gone 0"));
+                });
+                leaveTheGame(inAListThatFails);
+                MassWork.leaveGame(Kind.LEAVING, () -> {
+                    throw new IllegalStateException("its own part");
+                });
+                leaveTheGame(crowd.get(2));
+            });
+            work.end();
+        }
+
+        assertThat(happened).containsExactly("goes 1", "goes 2", "gone 0", "gone 1", "gone 2");
+        requireThatOnlyTheseAreViewers(crowd.get(3), List.of(crowd.get(4), crowd.get(5)));
+        requireThatOnlyTheseAreViewers(crowd.get(5), List.of(crowd.get(3), crowd.get(4)));
+        // The one it has failed for is still in it, but sees nothing.
+        assertThat(WorldLoopExtension.<Integer>callInPass(shown::viewerCount)).isEqualTo(3);
+    }
+
+    private static void requireThatOnlyTheseAreViewers(List<Player> stay) {
+        stay.forEach(shown -> requireThatOnlyTheseAreViewers(
+                shown, stay.stream().filter(viewer -> viewer != shown).toList()));
+    }
+
+    private static void requireThatOnlyTheseAreViewers(Player shown, List<Player> expected) {
+        WorldLoopExtension.runInPass(() -> {
+            final List<Player> viewers = new ArrayList<>();
+            shown.forEachViewer(viewers::add);
+            assertThat(viewers).containsExactlyInAnyOrderElementsOf(expected);
+            assertThat(shown.viewerCount()).isEqualTo(expected.size());
         });
     }
 

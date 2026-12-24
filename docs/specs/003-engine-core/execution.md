@@ -344,7 +344,11 @@ since a read-only table needs none; managers as slice services in the same step,
     Those that wait, of either side, have a quarter of the share in every interval, whatever runs at once beside them:
     blows that would take all of it hold nobody up, neither who leaves nor the hits of the blow before.
   - Within a kind the order is kept: whoever has to follow a crowd is a piece behind it, so a siege opens when the last
-    enemy is out. An exit in several pieces ends before the next one begins, so the first to leave is the first who is done.
+    enemy is out.
+  - Exits that wait right behind each other, 32 at most, do their own part one after another and then leave the lists of
+    the others together, one list after the next, the first to leave the first who is done. Each list lies somewhere
+    else in memory, so a visit for each of them cost most of an exit
+    ([#739](https://github.com/l2nx/nx-l2/issues/739)). Nobody is waited for; one alone goes as before.
   - The limits ([#719](https://github.com/l2nx/nx-l2/issues/719)): a hit lands within 1 s whatever else happens;
     whoever goes back to its characters is there within 15 s while the loop is busy up to 80 %, beyond that it may
     take longer but always goes on. Measured in a fight of 2,500 that 500 leave at once, half of them without a
