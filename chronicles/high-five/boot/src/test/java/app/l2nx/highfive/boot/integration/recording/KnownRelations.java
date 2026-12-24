@@ -6,6 +6,7 @@ package app.l2nx.highfive.boot.integration.recording;
 
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
+import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.world.combat.Hostility;
 import app.l2nx.highfive.world.combat.Relations;
@@ -30,7 +31,7 @@ final class KnownRelations {
             final Int2IntOpenHashMap told =
                     (Int2IntOpenHashMap) ReflectionTestUtils.getField(viewer.clientView(), "relations");
             for (WorldObject seen : viewer.clientView().objects()) {
-                if (seen instanceof Player shown) {
+                if (seen instanceof Playable shown && shown.controller() != null) {
                     final int known = told.get(shown.getObjectId());
                     final int is = answer(shown, viewer);
                     if (known != is) {
@@ -48,7 +49,7 @@ final class KnownRelations {
         final List<String> answers = new ArrayList<>();
         for (Player viewer : World.getPlayers()) {
             for (WorldObject seen : viewer.clientView().objects()) {
-                if (seen instanceof Player shown) {
+                if (seen instanceof Playable shown && shown.controller() != null) {
                     answers.add(shown.getName() + " to " + viewer.getName() + ": " + text(answer(shown, viewer)));
                 }
             }
@@ -57,8 +58,9 @@ final class KnownRelations {
     }
 
     // As ClientView.learnRelation keeps it.
-    private static int answer(Player shown, Player viewer) {
-        return (Relations.of(shown, viewer).bits() << 1) | (Hostility.attacksOnClick(viewer, shown) ? 1 : 0);
+    private static int answer(Playable shown, Player viewer) {
+        return (Relations.of(shown.controller(), viewer).bits() << 1)
+                | (Hostility.attacksOnClick(viewer, shown) ? 1 : 0);
     }
 
     private static String text(int answer) {

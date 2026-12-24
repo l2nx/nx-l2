@@ -34,10 +34,7 @@ public final class Targets {
     public static void show(Player player, Damageable target) {
         WorldPartition.assertOwner();
         // The answer may still wait for its turn since a siege began.
-        final Player judged = target.controller();
-        if (judged != null && player.clientView().contains(judged)) {
-            RelationUpdates.tellIfChanged(judged, player);
-        }
+        RelationUpdates.tellOfASelected(target, player);
         player.getPort()
                 .emit(OwnTargetSelected.builder()
                         .handle(target.getObjectId())
@@ -52,11 +49,12 @@ public final class Targets {
         }
         // Whoever is selected learns it at once, the others when the interval of the player is over.
         // Not a far one: the next target would not reach it.
-        if (judged != null
-                && judged != player
-                && judged.clientView().contains(player)
-                && Replication.reaches(player, CrowdEvent.Kind.TARGET, judged)) {
-            judged.getPort().emit(selection(player, target));
+        final Player owner = target.controller();
+        if (owner != null
+                && owner != player
+                && owner.clientView().contains(player)
+                && Replication.reaches(player, CrowdEvent.Kind.TARGET, owner)) {
+            owner.getPort().emit(selection(player, target));
         }
         Replication.targetChanged(player);
     }

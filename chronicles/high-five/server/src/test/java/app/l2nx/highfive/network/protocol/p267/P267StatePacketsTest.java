@@ -129,7 +129,7 @@ class P267StatePacketsTest {
                 value = StateChange.class,
                 names = {"RELATION_TO_VIEWERS", "SPEED", "APPEARANCE"})
         void send_shouldAskTheViewersOnce_whateverElseHasChanged(StateChange other) {
-            when(player.controller()).thenReturn(player);
+            when(player.asPlayable()).thenReturn(player);
 
             try (MockedStatic<RelationUpdates> relations = mockStatic(RelationUpdates.class)) {
                 WorldLoopExtension.runInPass(
@@ -151,7 +151,7 @@ class P267StatePacketsTest {
 
         @Test
         void send_shouldNotShowThePlayerAnew() {
-            when(player.controller()).thenReturn(player);
+            when(player.asPlayable()).thenReturn(player);
 
             try (MockedStatic<RelationUpdates> _ = mockStatic(RelationUpdates.class)) {
                 WorldLoopExtension.runInPass(() -> packets.send(player, Set.of(StateChange.RELATION_TO_VIEWERS)));
