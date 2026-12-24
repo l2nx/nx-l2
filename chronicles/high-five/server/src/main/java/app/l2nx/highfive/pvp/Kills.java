@@ -63,9 +63,7 @@ public final class Kills {
             CursedWeaponsManager.getInstance().increaseKills(killer.getCursedWeaponEquippedId());
             return;
         }
-        if (killer.isInOlympiadMode()
-                || victim.isInOlympiadMode()
-                || (Duels.isInDuel(killer) && Duels.isInDuel(victim))) {
+        if (killer.isInOlympiadMode() || victim.isInOlympiadMode() || Duels.areInOneDuel(killer, victim)) {
             return;
         }
         if (dead.isPlayer() && killer.isInsideZone(ZoneId.SIEGE) && victim.isInsideZone(ZoneId.SIEGE)) {
