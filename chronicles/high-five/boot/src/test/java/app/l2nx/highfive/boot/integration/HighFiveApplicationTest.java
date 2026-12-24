@@ -2097,8 +2097,9 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 spawn.setAmount(1);
                 spawn.setName("smtg_drill_group_of_the_scene");
                 SpawnTable.getInstance().addSpawn(spawn);
+                final Npc npc = spawn.doSpawn(false);
                 spawn.stopRespawn();
-                return spawn.doSpawn();
+                return npc;
             } catch (ReflectiveOperationException e) {
                 throw new IllegalStateException(e);
             }
