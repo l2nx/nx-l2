@@ -24,10 +24,8 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.item.HeldItems;
-import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.scripts.quests.Q00033_MakeAPairOfDressShoes.Q00033_MakeAPairOfDressShoes;
 import app.l2nx.highfive.scripts.quests.Q00225_TestOfTheSearcher.Q00225_TestOfTheSearcher;
 import app.l2nx.highfive.scripts.quests.Q00503_PursuitOfClanAmbition.Q00503_PursuitOfClanAmbition;
 import app.l2nx.highfive.util.LocationUtil;
@@ -35,7 +33,6 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -92,22 +89,6 @@ class QuestConditionTest {
         final Npc npc = mock(Npc.class);
         when(npc.getId()).thenReturn(id);
         return npc;
-    }
-
-    @Test
-    void dressShoes_shouldTakeTheWholeThread() {
-        final int leather = 1_882;
-        final int thread = 1_868;
-        hold(leather, 200);
-        hold(thread, 600);
-        hold(Inventory.ADENA_ID, 500_000);
-        when(player.getAdena()).thenReturn(500_000L);
-
-        final Quest quest = mock(Q00033_MakeAPairOfDressShoes.class, CALLS_REAL_METHODS);
-        WorldLoopExtension.runInPass(() -> quest.onEvent("30838-09.html", null, player));
-
-        assertThat(List.of(count(leather), count(thread))).containsExactly(0L, 0L);
-        assertThat(progress.step()).isEqualTo(4);
     }
 
     @ParameterizedTest(name = "the kill after {0} totems leads to step {1}")

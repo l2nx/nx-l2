@@ -19,37 +19,22 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00355_FamilyHonor;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.util.LocationUtil;
-import java.util.HashMap;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.appraisal.Appraisal;
+import app.l2nx.highfive.scripts.quests.appraisal.AppraisalCourse;
+import java.util.List;
 import java.util.Map;
-import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Family Honor (355)
  * @author Adry_85
  */
-public class Q00355_FamilyHonor extends Quest {
-    private static class DropInfo {
-        @Getter
-        public int firstChance;
-
-        @Getter
-        public int secondChance;
-
-        public DropInfo(int firstChance, int secondChance) {
-            this.firstChance = firstChance;
-            this.secondChance = secondChance;
-        }
-    }
-
-    // NPCs
+@RequiredArgsConstructor
+public final class Q00355_FamilyHonor implements Script {
+    // NPC
     private static final int GALIBREDO = 30181;
-    private static final int PATRIN = 30929;
 
     // Items
     private static final int GALFREDO_ROMERS_BUST = 4252;
@@ -59,137 +44,61 @@ public class Q00355_FamilyHonor extends Quest {
     private static final int ANCIENT_STATUE_REPLICA = 4353;
     private static final int ANCIENT_STATUE_FORGERY = 4354;
 
-    // Misc
-    private static final int MIN_LEVEL = 36;
+    // Monsters
+    private static final int TIMAK_ORC_TROOP_LEADER = 20767;
+    private static final int TIMAK_ORC_TROOP_SHAMAN = 20768;
+    private static final int TIMAK_ORC_TROOP_WARRIOR = 20769;
+    private static final int TIMAK_ORC_TROOP_ARCHER = 20770;
 
-    private static final Map<Integer, DropInfo> MOBS = new HashMap<>();
+    private static final Appraisal HUNT = Appraisal.builder()
+            .questId(355)
+            .giver(GALIBREDO)
+            .minLevel(36)
+            .trophy(GALFREDO_ROMERS_BUST)
+            .price(120)
+            .bonus(2800)
+            .bigLotBonus(7800)
+            .raw(SCULPTOR_BERONA)
+            .monsters(Map.of(
+                    TIMAK_ORC_TROOP_LEADER, monster(560, 684),
+                    TIMAK_ORC_TROOP_SHAMAN, monster(530, 650),
+                    TIMAK_ORC_TROOP_WARRIOR, monster(420, 516),
+                    TIMAK_ORC_TROOP_ARCHER, monster(440, 560)))
+            .tooLowPage("30181-04.html")
+            .offerPage("30181-01.htm")
+            .storyPages(List.of("30181-02.htm"))
+            .acceptPage("30181-03.htm")
+            .withRawPage("30181-11.html")
+            .withoutRawPage("30181-05.html")
+            .nothingToPayPage("30181-06.html")
+            .paidPage("30181-08.html")
+            .bigLotPaidPage("30181-07.html")
+            .goOnPage("30181-09.html")
+            .quitPage("30181-10.html")
+            .nothingToAppraisePage("30929-08.html")
+            .grades(List.of(
+                    grade(ANCIENT_STATUE_PROTOTYPE, "30929-03.html"),
+                    grade(ANCIENT_STATUE_ORIGINAL, "30929-04.html"),
+                    grade(ANCIENT_STATUE_REPLICA, "30929-05.html"),
+                    grade(ANCIENT_STATUE_FORGERY, "30929-06.html")))
+            .brokenPage("30929-07.html")
+            .build();
 
-    static {
-        MOBS.put(20767, new DropInfo(560, 684)); // timak_orc_troop_leader
-        MOBS.put(20768, new DropInfo(530, 650)); // timak_orc_troop_shaman
-        MOBS.put(20769, new DropInfo(420, 516)); // timak_orc_troop_warrior
-        MOBS.put(20770, new DropInfo(440, 560)); // timak_orc_troop_archer
-    }
-
-    public Q00355_FamilyHonor() {
-        super(355);
-        addStartNpc(GALIBREDO);
-        addTalkId(GALIBREDO, PATRIN);
-        addKillId(MOBS.keySet());
-        registerQuestItems(GALFREDO_ROMERS_BUST);
-    }
-
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = null;
-        switch (event) {
-            case "30181-02.htm":
-            case "30181-09.html":
-            case "30929-01.html":
-            case "30929-02.html": {
-                htmltext = event;
-                break;
-            }
-            case "30181-03.htm": {
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "30181-06.html": {
-                final long galfredoRomersBustCount = getQuestItemsCount(player, GALFREDO_ROMERS_BUST);
-                if (galfredoRomersBustCount < 1) {
-                    htmltext = event;
-                } else if (galfredoRomersBustCount >= 100) {
-                    giveAdena(player, (galfredoRomersBustCount * 120) + 7800, true);
-                    takeItems(player, GALFREDO_ROMERS_BUST, -1);
-                    htmltext = "30181-07.html";
-                } else {
-                    giveAdena(player, (galfredoRomersBustCount * 120) + 2800, true);
-                    takeItems(player, GALFREDO_ROMERS_BUST, -1);
-                    htmltext = "30181-08.html";
-                }
-                break;
-            }
-            case "30181-10.html": {
-                final long galfredoRomersBustCount = getQuestItemsCount(player, GALFREDO_ROMERS_BUST);
-                if (galfredoRomersBustCount > 0) {
-                    giveAdena(player, galfredoRomersBustCount * 120, true);
-                }
-
-                takeItems(player, GALFREDO_ROMERS_BUST, -1);
-                qs.exitQuest(true, true);
-                htmltext = event;
-                break;
-            }
-            case "30929-03.html": {
-                final int random = getRandom(100);
-                if (hasQuestItems(player, SCULPTOR_BERONA)) {
-                    if (random < 2) {
-                        giveItems(player, ANCIENT_STATUE_PROTOTYPE, 1);
-                        htmltext = event;
-                    } else if (random < 32) {
-                        giveItems(player, ANCIENT_STATUE_ORIGINAL, 1);
-                        htmltext = "30929-04.html";
-                    } else if (random < 62) {
-                        giveItems(player, ANCIENT_STATUE_REPLICA, 1);
-                        htmltext = "30929-05.html";
-                    } else if (random < 77) {
-                        giveItems(player, ANCIENT_STATUE_FORGERY, 1);
-                        htmltext = "30929-06.html";
-                    } else {
-                        htmltext = "30929-07.html";
-                    }
-
-                    takeItems(player, SCULPTOR_BERONA, 1);
-                } else {
-                    htmltext = "30929-08.html";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final AppraisalCourse course;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs == null) || !LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
-            return;
-        }
-
-        final DropInfo info = MOBS.get(npc.getId());
-        final int random = getRandom(1000);
-        if (random < info.getFirstChance()) {
-            giveItemRandomly(killer, npc, GALFREDO_ROMERS_BUST, 1, 0, 1, true);
-        } else if (random < info.getSecondChance()) {
-            giveItemRandomly(killer, npc, SCULPTOR_BERONA, 1, 0, 1, true);
-        }
+    public void register(ScriptRegistration on) {
+        course.register(on, HUNT);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            htmltext = (player.getLevel() >= MIN_LEVEL) ? "30181-01.htm" : "30181-04.html";
-        } else if (qs.isStarted()) {
-            if (npc.getId() == GALIBREDO) {
-                if (hasQuestItems(player, SCULPTOR_BERONA)) {
-                    htmltext = "30181-11.html";
-                } else {
-                    htmltext = "30181-05.html";
-                }
-            } else {
-                htmltext = "30929-01.html";
-            }
-        }
+    private static Appraisal.Monster monster(int trophyBelow, int rawBelow) {
+        return Appraisal.Monster.builder()
+                .trophyBelow(trophyBelow)
+                .rawBelow(rawBelow)
+                .build();
+    }
 
-        return htmltext;
+    private static Appraisal.Grade grade(int item, String page) {
+        return Appraisal.Grade.builder().item(item).page(page).build();
     }
 }

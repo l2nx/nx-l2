@@ -19,23 +19,24 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00455_WingsOfSand;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.QuestType;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.util.LocationUtil;
-import java.util.Arrays;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.List;
+import java.util.random.RandomGenerator;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Wings of Sand (455)
  * @author Zoey76
  */
-public class Q00455_WingsOfSand extends Quest {
+@RequiredArgsConstructor
+public final class Q00455_WingsOfSand implements Script {
     // NPCs
     private static final int[] SEPARATED_SOULS = {32864, 32865, 32866, 32867, 32868, 32869, 32870, 32891};
 
@@ -50,155 +51,90 @@ public class Q00455_WingsOfSand extends Quest {
 
     // Item
     private static final int LARGE_BABY_DRAGON = 17250;
-    private static final List<Integer> ARMOR_PARTS = Arrays.asList(
+    private static final List<Integer> ARMOR_PARTS = List.of(
             15660, 15661, 15662, 15663, 15664, 15665, 15666, 15667, 15668, 15669, 15670, 15671, 15672, 15673, 15674,
             15675, 15691);
 
     // Misc
     private static final int MIN_LEVEL = 80;
-    private static final int CHANCE = 350;
+    private static final double CHANCE = 0.35;
+    private static final int NO_LIMIT = 0;
 
-    public Q00455_WingsOfSand() {
-        super(455);
-        addStartNpc(SEPARATED_SOULS);
-        addTalkId(SEPARATED_SOULS);
-        addKillId(
-                EMERALD_HORN,
-                DUST_RIDER,
-                BLEEDING_FLY,
-                BLACK_DAGGER_WING,
-                SHADOW_SUMMONER,
-                SPIKE_SLASHER,
-                MUSCLE_BOMBER);
-        registerQuestItems(LARGE_BABY_DRAGON);
-    }
+    private static final int HUNT = 1;
+    private static final int ONE_TROPHY = 2;
+    private static final int TWO_TROPHIES = 3;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void actionForEachPlayer(Player player, Npc npc, boolean isSummon) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null)
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, player, false)
-                && (getRandom(1000) < CHANCE)) {
-            giveItems(player, LARGE_BABY_DRAGON, 1);
-            playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            if (getQuestItemsCount(player, LARGE_BABY_DRAGON) == 1) {
-                qs.setCond(2, true);
-            } else if (getQuestItemsCount(player, LARGE_BABY_DRAGON) == 2) {
-                qs.setCond(3, true);
-            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 455).items(LARGE_BABY_DRAGON);
+
+        for (int soul : SEPARATED_SOULS) {
+            quest.start(soul)
+                    .daily("32864-08.html")
+                    .onlyFor(player -> player.getLevel() >= MIN_LEVEL)
+                    .offer("32864-01.htm")
+                    .pages("32864-02.htm", "32864-03.htm", "32864-04.htm")
+                    .accept("32864-05.htm");
+            quest.talk(soul).atStep(HUNT).open("32864-06.html");
+            quest.talk(soul).atStep(ONE_TROPHY).run(talk -> reward(talk, 1));
+            quest.talk(soul).atStep(TWO_TROPHIES).run(talk -> reward(talk, 2));
+        }
+
+        quest.kill(
+                        EMERALD_HORN,
+                        DUST_RIDER,
+                        BLEEDING_FLY,
+                        BLACK_DAGGER_WING,
+                        SHADOW_SUMMONER,
+                        SPIKE_SLASHER,
+                        MUSCLE_BOMBER)
+                .atStep(HUNT, ONE_TROPHY, TWO_TROPHIES)
+                .byEveryMember()
+                .run(this::takeATrophy);
+    }
+
+    private void takeATrophy(QuestKill kill) {
+        if (!items.collect(kill.player(), kill.npc(), LARGE_BABY_DRAGON, 1, NO_LIMIT, CHANCE)) {
+            return;
+        }
+
+        if (kill.progress().isAtStep(HUNT)) {
+            kill.progress().advanceTo(ONE_TROPHY);
+        } else if (kill.progress().isAtStep(ONE_TROPHY)) {
+            kill.progress().advanceTo(TWO_TROPHIES);
         }
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = null;
-        if (player.getLevel() >= MIN_LEVEL) {
-            switch (event) {
-                case "32864-02.htm":
-                case "32864-03.htm":
-                case "32864-04.htm": {
-                    htmltext = event;
-                    break;
-                }
-                case "32864-05.htm": {
-                    qs.startQuest();
-                    htmltext = event;
-                    break;
-                }
-            }
-        }
-
-        return htmltext;
-    }
-
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        executeForEachPlayer(killer, npc, isSummon, true, false);
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                if (player.getLevel() >= MIN_LEVEL) {
-                    htmltext = "32864-01.htm";
-                }
-                break;
-            }
-            case State.STARTED: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        htmltext = "32864-06.html";
-                        break;
-                    }
-                    case 2: {
-                        giveItems(qs);
-                        htmltext = "32864-07.html";
-                        break;
-                    }
-                    case 3: {
-                        giveItems(qs);
-                        htmltext = "32864-07.html";
-                        break;
-                    }
-                }
-                break;
-            }
-            case State.COMPLETED: {
-                if (!qs.isNowAvailable()) {
-                    htmltext = "32864-08.html";
-                } else {
-                    qs.setState(State.CREATED);
-                    if (player.getLevel() >= MIN_LEVEL) {
-                        htmltext = "32864-01.htm";
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
-
-    /**
-     * Reward the player.
-     * @param qs the quest state of the player to reward
-     */
-    private void giveItems(QuestState qs) {
-        final Player player = qs.getPlayer();
-        int chance;
-        int parts;
-        for (int i = 1; i <= (qs.getCond() - 1); i++) {
-            chance = getRandom(1000);
-            parts = getRandom(1, 2);
-            if (chance < 50) {
-                giveItems(player, getRandom(15815, 15825), 1); // Weapon Recipes
-            } else if (chance < 100) {
-                giveItems(player, getRandom(15792, 15808), parts); // Armor Recipes
-            } else if (chance < 150) {
-                giveItems(player, getRandom(15809, 15811), parts); // Jewelry Recipes
-            } else if (chance < 250) {
-                giveItems(player, ARMOR_PARTS.get(getRandom(ARMOR_PARTS.size())), parts); // Armor Parts
-            } else if (chance < 500) {
-                giveItems(player, getRandom(15634, 15644), parts); // Weapon Parts
-            } else if (chance < 750) {
-                giveItems(player, getRandom(15769, 15771), parts); // Jewelry Parts
-            } else if (chance < 900) {
-                giveItems(player, getRandom(9552, 9557), 1); // Crystals
-            } else if (chance < 970) {
-                giveItems(player, 6578, 1); // Blessed Scroll: Enchant Armor (S-Grade)
+    private void reward(QuestTalk talk, int draws) {
+        final RandomGenerator random = ClockBridge.random();
+        for (int i = 0; i < draws; i++) {
+            final int kind = random.nextInt(1000);
+            final int parts = random.nextInt(1, 3);
+            if (kind < 50) {
+                items.give(talk.player(), random.nextInt(15815, 15826), 1); // Weapon Recipes
+            } else if (kind < 100) {
+                items.give(talk.player(), random.nextInt(15792, 15809), parts); // Armor Recipes
+            } else if (kind < 150) {
+                items.give(talk.player(), random.nextInt(15809, 15812), parts); // Jewelry Recipes
+            } else if (kind < 250) {
+                items.give(talk.player(), ARMOR_PARTS.get(random.nextInt(ARMOR_PARTS.size())), parts); // Armor Parts
+            } else if (kind < 500) {
+                items.give(talk.player(), random.nextInt(15634, 15645), parts); // Weapon Parts
+            } else if (kind < 750) {
+                items.give(talk.player(), random.nextInt(15769, 15772), parts); // Jewelry Parts
+            } else if (kind < 900) {
+                items.give(talk.player(), random.nextInt(9552, 9558), 1); // Crystals
+            } else if (kind < 970) {
+                items.give(talk.player(), 6578, 1); // Blessed Scroll: Enchant Armor (S-Grade)
             } else {
-                giveItems(player, 6577, 1); // Blessed Scroll: Enchant Weapon (S-Grade)
+                items.give(talk.player(), 6577, 1); // Blessed Scroll: Enchant Weapon (S-Grade)
             }
         }
 
-        qs.exitQuest(QuestType.DAILY, true);
+        talk.progress().finish();
+        talk.open("32864-07.html");
     }
 }
