@@ -29,6 +29,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.HtmlUtil;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 
@@ -67,7 +68,7 @@ public class CommunityBoardHandler implements IHandler<IParseBoardHandler, Strin
         WorldPartition.assertOwner();
         ScriptManager.getInstance().checkNotStaging("A handler registration");
         for (String cmd : handler.getCommandList()) {
-            datatable.put(cmd.toLowerCase(), handler);
+            datatable.put(cmd.toLowerCase(Locale.ROOT), handler);
         }
     }
 
@@ -75,7 +76,7 @@ public class CommunityBoardHandler implements IHandler<IParseBoardHandler, Strin
     public void removeHandler(IParseBoardHandler handler) {
         WorldPartition.assertOwner();
         for (String cmd : handler.getCommandList()) {
-            datatable.remove(cmd.toLowerCase());
+            datatable.remove(cmd.toLowerCase(Locale.ROOT));
         }
     }
 
@@ -84,7 +85,7 @@ public class CommunityBoardHandler implements IHandler<IParseBoardHandler, Strin
         WorldPartition.assertOwner();
         for (IParseBoardHandler cb : datatable.values()) {
             for (String command : cb.getCommandList()) {
-                if (cmd.toLowerCase().startsWith(command.toLowerCase())) {
+                if (cmd.toLowerCase(Locale.ROOT).startsWith(command.toLowerCase(Locale.ROOT))) {
                     return cb;
                 }
             }

@@ -74,6 +74,7 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.StringJoiner;
 import java.util.StringTokenizer;
@@ -981,7 +982,7 @@ public class AdminEditChar implements IAdminCommandHandler {
         players.sort(Comparator.comparingLong(PlayTimes::sessionOf));
         for (Player player : players) { // Add player info into new Table row.
             name = player.getName();
-            if (name.toLowerCase().contains(characterToFind.toLowerCase())) {
+            if (name.toLowerCase(Locale.ROOT).contains(characterToFind.toLowerCase(Locale.ROOT))) {
                 charactersFound += 1;
                 replyMSG.append("<tr><td width=80><a action=\"bypass -h admin_character_info ");
                 replyMSG.append(name);

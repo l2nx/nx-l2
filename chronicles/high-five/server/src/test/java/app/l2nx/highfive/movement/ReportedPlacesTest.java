@@ -35,6 +35,7 @@ import ch.qos.logback.classic.Level;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -150,7 +151,7 @@ class ReportedPlacesTest {
 
     private double refused(Reason reason) {
         return registry.get("l2nx.movement.corrections")
-                .tag("reason", reason.name().toLowerCase())
+                .tag("reason", reason.name().toLowerCase(Locale.ROOT))
                 .counter()
                 .count();
     }

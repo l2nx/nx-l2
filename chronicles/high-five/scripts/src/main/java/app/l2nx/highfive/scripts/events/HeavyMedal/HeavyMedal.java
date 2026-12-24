@@ -23,6 +23,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.LongTimeEvent;
 import app.l2nx.highfive.mechanics.script.QuestSound;
+import java.util.Locale;
 
 /**
  * Heavy Medals event AI.
@@ -55,7 +56,7 @@ public class HeavyMedal extends LongTimeEvent {
             htmltext = getQuestItemsCount(player, GLITTERING_MEDAL) < MEDALS[level] ? "31229-no.htm" : "31229-game.htm";
         } else if (event.equalsIgnoreCase("heads") || event.equalsIgnoreCase("tails")) {
             if (getQuestItemsCount(player, GLITTERING_MEDAL) < MEDALS[level]) {
-                htmltext = "31229-" + event.toLowerCase() + "-10.htm";
+                htmltext = "31229-" + event.toLowerCase(Locale.ROOT) + "-10.htm";
             } else {
                 takeItems(player, GLITTERING_MEDAL, MEDALS[level]);
                 if (getRandom(100) > WIN_CHANCE) {
@@ -70,7 +71,7 @@ public class HeavyMedal extends LongTimeEvent {
                     level++;
                 }
 
-                htmltext = "31229-" + event.toLowerCase() + "-" + level + ".htm";
+                htmltext = "31229-" + event.toLowerCase(Locale.ROOT) + "-" + level + ".htm";
             }
         } else if (event.equalsIgnoreCase("talk")) {
             htmltext = npc.getId() + "-lvl-" + level + ".htm";

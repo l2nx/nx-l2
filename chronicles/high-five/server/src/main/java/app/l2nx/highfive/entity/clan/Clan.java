@@ -79,6 +79,7 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
@@ -812,7 +813,7 @@ public class Clan {
             return null;
         }
 
-        final String text = notice.toLowerCase();
+        final String text = notice.toLowerCase(Locale.ROOT);
         if (text.contains("action") && text.contains("bypass")) {
             return null;
         }
