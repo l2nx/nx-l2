@@ -17,8 +17,3 @@ Field <app.l2nx.highfive.scripts.ai.others.Minigame.Minigame$MinigameRoom.curren
 Field <app.l2nx.highfive.scripts.ai.others.Minigame.Minigame$MinigameRoom.listener> is set after the start
 Field <app.l2nx.highfive.scripts.ai.others.Minigame.Minigame$MinigameRoom.participant> is set after the start
 Field <app.l2nx.highfive.scripts.ai.others.Minigame.Minigame$MinigameRoom.started> is set after the start
-Field <app.l2nx.highfive.scripts.conquerablehalls.FlagWar$Participant.fighter> is set after the start
-Field <app.l2nx.highfive.scripts.conquerablehalls.FlagWar$Participant.flag> is set after the start
-Field <app.l2nx.highfive.scripts.conquerablehalls.FlagWar$Participant.members> is a collection that is changed after the start
-Field <app.l2nx.highfive.scripts.conquerablehalls.FlagWar$Participant.plantedFlag> is set after the start
-Field <app.l2nx.highfive.scripts.conquerablehalls.FlagWar$Participant.warrior> is set after the start
