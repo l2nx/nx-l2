@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.message;
 
+import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.message.model.RadarMarkers;
 import app.l2nx.highfive.message.model.RadarMarkers.Marker;
@@ -12,7 +13,11 @@ import app.l2nx.highfive.message.view.RadarChanged.Change;
 
 /** Shows a player the way to places. */
 public final class Radar {
+    private static final ComponentKey<MapAllowed> MAP_ALLOWED = ComponentKey.of(MapAllowed.class);
+
     private Radar() {}
+
+    private record MapAllowed() {}
 
     public static void mark(Player player, int x, int y, int z) {
         RadarMarkers marked = RadarMarkers.KEY.get(player);
@@ -29,7 +34,11 @@ public final class Radar {
 
     /** Where the client has a map only for who may see it, as on Hellbound. */
     public static void allowMap(Player player) {
-        player.setMinimapAllowed(true);
+        MAP_ALLOWED.attach(player, new MapAllowed());
+    }
+
+    public static boolean isMapAllowed(Player player) {
+        return MAP_ALLOWED.get(player) != null;
     }
 
     /** A flag on the map, without an arrow; nothing remembers it. */
