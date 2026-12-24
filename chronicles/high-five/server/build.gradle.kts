@@ -56,6 +56,9 @@ dependencies {
 tasks.withType<Test>().configureEach {
     maxHeapSize = "2g"
     workingDir = layout.projectDirectory.dir("../datapack").asFile
+    inputs.files(fileTree("../datapack") { include("config/**", "data/**") })
+        .withPropertyName("datapack")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 jmh {
