@@ -29,6 +29,7 @@ import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.world.Neighbours;
 import app.l2nx.highfive.world.casting.Casting;
+import app.l2nx.highfive.world.spawn.Spawns;
 import java.time.Duration;
 import java.util.List;
 import java.util.function.Consumer;
@@ -50,6 +51,7 @@ class NpcBuffersTest {
 
     private final Casting casting = mock(Casting.class);
     private final Neighbours neighbours = mock(Neighbours.class);
+    private final Spawns spawns = mock(Spawns.class);
     private MockedStatic<SkillData> skills;
     private ScriptPlay play;
     private Player owner;
@@ -61,9 +63,10 @@ class NpcBuffersTest {
         when(data.getSkill(anyInt(), anyInt())).thenReturn(mock(Skill.class));
         skills = mockStatic(SkillData.class);
         skills.when(SkillData::getInstance).thenReturn(data);
-        play = new ScriptPlay(new NpcBuffers(ScriptPlay.timers(), neighbours, mock(Parties.class), casting));
+        play = new ScriptPlay(new NpcBuffers(ScriptPlay.timers(), neighbours, mock(Parties.class), casting, spawns));
         owner = play.player();
         totem = play.npc(TOTEM_OF_BODY);
+        when(neighbours.canSee(totem, owner)).thenReturn(true);
         doAnswer(call -> {
                     call.<Consumer<Creature>>getArgument(3).accept(owner);
                     return null;
@@ -128,13 +131,23 @@ class NpcBuffersTest {
     }
 
     @Test
-    void buff_shouldGoOn_whenTheSummonerHasLeft() {
+    void totem_shouldVanish_whenItsSummonerLeavesTheGame() {
+        WorldLoopExtension.runInPass(() -> Lives.begin(owner));
         summonTotem();
-        when(owner.isOnline()).thenReturn(false);
 
-        play.pass(PERIOD);
+        WorldLoopExtension.runInPass(() -> Lives.end(owner));
 
-        assertBuffs(2);
+        verify(spawns).despawn(totem);
+    }
+
+    @Test
+    void buff_shouldNotGoThroughAWall() {
+        when(neighbours.canSee(totem, owner)).thenReturn(false);
+        when(totem.getSummoner()).thenReturn(owner);
+        play.spawn(totem);
+        play.pass(Duration.ZERO);
+
+        verify(casting).strikeEach(eq(List.of()), any());
     }
 
     private void summonTotem() {

@@ -7,17 +7,20 @@ package app.l2nx.highfive.boot.integration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 import static org.awaitility.Awaitility.await;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
+import app.l2nx.engine.geo.GeoEngine;
 import app.l2nx.highfive.autoshot.AutoShots;
 import app.l2nx.highfive.boot.integration.recording.CastRefusals;
 import app.l2nx.highfive.boot.integration.recording.DamageCases;
 import app.l2nx.highfive.boot.integration.recording.DoorCases;
 import app.l2nx.highfive.boot.integration.recording.FightScenes;
 import app.l2nx.highfive.boot.integration.recording.FightSpeeds;
+import app.l2nx.highfive.boot.integration.recording.Ground;
 import app.l2nx.highfive.boot.integration.recording.RecordedFight;
 import app.l2nx.highfive.boot.integration.recording.VoyageScenes;
 import app.l2nx.highfive.boot.integration.recording.VoyageSpeeds;
@@ -54,6 +57,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.inventory.command.SwitchAutoShots;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.ItemTransfers;
@@ -89,6 +93,7 @@ import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.replication.RelationUpdates;
+import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.shortcut.Shortcut;
 import app.l2nx.highfive.shortcut.ShortcutType;
 import app.l2nx.highfive.shortcut.Shortcuts;
@@ -2278,6 +2283,61 @@ abstract class CombatScenes extends HighFiveServerTest {
                     assertThat(fight.<Player>creature("peaceful").hasSummon()).isTrue();
                     assertThat(PvpFlag.of(fight.<Player>creature("hero"))).isPositive();
                 });
+            });
+        }
+
+        /** It works from where it stands, and those it harms hold its owner responsible. */
+        @Test
+        void curse_shouldStopAtAWallAndAtPeace_andTurnMonstersToItsOwner() {
+            stage(fight -> {
+                fight.playOn(new Ground(1, 1, 0, List.of()));
+                final GeoEngine geo = mock(GeoEngine.class);
+                // The wall runs from north to south at -80.
+                when(geo.canSee(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
+                        .thenAnswer(
+                                line -> (line.<Integer>getArgument(0) < -80) == (line.<Integer>getArgument(3) < -80));
+                fight.act(() -> {
+                    Geo.bind(geo, Geo.geodata());
+                    final Player hero = warrior(fight, "hero", 1);
+                    PvpFlag.set(warrior(fight, "enemy", 70), 1);
+                    PvpFlag.set(warrior(fight, "enemy behind the wall", -150), 1);
+                    final Player safe = warrior(fight, "enemy in peace", 90);
+                    PvpFlag.set(safe, 1);
+                    safe.setInsideZone(ZoneId.PEACE, true);
+                    fight.monster("monster", 100).disableCoreAI(true);
+                    place(hero, DAY_OF_DOOM);
+                });
+                fight.play(Duration.ofSeconds(1));
+
+                fight.act(() -> {
+                    assertThat(under(fight, CURSE, "enemy", "enemy behind the wall", "enemy in peace", "monster"))
+                            .containsExactly("enemy", "monster");
+                    assertThat(fight.<Monster>creature("monster").getMostHated())
+                            .isSameAs(fight.creature("hero"));
+                });
+            });
+        }
+
+        @Test
+        void symbol_shouldVanishAtOnce_whenItsOwnerLeavesTheGame() {
+            stage(fight -> {
+                final EffectPoint[] symbol = new EffectPoint[1];
+                fight.act(() -> {
+                    final Player hero = warrior(fight, "hero", 1);
+                    Lives.begin(hero);
+                    warrior(fight, "mate", 50).joinParty(partyOf(hero));
+                    symbol[0] = place(hero, DEFENSE);
+                });
+                fight.play(Duration.ofSeconds(1));
+                fight.act(() -> {
+                    assertThat(symbol[0].isSpawned()).isTrue();
+                    Lives.end(fight.creature("hero"));
+                    assertThat(symbol[0].isSpawned()).isFalse();
+                });
+                fight.play(Duration.ofSeconds(8));
+
+                fight.act(
+                        () -> assertThat(under(fight, MAXIMUM_DEFENSE, "mate")).isEmpty());
             });
         }
 

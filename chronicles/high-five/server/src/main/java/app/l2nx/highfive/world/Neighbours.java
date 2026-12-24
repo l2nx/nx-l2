@@ -7,6 +7,7 @@ package app.l2nx.highfive.world;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.geo.Geo;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.IntStream;
@@ -15,6 +16,11 @@ import org.springframework.stereotype.Component;
 /** Who is around an NPC, for scripts whose NPCs act together or on everybody near. Whom a script has called itself it remembers instead. */
 @Component
 public class Neighbours {
+    /** Whether nothing stands between, a wall or a closed door. */
+    public boolean canSee(Npc npc, Creature other) {
+        return Geo.canSee(npc, other);
+    }
+
     /** The living ones of these kinds, in the same reflection, without the NPC itself. */
     public List<Npc> of(Npc npc, int radius, int... npcIds) {
         return World.getVisibleObjectsInRange(npc, Npc.class, radius).stream()

@@ -33,6 +33,20 @@ A symbol that harms SHALL reach monsters and those players the owner may fight w
 - **WHEN** an attacker of a castle puts up Day of Doom among attackers and defenders
 - **THEN** the defenders alone are cursed
 
+### Requirement: A symbol works from where it stands
+
+A symbol SHALL reach only whom it can see from its place, and one that harms SHALL reach nobody in a peace zone. Monsters it harms SHALL turn to its owner.
+
+#### Scenario: Behind a wall
+
+- **WHEN** an enemy stands within the radius of Day of Doom, but behind a wall
+- **THEN** the enemy is not cursed
+
+#### Scenario: In a town
+
+- **WHEN** an enemy with a PvP flag stands in the area, inside a peace zone
+- **THEN** the enemy is not cursed
+
 ### Requirement: The Anti-Summoning Field spares no servitor
 
 The Anti-Summoning Field SHALL try to send away every servitor in its area, also those of the own side, except in a peace zone. Pets stay.
@@ -52,12 +66,17 @@ The effect of a symbol SHALL end within 7 seconds once its bearer has left the a
 - **WHEN** a cursed player walks out of the area of Day of Doom
 - **THEN** 7 seconds later the curse is gone
 
-### Requirement: A symbol outlives its owner
+### Requirement: A symbol outlives the death of its owner
 
-A symbol SHALL go on after the death of its owner until its time is over, and a dead owner SHALL get no PvP flag for it.
+A symbol SHALL go on after the death of its owner until its time is over, and a dead owner SHALL get no PvP flag for it. It SHALL vanish at once when its owner leaves the game, as totems and birthday cakes do.
 
 #### Scenario: The owner falls
 
 - **WHEN** the owner of a Day of Doom is dead and an enemy walks into its area
 - **THEN** the enemy is cursed
 - **AND** the owner has no PvP flag
+
+#### Scenario: The owner logs out
+
+- **WHEN** the owner of a Symbol of Defense leaves the game
+- **THEN** the symbol is gone, and its effects end within 7 seconds

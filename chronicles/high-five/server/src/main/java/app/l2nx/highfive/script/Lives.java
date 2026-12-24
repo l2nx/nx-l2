@@ -43,6 +43,11 @@ public final class Lives {
         of(object).onEnd(ending);
     }
 
+    /** @param ending the same object {@link #whenOver} got */
+    public static void forget(WorldObject object, Runnable ending) {
+        of(object).forget(ending);
+    }
+
     /** A respawn is a new life, although the {@code Npc} is the same object. */
     public static void end(WorldObject object) {
         final Life life = Life.KEY.get(object);

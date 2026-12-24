@@ -23,6 +23,7 @@
  */
 package app.l2nx.highfive.scripts.ai.others.NpcBuffers;
 
+import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -34,6 +35,7 @@ import app.l2nx.highfive.mechanics.skill.targets.AffectObject;
 import app.l2nx.highfive.mechanics.skill.targets.AffectScope;
 import app.l2nx.highfive.party.Parties;
 import app.l2nx.highfive.pvp.PvpFlag;
+import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.script.TimerScope;
@@ -43,6 +45,7 @@ import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.world.Neighbours;
 import app.l2nx.highfive.world.casting.Casting;
 import app.l2nx.highfive.world.combat.Hostility;
+import app.l2nx.highfive.world.spawn.Spawns;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -59,6 +62,7 @@ public final class NpcBuffers implements Script {
     private final Neighbours neighbours;
     private final Parties parties;
     private final Casting casting;
+    private final Spawns spawns;
 
     private final NpcBuffersData data = new NpcBuffersData();
 
@@ -72,7 +76,16 @@ public final class NpcBuffers implements Script {
         final NpcBuff buff = data.buffOf(npc.getId());
         final TimerScope scope = timers.with(npc);
         // The first time by a timer too: a totem or a cake learns who has summoned it only after it has appeared.
+        scope.after(Duration.ZERO, () -> vanishWithItsOwner(npc));
         scope.every(Duration.ZERO, buff.period(), () -> work(npc, buff, scope));
+    }
+
+    private void vanishWithItsOwner(Npc npc) {
+        if (npc.getSummoner() instanceof Player owner) {
+            final Runnable vanish = () -> spawns.despawn(npc);
+            Lives.whenOver(owner, vanish);
+            Lives.whenOver(npc, () -> Lives.forget(owner, vanish));
+        }
     }
 
     private void work(Npc npc, NpcBuff buff, TimerScope scope) {
@@ -83,7 +96,7 @@ public final class NpcBuffers implements Script {
 
         final List<Creature> reached = reachedBy(npc, buff, owner);
         if (buff.object() != AffectObject.FRIEND) {
-            flag(owner, reached);
+            answerFor(owner, reached);
         }
         casting.strikeEach(reached, buff.skill());
     }
@@ -93,13 +106,15 @@ public final class NpcBuffers implements Script {
         final List<Creature> reached = new ArrayList<>();
         if (buff.scope() == AffectScope.PARTY) {
             for (Player member : parties.partyOf(owner)) {
-                if (LocationUtil.checkIfInRange(range, npc, member, true) && !member.isDead()) {
+                if (LocationUtil.checkIfInRange(range, npc, member, true)
+                        && !member.isDead()
+                        && neighbours.canSee(npc, member)) {
                     reached.add(member);
                 }
             }
         } else {
             neighbours.forEach(npc, range, Creature.class, target -> {
-                if (!target.isDead() && isMeant(buff.object(), owner, target)) {
+                if (!target.isDead() && isMeant(buff.object(), owner, target) && neighbours.canSee(npc, target)) {
                     reached.add(target);
                 }
             });
@@ -107,14 +122,16 @@ public final class NpcBuffers implements Script {
         return reached;
     }
 
-    /** For harm to anybody but the own side. A dead owner does nothing that others could answer. */
-    private static void flag(Player owner, List<Creature> reached) {
+    /** For harm to anybody but the own side: monsters turn to the owner. A dead one does nothing that others could answer. */
+    private static void answerFor(Player owner, List<Creature> reached) {
         if (owner.isDead()) {
             return;
         }
         for (Creature target : reached) {
             if (target.isPlayable() && !isFriend(owner, target)) {
                 PvpFlag.raiseAgainst(owner, target);
+            } else if (target.isMonster()) {
+                CreatureAI.tellOfAnAttack(target, owner);
             }
         }
     }
@@ -122,7 +139,7 @@ public final class NpcBuffers implements Script {
     private static boolean isMeant(AffectObject object, Player owner, Creature target) {
         return switch (object) {
             case FRIEND -> isFriend(owner, target);
-            case NOT_FRIEND -> isEnemy(owner, target);
+            case NOT_FRIEND -> isEnemy(owner, target) && !target.isInsideZone(ZoneId.PEACE);
             // Of the Anti-Summoning Field, which does nothing to a character.
             case ALL -> (target instanceof Servitor) && !target.isInsideZone(ZoneId.PEACE);
             default -> throw new IllegalArgumentException("Nobody knows whom " + object + " means");
