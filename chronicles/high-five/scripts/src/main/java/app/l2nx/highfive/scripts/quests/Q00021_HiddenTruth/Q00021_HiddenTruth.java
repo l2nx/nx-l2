@@ -247,8 +247,8 @@ public final class Q00021_HiddenTruth implements Script {
     }
 
     private void frighten(Sight sight) {
-        if (sight.seen().isPlayer()) {
-            sight.seen().asPlayer().tell(QuestSound.HORROR_01.getEvent());
+        if (sight.seen() instanceof Player player) {
+            player.tell(QuestSound.HORROR_01.getEvent());
         }
     }
 

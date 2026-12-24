@@ -8,8 +8,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -42,6 +44,7 @@ import org.mockito.MockedStatic;
 @ResourceLock(WorldLoopExtension.LOCK)
 class Q00457_LostAndFoundTest {
     private static final int GUMIEL = 32759;
+    private static final int GUIDE_SOLINA = 22789;
     private static final int PACKAGED_BOOK = 15716;
     private static final String BEGIN = "32759-06.html";
 
@@ -114,6 +117,25 @@ class Q00457_LostAndFoundTest {
         play.firstTalk(other, gumiel);
 
         assertThat(play.pagesOf(other)).containsExactly("32759-01a.html", "32759.html", "32759-08.html");
+    }
+
+    @Test
+    void gumiel_shouldBeFoundOnlyByWhoMayTakeTheQuest() {
+        final Attackable guide = play.npc(GUIDE_SOLINA);
+        final Runnable hunt = () -> {
+            for (int kill = 0; kill < 1_000; kill++) {
+                play.kill(player, guide);
+            }
+        };
+        standAtTheExit();
+        pass(1);
+
+        hunt.run();
+        verify(spawns, never()).spawn(eq(GUMIEL), any());
+
+        play.pass(Duration.ofDays(1));
+        hunt.run();
+        verify(spawns, atLeastOnce()).spawn(eq(GUMIEL), any());
     }
 
     @Test
