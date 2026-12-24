@@ -18,6 +18,7 @@
 - **Players with the High Five client:** the same, but for the numbers above, which arrive with the next update of the own state.
 - **A refusal is always told,** where it was silent before: a name for a pet that is not there, trying on with karma, an item that cannot be crystallized. The client waits for an answer.
 - **The lists of a siege** leave out a clan that is dissolved: it broke the count of the attackers, and the list of the defenders was not sent.
+- **Trying on** goes by the rule of what a race may wear: a Kamael sees the weapons of its race on itself, others do not. A forged list is punished like any other that does not exist.
 - **The level of a pet** reaches its owner and those who have it as their target see its new health; the other viewers were told level and health too, which no client shows.
 - **Players with the other client:** what section 1 of the tasks lists.
 - **Data:** none.
