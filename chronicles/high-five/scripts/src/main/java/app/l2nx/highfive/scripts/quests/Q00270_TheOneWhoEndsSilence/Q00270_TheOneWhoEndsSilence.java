@@ -19,349 +19,196 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00270_TheOneWhoEndsSilence;
 
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q10288_SecretMission.Q10288_SecretMission;
+import java.util.Map;
+import java.util.NavigableMap;
+import java.util.TreeMap;
+import java.util.function.Consumer;
+import lombok.RequiredArgsConstructor;
 
 /**
  * The One Who Ends Silence (270)
  * @author Zoey76
  */
-public class Q00270_TheOneWhoEndsSilence extends Quest {
+@RequiredArgsConstructor
+public final class Q00270_TheOneWhoEndsSilence implements Script {
     // NPC
     private static final int FAKE_GREYMORE = 32757;
 
-    // Monsters
-    private static final int SEEKER_SOLINA = 22790;
-    private static final int SAVIOR_SOLINA = 22791;
-    private static final int ASCETIC_SOLINA = 22793;
-    private static final int DIVINITY_JUDGE = 22794;
-    private static final int DIVINITY_MANAGER = 22795;
-    private static final int DIVINITY_SUPERVISOR = 22796;
-    private static final int DIVINITY_WORSHIPPER = 22797;
-    private static final int DIVINITY_PROTECTOR = 22798;
-    private static final int DIVINITY_FIGHTER = 22799;
-    private static final int DIVINITY_MAGUS = 22800;
+    // Monsters, with the chance of a rag in a thousand
+    private static final Map<Integer, Integer> CHANCES_OF_A_RAG = Map.of(
+            22790, 57, // Seeker Solina
+            22791, 55, // Savior Solina
+            22793, 59, // Ascetic Solina
+            22794, 698, // Divinity Judge
+            22795, 735, // Divinity Manager
+            22796, 903, // Divinity Supervisor
+            22797, 811); // Divinity Worshipper
+
+    /** These always drop a rag; the number is the chance of a second one in a thousand. */
+    private static final Map<Integer, Integer> CHANCES_OF_A_SECOND_RAG = Map.of(
+            22798, 884, // Divinity Protector
+            22799, 893, // Divinity Fighter
+            22800, 953); // Divinity Magus
 
     // Items
     private static final int TATTERED_MONK_CLOTHES = 15526;
 
+    // Rewards: nine of each, numbered in a row
+    private static final int FIRST_RECIPE = 10373;
+    private static final int FIRST_PART = 10397;
+    private static final int KINDS = 9;
+
+    /** The scroll by a draw: each is taken below its bound, and the last bound is the range of the draw. */
+    private static final NavigableMap<Integer, Integer> SCROLLS_OF_THE_FIRST_KIND =
+            new TreeMap<>(Map.of(1, 5593, 28, 5594, 61, 5595, 100, 9898));
+
+    private static final NavigableMap<Integer, Integer> SCROLLS_OF_THE_SECOND_KIND =
+            new TreeMap<>(Map.of(20, 5593, 40, 5594, 70, 5595, 100, 9898));
+
+    private static final NavigableMap<Integer, Integer> SCROLLS_OF_THE_THIRD_KIND =
+            new TreeMap<>(Map.of(242, 5593, 486, 5594, 742, 5595, 1000, 9898));
+
     // Misc
     private static final int MIN_LEVEL = 82;
+    private static final int NO_LIMIT = 0;
 
-    public Q00270_TheOneWhoEndsSilence() {
-        super(270);
-        addStartNpc(FAKE_GREYMORE);
-        addTalkId(FAKE_GREYMORE);
-        addKillId(
-                SEEKER_SOLINA,
-                SAVIOR_SOLINA,
-                ASCETIC_SOLINA,
-                DIVINITY_JUDGE,
-                DIVINITY_MANAGER,
-                DIVINITY_SUPERVISOR,
-                DIVINITY_WORSHIPPER,
-                DIVINITY_PROTECTOR,
-                DIVINITY_FIGHTER,
-                DIVINITY_MAGUS);
-        registerQuestItems(TATTERED_MONK_CLOTHES);
-    }
+    private static final int COLLECT = 1;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 270).items(TATTERED_MONK_CLOTHES);
 
-        String htmltext = null;
-        final long ragsCount = getQuestItemsCount(player, TATTERED_MONK_CLOTHES);
-        switch (event) {
-            case "32757-02.htm": {
-                final QuestState qst = player.getQuestState(Q10288_SecretMission.class.getSimpleName());
-                if ((player.getLevel() >= MIN_LEVEL) && (qst != null) && qst.isCompleted()) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32757-04.html": {
-                final QuestState qst = player.getQuestState(Q10288_SecretMission.class.getSimpleName());
-                if ((player.getLevel() >= MIN_LEVEL) && (qst != null) && qst.isCompleted()) {
-                    qs.startQuest();
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32757-08.html": {
-                if (qs.isCond(1)) {
-                    if (ragsCount == 0) {
-                        htmltext = "32757-06.html";
-                    } else if (ragsCount < 100) {
-                        htmltext = "32757-07.html";
-                    } else {
-                        htmltext = event;
-                    }
-                }
-                break;
-            }
-            case "rags100": {
-                if (ragsCount >= 100) {
-                    if (getRandom(10) < 5) {
-                        if (getRandom(1000) < 438) {
-                            giveItems(player, 10373 + getRandom(9), 1);
-                        } else {
-                            giveItems(player, 10397 + getRandom(9), 1);
-                        }
-                    } else {
-                        rewardScroll(player, 1);
-                    }
+        quest.start(FAKE_GREYMORE)
+                .requires(this::isReady, "32757-03.html")
+                .offer("32757-01.htm")
+                .pages("32757-02.htm")
+                .acceptAndShowAgain("32757-04.html");
+        quest.talk(FAKE_GREYMORE).atStep(COLLECT).open("32757-05.html");
+        quest.link(FAKE_GREYMORE, "32757-08.html").atStep(COLLECT).run(this::showTheExchange);
+        quest.link(FAKE_GREYMORE, "exit1").atStep(COLLECT).run(this::askToQuit);
+        quest.link(FAKE_GREYMORE, "exit2").atStep(COLLECT).run(this::quit);
 
-                    takeItems(player, TATTERED_MONK_CLOTHES, 100);
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                    htmltext = "32757-09.html";
-                } else {
-                    htmltext = "32757-10.html";
-                }
-                break;
-            }
-            case "rags200": {
-                if (ragsCount >= 200) {
-                    if (getRandom(1000) < 549) {
-                        giveItems(player, 10373 + getRandom(9), 1);
-                    } else {
-                        giveItems(player, 10397 + getRandom(9), 1);
-                    }
+        trade(quest, "rags100", 100, this::payForAHundred);
+        trade(quest, "rags200", 200, this::payForTwoHundred);
+        trade(quest, "rags300", 300, this::payForThreeHundred);
+        trade(quest, "rags400", 400, this::payForFourHundred);
+        trade(quest, "rags500", 500, this::payForFiveHundred);
 
-                    rewardScroll(player, 2);
-                    takeItems(player, TATTERED_MONK_CLOTHES, 200);
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                    htmltext = "32757-09.html";
-                } else {
-                    htmltext = "32757-10.html";
-                }
-                break;
-            }
-            case "rags300": {
-                if (ragsCount >= 300) {
-                    giveItems(player, 10373 + getRandom(9), 1);
-                    giveItems(player, 10397 + getRandom(9), 1);
-                    rewardScroll(player, 3);
-                    takeItems(player, TATTERED_MONK_CLOTHES, 300);
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                    htmltext = "32757-09.html";
-                } else {
-                    htmltext = "32757-10.html";
-                }
-                break;
-            }
-            case "rags400": {
-                if (ragsCount >= 400) {
-                    giveItems(player, 10373 + getRandom(9), 1);
-                    giveItems(player, 10397 + getRandom(9), 1);
-                    rewardScroll(player, 3);
-                    if (getRandom(10) < 5) {
-                        if (getRandom(1000) < 438) {
-                            giveItems(player, 10373 + getRandom(9), 1);
-                        } else {
-                            giveItems(player, 10397 + getRandom(9), 1);
-                        }
-                    } else {
-                        rewardScroll(player, 1);
-                    }
-
-                    takeItems(player, TATTERED_MONK_CLOTHES, 400);
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                    htmltext = "32757-09.html";
-                } else {
-                    htmltext = "32757-10.html";
-                }
-                break;
-            }
-            case "rags500": {
-                if (ragsCount >= 500) {
-                    giveItems(player, 10373 + getRandom(9), 1);
-                    giveItems(player, 10397 + getRandom(9), 1);
-                    rewardScroll(player, 3);
-                    if (getRandom(1000) < 549) {
-                        giveItems(player, 10373 + getRandom(9), 1);
-                    } else {
-                        giveItems(player, 10397 + getRandom(9), 1);
-                    }
-
-                    rewardScroll(player, 2);
-                    takeItems(player, TATTERED_MONK_CLOTHES, 500);
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                    htmltext = "32757-09.html";
-                } else {
-                    htmltext = "32757-10.html";
-                }
-                break;
-            }
-            case "exit1": {
-                if (qs.isCond(1)) {
-                    if (ragsCount >= 1) {
-                        htmltext = "32757-12.html";
-                    } else {
-                        qs.exitQuest(true, true);
-                        htmltext = "32757-13.html";
-                    }
-                }
-                break;
-            }
-            case "exit2": {
-                if (qs.isCond(1)) {
-                    qs.exitQuest(true, true);
-                    htmltext = "32757-13.html";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+        CHANCES_OF_A_RAG.forEach((monster, chance) ->
+                quest.kill(monster).atStep(COLLECT).byRandomMember().run(kill -> dropARag(kill, chance)));
+        CHANCES_OF_A_SECOND_RAG.forEach((monster, chance) ->
+                quest.kill(monster).atStep(COLLECT).byRandomMember().run(kill -> dropRags(kill, chance)));
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        switch (npc.getId()) {
-            case SEEKER_SOLINA: {
-                giveItem(killer, npc, 57, false);
-                break;
-            }
-            case SAVIOR_SOLINA: {
-                giveItem(killer, npc, 55, false);
-                break;
-            }
-            case ASCETIC_SOLINA: {
-                giveItem(killer, npc, 59, false);
-                break;
-            }
-            case DIVINITY_JUDGE: {
-                giveItem(killer, npc, 698, false);
-                break;
-            }
-            case DIVINITY_MANAGER: {
-                giveItem(killer, npc, 735, false);
-                break;
-            }
-            case DIVINITY_SUPERVISOR: {
-                giveItem(killer, npc, 903, false);
-                break;
-            }
-            case DIVINITY_WORSHIPPER: {
-                giveItem(killer, npc, 811, false);
-                break;
-            }
-            case DIVINITY_PROTECTOR: {
-                giveItem(killer, npc, 884, true);
-                break;
-            }
-            case DIVINITY_FIGHTER: {
-                giveItem(killer, npc, 893, true);
-                break;
-            }
-            case DIVINITY_MAGUS: {
-                giveItem(killer, npc, 953, true);
-                break;
-            }
+    private boolean isReady(Player player) {
+        return (player.getLevel() >= MIN_LEVEL)
+                && quests.of(player, Q10288_SecretMission.class).isCompleted();
+    }
+
+    private void showTheExchange(QuestClick click) {
+        final long rags = items.count(click.player(), TATTERED_MONK_CLOTHES);
+        if (rags == 0) {
+            click.open("32757-06.html");
+        } else if (rags < 100) {
+            click.open("32757-07.html");
+        } else {
+            click.open("32757-08.html");
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                final QuestState qst = player.getQuestState(Q10288_SecretMission.class.getSimpleName());
-                htmltext = ((player.getLevel() >= MIN_LEVEL) && (qst != null) && qst.isCompleted())
-                        ? "32757-01.htm"
-                        : "32757-03.html";
-                break;
-            }
-            case State.STARTED: {
-                if (qs.isCond(1)) {
-                    htmltext = "32757-05.html";
-                }
-                break;
-            }
+    private void askToQuit(QuestClick click) {
+        if (items.has(click.player(), TATTERED_MONK_CLOTHES)) {
+            click.open("32757-12.html");
+        } else {
+            quit(click);
         }
-
-        return htmltext;
     }
 
-    /**
-     * Wrapper for this repetitive reward.
-     * @param player the player.
-     * @param type the type.
-     */
-    private void rewardScroll(Player player, int type) {
-        int chance;
-        int scrollId = 5593;
-        switch (type) {
-            case 1: {
-                chance = getRandom(100);
-                if (chance < 1) {
-                    scrollId = 5593;
-                } else if (chance < 28) {
-                    scrollId = 5594;
-                } else if (chance < 61) {
-                    scrollId = 5595;
-                } else {
-                    scrollId = 9898;
-                }
-                break;
-            }
-            case 2: {
-                chance = getRandom(100);
-                if (chance < 20) {
-                    scrollId = 5593;
-                } else if (chance < 40) {
-                    scrollId = 5594;
-                } else if (chance < 70) {
-                    scrollId = 5595;
-                } else {
-                    scrollId = 9898;
-                }
-                break;
-            }
-            case 3: {
-                chance = getRandom(1000);
-                if (chance < 242) {
-                    scrollId = 5593;
-                } else if (chance < 486) {
-                    scrollId = 5594;
-                } else if (chance < 742) {
-                    scrollId = 5595;
-                } else {
-                    scrollId = 9898;
-                }
-                break;
-            }
-        }
-
-        giveItems(player, scrollId, 1);
+    private void quit(QuestClick click) {
+        click.progress().finishRepeatable();
+        click.open("32757-13.html");
     }
 
-    /**
-     * Gives an item to one random party member with the proper condition, for the given parameters.
-     * @param player the random player to reward
-     * @param npc the killed npc
-     * @param chance the reward chance
-     * @param atLeastOne if {@code true} it will reward two items if the chance is meet and one if the chance is not meet, if {@code false} if the chance is not meet doesn't reward, otherwise reward one item
-     */
-    private void giveItem(Player killer, Npc npc, int chance, boolean atLeastOne) {
-        final QuestState qs = getRandomPartyMemberState(killer, 1, npc);
-        if (qs != null) {
-            final Player player = qs.getPlayer();
-            final int count = ((getRandom(1000) < chance) ? 1 : 0) + (atLeastOne ? 1 : 0);
-            if (count > 0) {
-                collectItems(player, TATTERED_MONK_CLOTHES, count);
-                playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+    private void trade(QuestRegistration quest, String link, int price, Consumer<Player> payment) {
+        quest.link(FAKE_GREYMORE, link).atStep(COLLECT).run(click -> {
+            final Player player = click.player();
+            if (items.count(player, TATTERED_MONK_CLOTHES) < price) {
+                click.open("32757-10.html");
+                return;
             }
+
+            payment.accept(player);
+            items.take(player, TATTERED_MONK_CLOTHES, price);
+            quests.playMilestone(player);
+            click.open("32757-09.html");
+        });
+    }
+
+    private void payForAHundred(Player player) {
+        if (draw(10) < 5) {
+            giveRecipeOrPart(player, 438);
+        } else {
+            giveScroll(player, SCROLLS_OF_THE_FIRST_KIND);
         }
+    }
+
+    private void payForTwoHundred(Player player) {
+        giveRecipeOrPart(player, 549);
+        giveScroll(player, SCROLLS_OF_THE_SECOND_KIND);
+    }
+
+    private void payForThreeHundred(Player player) {
+        giveOneOfTheKinds(player, FIRST_RECIPE);
+        giveOneOfTheKinds(player, FIRST_PART);
+        giveScroll(player, SCROLLS_OF_THE_THIRD_KIND);
+    }
+
+    private void payForFourHundred(Player player) {
+        payForThreeHundred(player);
+        payForAHundred(player);
+    }
+
+    private void payForFiveHundred(Player player) {
+        payForThreeHundred(player);
+        payForTwoHundred(player);
+    }
+
+    /** @param chanceOfARecipe in a thousand, else it is a part */
+    private void giveRecipeOrPart(Player player, int chanceOfARecipe) {
+        giveOneOfTheKinds(player, draw(1000) < chanceOfARecipe ? FIRST_RECIPE : FIRST_PART);
+    }
+
+    private void giveOneOfTheKinds(Player player, int firstOfTheKinds) {
+        items.give(player, firstOfTheKinds + draw(KINDS), 1);
+    }
+
+    private void giveScroll(Player player, NavigableMap<Integer, Integer> scrolls) {
+        items.give(player, scrolls.higherEntry(draw(scrolls.lastKey())).getValue(), 1);
+    }
+
+    private static int draw(int bound) {
+        return ClockBridge.random().nextInt(bound);
+    }
+
+    private void dropARag(QuestKill kill, int chance) {
+        items.collect(kill.player(), kill.npc(), TATTERED_MONK_CLOTHES, 1, NO_LIMIT, chance / 1000.0);
+    }
+
+    private void dropRags(QuestKill kill, int chanceOfASecond) {
+        final int count = draw(1000) < chanceOfASecond ? 2 : 1;
+        items.collect(kill.player(), kill.npc(), TATTERED_MONK_CLOTHES, count, NO_LIMIT);
     }
 }
