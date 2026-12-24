@@ -164,6 +164,15 @@ class LoginApplicationTest extends BootSmokeTest {
         }
 
         @ParameterizedTest(name = "{0}")
+        @ValueSource(strings = {"hikaricp_connections_active", "hikaricp_connections_acquire_seconds_bucket"})
+        void prometheus_shouldExposeThePoolOfTheDatabase(String meter) throws Exception {
+            final HttpResponse<String> actual = get("/actuator/prometheus");
+
+            assertThat(actual.statusCode()).isEqualTo(200);
+            assertThat(actual.body()).containsPattern("(?m)^" + meter + "\\{[^}]*pool=\"");
+        }
+
+        @ParameterizedTest(name = "{0}")
         @ValueSource(strings = {"l2nx_network_connections", "l2nx_network_bytes_total", "l2nx_network_closed_total"})
         void prometheus_shouldExposeNetworkMeters(String meter) throws Exception {
             final HttpResponse<String> actual = get("/actuator/prometheus");
