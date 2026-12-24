@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -22,29 +26,26 @@
  */
 package app.l2nx.highfive.scripts.ai.others.WastedCorpse;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.world.combat.Death;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Corpse of Deadman AI.<br>
  * The retail wasted_corpse class inherits from corpse, whose only handler kills the NPC on creation.<br>
  * They are scenery bodies rather than living monsters.
+ *
  * @author Altur
  */
-public class WastedCorpse extends Script {
-    // NPC
+@RequiredArgsConstructor
+public final class WastedCorpse implements Script {
     private static final int CORPSE_OF_DEADMAN = 18119;
 
-    private WastedCorpse() {
-        addSpawnId(CORPSE_OF_DEADMAN);
-    }
+    private final Death death;
 
     @Override
-    public void onSpawn(Npc npc) {
-        npc.doDie(null);
-    }
-
-    public static void main(String[] args) {
-        new WastedCorpse();
+    public void register(ScriptRegistration on) {
+        on.npc(CORPSE_OF_DEADMAN).spawn(npc -> death.kill(npc, null));
     }
 }
