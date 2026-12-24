@@ -750,7 +750,8 @@ loop runs during play. Each manager moves by one of four routes, chosen by what 
   the row is deleted again; the name and the creator are reserved while the insert runs. A crest, whose id the
   database generates, is created the same way and is deleted again when its clan was dissolved meanwhile.
 - **A dissolved clan leaves the write-behind once no save of it is in flight;** its row is then deleted (its tables
-  cascade) under the clan's in-flight mark, the same write as an absent character's.
+  cascade) under the clan's in-flight mark, the same write as an absent character's. Its crests go after the row: a server
+  that dies in between deletes at its start the crests nobody uses.
 - **A move that links a clan with a bid** writes the clan's aggregate before the bid row, while the clan row
   references the bid: the foreign key `clans_bid_fkey` is deferred to the commit.
 - **A `TransactionTemplate` on the loop** (clan war removal, admin repair, cursed weapon removal from an absent
