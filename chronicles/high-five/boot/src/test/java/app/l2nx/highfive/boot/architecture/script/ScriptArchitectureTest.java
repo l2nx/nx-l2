@@ -44,6 +44,12 @@ class ScriptArchitectureTest {
     }
 
     @ArchTest
+    static void takingAndGiving_shouldLeaveTheList_whenItBecomesAnExchange(JavaClasses classes) {
+        assertThat(ScriptRules.scriptsThatTakeAndGive(classes))
+                .containsExactlyInAnyOrderElementsOf(ScriptRules.TAKE_AND_GIVE_BY_THEMSELVES);
+    }
+
+    @ArchTest
     static final ArchRule storedValues = ScriptRules.STORED_VALUES_ARE_CONSTANTS;
 
     @ArchTest

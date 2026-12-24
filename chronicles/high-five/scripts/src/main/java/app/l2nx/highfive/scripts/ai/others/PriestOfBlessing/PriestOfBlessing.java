@@ -41,7 +41,9 @@ import app.l2nx.highfive.world.spawn.Spawns;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
 import java.util.function.UnaryOperator;
+import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -124,17 +126,28 @@ public final class PriestOfBlessing implements Script {
     }
 
     private void sellTheVoice(Click click) {
-        sell(click, VOICE_OF_NEVIT, PRICE_OF_THE_VOICE, VOICE_AGAIN_AT, message -> message.item(VOICE_OF_NEVIT));
+        sell(
+                click,
+                List.of(VOICE_OF_NEVIT),
+                PRICE_OF_THE_VOICE,
+                VOICE_AGAIN_AT,
+                message -> message.item(VOICE_OF_NEVIT));
     }
 
     private void sellAnHourglass(Click click) {
         final Hourglass hourglass = hourglassFor(click.player());
-        final int item = hourglass.firstItem() + ClockBridge.random().nextInt(HOURGLASSES_OF_A_KIND);
-        sell(click, item, hourglass.price(), hourglass.againAt(), message -> message.text("Nevit's Hourglass"));
+        final List<Integer> kind = IntStream.range(0, HOURGLASSES_OF_A_KIND)
+                .mapToObj(number -> hourglass.firstItem() + number)
+                .toList();
+        sell(click, kind, hourglass.price(), hourglass.againAt(), message -> message.text("Nevit's Hourglass"));
     }
 
     private void sell(
-            Click click, int item, int price, CharacterValue againAt, UnaryOperator<MessageShownBuilder> named) {
+            Click click,
+            List<Integer> oneOf,
+            int price,
+            CharacterValue againAt,
+            UnaryOperator<MessageShownBuilder> named) {
         final Player player = click.player();
         if (items.count(player, Inventory.ADENA_ID) < price) {
             click.open("32783-adena.htm");
@@ -147,8 +160,13 @@ public final class PriestOfBlessing implements Script {
                     .number((int) left.toHours())
                     .number(left.toMinutesPart())
                     .build());
-        } else if (items.take(player, Inventory.ADENA_ID, price)) {
-            items.give(player, item, 1);
+        } else if (items.exchangeForOneOf(
+                        player,
+                        List.of(Items.adena(price)),
+                        oneOf,
+                        () -> OptionalInt.of(oneOf.get(ClockBridge.random().nextInt(oneOf.size()))))
+                .outcome()
+                .isDone()) {
             againAt.set(player, ClockBridge.wallMillis() + UNTIL_THE_NEXT.toMillis());
         }
     }

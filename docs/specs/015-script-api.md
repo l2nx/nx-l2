@@ -155,9 +155,13 @@ service of its module, so `script` knows none of them and a boss does not depend
   - What is reached without a constructor argument (`World`, managers, data tables, the clock) is closed too: `ScriptRules` lists the few
     calls that have no service yet, and that list only shrinks.
 - **D10. Taking something says whether it worked.** `items.take(player, id, count)` takes all or nothing and returns a
-  `boolean`; `items.exchange(player, cost, goods)` does both sides or neither: a player
-  without room for the goods keeps the cost and reads why, and the script gets `false` as when they cannot pay. "All of them" is its own method,
-  `takeAll`, not the count -1.
+  `boolean`; `items.exchange(player, cost, goods)` does both sides or neither and says which of three it was: `DONE`, `NOT_ENOUGH`
+  (nothing was said, the page is up to the script) or `REFUSED` (no slot, too heavy, too much adena: the player has read why). "All of them" is
+  its own method, `takeAll`, not the count -1.
+  - Whoever takes something for an item uses `exchange`, or the script has to think of the full bag alone; `ScriptRules` lists those that still
+    do, and the list only shrinks. A gift and the reward of a quest go through `give` and never fail for want of room.
+  - An item that chance picks goes through `exchangeForOneOf(player, cost, possible, draw)`: every possible one has to fit before one is
+    drawn. A refusal after the draw would tell what was drawn, and the player could try for nothing until the best one comes.
 - **D11. Scripts show, they do not send packets.** Output goes to an audience as view events: `scenes.in(zone)` and
   `scenes.everywhere()` give a `Scene` with `sound`, `camera`, `gesture`, `screenLine` and `earthquake`; the audiences of a reflection
   and a party come with the first script that needs them. One event for many receivers is encoded

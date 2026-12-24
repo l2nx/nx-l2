@@ -42,6 +42,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.item.Items.Exchanged;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.npcservice.ImpossibleRequest;
 import app.l2nx.highfive.npcservice.RefusalLog;
@@ -184,9 +185,12 @@ public class PetManager extends Merchant {
 
     public void exchange(Player player, int itemIdtake, int itemIdgive) {
         WorldPartition.assertOwner();
+        final Exchanged outcome = ITEMS.exchange(player, Items.item(itemIdtake, 1), Items.item(itemIdgive, 1));
+        if (outcome == Exchanged.REFUSED) {
+            return;
+        }
         final HtmlDialog html = new HtmlDialog(getObjectId());
-        final boolean exchanged = ITEMS.exchange(player, Items.item(itemIdtake, 1), Items.item(itemIdgive, 1));
-        html.setFile(player, "data/html/petmanager/" + (exchanged ? getId() : "exchange_no") + ".htm");
+        html.setFile(player, "data/html/petmanager/" + (outcome.isDone() ? getId() : "exchange_no") + ".htm");
         player.showHtml(html);
     }
 
