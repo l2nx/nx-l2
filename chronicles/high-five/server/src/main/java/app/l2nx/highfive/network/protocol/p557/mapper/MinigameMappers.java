@@ -18,6 +18,7 @@ import app.l2nx.highfive.minigame.view.BlockCheckerShown.TeamChanged;
 import app.l2nx.highfive.minigame.view.ColiseumKillsShown;
 import app.l2nx.highfive.minigame.view.ColiseumRecordShown;
 import app.l2nx.highfive.minigame.view.ColiseumRecordShown.Side;
+import app.l2nx.highfive.minigame.view.EventRankingShown;
 import app.l2nx.highfive.minigame.view.MatchLeft;
 import app.l2nx.highfive.minigame.view.MatchPointsShown;
 import app.l2nx.highfive.minigame.view.MatchScoresShown;
@@ -26,6 +27,7 @@ import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.protocol.game.p557.wire.SExBlockUpsetList;
 import app.l2nx.protocol.game.p557.wire.SExBlockUpsetList.Numbers;
 import app.l2nx.protocol.game.p557.wire.SExBlockUpsetState;
+import app.l2nx.protocol.game.p557.wire.SExBrLoadEventTopRankersAck;
 import app.l2nx.protocol.game.p557.wire.SExPvpmatchCcMyRecord;
 import app.l2nx.protocol.game.p557.wire.SExPvpmatchCcRecord;
 import app.l2nx.protocol.game.p557.wire.SExPvpmatchCcRetire;
@@ -42,6 +44,7 @@ final class MinigameMappers implements P557Table {
     @Override
     public List<ViewMapping<?>> rows() {
         return List.of(
+                shared(EventRankingShown.class, event -> new SExBrLoadEventTopRankersAck(event.eventId(), event.day())),
                 shared(BlockCheckerShown.Teams.class, MinigameMappers::blockChecker),
                 shared(BlockCheckerShown.Joined.class, MinigameMappers::blockChecker),
                 shared(BlockCheckerShown.Left.class, MinigameMappers::blockChecker),

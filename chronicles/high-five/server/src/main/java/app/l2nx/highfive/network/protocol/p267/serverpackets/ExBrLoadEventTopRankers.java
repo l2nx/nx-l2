@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
+import app.l2nx.highfive.minigame.view.EventRankingShown;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
 
@@ -29,27 +30,19 @@ import app.l2nx.network.codec.PacketWriter;
  * Halloween rank list server packet.
  */
 public class ExBrLoadEventTopRankers extends ServerPacket {
-    private final int eventId;
-    private final int day;
-    private final int count;
-    private final int bestScore;
-    private final int myScore;
+    private final EventRankingShown event;
 
-    public ExBrLoadEventTopRankers(int eventId, int day, int count, int bestScore, int myScore) {
-        this.eventId = eventId;
-        this.day = day;
-        this.count = count;
-        this.bestScore = bestScore;
-        this.myScore = myScore;
+    public ExBrLoadEventTopRankers(EventRankingShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_BR_LOAD_EVENT_TOP_RANKERS.writeId(this, buffer);
-        buffer.writeInt(eventId);
-        buffer.writeInt(day);
-        buffer.writeInt(count);
-        buffer.writeInt(bestScore);
-        buffer.writeInt(myScore);
+        buffer.writeInt(event.eventId());
+        buffer.writeInt(event.day());
+        buffer.writeInt(0); // rows
+        buffer.writeInt(0); // the best score
+        buffer.writeInt(0); // the own score
     }
 }

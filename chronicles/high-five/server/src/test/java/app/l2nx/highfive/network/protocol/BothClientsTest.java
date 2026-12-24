@@ -89,10 +89,12 @@ import app.l2nx.highfive.message.view.FreyaHallShown;
 import app.l2nx.highfive.message.view.MovieStarted;
 import app.l2nx.highfive.message.view.RedSkyShown;
 import app.l2nx.highfive.minigame.command.ChangeBlockCheckerEntry;
+import app.l2nx.highfive.minigame.command.ShowEventRanking;
 import app.l2nx.highfive.minigame.command.VoteForBlockChecker;
 import app.l2nx.highfive.minigame.view.BlockCheckerShown;
 import app.l2nx.highfive.minigame.view.ColiseumKillsShown;
 import app.l2nx.highfive.minigame.view.ColiseumRecordShown;
+import app.l2nx.highfive.minigame.view.EventRankingShown;
 import app.l2nx.highfive.minigame.view.MatchLeft;
 import app.l2nx.highfive.minigame.view.MatchPhase;
 import app.l2nx.highfive.minigame.view.MatchPointsShown;
@@ -1018,6 +1020,11 @@ class BothClientsTest {
                         new AttackSpeedShown(7, 300, 333),
                         "18 07000000 02000000 12000000 2c010000 18000000 4d010000",
                         "18 07000000 00000000 00 02 12 2c010000 18 4d010000"),
+                row(
+                        "the ranking of an event",
+                        new EventRankingShown(20090801, 1),
+                        "fe bd00 b18f3201 01000000 00000000 00000000 00000000",
+                        "fe c100 b18f3201 01000000 00000000 00000000 00000000"),
                 row("the window of a servitor", new SummonWindowShown(false), "b1 01000000", "b1 01000000"),
                 row("the window of a pet", new SummonWindowShown(true), "b1 02000000", "b1 02000000"),
                 row(
@@ -1228,6 +1235,10 @@ class BothClientsTest {
                 Arguments.of(new DeleteBookmark(2), "d0 5100" + " 03000000 02000000", "d0 4e00" + " 03000000 02000000"),
                 Arguments.of(
                         new TeleportToBookmark(2), "d0 5100" + " 04000000 02000000", "d0 4e00" + " 04000000 02000000"),
+                Arguments.of(
+                        new ShowEventRanking(20090801, 1),
+                        "d0 7b00 b18f3201 01000000 00000000",
+                        "d0 7b00 b18f3201 01000000 00000000"),
                 Arguments.of(new PressTutorialMark(7), "87 07000000", "87 07000000"),
                 Arguments.of(new ReportTutorialEvent(2), "88 02000000", "88 02000000"),
                 Arguments.of(

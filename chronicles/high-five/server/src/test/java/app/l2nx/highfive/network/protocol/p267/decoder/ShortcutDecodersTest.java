@@ -7,9 +7,12 @@ package app.l2nx.highfive.network.protocol.p267.decoder;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import app.l2nx.highfive.network.protocol.OpcodeTable;
 import app.l2nx.highfive.shortcut.ShortcutType;
+import app.l2nx.highfive.shortcut.command.LoadKeyMapping;
 import app.l2nx.highfive.shortcut.command.PlaceShortcut;
 import app.l2nx.highfive.shortcut.command.RemoveShortcut;
+import app.l2nx.highfive.shortcut.command.SaveKeyMapping;
 import app.l2nx.protocol.codec.PacketDecodeException;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
@@ -37,6 +40,20 @@ class ShortcutDecodersTest {
     @Test
     void remove_shouldReadThePosition() {
         assertThat(ShortcutDecoders.remove(body("0d000000"), null)).isEqualTo(new RemoveShortcut(13));
+    }
+
+    @Test
+    void keyMapping_shouldBeThatOfThisClient() {
+        assertThat(ShortcutDecoders.loadKeyMapping(body(""), null)).isEqualTo(new LoadKeyMapping("p267"));
+        assertThat(ShortcutDecoders.saveKeyMapping(body("020000000506"), null))
+                .isInstanceOfSatisfying(SaveKeyMapping.class, command -> {
+                    assertThat(command.format()).isEqualTo("p267");
+                    assertThat(command.mapping()).containsExactly(5, 6);
+                });
+        assertThat(ShortcutDecoders.saveKeyMapping(body("00000000"), null)).isSameAs(OpcodeTable.IGNORED);
+        final ByteBuf longer = body("7fffffff0506");
+        assertThatThrownBy(() -> ShortcutDecoders.saveKeyMapping(longer, null))
+                .isInstanceOf(PacketDecodeException.class);
     }
 
     @Test

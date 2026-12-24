@@ -146,6 +146,7 @@ import app.l2nx.highfive.matching.command.ListPartySeekers;
 import app.l2nx.highfive.matching.command.OustFromPartyRoom;
 import app.l2nx.highfive.matching.command.StopSeekingParty;
 import app.l2nx.highfive.minigame.command.ChangeBlockCheckerEntry;
+import app.l2nx.highfive.minigame.command.ShowEventRanking;
 import app.l2nx.highfive.minigame.command.VoteForBlockChecker;
 import app.l2nx.highfive.movement.command.CompleteTeleport;
 import app.l2nx.highfive.movement.command.EndTurn;
@@ -424,6 +425,7 @@ final class P557Inbound {
     private static final int REMOVE_MAIL_CONTACT = 0x85;
     private static final int SHOW_MAIL_CONTACTS = 0x86;
     private static final int SHOW_MAIL_FRIENDS = 0x87;
+    private static final int SHOW_EVENT_RANKING = 0x7B;
     private static final int BOOKMARK = 0x4E;
     private static final int CLOSE_SHOP = 0x76;
     private static final int INSPECT_PLAYER = 0x7E;
@@ -541,7 +543,6 @@ final class P557Inbound {
     // Packets of the rate limit on top of the one every frame pays, as for the High Five client.
     private static final int COSTLY = 9;
     private static final int SHOWN = 1;
-    private static final int KEY_MAPPING = 24;
 
     private static final InboundDecoder PING_ANSWER = (frame, connection) -> OpcodeTable.CONSUMED;
 
@@ -635,9 +636,6 @@ final class P557Inbound {
         for (int exchange : new int[] {CTradeRequest.OPCODE, CTradeAdd.OPCODE, CTradeDone.OPCODE, CTradeStart.OPCODE}) {
             table.extraCost(exchange, COSTLY);
         }
-        // Up to 12 KiB either way.
-        table.exExtraCost(CExSaveUiSetting.EX_OPCODE, KEY_MAPPING);
-        table.exExtraCost(GameClientExOpcode.EX_LOAD_UI_SETTING.opcode(), KEY_MAPPING);
         table.extraCosts(CommandCosts.EXTRA);
         for (int opcode = 0; opcode < EX_PREFIX; opcode++) {
             if (!table.has(opcode)) {
@@ -842,6 +840,7 @@ final class P557Inbound {
         table.exCommand(REMOVE_MAIL_CONTACT, RemoveMailContact.class, AccountDecoders::removeContact);
         table.exCommand(SHOW_MAIL_CONTACTS, ShowMailContacts.class, AccountDecoders::contacts);
         table.exCommand(SHOW_MAIL_FRIENDS, ShowMailFriends.class, AccountDecoders::mailFriends);
+        table.exCommand(SHOW_EVENT_RANKING, ShowEventRanking.class, MinigameDecoders::ranking);
         table.exCommand(BOOKMARK, Command.class, BookmarkDecoders::bookmark);
         // What was sold or bought is not in the inventory the client shows until it asks.
         table.exCommand(CLOSE_SHOP, ShowInventory.class, InventoryDecoders::list);

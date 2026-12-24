@@ -37,8 +37,6 @@ public enum ExClientPackets {
     REQUEST_SERVER_LOGIN(0x1A, null),
     REQUEST_EX_SET_TUTORIAL(0x1D, null),
     CANNOT_MOVE_ANYMORE_AIR_SHIP(0x1F, null),
-    REQUEST_KEY_MAPPING(0x21, RequestKeyMapping::new, GameContext.CHARACTER),
-    REQUEST_SAVE_KEY_MAPPING(0x22, RequestSaveKeyMapping::new),
     REQUEST_EX_CHANGE_NAME(0x3B, null),
     REQUEST_PVP_MATCH_RECORD(0x49, null),
     REQUEST_EX_JUMP(0x53, null),
@@ -59,7 +57,6 @@ public enum ExClientPackets {
     EX_CONNECT_TO_RAID_SERVER(0x73, null),
     EX_RETURN_FROM_RAID_SERVER(0x74, null),
     REQUEST_EX_EVENT_MATCH_OBSERVER_END(0x77, null),
-    BR_EVENT_RANKER_LIST(0x7B, BrEventRankerList::new),
     REQUEST_ASK_MEMBERSHIP(0x7C, null),
     REQUEST_ADD_EXPAND_QUEST_ALARM(0x7D, null),
     REQUEST_AGIT_ACTION(0x80, null), // TODO: Implement / HANDLE SWITCH

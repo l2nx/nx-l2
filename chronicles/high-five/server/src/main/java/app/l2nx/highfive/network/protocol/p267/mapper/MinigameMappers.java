@@ -9,12 +9,14 @@ import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 import app.l2nx.highfive.minigame.view.BlockCheckerShown;
 import app.l2nx.highfive.minigame.view.ColiseumKillsShown;
 import app.l2nx.highfive.minigame.view.ColiseumRecordShown;
+import app.l2nx.highfive.minigame.view.EventRankingShown;
 import app.l2nx.highfive.minigame.view.MatchLeft;
 import app.l2nx.highfive.minigame.view.MatchPointsShown;
 import app.l2nx.highfive.minigame.view.MatchScoresShown;
 import app.l2nx.highfive.minigame.view.MonsterRaceShown;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBlockUpSet;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBrLoadEventTopRankers;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCMyRecord;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCRecord;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPVPMatchCCRetire;
@@ -29,6 +31,7 @@ final class MinigameMappers implements P267Table {
     @Override
     public List<ViewMapping<?>> rows() {
         return List.of(
+                shared(EventRankingShown.class, ExBrLoadEventTopRankers::new),
                 shared(BlockCheckerShown.Teams.class, ExBlockUpSet::new),
                 shared(BlockCheckerShown.Joined.class, ExBlockUpSet::new),
                 shared(BlockCheckerShown.Left.class, ExBlockUpSet::new),
