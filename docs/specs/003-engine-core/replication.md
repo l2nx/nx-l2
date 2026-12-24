@@ -150,15 +150,19 @@ changes the state marks it; the inventory marks every change of equipment itself
 | --- | --- | --- |
 | critical, ordered | spawn, despawn, own state, damage to self, movement echo, system messages | always sent, in order |
 | coalescable state | HP / MP / CP of others, stats, appearance | latest value per interval |
-| droppable cosmetic | social actions and visual effects of distant objects | may be dropped under a budget |
+
+Nothing is dropped. What a client in a crowd is not told at all about a strange player is decided by
+[`client-view-crowd`](../../../openspec/changes/nx-l2-456-client-view-crowd/specs/client-view-crowd/spec.md).
 
 ## 5. Priority and budgets
 
-Built only when a siege run shows the network channel as the bottleneck
-([#262](https://github.com/l2nx/nx-l2/issues/262)); the gain so far came from one serialization per broadcast
-([#194](https://github.com/l2nx/nx-l2/issues/194)). Then: a byte budget per connection and pass (32 KB) that cuts after
-serialization, never critical events and cosmetic ones first; priority to the own target, the own party, whoever attacks
-the player, then by distance.
+**Who comes first in a crowd** (the nearest, the own party, whoever attacks the player, the own target) is part of
+[`client-view-crowd`](../../../openspec/changes/nx-l2-456-client-view-crowd/specs/client-view-crowd/spec.md). With the 64 nearest
+among 400 load bots around a boss those rules cut the traffic from 14.0 to 5.0 MB/s, but hardly the CPU (1.23 to 1.17
+cores): each connection is flushed as often as before.
+
+**A byte budget per connection and pass** is built only when a siege run with these rules still shows the network channel
+as the bottleneck ([#262](https://github.com/l2nx/nx-l2/issues/262)). It would never cut critical events.
 
 ## 6. Network hand-off
 

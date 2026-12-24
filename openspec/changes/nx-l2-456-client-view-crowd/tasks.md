@@ -20,11 +20,11 @@
 
 ## 3. Proof
 
-- [ ] 3.1 `load-battle` with 2,500 players in one place, with and without the rules: MB/s, cores of the event loops, share of the loop, longest pass.
+- [ ] 3.1 `load-siege` with 1,000 players, with and without the rules: MB/s, cores of the event loops, share of the loop, longest pass. The same with 2,500 is part of the run of [#330](https://github.com/l2nx/nx-l2/issues/330).
 - [ ] 3.2 The numbers of the design replaced by the measured ones.
 - [ ] 3.3 When a client knows the 100 and the 400 nearest, measured with 1,000 players at the start of a siege.
 
 ## 4. Docs
 
-- [ ] 4.1 `docs/specs/003-engine-core/replication.md` §4 and §5: the parts about distant objects and priorities replaced by a link to the capability.
+- [x] 4.1 `docs/specs/003-engine-core/replication.md` §4 and §5: the parts about distant objects and priorities replaced by a link to the capability.
 - [ ] 4.2 The state of `client-view-crowd` in `docs/CLAUDE.md` points at the living spec.
