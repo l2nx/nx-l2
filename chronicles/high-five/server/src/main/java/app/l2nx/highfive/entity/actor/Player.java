@@ -287,7 +287,6 @@ import app.l2nx.highfive.repository.social.model.CharacterContact;
 import app.l2nx.highfive.repository.social.model.CharacterRelation;
 import app.l2nx.highfive.repository.social.model.RelationType;
 import app.l2nx.highfive.shortcut.Shortcuts;
-import app.l2nx.highfive.shortcut.view.ShortcutsShown;
 import app.l2nx.highfive.siege.Gates;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.ItemCooldown;
@@ -1708,7 +1707,7 @@ public class Player extends Playable {
         LearnedSkills.learn(this, PlayerClasses.of(this).getIndex(), learned);
 
         if (PlayerConfig.AUTO_LEARN_SKILLS && (skillCounter > 0)) {
-            getPort().emit(ShortcutsShown.of(this));
+            Shortcuts.show(this);
             tell(ServerTextShown.builder(ServerText.NEW_SKILLS_LEARNED)
                     .number(skillCounter)
                     .build());

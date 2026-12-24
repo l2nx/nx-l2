@@ -2168,6 +2168,10 @@ class HighFiveApplicationTest extends BootSmokeTest {
     @Nested
     @Order(3)
     class SourcesOfSkills {
+        private static final int SOULSHOT = 1_835;
+        // The packets as the client of High Five gets them: ShortCutInit, and ExAutoSoulShot of the shot above, on.
+        private static final String SHORTCUT_LIST = "hero gets 45";
+        private static final String SHOTS_ON = "hero gets fe0c002b07000001000000";
         private static final int AGGRESSION = 28;
         private static final int CLAN_BODY = 370;
         private static final int DIVINE_WARRIOR = 312;
@@ -2203,6 +2207,42 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 assertThat(Skills.known(player, AGGRESSION).getLevel()).isEqualTo(12);
                 assertThat(Skills.all(player).keySet()).containsAll(before);
             });
+        }
+
+        /** The client switches its automatic shots off with every new list of shortcuts, the server goes on using them. */
+        @Test
+        void newShortcuts_shouldBeFollowedByTheAutomaticShots_afterAChangeOfClassAndAfterLearning() {
+            final boolean learnsByItself = PlayerConfig.AUTO_LEARN_SKILLS;
+            final List<String> lines =
+                    StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                        fight.act(() -> {
+                            final Player hero = fight.player("hero", PlayerClass.PHOENIX_KNIGHT, 1);
+                            hero.addAutoSoulShot(SOULSHOT);
+                        });
+                        fight.record();
+                        try {
+                            PlayerConfig.AUTO_LEARN_SKILLS = true;
+                            fight.act(() -> {
+                                final Player hero = fight.creature("hero");
+                                assertThat(hero.giveAvailableSkills(false, true, true))
+                                        .isPositive();
+                            });
+                            PlayerConfig.AUTO_LEARN_SKILLS = false;
+                            fight.act(() -> {
+                                final Player hero = fight.creature("hero");
+                                assertThat(Subclasses.add(hero, PlayerClass.SORCERER.getId()))
+                                        .isTrue();
+                            });
+                        } finally {
+                            PlayerConfig.AUTO_LEARN_SKILLS = learnsByItself;
+                        }
+                    }));
+
+            final List<String> shown = lines.stream()
+                    .filter(line -> line.contains(SHORTCUT_LIST) || line.contains(SHOTS_ON))
+                    .map(line -> line.contains(SHOTS_ON) ? "shots" : "list")
+                    .toList();
+            assertThat(shown).containsExactly("list", "shots", "list", "shots");
         }
 
         @Test
