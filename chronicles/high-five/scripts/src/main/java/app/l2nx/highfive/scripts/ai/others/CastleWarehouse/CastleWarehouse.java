@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -19,100 +23,78 @@
  */
 package app.l2nx.highfive.scripts.ai.others.CastleWarehouse;
 
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clan.BloodAlliances;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.Map;
+import java.util.function.Consumer;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Castle Warehouse Keeper AI.
+ * The warehouse keepers of the castles keep the Blood Alliances of the clan for its lord and change one for Blood Oaths.
+ *
  * @author malyelfik
  */
-public class CastleWarehouse extends Script {
-    // NPCs
-    private static final int[] NPCS = {
-        35099, // Warehouse Keeper (Gludio)
-        35141, // Warehouse Keeper (Dion)
-        35183, // Warehouse Keeper (Giran)
-        35225, // Warehouse Keeper (Oren)
-        35273, // Warehouse Keeper (Aden)
-        35315, // Warehouse Keeper (Inadril)
-        35362, // Warehouse Keeper (Goddard)
-        35508, // Warehouse Keeper (Rune)
-        35554, // Warehouse Keeper (Schuttgart)
+@RequiredArgsConstructor
+public final class CastleWarehouse implements Script {
+    private static final int[] WAREHOUSE_KEEPERS = {
+        35099, // Gludio
+        35141, // Dion
+        35183, // Giran
+        35225, // Oren
+        35273, // Aden
+        35315, // Innadril
+        35362, // Goddard
+        35508, // Rune
+        35554, // Schuttgart
     };
 
-    // Items
     private static final int BLOOD_OATH = 9910;
     private static final int BLOOD_ALLIANCE = 9911;
+    private static final int OATHS_FOR_AN_ALLIANCE = 30;
 
-    private CastleWarehouse() {
-        addStartNpc(NPCS);
-        addTalkId(NPCS);
-        addFirstTalkId(NPCS);
-    }
+    private final Items items;
+    private final BloodAlliances bloodAlliances;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = event;
-        switch (event) {
-            case "warehouse-01.html":
-            case "warehouse-02.html":
-            case "warehouse-03.html": {
-                break;
+    public void register(ScriptRegistration on) {
+        on.npc(WAREHOUSE_KEEPERS)
+                .firstTalk("warehouse-01.html")
+                .pages("warehouse-01.html", "warehouse-02.html", "warehouse-03.html")
+                .link("warehouse-04.html", ofTheLord(CastleWarehouse::showCount))
+                .link("Receive", ofTheLord(this::receive))
+                .link("Exchange", ofTheLord(this::exchange));
+    }
+
+    private static Consumer<Click> ofTheLord(Consumer<Click> handler) {
+        return click -> {
+            if (click.npc().isMyLord(click.player())) {
+                handler.accept(click);
+            } else {
+                click.open("warehouse-no.html");
             }
-            case "warehouse-04.html": {
-                htmltext = !npc.isMyLord(player)
-                        ? "warehouse-no.html"
-                        : getHtm(player, "warehouse-04.html")
-                                .replace(
-                                        "%blood%",
-                                        Integer.toString(player.getClan().getBloodAllianceCount()));
-                break;
-            }
-            case "Receive": {
-                final Clan clan = player.getClan();
-                if (!npc.isMyLord(player)) {
-                    htmltext = "warehouse-no.html";
-                } else if (clan.getBloodAllianceCount() == 0) {
-                    htmltext = "warehouse-05.html";
-                } else {
-                    WorldPartition.writeBehind().move(() -> {
-                        giveItems(player, BLOOD_ALLIANCE, clan.getBloodAllianceCount());
-                        clan.resetBloodAllianceCount();
-                    });
-                    htmltext = "warehouse-06.html";
-                }
-                break;
-            }
-            case "Exchange": {
-                if (!npc.isMyLord(player)) {
-                    htmltext = "warehouse-no.html";
-                } else if (!hasQuestItems(player, BLOOD_ALLIANCE)) {
-                    htmltext = "warehouse-08.html";
-                } else {
-                    takeItems(player, BLOOD_ALLIANCE, 1);
-                    giveItems(player, BLOOD_OATH, 30);
-                    htmltext = "warehouse-07.html";
-                }
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
+        };
+    }
+
+    private static void showCount(Click click) {
+        final int count = click.player().getClan().getBloodAllianceCount();
+        click.open("warehouse-04.html", Map.of("blood", Integer.toString(count)));
+    }
+
+    private void receive(Click click) {
+        click.open(bloodAlliances.handOut(click.player()) ? "warehouse-06.html" : "warehouse-05.html");
+    }
+
+    private void exchange(Click click) {
+        final Player player = click.player();
+        if (items.take(player, BLOOD_ALLIANCE, 1)) {
+            items.give(player, BLOOD_OATH, OATHS_FOR_AN_ALLIANCE);
+            click.open("warehouse-07.html");
+        } else {
+            click.open("warehouse-08.html");
         }
-
-        return htmltext;
-    }
-
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        return "warehouse-01.html";
-    }
-
-    public static void main(String[] args) {
-        new CastleWarehouse();
     }
 }

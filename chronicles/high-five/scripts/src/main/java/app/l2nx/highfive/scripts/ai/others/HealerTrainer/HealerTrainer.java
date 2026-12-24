@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -20,31 +24,33 @@
 package app.l2nx.highfive.scripts.ai.others.HealerTrainer;
 
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.data.xml.SkillTreeData;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.skill.SkillLearning;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.SkillTreeKind;
 import app.l2nx.highfive.skill.Skills;
-import java.util.Collection;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Trainer healers AI.
+ * The trainers of the healers teach them skills of the other healers for pomanders, and take these skills back for a fee.
+ *
  * @author Zoey76
  */
-public class HealerTrainer extends Script {
-    // NPC
+@RequiredArgsConstructor
+public final class HealerTrainer implements Script {
     // @formatter:off
-    private static final int[] HEALER_TRAINERS = {
+    private static final int[] TRAINERS = {
         30022, 30030, 30032, 30036, 30067, 30068, 30116, 30117, 30118, 30119,
         30144, 30145, 30188, 30194, 30293, 30330, 30375, 30377, 30464, 30473,
         30476, 30680, 30701, 30720, 30721, 30858, 30859, 30860, 30861, 30864,
@@ -53,91 +59,80 @@ public class HealerTrainer extends Script {
     };
     // @formatter:on
 
-    // Misc
+    private static final int HANELLIN = 30864;
     private static final int MIN_LEVEL = 76;
     private static final int MIN_CLASS_LEVEL = 3;
+    private static final int POMANDER_OF_CARDINAL = 15307;
+    private static final int POMANDER_OF_EVA_SAINT = 15308;
+    private static final int POMANDER_OF_SHILLIEN_SAINT = 15309;
 
-    private HealerTrainer() {
-        addStartNpc(HEALER_TRAINERS);
-        addTalkId(HEALER_TRAINERS);
-        addFirstTalkId(HEALER_TRAINERS);
-    }
+    private final Items items;
+    private final SkillLearning learning;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = null;
-        switch (event) {
-            case "30864.html":
-            case "30864-1.html": {
-                htmltext = event;
-                break;
-            }
-            case "SkillTransfer": {
-                htmltext = "main.html";
-                break;
-            }
-            case "SkillTransferLearn": {
-                if (!npc.getTemplate().canTeach(player.getPlayerClass())) {
-                    htmltext = npc.getId() + "-noteach.html";
-                    break;
-                }
+    public void register(ScriptRegistration on) {
+        for (int trainer : TRAINERS) {
+            on.npc(trainer).firstTalk(trainer + ".html");
+        }
+        on.npc(HANELLIN).pages("30864.html", "30864-1.html");
+        on.npc(TRAINERS)
+                .link("SkillTransfer", click -> click.open("main.html"))
+                .link("SkillTransferLearn", this::teach)
+                .link("SkillTransferCleanse", this::cleanse);
+    }
 
-                if ((player.getLevel() < MIN_LEVEL) || (player.getPlayerClass().level() < MIN_CLASS_LEVEL)) {
-                    htmltext = "learn-lowlevel.html";
-                    break;
-                }
+    private void teach(Click click) {
+        if (!teachesTheClass(click)) {
+            click.open(click.npc().getId() + "-noteach.html");
+        } else if (!isExperienced(click.player())) {
+            click.open("learn-lowlevel.html");
+        } else {
+            learning.open(click.player(), SkillTreeKind.TRANSFER, click.npc());
+        }
+    }
 
-                SkillLearning.getInstance().open(player, SkillTreeKind.TRANSFER, npc);
-                break;
-            }
-            case "SkillTransferCleanse": {
-                if (!npc.getTemplate().canTeach(player.getPlayerClass())) {
-                    htmltext = "cleanse-no.html";
-                    break;
-                }
+    private void cleanse(Click click) {
+        final Player player = click.player();
+        if (!teachesTheClass(click) || !isExperienced(player)) {
+            click.open("cleanse-no.html");
+        } else if (player.getAdena() < PlayerConfig.FEE_DELETE_TRANSFER_SKILLS) {
+            player.tell(MessageKey.YOU_CANNOT_RESET_THE_SKILL_LINK_BECAUSE_THERE_IS_NOT_ENOUGH_ADENA);
+        } else if (hasPomanderLeft(player)) {
+            click.open("cleanse-no_skills.html");
+        } else {
+            takeSkillsBack(click);
+        }
+    }
 
-                if ((player.getLevel() < MIN_LEVEL) || (player.getPlayerClass().level() < MIN_CLASS_LEVEL)) {
-                    htmltext = "cleanse-no.html";
-                    break;
-                }
-
-                if (player.getAdena() < PlayerConfig.FEE_DELETE_TRANSFER_SKILLS) {
-                    player.tell(MessageKey.YOU_CANNOT_RESET_THE_SKILL_LINK_BECAUSE_THERE_IS_NOT_ENOUGH_ADENA);
-                    break;
-                }
-
-                if (hasTransferSkillItems(player)) {
-                    // Come back when you have used all transfer skill items for this class.
-                    htmltext = "cleanse-no_skills.html";
-                } else {
-                    final Collection<SkillLearn> skills = SkillTreeData.getInstance()
-                            .getTransferSkillTree(player.getPlayerClass())
-                            .values();
-                    final boolean hasSkills = skills.stream().anyMatch(skillLearn -> isLearned(player, skillLearn));
-                    if (!hasSkills
-                            || !Items.charge(
-                                    ItemProcessType.FEE,
-                                    player,
-                                    Inventory.ADENA_ID,
-                                    PlayerConfig.FEE_DELETE_TRANSFER_SKILLS,
-                                    npc)) {
-                        break;
-                    }
-
-                    for (SkillLearn skillLearn : skills) {
-                        if (isLearned(player, skillLearn)) {
-                            LearnedSkills.forget(player, skillLearn.getSkillId());
-                            for (ItemHolder item : skillLearn.getRequiredItems()) {
-                                Items.grant(ItemProcessType.REFUND, player, item.getId(), item.getCount(), npc);
-                            }
-                        }
-                    }
-                }
-                break;
-            }
+    private void takeSkillsBack(Click click) {
+        final Player player = click.player();
+        final List<SkillLearn> learned = learning.transferSkills(player.getPlayerClass()).stream()
+                .filter(skill -> isLearned(player, skill))
+                .toList();
+        if (learned.isEmpty()
+                || !Items.charge(
+                        ItemProcessType.FEE,
+                        player,
+                        Inventory.ADENA_ID,
+                        PlayerConfig.FEE_DELETE_TRANSFER_SKILLS,
+                        click.npc())) {
+            return;
         }
 
-        return htmltext;
+        for (SkillLearn skill : learned) {
+            LearnedSkills.forget(player, skill.getSkillId());
+            for (ItemHolder paid : skill.getRequiredItems()) {
+                Items.grant(ItemProcessType.REFUND, player, paid.getId(), paid.getCount(), click.npc());
+            }
+        }
+    }
+
+    private static boolean teachesTheClass(Click click) {
+        return click.npc().getTemplate().canTeach(click.player().getPlayerClass());
+    }
+
+    private static boolean isExperienced(Player player) {
+        return (player.getLevel() >= MIN_LEVEL) && (player.getPlayerClass().level() >= MIN_CLASS_LEVEL);
     }
 
     /** The stance of an Inquisitor gives one of these skills too, and nobody has paid for that one. */
@@ -145,40 +140,13 @@ public class HealerTrainer extends Script {
         return Skills.levelFrom(player, SkillSource.LEARNED, skill.getSkillId()) > 0;
     }
 
-    /**
-     * Verify if the player has the required item.
-     * @param player the player to verify
-     * @return {@code true} if the player has the item for the current class, {@code false} otherwise
-     */
-    private static boolean hasTransferSkillItems(Player player) {
-        int itemId;
-        switch (player.getPlayerClass()) {
-            case CARDINAL: {
-                itemId = 15307;
-                break;
-            }
-            case EVA_SAINT: {
-                itemId = 15308;
-                break;
-            }
-            case SHILLIEN_SAINT: {
-                itemId = 15309;
-                break;
-            }
-            default: {
-                itemId = -1;
-            }
-        }
-
-        return (player.getInventory().getInventoryItemCount(itemId, -1) > 0);
-    }
-
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        return npc.getId() + ".html";
-    }
-
-    public static void main(String[] args) {
-        new HealerTrainer();
+    /** Of the class in play. */
+    private boolean hasPomanderLeft(Player player) {
+        return switch (player.getPlayerClass()) {
+            case CARDINAL -> items.has(player, POMANDER_OF_CARDINAL);
+            case EVA_SAINT -> items.has(player, POMANDER_OF_EVA_SAINT);
+            case SHILLIEN_SAINT -> items.has(player, POMANDER_OF_SHILLIEN_SAINT);
+            default -> false;
+        };
     }
 }
