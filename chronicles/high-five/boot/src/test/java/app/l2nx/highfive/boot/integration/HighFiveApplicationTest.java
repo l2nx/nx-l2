@@ -326,6 +326,7 @@ import javax.sql.DataSource;
 import jdk.jfr.Event;
 import jdk.jfr.Name;
 import jdk.jfr.Recording;
+import jdk.jfr.consumer.RecordedClass;
 import jdk.jfr.consumer.RecordedEvent;
 import jdk.jfr.consumer.RecordedMethod;
 import jdk.jfr.consumer.RecordingFile;
@@ -341,6 +342,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestReporter;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -11387,6 +11389,53 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
     }
 
+    /** After every scene: what the loop loads in play it reads from the disk while the world stands still. */
+    @Nested
+    @Order(Integer.MAX_VALUE - 2)
+    class ClassesInPlay {
+        private static final List<String> OF_THE_TESTS =
+                List.of("org.assertj.", "org.junit.", "org.mockito.", "net.bytebuddy.");
+
+        @Test
+        void loop_shouldLoadNoClass_onceTheServerHasStarted(@TempDir Path directory, TestReporter reporter)
+                throws IOException {
+            final Path file = directory.resolve("loaded.jfr");
+            try (Recording watch = LifecycleOrder.LOADED) {
+                watch.dump(file);
+            }
+
+            // The file also holds the events of the other recordings of this JVM.
+            final List<RecordedEvent> events = RecordingFile.readAllEvents(file).stream()
+                    .filter(event -> event.getEventType().getName().equals("jdk.ClassLoad"))
+                    .toList();
+            assertThat(events).as("the watch has seen nothing").isNotEmpty();
+
+            final Map<Boolean, List<String>> loaded = events.stream()
+                    // A thread of the JVM itself has no name in Java.
+                    .filter(event -> "l2nx-loop-world"
+                            .equals(event.getThread("eventThread").getJavaName()))
+                    .filter(event -> !isForTheTests(event))
+                    .map(event -> event.getClass("loadedClass").getName())
+                    .distinct()
+                    // A lambda has an address in its name: the JVM makes it in memory.
+                    .collect(Collectors.partitioningBy(name -> name.contains(".0x")));
+            reporter.publishEntry(
+                    "lambdas made by the loop", String.valueOf(loaded.get(true).size()));
+            assertThat(loaded.get(false)).isEmpty();
+        }
+
+        /** The scenes run on the loop too: a class of the libraries they use, or one that such a library asks for. */
+        private static boolean isForTheTests(RecordedEvent event) {
+            return Stream.concat(
+                            Stream.of(event.getClass("loadedClass")),
+                            Stream.ofNullable(event.getStackTrace())
+                                    .flatMap(trace -> trace.getFrames().stream())
+                                    .map(frame -> frame.getMethod().getType()))
+                    .map(RecordedClass::getName)
+                    .anyMatch(name -> OF_THE_TESTS.stream().anyMatch(name::startsWith));
+        }
+    }
+
     @Nested
     @Order(Integer.MAX_VALUE - 1)
     class Countdown {
@@ -11528,6 +11577,15 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     .map(line -> line.trim().split("\\s+"))
                     .filter(columns -> columns.length > 3)
                     .forEach(columns -> CLASSES_IN_USE.add(columns[3]));
+        }
+
+        /** Every class the JVM loads once the server has started. */
+        static final Recording LOADED = new Recording();
+
+        @EventListener
+        void watchTheClasses(ApplicationStartedEvent started) {
+            LOADED.enable("jdk.ClassLoad").withoutThreshold().withStackTrace();
+            LOADED.start();
         }
 
         @EventListener

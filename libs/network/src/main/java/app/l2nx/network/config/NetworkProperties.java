@@ -138,6 +138,12 @@ public record NetworkProperties(
     }
 
     public static NetworkProperties defaults() {
-        return new Binder(new MapConfigurationPropertySource()).bindOrCreate("l2nx.network", NetworkProperties.class);
+        return Defaults.VALUE;
+    }
+
+    /** Bound once, when first asked for. */
+    private static final class Defaults {
+        static final NetworkProperties VALUE =
+                new Binder(new MapConfigurationPropertySource()).bindOrCreate("l2nx.network", NetworkProperties.class);
     }
 }

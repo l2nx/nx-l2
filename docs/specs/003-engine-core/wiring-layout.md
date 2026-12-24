@@ -35,10 +35,14 @@ a health check on it needs a start period above the load time.
 
 1. **Network:** starts nothing. On stop, last: farewell to the clients, their connections and sessions close, then the
    GS-link.
-2. **Classes** (`LinkedClasses`): every class is loaded and linked, none of its code runs
-   ([#529](https://github.com/l2nx/nx-l2/issues/529)). At first use it held the world for 44 to 77 ms with the first
-   login, now 26 to 32 ms, for 0.3 s of the start. An AOT cache of the JDK was tried first: the JVM refused it, and it
-   fits only the collector and flags it was made with.
+2. **Classes** (`LinkedClasses`): every class of the server is loaded and linked, every class of a library or the JDK they
+   name, and what those name in turn; none of their code runs ([#529](https://github.com/l2nx/nx-l2/issues/529)). At first
+   use it held the world for 44 to 77 ms with the first login, now 26 to 32 ms. With the classes of the server alone, the
+   first item to change hands loaded 23 classes of fastutil in the pass, and on a busy disk that took 98 ms
+   ([#568](https://github.com/l2nx/nx-l2/issues/568)). A test on the booted server lets the loop load none after the
+   start. Followed all the way and not a step or two: each shorter rule left out classes that are used in play. The JDK
+   is half of them, 2.5 s and 52 MB of metaspace: the scenes of the tests needed 16 classes of it for the first time.
+   An AOT cache of the JDK was tried first: the JVM refused it, and it fits only the collector and flags it was made with.
 3. **Partition runtime:** the loop threads start. On stop the loops drain, bounded by
    `spring.lifecycle.timeout-per-shutdown-phase`.
 4. **World:** loads in the first message of the loop and waits until the loop has caught up
