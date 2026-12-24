@@ -29,6 +29,7 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.world.movement.TeleportStarted;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -43,6 +44,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -113,6 +115,20 @@ class PassengersTest {
         verify(rider, never()).teleToLocation(any(Location.class), anyBoolean());
         verify(stowaway).tell(MessageKey.YOU_DO_NOT_POSSESS_THE_CORRECT_TICKET_TO_BOARD_THE_BOAT);
         verify(stowaway).teleToLocation(PIER, true);
+    }
+
+    /** Whichever way the teleport is called: each tells of itself. */
+    @ParameterizedTest(name = "the boat teleports: {0}, still aboard: {0}")
+    @ValueSource(booleans = {false, true})
+    void teleport_shouldTakeThePassengerOff_unlessTheBoatItselfTeleports(boolean boatTeleports) {
+        final Player player = onBoard(0);
+
+        WorldLoopExtension.runInPass(() -> {
+            boat.setTeleporting(boatTeleports);
+            new TeleportedPassengers().on(new TeleportStarted(player));
+        });
+
+        assertThat(isAboard(player)).isEqualTo(boatTeleports);
     }
 
     @ParameterizedTest(name = "{0} units from the boat, left: {1}")
