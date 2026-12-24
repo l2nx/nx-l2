@@ -8,6 +8,9 @@ import app.l2nx.engine.core.session.Session;
 import app.l2nx.engine.core.session.SessionState;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.data.xml.NpcData;
+import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.entity.actor.instance.Monster;
+import app.l2nx.highfive.skill.Hits;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.PlayerLifecycles;
 import app.l2nx.highfive.entity.groups.Party;
@@ -114,6 +117,10 @@ public final class CrowdLeaves {
             scene.gather(characters, crowd, summons);
             if ("teleport".equals(System.getenv("SCENE"))) {
                 System.out.println("TELEPORT " + tag + " summons " + summons + " " + scene.teleports(14));
+                return;
+            }
+            if ("cold".equals(System.getenv("SCENE"))) {
+                scene.cold(System.getenv("KIND"), System.getenv("RECORD").equals("jfr"));
                 return;
             }
             if ("close".equals(System.getenv("SCENE"))) {
@@ -526,6 +533,67 @@ public final class CrowdLeaves {
         settle(3);
         return lost.size() + " players, left " + left + ", pass of the command us " + first / 1_000 + " (to put the others into the queue " + calls[0] / 1_000 + ")" + ", longest pass us " + longest / 1_000
                 + ", over 20 ms " + over20 + ", over 50 ms " + over50 + ", all gone after ms " + (now - begin) + ", other timers late by ms at most " + late[0];
+    }
+
+    /** The first exits of a process, or the first hits at a crowd who all see each other: six waves, no collection asked for. */
+    private void cold(String kind, boolean recorded) {
+        final Monster[] boss = new Monster[1];
+        if (kind.equals("hit")) {
+            fight.act(() -> {
+                all.forEach(player -> player.setMortal(false));
+                boss[0] = new Monster(NpcData.getInstance().getTemplate(20_148));
+                boss[0].disableCoreAI(true);
+                final Location place = places.getFirst();
+                boss[0].spawnMe(place.getX(), place.getY(), place.getZ());
+            });
+        }
+        settle(100);
+        final ColdPasses passes = recorded ? new ColdPasses() : null;
+        for (int wave = 1; wave <= 6; wave++) {
+            final List<Player> some = List.copyOf(all.subList(0, 100));
+            if (!kind.equals("hit")) {
+                all.removeAll(some);
+            }
+            long longest = 0;
+            long busy = 0;
+            int at = 0;
+            int over20 = 0;
+            long took = 0;
+            for (int number = 0; number < 1_500; number++) {
+                final long step = Math.max(1, (took + 999_999) / 1_000_000);
+                final ColdPasses.Pass event = new ColdPasses.Pass();
+                event.wave = wave;
+                event.number = number;
+                now += step;
+                event.begin();
+                final long start = System.nanoTime();
+                if (number > 0) {
+                    fight.skip(Duration.ofMillis(step));
+                } else if (kind.equals("hit")) {
+                    fight.act(() -> Hits.hit(boss[0], SkillData.getInstance().getSkill(4_106, 1), new ArrayList<>(all)));
+                } else {
+                    fight.act(() -> some.forEach(player -> MassWork.run(MassWork.Kind.PLAYER, () -> Disconnection.throwOut(player, LeaveWorld.STATIC_PACKET))));
+                }
+                took = System.nanoTime() - start;
+                event.commit();
+                connections.drain();
+                busy += took > 500_000 ? took : 0;
+                over20 += took > 20_000_000 ? 1 : 0;
+                if (took > longest) {
+                    longest = took;
+                    at = number;
+                }
+            }
+            System.out.println("COLD " + kind + " wave " + wave + " longest pass us " + longest / 1_000 + " no " + at + ", over 20 ms " + over20 + ", busy ms " + busy / 1_000_000);
+            settle(40);
+        }
+        if (recorded) {
+            try {
+                passes.print(kind);
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(e);
+            }
+        }
     }
 
     private String closeAllAtOnce() {
