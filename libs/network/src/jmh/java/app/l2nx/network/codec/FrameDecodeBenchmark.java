@@ -69,9 +69,9 @@ public class FrameDecodeBenchmark {
                     }
                 });
         final GameFrameCipher sender = GameFrameCipher.server();
-        // The first frame of a connection, the one with the key, goes out as it is.
-        sender.encrypt(Unpooled.buffer(1).writeByte(0), 0, 1);
         sender.setKey(KEY);
+        // The first frame after that, the one that tells the key, goes out as it is.
+        sender.encrypt(Unpooled.buffer(1).writeByte(0), 0, 1);
         batch = PooledByteBufAllocator.DEFAULT.buffer();
         for (int i = 0; i < framesPerRead; i++) {
             final int start = batch.writerIndex();
