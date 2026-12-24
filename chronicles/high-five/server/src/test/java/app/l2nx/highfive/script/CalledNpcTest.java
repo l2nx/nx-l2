@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import org.junit.jupiter.api.Test;
@@ -29,6 +30,17 @@ class CalledNpcTest {
         when(npc.isDead()).thenReturn(true);
 
         assertThat(alive).isTrue();
+        assertThat(called.isThere()).isFalse();
+    }
+
+    @Test
+    void isThere_shouldOutlastTheDeath_untilTheKillIsTold() {
+        final Attackable monster = mock(Attackable.class);
+        called.set(monster, caller);
+        when(monster.isDead()).thenReturn(true);
+        when(monster.isKillUntold()).thenReturn(true, false);
+
+        assertThat(called.isThere()).isTrue();
         assertThat(called.isThere()).isFalse();
     }
 
