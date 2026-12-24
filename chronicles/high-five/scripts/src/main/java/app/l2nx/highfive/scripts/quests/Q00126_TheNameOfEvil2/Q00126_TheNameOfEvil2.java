@@ -314,9 +314,7 @@ public class Q00126_TheNameOfEvil2 extends Quest {
                     return null;
                 }
 
-                giveItems(player, BONE_POWDER, 1);
-                playSound(player, QuestSound.ETCSOUND_ELROKI_SONG_FULL);
-                Replication.emit(npc, SkillAnimationPlayed.of(npc, player, 5089, 1, 1000));
+                giveTheAshes(npc, player);
                 break;
             }
             case "32122-8.html": {
@@ -591,7 +589,13 @@ public class Q00126_TheNameOfEvil2 extends Quest {
                             break;
                         }
                         case 17: {
-                            htmltext = hasQuestItems(player, BONE_POWDER) ? "32122-7.html" : "32122-7b.html";
+                            if (hasQuestItems(player, BONE_POWDER)) {
+                                htmltext = "32122-7b.html";
+                            } else {
+                                // The page after the song was closed before its link gave them.
+                                giveTheAshes(npc, player);
+                                htmltext = "32122-7.html";
+                            }
                             break;
                         }
                         case 18: {
@@ -666,5 +670,11 @@ public class Q00126_TheNameOfEvil2 extends Quest {
         }
 
         return htmltext;
+    }
+
+    private void giveTheAshes(Npc grave, Player player) {
+        giveItems(player, BONE_POWDER, 1);
+        playSound(player, QuestSound.ETCSOUND_ELROKI_SONG_FULL);
+        Replication.emit(grave, SkillAnimationPlayed.of(grave, player, 5089, 1, 1000));
     }
 }
