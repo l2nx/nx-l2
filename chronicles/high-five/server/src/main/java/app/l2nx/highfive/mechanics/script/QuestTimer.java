@@ -63,7 +63,7 @@ public class QuestTimer {
         }
 
         if (player != null) {
-            player.addQuestTimer(this);
+            PlayerTimers.add(player, this);
         }
     }
 
@@ -100,7 +100,7 @@ public class QuestTimer {
         }
 
         if (player != null) {
-            player.removeQuestTimer(this);
+            PlayerTimers.remove(player, this);
         }
     }
 
