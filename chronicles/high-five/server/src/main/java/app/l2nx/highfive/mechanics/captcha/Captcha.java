@@ -48,7 +48,8 @@ public class Captcha {
     private static final int CAPTCHA_WORD_LENGTH = 5;
 
     private static final int CAPTCHA_MIN_ID = 19000;
-    private static final int CAPTCHA_MAX_ID = 25000;
+    /** Below the numbers of the crests of clans, which begin at 100,000 in the database. */
+    public static final int CAPTCHA_MAX_ID = 25000;
 
     // The answer and the id are secrets: a seeded, recorded game RNG would make them predictable.
     private static final SecureRandom SECRET_RANDOM = new SecureRandom();
