@@ -37,6 +37,7 @@ import app.l2nx.highfive.chat.view.TimerShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.custom.DualboxCheckConfig;
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.Location;
@@ -802,7 +803,7 @@ public class TvT extends Event {
             return false;
         }
 
-        if (player.isCursedWeaponEquipped() || (player.getKarma() > 0)) {
+        if (CursedHolders.isHolder(player) || (player.getKarma() > 0)) {
             player.tell(ScriptText.EVENT_CHAOTIC);
             return false;
         }

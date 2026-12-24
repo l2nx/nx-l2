@@ -26,6 +26,7 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.voiced;
 import app.l2nx.highfive.config.custom.WeddingConfig;
 import app.l2nx.highfive.couple.CoupleManager;
 import app.l2nx.highfive.couple.Couples;
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.Location;
@@ -238,7 +239,7 @@ public class Wedding implements IVoicedCommandHandler {
             return false;
         }
 
-        if (activeChar.isCursedWeaponEquipped()) {
+        if (CursedHolders.isHolder(activeChar)) {
             activeChar.tell(ScriptText.LOVE_WITH_CURSED_WEAPON);
             return false;
         }
@@ -311,7 +312,7 @@ public class Wedding implements IVoicedCommandHandler {
             return false;
         }
 
-        if (partner.isCursedWeaponEquipped()) {
+        if (CursedHolders.isHolder(partner)) {
             activeChar.tell(ScriptText.PARTNER_WITH_CURSED_WEAPON);
             return false;
         }

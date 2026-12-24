@@ -29,6 +29,7 @@ package app.l2nx.highfive.network.protocol.p267.serverpackets;
 import app.l2nx.highfive.clan.ClanMemberships;
 import app.l2nx.highfive.clan.SocialClasses;
 import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Helm;
@@ -229,8 +230,8 @@ public class UserInfo extends ServerPacket {
         buffer.writeInt(ClanMemberships.subunitOf(player));
         buffer.writeInt(appearance.getTitleColor());
         buffer.writeInt(
-                player.isCursedWeaponEquipped()
-                        ? CursedWeaponsManager.getInstance().getLevel(player.getCursedWeaponEquippedId())
+                CursedHolders.isHolder(player)
+                        ? CursedWeaponsManager.getInstance().getLevel(CursedHolders.weaponOf(player))
                         : 0);
 
         // T1 Starts

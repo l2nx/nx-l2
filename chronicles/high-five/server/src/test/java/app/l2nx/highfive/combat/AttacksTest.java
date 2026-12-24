@@ -20,6 +20,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.WorldTestObjects;
@@ -125,11 +126,17 @@ class AttacksTest {
     })
     void start_shouldTakeTheCp_betweenACursedWeaponAndItsHunters(
             boolean cursed, boolean invulnerable, boolean hero, boolean enemyIsCursed, boolean taken) {
-        when(attacker.isCursedWeaponEquipped()).thenReturn(cursed);
         when(attacker.isHero()).thenReturn(hero);
         when(enemy.isInvul()).thenReturn(invulnerable);
-        when(enemy.isCursedWeaponEquipped()).thenReturn(enemyIsCursed);
-        WorldLoopExtension.runInPass(() -> enemy.vitals().setCp(100, 100));
+        WorldLoopExtension.runInPass(() -> {
+            enemy.vitals().setCp(100, 100);
+            if (cursed) {
+                CursedHolders.take(attacker, 8_190);
+            }
+            if (enemyIsCursed) {
+                CursedHolders.take(enemy, 8_190);
+            }
+        });
 
         attack(enemy);
 

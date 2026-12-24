@@ -25,6 +25,7 @@ package app.l2nx.highfive.chat;
 
 import app.l2nx.highfive.chat.ChatChannel.Factions;
 import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.ChatBroadcastType;
@@ -113,7 +114,7 @@ class OpenChannels {
     }
 
     private static ChatRefusal refusedByWeapon(Player speaker) {
-        return speaker.isCursedWeaponEquipped() ? ChatRefusal.of(MessageKey.CANNOT_SHOUT_WITH_CURSED_WEAPON) : null;
+        return CursedHolders.isHolder(speaker) ? ChatRefusal.of(MessageKey.CANNOT_SHOUT_WITH_CURSED_WEAPON) : null;
     }
 
     private static boolean isBelowMinimum(Player speaker) {

@@ -24,6 +24,7 @@
 package app.l2nx.highfive.pvp;
 
 import app.l2nx.highfive.config.RatesConfig;
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.data.xml.KarmaLossData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
@@ -53,7 +54,7 @@ public final class Karma {
     }
 
     public static void workOff(Player player, long exp) {
-        if (player.isCursedWeaponEquipped() || (player.getKarma() <= 0) || player.isInsideZone(ZoneId.PVP)) {
+        if (CursedHolders.isHolder(player) || (player.getKarma() <= 0) || player.isInsideZone(ZoneId.PVP)) {
             return;
         }
         final double worth = exp > 0 ? exp / RatesConfig.RATE_KARMA_LOST : -exp;

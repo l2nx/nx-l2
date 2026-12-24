@@ -22,6 +22,7 @@ package app.l2nx.highfive.trade;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -54,7 +55,7 @@ public final class StoreDeals {
         final Player owner = World.getPlayer(ownerHandle);
         if ((owner == null)
                 || (owner == customer)
-                || customer.isCursedWeaponEquipped()
+                || CursedHolders.isHolder(customer)
                 || !customer.isInsideRadius3D(owner, Npc.INTERACTION_DISTANCE)
                 || ((customer.getInstanceId() != owner.getInstanceId())
                         && (customer.getInstanceId() != EVERY_INSTANCE))) {

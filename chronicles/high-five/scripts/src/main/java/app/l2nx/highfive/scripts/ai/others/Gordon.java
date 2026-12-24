@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.ai.others;
 
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.mechanics.script.Script;
@@ -37,7 +38,7 @@ public class Gordon extends Script {
 
     @Override
     public void onCreatureSee(Npc npc, Creature creature) {
-        if (creature.isPlayer() && creature.asPlayer().isCursedWeaponEquipped()) {
+        if (creature.isPlayer() && CursedHolders.isHolder(creature.asPlayer())) {
             addAttackDesire(npc, creature);
         }
     }
