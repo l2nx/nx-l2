@@ -52,9 +52,6 @@ import org.apache.commons.lang3.StringUtils;
 public class OlympiadManagerLink implements IBypassHandler {
     private static final String[] COMMANDS = {"olympiaddesc", "olympiadnoble", "olybuff", "olympiad"};
 
-    private static final String FEWER_THAN = "Fewer than " + OlympiadConfig.OLYMPIAD_REG_DISPLAY;
-    private static final String MORE_THAN = "More than " + OlympiadConfig.OLYMPIAD_REG_DISPLAY;
-
     private static final SkillHolder[] ALLOWED_BUFFS = {
         new SkillHolder(4357, 2), // Haste Lv2
         new SkillHolder(4342, 2), // Wind Walk Lv2
@@ -143,15 +140,9 @@ public class OlympiadManagerLink implements IBypassHandler {
 
                         html.setFile(player, Olympiad.OLYMPIAD_HTML_PATH + "noble_registered.htm");
                         if (OlympiadConfig.OLYMPIAD_REG_DISPLAY > 0) {
-                            html.replace(
-                                    "%listClassed%",
-                                    classed < OlympiadConfig.OLYMPIAD_REG_DISPLAY ? FEWER_THAN : MORE_THAN);
-                            html.replace(
-                                    "%listNonClassedTeam%",
-                                    teams < OlympiadConfig.OLYMPIAD_REG_DISPLAY ? FEWER_THAN : MORE_THAN);
-                            html.replace(
-                                    "%listNonClassed%",
-                                    nonClassed < OlympiadConfig.OLYMPIAD_REG_DISPLAY ? FEWER_THAN : MORE_THAN);
+                            html.replace("%listClassed%", aboutHowMany(classed));
+                            html.replace("%listNonClassedTeam%", aboutHowMany(teams));
+                            html.replace("%listNonClassed%", aboutHowMany(nonClassed));
                         } else {
                             html.replace("%listClassed%", String.valueOf(classed));
                             html.replace("%listNonClassedTeam%", String.valueOf(teams));
@@ -396,6 +387,11 @@ public class OlympiadManagerLink implements IBypassHandler {
         }
 
         return true;
+    }
+
+    private static String aboutHowMany(int registered) {
+        final int shown = OlympiadConfig.OLYMPIAD_REG_DISPLAY;
+        return (registered < shown ? "Fewer than " : "More than ") + shown;
     }
 
     @Override
