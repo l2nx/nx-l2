@@ -42,6 +42,9 @@ public interface LoadBotView {
 
     long failedIntents(IntentKind kind);
 
+    /** Whom the last failed {@code Attack} or {@code UseSkill} was aimed at, which may be long left behind; 0 before one. */
+    int lastFailedTarget();
+
     /** Whether an intent of {@code kind} still waits for its answer; one past its timeout no longer does. */
     boolean waiting(IntentKind kind);
 }
