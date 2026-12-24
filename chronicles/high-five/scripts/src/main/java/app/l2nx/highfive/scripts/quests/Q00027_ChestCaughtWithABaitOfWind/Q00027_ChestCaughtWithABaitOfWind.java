@@ -22,113 +22,57 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00027_ChestCaughtWithABaitOfWind;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q00050_LanoscosSpecialBait.Q00050_LanoscosSpecialBait;
+import app.l2nx.highfive.scripts.quests.baitchest.BaitChest;
+import app.l2nx.highfive.scripts.quests.baitchest.BaitChestCourse;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Chest Caught With A Bait Of Wind (27)<br>
  * Original Jython script by DooMIta.
  * @author nonom
  */
-public class Q00027_ChestCaughtWithABaitOfWind extends Quest {
+@RequiredArgsConstructor
+public final class Q00027_ChestCaughtWithABaitOfWind implements Script {
     // NPCs
     private static final int LANOSCO = 31570;
     private static final int SHALING = 31434;
 
     // Items
     private static final int BLUE_TREASURE_BOX = 6500;
-    private static final int STRANGE_BLUESPRINT = 7625;
+    private static final int STRANGE_BLUEPRINT = 7625;
     private static final int BLACK_PEARL_RING = 880;
 
-    public Q00027_ChestCaughtWithABaitOfWind() {
-        super(27);
-        addStartNpc(LANOSCO);
-        addTalkId(LANOSCO, SHALING);
-        registerQuestItems(STRANGE_BLUESPRINT);
-    }
+    private static final int MIN_LEVEL = 27;
+
+    private static final BaitChest CHEST = BaitChest.builder()
+            .questId(27)
+            .fisher(LANOSCO)
+            .receiver(SHALING)
+            .baitQuest(Q00050_LanoscosSpecialBait.class)
+            .minLevel(MIN_LEVEL)
+            .chest(BLUE_TREASURE_BOX)
+            .delivery(STRANGE_BLUEPRINT)
+            .reward(BLACK_PEARL_RING)
+            .refusalPage("31570-02.htm")
+            .offerPage("31570-01.htm")
+            .acceptPage("31570-03.htm")
+            .chestPage("31570-04.htm")
+            .noChestPage("31570-05.htm")
+            .openLink("31570-05.htm")
+            .openedPage("31570-06.htm")
+            .deliveringPage("31570-07.htm")
+            .receiverPage("31434-00.htm")
+            .deliverLink("31434-02.htm")
+            .deliveredPage("31434-01.htm")
+            .build();
+
+    private final BaitChestCourse course;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = event;
-        final QuestState st = getQuestState(player, false);
-        if (st == null) {
-            return htmltext;
-        }
-
-        switch (event) {
-            case "31570-03.htm": {
-                st.startQuest();
-                break;
-            }
-            case "31570-05.htm": {
-                if (st.isCond(1) && hasQuestItems(player, BLUE_TREASURE_BOX)) {
-                    htmltext = "31570-06.htm";
-                    st.setCond(2, true);
-                    giveItems(player, STRANGE_BLUESPRINT, 1);
-                    takeItems(player, BLUE_TREASURE_BOX, -1);
-                }
-                break;
-            }
-            case "31434-02.htm": {
-                if (st.isCond(2) && hasQuestItems(player, STRANGE_BLUESPRINT)) {
-                    giveItems(player, BLACK_PEARL_RING, 1);
-                    st.exitQuest(false, true);
-                    htmltext = "31434-01.htm";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState st = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (st.getState()) {
-            case State.COMPLETED: {
-                htmltext = getAlreadyCompletedMsg(player);
-                break;
-            }
-            case State.CREATED: {
-                final QuestState qs = player.getQuestState(Q00050_LanoscosSpecialBait.class.getSimpleName());
-                if (npc.getId() == LANOSCO) {
-                    htmltext = "31570-02.htm";
-                    if (qs != null) {
-                        htmltext = ((player.getLevel() >= 27) && qs.isCompleted()) ? "31570-01.htm" : htmltext;
-                    }
-                }
-                break;
-            }
-            case State.STARTED: {
-                switch (npc.getId()) {
-                    case LANOSCO: {
-                        if (st.isCond(1)) {
-                            if (hasQuestItems(player, BLUE_TREASURE_BOX)) {
-                                htmltext = "31570-04.htm";
-                            } else {
-                                htmltext = "31570-05.htm";
-                            }
-                        } else {
-                            htmltext = "31570-07.htm";
-                        }
-                        break;
-                    }
-                    case SHALING: {
-                        if (st.isCond(2)) {
-                            htmltext = "31434-00.htm";
-                        }
-                        break;
-                    }
-                }
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        course.register(on, CHEST);
     }
 }

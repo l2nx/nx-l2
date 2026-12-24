@@ -19,17 +19,21 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00155_FindSirWindawood;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Find Sir Windawood (155)
  * @author malyelfik
  */
-public class Q00155_FindSirWindawood extends Quest {
+@RequiredArgsConstructor
+public final class Q00155_FindSirWindawood implements Script {
     // NPCs
     private static final int ABELLOS = 30042;
     private static final int SIR_COLLIN_WINDAWOOD = 30311;
@@ -41,61 +45,37 @@ public class Q00155_FindSirWindawood extends Quest {
     // Misc
     private static final int MIN_LEVEL = 3;
 
-    public Q00155_FindSirWindawood() {
-        super(155);
-        addStartNpc(ABELLOS);
-        addTalkId(ABELLOS, SIR_COLLIN_WINDAWOOD);
-        registerQuestItems(OFFICIAL_LETTER);
-    }
+    private static final int FIND_SIR_WINDAWOOD = 1;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && event.equalsIgnoreCase("30042-03.htm")) {
-            if (!qs.isCreated()) {
-                return null;
-            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 155).items(OFFICIAL_LETTER);
 
-            qs.startQuest();
-            giveItems(player, OFFICIAL_LETTER, 1);
-            return event;
-        }
+        quest.start(ABELLOS)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30042-01.htm")
+                .offer("30042-02.htm")
+                .accept("30042-03.htm", this::handOverTheLetter);
+        quest.talk(ABELLOS).atStep(FIND_SIR_WINDAWOOD).open("30042-04.html");
 
-        return null;
+        quest.talk(SIR_COLLIN_WINDAWOOD).atStep(FIND_SIR_WINDAWOOD).run(this::deliver);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case ABELLOS: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        htmltext = (player.getLevel() >= MIN_LEVEL) ? "30042-02.htm" : "30042-01.htm";
-                        break;
-                    }
-                    case State.STARTED: {
-                        htmltext = "30042-04.html";
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = getAlreadyCompletedMsg(player);
-                        break;
-                    }
-                }
-                break;
-            }
-            case SIR_COLLIN_WINDAWOOD: {
-                if (qs.isStarted() && hasQuestItems(player, OFFICIAL_LETTER)) {
-                    giveItems(player, HASTE_POTION, 1);
-                    qs.exitQuest(false, true);
-                    htmltext = "30311-01.html";
-                }
-                break;
-            }
+    private void handOverTheLetter(QuestClick click) {
+        items.give(click.player(), OFFICIAL_LETTER, 1);
+        click.open("30042-03.htm");
+    }
+
+    private void deliver(QuestTalk talk) {
+        if (!items.has(talk.player(), OFFICIAL_LETTER)) {
+            talk.openNothingHere();
+            return;
         }
 
-        return htmltext;
+        items.give(talk.player(), HASTE_POTION, 1);
+        talk.progress().finish();
+        talk.open("30311-01.html");
     }
 }

@@ -19,17 +19,20 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00112_WalkOfFate;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Walk of Fate (112)
  * @author Zoey76
  */
-public class Q00112_WalkOfFate extends Quest {
+@RequiredArgsConstructor
+public final class Q00112_WalkOfFate implements Script {
     // NPCs
     private static final int LIVINA = 30572;
     private static final int KARUDA = 32017;
@@ -40,70 +43,33 @@ public class Q00112_WalkOfFate extends Quest {
     // Misc
     private static final int MIN_LEVEL = 20;
 
-    public Q00112_WalkOfFate() {
-        super(112);
-        addStartNpc(LIVINA);
-        addTalkId(LIVINA, KARUDA);
-    }
+    private static final int MEET_KARUDA = 1;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs == null) || (player.getLevel() < MIN_LEVEL)) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 112);
 
-        String htmltext = null;
-        switch (event) {
-            case "30572-04.htm": {
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "32017-02.html": {
-                if (!qs.isStarted()) {
-                    return null;
-                }
-
-                giveAdena(player, 22308, true);
-                addExpAndSp(player, 112876, 5774);
-                giveItems(player, SCROLL_ENCHANT_ARMOR_D_GRADE, 1);
-                qs.exitQuest(false, true);
-                htmltext = event;
-            }
-        }
-
-        return htmltext;
+        quest.start(LIVINA)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30572-03.html")
+                .offer("30572-01.htm")
+                .accept("30572-04.htm");
+        quest.talk(LIVINA).atStep(MEET_KARUDA).open("30572-05.html");
+        quest.talk(KARUDA).atStep(MEET_KARUDA).open("32017-01.html");
+        quest.link(KARUDA, "32017-02.html").atStep(MEET_KARUDA).run(this::reward);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getLevel() < MIN_LEVEL) ? "30572-03.html" : "30572-01.htm";
-                break;
-            }
-            case State.STARTED: {
-                switch (npc.getId()) {
-                    case LIVINA: {
-                        htmltext = "30572-05.html";
-                        break;
-                    }
-                    case KARUDA: {
-                        htmltext = "32017-01.html";
-                        break;
-                    }
-                }
-                break;
-            }
-            case State.COMPLETED: {
-                htmltext = getAlreadyCompletedMsg(player);
-                break;
-            }
+    private void reward(QuestClick click) {
+        if (click.player().getLevel() < MIN_LEVEL) {
+            return;
         }
 
-        return htmltext;
+        items.rewardAdena(click.player(), 22308);
+        quests.rewardExperience(click.player(), 112876, 5774);
+        items.give(click.player(), SCROLL_ENCHANT_ARMOR_D_GRADE, 1);
+        click.progress().finish();
+        click.open("32017-02.html");
     }
 }

@@ -19,85 +19,37 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00122_OminousNews;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.errand.Errand;
+import app.l2nx.highfive.scripts.quests.errand.ErrandCourse;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Ominous News (122)<br>
  * Original Jython script by Polo.
  * @author malyelfik
  */
-public class Q00122_OminousNews extends Quest {
+@RequiredArgsConstructor
+public final class Q00122_OminousNews implements Script {
     // NPCs
     private static final int MOIRA = 31979;
     private static final int KARUDA = 32017;
 
-    public Q00122_OminousNews() {
-        super(122);
-        addStartNpc(MOIRA);
-        addTalkId(MOIRA, KARUDA);
-    }
+    private final ErrandCourse course;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return getNoQuestMsg(player);
-        }
-
-        switch (event) {
-            case "31979-02.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "32017-02.html": {
-                if (!qs.isStarted()) {
-                    return null;
-                }
-
-                giveAdena(player, 8923, true);
-                addExpAndSp(player, 45151, 2310);
-                qs.exitQuest(false, true);
-                break;
-            }
-        }
-
-        return event;
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case MOIRA: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        htmltext = (player.getLevel() >= 20) ? "31979-01.htm" : "31979-00.htm";
-                        break;
-                    }
-                    case State.STARTED: {
-                        htmltext = "31979-03.html";
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = getAlreadyCompletedMsg(player);
-                        break;
-                    }
-                }
-                break;
-            }
-            case KARUDA: {
-                if (qs.isStarted()) {
-                    htmltext = "32017-01.html";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        course.register(
+                on,
+                Errand.builder()
+                        .questId(122)
+                        .sender(MOIRA)
+                        .receiver(KARUDA)
+                        .minLevel(20)
+                        .adena(8923)
+                        .exp(45151)
+                        .sp(2310)
+                        .build());
     }
 }

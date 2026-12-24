@@ -19,19 +19,23 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00173_ToTheIsleOfSouls;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q00172_NewHorizons.Q00172_NewHorizons;
+import lombok.RequiredArgsConstructor;
 
 /**
  * To the Isle of Souls (173)
  * @author malyelfik
  */
-public class Q00173_ToTheIsleOfSouls extends Quest {
+@RequiredArgsConstructor
+public final class Q00173_ToTheIsleOfSouls implements Script {
     // NPCs
     private static final int GALLADUCCI = 30097;
     private static final int GENTLER = 30094;
@@ -42,96 +46,51 @@ public class Q00173_ToTheIsleOfSouls extends Quest {
     private static final int MARK_OF_TRAVELER = 7570;
     private static final int SCROLL_OF_ESCAPE_KAMAEL_VILLAGE = 9716;
 
-    public Q00173_ToTheIsleOfSouls() {
-        super(173);
-        addStartNpc(GALLADUCCI);
-        addTalkId(GALLADUCCI, GENTLER);
-        registerQuestItems(GALLADUCCIS_ORDER, MAGIC_SWORD_HILT);
-    }
+    private static final int PICK_UP_THE_ORDER = 1;
+    private static final int DELIVER_THE_ITEM = 2;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState st = getQuestState(player, false);
-        if (st == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 173).items(GALLADUCCIS_ORDER, MAGIC_SWORD_HILT);
 
-        String htmltext = event;
-        switch (event) {
-            case "30097-03.htm": {
-                if (!st.isCreated()) {
-                    return null;
-                }
+        quest.start(GALLADUCCI)
+                .requires(this::hasNewHorizonsBehind, "30097-02.htm")
+                .offer("30097-01.htm")
+                .accept("30097-03.htm", this::handOverTheOrder);
+        quest.talk(GALLADUCCI).atStep(PICK_UP_THE_ORDER).open("30097-04.html");
+        quest.talk(GALLADUCCI).atStep(DELIVER_THE_ITEM).open("30097-05.html");
+        quest.talk(GENTLER).atStep(PICK_UP_THE_ORDER).open("30094-01.html");
+        quest.talk(GENTLER).atStep(DELIVER_THE_ITEM).open("30094-03.html");
 
-                st.startQuest();
-                giveItems(player, GALLADUCCIS_ORDER, 1);
-                break;
-            }
-            case "30097-06.html": {
-                if (!st.isCond(2)) {
-                    return null;
-                }
-
-                giveItems(player, SCROLL_OF_ESCAPE_KAMAEL_VILLAGE, 1);
-                takeItems(player, MARK_OF_TRAVELER, 1);
-                st.exitQuest(false, true);
-                break;
-            }
-            case "30094-02.html": {
-                if (!st.isCond(1)) {
-                    return null;
-                }
-
-                st.setCond(2, true);
-                takeItems(player, GALLADUCCIS_ORDER, -1);
-                giveItems(player, MAGIC_SWORD_HILT, 1);
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
-        }
-
-        return htmltext;
+        quest.link(GENTLER, "30094-02.html").atStep(PICK_UP_THE_ORDER).run(this::handOverTheHilt);
+        quest.link(GALLADUCCI, "30097-06.html").atStep(DELIVER_THE_ITEM).run(this::sendHome);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState st = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case GALLADUCCI: {
-                switch (st.getState()) {
-                    case State.CREATED: {
-                        final QuestState qs = player.getQuestState(Q00172_NewHorizons.class.getSimpleName());
-                        htmltext = ((qs != null)
-                                        && qs.isCompleted()
-                                        && (player.getRace() == Race.KAMAEL)
-                                        && hasQuestItems(player, MARK_OF_TRAVELER))
-                                ? "30097-01.htm"
-                                : "30097-02.htm";
-                        break;
-                    }
-                    case State.STARTED: {
-                        htmltext = (st.isCond(1)) ? "30097-04.html" : "30097-05.html";
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = getAlreadyCompletedMsg(player);
-                        break;
-                    }
-                }
-                break;
-            }
-            case GENTLER: {
-                if (st.isStarted()) {
-                    htmltext = (st.isCond(1)) ? "30094-01.html" : "30094-03.html";
-                }
-                break;
-            }
-        }
+    private boolean hasNewHorizonsBehind(Player player) {
+        return quests.of(player, Q00172_NewHorizons.class).isCompleted()
+                && (player.getRace() == Race.KAMAEL)
+                && items.has(player, MARK_OF_TRAVELER);
+    }
 
-        return htmltext;
+    private void handOverTheOrder(QuestClick click) {
+        items.give(click.player(), GALLADUCCIS_ORDER, 1);
+        click.open("30097-03.htm");
+    }
+
+    private void handOverTheHilt(QuestClick click) {
+        click.progress().advanceTo(DELIVER_THE_ITEM);
+        items.takeAll(click.player(), GALLADUCCIS_ORDER);
+        items.give(click.player(), MAGIC_SWORD_HILT, 1);
+        click.open("30094-02.html");
+    }
+
+    private void sendHome(QuestClick click) {
+        items.give(click.player(), SCROLL_OF_ESCAPE_KAMAEL_VILLAGE, 1);
+        items.take(click.player(), MARK_OF_TRAVELER, 1);
+        click.progress().finish();
+        click.open("30097-06.html");
     }
 }
