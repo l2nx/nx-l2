@@ -30,6 +30,9 @@ import app.l2nx.load.bot.observation.ObjectGone;
 import app.l2nx.load.bot.observation.ObjectMoved;
 import app.l2nx.load.bot.observation.ObjectSeen;
 import app.l2nx.load.bot.observation.Observation;
+import app.l2nx.load.bot.observation.PartyClosed;
+import app.l2nx.load.bot.observation.PartyMemberLeft;
+import app.l2nx.load.bot.observation.PartyMemberShown;
 import app.l2nx.load.bot.observation.RaiseOffered;
 import app.l2nx.load.bot.observation.Revived;
 import app.l2nx.load.bot.observation.RunSpeedChanged;
@@ -96,6 +99,8 @@ public final class LoadBot implements LoadBotView {
     private final Int2ObjectOpenHashMap<ObjectSeen> visible = new Int2ObjectOpenHashMap<>();
     private final Collection<ObjectSeen> visibleView = Collections.unmodifiableCollection(visible.values());
     private final Int2ObjectOpenHashMap<DoorSeen> doors = new Int2ObjectOpenHashMap<>();
+    private final Int2ObjectOpenHashMap<PartyMemberShown> party = new Int2ObjectOpenHashMap<>();
+    private final Collection<PartyMemberShown> partyView = Collections.unmodifiableCollection(party.values());
     private final long[] failedIntents = new long[IntentKind.values().length];
     private final long[] levelSent;
     private final long[] levelTimeouts;
@@ -301,6 +306,11 @@ public final class LoadBot implements LoadBotView {
     @Override
     public boolean inClan() {
         return inClan;
+    }
+
+    @Override
+    public Collection<PartyMemberShown> party() {
+        return partyView;
     }
 
     @Override
@@ -819,6 +829,7 @@ public final class LoadBot implements LoadBotView {
             case Entered entered -> {
                 // Back from the character selection: what it saw before is shown again.
                 visible.clear();
+                party.clear();
                 selfObjectId = entered.selfObjectId();
                 position = entered.position();
                 runSpeed = entered.runSpeed();
@@ -828,6 +839,9 @@ public final class LoadBot implements LoadBotView {
             case DoorSeen door -> doors.put(door.doorId(), door);
             case Invited invited -> invitation = invited.union();
             case ClanShown _ -> inClan = true;
+            case PartyMemberShown member -> party.put(member.objectId(), member);
+            case PartyMemberLeft member -> party.remove(member.objectId());
+            case PartyClosed _ -> party.clear();
             case ObjectSeen seen -> {
                 final ObjectSeen known = visible.get(seen.objectId());
                 final boolean stillDead = known != null && known.dead();

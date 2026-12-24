@@ -4,8 +4,10 @@
  */
 package app.l2nx.load.bot.model;
 
-/** What a player can be invited to and stay in after a logout. */
+/** What a player can be invited to. */
 public enum Union {
     CLAN,
-    ALLIANCE
+    ALLIANCE,
+    /** Gone with a logout, unlike the others. */
+    PARTY
 }

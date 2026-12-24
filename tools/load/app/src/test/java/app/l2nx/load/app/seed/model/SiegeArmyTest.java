@@ -61,6 +61,18 @@ class SiegeArmyTest {
     }
 
     @Nested
+    class Parties {
+        @Test
+        void partyOf_shouldBeNineNeighboursOfOneClan_andTheRestOfIt() {
+            assertThat(army.partyOf(1)).containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9);
+            assertThat(army.partyOf(9)).isEqualTo(army.partyOf(1));
+            assertThat(army.partyOf(10)).startsWith(10).hasSize(9);
+            assertThat(army.partyOf(40)).as("the last of the clan").containsExactly(37, 38, 39, 40);
+            assertThat(army.partyOf(41)).as("another clan").startsWith(41);
+        }
+    }
+
+    @Nested
     class Healers {
         @Test
         void heals_shouldBeTheShareOfEverySide_andNeverTheMarshal() {

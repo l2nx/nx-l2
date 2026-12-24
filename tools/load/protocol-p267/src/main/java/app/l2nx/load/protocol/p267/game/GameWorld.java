@@ -12,6 +12,7 @@ import app.l2nx.load.bot.intent.Attack;
 import app.l2nx.load.bot.intent.Intent;
 import app.l2nx.load.bot.intent.IntentKind;
 import app.l2nx.load.bot.intent.Invite;
+import app.l2nx.load.bot.intent.InviteToParty;
 import app.l2nx.load.bot.intent.MoveTo;
 import app.l2nx.load.bot.intent.ResurrectInPlace;
 import app.l2nx.load.bot.intent.ReviveAtRestartPoint;
@@ -29,6 +30,9 @@ import app.l2nx.load.bot.observation.Invited;
 import app.l2nx.load.bot.observation.ObjectGone;
 import app.l2nx.load.bot.observation.ObjectMoved;
 import app.l2nx.load.bot.observation.ObjectSeen;
+import app.l2nx.load.bot.observation.PartyClosed;
+import app.l2nx.load.bot.observation.PartyMemberLeft;
+import app.l2nx.load.bot.observation.PartyMemberShown;
 import app.l2nx.load.bot.observation.RaiseOffered;
 import app.l2nx.load.bot.observation.Revived;
 import app.l2nx.load.bot.observation.RunSpeedChanged;
@@ -90,6 +94,14 @@ final class GameWorld {
     private static final int REQUEST_JOIN_ALLY = 0x8C;
     private static final int REQUEST_ANSWER_JOIN_ALLY = 0x8D;
     private static final int DLG_ANSWER = 0xC6;
+    private static final int REQUEST_JOIN_PARTY = 0x42;
+    private static final int REQUEST_ANSWER_JOIN_PARTY = 0x43;
+    private static final int ASK_JOIN_PARTY = 0x39;
+    private static final int PARTY_SMALL_WINDOW_ALL = 0x4E;
+    private static final int PARTY_SMALL_WINDOW_ADD = 0x4F;
+    private static final int PARTY_SMALL_WINDOW_DELETE_ALL = 0x50;
+    private static final int PARTY_SMALL_WINDOW_DELETE = 0x51;
+    private static final int PARTY_SMALL_WINDOW_UPDATE = 0x52;
     private static final int ASK_JOIN_PLEDGE = 0x2C;
     private static final int JOIN_PLEDGE = 0x2D;
     private static final int PLEDGE_SHOW_MEMBER_LIST_ALL = 0x5A;
@@ -204,6 +216,15 @@ final class GameWorld {
             case ResurrectInPlace _ -> revive(IntentKind.RESURRECT_IN_PLACE, CRestartPoint.IN_PLACE);
             case UseItem use -> useItem(use.itemTemplateId());
             case Invite invite -> invite(invite);
+            case InviteToParty invite -> {
+                // Zero: whoever picks a drop up keeps it.
+                out.accept(frame -> {
+                    frame.writeByte(REQUEST_JOIN_PARTY);
+                    writeString(frame, invite.name());
+                    frame.writeIntLE(0);
+                });
+                listener.acknowledged(IntentKind.INVITE);
+            }
             case AcceptInvitation accepted -> accept(accepted.union());
             case AdminCommand admin -> {
                 out.accept(new CSysCmd2(admin.command())::encode);
@@ -289,6 +310,16 @@ final class GameWorld {
             case CONFIRM_DLG -> asked(body);
             case STATIC_OBJECT -> staticObject(body);
             case DOOR_STATUS_UPDATE -> doorChanged(body);
+            case ASK_JOIN_PARTY -> listener.observed(new Invited(Union.PARTY));
+            case PARTY_SMALL_WINDOW_ALL -> partyShown(body);
+            case PARTY_SMALL_WINDOW_ADD -> {
+                // The leader and how drops are shared.
+                body.skipBytes(2 * Integer.BYTES);
+                partyMember(body);
+            }
+            case PARTY_SMALL_WINDOW_UPDATE -> partyMember(body);
+            case PARTY_SMALL_WINDOW_DELETE -> listener.observed(new PartyMemberLeft(body.readIntLE()));
+            case PARTY_SMALL_WINDOW_DELETE_ALL -> listener.observed(new PartyClosed());
             case ASK_JOIN_PLEDGE -> listener.observed(new Invited(Union.CLAN));
             case ASK_JOIN_ALLIANCE -> listener.observed(new Invited(Union.ALLIANCE));
             case JOIN_PLEDGE -> listener.acknowledged(IntentKind.ACCEPT_INVITATION, Union.CLAN);
@@ -327,6 +358,46 @@ final class GameWorld {
         }
     }
 
+    private void partyShown(ByteBuf body) {
+        // The leader and how drops are shared.
+        body.skipBytes(2 * Integer.BYTES);
+        final int members = body.readIntLE();
+        for (int i = 0; i < members; i++) {
+            partyMember(body);
+            // Race and what nobody knows the meaning of, then the summon: a load bot has none.
+            body.skipBytes(5 * Integer.BYTES);
+        }
+        listener.acknowledged(IntentKind.ACCEPT_INVITATION, Union.PARTY);
+    }
+
+    private void partyMember(ByteBuf body) {
+        final int objectId = body.readIntLE();
+        final Integer loadBot = LoadBotIdentity.indexIn(readString(body));
+        // CP and its limit.
+        body.skipBytes(2 * Integer.BYTES);
+        listener.observed(PartyMemberShown.builder()
+                .objectId(objectId)
+                .loadBot(loadBot)
+                .hp(body.readIntLE())
+                .maxHp(body.readIntLE())
+                .build());
+        // MP and its limit, level and class.
+        body.skipBytes(4 * Integer.BYTES);
+    }
+
+    private static String readString(ByteBuf body) {
+        final StringBuilder text = new StringBuilder();
+        for (char next = (char) body.readShortLE(); next != 0; next = (char) body.readShortLE()) {
+            text.append(next);
+        }
+        return text.toString();
+    }
+
+    private static void writeString(ByteBuf frame, String text) {
+        text.chars().forEach(frame::writeShortLE);
+        frame.writeShortLE(0);
+    }
+
     private void invite(Invite invite) {
         switch (invite.union()) {
             // Into the main part of the clan.
@@ -336,12 +407,17 @@ final class GameWorld {
                         .writeIntLE(0));
             case ALLIANCE ->
                 out.accept(frame -> frame.writeByte(REQUEST_JOIN_ALLY).writeIntLE(invite.objectId()));
+            case PARTY -> throw new IllegalArgumentException("A player is invited to a party by name");
         }
         listener.acknowledged(IntentKind.INVITE);
     }
 
     private void accept(Union union) {
-        final int answer = union == Union.CLAN ? REQUEST_ANSWER_JOIN_PLEDGE : REQUEST_ANSWER_JOIN_ALLY;
+        final int answer = switch (union) {
+            case CLAN -> REQUEST_ANSWER_JOIN_PLEDGE;
+            case ALLIANCE -> REQUEST_ANSWER_JOIN_ALLY;
+            case PARTY -> REQUEST_ANSWER_JOIN_PARTY;
+        };
         out.accept(frame -> frame.writeByte(answer).writeIntLE(1));
     }
 

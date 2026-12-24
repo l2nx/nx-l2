@@ -16,6 +16,9 @@ public sealed interface Observation
                 ObjectMoved,
                 StatusChanged,
                 Died,
+                PartyMemberShown,
+                PartyMemberLeft,
+                PartyClosed,
                 RaiseOffered,
                 Revived,
                 CastStarted {}

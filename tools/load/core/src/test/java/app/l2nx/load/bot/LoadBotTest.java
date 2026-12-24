@@ -33,6 +33,9 @@ import app.l2nx.load.bot.observation.Invited;
 import app.l2nx.load.bot.observation.ObjectGone;
 import app.l2nx.load.bot.observation.ObjectMoved;
 import app.l2nx.load.bot.observation.ObjectSeen;
+import app.l2nx.load.bot.observation.PartyClosed;
+import app.l2nx.load.bot.observation.PartyMemberLeft;
+import app.l2nx.load.bot.observation.PartyMemberShown;
 import app.l2nx.load.bot.observation.Revived;
 import app.l2nx.load.bot.observation.StatusChanged;
 import app.l2nx.load.injection.InjectionProfile;
@@ -1055,6 +1058,31 @@ class LoadBotTest {
             harness.runFor(Duration.ofSeconds(2));
 
             assertThat(bot.invitation()).isNull();
+        }
+
+        @Test
+        void party_shouldHoldItsMembersAsLastShown_untilItIsClosed() {
+            final Harness harness = new Harness();
+            final LoadBot bot = harness.start(new ScriptedScenario());
+            harness.runFor(Duration.ofMillis(1));
+
+            harness.listener.observed(member(7, 100));
+            harness.listener.observed(member(8, 100));
+            harness.listener.observed(member(7, 40));
+            assertThat(bot.party()).containsExactlyInAnyOrder(member(7, 40), member(8, 100));
+            harness.listener.observed(new PartyMemberLeft(8));
+            assertThat(bot.party()).containsExactly(member(7, 40));
+            harness.listener.observed(new PartyClosed());
+
+            assertThat(bot.party()).isEmpty();
+        }
+
+        private static PartyMemberShown member(int objectId, int hp) {
+            return PartyMemberShown.builder()
+                    .objectId(objectId)
+                    .hp(hp)
+                    .maxHp(100)
+                    .build();
         }
 
         @Test
