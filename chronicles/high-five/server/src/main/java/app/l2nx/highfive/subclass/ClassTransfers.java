@@ -37,7 +37,6 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerProfessionChange;
-import app.l2nx.highfive.mechanics.skill.ClassSkills;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
@@ -45,6 +44,7 @@ import app.l2nx.highfive.party.PartyWindows;
 import app.l2nx.highfive.playerclass.PlayedClasses;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.skill.ClassSkills;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 
 /** The class in play becomes the next one of its line: a class transfer. */

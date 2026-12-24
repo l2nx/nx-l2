@@ -44,7 +44,6 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.mechanics.skill.ClassSkills;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.ServerText;
@@ -55,9 +54,11 @@ import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.skill.ClassSkills;
 import app.l2nx.highfive.skill.SkillList;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.subclass.ClassTransfers;
+import app.l2nx.highfive.subclass.Subclasses;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import java.time.Duration;
@@ -771,7 +772,7 @@ public final class RebirthManager {
             }
             ClassSkills.learnAll(player, true, true, true);
             if (RebirthConfig.REBIRTH_DELETE_RESTORE_TEMPORARY_SKILLS) {
-                ClassSkills.regiveTemporary(player);
+                Subclasses.regiveTemporarySkills(player);
             }
         } catch (Exception e) {
             log.error(
