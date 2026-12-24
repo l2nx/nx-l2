@@ -2010,6 +2010,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
         private static void flee(RecordedFight fight) {
             final Player hero = hero(fight, 40);
             final Npc elpy = npc(fight, "elpy", 20_432, 100);
+            // Neither before nor behind it: a way straight on would hide where it flees from.
+            go(fight, "hero", new Location(100, 200, 0));
             for (int i = 0; i < 3; i++) {
                 fight.act(() -> elpy.reduceCurrentHp(1, hero, null));
                 fight.play(Duration.ofSeconds(2));
@@ -2113,7 +2115,10 @@ class HighFiveApplicationTest extends BootSmokeTest {
             fight.act(() -> hero.getStat().setLevel((byte) 82));
             offerTheCastle(fight, hero, jinia);
             arrive(fight, "hero");
-            fight.play(Duration.ofSeconds(215));
+            // From the entrance nobody sees Freya.
+            fight.act(() -> hero.teleToLocation(new Location(114_600, -114_600, -11_200), hero.getInstanceId(), 0));
+            arrive(fight, "hero");
+            fight.play(Duration.ofSeconds(240));
             arrive(fight, "hero");
         }
 
