@@ -38,6 +38,7 @@ import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.residences.ClanHall;
 import app.l2nx.highfive.entity.zone.type.ClanHallZone;
 import app.l2nx.highfive.entity.zone.type.RespawnZone;
+import app.l2nx.highfive.faction.FactionSides;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
@@ -487,11 +488,11 @@ public class MapRegionData implements IXmlReader {
 
             // Faction system base respawn.
             if (FactionSystemConfig.FACTION_SYSTEM_ENABLED && FactionSystemConfig.FACTION_RESPAWN_AT_BASE) {
-                if (player.isGood()) {
+                if (FactionSides.isGood(player)) {
                     return FactionSystemConfig.FACTION_GOOD_BASE_LOCATION;
                 }
 
-                if (player.isEvil()) {
+                if (FactionSides.isEvil(player)) {
                     return FactionSystemConfig.FACTION_EVIL_BASE_LOCATION;
                 }
             }

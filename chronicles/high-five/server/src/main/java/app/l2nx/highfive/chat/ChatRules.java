@@ -22,6 +22,7 @@ package app.l2nx.highfive.chat;
 
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.faction.FactionSides;
 
 /** The faction filter of chat: neither rule filters anyone unless faction-specific chat is on. */
 public final class ChatRules {
@@ -29,15 +30,12 @@ public final class ChatRules {
 
     /** A sender without a faction is heard by nobody while faction-specific chat is on. */
     public static boolean sameFactionOrNone(Player sender, Player receiver) {
-        return !factionSpecificChat()
-                || (sender.isGood() && receiver.isGood())
-                || (sender.isEvil() && receiver.isEvil());
+        return !factionSpecificChat() || FactionSides.areOnOneSide(sender, receiver);
     }
 
     /** A player without a faction opposes nobody. */
     public static boolean opposingFactions(Player sender, Player receiver) {
-        return factionSpecificChat()
-                && ((sender.isGood() && receiver.isEvil()) || (sender.isEvil() && receiver.isGood()));
+        return factionSpecificChat() && FactionSides.areOpposed(sender, receiver);
     }
 
     private static boolean factionSpecificChat() {

@@ -48,6 +48,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.spawns.Spawn;
+import app.l2nx.highfive.faction.FactionSides;
 import app.l2nx.highfive.movement.LastPlace;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.partition.MassWork;
@@ -191,9 +192,9 @@ public class World {
             allPlayers.remove(object.getObjectId());
 
             if (FactionSystemConfig.FACTION_SYSTEM_ENABLED) {
-                if (player.isGood()) {
+                if (FactionSides.isGood(player)) {
                     allGoodPlayers.remove(player.getObjectId());
-                } else if (player.isEvil()) {
+                } else if (FactionSides.isEvil(player)) {
                     allEvilPlayers.remove(player.getObjectId());
                 }
             }
@@ -402,9 +403,9 @@ public class World {
 
     public static void addFactionPlayerToWorld(Player player) {
         WorldPartition.checkOwner();
-        if (player.isGood()) {
+        if (FactionSides.isGood(player)) {
             allGoodPlayers.put(player.getObjectId(), player);
-        } else if (player.isEvil()) {
+        } else if (FactionSides.isEvil(player)) {
             allEvilPlayers.put(player.getObjectId(), player);
         }
     }
