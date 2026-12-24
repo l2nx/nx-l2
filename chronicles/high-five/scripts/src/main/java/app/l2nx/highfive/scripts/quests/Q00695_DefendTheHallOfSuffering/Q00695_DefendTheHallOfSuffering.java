@@ -34,6 +34,8 @@ import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.scripts.quests.HallOfSufferingQuest;
 
 public class Q00695_DefendTheHallOfSuffering extends HallOfSufferingQuest {
+    private static final SeedOfInfinity SEED_OF_INFINITY = new SeedOfInfinity();
+
     private static final int TEPIOS = 32603;
     private static final int TEPIOS2 = 32530;
     private static final int TEMPLATE_ID = 116;
@@ -67,7 +69,7 @@ public class Q00695_DefendTheHallOfSuffering extends HallOfSufferingQuest {
         switch (qs.getState()) {
             case State.CREATED: {
                 if ((player.getLevel() >= 75) && (player.getLevel() <= 82)) {
-                    if (SeedOfInfinity.getCurrentStage() == 4) {
+                    if (SEED_OF_INFINITY.stage() == 4) {
                         htmltext = "32603-01.htm";
                     } else {
                         htmltext = "32603-04.html";

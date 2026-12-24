@@ -20,6 +20,7 @@ import app.l2nx.highfive.boot.integration.recording.RecordedFight;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.gracia.GraciaSeeds;
+import app.l2nx.highfive.gracia.SeedOfInfinity;
 import app.l2nx.highfive.login.ListingAttribute;
 import app.l2nx.highfive.login.LoginCommand;
 import app.l2nx.highfive.login.LoginPort;
@@ -254,10 +255,19 @@ abstract class HighFiveServerTest extends BootSmokeTest {
                 ServerValues serverValues,
                 ServerPeriods serverPeriods,
                 GraciaSeeds graciaSeeds,
+                SeedOfInfinity seedOfInfinity,
                 TextFiles texts,
                 LoginWarmUp loginWarmUp) {
             return new WorldLoader(
-                    serverExit, meterRegistry, scripts, serverValues, serverPeriods, graciaSeeds, texts, loginWarmUp) {
+                    serverExit,
+                    meterRegistry,
+                    scripts,
+                    serverValues,
+                    serverPeriods,
+                    graciaSeeds,
+                    seedOfInfinity,
+                    texts,
+                    loginWarmUp) {
                 @Override
                 public void load() {
                     super.load();

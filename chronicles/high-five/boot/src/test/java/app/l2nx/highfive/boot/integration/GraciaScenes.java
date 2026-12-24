@@ -709,7 +709,7 @@ abstract class GraciaScenes extends HighFiveServerTest {
 
         private static void stage(int stage) {
             onLoop(() -> {
-                SeedOfInfinity.setCurrentStage(stage);
+                new SeedOfInfinity().begin(stage);
                 return stage;
             });
         }

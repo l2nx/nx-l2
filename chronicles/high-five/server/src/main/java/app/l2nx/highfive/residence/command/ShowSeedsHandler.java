@@ -33,10 +33,15 @@ import app.l2nx.highfive.residence.view.SeedsShown.Entrance;
 import app.l2nx.highfive.residence.view.SeedsShown.Seed;
 import app.l2nx.highfive.session.GameContexts;
 import java.util.List;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 class ShowSeedsHandler implements ContextCommandHandler<Player, ShowSeeds> {
+    private final SeedOfInfinity seedOfInfinity;
+
     @Override
     public ContextResolver<Player> context() {
         return GameContexts.WORLD;
@@ -57,7 +62,7 @@ class ShowSeedsHandler implements ContextCommandHandler<Player, ShowSeeds> {
                         .x(-213_770)
                         .y(210_760)
                         .z(4_400)
-                        .stage(SeedOfInfinity.getCurrentStage())
+                        .stage(seedOfInfinity.stage())
                         .build())));
     }
 }
