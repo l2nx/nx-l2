@@ -23,9 +23,16 @@ import java.util.concurrent.TimeUnit;
  */
 abstract class DialogClient<S> extends TownClient {
     private static final int PAGE = 0x19;
+    private static final int OPEN_BOARD = 0x5E;
+    private static final int PAGE_OF_THE_BOARD = 0x7B;
+    private static final int TABS_OF_THE_BOARD = 8;
+    /** Before the text of each of the three parts of a page. */
+    private static final int LENGTH_OF_A_NUMBER = 4;
+
+    private static final String FIRST_PART = "101";
     private static final int SYSTEM_MESSAGE = 0x62;
-    /** A link of a script does not name the NPC. */
-    private static final String OF_A_SCRIPT = "Script ";
+    /** The links of a script and of the community board do not name an NPC. */
+    private static final List<String> WITHOUT_AN_NPC = List.of("Script ", "_bbs");
 
     private static final int PAUSE_MS = 150;
     private static final long PATIENCE_NANOS = TimeUnit.SECONDS.toNanos(10);
@@ -99,15 +106,32 @@ abstract class DialogClient<S> extends TownClient {
     protected abstract String deed();
 
     protected final void talk(int toNpc, List<String> toFollow) {
-        busy = true;
+        start();
         npc = toNpc;
-        links.clear();
         links.addAll(toFollow);
+        clickNpc(npc);
+        clickNpc(npc);
+    }
+
+    /** A deed that needs no NPC. */
+    protected final void askAtOnce(Runnable packet, S after) {
+        start();
+        askWith(packet, after);
+    }
+
+    /** Follows the links from the first page of the community board on. */
+    protected final void openTheBoard(List<String> toFollow) {
+        start();
+        links.addAll(toFollow);
+        write(out -> out.writeByte(OPEN_BOARD).writeIntLE(1));
+    }
+
+    private void start() {
+        busy = true;
+        links.clear();
         page = "";
         message = null;
         since = System.nanoTime();
-        clickNpc(npc);
-        clickNpc(npc);
     }
 
     protected final String page() {
@@ -115,7 +139,11 @@ abstract class DialogClient<S> extends TownClient {
     }
 
     protected final boolean isOffered(String link) {
-        return page.contains((link.startsWith(OF_A_SCRIPT) ? link : "_" + link) + "\"");
+        return page.contains((namesNoNpc(link) ? link : "_" + link) + "\"");
+    }
+
+    private static boolean namesNoNpc(String link) {
+        return WITHOUT_AN_NPC.stream().anyMatch(link::startsWith);
     }
 
     /** Follows a link to a page. */
@@ -164,7 +192,7 @@ abstract class DialogClient<S> extends TownClient {
     }
 
     private void send(String link) {
-        if (link.startsWith(OF_A_SCRIPT)) {
+        if (namesNoNpc(link)) {
             followScript(link);
         } else {
             follow(npc, link);
@@ -205,6 +233,12 @@ abstract class DialogClient<S> extends TownClient {
         if (opcode == PAGE) {
             own.skipBytes(Integer.BYTES); // the NPC
             page = Wire.readString(own);
+        } else if (opcode == PAGE_OF_THE_BOARD && own.readBoolean()) {
+            for (int tab = 0; tab < TABS_OF_THE_BOARD; tab++) {
+                Wire.readString(own);
+            }
+            final String part = Wire.readString(own);
+            page = (part.startsWith(FIRST_PART) ? "" : page) + part.substring(LENGTH_OF_A_NUMBER);
         } else if (opcode == SYSTEM_MESSAGE) {
             final int number = own.readIntLE();
             if (isAnAnswer(number)) {
