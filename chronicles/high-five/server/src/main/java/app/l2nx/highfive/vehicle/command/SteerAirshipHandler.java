@@ -41,17 +41,11 @@ class SteerAirshipHandler implements ContextCommandHandler<Player, SteerAirship>
             return;
         }
 
-        final Vehicle ship = player.getAirShip();
-        if (command.steering() instanceof Steering.Teleport(int number)) {
-            teleport(player, ship, number);
-        } else if (Helms.canBeSteered(ship)) {
-            steer(ship, command.steering());
-        }
-    }
-
-    private static void steer(Vehicle ship, Steering steering) {
+        final Vehicle ship = Vehicle.of(player);
         final int z = ship.getZ();
-        switch (steering) {
+        switch (command.steering()) {
+            case Steering.Teleport(int number) -> teleport(player, ship, number);
+            case Steering _ when !Helms.canBeSteered(ship) -> {}
             case Steering.Course(int x, int y) -> {
                 if (isOverGracia(x, y)) {
                     Voyages.steer(ship, x, y, z);
@@ -68,7 +62,6 @@ class SteerAirshipHandler implements ContextCommandHandler<Player, SteerAirship>
                     changeHeight(ship, Math.max(z - HEIGHT_STEP, World.GRACIA_MIN_Z));
                 }
             }
-            case Steering.Teleport _ -> throw new IllegalStateException("A teleport starts from a dock");
         }
     }
 
@@ -84,7 +77,7 @@ class SteerAirshipHandler implements ContextCommandHandler<Player, SteerAirship>
     }
 
     private static void teleport(Player captain, Vehicle ship, int number) {
-        if (!ship.isInDock() || ship.isMoving()) {
+        if (!ship.isInDock() || ship.isMoving() || ship.waitsForPassengers()) {
             return;
         }
 

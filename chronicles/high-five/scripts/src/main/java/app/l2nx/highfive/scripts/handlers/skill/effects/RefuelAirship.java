@@ -53,7 +53,7 @@ public class RefuelAirship extends AbstractEffect {
 
     @Override
     public void onStart(Creature effector, Creature effected, Skill skill) {
-        final Vehicle airship = effector.asPlayer().getVehicle();
+        final Vehicle airship = Vehicle.of(effector.asPlayer());
         Helms.setFuel(airship, airship.helm().fuel() + value);
         Helms.tellChanged(airship);
     }

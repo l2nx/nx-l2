@@ -35,7 +35,7 @@ class WalkOnAirshipHandler implements ContextCommandHandler<Player, WalkOnAirshi
         if ((command.x() == command.originX())
                 && (command.y() == command.originY())
                 && (command.z() == command.originZ())) {
-            if (player.getInVehiclePosition() != null) {
+            if (Vehicle.isAboard(player)) {
                 player.tell(PassengerStopped.of(player, command.airshipHandle()));
             }
             return;
@@ -44,14 +44,14 @@ class WalkOnAirshipHandler implements ContextCommandHandler<Player, WalkOnAirshi
         if (isShooting(player)
                 || player.isSitting()
                 || player.isMovementDisabled()
-                || !player.isInAirShip()
-                || (player.getAirShip().getObjectId() != command.airshipHandle())
+                || !Vehicle.isOnAirship(player)
+                || (Vehicle.of(player).getObjectId() != command.airshipHandle())
                 || !Vehicle.isOnDeck(command.x(), command.y(), command.z())) {
             player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
-        player.setInVehiclePosition(new Location(command.x(), command.y(), command.z()));
+        Vehicle.of(player).setOnDeck(player, new Location(command.x(), command.y(), command.z()));
         Replication.emit(
                 player,
                 PassengerWalked.builder()

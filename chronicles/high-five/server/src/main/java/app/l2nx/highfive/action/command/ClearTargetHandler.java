@@ -8,6 +8,7 @@ import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.action.view.TargetCleared;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.replication.Replication;
@@ -37,7 +38,7 @@ class ClearTargetHandler implements ContextCommandHandler<Player, ClearTarget> {
             player.abortCast();
         } else if (player.getTarget() != null) {
             player.setTarget(null);
-        } else if (!command.abortCastFirst() && player.isInAirShip()) {
+        } else if (!command.abortCastFirst() && Vehicle.isOnAirship(player)) {
             // The helm is a target of the client alone.
             Replication.emit(player, TargetCleared.of(player));
         }

@@ -36,6 +36,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -90,6 +92,18 @@ class PlayerSightTest {
 
     /** The handle, the event effects, the mark of a lecture. */
     private static final String EXTRA = "feda00" + "01000010" + "40000000" + "01";
+
+    private static MockedStatic<Vehicle> ships;
+
+    @BeforeEach
+    void openStatics() {
+        ships = mockStatic(Vehicle.class);
+    }
+
+    @AfterEach
+    void closeStatics() {
+        ships.close();
+    }
 
     static Stream<Arguments> cases() {
         final Consumer<Player> nothing = _ -> {};
@@ -158,8 +172,9 @@ class PlayerSightTest {
     private static void aboard(Player player) {
         final Vehicle boat = mock(Vehicle.class);
         when(boat.getObjectId()).thenReturn(0x20000002);
-        when(player.getVehicle()).thenReturn(boat);
-        when(player.getInVehiclePosition()).thenReturn(new Location(11, -12, 13));
+        ships.when(() -> Vehicle.isAboard(player)).thenReturn(true);
+        ships.when(() -> Vehicle.of(player)).thenReturn(boat);
+        ships.when(() -> Vehicle.deckOf(player)).thenReturn(new Location(11, -12, 13));
     }
 
     /** Every number of it is another one, so that two fields changed for each other show. */
@@ -170,8 +185,6 @@ class PlayerSightTest {
         when(player.getY()).thenReturn(258_271);
         when(player.getZ()).thenReturn(-3_104);
         when(player.getHeading()).thenReturn(16_384);
-        when(player.getVehicle()).thenReturn(null);
-        when(player.getInVehiclePosition()).thenReturn(null);
         when(player.getAppearance().getVisibleName()).thenReturn("Bot");
         when(player.getAppearance().getVisibleTitle()).thenReturn(" Of the test");
         when(player.getAppearance().isFemale()).thenReturn(true);

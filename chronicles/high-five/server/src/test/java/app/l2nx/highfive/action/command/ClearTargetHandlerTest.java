@@ -18,6 +18,7 @@ import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.action.view.TargetCleared;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.GameClient;
@@ -25,6 +26,7 @@ import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.PacketLimit;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
@@ -37,6 +39,12 @@ class ClearTargetHandlerTest {
     private final ClientPort port = mock(ClientPort.class);
     private final FloodProtectors limits = mock(FloodProtectors.class);
     private final ClearTargetHandler handler = new ClearTargetHandler();
+    private final MockedStatic<Vehicle> ships = mockStatic(Vehicle.class);
+
+    @AfterEach
+    void closeStatics() {
+        ships.close();
+    }
 
     @BeforeEach
     void setUp() {
@@ -105,7 +113,7 @@ class ClearTargetHandlerTest {
     @Test
     void handle_shouldReleaseTheHelm_whenThePlayerOfAnAirshipHasNoTarget() {
         when(player.getTarget()).thenReturn(null);
-        when(player.isInAirShip()).thenReturn(true);
+        ships.when(() -> Vehicle.isOnAirship(player)).thenReturn(true);
 
         try (MockedStatic<Replication> replication = mockStatic(Replication.class)) {
             handler.handle(player, AT_ONCE);

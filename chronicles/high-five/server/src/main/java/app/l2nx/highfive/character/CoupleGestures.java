@@ -11,6 +11,7 @@ import app.l2nx.highfive.character.view.CoupleGestureAsked;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.GestureShown;
@@ -160,7 +161,7 @@ public final class CoupleGestures {
         if (player.isInSiege()) {
             return MessageKey.C1_IS_IN_A_CASTLE_SIEGE_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION;
         }
-        if (player.isMounted() || player.isFlyingMounted() || player.isInBoat() || player.isInAirShip()) {
+        if (player.isMounted() || player.isFlyingMounted() || Vehicle.isAboard(player)) {
             return MessageKey.C1_IS_RIDING_A_SHIP_STEED_OR_STRIDER_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION;
         }
         if (player.isTeleporting()) {

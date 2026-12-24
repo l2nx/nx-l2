@@ -35,6 +35,7 @@ public final class Helms {
         WorldPartition.assertOwner();
         return (airship.helm() != null)
                 && !airship.isInDock()
+                && !airship.waitsForPassengers()
                 && !airship.voyage().followsAWay();
     }
 
@@ -59,7 +60,7 @@ public final class Helms {
 
     /** @return {@code null} when the player may steer */
     private static MessageKey refusal(Player player) {
-        final Location deck = player.getInVehiclePosition();
+        final Location deck = Vehicle.deckOf(player);
         if (Math.hypot(Math.hypot(deck.getX() - (double) HELM_X, deck.getY()), deck.getZ() - (double) HELM_Z) > REACH) {
             return MessageKey.YOU_CANNOT_CONTROL_BECAUSE_YOU_ARE_TOO_FAR;
         }
@@ -101,8 +102,8 @@ public final class Helms {
     public static void leave(Player player) {
         WorldPartition.assertOwner();
         if (Helm.isHeldBy(player)) {
-            player.getVehicle().helm().setCaptain(null);
-            tellChanged(player.getVehicle());
+            Vehicle.of(player).helm().setCaptain(null);
+            tellChanged(Vehicle.of(player));
         }
     }
 
