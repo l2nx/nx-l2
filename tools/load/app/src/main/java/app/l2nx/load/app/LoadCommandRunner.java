@@ -146,11 +146,9 @@ public class LoadCommandRunner implements ApplicationRunner, ExitCodeGenerator {
 
     /** @return {@code null} when the snapshot is for no siege */
     private SiegeSeedScenario siege(String prefix) {
-        final LoadProperties.Siege siege = properties.siege();
-        return siege == null || siege.castle() == null
-                ? null
-                : new SiegeSeedScenario(
-                        new SiegeArmy(siege.castle(), siege.defendingEvery(), properties.bots()), prefix);
+        final SiegeArmy army =
+                properties.siege() == null ? null : properties.siege().army(properties.bots());
+        return army == null ? null : new SiegeSeedScenario(army, prefix);
     }
 
     /** The login server creates an account on its first login, so the first plan's pass makes the accounts too. */

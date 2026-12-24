@@ -87,6 +87,7 @@ arrive when, the gate settings what passes. So one scenario runs at any size and
 | `load-battle-heavy` | at higher rates, with area skills, slows and bots that leave and come back; its capacity is recorded, no target (§5.1) |
 | `load-boss` | the crowd of `load-battle` around one epic boss (§5.2) |
 | `load-gathering` | everybody walks every 4 s and nobody hits (§5.2) |
+| `load-siege` | the siege of a castle whose gates have fallen: defenders inside, attackers who walk up from their camp (§5.4) |
 | `load-town` | most stand, `l2nx.load.town.walk-percent` walk, `buff-percent` cast on themselves (§5.2) |
 
 - **`Attack` is sent only without a live target:** the server repeats it by itself, and a second click would be
@@ -98,7 +99,7 @@ arrive when, the gate settings what passes. So one scenario runs at any size and
 ### 5.1 `load-battle` and `load-battle-heavy`: a crowd that moves
 
 Most of what a siege sends is missing from `load-crowd-pvp`. The target of 2,500 players in one spot is proven by
-`load-boss` and then by a siege where not everybody fights at once (`load-siege`, not written yet); these two only
+`load-boss` and then by a siege where not everybody fights at once (`load-siege`); these two only
 record where the limit is.
 
 **The rates are an assumption, not measured:** no public source gives them. A capture of a real siege replaces this
@@ -155,6 +156,23 @@ table.
 - **Groups:** 40 % alone, 24 % in pairs, 36 % in parties of 5 to 9, an assumption. 632 places are enough for about 1,100
   bots; with more, later groups share one and the shares no longer hold.
 
+### 5.4 `load-siege`: a castle whose gates have fallen
+
+A real siege of a real castle, with walls, two sides and people who do not all fight. Needs a snapshot with
+`l2nx.load.siege.castle` (§6), and the run the same settings of the siege and as many load bots.
+
+- **The marshal begins the siege as soon as he is in the game and opens the gates 10 s later,** since the start of a siege
+  puts them up again. The start sends everybody but the owners away, so it comes before the others.
+- **Attackers walk from their camp to the wall, wait there for the gates, and go inside,** in legs the path search of the
+  server can span, past the stairs behind the gate. Give them a warm-up of a minute and a half.
+- **Both sides meet inside because attackers cannot fight each other:** until the castle falls for the first time they are
+  allies. A blow at the gate itself, which the whole crowd sees, is not in it yet
+  ([#72](https://github.com/l2nx/nx-l2/issues/72)), neither are healers and those who lie dead.
+- **Of 100 load bots `fight-percent` (50) fight at the rates of `load-battle`, `walk-percent` (20) walk every 4 s, the others
+  stand.** The shares are settings and an assumption, not measured. The dead get up where they lie.
+- **Walks lead to places known to be good** (`siegePlaces`), since a random point may lie in a wall.
+- **Invalid without blows that land:** no blow lands when the siege did not begin.
+
 ## 6. Accounts and characters
 
 The servers under load have a database of their own, `l2nx_load` in the service `load-db`, and every run starts from a
@@ -181,8 +199,8 @@ copy of its template, so runs start from the same state and never touch the deve
     from the others of its side, and the ground before the wall from the camp. Only Giran has them so far.
   - Clans have no royal guards and knights: the relation of two players is the same, the lists of members at
     an entry are shorter than in a real siege.
+  - **The first load bot is the marshal,** the only game master who outlives the seed: he begins the siege of a run (§5.4).
   - Seed as many load bots as the run will have: the clans go by index, and the first are defenders.
-  - The scene that plays it, `load-siege`, is not written yet ([#72](https://github.com/l2nx/nx-l2/issues/72)).
 - The template holds the registration of the game server, so `l2nx.load.c621.server-id` names that one
   ([#84](https://github.com/l2nx/nx-l2/issues/84)).
 
