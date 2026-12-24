@@ -209,9 +209,10 @@ class QuestLogTest {
                 started.setState(State.STARTED);
                 started.set("cond", 1);
                 started.set("memo", "x");
+                started.set("blank", " ");
                 started.unset("memo");
 
-                assertThat(table.rows(player)).containsExactlyInAnyOrder(state, cond);
+                assertThat(table.rows(player)).containsExactlyInAnyOrder(state, cond, row(TUTORIAL, "blank", null));
             });
         }
 

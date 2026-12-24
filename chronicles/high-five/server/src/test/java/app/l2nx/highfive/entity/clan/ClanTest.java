@@ -651,10 +651,16 @@ class ClanTest {
 
     @Nested
     class SetNotice {
-        @Test
-        void noticeRows_shouldHoldNone_whenNoticeIsEmptyAndDisabled() {
+        // The last one is only spaces once it is cut.
+        static Stream<String> noText() {
+            return Stream.of("", "  ", " ".repeat(MAX_NOTICE_LENGTH) + "a");
+        }
+
+        @ParameterizedTest
+        @MethodSource("noText")
+        void noticeRows_shouldHoldNone_whenNoticeHasNoTextAndIsDisabled(String notice) {
             final List<ClanNotice> actual = WorldLoopExtension.callInPass(() -> {
-                clan.setNotice("");
+                clan.setNotice(notice);
                 return clan.noticeRows();
             });
 

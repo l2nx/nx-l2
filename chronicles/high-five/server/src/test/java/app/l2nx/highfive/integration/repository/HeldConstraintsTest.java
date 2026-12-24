@@ -156,6 +156,17 @@ class HeldConstraintsTest extends RepositoryTest {
                         held.isBy("enum") || held.isBy("client") || held.by().equals("server"));
     }
 
+    @Test
+    void textChecks_shouldAllRefuseSpacesAlone() {
+        final List<String> checks = JDBC.sql("""
+                        SELECT conrelid::regclass || ' | ' || pg_get_constraintdef(oid) FROM pg_constraint
+                        WHERE contype = 'c' AND connamespace = current_schema()::regnamespace
+                          AND pg_get_constraintdef(oid) LIKE '%<> ''''::text%'
+                        """).query(String.class).list();
+
+        assertThat(checks).isNotEmpty().allSatisfy(check -> assertThat(check).contains("(btrim("));
+    }
+
     @ParameterizedTest
     @MethodSource("byEnum")
     void enumConstants_shouldAllBeAllowed(Held held) throws ClassNotFoundException {
