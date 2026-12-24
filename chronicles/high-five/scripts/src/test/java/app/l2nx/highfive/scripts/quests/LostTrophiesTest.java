@@ -26,6 +26,7 @@ import app.l2nx.highfive.scripts.quests.Q00042_HelpTheUncle.Q00042_HelpTheUncle;
 import app.l2nx.highfive.scripts.quests.Q00102_SeaOfSporesFever.Q00102_SeaOfSporesFever;
 import app.l2nx.highfive.scripts.quests.Q00152_ShardsOfGolem.Q00152_ShardsOfGolem;
 import app.l2nx.highfive.scripts.quests.Q00298_LizardmensConspiracy.Q00298_LizardmensConspiracy;
+import app.l2nx.highfive.scripts.quests.Q00461_RumbleInTheBase.Q00461_RumbleInTheBase;
 import app.l2nx.highfive.scripts.quests.Q00618_IntoTheFlame.Q00618_IntoTheFlame;
 import app.l2nx.highfive.scripts.quests.petticket.PetTicketCourse;
 import java.util.List;
@@ -75,20 +76,23 @@ class LostTrophiesTest {
 
     private static List<Arguments> kill_shouldGoToWhoNeedsTheTrophy_notToWhoHasThemAll() {
         return List.of(
-                Arguments.of(new Q00035_FindGlitteringJewelry(new Quests(), bag), 20135, 7162),
-                Arguments.of(new Q00618_IntoTheFlame(new Quests(), bag), 21274, 7265));
+                Arguments.of(new Q00035_FindGlitteringJewelry(new Quests(), bag), 2, 3, 20135, 7162),
+                Arguments.of(new Q00298_LizardmensConspiracy(new Quests(), bag), 2, 2, 20922, 7183),
+                Arguments.of(new Q00461_RumbleInTheBase(new Quests(), bag), 1, 1, 22780, 16382),
+                Arguments.of(new Q00618_IntoTheFlame(new Quests(), bag), 2, 3, 21274, 7265));
     }
 
-    /** The killer waits at the step after the hunt, and nothing is drawn for them. */
+    /** The killer has them all, and waits or still hunts for another kind: nothing is drawn for them. */
     @ParameterizedTest(name = "{0}")
     @MethodSource
-    void kill_shouldGoToWhoNeedsTheTrophy_notToWhoHasThemAll(Script script, int monster, int trophy) {
+    void kill_shouldGoToWhoNeedsTheTrophy_notToWhoHasThemAll(
+            Script script, int hunt, int stepOfTheKiller, int monster, int trophy) {
         bag.takeAll(null, trophy);
         try (ScriptPlay play = new ScriptPlay(script)) {
             final Player killer = play.player();
             final Player member = play.player();
-            play.startQuest(killer, script.getClass().getSimpleName(), 3);
-            play.startQuest(member, script.getClass().getSimpleName(), 2);
+            play.startQuest(killer, script.getClass().getSimpleName(), stepOfTheKiller);
+            play.startQuest(member, script.getClass().getSimpleName(), hunt);
             doReturn(100L).when(bag).count(eq(killer), anyInt());
             final Party party = mock(Party.class);
             doAnswer(call -> call.<List<Player>>getArgument(0).addAll(List.of(killer, member)))
