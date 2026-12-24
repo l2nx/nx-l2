@@ -144,6 +144,14 @@ class CrashRunTest {
     private static final Round SMITH =
             Round.builder().name("smith").goodsOnlySold(true).smith(true).build();
 
+    /** Bids at the auctions of items, and a kill in the middle of them. */
+    private static final Round CASTLE_BIDS =
+            Round.builder().name("castle-bids").goodsOnlySold(true).build();
+
+    /** The auctions end, and the server is killed during the commit of an end. */
+    private static final Round CASTLE_ENDS =
+            Round.builder().name("castle-ends").goodsOnlySold(true).build();
+
     /** Before a round that wants traders put back: they open their stores, and the server is killed. */
     private static final Round TRADERS_LEAVE =
             Round.builder().name("traders-leave").goodsOnlySold(true).build();
@@ -287,6 +295,7 @@ class CrashRunTest {
     private SeededItems items;
     private final ShopGoods shopGoods = new ShopGoods();
     private ShopScenes shops;
+    private AuctionScenes auctions;
     /** Turns of {@link DeathScenes} that came to their end, each with a death. */
     private int wholeDeaths;
     /** Not in every round. */
@@ -321,6 +330,7 @@ class CrashRunTest {
         classTrees = ClassTrees.read(gameDistribution);
         clanPrices = SkillPrices.ofTheClan(gameDistribution);
         shopGoods.write(gameDistribution);
+        AuctionScenes.write(gameDistribution);
         database.start();
         servers = new LocalServers(database, database.getDatabaseName(), evidence);
         servers.enableItemLog();
@@ -334,6 +344,7 @@ class CrashRunTest {
                 "FloodProtector.ini",
                 Map.of(
                         "FloodProtectorTransactionInterval", "0",
+                        "FloodProtectorItemAuctionInterval", "0",
                         "FloodProtectorDropItemInterval", "0",
                         "FloodProtectorServerBypassInterval", "0",
                         "FloodProtectorPlayerActionInterval", "0"));
@@ -403,6 +414,13 @@ class CrashRunTest {
     @Timeout(value = 13, unit = TimeUnit.MINUTES)
     void kill_shouldNeitherLoseNorDoubleAnItem_whenWeaponsAreAugmentedAndASkillIsEnchanted() throws Exception {
         killAfterEach(List.of(SMITH));
+    }
+
+    @Test
+    @Tag("crash-castle")
+    @Timeout(value = 14, unit = TimeUnit.MINUTES)
+    void kill_shouldNeitherLoseNorDoubleAnItem_whenAuctionsEnd() throws Exception {
+        killAfterEach(List.of(CASTLE_BIDS, CASTLE_ENDS));
     }
 
     @Test
@@ -504,6 +522,7 @@ class CrashRunTest {
     private void playAndLook(Connection connection, EventLoop loop, List<Round> rounds) throws Exception {
         LateCommits.install(connection);
         shops.install();
+        auctions.install();
         DeathScenes.install(connection);
         LootScenes.install(connection);
         execute(connection, """
@@ -521,9 +540,14 @@ class CrashRunTest {
             if (round.tradersRestored() && traders.isEmpty()) {
                 leaveTraders(connection, loop);
             }
+            if (round == CASTLE_ENDS) {
+                auctions.letThemEnd();
+            }
             startGame(connection, round);
             if (round == OPEN_COMMIT) {
                 startDuringAnOpenCommit(connection, loop);
+            } else if (round == CASTLE_BIDS || round == CASTLE_ENDS) {
+                playAuctions(connection, loop, round);
             } else {
                 playAndKill(connection, loop, round);
             }
@@ -551,6 +575,9 @@ class CrashRunTest {
         shops.enter(protocol(servers.loginPort(), servers.serverId()));
         shops.assertStockShown();
         shops.leave();
+        if (rounds.contains(CASTLE_ENDS)) {
+            auctions.assertEnded(protocol(servers.loginPort(), servers.serverId()));
+        }
         final SubclassClient changing = enterChanging(connection, loop);
         final EnchantClient enchanting = enterEnchanting(connection, loop);
         await("a changed class after the last restart", () -> deeds(loop, changing, changing::told) >= 1);
@@ -617,6 +644,7 @@ class CrashRunTest {
         others.addAll(ShopClient.NAMES);
         others.addAll(DeathScenes.NAMES);
         others.addAll(LootScenes.NAMES);
+        others.addAll(AuctionScenes.NAMES);
         for (String name : others) {
             final GameClient client = new GameClient(
                     loop,
@@ -669,6 +697,10 @@ class CrashRunTest {
         connection.commit();
         storeSmith(connection);
         CommitStream.mark(connection, StreamMark.SMITH_STORED);
+        connection.commit();
+        auctions = new AuctionScenes(loop, connection, random.split());
+        auctions.store();
+        CommitStream.mark(connection, StreamMark.BIDDERS_STORED);
         connection.commit();
         connection.setAutoCommit(true);
     }
@@ -889,6 +921,10 @@ class CrashRunTest {
         execute(
                 connection,
                 "UPDATE game.characters SET %s WHERE name = '%s'".formatted(SubclassClient.PLACE, SubclassClient.NAME));
+        execute(
+                connection,
+                "UPDATE game.characters SET %s WHERE name IN ('%s')"
+                        .formatted(AuctionScenes.PLACE, String.join("', '", AuctionScenes.NAMES)));
         DeathScenes.store(connection);
         LootScenes.store(connection, round.groundSaved());
         CommitStream.mark(connection, StreamMark.MORTALS_STORED);
@@ -925,6 +961,39 @@ class CrashRunTest {
         // The server gives the same object ids again after each start.
         Files.deleteIfExists(servers.itemLog());
         servers.startGame(phase, "load", options.toArray(String[]::new));
+    }
+
+    private void playAuctions(Connection connection, EventLoop loop, Round round) throws Exception {
+        final P267Protocol protocol = protocol(servers.loginPort(), servers.serverId());
+        try {
+            if (round == CASTLE_BIDS) {
+                auctions.playBids(protocol);
+            } else {
+                auctions.playEnds(protocol);
+            }
+        } catch (AssertionError e) {
+            assertItemLawsBefore(connection, e);
+            throw e;
+        }
+        auctions.assertNotBroken();
+        final long killedAtNanos = System.nanoTime();
+        if (round == CASTLE_ENDS) {
+            servers.killGame();
+            auctions.letTheEndCommit();
+        } else {
+            killGame(connection);
+        }
+        for (AuctionClient client : auctions.clients()) {
+            assertOneToldIsStored(
+                    client.account(),
+                    auctions.stored(client.account()),
+                    loop.submit(client::told).get(),
+                    loop.submit(client::asked).get(),
+                    killedAtNanos);
+        }
+        assertItemLaws(connection);
+        assertNoRowIsGone(round.name());
+        assertNoErrors(round.name());
     }
 
     /**
@@ -3024,6 +3093,12 @@ class CrashRunTest {
         }
     }
 
+    /** Whether the bots play long enough for one of them to have done so. */
+    private static boolean sendsFreight(Round round) {
+        return !round.lateCommits()
+                && !Set.of(OPEN_COMMIT, CASTLE_BIDS, CASTLE_ENDS).contains(round);
+    }
+
     private void assertFreightShown(Connection connection, EventLoop loop, List<Round> rounds) throws Exception {
         final P267Protocol protocol = protocol(servers.loginPort(), servers.serverId());
         final List<TownClient> receivers = new ArrayList<>();
@@ -3033,8 +3108,7 @@ class CrashRunTest {
             receivers.add(receiver);
         }
         TimeUnit.MILLISECONDS.sleep(SETTLE.toMillis());
-        if (rounds.stream().anyMatch(round -> round != OPEN_COMMIT && !round.lateCommits())) {
-            // Only there somebody has to send freight.
+        if (rounds.stream().anyMatch(CrashRunTest::sendsFreight)) {
             assertThat(storedCounts(connection, "FREIGHT")).as("FREIGHT").isNotEmpty();
         }
         assertShelvesShown(
@@ -3137,11 +3211,12 @@ class CrashRunTest {
         final HennaLaws hennas = new HennaLaws(EnchantClient.NAME);
         final SmithLaws forging = new SmithLaws(SmithClient.NAME);
         final CafeLaws cafe = new CafeLaws();
+        final AuctionLaws bidding = new AuctionLaws(Set.copyOf(AuctionScenes.NAMES), AuctionScenes.PRIZES);
         commits.forEach(commit -> {
             dying.accept(commit);
             war.accept(commit);
             loot.accept(commit);
-            laws.accept(forging.accept(hennas.accept(shopping.accept(commit))));
+            laws.accept(bidding.accept(forging.accept(hennas.accept(shopping.accept(commit)))));
             learning.accept(commit);
             classes.accept(commit);
             enchants.accept(commit);
@@ -3184,6 +3259,11 @@ class CrashRunTest {
                 .as("the laws of the smith know the beginning")
                 .isTrue();
         assertThat(forging.violation()).as("the laws of the smith").isEmpty();
+        assertThat(bidding.hasBegun())
+                .as("the laws of the auctions know the beginning")
+                .isTrue();
+        assertThat(bidding.violation()).as("the laws of the auctions").isEmpty();
+        log.info("{} auctions of items have ended", bidding.ended());
         return laws;
     }
 
