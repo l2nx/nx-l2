@@ -19,21 +19,28 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00290_ThreatRemoval;
 
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q00251_NoSecrets.Q00251_NoSecrets;
-import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Threat Removal (290)
  * @author Adry_85
  */
-public class Q00290_ThreatRemoval extends Quest {
+@RequiredArgsConstructor
+public final class Q00290_ThreatRemoval implements Script {
     // NPC
     private static final int PINAPS = 30201;
 
@@ -43,148 +50,93 @@ public class Q00290_ThreatRemoval extends Quest {
     private static final int FIRE_CRYSTAL = 9552;
     private static final int SEL_MAHUM_ID_TAG = 15714;
 
+    // Chances in a thousand, by the monster
+    private static final Map<Integer, Integer> MONSTERS = Map.of(
+            22775, 932, // Sel Mahum Drill Sergeant
+            22776, 397, // Sel Mahum Training Officer
+            22777, 932, // Sel Mahum Drill Sergeant
+            22778, 932, // Sel Mahum Drill Sergeant
+            22780, 363, // Sel Mahum Recruit
+            22781, 483, // Sel Mahum Soldier
+            22782, 363, // Sel Mahum Recruit
+            22783, 352, // Sel Mahum Soldier
+            22784, 363, // Sel Mahum Recruit
+            22785, 169); // Sel Mahum Soldier
+
+    // Rewards, each entry as likely as the others
+    private static final List<ItemHolder> REWARDS = List.of(
+            Items.item(ENCHANT_WEAPON_S, 1),
+            Items.item(ENCHANT_ARMOR_S, 1),
+            Items.item(ENCHANT_ARMOR_S, 1),
+            Items.item(ENCHANT_ARMOR_S, 1),
+            Items.item(ENCHANT_ARMOR_S, 2),
+            Items.item(ENCHANT_ARMOR_S, 2),
+            Items.item(ENCHANT_ARMOR_S, 3),
+            Items.item(FIRE_CRYSTAL, 1),
+            Items.item(FIRE_CRYSTAL, 1),
+            Items.item(FIRE_CRYSTAL, 2));
+
     // Misc
     private static final int MIN_LEVEL = 82;
+    private static final int PRICE = 400;
+    private static final int NO_LIMIT = 0;
 
-    private static final Map<Integer, Integer> MOBS_TAG = new HashMap<>();
+    private static final int HUNT = 1;
 
-    static {
-        MOBS_TAG.put(22775, 932); // Sel Mahum Drill Sergeant
-        MOBS_TAG.put(22776, 397); // Sel Mahum Training Officer
-        MOBS_TAG.put(22777, 932); // Sel Mahum Drill Sergeant
-        MOBS_TAG.put(22778, 932); // Sel Mahum Drill Sergeant
-        MOBS_TAG.put(22780, 363); // Sel Mahum Recruit
-        MOBS_TAG.put(22781, 483); // Sel Mahum Soldier
-        MOBS_TAG.put(22782, 363); // Sel Mahum Recruit
-        MOBS_TAG.put(22783, 352); // Sel Mahum Soldier
-        MOBS_TAG.put(22784, 363); // Sel Mahum Recruit
-        MOBS_TAG.put(22785, 169); // Sel Mahum Soldier
-    }
-
-    public Q00290_ThreatRemoval() {
-        super(290);
-        addStartNpc(PINAPS);
-        addTalkId(PINAPS);
-        addKillId(MOBS_TAG.keySet());
-        registerQuestItems(SEL_MAHUM_ID_TAG);
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 290).items(SEL_MAHUM_ID_TAG);
 
-        String htmltext = null;
-        switch (event) {
-            case "30201-02.html": {
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "30201-06.html": {
-                if (qs.isCond(1) && takeItems(player, SEL_MAHUM_ID_TAG, 400)) {
-                    switch (getRandom(10)) {
-                        case 0: {
-                            rewardItems(player, ENCHANT_WEAPON_S, 1);
-                            break;
-                        }
-                        case 1:
-                        case 2:
-                        case 3: {
-                            rewardItems(player, ENCHANT_ARMOR_S, 1);
-                            break;
-                        }
-                        case 4:
-                        case 5: {
-                            rewardItems(player, ENCHANT_ARMOR_S, 2);
-                            break;
-                        }
-                        case 6: {
-                            rewardItems(player, ENCHANT_ARMOR_S, 3);
-                            break;
-                        }
-                        case 7:
-                        case 8: {
-                            rewardItems(player, FIRE_CRYSTAL, 1);
-                            break;
-                        }
-                        case 9:
-                        case 10: {
-                            rewardItems(player, FIRE_CRYSTAL, 2);
-                            break;
-                        }
-                    }
+        quest.start(PINAPS)
+                .requires(this::mayStart, "30201-03.html")
+                .offer("30201-01.htm")
+                .accept("30201-02.html");
+        quest.talk(PINAPS).atStep(HUNT).run(this::greet);
+        quest.link(PINAPS, "30201-06.html").atStep(HUNT).run(this::reward);
+        quest.link(PINAPS, "30201-07.html").atStep(HUNT).open();
+        quest.link(PINAPS, "exit").atStep(HUNT).run(this::askToStay);
+        quest.link(PINAPS, "30201-10.html").atStep(HUNT).run(click -> quit(click, "30201-10.html"));
 
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30201-07.html": {
-                if (qs.isCond(1)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "exit": {
-                if (qs.isCond(1)) {
-                    if (hasQuestItems(player, SEL_MAHUM_ID_TAG)) {
-                        htmltext = "30201-08.html";
-                    } else {
-                        qs.exitQuest(true, true);
-                        htmltext = "30201-09.html";
-                    }
-                }
-                break;
-            }
-            case "30201-10.html": {
-                if (qs.isCond(1)) {
-                    qs.exitQuest(true, true);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+        MONSTERS.forEach((monster, chance) ->
+                quest.kill(monster).atStep(HUNT).byRandomMember().run(kill -> collect(kill, chance)));
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, 1, npc);
-        if (qs == null) {
+    private boolean mayStart(Player player) {
+        return (player.getLevel() >= MIN_LEVEL)
+                && quests.of(player, Q00251_NoSecrets.class).isCompleted();
+    }
+
+    private void collect(QuestKill kill, int chance) {
+        items.collect(kill.player(), kill.npc(), SEL_MAHUM_ID_TAG, 1, NO_LIMIT, chance / 1000.0);
+    }
+
+    private void greet(QuestTalk talk) {
+        talk.open(items.count(talk.player(), SEL_MAHUM_ID_TAG) < PRICE ? "30201-04.html" : "30201-05.html");
+    }
+
+    private void reward(QuestClick click) {
+        if (!items.take(click.player(), SEL_MAHUM_ID_TAG, PRICE)) {
             return;
         }
 
-        final Player partyMember = qs.getPlayer();
-        final int npcId = npc.getId();
-        if (getRandom(1000) < MOBS_TAG.get(npcId)) {
-            rewardItems(partyMember, SEL_MAHUM_ID_TAG, 1);
-            playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+        final ItemHolder reward = REWARDS.get(ClockBridge.random().nextInt(REWARDS.size()));
+        items.reward(click.player(), reward.getId(), reward.getCount());
+        click.open("30201-06.html");
+    }
+
+    private void askToStay(QuestClick click) {
+        if (items.has(click.player(), SEL_MAHUM_ID_TAG)) {
+            click.open("30201-08.html");
+        } else {
+            quit(click, "30201-09.html");
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                qs = player.getQuestState(Q00251_NoSecrets.class.getSimpleName());
-                htmltext = ((player.getLevel() >= MIN_LEVEL) && (qs != null) && (qs.isCompleted()))
-                        ? "30201-01.htm"
-                        : "30201-03.html";
-                break;
-            }
-            case State.STARTED: {
-                if (qs.isCond(1)) {
-                    htmltext = (getQuestItemsCount(player, SEL_MAHUM_ID_TAG) < 400) ? "30201-04.html" : "30201-05.html";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    private void quit(QuestClick click, String page) {
+        click.progress().finishRepeatable();
+        click.open(page);
     }
 }

@@ -19,135 +19,107 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00699_GuardianOfTheSkies;
 
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q10273_GoodDayToFly.Q10273_GoodDayToFly;
-import java.util.HashMap;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Guardian of the Skies
  * @author xban1x
  */
-public class Q00699_GuardianOfTheSkies extends Quest {
+@RequiredArgsConstructor
+public final class Q00699_GuardianOfTheSkies implements Script {
     // NPC
     private static final int LEKON = 32557;
 
     // Monsters
     private static final int VALDSTONE = 25623;
-    private static final Map<Integer, Integer> MONSTERS = new HashMap<>();
-
-    static {
-        MONSTERS.put(22614, 840); // Vulture Rider lvl 1
-        MONSTERS.put(22615, 857); // Vulture Rider lvl 2
-        MONSTERS.put(25633, 719); // Vulture Rider lvl 3
-    }
+    private static final Map<Integer, Double> VULTURE_RIDERS = Map.of(
+            22614, 0.840, // Vulture Rider lvl 1
+            22615, 0.857, // Vulture Rider lvl 2
+            25633, 0.719); // Vulture Rider lvl 3
 
     // Item
     private static final int VULTURES_GOLDEN_FEATHER = 13871;
 
     // Misc
     private static final int MIN_LEVEL = 75;
-    private static final int VULTURES_GOLDEN_FEATHER_ADENA = 1500;
+    private static final int FEATHER_ADENA = 1500;
     private static final int BONUS = 8335;
-    private static final int BONUS_COUNT = 10;
+    private static final int BONUS_ABOVE = 10;
+    private static final int NO_LIMIT = 0;
 
-    public Q00699_GuardianOfTheSkies() {
-        super(699);
-        addStartNpc(LEKON);
-        addTalkId(LEKON);
-        addKillId(VALDSTONE);
-        addKillId(MONSTERS.keySet());
-        registerQuestItems(VULTURES_GOLDEN_FEATHER);
-    }
+    private static final int HUNT = 1;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs != null) {
-            switch (event) {
-                case "32557-03.htm":
-                case "32557-08.html": {
-                    htmltext = event;
-                    break;
-                }
-                case "32557-04.htm": {
-                    qs.startQuest();
-                    htmltext = event;
-                    break;
-                }
-                case "32557-09.html": {
-                    qs.exitQuest(true, true);
-                    htmltext = event;
-                    break;
-                }
-            }
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 699).items(VULTURES_GOLDEN_FEATHER);
 
-        return htmltext;
+        quest.start(LEKON)
+                .requires(this::isReady, "32557-02.htm")
+                .offer("32557-01.htm")
+                .pages("32557-03.htm")
+                .accept("32557-04.htm");
+        quest.talk(LEKON).atStep(HUNT).run(this::pay);
+        quest.link(LEKON, "32557-08.html").atStep(HUNT).open();
+        quest.link(LEKON, "32557-09.html").atStep(HUNT).run(click -> {
+            click.progress().finishRepeatable();
+            click.open("32557-09.html");
+        });
+
+        quest.kill(VALDSTONE).atStep(HUNT).byKiller().run(this::collectFromValdstone);
+        VULTURE_RIDERS.forEach(
+                (rider, chance) -> quest.kill(rider).atStep(HUNT).byKiller().run(kill -> collect(kill, chance)));
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if (qs != null) {
-            if (npc.getId() == VALDSTONE) {
-                int amount = 0;
-                final int chance = getRandom(1000);
-                if (chance < 215) {
-                    amount = getRandom(10) + 90;
-                } else if (chance < 446) {
-                    amount = getRandom(10) + 80;
-                } else if (chance < 715) {
-                    amount = getRandom(10) + 70;
-                } else {
-                    amount = getRandom(10) + 60;
-                }
-
-                collectItems(killer, VULTURES_GOLDEN_FEATHER, amount);
-                playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            } else {
-                if (getRandom(1000) < MONSTERS.get(npc.getId())) {
-                    collectItems(killer, VULTURES_GOLDEN_FEATHER, 1);
-                    playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                }
-            }
-        }
+    private boolean isReady(Player player) {
+        return (player.getLevel() >= MIN_LEVEL)
+                && quests.of(player, Q10273_GoodDayToFly.class).isCompleted();
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                qs = player.getQuestState(Q10273_GoodDayToFly.class.getSimpleName());
-                htmltext = ((qs == null) || (!qs.isCompleted()) || (player.getLevel() < MIN_LEVEL))
-                        ? "32557-02.htm"
-                        : "32557-01.htm";
-                break;
-            }
-            case State.STARTED: {
-                final long feathers = getQuestItemsCount(player, VULTURES_GOLDEN_FEATHER);
-                if (feathers > 0) {
-                    giveAdena(
-                            player,
-                            ((feathers * VULTURES_GOLDEN_FEATHER_ADENA) + (feathers > BONUS_COUNT ? BONUS : 0)),
-                            true);
-                    takeItems(player, VULTURES_GOLDEN_FEATHER, -1);
-                    htmltext = (feathers > BONUS_COUNT) ? "32557-07.html" : "32557-06.html";
-                } else {
-                    htmltext = "32557-05.html";
-                }
-                break;
-            }
+    private void collect(QuestKill kill, double chance) {
+        items.collect(kill.player(), kill.npc(), VULTURES_GOLDEN_FEATHER, 1, NO_LIMIT, chance);
+    }
+
+    private void collectFromValdstone(QuestKill kill) {
+        final int roll = ClockBridge.random().nextInt(1000);
+        final int least;
+        if (roll < 215) {
+            least = 90;
+        } else if (roll < 446) {
+            least = 80;
+        } else if (roll < 715) {
+            least = 70;
+        } else {
+            least = 60;
         }
 
-        return htmltext;
+        final int feathers = least + ClockBridge.random().nextInt(10);
+        items.collect(kill.player(), kill.npc(), VULTURES_GOLDEN_FEATHER, feathers, NO_LIMIT);
+    }
+
+    private void pay(QuestTalk talk) {
+        final long feathers = items.count(talk.player(), VULTURES_GOLDEN_FEATHER);
+        if (feathers == 0) {
+            talk.open("32557-05.html");
+            return;
+        }
+
+        final boolean bonus = feathers > BONUS_ABOVE;
+        items.rewardAdena(talk.player(), (feathers * FEATHER_ADENA) + (bonus ? BONUS : 0));
+        items.takeAll(talk.player(), VULTURES_GOLDEN_FEATHER);
+        talk.open(bonus ? "32557-07.html" : "32557-06.html");
     }
 }

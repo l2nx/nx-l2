@@ -19,18 +19,23 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00690_JudesRequest;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Jude's Request (690)
  * @author malyelfik
  */
-public class Q00690_JudesRequest extends Quest {
+@RequiredArgsConstructor
+public final class Q00690_JudesRequest implements Script {
     // NPCs
     private static final int JUDE = 32356;
     private static final int LESSER_EVIL = 22398;
@@ -38,103 +43,76 @@ public class Q00690_JudesRequest extends Quest {
 
     // Items
     private static final int EVIL_WEAPON = 10327;
-    private static final int[][] REWARDS = {
-        {10373, 10374, 10375, 10376, 10377, 10378, 10379, 10380, 10381},
-        {10397, 10398, 10399, 10400, 10401, 10402, 10403, 10404, 10405}
-    };
+    private static final int[] GREAT_REWARDS = {10373, 10374, 10375, 10376, 10377, 10378, 10379, 10380, 10381};
+    private static final int[] SMALL_REWARDS = {10397, 10398, 10399, 10400, 10401, 10402, 10403, 10404, 10405};
 
-    public Q00690_JudesRequest() {
-        super(690);
-        addStartNpc(JUDE);
-        addTalkId(JUDE);
-        addKillId(LESSER_EVIL, GREATER_EVIL);
-    }
+    // Misc
+    private static final int MIN_LEVEL = 78;
+    private static final int GREAT_PRICE = 200;
+    private static final int SMALL_PRICE = 5;
+    private static final double LESSER_CHANCE = 0.174;
+    private static final double GREATER_CHANCE = 0.247;
+    private static final int NO_LIMIT = 0;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = event;
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return getNoQuestMsg(player);
-        }
+    private static final int HUNT = 1;
 
-        if (event.equalsIgnoreCase("32356-03.htm")) {
-            qs.startQuest();
-        } else if (event.equalsIgnoreCase("32356-07.htm")) {
-            if (getQuestItemsCount(player, EVIL_WEAPON) >= 200) {
-                giveItems(player, REWARDS[0][getRandom(REWARDS[0].length)], 1);
-                takeItems(player, EVIL_WEAPON, 200);
-                playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                htmltext = "32356-07.htm";
-            } else {
-                htmltext = "32356-07a.htm";
-            }
-        } else if (event.equalsIgnoreCase("32356-08.htm")) {
-            takeItems(player, EVIL_WEAPON, -1);
-            qs.exitQuest(true, true);
-        } else if (event.equalsIgnoreCase("32356-09.htm")) {
-            if (getQuestItemsCount(player, EVIL_WEAPON) >= 5) {
-                giveItems(player, REWARDS[1][getRandom(REWARDS[1].length)], 1);
-                takeItems(player, EVIL_WEAPON, 5);
-                playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                htmltext = "32356-09.htm";
-            } else {
-                htmltext = "32356-09a.htm";
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, 1, npc);
-        if (qs == null) {
-            return;
-        }
+    public void register(ScriptRegistration on) {
+        // The weapons are no quest items of the script: they stay with a player who aborts the quest.
+        final QuestRegistration quest = quests.define(on, 690);
 
-        final Player partyMember = qs.getPlayer();
-        final int npcId = npc.getId();
-        int chance = 0;
-        if (npcId == LESSER_EVIL) {
-            chance = 173;
-        } else if (npcId == GREATER_EVIL) {
-            chance = 246;
-        }
+        quest.start(JUDE)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "32356-02.htm")
+                .offer("32356-01.htm")
+                .accept("32356-03.htm");
+        quest.talk(JUDE).atStep(HUNT).run(this::greet);
+        quest.link(JUDE, "32356-06.htm").atStep(HUNT).open();
+        quest.link(JUDE, "32356-07.htm").atStep(HUNT).run(this::tradeForGreat);
+        quest.link(JUDE, "32356-09.htm").atStep(HUNT).run(this::tradeForSmall);
+        quest.link(JUDE, "32356-08.htm").atStep(HUNT).run(this::quit);
 
-        // Normalize
-        chance %= 1000;
-        if (getRandom(1000) <= chance) {
-            collectItems(partyMember, EVIL_WEAPON, Math.max(chance / 1000, 1));
-            playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+        quest.kill(LESSER_EVIL).atStep(HUNT).byRandomMember().run(kill -> collect(kill, LESSER_CHANCE));
+        quest.kill(GREATER_EVIL).atStep(HUNT).byRandomMember().run(kill -> collect(kill, GREATER_CHANCE));
+    }
+
+    private void greet(QuestTalk talk) {
+        final long weapons = items.count(talk.player(), EVIL_WEAPON);
+        if (weapons >= GREAT_PRICE) {
+            talk.open("32356-04.htm");
+        } else {
+            talk.open(weapons < SMALL_PRICE ? "32356-05a.htm" : "32356-05.htm");
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                if (player.getLevel() >= 78) {
-                    htmltext = "32356-01.htm";
-                } else {
-                    htmltext = "32356-02.htm";
-                }
-                break;
-            }
-            case State.STARTED: {
-                if (getQuestItemsCount(player, EVIL_WEAPON) >= 200) {
-                    htmltext = "32356-04.htm";
-                } else if (getQuestItemsCount(player, EVIL_WEAPON) < 5) {
-                    htmltext = "32356-05a.htm";
-                } else {
-                    htmltext = "32356-05.htm";
-                }
-                break;
-            }
+    private void collect(QuestKill kill, double chance) {
+        items.collect(kill.player(), kill.npc(), EVIL_WEAPON, 1, NO_LIMIT, chance);
+    }
+
+    private void tradeForGreat(QuestClick click) {
+        click.open(trade(click, GREAT_PRICE, GREAT_REWARDS) ? "32356-07.htm" : "32356-07a.htm");
+    }
+
+    private void tradeForSmall(QuestClick click) {
+        click.open(trade(click, SMALL_PRICE, SMALL_REWARDS) ? "32356-09.htm" : "32356-09a.htm");
+    }
+
+    private boolean trade(QuestClick click, int price, int[] rewards) {
+        if (items.count(click.player(), EVIL_WEAPON) < price) {
+            return false;
         }
 
-        return htmltext;
+        items.give(click.player(), rewards[ClockBridge.random().nextInt(rewards.length)], 1);
+        items.take(click.player(), EVIL_WEAPON, price);
+        quests.playMilestone(click.player());
+        return true;
+    }
+
+    private void quit(QuestClick click) {
+        items.takeAll(click.player(), EVIL_WEAPON);
+        click.progress().finishRepeatable();
+        click.open("32356-08.htm");
     }
 }
