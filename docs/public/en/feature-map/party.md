@@ -17,12 +17,12 @@ Sub-features: invite/answer · leave · expel · change leader · disband · mem
 | Chronicle | Present | Builds (evidence)                                         | Difference                                                                                                                                                                                                              |
 | --------- | ------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Interlude | yes     | mobius-il, acis, l2jfrozen, l2jbrasil, hellas, l2j-server | cap 9 hardcoded (aCis `aCis_gameserver/java/net/sf/l2j/gameserver/network/clientpackets/RequestJoinParty.java:98`, Mobius IL `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/RequestJoinParty.java:215`) |
-| High Five | yes     | nx-l2, l2j-server, sunrise, eternity, premium             | baseline; cap 9 hardcoded (`nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/RequestJoinParty.java:195`)                                                                         |
+| High Five | yes     | nx-l2, l2j-server, sunrise, eternity, premium             | baseline; cap 9 hardcoded (`nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/party/PartyRules.java`)                                                                                                   |
 | Essence   | yes     | mobius-ess                                                | cap from config `AltPartyMaxMembers`, default 7 (`mobius-ess:java/org/l2jmobius/gameserver/config/PlayerConfig.java:555`); extra client packet `RequestNewInvitePartyInquiry`                                           |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/groups/Party.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/groups/AbstractPlayerGroup.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/{RequestJoinParty,RequestAnswerJoinParty,RequestWithDrawalParty,RequestOustPartyMember,RequestChangePartyLeader}.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/groups/Party.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/groups/AbstractPlayerGroup.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/party/command/{InviteToPartyHandler,AnswerPartyInvitationHandler,LeavePartyHandler,DismissPartyMemberHandler,ChangePartyLeaderHandler}.java`
 - `mobius-il:java/org/l2jmobius/gameserver/entity/groups/Party.java`, `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/RequestJoinParty.java`; aCis `acis:aCis_gameserver/java/net/sf/l2j/gameserver/model/group/Party.java`; L2jFrozen `l2jfrozen:gameserver/head-src/com/l2jfrozen/gameserver/model/L2Party.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/entity/groups/Party.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/{RequestJoinParty,RequestNewInvitePartyInquiry}.java`; also: `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/request/AbstractRequest.java`
 
@@ -53,7 +53,7 @@ Sub-features: finders keepers · random · random incl. spoil · by turn · by t
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/groups/PartyDistributionType.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/party/PartyLoot.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/network/clientpackets/{RequestPartyLootModification,AnswerPartyLootModification}.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/groups/PartyDistributionType.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/party/PartyLoot.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/party/command/{ProposePartyDistributionHandler,AnswerPartyDistributionHandler}.java`
 - `mobius-il:java/org/l2jmobius/gameserver/entity/groups/PartyDistributionType.java`, `mobius-il:java/org/l2jmobius/gameserver/network/clientpackets/RequestJoinParty.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/entity/groups/PartyDistributionType.java`, `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/RequestPartyLootModification.java`
 

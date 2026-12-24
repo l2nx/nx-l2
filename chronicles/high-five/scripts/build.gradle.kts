@@ -17,3 +17,15 @@ dependencies {
 tasks.withType<Test>().configureEach {
     workingDir = layout.projectDirectory.dir("../datapack").asFile
 }
+
+tasks.test {
+    // FeatureMapPathsTest looks for what the map names; the rest of it is on the class path.
+    inputs.files(
+        fileTree("../datapack") { include("config/**", "data/**") },
+        rootProject.fileTree("docs/public/en/feature-map"),
+    ).withPropertyName("featureMap").withPathSensitivity(PathSensitivity.RELATIVE)
+    // Of the login server only the names of the files matter.
+    val login = rootProject.fileTree("login/server/src/main/java")
+    val root = rootDir
+    inputs.property("loginFiles", provider { login.files.map { it.relativeTo(root).invariantSeparatorsPath }.sorted() })
+}
