@@ -27,6 +27,7 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.fame.Fame;
 import app.l2nx.highfive.managers.PcCafePointsManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
@@ -70,7 +71,7 @@ public enum Points {
                 }
                 yield clan.getReputationScore() < amount ? MessageKey.THE_CLAN_REPUTATION_SCORE_IS_TOO_LOW : null;
             }
-            case FAME -> player.getFame() < amount ? MessageKey.YOU_DON_T_HAVE_ENOUGH_REPUTATION_TO_DO_THAT : null;
+            case FAME -> Fame.of(player) < amount ? MessageKey.YOU_DON_T_HAVE_ENOUGH_REPUTATION_TO_DO_THAT : null;
         };
     }
 
@@ -80,7 +81,7 @@ public enum Points {
             case PC_CAFE -> player.getPcCafePoints() < PremiumSystemConfig.PC_CAFE_MAX_POINTS;
             case CLAN_REPUTATION ->
                 (player.getClan() != null) && (player.getClan().getReputationScore() < Clan.MAX_REPUTATION_SCORE);
-            case FAME -> player.getFame() < PlayerConfig.MAX_PERSONAL_FAME_POINTS;
+            case FAME -> Fame.of(player) < PlayerConfig.MAX_PERSONAL_FAME_POINTS;
         };
     }
 
@@ -96,7 +97,7 @@ public enum Points {
                                 .build());
             }
             case FAME -> {
-                player.setFame(player.getFame() - (int) amount);
+                Fame.set(player, Fame.of(player) - (int) amount);
                 player.updateUserInfo();
             }
         }
@@ -109,7 +110,7 @@ public enum Points {
             case CLAN_REPUTATION ->
                 player.getClan().addReputationScore((int) Math.min(Clan.MAX_REPUTATION_SCORE, amount));
             case FAME -> {
-                player.setFame((int) Math.min(PlayerConfig.MAX_PERSONAL_FAME_POINTS, player.getFame() + amount));
+                Fame.set(player, (int) Math.min(PlayerConfig.MAX_PERSONAL_FAME_POINTS, Fame.of(player) + amount));
                 player.updateUserInfo();
             }
         }

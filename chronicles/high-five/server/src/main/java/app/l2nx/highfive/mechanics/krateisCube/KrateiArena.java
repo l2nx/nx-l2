@@ -37,6 +37,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.KrateisMatchManager;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.spawns.Spawn;
+import app.l2nx.highfive.fame.Fame;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.games.KrateisCubeManager;
 import app.l2nx.highfive.mechanics.script.Quest;
@@ -600,8 +601,7 @@ public class KrateiArena {
                                             pl.getPlayer().getClan().addReputationScore((int) amount);
                                         }
                                     } else if (reward.id() == -300) {
-                                        pl.getPlayer()
-                                                .setFame((int) (pl.getPlayer().getFame() + amount));
+                                        Fame.set(pl.getPlayer(), (int) (Fame.of(pl.getPlayer()) + amount));
                                         final MessageShownBuilder sm =
                                                 MessageShown.builder(MessageKey.YOU_HAVE_ACQUIRED_S1_REPUTATION);
                                         sm.number((int) amount);

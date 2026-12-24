@@ -7,6 +7,7 @@ package app.l2nx.highfive.entity.actor.view;
 import app.l2nx.highfive.clan.ClanMemberships;
 import app.l2nx.highfive.data.xml.ExperienceData;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.fame.Fame;
 import app.l2nx.highfive.pvp.Kills;
 import app.l2nx.highfive.recipe.RecipeBooks;
 import app.l2nx.highfive.vitality.Recommendations;
@@ -48,7 +49,7 @@ public record PlayerProgress(Player player) implements ProgressView {
 
     @Override
     public int fame() {
-        return player.getFame();
+        return Fame.of(player);
     }
 
     @Override

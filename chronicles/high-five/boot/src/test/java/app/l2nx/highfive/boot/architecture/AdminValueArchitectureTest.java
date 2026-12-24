@@ -10,6 +10,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import app.l2nx.highfive.clan.ClanLeadership;
 import app.l2nx.highfive.combat.LostExp;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.fame.Fame;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
@@ -37,6 +38,7 @@ class AdminValueArchitectureTest {
             Items.class.getName(),
             LearnedSkills.class.getName(),
             LostExp.class.getName(),
+            Fame.class.getName(),
             ClanLeadership.class.getName());
 
     /** Of a player, a pet, an item, a clan or a residence. */
@@ -53,7 +55,6 @@ class AdminValueArchitectureTest {
             "setElementAttr",
             "setEnchantLevel",
             "setExp",
-            "setFame",
             "setGamePoints",
             "setHero",
             "setKarma",

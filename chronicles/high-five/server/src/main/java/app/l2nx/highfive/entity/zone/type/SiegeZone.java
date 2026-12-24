@@ -42,6 +42,7 @@ import app.l2nx.highfive.entity.actor.transform.Transform;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneType;
+import app.l2nx.highfive.fame.Fame;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.managers.CastleManager;
@@ -181,7 +182,7 @@ public class SiegeZone extends ZoneType {
             return;
         }
         SiegeSides.left(player, siegeableId);
-        player.stopFameTask();
+        Fame.stopGaining(player);
 
         if (!(siege instanceof FortSiege) || (player.getInventory().getItemByItemId(9819) == null)) {
             return;
@@ -256,7 +257,7 @@ public class SiegeZone extends ZoneType {
         if (creature instanceof Player player) {
             SiegeSides.left(player, siegeableId);
             creature.tell(MessageKey.YOU_HAVE_LEFT_A_COMBAT_ZONE);
-            player.stopFameTask();
+            Fame.stopGaining(player);
             if (Mounts.typeOf(player) == MountType.WYVERN) {
                 Mounts.flyOn(player);
             }
