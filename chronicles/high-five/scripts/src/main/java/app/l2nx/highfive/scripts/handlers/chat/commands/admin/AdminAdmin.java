@@ -27,6 +27,7 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.data.GmListTable;
+import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
@@ -34,8 +35,11 @@ import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.olympiad.Hero;
 import app.l2nx.highfive.mechanics.olympiad.Olympiad;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.partition.WorldPartition;
 import java.util.Set;
 import java.util.StringTokenizer;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.time.DateFormatUtils;
 import org.apache.commons.lang3.time.DurationFormatUtils;
@@ -162,7 +166,16 @@ public class AdminAdmin implements IAdminCommandHandler {
             }
 
             if (ended) {
-                ValueDeed.add("the cycle of the olympiad is ended, its best are heroes");
+                final Consumer<String> audit = ValueDeed.answerLater();
+                // After the end itself, which has just been put on the same loop.
+                WorldPartition.loop()
+                        .schedule(
+                                () -> audit.accept(
+                                        Olympiad.getInstance().isOlympiadEnd()
+                                                ? heroes()
+                                                : "the end has failed, see the log of the server"),
+                                0,
+                                TimeUnit.MILLISECONDS);
             }
             activeChar.sendSysMessage(ended ? "Heroes formed." : "No cycle was ended.");
         } else if (command.startsWith("admin_sethero")) {
@@ -308,6 +321,14 @@ public class AdminAdmin implements IAdminCommandHandler {
     @Override
     public Set<String> valueCommands() {
         return Set.of("admin_sethero", "admin_givehero", "admin_setconfig", "admin_endolympiad");
+    }
+
+    /** Those of the cycle that has just ended; each has to claim it. */
+    private static String heroes() {
+        return "may claim to be a hero: "
+                + Hero.getInstance().getHeroes().keySet().stream()
+                        .map(handle -> CharInfoTable.getInstance().getNameById(handle) + " [" + handle + "]")
+                        .toList();
     }
 
     /** Of those that the command can set. */
