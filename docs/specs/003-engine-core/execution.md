@@ -341,6 +341,8 @@ since a read-only table needs none; managers as slice services in the same step,
     quarter of the time and take turns, so an emptied castle does not hold up a traveller. A player on its own who looks
     at a screen has three turns, whoever is gone without a connection has one. Only what is spent while both wait counts
     for the quarter: what the others took in a quiet hour is not held against them, nor a fight that went alone.
+    Those that wait, of either side, have a quarter of the share in every interval, whatever runs at once beside them:
+    blows that would take all of it hold nobody up, neither who leaves nor the hits of the blow before.
   - Within a kind the order is kept: whoever has to follow a crowd is a piece behind it, so a siege opens when the last
     enemy is out. An exit in several pieces ends before the next one begins, so the first to leave is the first who is done.
   - The limits ([#719](https://github.com/l2nx/nx-l2/issues/719)): a hit lands within 1 s whatever else happens;
@@ -350,7 +352,8 @@ since a read-only table needs none; managers as slice services in the same step,
     to 11 s, the last one gone after 8 to 15 s. When all kinds took turns, the last hit came 6 to 9 s late.
   - What has to be noted at once, whom a blow has struck or who leaves a castle together, is done by `MassWork.begin`
     with the pieces it asks for. Its time is taken from theirs, so after a long one they begin in the next interval
-    ([#757](https://github.com/l2nx/nx-l2/issues/757)).
+    ([#757](https://github.com/l2nx/nx-l2/issues/757)). Nothing that waited before runs within it, since its caller may
+    be in the middle of anything: the end of a siege of a hall would have begun once more within itself.
   - Each piece asks again when its turn comes, since the player may have left. A stopping server does all of it before
     the last saves. A piece that belongs to a player is done before the player leaves, so nothing it was owed is lost.
   - Whoever brings or takes away a list of NPCs, flags or items does it through `InTurns`, one for each list

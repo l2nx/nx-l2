@@ -16,6 +16,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
@@ -27,6 +28,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -34,6 +36,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 @ResourceLock(WorldLoopExtension.LOCK)
 class MassWorkTest {
     private static final Duration PIECE = MassWork.SHARE.dividedBy(2);
+    private static final Duration SMALL_PIECE = MassWork.SHARE.dividedBy(10);
 
     private final List<Integer> done = new ArrayList<>();
     private final List<Optional<String>> caughtUp = new ArrayList<>();
@@ -48,6 +51,8 @@ class MassWorkTest {
 
     @AfterEach
     void tearDown() {
+        // What still waits would have its turn in the next test.
+        WorldLoopExtension.runInPass(() -> MassWork.finish());
         // A pass whose timers were late makes the loop of the next test begin behind.
         WorldLoopExtension.passAfter(Duration.ZERO);
         MassWork.swap(previous);
@@ -224,6 +229,111 @@ class MassWorkTest {
 
         WorldLoopExtension.passAfter(MassWork.INTERVAL);
         assertThat(done).containsExactly(0, 1);
+    }
+
+    /** The caller may be in the middle of what a piece that waits would end. */
+    @Test
+    void begin_shouldLeaveToItsTurn_whatWaitedBefore() {
+        final List<Integer> withinTheCaller = new ArrayList<>();
+        WorldLoopExtension.runInPass(() -> {
+            // In the pass in which the next interval begins, before those that wait.
+            WorldPartition.loop()
+                    .schedule(
+                            () -> {
+                                MassWork.begin(Kind.CROWD, () -> ask(Kind.CROWD, 1));
+                                withinTheCaller.addAll(done);
+                            },
+                            MassWork.INTERVAL.toMillis(),
+                            TimeUnit.MILLISECONDS);
+            ask(Kind.CROWD, 2);
+            MassWork.run(Kind.CROWD, () -> piece(10));
+        });
+        WorldLoopExtension.passAfter(MassWork.INTERVAL);
+
+        assertThat(withinTheCaller).containsExactly(0, 1);
+        assertThat(done).containsExactly(0, 1, 10, 0);
+    }
+
+    /** Blows that take the whole share as soon as an interval begins, for longer than anybody should wait. */
+    @ParameterizedTest(name = "as work that cannot wait: {0}")
+    @ValueSource(booleans = {true, false})
+    void whoComesAndWhoLeaves_shouldMoveOn_whileEachPassBeginsWithABlow(boolean cannotWait) {
+        final Runnable strike = () -> nanos += MassWork.SHARE.toNanos();
+        final Runnable blow =
+                cannotWait ? () -> MassWork.begin(Kind.HIT, strike) : () -> MassWork.run(Kind.HIT, strike);
+        final ScheduledFuture<?> blows = WorldLoopExtension.callInPass(() -> {
+            ask(Kind.CROWD, 2);
+            final ScheduledFuture<?> eachInterval = WorldPartition.loop()
+                    .scheduleAtFixedRate(blow, 0, MassWork.INTERVAL.toMillis(), TimeUnit.MILLISECONDS);
+            ask(Kind.PLAYER, 80);
+            ask(Kind.LEAVING, 80);
+            return eachInterval;
+        });
+
+        try (RecordedLogs logs = RecordedLogs.of(MassWork.class)) {
+            // They need 80 of these shares, and three quarters of the time are the blows'.
+            for (int interval = 0; interval < 400; interval++) {
+                WorldLoopExtension.passAfter(MassWork.INTERVAL);
+            }
+
+            assertThat(done).hasSize(162);
+            assertThat(logs.events())
+                    .extracting(ILoggingEvent::getFormattedMessage)
+                    .anyMatch(line -> line.startsWith("Mass work LEAVING has waited"));
+        } finally {
+            WorldLoopExtension.runInPass(() -> blows.cancel(false));
+        }
+    }
+
+    /** A crowd has been struck already when the next blows come. */
+    @Test
+    void hitsThatWait_shouldLand_whileEachPassBeginsWithABlowAndManyLeave() {
+        final List<Integer> hits = new ArrayList<>();
+        final List<Integer> gone = new ArrayList<>();
+        final ScheduledFuture<?> blows = WorldLoopExtension.callInPass(() -> {
+            ask(Kind.CROWD, 2);
+            final ScheduledFuture<?> eachInterval = WorldPartition.loop()
+                    .scheduleAtFixedRate(
+                            () -> MassWork.begin(Kind.HIT, () -> nanos += MassWork.SHARE.toNanos()),
+                            0,
+                            MassWork.INTERVAL.toMillis(),
+                            TimeUnit.MILLISECONDS);
+            IntStream.range(0, 20)
+                    .forEach(number -> MassWork.run(Kind.HIT, () -> {
+                        nanos += SMALL_PIECE.toNanos();
+                        hits.add(number);
+                    }));
+            IntStream.range(0, 400)
+                    .forEach(number -> MassWork.run(Kind.LEAVING, () -> {
+                        nanos += SMALL_PIECE.toNanos();
+                        gone.add(number);
+                    }));
+            return eachInterval;
+        });
+
+        try {
+            for (int interval = 0; interval < 20; interval++) {
+                WorldLoopExtension.passAfter(MassWork.INTERVAL);
+            }
+
+            assertThat(hits).hasSize(20);
+            assertThat(gone).isNotEmpty();
+        } finally {
+            WorldLoopExtension.runInPass(() -> blows.cancel(false));
+        }
+    }
+
+    @Test
+    void begin_shouldFailBeforeItsCaller_andHoldNobody() {
+        WorldLoopExtension.runInPass(() -> {
+            assertThatThrownBy(() -> MassWork.begin(Kind.HIT, () -> {
+                        throw new IllegalStateException("broken");
+                    }))
+                    .hasMessage("broken");
+            ask(Kind.HIT, 1);
+        });
+
+        assertThat(done).containsExactly(0);
     }
 
     @Test
