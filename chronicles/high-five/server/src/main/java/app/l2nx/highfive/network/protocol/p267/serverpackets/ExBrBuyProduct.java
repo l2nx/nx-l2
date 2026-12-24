@@ -45,6 +45,8 @@ public class ExBrBuyProduct extends ServerPacket {
                     case NOT_ENOUGH_POINTS -> -1;
                     case NO_SUCH_PRODUCT -> -2;
                     case NO_ROOM -> -4;
+                    // The buyer is in a wrong state for it.
+                    case TOO_FAST -> -9;
                 });
     }
 }

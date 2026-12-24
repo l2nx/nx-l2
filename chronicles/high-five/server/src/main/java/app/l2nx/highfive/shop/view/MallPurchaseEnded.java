@@ -11,6 +11,7 @@ public record MallPurchaseEnded(Result result) implements ViewEvent {
         BOUGHT,
         NOT_ENOUGH_POINTS,
         NO_SUCH_PRODUCT,
-        NO_ROOM
+        NO_ROOM,
+        TOO_FAST
     }
 }
