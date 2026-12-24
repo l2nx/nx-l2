@@ -3396,14 +3396,16 @@ class HighFiveApplicationTest extends BootSmokeTest {
             when(antharas.getId()).thenReturn(29_068);
             StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
                 fight.act(() -> {
+                    // A scene in which a dragon has fallen leaves its heralds behind, and they keep the clock of that
+                    // scene.
+                    heralds().cancelAllQuestTimers();
+                    heralds().onEvent("despawn", null, null);
                     final Player hero = fight.player("hero", PlayerClass.WARLORD, 80, 0);
                     hero.teleToLocation(new Location(81_925, 148_302, -3_464), 0, 0);
                     hero.onTeleported();
                 });
                 for (int victory = 0; victory < 2; victory++) {
-                    fight.act(() -> ScriptManager.getInstance()
-                            .getScript("NevitsHerald")
-                            .onKill(antharas, hero(fight), false));
+                    fight.act(() -> heralds().onKill(antharas, hero(fight), false));
                     fight.require("one stands in each town", () -> everywhere(herald) == 11);
                     fight.record();
                     fight.play(Duration.ofSeconds(4));
@@ -3412,6 +3414,10 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     fight.require("for four hours", () -> everywhere(herald) == 0);
                 }
             }));
+        }
+
+        private static Quest heralds() {
+            return ScriptManager.getInstance().getScript("NevitsHerald");
         }
 
         private static long everywhere(int id) {
