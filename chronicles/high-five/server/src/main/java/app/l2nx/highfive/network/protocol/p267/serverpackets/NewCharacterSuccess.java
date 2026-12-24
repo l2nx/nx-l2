@@ -22,49 +22,37 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.templates.PlayerTemplate;
+import app.l2nx.highfive.character.view.StartingClassesShown;
+import app.l2nx.highfive.character.view.StartingClassesShown.StartingClass;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.ArrayList;
-import java.util.List;
 
 public class NewCharacterSuccess extends ServerPacket {
-    private final List<PlayerTemplate> chars = new ArrayList<>();
+    private final StartingClassesShown event;
 
-    public void addChar(PlayerTemplate template) {
-        chars.add(template);
+    public NewCharacterSuccess(StartingClassesShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.NEW_CHARACTER_SUCCESS.writeId(this, buffer);
-        buffer.writeInt(chars.size());
-        for (PlayerTemplate chr : chars) {
-            if (chr == null) {
-                continue;
-            }
-
-            // TODO: Unhardcode these
-            buffer.writeInt(chr.getRace().ordinal());
-            buffer.writeInt(chr.getPlayerClass().getId());
-            buffer.writeInt(0x46);
-            buffer.writeInt(chr.getBaseSTR());
-            buffer.writeInt(0x0A);
-            buffer.writeInt(0x46);
-            buffer.writeInt(chr.getBaseDEX());
-            buffer.writeInt(0x0A);
-            buffer.writeInt(0x46);
-            buffer.writeInt(chr.getBaseCON());
-            buffer.writeInt(0x0A);
-            buffer.writeInt(0x46);
-            buffer.writeInt(chr.getBaseINT());
-            buffer.writeInt(0x0A);
-            buffer.writeInt(0x46);
-            buffer.writeInt(chr.getBaseWIT());
-            buffer.writeInt(0x0A);
-            buffer.writeInt(0x46);
-            buffer.writeInt(chr.getBaseMEN());
-            buffer.writeInt(0x0A);
+        buffer.writeInt(event.classes().size());
+        for (StartingClass start : event.classes()) {
+            buffer.writeInt(start.race().ordinal());
+            buffer.writeInt(start.classId());
+            writeStat(start.strength(), buffer);
+            writeStat(start.dexterity(), buffer);
+            writeStat(start.constitution(), buffer);
+            writeStat(start.intelligence(), buffer);
+            writeStat(start.wit(), buffer);
+            writeStat(start.mentality(), buffer);
         }
+    }
+
+    private static void writeStat(int value, PacketWriter buffer) {
+        buffer.writeInt(0x46);
+        buffer.writeInt(value);
+        buffer.writeInt(0x0A);
     }
 }

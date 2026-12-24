@@ -5,6 +5,7 @@
 package app.l2nx.highfive.network.protocol.p557.mapper;
 
 import app.l2nx.highfive.manor.view.ManorCastlesListed;
+import app.l2nx.highfive.manor.view.ManorCastlesListed.Row;
 import app.l2nx.protocol.game.p557.wire.SExSendManorList;
 import org.springframework.stereotype.Component;
 
@@ -17,6 +18,6 @@ public final class ManorCastlesListedMapper implements OutboundMapper<ManorCastl
 
     @Override
     public Object map(ManorCastlesListed event) {
-        return new SExSendManorList(event.castleIds());
+        return new SExSendManorList(event.castles().stream().map(Row::castleId).toList());
     }
 }

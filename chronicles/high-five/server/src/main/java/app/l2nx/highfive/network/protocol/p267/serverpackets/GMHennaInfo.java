@@ -19,7 +19,7 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.henna.view.HennasShown;
+import app.l2nx.highfive.henna.view.HennasInspected;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
 
@@ -28,15 +28,15 @@ import app.l2nx.network.codec.PacketWriter;
  * @author KenM
  */
 public class GMHennaInfo extends ServerPacket {
-    private final HennasShown hennas;
+    private final HennasInspected event;
 
-    public GMHennaInfo(HennasShown hennas) {
-        this.hennas = hennas;
+    public GMHennaInfo(HennasInspected event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.GM_HENNA_INFO.writeId(this, buffer);
-        HennaInfo.writeHennas(buffer, hennas);
+        HennaInfo.writeHennas(buffer, event.hennas());
     }
 }

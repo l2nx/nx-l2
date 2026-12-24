@@ -39,7 +39,7 @@
 - [x] 8.7 The address book of the mail, colours of a name, premium items.
 - [x] 8.8 The auction of items, the item mall.
 - [x] 8.9 Block Checker, Kratei's Cube, the coliseum, team events, races.
-- [ ] 8.10 The tools of game masters.
+- [x] 8.10 The tools of game masters.
 
 ## 9. Real client
 

@@ -25,6 +25,8 @@ import app.l2nx.highfive.warehouse.view.DepositShown;
 import app.l2nx.highfive.warehouse.view.WithdrawalShown;
 import java.util.Collection;
 import java.util.List;
+import java.util.function.UnaryOperator;
+import java.util.stream.Stream;
 
 /**
  * Which warehouse a player uses. The client does not tell when it closes the window, so the last one opened stays open;
@@ -51,22 +53,29 @@ public final class Warehouses {
     }
 
     public static void showWithdrawal(Player player, WarehouseKind kind) {
+        showWithdrawal(player, kind, UnaryOperator.identity());
+    }
+
+    /** @param chosen which of the items the window lists, and in which order */
+    static void showWithdrawal(Player player, WarehouseKind kind, UnaryOperator<Stream<Item>> chosen) {
         if (openForWithdrawal(player, kind)) {
             player.getPort()
                     .emit(new WithdrawalShown(
                             kind,
                             player.getAdena(),
                             player.getInventory().getNonQuestSize(),
-                            views(containerOf(player, kind).getItems())));
+                            chosen.apply(containerOf(player, kind).getItems().stream())
+                                    .map(ItemViews::of)
+                                    .toList()));
         }
     }
 
     /**
-     * Without the window, for a caller that shows a sorted list instead. Removes the items whose time has run out.
+     * Without the window. Removes the items whose time has run out.
      *
      * @return {@code false} when there is nothing to show; the player knows why, or is busy with an enchantment
      */
-    public static boolean openForWithdrawal(Player player, WarehouseKind kind) {
+    private static boolean openForWithdrawal(Player player, WarehouseKind kind) {
         if (!open(player, kind, WarehouseRights.refusalToLook(player, kind))) {
             return false;
         }

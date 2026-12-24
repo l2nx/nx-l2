@@ -173,7 +173,7 @@ class CommandCostArchitectureTest {
                             "ShowSkills",
                             "TakeOffItem")),
             Map.entry(Reason.ONCE, Set.of("Authenticate", "EnterWorld", "Logout", "RatePetition", "Restart")),
-            Map.entry(Reason.STAFF, Set.of("StopSnooping", "UseAdminCommand")));
+            Map.entry(Reason.STAFF, Set.of("InspectPlayer", "StopSnooping", "UseAdminCommand")));
 
     /** The commands of the routes that decode one of several. */
     private static final Set<String> OF_SHARED_ROUTES = Set.of(

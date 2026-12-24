@@ -12,9 +12,11 @@ import app.l2nx.highfive.inventory.view.AutoShotsSwitched;
 import app.l2nx.highfive.inventory.view.GroupReuseShown;
 import app.l2nx.highfive.inventory.view.LinkedItemShown;
 import app.l2nx.highfive.inventory.view.StorageLimitsShown;
+import app.l2nx.highfive.item.view.ChristmasSealShown;
 import app.l2nx.highfive.item.view.InventoryChanged;
 import app.l2nx.highfive.item.view.InventoryChanged.Change;
 import app.l2nx.highfive.item.view.InventoryChanged.Kind;
+import app.l2nx.highfive.item.view.InventoryInspected;
 import app.l2nx.highfive.item.view.InventoryShown;
 import app.l2nx.highfive.item.view.InventoryTotals;
 import app.l2nx.highfive.item.view.ItemView;
@@ -33,8 +35,10 @@ import app.l2nx.protocol.game.p557.wire.SExQuestItemList;
 import app.l2nx.protocol.game.p557.wire.SExRpItemLink;
 import app.l2nx.protocol.game.p557.wire.SExStorageMaxCount;
 import app.l2nx.protocol.game.p557.wire.SExUseSharedGroupItem;
+import app.l2nx.protocol.game.p557.wire.SGmViewItemlist;
 import app.l2nx.protocol.game.p557.wire.SPetInventoryUpdate;
 import app.l2nx.protocol.game.p557.wire.SPetItemList;
+import app.l2nx.protocol.game.p557.wire.SShowXmasSeal;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.AccessLevel;
@@ -50,6 +54,14 @@ final class InventoryMappers implements P557Table {
     @Override
     public List<ViewMapping<?>> rows() {
         return List.of(
+                shared(
+                                InventoryInspected.class,
+                                event -> new SGmViewItemlist(
+                                        event.ownerName(),
+                                        event.limit(),
+                                        event.items().stream().map(items::item).toList()))
+                        .sizeHint(4_096),
+                shared(ChristmasSealShown.class, event -> new SShowXmasSeal(event.itemTemplateId())),
                 shared(InventoryChanged.class, this::changed),
                 shared(InventoryShown.class, this::shown),
                 shared(

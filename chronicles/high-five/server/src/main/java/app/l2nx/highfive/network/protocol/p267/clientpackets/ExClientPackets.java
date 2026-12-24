@@ -33,7 +33,6 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 public enum ExClientPackets {
-    REQUEST_MANOR_LIST(0x01, RequestManorList::new, GameContext.CHARACTER),
     REQUEST_PCCAFE_COUPON_USE(0x19, null),
     REQUEST_SERVER_LOGIN(0x1A, null),
     REQUEST_EX_SET_TUTORIAL(0x1D, null),
@@ -60,13 +59,11 @@ public enum ExClientPackets {
     REQUEST_SHOW_STEP_THREE(0x72, null),
     EX_CONNECT_TO_RAID_SERVER(0x73, null),
     EX_RETURN_FROM_RAID_SERVER(0x74, null),
-    REQUEST_BUI_SELL_UI_CLOSE(0x76, RequestBuySellUIClose::new),
     REQUEST_EX_EVENT_MATCH_OBSERVER_END(0x77, null),
     BR_EVENT_RANKER_LIST(0x7B, BrEventRankerList::new),
     REQUEST_ASK_MEMBERSHIP(0x7C, null),
     REQUEST_ADD_EXPAND_QUEST_ALARM(0x7D, null),
     REQUEST_AGIT_ACTION(0x80, null), // TODO: Implement / HANDLE SWITCH
-    REQUEST_EX_FRIEND_LIST_FOR_POST_BOX(0x87, RequestExFriendListExtended::new),
     REQUEST_BR_MINI_GAME_LOAD_SCORES(0x8E, null),
     REQUEST_BR_MINI_GAME_INSERT_SCORE(0x8F, null),
     REQUEST_BR_LECTURE_MARK(0x90, null),

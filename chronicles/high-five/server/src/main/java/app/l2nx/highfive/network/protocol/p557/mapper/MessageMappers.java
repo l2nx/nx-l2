@@ -11,6 +11,7 @@ import app.l2nx.highfive.chat.NpcLine;
 import app.l2nx.highfive.chat.view.TimerShown;
 import app.l2nx.highfive.message.Surroundings;
 import app.l2nx.highfive.message.view.CameraMoved;
+import app.l2nx.highfive.message.view.DayTimeShown;
 import app.l2nx.highfive.message.view.EarthquakeFelt;
 import app.l2nx.highfive.message.view.FreyaHallShown;
 import app.l2nx.highfive.message.view.GaugeShown;
@@ -20,6 +21,7 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MovieStarted;
 import app.l2nx.highfive.message.view.MusicPlayed;
 import app.l2nx.highfive.message.view.RadarChanged;
+import app.l2nx.highfive.message.view.RedSkyShown;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.message.view.SoundPlayed;
 import app.l2nx.highfive.message.view.SoundPlayedAt;
@@ -28,8 +30,10 @@ import app.l2nx.highfive.message.view.TownMapShown;
 import app.l2nx.highfive.message.view.VoicePlayed;
 import app.l2nx.highfive.network.protocol.GaugeColors;
 import app.l2nx.highfive.network.protocol.ViewMapping;
+import app.l2nx.protocol.game.p557.wire.SDayTime;
 import app.l2nx.protocol.game.p557.wire.SEarthquake;
 import app.l2nx.protocol.game.p557.wire.SExClientEffectInfo;
+import app.l2nx.protocol.game.p557.wire.SExRedSky;
 import app.l2nx.protocol.game.p557.wire.SExSendUiEvent;
 import app.l2nx.protocol.game.p557.wire.SExSetCompassZoneCode;
 import app.l2nx.protocol.game.p557.wire.SExStartScenePlayer;
@@ -56,6 +60,10 @@ final class MessageMappers implements P557Table {
     @Override
     public List<ViewMapping<?>> rows() {
         return List.of(
+                shared(
+                        RedSkyShown.class,
+                        event -> new SExRedSky((int) event.duration().toSeconds())),
+                shared(DayTimeShown.class, event -> new SDayTime(event.night())),
                 shared(
                         GaugeShown.class,
                         event -> SSetupGauge.builder()
