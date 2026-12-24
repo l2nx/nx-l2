@@ -642,6 +642,15 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
     }
 
     /**
+     * An event link on a page that no NPC opened.
+     *
+     * @return whether the script has answered it, else it goes to the script with the NPC near the player
+     */
+    public boolean onEventWithoutNpc(String event, Player player) {
+        return false;
+    }
+
+    /**
      * This function is called whenever a player kills a NPC that is registered for the quest.
      * @param npc this parameter contains a reference to the exact instance of the NPC that got killed.
      * @param killer this parameter contains a reference to the exact instance of the player who killed the NPC.

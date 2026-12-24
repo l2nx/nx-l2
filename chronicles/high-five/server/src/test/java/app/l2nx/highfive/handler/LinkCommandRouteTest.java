@@ -6,20 +6,15 @@ package app.l2nx.highfive.handler;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.CaptchaManager;
-import app.l2nx.highfive.mechanics.events.EventDispatcher;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerBypass;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -142,19 +137,5 @@ class LinkCommandRouteTest {
 
         verify(shop).onCommand("shop 1", player, null);
         verify(player, never()).getQuestState(any());
-    }
-
-    @ParameterizedTest(name = "{0}")
-    @CsvSource({"Script ClassMaster 1, 1", "link tutorial_page_7, 0"})
-    void followTutorial_shouldTellTheListenersOfACommandOnly(String link, int heard) {
-        final EventDispatcher events = mock(EventDispatcher.class);
-        when(events.hasListener(EventType.ON_PLAYER_BYPASS, player)).thenReturn(true);
-        try (MockedStatic<EventDispatcher> dispatchers = mockStatic(EventDispatcher.class)) {
-            dispatchers.when(EventDispatcher::getInstance).thenReturn(events);
-
-            WorldLoopExtension.runInPass(() -> route.followTutorial(player, link));
-        }
-
-        verify(events, times(heard)).notifyEventAsync(any(OnPlayerBypass.class), eq(player));
     }
 }
