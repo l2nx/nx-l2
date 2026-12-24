@@ -70,6 +70,7 @@ import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.residences.AuctionableHall;
@@ -244,13 +245,11 @@ public final class PlayerWorldEntry {
 
         showItself(player);
 
+        final Instance left = InstanceManager.getInstance().findByPlayer(player.getObjectId());
         if (GeneralConfig.RESTORE_PLAYER_INSTANCE) {
-            player.setInstanceId(InstanceManager.getInstance().getPlayer(player.getObjectId()));
-        } else {
-            final int instanceId = InstanceManager.getInstance().getPlayer(player.getObjectId());
-            if (instanceId > 0) {
-                InstanceManager.getInstance().getInstance(instanceId).removePlayer(player.getObjectId());
-            }
+            player.setInstanceId(left == null ? 0 : left.getId());
+        } else if (left != null) {
+            left.removePlayer(player.getObjectId());
         }
 
         if (!player.isGM()) {
