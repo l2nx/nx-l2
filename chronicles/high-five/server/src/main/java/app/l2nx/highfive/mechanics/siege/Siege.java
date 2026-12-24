@@ -700,7 +700,7 @@ public class Siege implements Siegable {
                 case FLAME_TOWER -> flameTowers.stream().skip(id).limit(1).forEach(tower -> tower.doDie(null));
             }
         }
-        for (CastleSiegeHeadquarters headquarters : interrupted.headquarters()) {
+        for (CastleSiegeHeadquarters headquarters : List.<CastleSiegeHeadquarters>of()) {
             final int clanId =
                     IdManager.getInstance().handleOf(headquarters.id().clanId());
             if (attackers.containsKey(clanId)) {
