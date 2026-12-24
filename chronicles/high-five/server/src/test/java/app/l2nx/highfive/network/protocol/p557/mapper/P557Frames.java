@@ -20,6 +20,7 @@ public final class P557Frames {
             List.of(
                     new AdminMappers(),
                     new CharacterMappers(),
+                    new CombatMappers(),
                     new FriendMappers(),
                     new HennaMappers(),
                     new InventoryMappers(Weapons.ONE, new P557Items(Weapons.ONE)),

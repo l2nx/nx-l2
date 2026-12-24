@@ -35,8 +35,8 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.network.StateViews;
 import app.l2nx.highfive.network.protocol.p267.P267Adapter;
-import app.l2nx.highfive.network.protocol.p267.P267StatePackets;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.ClientPacket;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.SceneLoop;
@@ -180,7 +180,7 @@ public final class RecordedFight {
                 server.getBean(ReplicationProperties.class),
                 new ReplicationMetrics(new SimpleMeterRegistry()),
                 budgets.nanoClock(),
-                server.getBean(P267StatePackets.class));
+                server.getBean(StateViews.class));
         final StateReplication ofTheServer = Replication.swap(replication);
         final MassWork workOfTheServer = MassWork.swap(new MassWork(budgets.nanoClock()));
         final SceneClock clock = new SceneClock();
