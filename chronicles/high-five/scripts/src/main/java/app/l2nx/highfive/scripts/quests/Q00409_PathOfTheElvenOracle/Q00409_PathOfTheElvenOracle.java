@@ -78,6 +78,7 @@ public final class Q00409_PathOfTheElvenOracle implements Script {
     private static final int MEET_PERRIN = 4;
     private static final int SHOW_THE_NECKLACE = 5;
     private static final int BRING_THE_MONEY = 6;
+    private static final int RETURN_TO_MANUEL = 7;
     private static final int TRY_AGAIN = 8;
     private static final int RETURN = 9;
 
@@ -119,7 +120,7 @@ public final class Q00409_PathOfTheElvenOracle implements Script {
                 .requires(click -> click.player().getLevel() >= MIN_LEVEL, "30293-03.htm")
                 .accept("ACCEPT", this::begin);
         quest.talk(PRIEST_MANUEL)
-                .atStep(MEET_ALLANA, FIGHT_FOR_ALLANA, TRY_AGAIN)
+                .atStep(MEET_ALLANA, FIGHT_FOR_ALLANA, RETURN_TO_MANUEL, TRY_AGAIN)
                 .run(this::encourage);
         quest.talk(PRIEST_MANUEL)
                 .atStep(SHOW_THE_ORDER, MEET_PERRIN, SHOW_THE_NECKLACE, BRING_THE_MONEY)
@@ -129,7 +130,9 @@ public final class Q00409_PathOfTheElvenOracle implements Script {
         quest.talkAfterwards(PRIEST_MANUEL, player -> items.has(player, LEAF_OF_ORACLE))
                 .open("30293-04.htm");
 
-        quest.talk(ALLANA).atStep(MEET_ALLANA, FIGHT_FOR_ALLANA, TRY_AGAIN).run(this::askForHelp);
+        quest.talk(ALLANA)
+                .atStep(MEET_ALLANA, FIGHT_FOR_ALLANA, RETURN_TO_MANUEL, TRY_AGAIN)
+                .run(this::askForHelp);
         quest.link(ALLANA, "30424-07.html", "30424-08.html", "30424-09.html")
                 .atStep(FIGHT_FOR_ALLANA)
                 .open();
@@ -150,7 +153,10 @@ public final class Q00409_PathOfTheElvenOracle implements Script {
 
         on.npc(LIZARDMEN).attack(hit -> struck(hit, NpcStringId.THE_SACRED_FLAME_IS_OURS));
         on.npc(TAMIL).attack(hit -> struck(hit, NpcStringId.AS_YOU_WISH_MASTER));
-        quest.kill(LIZARDMEN).atStep(FIGHT_FOR_ALLANA, TRY_AGAIN).byKiller().run(this::giveTheOrder);
+        quest.kill(LIZARDMEN)
+                .atStep(FIGHT_FOR_ALLANA, RETURN_TO_MANUEL, TRY_AGAIN)
+                .byKiller()
+                .run(this::giveTheOrder);
         quest.kill(TAMIL)
                 .atStep(MEET_PERRIN)
                 .byKiller()
@@ -175,6 +181,9 @@ public final class Q00409_PathOfTheElvenOracle implements Script {
 
     private void askForHelp(QuestTalk talk) {
         if (talk.progress().get(LIZARDMEN_CAME) > 0) {
+            if (!talk.progress().isAtStep(RETURN_TO_MANUEL)) {
+                talk.progress().advanceTo(RETURN_TO_MANUEL);
+            }
             talk.open("30424-05.html");
         } else {
             talk.progress().advanceTo(FIGHT_FOR_ALLANA);
