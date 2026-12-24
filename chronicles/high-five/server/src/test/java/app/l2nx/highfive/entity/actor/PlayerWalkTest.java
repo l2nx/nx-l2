@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.AdditionalMatchers.gt;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
@@ -149,8 +150,8 @@ class PlayerWalkTest {
     void updatePosition_shouldStopBeforeAWall_whereNoWayWasLookedFor(Consumer<Player> walk) {
         final AtomicBoolean open = new AtomicBoolean(true);
         final GeoEngine geo = mock(GeoEngine.class);
-        when(geo.canMove(anyInt(), anyInt(), anyInt(), gt(200), eq(0), anyInt(), anyInt()))
-                .thenAnswer(_ -> open.get());
+        when(geo.groundAfterStep(anyDouble(), anyDouble(), anyInt(), gt(200.0), eq(0.0), anyInt()))
+                .thenAnswer(_ -> open.get() ? 0 : GeoEngine.NO_WAY);
         ReflectionTestUtils.setField(player, "spawned", true);
         doNothing().when(player).revalidateZone(anyBoolean());
         doNothing().when(player).setXYZ(anyInt(), anyInt(), anyInt());
@@ -179,9 +180,8 @@ class PlayerWalkTest {
     void updatePosition_shouldStayOnTheGround_whateverHeightTheKeysAreSentTo() {
         final GeoEngine geo = mock(GeoEngine.class);
         when(geo.covers(anyInt(), anyInt())).thenReturn(true);
-        when(geo.canMove(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
-                .thenReturn(true);
-        when(geo.height(anyInt(), anyInt(), anyInt())).thenAnswer(call -> call.<Integer>getArgument(2) > 200 ? 400 : 8);
+        when(geo.groundAfterStep(anyDouble(), anyDouble(), anyInt(), anyDouble(), anyDouble(), anyInt()))
+                .thenAnswer(call -> call.<Integer>getArgument(2) > 200 ? 400 : 8);
         ReflectionTestUtils.setField(player, "spawned", true);
         doNothing().when(player).revalidateZone(anyBoolean());
         doNothing().when(player).setXYZ(anyInt(), anyInt(), anyInt());
@@ -209,7 +209,6 @@ class PlayerWalkTest {
     })
     void comeDown_shouldFloatOnWater_andFallOntoTheGround(int surface, boolean swims, boolean inside, boolean floats) {
         final GeoEngine geo = mock(GeoEngine.class);
-        when(geo.height(anyInt(), anyInt(), anyInt())).thenReturn(-900);
         final WaterZone sea = mock(WaterZone.class);
         when(sea.getWaterZ()).thenReturn(surface);
         when(sea.isInsideZone(100, 0, 0)).thenReturn(inside);
@@ -222,7 +221,7 @@ class PlayerWalkTest {
             Geo.bind(geo, null);
             try (MockedStatic<ZoneManager> bound = mockStatic(ZoneManager.class)) {
                 bound.when(ZoneManager::getInstance).thenReturn(zones);
-                return Routes.comeDown(player, 110, 0);
+                return Routes.comeDown(player, 110, 0, -900);
             } finally {
                 Geo.bind(null, null);
             }

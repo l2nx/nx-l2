@@ -290,6 +290,9 @@ final class NodeBuffer {
         }
 
         final int neighborZ = z[idx];
+        if ((neighborZ - parentZ) > ClassicGeoEngine.HEIGHT_INCREASE_LIMIT) {
+            return -1;
+        }
         final int stepZ = Math.abs(neighborZ - parentZ);
 
         final int weight;
@@ -428,22 +431,9 @@ final class NodeBuffer {
             final int parentX = idxToX(parent);
             final int parentY = idxToY(parent);
 
-            int dirX;
-            int dirY;
-            if (!diagonalStrategy && (grand != -1)) {
-                final int tmpX = currX - idxToX(grand);
-                final int tmpY = currY - idxToY(grand);
-                if (Math.abs(tmpX) == Math.abs(tmpY)) {
-                    dirX = tmpX;
-                    dirY = tmpY;
-                } else {
-                    dirX = currX - parentX;
-                    dirY = currY - parentY;
-                }
-            } else {
-                dirX = currX - parentX;
-                dirY = currY - parentY;
-            }
+            final boolean slantwise = !diagonalStrategy && (grand != -1) && isSlantwise(grand, curr);
+            final int dirX = currX - (slantwise ? idxToX(grand) : parentX);
+            final int dirY = currY - (slantwise ? idxToY(grand) : parentY);
 
             if ((dirX != prevDirX) || (dirY != prevDirY)) {
                 prevDirX = dirX;
@@ -456,6 +446,19 @@ final class NodeBuffer {
 
         Collections.reverse(reversed);
         return reversed;
+    }
+
+    /** Whether a step to the side and one on make one across the corner: a walk may take it, on both sides of the corner. */
+    private boolean isSlantwise(int from, int to) {
+        final int fromX = idxToX(from);
+        final int fromY = idxToY(from);
+        final int toX = idxToX(to);
+        final int toY = idxToY(to);
+        return (fromX != toX)
+                && (fromY != toY)
+                && geodata.canStep(fromX, fromY, z[from], Direction.towards(fromX, fromY, toX, toY))
+                && (geodata.nearestZ(toX, toY, z[from]) == z[to])
+                && ((z[to] - z[from]) <= ClassicGeoEngine.HEIGHT_INCREASE_LIMIT);
     }
 
     private GeoPoint waypoint(int idx) {
