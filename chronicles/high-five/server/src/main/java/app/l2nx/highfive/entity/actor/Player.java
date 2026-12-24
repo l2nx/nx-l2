@@ -99,7 +99,6 @@ import app.l2nx.highfive.entity.actor.enums.player.MountType;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.enums.player.Sex;
 import app.l2nx.highfive.entity.actor.instance.ControlTower;
-import app.l2nx.highfive.entity.actor.instance.Decoy;
 import app.l2nx.highfive.entity.actor.instance.Guard;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.actor.instance.StaticObject;
@@ -331,7 +330,6 @@ public class Player extends Playable {
     });
 
     private Summon summon = null;
-    private Decoy decoy = null;
     private Trap trap = null;
     private int agathionId = 0;
 
@@ -462,11 +460,6 @@ public class Player extends Playable {
     public PlayerWarehouse getWarehouse() {
         WorldPartition.assertOwner();
         return warehouse;
-    }
-
-    public void setDecoy(Decoy decoy) {
-        WorldPartition.assertOwner();
-        this.decoy = decoy;
     }
 
     public Trap getTrap() {
