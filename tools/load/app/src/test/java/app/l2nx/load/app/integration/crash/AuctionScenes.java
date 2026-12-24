@@ -57,10 +57,10 @@ final class AuctionScenes {
 
     private static final Duration ENTRY_TIMEOUT = Duration.ofSeconds(60);
     private static final Duration PLAY = Duration.ofSeconds(25);
-    /** Longer than the server takes to start and the bidders to enter. */
-    private static final Duration UNTIL_THE_END = Duration.ofSeconds(80);
-
-    static final Duration UNTIL_THE_HELD_END = UNTIL_THE_END.plusSeconds(15);
+    /** For the bidders to enter and to bid, on a machine that needs no time to start a server. */
+    private static final Duration BIDDING = Duration.ofSeconds(30);
+    /** The end that has to wait comes after the others. */
+    private static final Duration BETWEEN_THE_ENDS = Duration.ofSeconds(15);
     /** Longer than two save windows. */
     private static final Duration SAVES = Duration.ofSeconds(5);
 
@@ -162,10 +162,24 @@ final class AuctionScenes {
         TimeUnit.MILLISECONDS.sleep(random.nextLong(SAVES.toMillis()));
     }
 
+    /**
+     * The date is set before the server starts: a machine that is slow to start it is slow to let the bidders in too.
+     *
+     * @param longestStart of the servers so far
+     */
+    static Duration untilTheHeldEnd(Duration longestStart) {
+        return untilTheEnd(longestStart).plus(BETWEEN_THE_ENDS);
+    }
+
+    private static Duration untilTheEnd(Duration longestStart) {
+        return longestStart.multipliedBy(2).plus(BIDDING);
+    }
+
     /** No server is running, and one is about to start. */
-    void letThemEnd() throws SQLException {
+    void letThemEnd(Duration longestStart) throws SQLException {
         for (int auctioneer : AUCTIONEERS) {
-            final Duration left = auctioneer == KILLED_AT_THE_END ? UNTIL_THE_HELD_END : UNTIL_THE_END;
+            final Duration left =
+                    auctioneer == KILLED_AT_THE_END ? untilTheHeldEnd(longestStart) : untilTheEnd(longestStart);
             execute(
                     "UPDATE game.item_auctions SET ends_at = now() + interval '%d seconds' WHERE npc_id = %d AND state = 'STARTED'"
                             .formatted(left.toSeconds(), auctioneer));
@@ -180,6 +194,9 @@ final class AuctionScenes {
         for (AuctionClient client : clients.subList(0, 2)) {
             onTheLoop(client, bidder -> bidder.takeBack(WON_AT_HOME));
         }
+        assertThat(winners())
+                .as("auctions that ended before the bidders were there")
+                .isEmpty();
         CrashRunTest.await(
                 "the end of two auctions",
                 () -> winners().keySet(),

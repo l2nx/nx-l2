@@ -688,8 +688,8 @@ class CrashRunTest {
                 leaveTraders(connection, loop);
             }
             if (round == CASTLE_ENDS) {
-                auctions.letThemEnd();
-                halls.letThemEnd(AuctionScenes.UNTIL_THE_HELD_END);
+                auctions.letThemEnd(servers.longestStart());
+                halls.letThemEnd(AuctionScenes.untilTheHeldEnd(servers.longestStart()));
             }
             if (round == CASTLE_LORD) {
                 castle.letGatesBeSold();
