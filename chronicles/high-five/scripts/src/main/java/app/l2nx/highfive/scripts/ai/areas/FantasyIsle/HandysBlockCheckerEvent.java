@@ -26,9 +26,9 @@ import app.l2nx.highfive.entity.actor.holders.player.ArenaParticipantsHolder;
 import app.l2nx.highfive.managers.HandysBlockCheckerManager;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameChangeTimeToStart;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameRequestReady;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameTeamList;
+import app.l2nx.highfive.minigame.view.BlockCheckerShown.ReadyAsked;
+import app.l2nx.highfive.minigame.view.BlockCheckerShown.StartsIn;
+import app.l2nx.highfive.minigame.view.BlockCheckerShown.Teams;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -68,12 +68,12 @@ public class HandysBlockCheckerEvent extends Script {
         if (HandysBlockCheckerManager.getInstance().addPlayerToArena(player, arena)) {
             final ArenaParticipantsHolder holder =
                     HandysBlockCheckerManager.getInstance().getHolder(arena);
-            player.sendPacket(new ExCubeGameTeamList(holder.getRedPlayers(), holder.getBluePlayers(), arena));
+            player.tell(Teams.of(arena, holder.getBluePlayers(), holder.getRedPlayers()));
             if ((holder.getBlueTeamSize() >= GeneralConfig.MIN_BLOCK_CHECKER_TEAM_MEMBERS)
                     && (holder.getRedTeamSize() >= GeneralConfig.MIN_BLOCK_CHECKER_TEAM_MEMBERS)) {
                 holder.updateEvent();
-                holder.broadCastPacketToTeam(new ExCubeGameRequestReady());
-                holder.broadCastPacketToTeam(new ExCubeGameChangeTimeToStart(10));
+                holder.tell(ReadyAsked.INSTANCE);
+                holder.tell(new StartsIn(10));
             }
         }
 

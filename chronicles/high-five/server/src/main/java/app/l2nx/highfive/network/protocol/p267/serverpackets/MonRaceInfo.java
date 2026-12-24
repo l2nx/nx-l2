@@ -22,54 +22,53 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.minigame.view.MonsterRaceShown;
+import app.l2nx.highfive.minigame.view.MonsterRaceShown.Runner;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
 
 public class MonRaceInfo extends ServerPacket {
-    private final int unknown1;
-    private final int unknown2;
-    private final Npc[] monsters;
-    private final int[][] speeds;
+    /** Of the way, each with a speed of its own. */
+    private static final int PARTS = 20;
 
-    public MonRaceInfo(int unknown1, int unknown2, Npc[] monsters, int[][] speeds) {
-        /*
-         * -1 0 to initial the race 0 15322 to start race 13765 -1 in middle of race -1 0 to end the race
-         */
-        this.unknown1 = unknown1;
-        this.unknown2 = unknown2;
-        this.monsters = monsters;
-        this.speeds = speeds;
+    private final MonsterRaceShown event;
+
+    public MonRaceInfo(MonsterRaceShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.MON_RACE_INFO.writeId(this, buffer);
-        buffer.writeInt(unknown1);
-        buffer.writeInt(unknown2);
-        buffer.writeInt(8);
-        for (int i = 0; i < 8; i++) {
-            buffer.writeInt(monsters[i].getObjectId()); // npcObjectID
-            buffer.writeInt(monsters[i].getTemplate().getDisplayId() + 1000000); // npcID
-            buffer.writeInt(14107); // origin X
-            buffer.writeInt(181875 + (58 * (7 - i))); // origin Y
-            buffer.writeInt(-3566); // origin Z
-            buffer.writeInt(12080); // end X
-            buffer.writeInt(181875 + (58 * (7 - i))); // end Y
-            buffer.writeInt(-3566); // end Z
-            buffer.writeDouble(monsters[i].getTemplate().getCollisionHeight());
-            buffer.writeDouble(monsters[i].getTemplate().getCollisionRadius());
+        switch (event.phase()) {
+            case PREPARED -> writeCodes(-1, 0, buffer);
+            case STARTED -> writeCodes(0, 15_322, buffer);
+            case OVER -> writeCodes(13_765, -1, buffer);
+        }
+        buffer.writeInt(event.runners().size());
+        for (Runner runner : event.runners()) {
+            buffer.writeInt(runner.handle());
+            buffer.writeInt(runner.npcTemplateId() + 1000000);
+            buffer.writeInt(MonsterRaceShown.START_X);
+            buffer.writeInt(runner.lane());
+            buffer.writeInt(MonsterRaceShown.Z);
+            buffer.writeInt(MonsterRaceShown.END_X);
+            buffer.writeInt(runner.lane());
+            buffer.writeInt(MonsterRaceShown.Z);
+            buffer.writeDouble(runner.height());
+            buffer.writeDouble(runner.radius());
             buffer.writeInt(120); // ?? unknown
-            for (int j = 0; j < 20; j++) {
-                if (unknown1 == 0) {
-                    buffer.writeByte(speeds[i][j]);
-                } else {
-                    buffer.writeByte(0);
-                }
+            for (int part = 0; part < PARTS; part++) {
+                buffer.writeByte(runner.speeds().isEmpty() ? 0 : runner.speeds().get(part));
             }
 
             buffer.writeInt(0);
             buffer.writeInt(0); // CT2.3 special effect
         }
+    }
+
+    private static void writeCodes(int first, int second, PacketWriter buffer) {
+        buffer.writeInt(first);
+        buffer.writeInt(second);
     }
 }
