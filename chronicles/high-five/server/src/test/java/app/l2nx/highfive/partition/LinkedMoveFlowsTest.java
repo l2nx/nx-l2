@@ -309,7 +309,7 @@ class LinkedMoveFlowsTest {
                 held(buyerInventory, adena, PRICE);
                 register(buyer, FIRST);
                 final AuctionItem item = new AuctionItem(1, 1, 1, SWORD_ID, 1, new StatSet(Map.of()));
-                new ItemAuction(1, 1, 0, Long.MAX_VALUE, item, new ArrayList<>(), ItemAuctionState.STARTED)
+                new ItemAuction(1, 1, 0, Long.MAX_VALUE, item, new ArrayList<>(), ItemAuctionState.STARTED, null)
                         .registerBid(buyer, PRICE);
                 yield List.of(FIRST, BID);
             }

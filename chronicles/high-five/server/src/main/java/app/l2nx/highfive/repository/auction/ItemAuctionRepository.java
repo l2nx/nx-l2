@@ -25,7 +25,7 @@ public class ItemAuctionRepository {
     private static final long CANCELLED_BID = -1;
 
     private static final String SELECT_BY_NPC = """
-        SELECT id, npc_id, auction_item_id, starts_at, ends_at, state
+        SELECT id, npc_id, auction_item_id, starts_at, ends_at, state, winner_character_id
         FROM item_auctions
         WHERE npc_id = ?
         ORDER BY id\
@@ -43,11 +43,12 @@ public class ItemAuctionRepository {
         UNION ALL
         SELECT id FROM item_auctions WHERE npc_id = :npc AND starts_at = :startsAt\
         """;
-    // The id was assigned by create; a row the database lost is written back under it.
+    // The id was assigned by create; a row the database lost is written back under it. The winner of a stored row is
+    // written by the finish alone.
     private static final String UPSERT_AUCTION = """
-        INSERT INTO item_auctions (id, npc_id, auction_item_id, starts_at, ends_at, state)
+        INSERT INTO item_auctions (id, npc_id, auction_item_id, starts_at, ends_at, state, winner_character_id)
         OVERRIDING SYSTEM VALUE
-        VALUES (?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT (id) DO UPDATE SET
             npc_id = EXCLUDED.npc_id,
             auction_item_id = EXCLUDED.auction_item_id,
@@ -56,7 +57,7 @@ public class ItemAuctionRepository {
             state = EXCLUDED.state\
         """;
     private static final String FINISH =
-            "UPDATE item_auctions SET state = 'FINISHED' WHERE id = ? AND state = 'STARTED'";
+            "UPDATE item_auctions SET state = 'FINISHED', winner_character_id = ? WHERE id = ? AND state = 'STARTED'";
     private static final String DELETE_AUCTION = "DELETE FROM item_auctions WHERE id = ?";
     private static final String SELECT_BIDS_BY_NPC = """
         SELECT b.item_auction_id, b.character_id, b.bid_amount
@@ -87,6 +88,7 @@ public class ItemAuctionRepository {
                         .startingTime(JdbcTimes.instant(rs, "starts_at"))
                         .endingTime(JdbcTimes.instant(rs, "ends_at"))
                         .state(ItemAuctionState.valueOf(rs.getString("state")))
+                        .winnerId(handleOrNull(rs.getObject("winner_character_id", UUID.class)))
                         .build())
                 .list();
     }
@@ -117,11 +119,12 @@ public class ItemAuctionRepository {
                 .param(JdbcTimes.utc(auction.startingTime()))
                 .param(JdbcTimes.utc(auction.endingTime()))
                 .param(auction.state().name())
+                .param(auction.winnerId() == null ? null : References.required(registry, auction.winnerId()))
                 .update();
     }
 
-    public boolean finish(int auctionId) {
-        return jdbcClient.sql(FINISH).param(auctionId).update() == 1;
+    public boolean finish(int auctionId, UUID winnerId) {
+        return jdbcClient.sql(FINISH).param(winnerId).param(auctionId).update() == 1;
     }
 
     /** Deletes the auction with its bids. */
@@ -153,6 +156,10 @@ public class ItemAuctionRepository {
         registry.findId(characterId)
                 .ifPresent(id ->
                         jdbcClient.sql(DELETE_BID).param(auctionId).param(id).update());
+    }
+
+    private Integer handleOrNull(UUID id) {
+        return id == null ? null : registry.handleOf(id);
     }
 
     private ItemAuctionBidRow bid(ResultSet rs) throws SQLException {

@@ -136,6 +136,7 @@ couples | CHECK ((first_character_id <> second_character_id)) | server
 couples | UNIQUE (first_character_id) | client app.l2nx.highfive.couple.CoupleManagerTest#createCouple_shouldRefuseAPartner_whoseEngagementIsBeingStored
 couples | UNIQUE (second_character_id) | client app.l2nx.highfive.couple.CoupleManagerTest#createCouple_shouldRefuseAPartner_whoseEngagementIsBeingStored
 item_auction_bids | CHECK ((bid_amount > 0)) | client app.l2nx.highfive.entity.item.auction.ItemAuctionTest#registerBid_shouldRefuseABid_belowTheMinimum
+item_auctions | CHECK (((winner_character_id IS NULL) OR (state = 'FINISHED'::text))) | server
 item_auctions | CHECK ((starts_at < ends_at)) | server
 item_auctions | CHECK ((state = ANY (ARRAY['CREATED'::text, 'STARTED'::text, 'FINISHED'::text]))) | enum app.l2nx.highfive.entity.item.auction.ItemAuctionState
 item_auctions | UNIQUE (npc_id, starts_at) | server

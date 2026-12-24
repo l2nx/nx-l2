@@ -530,6 +530,14 @@ public class ItemAuctionInstance {
         }
 
         // The new auction holds itself in the manager.
-        new ItemAuction(auctionId, instanceId, startingTime, endingTime, auctionItem, auctionBids, auctionState);
+        new ItemAuction(
+                auctionId,
+                instanceId,
+                startingTime,
+                endingTime,
+                auctionItem,
+                auctionBids,
+                auctionState,
+                row.winnerId());
     }
 }
