@@ -94,6 +94,7 @@ public final class FightScenes {
         scenes.put("death that costs an item", FightScenes::deathWithDrop);
         scenes.put("death with karma", FightScenes::deathWithKarma);
         scenes.put("death with a pet out", FightScenes::deathWithPet);
+        scenes.put("a pet gains a level", FightScenes::petGainsALevel);
         scenes.put("blows on CP and health", FightScenes::blowsOnCp);
         scenes.put("blows shared with a servitor", FightScenes::blowsSharedWithAServitor);
         scenes.put("blows shared with a companion", FightScenes::blowsSharedWithACompanion);
@@ -342,15 +343,7 @@ public final class FightScenes {
     }
 
     private static void deathWithPet(RecordedFight fight) {
-        fight.act(() -> {
-            final Player hero = warrior(fight);
-            final Item collar = fight.give(hero, PetDataTable.getInstance().getPetItemsByNpc(WOLF), 1);
-            final Pet pet = new Pet(NpcData.getInstance().getTemplate(WOLF), hero, collar);
-            hero.setPet(pet);
-            World.addPet(hero.getObjectId(), pet);
-            Health.fillHpMp(pet);
-            fight.place("pet", pet, -REACH);
-        });
+        fight.act(() -> warriorWithAPet(fight));
         dieByTheMonster(fight);
         // It would kill the pet next.
         fight.act(() -> fight.creature("monster").decayMe());
@@ -358,6 +351,36 @@ public final class FightScenes {
         fight.require(
                 "the pet stays with its dead master",
                 () -> hero(fight).hasPet() && !fight.creature("pet").isDead());
+    }
+
+    /** A stranger that has the pet as its target sees the new health. */
+    private static void petGainsALevel(RecordedFight fight) {
+        fight.act(() -> {
+            warriorWithAPet(fight);
+            stranger(fight);
+            fight.<Player>creature("stranger").setTarget(fight.creature("pet"));
+        });
+        fight.play(Duration.ofSeconds(1));
+        fight.record();
+        final int[] before = new int[1];
+        fight.act(() -> {
+            final Pet pet = fight.creature("pet");
+            before[0] = pet.getMaxHp();
+            pet.getStat().addLevel((byte) 1);
+        });
+        fight.play(Duration.ofSeconds(1));
+        fight.require(
+                "the pet has more health", () -> fight.<Pet>creature("pet").getMaxHp() > before[0]);
+    }
+
+    private static void warriorWithAPet(RecordedFight fight) {
+        final Player hero = warrior(fight);
+        final Item collar = fight.give(hero, PetDataTable.getInstance().getPetItemsByNpc(WOLF), 1);
+        final Pet pet = new Pet(NpcData.getInstance().getTemplate(WOLF), hero, collar);
+        hero.setPet(pet);
+        World.addPet(hero.getObjectId(), pet);
+        Health.fillHpMp(pet);
+        fight.place("pet", pet, -REACH);
     }
 
     private static void targetDies(RecordedFight fight) {
