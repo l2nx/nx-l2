@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.pvp.Kills;
 import app.l2nx.highfive.util.LocationUtil;
 
 /**
@@ -160,14 +161,14 @@ public class Q00422_RepentYourSins extends Quest {
                         }
 
                         final int i0 = getRandom(i1) + 1;
-                        if (player.getPkKills() <= i0) {
+                        if (Kills.murders(player) <= i0) {
                             giveItems(player, MANACLES_OF_PENITENT, 1);
                             if (petItem != null) {
                                 takeItems(player, PENITENTS_MANACLES, -1);
                             }
 
                             htmltext = "30981-15.html";
-                            player.setPkKills(0);
+                            Kills.setMurders(player, 0);
                             qs.exitQuest(true, true);
                         } else {
                             giveItems(player, MANACLES_OF_PENITENT, 1);
@@ -176,7 +177,7 @@ public class Q00422_RepentYourSins extends Quest {
                             }
 
                             htmltext = "30981-16.html";
-                            player.setPkKills(player.getPkKills() - i0);
+                            Kills.setMurders(player, Kills.murders(player) - i0);
                             qs.setMemoStateEx(1, 0);
                         }
                     }
@@ -253,7 +254,7 @@ public class Q00422_RepentYourSins extends Quest {
         String htmltext = getNoQuestMsg(player);
         if (qs.isCreated()) {
             if (npc.getId() == BLACK_JUDGE) {
-                if (player.getPkKills() == 0) {
+                if (Kills.murders(player) == 0) {
                     htmltext = "30981-01.htm";
                 } else {
                     htmltext = "30981-02.htm";

@@ -60,6 +60,7 @@ import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.partition.HeldRows;
 import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.pvp.Kills;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.item.CursedWeaponRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
@@ -352,7 +353,7 @@ public class CursedWeaponsManager implements CharacterRowHolder, PickUpRule {
                         playerId,
                         player -> {
                             player.setKarma(karma);
-                            player.setPkKills(pkKills);
+                            Kills.setMurders(player, pkKills);
                             ItemTransfers.take(ItemProcessType.NONE, player, itemId, 1, null);
                         },
                         characterId -> takeFrom(itemId, characterId, karma, pkKills));

@@ -10,6 +10,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
+import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.world.view.ClanCrests;
 import app.l2nx.highfive.world.view.NpcLooksView;
 import org.apache.commons.lang3.StringUtils;
@@ -88,7 +89,7 @@ public record SummonLooks(Summon summon) implements NpcLooksView {
 
     @Override
     public int pvpFlag() {
-        return summon.getPvpFlag();
+        return PvpFlag.of(summon);
     }
 
     @Override

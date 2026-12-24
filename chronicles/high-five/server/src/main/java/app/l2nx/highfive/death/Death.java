@@ -30,6 +30,8 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.movement.Breath;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.pvp.Karma;
+import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.skill.Cubics;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
@@ -42,8 +44,6 @@ import app.l2nx.highfive.vitality.Nevit;
 public final class Death {
     private static final int COMBAT_FLAG = 9_819;
     private static final int KARMA_OF_A_FAKE_MURDERER = 150;
-    /** Less than this goes with one death. */
-    private static final int LITTLE_KARMA = 200;
 
     private Death() {}
 
@@ -70,7 +70,7 @@ public final class Death {
         Breath.release(dead);
 
         AntiFeedManager.getInstance().setLastDeathTime(dead.getObjectId());
-        takeKarma(dead);
+        Karma.takeForADeath(dead);
         if (PlayerConfig.DISCONNECT_AFTER_DEATH) {
             DecayTaskManager.getInstance().add(dead);
         }
@@ -78,7 +78,7 @@ public final class Death {
 
     private static void honour(Creature killer, Player dead) {
         final Player player = killer.controller();
-        final boolean murder = dead.getPvpFlag() == 0;
+        final boolean murder = PvpFlag.of(dead) == 0;
         if (player != null) {
             KillRewards.give(player, dead, murder);
         }
@@ -194,13 +194,5 @@ public final class Death {
             dead.tell(MessageKey.YOUR_PET_SERVITOR_IS_UNRESPONSIVE_AND_WILL_NOT_OBEY_ANY_ORDERS);
         }
         dead.getSummon().cancelAction();
-    }
-
-    // TODO: replace this temporary karma reduction when the retail formula is implemented
-    private static void takeKarma(Player dead) {
-        final int karma = dead.getKarma();
-        if (karma > 0) {
-            dead.setKarma(karma < LITTLE_KARMA ? 0 : karma - (karma / 4));
-        }
     }
 }

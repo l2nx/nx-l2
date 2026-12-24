@@ -24,7 +24,9 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.replication.RelationUpdates;
+import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.trade.PrivateStores;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -233,10 +235,13 @@ public final class DamageCases {
 
     private static void restore(Creature creature) {
         if (creature instanceof Player player) {
-            Duels.end(player, DUEL);
+            if (Duels.end(player, DUEL)) {
+                Cooldowns.turnSkillsOn(player);
+                player.getStatus().startHpMpRegeneration();
+            }
             player.doRevive();
             player.setKarma(0);
-            player.stopPvPFlag();
+            PvpFlag.end(player);
             player.setSitting(false);
             PrivateStores.close(player);
         }

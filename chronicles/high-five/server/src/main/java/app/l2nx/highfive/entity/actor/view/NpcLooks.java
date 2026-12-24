@@ -36,6 +36,7 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.type.TownZone;
 import app.l2nx.highfive.managers.TownManager;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
+import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.world.view.ClanCrests;
 import app.l2nx.highfive.world.view.NpcLooksView;
 import java.util.Set;
@@ -155,7 +156,7 @@ public record NpcLooks(Npc npc) implements NpcLooksView {
 
     @Override
     public int pvpFlag() {
-        return (npc instanceof Trap trap) ? trap.getPvpFlag() : 0;
+        return (npc instanceof Trap trap) ? PvpFlag.of(trap) : 0;
     }
 
     @Override

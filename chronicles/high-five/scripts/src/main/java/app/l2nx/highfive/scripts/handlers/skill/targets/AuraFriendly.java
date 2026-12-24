@@ -34,6 +34,7 @@ import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.handler.ITargetTypeHandler;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
+import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.skill.Reach;
 import java.util.ArrayList;
 import java.util.List;
@@ -77,7 +78,7 @@ public class AuraFriendly implements ITargetTypeHandler {
         }
 
         final Player owner = target.asPlayer();
-        return (owner.getPvpFlag() <= 0) && (owner.getKarma() <= 0);
+        return (PvpFlag.of(owner) <= 0) && (owner.getKarma() <= 0);
     }
 
     @Override

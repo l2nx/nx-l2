@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.pvp.Kills;
 
 /**
  * The Class ConditionPlayerPkCount.
@@ -49,6 +50,6 @@ public class ConditionPlayerPkCount extends Condition {
             return false;
         }
 
-        return player.getPkKills() <= pk;
+        return Kills.murders(player) <= pk;
     }
 }

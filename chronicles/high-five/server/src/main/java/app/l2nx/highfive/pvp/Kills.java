@@ -1,0 +1,137 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.pvp;
+
+import app.l2nx.highfive.config.PvpConfig;
+import app.l2nx.highfive.config.custom.FactionSystemConfig;
+import app.l2nx.highfive.duel.Duels;
+import app.l2nx.highfive.entity.ComponentKey;
+import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.clan.ClanMember;
+import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.managers.AntiFeedManager;
+import app.l2nx.highfive.managers.CursedWeaponsManager;
+import app.l2nx.highfive.world.combat.Hostility;
+
+/** Whom a player has killed: in a fight, or somebody without a flag, which is murder and brings karma. */
+public final class Kills {
+    private static final ComponentKey<Count> COUNT = ComponentKey.of(Count.class);
+
+    private Kills() {}
+
+    /** @param won the PvP kills of the client, its PK kills are the murders */
+    private record Count(int won, int murders) {
+        private static final Count NONE = new Count(0, 0);
+    }
+
+    public static int won(Player player) {
+        return countOf(player).won();
+    }
+
+    public static int murders(Player player) {
+        return countOf(player).murders();
+    }
+
+    public static void setWon(Player player, int won) {
+        set(player, won, murders(player));
+    }
+
+    public static void setMurders(Player player, int murders) {
+        set(player, won(player), murders);
+    }
+
+    private static void set(Player player, int won, int murders) {
+        COUNT.attach(player, new Count(Math.max(0, won), Math.max(0, murders)));
+    }
+
+    private static Count countOf(Player player) {
+        final Count count = COUNT.get(player);
+        return count == null ? Count.NONE : count;
+    }
+
+    /** A pet or a servitor counts for its owner. */
+    public static void count(Player killer, Creature dead) {
+        final Player victim = dead.isPlayable() ? dead.controller() : null;
+        if ((victim == null) || (victim == killer)) {
+            return;
+        }
+        if (killer.isCursedWeaponEquipped() && dead.isPlayer()) {
+            CursedWeaponsManager.getInstance().increaseKills(killer.getCursedWeaponEquippedId());
+            return;
+        }
+        if (killer.isInOlympiadMode()
+                || victim.isInOlympiadMode()
+                || (Duels.isInDuel(killer) && Duels.isInDuel(victim))) {
+            return;
+        }
+        if (dead.isPlayer() && killer.isInsideZone(ZoneId.SIEGE) && victim.isInsideZone(ZoneId.SIEGE)) {
+            countInTheSiege(killer, victim);
+            return;
+        }
+        if (killer.isInsideZone(ZoneId.PVP) || dead.isInsideZone(ZoneId.PVP)) {
+            return;
+        }
+
+        if (PvpFlag.isFairFight(killer, victim) || areAtWar(killer, victim)) {
+            win(killer, dead);
+        } else if (victim.getKarma() > 0) {
+            if (PvpConfig.KARMA_AWARD_PK_KILL) {
+                win(killer, dead);
+            }
+        } else if (PvpFlag.of(victim) == 0) {
+            if (!FactionSystemConfig.FACTION_SYSTEM_ENABLED
+                    || (killer.isGood() && victim.isGood())
+                    || (killer.isEvil() && victim.isEvil())) {
+                murder(killer, dead);
+            }
+            killer.checkItemRestriction();
+        }
+    }
+
+    private static void countInTheSiege(Player killer, Player victim) {
+        final Clan clan = killer.getClan();
+        final Clan clanOfTheVictim = victim.getClan();
+        if ((clan != null) && (clanOfTheVictim != null) && !Hostility.areSiegeAllies(killer, victim)) {
+            clan.addSiegeKill();
+            clanOfTheVictim.addSiegeDeath();
+        }
+    }
+
+    /** Both clans have declared it, and neither of the two is in an academy. */
+    private static boolean areAtWar(Player killer, Player victim) {
+        final Clan clan = killer.getClan();
+        final Clan clanOfTheVictim = victim.getClan();
+        return (clan != null)
+                && (clanOfTheVictim != null)
+                && clan.isAtWarWith(victim.getClanId())
+                && clanOfTheVictim.isAtWarWith(killer.getClanId())
+                && !isInTheAcademy(clanOfTheVictim, victim)
+                && !isInTheAcademy(clan, killer);
+    }
+
+    private static boolean isInTheAcademy(Clan clan, Player player) {
+        final ClanMember member = clan.getClanMember(player.getObjectId());
+        return (member != null) && (member.getPledgeType() == Clan.SUBUNIT_ACADEMY);
+    }
+
+    private static void win(Player killer, Creature dead) {
+        if (dead.isPlayer() && AntiFeedManager.getInstance().check(killer, dead)) {
+            setWon(killer, won(killer) + 1);
+            PvpTitles.follow(killer, true);
+            killer.updateUserInfo();
+        }
+    }
+
+    private static void murder(Player killer, Creature dead) {
+        // What it brings depends on the murders before this one.
+        Karma.addForAMurder(killer, dead.isSummon());
+        if (dead.isPlayer()) {
+            setMurders(killer, murders(killer) + 1);
+        }
+        killer.updateUserInfo();
+    }
+}

@@ -20,6 +20,7 @@ import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.pvp.Kills;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.repository.account.model.StoredAccount;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
@@ -113,7 +114,7 @@ final class QuestCharacter {
         } else if (player.getClan() != null) {
             player.setClan(null);
         }
-        player.setPkKills(0);
+        Kills.setMurders(player, 0);
         if (player.getLevel() != point.level()) {
             player.getStat().setLevel((byte) point.level());
         }
@@ -164,8 +165,8 @@ final class QuestCharacter {
         if ((player.getClan() != null) && (player.getClan().getReputationScore() != 0)) {
             changes.add("clan reputation " + player.getClan().getReputationScore());
         }
-        if (player.getPkKills() != 0) {
-            changes.add("has " + player.getPkKills() + " PK kills");
+        if (Kills.murders(player) != 0) {
+            changes.add("has " + Kills.murders(player) + " PK kills");
         }
         return changes;
     }

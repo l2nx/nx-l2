@@ -41,6 +41,7 @@ import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.movement.Breath;
 import app.l2nx.highfive.movement.Perils;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.skill.Cubics;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import java.util.ArrayList;
@@ -176,7 +177,7 @@ class DeathTest {
         void of_shouldGiveKarmaToAFakePlayer_onlyForAMurder(int flag, int karma, int times) {
             final Npc fake = fakePlayer();
             when(fake.getKarma()).thenReturn(50);
-            when(dead.getPvpFlag()).thenReturn((byte) flag);
+            WorldLoopExtension.runInPass(() -> PvpFlag.set(dead, flag));
             when(dead.getKarma()).thenReturn(karma);
 
             die(fake);
@@ -190,7 +191,7 @@ class DeathTest {
         @ParameterizedTest(name = "the dead flagged {0}: a murder {1}")
         @CsvSource({"0, true", "1, false"})
         void of_shouldRewardTheOwner_whenItsServitorHasKilled(int flag, boolean murder) {
-            when(dead.getPvpFlag()).thenReturn((byte) flag);
+            WorldLoopExtension.runInPass(() -> PvpFlag.set(dead, flag));
             final Servitor servitor = mock(Servitor.class);
             when(servitor.controller()).thenReturn(killer);
 
@@ -210,7 +211,7 @@ class DeathTest {
         @CsvSource({"0, Killer has murdered Dead", "1, Killer has defeated Dead"})
         void of_shouldTellEverybodyWhoHasKilledWhom(int flag, String text) {
             PvpAnnounceConfig.ANNOUNCE_PK_PVP = true;
-            when(dead.getPvpFlag()).thenReturn((byte) flag);
+            WorldLoopExtension.runInPass(() -> PvpFlag.set(dead, flag));
 
             die(killer);
 

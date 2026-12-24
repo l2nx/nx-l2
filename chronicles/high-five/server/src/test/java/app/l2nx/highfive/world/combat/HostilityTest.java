@@ -60,6 +60,7 @@ import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiege;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.world.casting.CastRules;
 import java.util.EnumSet;
@@ -191,7 +192,7 @@ class HostilityTest {
     }
 
     enum Fact {
-        FLAGGED(t -> setField(t.target, "pvpFlag", (byte) 1)),
+        FLAGGED(t -> WorldLoopExtension.runInPass(() -> PvpFlag.set(t.target, 1))),
         KILLER(t -> setField(t.target, "karma", 100)),
         HIDDEN_GM(t -> {
             doReturn(true).when(t.target).isGM();

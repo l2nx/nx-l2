@@ -39,7 +39,6 @@ import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Damageable;
-import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
@@ -67,6 +66,9 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.party.PartyWindows;
 import app.l2nx.highfive.party.view.PartyClosed;
 import app.l2nx.highfive.playerclass.PlayerClasses;
+import app.l2nx.highfive.pvp.Kills;
+import app.l2nx.highfive.pvp.PvpFlag;
+import app.l2nx.highfive.pvp.PvpTitles;
 import app.l2nx.highfive.subclass.ClassTransfers;
 import app.l2nx.highfive.util.Names;
 import app.l2nx.highfive.vitality.Recommendations;
@@ -211,7 +213,7 @@ public class AdminEditChar implements IAdminCommandHandler {
                 if ((target != null) && target.isPlayer()) {
                     final Player player = target.asPlayer();
                     ValueDeed.changes(player);
-                    player.setPkKills(pk);
+                    Kills.setMurders(player, pk);
                     player.broadcastUserInfo();
                     player.sendMessage("A GM changed your PK count to " + pk);
                     activeChar.sendMessage(player.getName() + "'s PK count changed to " + pk);
@@ -229,8 +231,8 @@ public class AdminEditChar implements IAdminCommandHandler {
                 if ((target != null) && target.isPlayer()) {
                     final Player player = target.asPlayer();
                     ValueDeed.changes(player);
-                    player.setPvpKills(pvp);
-                    player.updatePvpTitleAndColor(false);
+                    Kills.setWon(player, pvp);
+                    PvpTitles.follow(player, false);
                     player.broadcastUserInfo();
                     player.sendMessage("A GM changed your PVP count to " + pvp);
                     activeChar.sendMessage(player.getName() + "'s PVP count changed to " + pvp);
@@ -744,8 +746,9 @@ public class AdminEditChar implements IAdminCommandHandler {
                     return false;
                 }
 
-                final Playable playable = target.asPlayable();
-                playable.updatePvPFlag(Math.abs(playable.getPvpFlag() - 1));
+                if (target instanceof Player player) {
+                    PvpFlag.set(player, Math.abs(PvpFlag.of(player) - 1));
+                }
             } catch (Exception e) {
                 activeChar.sendSysMessage("Usage: //set_pvp_flag");
             }
@@ -904,11 +907,11 @@ public class AdminEditChar implements IAdminCommandHandler {
         adminReply.replace("%karma%", String.valueOf(player.getKarma()));
         adminReply.replace("%currentmp%", String.valueOf((int) player.getCurrentMp()));
         adminReply.replace("%maxmp%", String.valueOf(player.getMaxMp()));
-        adminReply.replace("%pvpflag%", String.valueOf(player.getPvpFlag()));
+        adminReply.replace("%pvpflag%", String.valueOf(PvpFlag.of(player)));
         adminReply.replace("%currentcp%", String.valueOf((int) player.getCurrentCp()));
         adminReply.replace("%maxcp%", String.valueOf(player.getMaxCp()));
-        adminReply.replace("%pvpkills%", String.valueOf(player.getPvpKills()));
-        adminReply.replace("%pkkills%", String.valueOf(player.getPkKills()));
+        adminReply.replace("%pvpkills%", String.valueOf(Kills.won(player)));
+        adminReply.replace("%pkkills%", String.valueOf(Kills.murders(player)));
         adminReply.replace("%currentload%", String.valueOf(player.getCurrentLoad()));
         adminReply.replace("%maxload%", String.valueOf(player.getMaxLoad()));
         adminReply.replace(

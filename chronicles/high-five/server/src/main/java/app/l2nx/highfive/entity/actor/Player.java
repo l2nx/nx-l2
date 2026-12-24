@@ -64,17 +64,14 @@ import app.l2nx.highfive.combat.view.StatusIconsShown;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.config.PvpConfig;
 import app.l2nx.highfive.config.custom.AutoPlayConfig;
 import app.l2nx.highfive.config.custom.AutoPotionsConfig;
 import app.l2nx.highfive.config.custom.DualboxCheckConfig;
-import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.config.custom.FreeMountsConfig;
 import app.l2nx.highfive.config.custom.OfflinePlayConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.config.custom.PrivateStoreRangeConfig;
-import app.l2nx.highfive.config.custom.PvpTitleColorConfig;
 import app.l2nx.highfive.config.custom.RebirthConfig;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.data.holders.AccessLevel;
@@ -90,7 +87,6 @@ import app.l2nx.highfive.data.xml.PlayerTemplateData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.death.Death;
-import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.ClientView;
 import app.l2nx.highfive.entity.Location;
@@ -214,7 +210,6 @@ import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.holders.EnchantSkillLearn;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.mechanics.skill.holders.SkillUseHolder;
-import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
@@ -243,6 +238,8 @@ import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.pet.PetInventory;
 import app.l2nx.highfive.playerclass.PlayerClasses;
+import app.l2nx.highfive.pvp.Kills;
+import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.recipe.WorkshopWindows;
 import app.l2nx.highfive.replication.RelationUpdates;
@@ -283,7 +280,6 @@ import app.l2nx.highfive.taskmanagers.AutoPlayTaskManager;
 import app.l2nx.highfive.taskmanagers.AutoPotionTaskManager;
 import app.l2nx.highfive.taskmanagers.AutoUseTaskManager;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
-import app.l2nx.highfive.taskmanagers.PvpFlagTaskManager;
 import app.l2nx.highfive.teleport.ArrivalProtection;
 import app.l2nx.highfive.teleport.Bookmarks;
 import app.l2nx.highfive.teleport.ReturnPlace;
@@ -357,14 +353,6 @@ public class Player extends Playable {
     private boolean petItems = false;
 
     private final PlayerAppearance appearance;
-
-    private int pvpKills;
-
-    /** Kills of players without a PvP flag. */
-    private int pkKills;
-
-    /** 0 = white, 1 = purple. */
-    private byte pvpFlag;
 
     private int fame;
 
@@ -512,8 +500,6 @@ public class Player extends Playable {
 
     private long lastItemAuctionInfoRequest = 0;
 
-    private long pvpFlagLasts;
-
     private long notMoveUntil = 0;
 
     private Map<Stat, Double> servitorShare;
@@ -588,21 +574,6 @@ public class Player extends Playable {
     public PlayerAppearance getAppearance() {
         WorldPartition.assertOwner();
         return appearance;
-    }
-
-    public int getPvpKills() {
-        WorldPartition.assertOwner();
-        return pvpKills;
-    }
-
-    public int getPkKills() {
-        WorldPartition.assertOwner();
-        return pkKills;
-    }
-
-    public byte getPvpFlag() {
-        WorldPartition.assertOwner();
-        return pvpFlag;
     }
 
     public int getFame() {
@@ -1017,16 +988,6 @@ public class Player extends Playable {
         this.movieHolder = movieHolder;
     }
 
-    public long getPvpFlagLasts() {
-        WorldPartition.assertOwner();
-        return pvpFlagLasts;
-    }
-
-    public void setPvpFlagLasts(long pvpFlagLasts) {
-        WorldPartition.assertOwner();
-        this.pvpFlagLasts = pvpFlagLasts;
-    }
-
     public long getNotMoveUntil() {
         WorldPartition.assertOwner();
         return notMoveUntil;
@@ -1055,23 +1016,6 @@ public class Player extends Playable {
     public AutoUseSettingsHolder getAutoUseSettings() {
         WorldPartition.assertOwner();
         return autoUseSettings;
-    }
-
-    public void startPvPFlag() {
-        WorldPartition.assertOwner();
-        updatePvPFlag(1);
-        PvpFlagTaskManager.getInstance().add(this);
-    }
-
-    public void stopPvpRegTask() {
-        WorldPartition.assertOwner();
-        PvpFlagTaskManager.getInstance().remove(this);
-    }
-
-    public void stopPvPFlag() {
-        WorldPartition.assertOwner();
-        stopPvpRegTask();
-        updatePvPFlag(0);
     }
 
     // The GM who answered the last petition, for the petition feedback; 0 for none.
@@ -1178,28 +1122,6 @@ public class Player extends Playable {
         return QuestLog.stateOf(this, quest);
     }
 
-    public void setPvpFlag(int pvpFlag) {
-        WorldPartition.assertOwner();
-        this.pvpFlag = (byte) pvpFlag;
-    }
-
-    @Override
-    public void updatePvPFlag(int value) {
-        WorldPartition.assertOwner();
-        if (pvpFlag == value) {
-            return;
-        }
-
-        setPvpFlag(value);
-
-        updateUserInfo();
-
-        if (hasSummon()) {
-            RelationUpdates.tell(summon, this);
-        }
-        RelationUpdates.tellViewers(this);
-    }
-
     @Override
     public void revalidateZone(boolean force) {
         WorldPartition.assertOwner();
@@ -1222,11 +1144,6 @@ public class Player extends Playable {
         }
 
         Compass.read(this);
-    }
-
-    public void setPkKills(int pkKills) {
-        WorldPartition.assertOwner();
-        this.pkKills = Math.max(0, pkKills);
     }
 
     @Override
@@ -1404,11 +1321,6 @@ public class Player extends Playable {
         if (getInventoryLimit() != oldInvLimit) {
             tell(StorageLimitsShown.of(this));
         }
-    }
-
-    public void setPvpKills(int pvpKills) {
-        WorldPartition.assertOwner();
-        this.pvpKills = Math.max(0, pvpKills);
     }
 
     public void setFame(int fame) {
@@ -1885,7 +1797,7 @@ public class Player extends Playable {
         super.doAttack(target);
         FakeDeaths.endSparing(this);
         if (target.isFakePlayer() && !FakePlayersConfig.FAKE_PLAYER_AUTO_ATTACKABLE) {
-            updatePvPStatus();
+            PvpFlag.raise(this);
         }
     }
 
@@ -2073,179 +1985,6 @@ public class Player extends Playable {
         return true;
     }
 
-    public void onKillUpdatePvPKarma(Creature target) {
-        WorldPartition.assertOwner();
-        if ((target == null) || !target.isPlayable()) {
-            return;
-        }
-
-        final Player killedPlayer = target.controller();
-        if ((killedPlayer == null) || (killedPlayer == this)) {
-            return;
-        }
-
-        if (isCursedWeaponEquipped() && target.isPlayer()) {
-            CursedWeaponsManager.getInstance().increaseKills(cursedWeaponEquippedId);
-            return;
-        }
-
-        if (isInOlympiadMode() || killedPlayer.isInOlympiadMode()) {
-            return;
-        }
-
-        if (Duels.isInDuel(this) && Duels.isInDuel(killedPlayer)) {
-            return;
-        }
-
-        if (target.isPlayer() && isInsideZone(ZoneId.SIEGE) && killedPlayer.isInsideZone(ZoneId.SIEGE)) {
-            if (!Hostility.areSiegeAllies(this, killedPlayer)) {
-                final Clan targetClan = killedPlayer.getClan();
-                if ((clan != null) && (targetClan != null)) {
-                    clan.addSiegeKill();
-                    targetClan.addSiegeDeath();
-                }
-            }
-            return;
-        }
-
-        if (isInsideZone(ZoneId.PVP) || target.isInsideZone(ZoneId.PVP)) {
-            return;
-        }
-
-        if (checkIfPvP(target) && (killedPlayer.getPvpFlag() != 0)) {
-            increasePvpKills(target);
-        } else {
-            if ((killedPlayer.getClan() != null)
-                    && (getClan() != null)
-                    && getClan().isAtWarWith(killedPlayer.getClanId())
-                    && killedPlayer.getClan().isAtWarWith(getClanId())
-                    && (ClanMemberships.subunitOf(killedPlayer) != Clan.SUBUNIT_ACADEMY)
-                    && (ClanMemberships.subunitOf(this) != Clan.SUBUNIT_ACADEMY)) {
-                // 'Both way war' -> 'PvP Kill'.
-                increasePvpKills(target);
-                return;
-            }
-
-            // 'No war' or 'One way war' -> 'Normal PK'.
-            if (killedPlayer.getKarma() > 0) {
-                if (PvpConfig.KARMA_AWARD_PK_KILL) {
-                    increasePvpKills(target);
-                }
-            } else if (killedPlayer.getPvpFlag() == 0) {
-                if (FactionSystemConfig.FACTION_SYSTEM_ENABLED) {
-                    if ((good && killedPlayer.isGood()) || (evil && killedPlayer.isEvil())) {
-                        increasePkKillsAndKarma(target);
-                    }
-                } else {
-                    increasePkKillsAndKarma(target);
-                }
-
-                checkItemRestriction();
-            }
-        }
-    }
-
-    public void increasePvpKills(Creature target) {
-        WorldPartition.assertOwner();
-        if (target.isPlayer() && AntiFeedManager.getInstance().check(this, target)) {
-            setPvpKills(pvpKills + 1);
-            updatePvpTitleAndColor(true);
-
-            updateUserInfo();
-        }
-    }
-
-    public void increasePkKillsAndKarma(Creature target) {
-        WorldPartition.assertOwner();
-        // Only playables can increase karma/pk.
-        if ((target == null) || !target.isPlayable()) {
-            return;
-        }
-
-        // The karma gain depends on pkKills, so it is computed before the count is raised.
-        setKarma(getKarma() + Formulas.calculateKarmaGain(pkKills, target.isSummon()));
-
-        if (target.isPlayer()) {
-            setPkKills(pkKills + 1);
-        }
-
-        updateUserInfo();
-    }
-
-    public void updatePvpTitleAndColor(boolean broadcastInfo) {
-        WorldPartition.assertOwner();
-        if (PvpTitleColorConfig.PVP_COLOR_SYSTEM_ENABLED
-                && !FactionSystemConfig.FACTION_SYSTEM_ENABLED) // Faction system uses title colors.
-        {
-            if ((pvpKills >= PvpTitleColorConfig.PVP_AMOUNT1) && (pvpKills < PvpTitleColorConfig.PVP_AMOUNT2)) {
-                setTitle("\u00AE " + PvpTitleColorConfig.TITLE_FOR_PVP_AMOUNT1 + " \u00AE");
-                appearance.setTitleColor(PvpTitleColorConfig.NAME_COLOR_FOR_PVP_AMOUNT1);
-            } else if ((pvpKills >= PvpTitleColorConfig.PVP_AMOUNT2) && (pvpKills < PvpTitleColorConfig.PVP_AMOUNT3)) {
-                setTitle("\u00AE " + PvpTitleColorConfig.TITLE_FOR_PVP_AMOUNT2 + " \u00AE");
-                appearance.setTitleColor(PvpTitleColorConfig.NAME_COLOR_FOR_PVP_AMOUNT2);
-            } else if ((pvpKills >= PvpTitleColorConfig.PVP_AMOUNT3) && (pvpKills < PvpTitleColorConfig.PVP_AMOUNT4)) {
-                setTitle("\u00AE " + PvpTitleColorConfig.TITLE_FOR_PVP_AMOUNT3 + " \u00AE");
-                appearance.setTitleColor(PvpTitleColorConfig.NAME_COLOR_FOR_PVP_AMOUNT3);
-            } else if ((pvpKills >= PvpTitleColorConfig.PVP_AMOUNT4) && (pvpKills < PvpTitleColorConfig.PVP_AMOUNT5)) {
-                setTitle("\u00AE " + PvpTitleColorConfig.TITLE_FOR_PVP_AMOUNT4 + " \u00AE");
-                appearance.setTitleColor(PvpTitleColorConfig.NAME_COLOR_FOR_PVP_AMOUNT4);
-            } else if (pvpKills >= PvpTitleColorConfig.PVP_AMOUNT5) {
-                setTitle("\u00AE " + PvpTitleColorConfig.TITLE_FOR_PVP_AMOUNT5 + " \u00AE");
-                appearance.setTitleColor(PvpTitleColorConfig.NAME_COLOR_FOR_PVP_AMOUNT5);
-            }
-
-            if (broadcastInfo) {
-                broadcastTitleInfo();
-            }
-        }
-    }
-
-    public void updatePvPStatus() {
-        WorldPartition.assertOwner();
-        if (isInsideZone(ZoneId.PVP)) {
-            return;
-        }
-
-        setPvpFlagLasts(ClockBridge.gameMillis() + PvpConfig.PVP_NORMAL_TIME);
-        if (pvpFlag == 0) {
-            startPvPFlag();
-        }
-    }
-
-    public void updatePvPStatus(Creature target) {
-        WorldPartition.assertOwner();
-        final Player targetPlayer = target.controller();
-        if (targetPlayer == null) {
-            return;
-        }
-
-        if (this == targetPlayer) {
-            return;
-        }
-
-        if (FactionSystemConfig.FACTION_SYSTEM_ENABLED
-                && target.isPlayer()
-                && ((isGood() && targetPlayer.isEvil()) || (isEvil() && targetPlayer.isGood()))) {
-            return;
-        }
-
-        if (Duels.areInOneDuel(this, targetPlayer)) {
-            return;
-        }
-
-        if ((!isInsideZone(ZoneId.PVP) || !target.isInsideZone(ZoneId.PVP)) && (targetPlayer.getKarma() == 0)) {
-            if (checkIfPvP(targetPlayer)) {
-                setPvpFlagLasts(ClockBridge.gameMillis() + PvpConfig.PVP_PVP_TIME);
-            } else {
-                setPvpFlagLasts(ClockBridge.gameMillis() + PvpConfig.PVP_NORMAL_TIME);
-            }
-
-            if (pvpFlag == 0) {
-                startPvPFlag();
-            }
-        }
-    }
-
     public boolean isLucky() {
         WorldPartition.assertOwner();
         return (getLevel() <= 9) && isAffectedBySkill(CommonSkill.LUCKY.getId());
@@ -2256,7 +1995,7 @@ public class Player extends Playable {
         stopWarnUserTakeBreak();
         Breath.release(this);
         Mounts.leaveTheGame(this);
-        stopPvpRegTask();
+        PvpFlag.leaveTheGame(this);
         Souls.drop(this);
         Charges.drop(this);
         stopFameTask();
@@ -2608,8 +2347,8 @@ public class Player extends Playable {
                 .heading(getHeading())
                 .karma(getKarma())
                 .fame(fame)
-                .pvpKills(pvpKills)
-                .pkKills(pkKills)
+                .pvpKills(Kills.won(this))
+                .pkKills(Kills.murders(this))
                 // Persists the character's own level, not the server-wide EverybodyHasAdminRights override.
                 .accessLevel(accessLevel == null ? 0 : accessLevel.getLevel())
                 .onlineTimeSeconds(PlayTimes.secondsOf(this, savedAt))
@@ -2696,8 +2435,8 @@ public class Player extends Playable {
 
         player.setKarma(character.karma());
         player.setFame(character.fame());
-        player.setPvpKills(character.pvpKills());
-        player.setPkKills(character.pkKills());
+        Kills.setWon(player, character.pvpKills());
+        Kills.setMurders(player, character.pkKills());
         PlayTimes.startWith(player, character.onlineTimeSeconds(), character.lastAccessAt());
         player.setNewbie(character.newbie());
         player.setNoble(character.noble());

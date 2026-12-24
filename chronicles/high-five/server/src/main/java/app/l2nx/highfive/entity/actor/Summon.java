@@ -80,6 +80,7 @@ import app.l2nx.highfive.party.view.PartySummonChanged;
 import app.l2nx.highfive.party.view.PartySummonLeft;
 import app.l2nx.highfive.party.view.PartySummonShown;
 import app.l2nx.highfive.pet.PetInventory;
+import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.replication.Replication;
@@ -259,12 +260,6 @@ public abstract class Summon extends Playable {
     public int getKarma() {
         WorldPartition.assertOwner();
         return owner != null ? owner.getKarma() : 0;
-    }
-
-    @Override
-    public byte getPvpFlag() {
-        WorldPartition.assertOwner();
-        return owner != null ? owner.getPvpFlag() : 0;
     }
 
     @Override
@@ -896,7 +891,7 @@ public abstract class Summon extends Playable {
             setTarget(target);
             getAI().setIntentionAttack(target);
             if (target.isFakePlayer() && !FakePlayersConfig.FAKE_PLAYER_AUTO_ATTACKABLE) {
-                owner.updatePvPStatus();
+                PvpFlag.raise(owner);
             }
         }
     }

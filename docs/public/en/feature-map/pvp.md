@@ -22,7 +22,7 @@ Sub-features: flag on attack · normal vs PvP timer · flag on raid/champion att
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/taskmanagers/PvpFlagTaskManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/zone/type/FlagPvPZone.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/skill/effects/Flag.java`, `nx-l2:chronicles/high-five/datapack/config/PVP.ini` (`PvPVsNormalTime`, `PvPVsPvPTime`, `FlagPlayerOn*`)
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/pvp/PvpFlag.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/zone/type/FlagPvPZone.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/skill/effects/Flag.java`, `nx-l2:chronicles/high-five/datapack/config/PVP.ini` (`PvPVsNormalTime`, `PvPVsPvPTime`, `FlagPlayerOn*`)
 - `mobius-il:java/org/l2jmobius/gameserver/taskmanagers/PvpFlagTaskManager.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/taskmanagers/PvpFlagTaskManager.java`
 
@@ -53,7 +53,7 @@ Sub-features: karma gain formula · karma loss by XP (`nx-l2:chronicles/high-fiv
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/KarmaLossData.java`, `nx-l2:chronicles/high-five/datapack/data/stats/players/karmaLoss.xml`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/Player.java` (karma/PK)
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/xml/KarmaLossData.java`, `nx-l2:chronicles/high-five/datapack/data/stats/players/karmaLoss.xml`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/pvp/{Karma,Kills}.java`
 - `mobius-il:java/org/l2jmobius/gameserver/data/xml/KarmaLossData.java` (identical to Essence)
 - `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/Player.java` (`setReputation` ~l.2449), `mobius-ess:dist/game/data/scripts/handlers/skill/effects/{KarmaCount,PkCount}.java`, `mobius-ess:dist/game/config/PVP.ini`
 
@@ -84,7 +84,7 @@ item restore.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/Player.java` (`onDieDropItem` ~l.4851), `nx-l2:chronicles/high-five/datapack/config/PVP.ini` (`MinimumPKRequiredToDrop`, `ListOfNonDroppableItems`)
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/loot/DeathDrops.java`, `nx-l2:chronicles/high-five/datapack/config/PVP.ini` (`MinimumPKRequiredToDrop`, `ListOfNonDroppableItems`)
 - `mobius-il:java/org/l2jmobius/gameserver/entity/actor/Player.java` (`onDieDropItem` ~l.5234)
 - `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/Player.java` (`addPenaltyItem` ~l.5949), `mobius-ess:java/org/l2jmobius/gameserver/network/clientpackets/penaltyitemdrop/{ExRequestPenaltyItemList,ExRequestPenaltyItemRestore}.java`
 

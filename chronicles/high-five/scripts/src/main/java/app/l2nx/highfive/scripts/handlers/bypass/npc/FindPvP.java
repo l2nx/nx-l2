@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.handler.IBypassHandler;
+import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.teleport.ArrivalProtection;
 import java.util.HashMap;
@@ -56,7 +57,7 @@ public class FindPvP implements IBypassHandler {
         int max = -1;
         for (Player plr : World.getPlayers()) {
             if ((plr == null) //
-                    || (plr.getPvpFlag() == 0) //
+                    || (PvpFlag.of(plr) == 0) //
                     || (plr.getInstanceId() != 0) //
                     || plr.isGM() //
                     || plr.isInsideZone(ZoneId.PEACE) //
@@ -67,7 +68,7 @@ public class FindPvP implements IBypassHandler {
 
             int count = 0;
             for (Player pl : World.getVisibleObjects(plr, Player.class)) {
-                if ((pl.getPvpFlag() > 0) && !pl.isInsideZone(ZoneId.PEACE)) {
+                if ((PvpFlag.of(pl) > 0) && !pl.isInsideZone(ZoneId.PEACE)) {
                     count++;
                 }
             }
@@ -123,8 +124,7 @@ public class FindPvP implements IBypassHandler {
                     mostPvP.getZ());
             ArrivalProtection.SPAWN.begin(player);
             if (!player.isGM()) {
-                player.setPvpFlagLasts(ClockBridge.gameMillis() + PvpConfig.PVP_PVP_TIME);
-                player.startPvPFlag();
+                PvpFlag.raiseFor(player, PvpConfig.PVP_PVP_TIME);
             }
         } else {
             player.tell(ServerLineShown.saying(ChatType.WHISPER, target.getName(), ScriptText.NOBODY_IN_PVP)

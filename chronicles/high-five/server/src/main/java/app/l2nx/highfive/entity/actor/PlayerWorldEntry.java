@@ -112,6 +112,7 @@ import app.l2nx.highfive.movement.view.Turned;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.pvp.PvpTitles;
 import app.l2nx.highfive.quest.QuestLog;
 import app.l2nx.highfive.script.OldScriptEvents;
 import app.l2nx.highfive.security.ClientHardware;
@@ -252,7 +253,7 @@ public final class PlayerWorldEntry {
         }
 
         if (!player.isGM()) {
-            player.updatePvpTitleAndColor(false);
+            PvpTitles.follow(player, false);
         } else {
             gmStartupProcess:
             {

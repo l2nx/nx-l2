@@ -7,6 +7,7 @@ package app.l2nx.highfive.character.view;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
+import app.l2nx.highfive.pvp.Kills;
 import lombok.Builder;
 
 @Builder(toBuilder = true)
@@ -56,7 +57,7 @@ public record CharacterSelected(
                 .exp(player.getExp())
                 .level(player.getLevel())
                 .karma(player.getKarma())
-                .pkKills(player.getPkKills())
+                .pkKills(Kills.murders(player))
                 .intelligence(player.getINT())
                 .strength(player.getSTR())
                 .constitution(player.getCON())
