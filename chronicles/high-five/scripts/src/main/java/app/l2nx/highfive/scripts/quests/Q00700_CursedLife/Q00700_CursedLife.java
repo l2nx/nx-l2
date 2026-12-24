@@ -109,15 +109,18 @@ public final class Q00700_CursedLife implements Script {
     }
 
     private void collect(QuestKill kill, Prey prey) {
-        // Each trophy is asked only after the earlier ones gave nothing, so its chance is a part of what is left.
-        if (!collect(kill, SWALLOWED_BONES, prey.bones() / 1000.0)
-                && !collect(kill, SWALLOWED_STERNUM, (prey.sternum() - prey.bones()) / (1000.0 - prey.bones()))) {
-            collect(kill, SWALLOWED_SKULL, (prey.skull() - prey.sternum()) / (1000.0 - prey.sternum()));
+        final int roll = ClockBridge.random().nextInt(1000);
+        if (roll < prey.bones()) {
+            collect(kill, SWALLOWED_BONES);
+        } else if (roll < prey.sternum()) {
+            collect(kill, SWALLOWED_STERNUM);
+        } else if (roll < prey.skull()) {
+            collect(kill, SWALLOWED_SKULL);
         }
     }
 
-    private boolean collect(QuestKill kill, int item, double chance) {
-        return items.collect(kill.player(), kill.npc(), item, 1, NO_LIMIT, chance);
+    private void collect(QuestKill kill, int item) {
+        items.collect(kill.player(), kill.npc(), item, 1, NO_LIMIT);
     }
 
     private void collectFromRok(QuestKill kill) {
