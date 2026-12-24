@@ -22,16 +22,15 @@ package app.l2nx.highfive.mechanics.conditions;
 import app.l2nx.highfive.combat.Resurrections;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
+import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
-import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.ItemTemplate;
-import app.l2nx.highfive.managers.SiegeManager;
-import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.siege.Raises;
 
 /**
  * Player Can Resurrect condition implementation.
@@ -75,39 +74,8 @@ public class ConditionPlayerCanResurrect extends Condition {
                 if (effector.isPlayer()) {
                     effector.tell(MessageKey.RESURRECTION_HAS_ALREADY_BEEN_PROPOSED);
                 }
-            } else if (skill.getId() != 2393) // Blessed Scroll of Battlefield Resurrection
-            {
-                final Siege siege = SiegeManager.getInstance().getSiege(player);
-                if ((siege != null) && siege.isInProgress()) {
-                    final Clan clan = player.getClan();
-                    if (clan == null) {
-                        canResurrect = false;
-                        if (effector.isPlayer()) {
-                            effector.tell(
-                                    MessageKey
-                                            .IT_IS_NOT_POSSIBLE_TO_RESURRECT_IN_BATTLEFIELDS_WHERE_A_SIEGE_WAR_IS_TAKING_PLACE);
-                        }
-                    } else if (siege.checkIsDefender(clan) && (siege.getControlTowerCount() == 0)) {
-                        canResurrect = false;
-                        if (effector.isPlayer()) {
-                            effector.tell(
-                                    MessageKey.THE_GUARDIAN_TOWER_HAS_BEEN_DESTROYED_AND_RESURRECTION_IS_NOT_POSSIBLE);
-                        }
-                    } else if (siege.checkIsAttacker(clan)
-                            && (siege.getAttackerClan(clan).getNumFlags() == 0)) {
-                        canResurrect = false;
-                        if (effector.isPlayer()) {
-                            effector.tell(MessageKey.IF_A_BASE_CAMP_DOES_NOT_EXIST_RESURRECTION_IS_NOT_POSSIBLE);
-                        }
-                    } else {
-                        canResurrect = false;
-                        if (effector.isPlayer()) {
-                            effector.tell(
-                                    MessageKey
-                                            .IT_IS_NOT_POSSIBLE_TO_RESURRECT_IN_BATTLEFIELDS_WHERE_A_SIEGE_WAR_IS_TAKING_PLACE);
-                        }
-                    }
-                }
+            } else {
+                canResurrect = isAllowedHere(effector, player, skill);
             }
         } else if (effected.isSummon()) {
             final Summon summon = effected.asSummon();
@@ -132,9 +100,19 @@ public class ConditionPlayerCanResurrect extends Condition {
                             MessageKey
                                     .RESURRECTION_HAS_ALREADY_BEEN_PROPOSED); // Resurrection is already been proposed.
                 }
+            } else {
+                canResurrect = isAllowedHere(effector, summon, skill);
             }
         }
 
         return value == canResurrect;
+    }
+
+    private static boolean isAllowedHere(Creature healer, Playable dead, Skill skill) {
+        final MessageKey refusal = Raises.refusal(dead, skill);
+        if (refusal != null) {
+            healer.tell(refusal);
+        }
+        return refusal == null;
     }
 }

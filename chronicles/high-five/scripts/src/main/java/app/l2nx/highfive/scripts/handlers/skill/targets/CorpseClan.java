@@ -34,11 +34,10 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
-import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.handler.ITargetTypeHandler;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
-import app.l2nx.highfive.siege.SiegeSides;
+import app.l2nx.highfive.siege.Raises;
 import app.l2nx.highfive.skill.Reach;
 import app.l2nx.highfive.world.casting.CastRules;
 import java.util.ArrayList;
@@ -104,8 +103,7 @@ public class CorpseClan implements ITargetTypeHandler {
                             continue;
                         }
 
-                        // check target is not in a active siege zone
-                        if (obj.isInsideZone(ZoneId.SIEGE) && !SiegeSides.takesPartHere(obj)) {
+                        if (Raises.refusal(obj, skill) != null) {
                             continue;
                         }
 
