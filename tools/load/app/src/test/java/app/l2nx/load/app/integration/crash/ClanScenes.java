@@ -37,6 +37,7 @@ final class ClanScenes {
             ClanLaws.BLOOD_MARK, 1L,
             ClanLaws.ALLIANCE_MANIFESTO, 1L,
             ClanLaws.SEAL_OF_ASPIRATION, 1L,
+            ClanLaws.AIRSHIP_LICENCE, 1L,
             ClanLaws.BLOOD_OATH, 100_000L,
             ClanLaws.BLOOD_ALLIANCE, 10_000L,
             ClanLaws.EPAULETTE, 1_000_000L);
@@ -46,7 +47,7 @@ final class ClanScenes {
     private final Connection connection;
     private final SplittableRandom random;
 
-    /** The three it deals with come to the bidders of {@link AuctionScenes}, and a clan of one may grow. */
+    /** Those it deals with come to the bidders of {@link AuctionScenes}, and a clan of one may grow. */
     static void configure(Path gameDistribution, LocalServers servers) throws IOException {
         Files.writeString(
                 gameDistribution.resolve("data/spawns/Others/crash_clan.xml"),
@@ -57,9 +58,14 @@ final class ClanScenes {
                 <npc id="%d" x="81060" y="149390" z="-3464" heading="0" respawnDelay="60" />
                 <npc id="%d" x="81085" y="149380" z="-3464" heading="0" respawnDelay="60" />
                 <npc id="%d" x="81110" y="149390" z="-3464" heading="0" respawnDelay="60" />
+                <npc id="%d" x="81045" y="149410" z="-3464" heading="0" respawnDelay="60" />
                 </spawn>
                 </list>
-                """.formatted(ClanClient.MASTER, ClanClient.TRADER, ClanClient.MANAGER_OF_FAME),
+                """.formatted(
+                                ClanClient.MASTER,
+                                ClanClient.TRADER,
+                                ClanClient.MANAGER_OF_FAME,
+                                ClanClient.CONTROLLER_OF_AIRSHIPS),
                 StandardCharsets.UTF_8);
         servers.configureGame(
                 "Feature.ini",
@@ -110,12 +116,14 @@ final class ClanScenes {
                 }
             }
             try (ResultSet row = statement.executeQuery("""
-                SELECT k.clan_level, k.reputation_score, c.sp, c.fame
+                SELECT k.clan_level, k.reputation_score, c.sp, c.fame,
+                    EXISTS (SELECT 1 FROM game.airships a WHERE a.clan_id = k.id)
                 FROM game.characters c JOIN game.clans k ON k.leader_character_id = c.id WHERE c.name = '%s'
                 """.formatted(ClanClient.NAME))) {
                 row.next();
                 return HeldClan.builder()
                         .level(row.getInt(1))
+                        .airship(row.getBoolean(5))
                         .reputation(row.getLong(2))
                         .sp(row.getLong(3))
                         .fame(row.getLong(4))
