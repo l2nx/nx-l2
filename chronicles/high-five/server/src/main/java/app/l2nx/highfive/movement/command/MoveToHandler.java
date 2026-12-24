@@ -35,6 +35,7 @@ import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.ZoneBuildManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.movement.Flights;
 import app.l2nx.highfive.movement.LastPlace;
 import app.l2nx.highfive.movement.MoveInput;
 import app.l2nx.highfive.movement.ReportedPlaces;
@@ -182,7 +183,7 @@ class MoveToHandler implements ContextCommandHandler<Player, MoveTo> {
 
     /** On board its place is that of the vehicle, and the client means one on the deck. */
     private static boolean isLedByItsClient(Player player) {
-        return !player.isBlinkActive() && !Vehicle.isAboard(player);
+        return !Flights.isInFlight(player) && !Vehicle.isAboard(player);
     }
 
     /** A door between the last server position and the current one is the door logout exploit. */
