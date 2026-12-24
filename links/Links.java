@@ -19,6 +19,22 @@ public class Links {
     static String file(String t) { return t.replace('.', '/') + ".class"; }
     static boolean ofJdk(String t) { URL u = L.getResource(file(t)); return u != null && u.getProtocol().equals("jrt"); }
 
+    static String place(String t) {
+        URL u = L.getResource(file(t)); if (u == null) return null;
+        String s = u.toString(); return s.substring(0, s.length() - file(t).length());
+    }
+
+    static boolean takes(String mode, String by, String named) {
+        String at = place(by);
+        return switch (mode) {
+            case "all" -> true;
+            case "lib" -> !at.startsWith("jrt:");
+            case "same" -> at.equals(place(named));
+            case "samelib" -> !at.startsWith("jrt:") && at.equals(place(named));
+            default -> throw new IllegalArgumentException(mode);
+        };
+    }
+
     static void follow(Deque<String> todo, String mode) throws IOException {
         while (!todo.isEmpty()) {
             String t = todo.poll();
@@ -32,8 +48,8 @@ public class Links {
                         if (d.isClassOrInterface()) { String s = d.descriptorString(); String n = s.substring(1, s.length() - 1).replace('/', '.'); if (known.add(n)) todo.add(n); }
                     } else if (!mode.equals("old") && e instanceof StringEntry x && NAME.matcher(x.stringValue()).matches() && L.getResource(file(x.stringValue())) != null) {
                         String n = x.stringValue();
-                        if (mode.equals("roots")) byString.putIfAbsent(n, t);
-                        else if ((mode.equals("all") || !ofJdk(t)) && known.add(n)) todo.add(n);
+                        if (mode.equals("roots")) { if (takes("samelib", t, n)) byString.putIfAbsent(n, t); }
+                        else if (takes(mode, t, n) && known.add(n)) { if (n.contains("WeakHashtable")) System.out.println("LINKS " + mode + " found " + n); todo.add(n); }
                     }
                 }
             }
@@ -51,7 +67,7 @@ public class Links {
             if (known.add(n)) todo.add(n);
         }
         follow(todo, mode);
-        System.out.printf("LINKS %-5s classes=%d failed=%d ms=%d metaspaceMB=%.1f%n", mode, linked, failed, (System.nanoTime() - t0) / 1_000_000, (meta() - m) / 1048576.0);
+        System.out.printf("LINKS %-7s classes=%d failed=%d ms=%d metaspaceMB=%.1f%n", mode, linked, failed, (System.nanoTime() - t0) / 1_000_000, (meta() - m) / 1048576.0);
         if (!mode.equals("roots")) return;
         List<String> out = new ArrayList<>(); Set<String> done = new HashSet<>(); int jdk = 0, lib = 0, own = 0;
         boolean more = true;
