@@ -15,7 +15,6 @@ import app.l2nx.load.bot.intent.MoveTo;
 import app.l2nx.load.bot.intent.ResurrectInPlace;
 import app.l2nx.load.bot.intent.UseItem;
 import app.l2nx.load.bot.intent.UseSkill;
-import app.l2nx.load.bot.model.CharacterTeam;
 import app.l2nx.load.bot.model.Position;
 import app.l2nx.load.bot.observation.ObjectSeen;
 import java.util.ArrayList;
@@ -225,7 +224,7 @@ class BattleBehaviourTest {
                 .objectId(objectId)
                 .kind(ObjectSeen.Kind.CHARACTER)
                 .position(CENTER.toBuilder().x(CENTER.x() + distance).build())
-                .team(CharacterTeam.ofIndex(1))
+                .loadBot(1)
                 .dead(false)
                 .build();
     }
