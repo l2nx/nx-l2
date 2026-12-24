@@ -14,10 +14,13 @@ import app.l2nx.highfive.fame.Fame;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.managers.PcCafePoints;
 import app.l2nx.highfive.managers.PremiumManager;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.domain.JavaMethodCall;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
@@ -27,7 +30,9 @@ import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
 
 @AnalyzeClasses(packages = "app.l2nx.highfive", importOptions = ImportOption.DoNotIncludeTests.class)
@@ -61,11 +66,13 @@ class AdminValueArchitectureTest {
             "setLevel",
             "setNoble",
             "setOwner",
-            "setPcCafePoints",
             "setSp",
             "takeReputationScore");
 
-    private static final Set<String> PREMIUM = Set.of("addPremiumTime", "removePremiumStatus");
+    /** Of the classes that hold a value for a player and are asked for it as well. */
+    private static final Map<String, Set<String>> SETTERS_OF_HOLDERS = Map.of(
+            PremiumManager.class.getName(), Set.of("addPremiumTime", "removePremiumStatus"),
+            PcCafePoints.class.getName(), Set.of("set"));
 
     /** Sees what a handler calls itself. The scenes of the server ask for a mark or a reason for every single command. */
     @ArchTest
@@ -89,10 +96,29 @@ class AdminValueArchitectureTest {
     private static boolean movesValues(JavaMethodCall call) {
         final String owner = call.getTargetOwner().getName();
         return MOVERS.contains(owner)
-                || ((owner.startsWith("app.l2nx.highfive.entity.")
-                                || owner.startsWith("app.l2nx.highfive.mechanics.siege."))
-                        && SETTERS.contains(call.getName()))
-                || (owner.equals(PremiumManager.class.getName()) && PREMIUM.contains(call.getName()));
+                || (isOfTheGame(owner) && SETTERS.contains(call.getName()))
+                || SETTERS_OF_HOLDERS.getOrDefault(owner, Set.of()).contains(call.getName());
+    }
+
+    private static boolean isOfTheGame(String owner) {
+        return owner.startsWith("app.l2nx.highfive.entity.") || owner.startsWith("app.l2nx.highfive.mechanics.siege.");
+    }
+
+    /** A method that has moved to another class or has another name would leave the rule without a word. */
+    @ArchTest
+    static void namedMethods_shouldBeWhereTheRuleLooksForThem(JavaClasses classes) {
+        final Set<String> missing = new TreeSet<>(SETTERS);
+        SETTERS_OF_HOLDERS.forEach((owner, setters) -> setters.forEach(setter -> missing.add(owner + "." + setter)));
+        for (JavaClass type : classes) {
+            for (JavaMethod method : type.getMethods()) {
+                missing.remove(method.getOwner().getName() + "." + method.getName());
+                if (isOfTheGame(type.getName())) {
+                    missing.remove(method.getName());
+                }
+            }
+        }
+
+        assertThat(missing).as("what the rule names and nobody has").isEmpty();
     }
 
     @Test

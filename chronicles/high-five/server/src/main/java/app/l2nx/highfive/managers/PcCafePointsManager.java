@@ -80,7 +80,7 @@ public class PcCafePointsManager implements PlayerLifecycle {
 
         int points = PremiumSystemConfig.ACQUISITION_PC_CAFE_RETAIL_LIKE_POINTS;
 
-        if (player.getPcCafePoints() >= PremiumSystemConfig.PC_CAFE_MAX_POINTS) {
+        if (PcCafePoints.of(player) >= PremiumSystemConfig.PC_CAFE_MAX_POINTS) {
             player.tell(
                     MessageKey
                             .THE_MAXIMUM_ACCUMULATION_ALLOWED_OF_PC_CAFE_POINTS_HAS_BEEN_EXCEEDED_YOU_CAN_NO_LONGER_ACQUIRE_PC_CAFE_POINTS);
@@ -101,14 +101,14 @@ public class PcCafePointsManager implements PlayerLifecycle {
             message = MessageShown.builder(MessageKey.YOU_HAVE_ACQUIRED_S1_PC_CAFE_POINTS);
         }
 
-        if ((player.getPcCafePoints() + points) > PremiumSystemConfig.PC_CAFE_MAX_POINTS) {
-            points = PremiumSystemConfig.PC_CAFE_MAX_POINTS - player.getPcCafePoints();
+        if ((PcCafePoints.of(player) + points) > PremiumSystemConfig.PC_CAFE_MAX_POINTS) {
+            points = PremiumSystemConfig.PC_CAFE_MAX_POINTS - PcCafePoints.of(player);
         }
 
         message.number(points);
         player.tell(message.build());
-        player.setPcCafePoints(player.getPcCafePoints() + points);
-        player.tell(new PcCafePointsShown(player.getPcCafePoints(), points, 1));
+        PcCafePoints.set(player, PcCafePoints.of(player) + points);
+        player.tell(new PcCafePointsShown(PcCafePoints.of(player), points, 1));
     }
 
     public static void givePcCafePoint(Player player, double exp) {
@@ -127,7 +127,7 @@ public class PcCafePointsManager implements PlayerLifecycle {
             return;
         }
 
-        if (player.getPcCafePoints() >= PremiumSystemConfig.PC_CAFE_MAX_POINTS) {
+        if (PcCafePoints.of(player) >= PremiumSystemConfig.PC_CAFE_MAX_POINTS) {
             final MessageShownBuilder message = MessageShown.builder(
                     MessageKey
                             .THE_MAXIMUM_ACCUMULATION_ALLOWED_OF_PC_CAFE_POINTS_HAS_BEEN_EXCEEDED_YOU_CAN_NO_LONGER_ACQUIRE_PC_CAFE_POINTS);
@@ -161,8 +161,8 @@ public class PcCafePointsManager implements PlayerLifecycle {
             message = MessageShown.builder(MessageKey.YOU_HAVE_ACQUIRED_S1_PC_CAFE_POINTS);
         }
 
-        if ((player.getPcCafePoints() + points) > PremiumSystemConfig.PC_CAFE_MAX_POINTS) {
-            points = PremiumSystemConfig.PC_CAFE_MAX_POINTS - player.getPcCafePoints();
+        if ((PcCafePoints.of(player) + points) > PremiumSystemConfig.PC_CAFE_MAX_POINTS) {
+            points = PremiumSystemConfig.PC_CAFE_MAX_POINTS - PcCafePoints.of(player);
         }
 
         message.number(points);
@@ -172,9 +172,9 @@ public class PcCafePointsManager implements PlayerLifecycle {
 
     /** Up to the maximum; the client shows the change. */
     public static void change(Player player, long change) {
-        player.setPcCafePoints(
-                (int) Math.min(PremiumSystemConfig.PC_CAFE_MAX_POINTS, player.getPcCafePoints() + change));
-        player.tell(new PcCafePointsShown(player.getPcCafePoints(), (int) change, 0));
+        PcCafePoints.set(
+                player, (int) Math.min(PremiumSystemConfig.PC_CAFE_MAX_POINTS, PcCafePoints.of(player) + change));
+        player.tell(new PcCafePointsShown(PcCafePoints.of(player), (int) change, 0));
     }
 
     private record PcCafeTime(ScheduledFuture<?> task) {}
