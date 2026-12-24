@@ -78,6 +78,16 @@ class HellboundEngineTest {
     }
 
     @Test
+    void level_shouldNotSpawnASecondOne_whenTheFirstComesBackByItself() {
+        when(fromFive.isRespawnScheduled()).thenReturn(true);
+
+        change(5);
+
+        verify(fromFive).startRespawn();
+        verify(fromFive, never()).doSpawn();
+    }
+
+    @Test
     void level_shouldNotRaiseTheDead_whoLiveAtItToo() {
         when(standing.isDead()).thenReturn(true);
 
