@@ -14,25 +14,40 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.olympiad.Hero;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadGameManager;
+import app.l2nx.highfive.mechanics.olympiad.Spectators;
+import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.olympiad.view.OlympiadMatchesShown;
+import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
 class OlympiadHandlersTest {
     private final Player player = mock(Player.class);
 
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
     void leave_shouldTakeOutAViewerOnly(boolean watches) {
-        when(player.inObserverMode()).thenReturn(watches);
+        try (MockedStatic<Spectators> spectators = mockStatic(Spectators.class)) {
+            WorldLoopExtension.runInPass(() -> {
+                if (watches) {
+                    Observers.begin(player);
+                }
+                new LeaveOlympiadMatchHandler().handle(player, LeaveOlympiadMatch.INSTANCE);
+            });
 
-        new LeaveOlympiadMatchHandler().handle(player, LeaveOlympiadMatch.INSTANCE);
-
-        verify(player, times(watches ? 1 : 0)).leaveOlympiadObserverMode();
+            spectators.verify(() -> Spectators.leave(player), times(watches ? 1 : 0));
+        }
     }
 
     @Test

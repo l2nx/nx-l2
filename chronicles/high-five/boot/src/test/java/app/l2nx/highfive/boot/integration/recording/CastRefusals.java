@@ -30,6 +30,7 @@ import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.movement.Seats;
+import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.replication.RelationUpdates;
@@ -44,7 +45,6 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import org.springframework.test.util.ReflectionTestUtils;
 
 /**
  * Why a player may not use a skill now, and what it is told. Each use is tried alone and in each circumstance, some also in
@@ -127,7 +127,7 @@ public final class CastRefusals {
                         fight.give(hero(fight), LURE, 1),
                         hero(fight).getLocation(),
                         false)));
-        CIRCUMSTANCES.put("observing", of(hero -> ReflectionTestUtils.setField(hero, "observerMode", true)));
+        CIRCUMSTANCES.put("observing", of(hero -> Observers.begin(hero)));
         CIRCUMSTANCES.put("sitting", of(hero -> Seats.take(hero)));
         CIRCUMSTANCES.put("moving silently", of(hero -> skill(SILENT_MOVE).applyEffects(hero, hero)));
         CIRCUMSTANCES.put("feigning death", of(hero -> hero.vitals().setPlayingDead(true)));

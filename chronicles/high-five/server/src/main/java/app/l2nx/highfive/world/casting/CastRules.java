@@ -51,6 +51,7 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.movement.Seats;
+import app.l2nx.highfive.observer.Observers;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.siege.Gates;
@@ -114,7 +115,7 @@ public final class CastRules {
                             ? MessageKey.YOU_MAY_ONLY_USE_THE_PUMPING_SKILL_WHILE_YOU_ARE_FISHING
                             : MessageKey.YOU_MAY_ONLY_USE_THE_REELING_SKILL_WHILE_YOU_ARE_FISHING);
         }
-        if (player.inObserverMode()) {
+        if (Observers.isObserver(player)) {
             player.tell(MessageKey.OBSERVERS_CANNOT_PARTICIPATE);
             player.abortCast();
             return refuse(player);
