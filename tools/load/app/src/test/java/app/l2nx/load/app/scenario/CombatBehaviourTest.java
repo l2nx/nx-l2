@@ -95,6 +95,7 @@ class CombatBehaviourTest {
             behaviour.next(bot, random);
 
             bot.failed.put(IntentKind.ATTACK, 1L);
+            bot.lastFailedTarget = 1;
 
             assertThat(behaviour.next(bot, random))
                     .as("a corpse that came into view looks alive")
@@ -109,10 +110,28 @@ class CombatBehaviourTest {
             behaviour.next(bot, random);
 
             bot.failed.put(IntentKind.USE_SKILL, 1L);
+            bot.lastFailedTarget = 1;
 
             assertThat(behaviour.next(bot, random))
                     .as("the server refuses without saying why")
                     .isEqualTo(new Attack(2));
+        }
+
+        /** A cast at the first one fails only after its time is up, when the bot is already at the second. */
+        @Test
+        void next_shouldStayAtItsTarget_whenACastOnTheOneBeforeFailed() {
+            bot.see(monster(1, 100));
+            final CombatBehaviour behaviour = behaviour();
+            behaviour.next(bot, random);
+            bot.visible.clear();
+            bot.see(monster(2, 200));
+            assertThat(behaviour.next(bot, random)).isEqualTo(new Attack(2));
+
+            bot.failed.put(IntentKind.USE_SKILL, 1L);
+            bot.lastFailedTarget = 1;
+            bot.see(monster(3, 250));
+
+            assertThat(behaviour.next(bot, random)).isNotInstanceOf(Attack.class);
         }
 
         @Test
