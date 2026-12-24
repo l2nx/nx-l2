@@ -329,7 +329,7 @@ public final class Augmentations {
     }
 
     /**
-     * TODO: 3,200,000 for the best of S84.
+     * TODO (#606): 3,200,000 for the best of S84.
      *
      * @return 0 for a grade that has no options
      */

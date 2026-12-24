@@ -26,15 +26,12 @@ import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.AirShip;
-import app.l2nx.highfive.entity.actor.instance.ControllableAirShip;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.clan.ClanAccess;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.entity.zone.type.ScriptZone;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.item.Items;
@@ -45,6 +42,9 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.enums.Movie;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.vehicle.AirShipManager;
+import app.l2nx.highfive.vehicle.DockKeeper;
+import app.l2nx.highfive.vehicle.Helms;
+import app.l2nx.highfive.vehicle.Passengers;
 import app.l2nx.highfive.vehicle.VehiclePathPoint;
 import app.l2nx.highfive.vehicle.Voyages;
 import java.util.List;
@@ -53,12 +53,12 @@ import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
-public abstract class AirShipController extends Script {
+public abstract class AirShipController extends Script implements DockKeeper {
     protected class DecayTask implements Runnable {
         @Override
         public void run() {
             if (dockedShip != null) {
-                dockedShip.deleteMe();
+                AirShipManager.getInstance().putAway(dockedShip);
             }
         }
     }
@@ -70,7 +70,7 @@ public abstract class AirShipController extends Script {
                 if (departPath != null) {
                     Voyages.follow(dockedShip, departPath);
                 } else {
-                    dockedShip.deleteMe();
+                    AirShipManager.getInstance().putAway(dockedShip);
                 }
             }
         }
@@ -96,7 +96,7 @@ public abstract class AirShipController extends Script {
     protected Movie movie = null;
 
     protected boolean busy = false;
-    protected ControllableAirShip dockedShip = null;
+    protected Vehicle dockedShip = null;
     private final Runnable decayTask = new DecayTask();
 
     private final Runnable departTask = new DepartTask();
@@ -120,7 +120,7 @@ public abstract class AirShipController extends Script {
     public String onEvent(String event, Npc npc, Player player) {
         if ("summon".equalsIgnoreCase(event)) {
             if (dockedShip != null) {
-                if (dockedShip.isOwner(player)) {
+                if (Helms.isOwner(dockedShip, player)) {
                     player.tell(MessageKey.THE_CLAN_OWNED_AIRSHIP_ALREADY_EXISTS);
                 }
 
@@ -156,7 +156,7 @@ public abstract class AirShipController extends Script {
             }
 
             busy = true;
-            final AirShip ship = AirShipManager.getInstance()
+            final Vehicle ship = AirShipManager.getInstance()
                     .getNewAirShip(shipSpawnX, shipSpawnY, shipSpawnZ, shipHeading, ownerId);
             if (ship != null) {
                 if (arrivalPath != null) {
@@ -211,7 +211,7 @@ public abstract class AirShipController extends Script {
             }
 
             if (dockedShip != null) {
-                dockedShip.addPassenger(player);
+                Passengers.board(dockedShip, player);
             }
 
             return null;
@@ -254,9 +254,9 @@ public abstract class AirShipController extends Script {
     }
 
     @Override
-    public void onEnterZone(Creature creature, ZoneType zone) {
-        if ((creature instanceof ControllableAirShip) && (dockedShip == null)) {
-            dockedShip = (ControllableAirShip) creature;
+    public void arrived(Vehicle airship) {
+        if (dockedShip == null) {
+            dockedShip = airship;
             dockedShip.setInDock(dockZone);
             dockedShip.setOustLoc(oustLoc);
 
@@ -274,17 +274,15 @@ public abstract class AirShipController extends Script {
     }
 
     @Override
-    public void onExitZone(Creature creature, ZoneType zone) {
-        if ((creature instanceof ControllableAirShip) && creature.equals(dockedShip)) {
-            if (departSchedule != null) {
-                departSchedule.cancel(false);
-                departSchedule = null;
-            }
-
-            dockedShip.setInDock(0);
-            dockedShip = null;
-            busy = false;
+    public void left(Vehicle airship) {
+        if (departSchedule != null) {
+            departSchedule.cancel(false);
+            departSchedule = null;
         }
+
+        airship.setInDock(0);
+        dockedShip = null;
+        busy = false;
     }
 
     @Override
@@ -300,6 +298,7 @@ public abstract class AirShipController extends Script {
             return;
         }
 
+        AirShipManager.getInstance().registerDock(dockZone, this);
         VehiclePathPoint p;
         if (arrivalPath != null) {
             if (arrivalPath.length == 0) {

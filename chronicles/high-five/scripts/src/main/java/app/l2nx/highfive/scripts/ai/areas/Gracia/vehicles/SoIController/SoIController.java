@@ -61,8 +61,6 @@ public class SoIController extends AirShipController {
         addTalkId(CONTROLLER_ID);
 
         dockZone = DOCK_ZONE;
-        addEnterZoneId(DOCK_ZONE);
-        addExitZoneId(DOCK_ZONE);
 
         shipSpawnX = -212719;
         shipSpawnY = 213348;

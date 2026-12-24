@@ -282,7 +282,6 @@ class PlayerWalkTest {
     @Test
     void updatePosition_shouldEndTheWalk_whereThePlayerLeavesItsVehicleBehind() {
         final Vehicle boat = mock(Vehicle.class);
-        when(boat.leaveBehind(player)).thenReturn(true);
         ReflectionTestUtils.setField(player, "vehicle", boat);
         ReflectionTestUtils.setField(player, "spawned", true);
         doNothing().when(player).revalidateZone(anyBoolean());

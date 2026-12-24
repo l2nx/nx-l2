@@ -5,8 +5,8 @@
 package app.l2nx.highfive.vehicle.view;
 
 import app.l2nx.highfive.entity.ObjectPlace;
-import app.l2nx.highfive.entity.actor.instance.AirShip;
-import app.l2nx.highfive.entity.actor.instance.Boat;
+import app.l2nx.highfive.entity.actor.Helm;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.vehicle.VehicleKind;
 import app.l2nx.highfive.world.view.PlaceView;
 import lombok.Builder;
@@ -19,36 +19,23 @@ public record VehicleShown(int handle, VehicleKind kind, PlaceView place, int sp
     @Builder(toBuilder = true)
     public record HelmView(int handle, Integer captain, int fuel, int maxFuel) {}
 
-    public static VehicleShown of(Boat boat) {
+    public static VehicleShown of(Vehicle vehicle) {
         return VehicleShown.builder()
-                .handle(boat.getObjectId())
-                .kind(VehicleKind.BOAT)
-                .place(new ObjectPlace(boat))
-                .speed((int) boat.getStat().getMoveSpeed())
-                .rotationSpeed((int) boat.getStat().getRotationSpeed())
+                .handle(vehicle.getObjectId())
+                .kind(vehicle.kind())
+                .place(new ObjectPlace(vehicle))
+                .speed((int) vehicle.speed())
+                .rotationSpeed(vehicle.rotationSpeed())
+                .helm(vehicle.helm() == null ? null : view(vehicle.helm()))
                 .build();
     }
 
-    public static VehicleShown of(AirShip airship) {
-        return VehicleShown.builder()
-                .handle(airship.getObjectId())
-                .kind(VehicleKind.AIRSHIP)
-                .place(new ObjectPlace(airship))
-                .speed((int) airship.getStat().getMoveSpeed())
-                .rotationSpeed((int) airship.getStat().getRotationSpeed())
-                .helm(helm(airship))
-                .build();
-    }
-
-    private static HelmView helm(AirShip airship) {
-        if (airship.getHelmObjectId() == 0) {
-            return null;
-        }
+    private static HelmView view(Helm helm) {
         return HelmView.builder()
-                .handle(airship.getHelmObjectId())
-                .captain(airship.getCaptainId() == 0 ? null : airship.getCaptainId())
-                .fuel(airship.getFuel())
-                .maxFuel(airship.getMaxFuel())
+                .handle(helm.handle())
+                .captain(helm.captain() == null ? null : helm.captain().getObjectId())
+                .fuel(helm.fuel())
+                .maxFuel(Helm.MAX_FUEL)
                 .build();
     }
 }

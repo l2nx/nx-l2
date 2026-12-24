@@ -19,12 +19,14 @@
  */
 package app.l2nx.highfive.scripts.vehicles;
 
-import app.l2nx.highfive.entity.actor.instance.Boat;
+import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.SoundPlayedAt;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.vehicle.BoatManager;
+import app.l2nx.highfive.vehicle.Passengers;
 import app.l2nx.highfive.vehicle.VehiclePathPoint;
 import app.l2nx.highfive.vehicle.Voyages;
 import lombok.extern.slf4j.Slf4j;
@@ -66,7 +68,7 @@ public class BoatTalkingGludin extends Script implements Runnable {
 
     private static final VehiclePathPoint[] TALKING_DOCK = {new VehiclePathPoint(-96622, 261660, -3610, 150, 1800)};
 
-    private Boat boat;
+    private Vehicle boat;
     private int cycle = 0;
     private int shoutCount = 0;
 
@@ -75,12 +77,12 @@ public class BoatTalkingGludin extends Script implements Runnable {
 
     @Override
     public void onActivate() {
-        boat = BoatManager.getInstance().getNewBoat(1, -96622, 261660, -3610, 32768);
+        boat = BoatManager.getInstance().getNewBoat(-96622, 261660, -3610, 32768);
         if (boat != null) {
             talkingSound = SoundPlayedAt.effectFrom(boat, TALKING_DOCK[0], "itemsound.ship_arrival_departure");
             gludinSound = SoundPlayedAt.effectFrom(boat, GLUDIN_DOCK[0], "itemsound.ship_arrival_departure");
-            boat.registerEngine(this);
-            boat.runEngine(180000);
+            Voyages.keepTimetable(boat, this);
+            Voyages.callTimetable(boat, 180000);
             BoatManager.getInstance().holdDock(boat, BoatManager.TALKING_ISLAND);
         }
     }
@@ -95,7 +97,7 @@ public class BoatTalkingGludin extends Script implements Runnable {
                                     TALKING_DOCK[0],
                                     GLUDIN_DOCK[0],
                                     MessageKey.THE_FERRY_WILL_LEAVE_FOR_GLUDIN_HARBOR_IN_FIVE_MINUTES);
-                    boat.runEngine(240000);
+                    Voyages.callTimetable(boat, 240000);
                     break;
                 }
                 case 1: {
@@ -105,7 +107,7 @@ public class BoatTalkingGludin extends Script implements Runnable {
                                     GLUDIN_DOCK[0],
                                     MessageKey.THE_FERRY_WILL_LEAVE_FOR_GLUDIN_HARBOR_IN_ONE_MINUTE,
                                     MessageKey.THOSE_WISHING_TO_RIDE_THE_FERRY_SHOULD_MAKE_HASTE_TO_GET_ON);
-                    boat.runEngine(40000);
+                    Voyages.callTimetable(boat, 40000);
                     break;
                 }
                 case 2: {
@@ -114,7 +116,7 @@ public class BoatTalkingGludin extends Script implements Runnable {
                                     TALKING_DOCK[0],
                                     GLUDIN_DOCK[0],
                                     MessageKey.THE_FERRY_WILL_BE_LEAVING_SOON_FOR_GLUDIN_HARBOR);
-                    boat.runEngine(20000);
+                    Voyages.callTimetable(boat, 20000);
                     break;
                 }
                 case 3: {
@@ -123,9 +125,9 @@ public class BoatTalkingGludin extends Script implements Runnable {
                             .announce(
                                     TALKING_DOCK[0], GLUDIN_DOCK[0], MessageKey.THE_FERRY_IS_LEAVING_FOR_GLUDIN_HARBOR);
                     Replication.emit(boat, talkingSound);
-                    boat.payForRide(1074, 1, -96777, 258970, -3623);
+                    Passengers.takeFares(boat, 1074, 1, new Location(-96777, 258970, -3623));
                     Voyages.follow(boat, TALKING_TO_GLUDIN);
-                    boat.runEngine(300000);
+                    Voyages.callTimetable(boat, 300000);
                     break;
                 }
                 case 4: {
@@ -135,7 +137,7 @@ public class BoatTalkingGludin extends Script implements Runnable {
                                     TALKING_DOCK[0],
                                     MessageKey
                                             .THE_FERRY_FROM_TALKING_ISLAND_WILL_ARRIVE_AT_GLUDIN_HARBOR_IN_APPROXIMATELY_10_MINUTES);
-                    boat.runEngine(300000);
+                    Voyages.callTimetable(boat, 300000);
                     break;
                 }
                 case 5: {
@@ -145,7 +147,7 @@ public class BoatTalkingGludin extends Script implements Runnable {
                                     TALKING_DOCK[0],
                                     MessageKey
                                             .THE_FERRY_FROM_TALKING_ISLAND_WILL_BE_ARRIVING_AT_GLUDIN_HARBOR_IN_APPROXIMATELY_5_MINUTES);
-                    boat.runEngine(240000);
+                    Voyages.callTimetable(boat, 240000);
                     break;
                 }
                 case 6: {
@@ -172,7 +174,7 @@ public class BoatTalkingGludin extends Script implements Runnable {
                             shoutCount = 0;
                         }
 
-                        boat.runEngine(5000);
+                        Voyages.callTimetable(boat, 5000);
                         return;
                     }
 
@@ -189,7 +191,7 @@ public class BoatTalkingGludin extends Script implements Runnable {
                                     MessageKey
                                             .THE_FERRY_WILL_LEAVE_FOR_TALKING_ISLAND_HARBOR_AFTER_ANCHORING_FOR_TEN_MINUTES);
                     Replication.emit(boat, gludinSound);
-                    boat.runEngine(300000);
+                    Voyages.callTimetable(boat, 300000);
                     break;
                 }
                 case 9: {
@@ -198,7 +200,7 @@ public class BoatTalkingGludin extends Script implements Runnable {
                                     TALKING_DOCK[0],
                                     GLUDIN_DOCK[0],
                                     MessageKey.THE_FERRY_WILL_LEAVE_FOR_TALKING_ISLAND_HARBOR_IN_FIVE_MINUTES);
-                    boat.runEngine(240000);
+                    Voyages.callTimetable(boat, 240000);
                     break;
                 }
                 case 10: {
@@ -208,7 +210,7 @@ public class BoatTalkingGludin extends Script implements Runnable {
                                     GLUDIN_DOCK[0],
                                     MessageKey.THE_FERRY_WILL_LEAVE_FOR_TALKING_ISLAND_HARBOR_IN_ONE_MINUTE,
                                     MessageKey.THOSE_WISHING_TO_RIDE_THE_FERRY_SHOULD_MAKE_HASTE_TO_GET_ON);
-                    boat.runEngine(40000);
+                    Voyages.callTimetable(boat, 40000);
                     break;
                 }
                 case 11: {
@@ -217,7 +219,7 @@ public class BoatTalkingGludin extends Script implements Runnable {
                                     TALKING_DOCK[0],
                                     GLUDIN_DOCK[0],
                                     MessageKey.THE_FERRY_WILL_BE_LEAVING_SOON_FOR_TALKING_ISLAND_HARBOR);
-                    boat.runEngine(20000);
+                    Voyages.callTimetable(boat, 20000);
                     break;
                 }
                 case 12: {
@@ -228,9 +230,9 @@ public class BoatTalkingGludin extends Script implements Runnable {
                                     GLUDIN_DOCK[0],
                                     MessageKey.THE_FERRY_IS_LEAVING_FOR_TALKING_ISLAND_HARBOR);
                     Replication.emit(boat, gludinSound);
-                    boat.payForRide(1075, 1, -90015, 150422, -3610);
+                    Passengers.takeFares(boat, 1075, 1, new Location(-90015, 150422, -3610));
                     Voyages.follow(boat, GLUDIN_TO_TALKING);
-                    boat.runEngine(150000);
+                    Voyages.callTimetable(boat, 150000);
                     break;
                 }
                 case 13: {
@@ -240,7 +242,7 @@ public class BoatTalkingGludin extends Script implements Runnable {
                                     GLUDIN_DOCK[0],
                                     MessageKey
                                             .THE_FERRY_FROM_GLUDIN_HARBOR_WILL_BE_ARRIVING_AT_TALKING_ISLAND_IN_APPROXIMATELY_10_MINUTES);
-                    boat.runEngine(300000);
+                    Voyages.callTimetable(boat, 300000);
                     break;
                 }
                 case 14: {
@@ -250,7 +252,7 @@ public class BoatTalkingGludin extends Script implements Runnable {
                                     GLUDIN_DOCK[0],
                                     MessageKey
                                             .THE_FERRY_FROM_GLUDIN_HARBOR_WILL_BE_ARRIVING_AT_TALKING_ISLAND_IN_APPROXIMATELY_5_MINUTES);
-                    boat.runEngine(240000);
+                    Voyages.callTimetable(boat, 240000);
                     break;
                 }
                 case 15: {
@@ -277,7 +279,7 @@ public class BoatTalkingGludin extends Script implements Runnable {
                             shoutCount = 0;
                         }
 
-                        boat.runEngine(5000);
+                        Voyages.callTimetable(boat, 5000);
                         return;
                     }
 
@@ -293,7 +295,7 @@ public class BoatTalkingGludin extends Script implements Runnable {
                                     MessageKey.THE_FERRY_HAS_ARRIVED_AT_TALKING_ISLAND_HARBOR,
                                     MessageKey.THE_FERRY_WILL_LEAVE_FOR_GLUDIN_HARBOR_AFTER_ANCHORING_FOR_TEN_MINUTES);
                     Replication.emit(boat, talkingSound);
-                    boat.runEngine(300000);
+                    Voyages.callTimetable(boat, 300000);
                     break;
                 }
             }
