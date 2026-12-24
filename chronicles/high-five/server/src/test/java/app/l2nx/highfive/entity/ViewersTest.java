@@ -425,11 +425,11 @@ class ViewersTest {
         final GameConnection connection =
                 new GameConnection(channel, cipher, outbound, metrics, NetworkProperties.defaults());
         connection.accept(adapter, 273);
-        final Player player = mock(Player.class);
+        final Player player = mock(Player.class, withSettings().stubOnly());
         when(player.getObjectId()).thenReturn(channels.size());
         final ClientPort port = new GameClientAdapter(connection);
         when(player.getPort()).thenReturn(port);
-        final ClientView view = mock(ClientView.class);
+        final ClientView view = mock(ClientView.class, withSettings().stubOnly());
         when(view.address()).thenReturn(port);
         when(view.number()).thenReturn(channels.size());
         when(view.lane()).thenReturn(GameClientGroup.laneOf(port));
