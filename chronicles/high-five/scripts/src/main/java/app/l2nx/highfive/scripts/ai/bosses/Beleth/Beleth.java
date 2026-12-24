@@ -632,12 +632,12 @@ public class Beleth extends Script {
         if ((killer != null) && (player.getObjectId() == killer.getObjectId())) {
             killer = null;
             giveItems(player, RING);
-            html = "32470a.htm";
+            html = "data/html/default/32470a.htm";
         } else {
-            html = "32470b.htm";
+            html = "data/html/default/32470b.htm";
         }
 
-        return HtmCache.getInstance().getHtm(player, "data/html/default/" + html);
+        return HtmCache.getInstance().getHtm(player, html);
     }
 
     @Override
