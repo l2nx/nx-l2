@@ -32,9 +32,9 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.script.ServerValue;
 import app.l2nx.highfive.util.LocationUtil;
 
 /**
@@ -43,6 +43,7 @@ import app.l2nx.highfive.util.LocationUtil;
  */
 public class Q00625_TheFinestIngredientsPart2 extends Quest {
     // NPCs
+    private static final ServerValue COMES_AT = ServerValue.named("Q00625_TheFinestIngredientsPart2", "comesAt");
     private static final int JEREMY = 31521;
     private static final int YETIS_TABLE = 31542;
 
@@ -68,7 +69,6 @@ public class Q00625_TheFinestIngredientsPart2 extends Quest {
     private static final Location ICICLE_EMPEROR_BUMBALUMP_LOC = new Location(158240, -121536, -2222);
 
     // Misc
-    private static final String ICICLE_EMPEROR_BUMBALUMP_RESPAWN_TIME = "ICICLE_EMPEROR_BUMBALUMP_RESPAWN_TIME";
     private static final int MIN_LEVEL = 73;
 
     public Q00625_TheFinestIngredientsPart2() {
@@ -245,8 +245,7 @@ public class Q00625_TheFinestIngredientsPart2 extends Quest {
         final int respawnMinDelay = (int) (43200000 * NpcConfig.RAID_MIN_RESPAWN_MULTIPLIER);
         final int respawnMaxDelay = (int) (129600000 * NpcConfig.RAID_MAX_RESPAWN_MULTIPLIER);
         final int respawnDelay = getRandom(respawnMinDelay, respawnMaxDelay);
-        GlobalVariablesManager.getInstance()
-                .set(ICICLE_EMPEROR_BUMBALUMP_RESPAWN_TIME, ClockBridge.wallMillis() + respawnDelay);
+        COMES_AT.set(ClockBridge.wallMillis() + respawnDelay);
     }
 
     @Override
@@ -261,8 +260,7 @@ public class Q00625_TheFinestIngredientsPart2 extends Quest {
     }
 
     private static boolean isBumbalumpSpawned() {
-        if (ClockBridge.wallMillis()
-                > GlobalVariablesManager.getInstance().getLong(ICICLE_EMPEROR_BUMBALUMP_RESPAWN_TIME, 0)) {
+        if (ClockBridge.wallMillis() > COMES_AT.get()) {
             return World.getNpc(ICICLE_EMPEROR_BUMBALUMP) != null;
         }
 
