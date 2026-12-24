@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.entity.actor;
 
+import app.l2nx.highfive.block.Silence;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.data.xml.AdminData;
@@ -32,7 +33,7 @@ enum GameMasterStates {
             "admin_setinvis",
             "admin_invis_menu",
             "admin_hide"),
-    SILENCE(player -> player.setSilenceMode(false), "admin_silence", "admin_hide"),
+    SILENCE(player -> Silence.keep(player, false), "admin_silence", "admin_hide"),
     MOVE_BY_CLICK(player -> player.setTeleMode(0), "admin_teleto", "admin_instant_move", "admin_zone_build_toggle"),
     DIET(GameMasterStates::endDiet, "admin_diet"),
     TRADE_REFUSAL(player -> Exchanges.refuse(player, false), "admin_tradeoff"),
