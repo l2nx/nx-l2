@@ -243,6 +243,9 @@ public abstract class ClanHall {
             owner.setHideoutId(0);
             ClanWindows.tellChanged(owner);
         }
+        if (owner != null) {
+            owner.saveWithResidence(getPersistentId());
+        }
 
         ownerId = 0;
         free = true;
@@ -261,7 +264,7 @@ public abstract class ClanHall {
         clan.setHideoutId(id);
 
         ClanWindows.tellChanged(clan);
-        WorldPartition.writeBehind().join(getPersistentId());
+        clan.saveWithResidence(getPersistentId());
     }
 
     public void openCloseDoor(Player player, int doorId, boolean open) {
