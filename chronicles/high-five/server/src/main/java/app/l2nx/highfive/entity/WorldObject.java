@@ -50,7 +50,6 @@ import app.l2nx.highfive.handler.IActionClickHandler;
 import app.l2nx.highfive.handler.IActionShiftHandler;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.interfaces.IPositionable;
-import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.events.ListenersContainer;
@@ -78,7 +77,7 @@ import java.util.function.Consumer;
 @SingleWriter
 public abstract class WorldObject extends ListenersContainer implements IPositionable {
     private String name;
-    private int objectId;
+    private final int objectId;
     private WorldRegion worldRegion;
     private final Location location = new Location(0, 0, -10000);
     private InstanceType instanceType;
@@ -303,14 +302,6 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
             World.removeObject(this);
         }
         return true;
-    }
-
-    // The new id changes hashCode: take the object out of every hash-based collection before calling this.
-    public void refreshId() {
-        WorldPartition.assertOwner();
-        World.removeObject(this);
-        IdManager.getInstance().releaseId(getObjectId());
-        objectId = IdManager.getInstance().getNextId();
     }
 
     public boolean spawnMe() {

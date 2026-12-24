@@ -717,6 +717,9 @@ public class RimKamaloka extends Script {
         if (tmpWorld instanceof RimKamaWorld) {
             final RimKamaWorld world = (RimKamaWorld) tmpWorld;
             world.removeLastAttack(npc.getObjectId());
+            if (npc instanceof Monster monster) {
+                world.removeSpawnedMobs(monster);
+            }
 
             final int npcId = npc.getId();
             final int chance = ClockBridge.random().nextInt(100);
@@ -939,35 +942,8 @@ public class RimKamaloka extends Script {
             return;
         }
 
-        Monster monster = null;
-        if (!world.isSpawnedMobsEmpty()) {
-            try (Snapshot<Monster> mobs = ScratchBuffers.empty()) {
-                world.collectSpawnedMobs(mobs);
-                for (Monster mob : mobs) {
-                    if ((mob == null) || !mob.isDecayed() || (mob.getId() != npcId)) {
-                        continue;
-                    }
-
-                    mob.setDecayed(false);
-                    mob.vitals().setDead(false);
-                    mob.overhitEnabled(false);
-                    // A new id changes the hash: leave the hash sets holding the mob first, join them again after.
-                    world.removeSpawnedMobs(mob);
-                    mob.setInstanceId(0);
-                    mob.refreshId();
-                    world.addSpawnedMobs(mob);
-                    monster = mob;
-                    break;
-                }
-            }
-        }
-
-        if (monster == null) {
-            final NpcTemplate template = NpcData.getInstance().getTemplate(npcId);
-            monster = new Monster(template);
-            world.addSpawnedMobs(monster);
-        }
-
+        final Monster monster = new Monster(NpcData.getInstance().getTemplate(npcId));
+        world.addSpawnedMobs(monster);
         world.putLastAttack(monster.getObjectId(), ClockBridge.gameMillis());
 
         Health.fillHpMp(monster);
@@ -1121,6 +1097,7 @@ public class RimKamaloka extends Script {
                                 && ((time - world.getLastAttack(mob.getObjectId())) > DESPAWN_DELAY)) {
                             mob.deleteMe();
                             world.removeLastAttack(mob.getObjectId());
+                            world.removeSpawnedMobs(mob);
                         }
                     }
                 }
