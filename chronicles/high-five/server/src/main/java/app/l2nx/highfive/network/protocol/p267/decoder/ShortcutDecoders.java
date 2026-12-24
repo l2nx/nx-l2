@@ -5,13 +5,17 @@
 package app.l2nx.highfive.network.protocol.p267.decoder;
 
 import app.l2nx.highfive.network.GameConnection;
+import app.l2nx.highfive.network.protocol.OpcodeTable;
+import app.l2nx.highfive.network.protocol.p267.P267Adapter;
 import app.l2nx.highfive.shortcut.Macro;
 import app.l2nx.highfive.shortcut.MacroType;
 import app.l2nx.highfive.shortcut.ShortcutType;
 import app.l2nx.highfive.shortcut.ShownShortcut;
 import app.l2nx.highfive.shortcut.command.DeleteMacro;
+import app.l2nx.highfive.shortcut.command.LoadKeyMapping;
 import app.l2nx.highfive.shortcut.command.PlaceShortcut;
 import app.l2nx.highfive.shortcut.command.RemoveShortcut;
+import app.l2nx.highfive.shortcut.command.SaveKeyMapping;
 import app.l2nx.highfive.shortcut.command.SaveMacro;
 import app.l2nx.protocol.codec.Bodies;
 import app.l2nx.protocol.codec.Wire;
@@ -69,6 +73,23 @@ public final class ShortcutDecoders {
 
     public static Object deleteMacro(ByteBuf frame, GameConnection connection) {
         return Bodies.parse("RequestDeleteMacro", frame, in -> new DeleteMacro(in.readIntLE()));
+    }
+
+    public static Object loadKeyMapping(ByteBuf frame, GameConnection connection) {
+        return new LoadKeyMapping(P267Adapter.ID);
+    }
+
+    /** An empty one leaves the stored mapping as it is: whether the player means it is not known of this client. */
+    public static Object saveKeyMapping(ByteBuf frame, GameConnection connection) {
+        return Bodies.parse("RequestSaveKeyMapping", frame, in -> {
+            final int length = Bodies.count(in.readIntLE(), in, Byte.BYTES);
+            if (length == 0) {
+                return OpcodeTable.IGNORED;
+            }
+            final byte[] mapping = new byte[length];
+            in.readBytes(mapping);
+            return new SaveKeyMapping(P267Adapter.ID, mapping);
+        });
     }
 
     private static ShortcutType type(int number) {
