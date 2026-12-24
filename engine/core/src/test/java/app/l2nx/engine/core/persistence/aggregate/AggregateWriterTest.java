@@ -7,6 +7,7 @@ package app.l2nx.engine.core.persistence.aggregate;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.withSettings;
 
 import app.l2nx.database.PostgresDatabase;
 import app.l2nx.engine.core.identity.EntityIds;
@@ -24,10 +25,13 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -684,6 +688,65 @@ class AggregateWriterTest {
 
         assertThat(written.get(10, TimeUnit.SECONDS)).isEqualTo(nothing);
         verifyNoInteractions(transactions);
+    }
+
+    @Nested
+    class Close {
+        // The save and the close start together; a varying spin moves one over the other.
+        @Test
+        void close_shouldRefuseTheSave_orLetItBeSeenInTheDatabase() throws Exception {
+            final PlatformTransactionManager transactions = mock(withSettings().stubOnly());
+            final JdbcTemplate jdbc = mock(withSettings().stubOnly());
+            int refused = 0;
+            int seen = 0;
+            for (int i = 0; i < 5_000; i++) {
+                final AggregateWriter closing = new AggregateWriter(jdbc, transactions, executor, registry);
+                final UUID id = EntityIds.next();
+                final CountDownLatch start = new CountDownLatch(1);
+                final AtomicBoolean wrote = new AtomicBoolean();
+                final CompletableFuture<Runnable> answer = new CompletableFuture<>();
+                final AtomicReference<SaveOutcome> outcome = new AtomicReference<>();
+                final UnheldRow.Write row = () -> {
+                    wrote.set(true);
+                    return () -> {};
+                };
+                final Map<UUID, UnheldRow.Write> rows = Map.of(id, row);
+                executor.execute(() -> {
+                    awaitStart(start);
+                    closing.writeLinked(
+                            List.of(), rows, false, answer::complete, written -> outcome.set(written.outcome()));
+                });
+
+                start.countDown();
+                for (int spin = 0; spin < (i % 200) * 20; spin++) {
+                    Thread.onSpinWait();
+                }
+                closing.close();
+                final Set<UUID> inDatabase = closing.inDatabase();
+                final Runnable answered = answer.get(10, TimeUnit.SECONDS);
+
+                if (wrote.get()) {
+                    seen++;
+                    assertThat(inDatabase).as("round %d", i).containsExactly(id);
+                } else {
+                    refused++;
+                }
+                answered.run();
+                assertThat(outcome.get() instanceof SaveOutcome.Committed).isEqualTo(wrote.get());
+                assertThat(closing.inDatabase()).isEmpty();
+            }
+
+            assertThat(refused).as("rounds in which the close came first").isPositive();
+            assertThat(seen).as("rounds in which the save came first").isPositive();
+        }
+
+        private static void awaitStart(CountDownLatch start) {
+            try {
+                start.await();
+            } catch (InterruptedException e) {
+                throw new IllegalStateException(e);
+            }
+        }
     }
 
     @Nested
