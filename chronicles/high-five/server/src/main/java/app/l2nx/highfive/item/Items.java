@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.ItemTransfers.Refusal;
@@ -105,6 +106,19 @@ public class Items {
         return ItemData.getInstance().getTemplate(itemId) == null
                 ? null
                 : grant(ItemProcessType.QUEST, player, itemId, count, player.getTarget());
+    }
+
+    /**
+     * One with this attribute in it.
+     *
+     * @return the item, {@code null} when nothing was given
+     */
+    public Item give(Player player, int itemId, Elementals attribute) {
+        final Item item = give(player, itemId, 1);
+        if (item != null) {
+            item.setElementAttr(attribute.getElement(), attribute.getValue());
+        }
+        return item;
     }
 
     /**
