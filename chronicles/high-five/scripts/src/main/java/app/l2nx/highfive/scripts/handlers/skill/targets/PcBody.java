@@ -28,14 +28,12 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Pet;
-import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.handler.ITargetTypeHandler;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.scripts.ScriptText;
-import app.l2nx.highfive.siege.SiegeSides;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -71,14 +69,6 @@ public class PcBody implements ITargetTypeHandler {
             if ((player != null) && ((targetPlayer != null) || (targetPet != null))) {
                 boolean condGood = true;
                 if (skill.hasEffectType(EffectType.RESURRECTION) && (targetPlayer != null)) {
-                    // check target is not in a active siege zone
-                    if (targetPlayer.isInsideZone(ZoneId.SIEGE) && !SiegeSides.takesPartHere(targetPlayer)) {
-                        condGood = false;
-                        creature.tell(
-                                MessageKey
-                                        .IT_IS_NOT_POSSIBLE_TO_RESURRECT_IN_BATTLEFIELDS_WHERE_A_SIEGE_WAR_IS_TAKING_PLACE);
-                    }
-
                     if (targetPlayer
                             .isFestivalParticipant()) // Check to see if the current player target is in a festival.
                     {
