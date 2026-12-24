@@ -7,6 +7,7 @@ package app.l2nx.highfive.block;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Player;
 import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import it.unimi.dsi.fastutil.ints.IntSets;
 import java.util.Collection;
@@ -16,6 +17,7 @@ import java.util.function.IntConsumer;
 public final class BlockLists {
     private static final ComponentKey<BlockList> BLOCKED = ComponentKey.of(BlockList.class);
     private static final ComponentKey<MessageRefusal> REFUSAL = ComponentKey.of(MessageRefusal.class);
+    private static final ComponentKey<HeardOf> HEARD_OF = ComponentKey.of(HeardOf.class);
 
     private BlockLists() {}
 
@@ -80,8 +82,25 @@ public final class BlockLists {
         }
     }
 
+    /**
+     * Whether the player is to be told that somebody has blocked them: once for each while they are in the game, or whoever
+     * blocks and unblocks in turn would flood them.
+     */
+    static boolean hearsOfBlock(Player player, int by) {
+        if (isBlocked(player, by)) {
+            return false;
+        }
+        if (HEARD_OF.get(player) == null) {
+            HEARD_OF.attach(player, new HeardOf(new IntOpenHashSet()));
+        }
+        return HEARD_OF.require(player).blockers().add(by);
+    }
+
     /** @param handles in the order they were blocked */
     private record BlockList(IntLinkedOpenHashSet handles) {}
+
+    /** @param blockers who have blocked the player, as they were told */
+    private record HeardOf(IntSet blockers) {}
 
     /** The player refuses the messages and the requests of everybody until they take it back or leave the game. */
     private record MessageRefusal() {}
