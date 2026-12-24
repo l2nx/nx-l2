@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.mechanics.conditions;
 
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
@@ -48,7 +49,7 @@ public class ConditionPlayerCanSummonSiegeGolem extends Condition {
             return !value;
         }
         boolean canSummonSiegeGolem = true;
-        if (player.isAlikeDead() || player.isCursedWeaponEquipped() || (player.getClan() == null)) {
+        if (player.isAlikeDead() || CursedHolders.isHolder(player) || (player.getClan() == null)) {
             canSummonSiegeGolem = false;
         }
 

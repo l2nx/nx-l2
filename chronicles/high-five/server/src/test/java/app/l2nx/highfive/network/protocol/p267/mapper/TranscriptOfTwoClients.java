@@ -160,7 +160,6 @@ abstract class TranscriptOfTwoClients {
             doReturn(false).when(player).isCastingNow();
             doReturn(false).when(player).isCastingSimultaneouslyNow();
             doReturn(true).when(player).isInSurroundingRegion(any());
-            doReturn(false).when(player).isCursedWeaponEquipped();
             doReturn(true).when(player).isInsideRadius3D(any(), anyInt());
             doAnswer(_ -> transcript.add(name + " shows itself anew"))
                     .when(player)

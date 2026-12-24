@@ -13,6 +13,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.item.Armor;
@@ -153,7 +154,7 @@ class EquipChecksTest {
                         test -> when(test.player.isDisarmed()).thenReturn(true)),
                 refusal(
                         "a cursed weapon is in the hand",
-                        test -> when(test.player.isCursedWeaponEquipped()).thenReturn(true)));
+                        test -> WorldLoopExtension.runInPass(() -> CursedHolders.take(test.player, 8_190))));
     }
 
     private static Arguments refusal(String name, Consumer<EquipChecksTest> given) {
@@ -179,7 +180,7 @@ class EquipChecksTest {
         holds(gown);
 
         assertThat(admits()).isTrue();
-        when(player.isCursedWeaponEquipped()).thenReturn(true);
+        WorldLoopExtension.runInPass(() -> CursedHolders.take(player, 8_190));
         assertThat(admits()).isFalse();
     }
 

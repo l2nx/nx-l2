@@ -22,6 +22,7 @@ package app.l2nx.highfive.mount;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.FeatureConfig;
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.data.holders.PetLevelData;
 import app.l2nx.highfive.data.xml.PetDataTable;
 import app.l2nx.highfive.entity.ComponentKey;
@@ -151,7 +152,7 @@ public final class Mounts {
         if (Angling.isFishing(player)) {
             return refuse(player, MessageKey.YOU_CANNOT_DO_THAT_WHILE_FISHING_2);
         }
-        if (player.isTransformed() || player.isCursedWeaponEquipped()) {
+        if (player.isTransformed() || CursedHolders.isHolder(player)) {
             // The client has no button for it then.
             player.tell(ActionCancelled.INSTANCE);
             return false;

@@ -14,6 +14,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.actor.Player;
@@ -186,7 +187,7 @@ class PartyInvitationTest {
                             "on an event", test -> WorldLoopExtension.runInPass(() -> EventPlayers.register(test.bob))),
                     Named.of(
                             "with a cursed weapon",
-                            test -> when(test.leader.isCursedWeaponEquipped()).thenReturn(true)),
+                            test -> WorldLoopExtension.runInPass(() -> CursedHolders.take(test.leader, 8_190))),
                     Named.of(
                             "away from the client",
                             test -> when(test.bob.isInOfflineMode()).thenReturn(true)),

@@ -24,6 +24,7 @@
 package app.l2nx.highfive.mechanics.conditions;
 
 import app.l2nx.highfive.config.ConquerableHallSiegeConfig;
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
@@ -62,7 +63,7 @@ public class ConditionPlayerCanCreateBase extends Condition {
         }
         boolean canCreateBase = true;
         final Clan clan = player.getClan();
-        if (player.isAlikeDead() || player.isCursedWeaponEquipped() || (clan == null)) {
+        if (player.isAlikeDead() || CursedHolders.isHolder(player) || (clan == null)) {
             canCreateBase = false;
         }
 

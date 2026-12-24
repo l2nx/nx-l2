@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.bypass.npc;
 
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.data.enums.CategoryType;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -76,7 +77,7 @@ public class SupportMagic implements IBypassHandler {
 
     @Override
     public boolean onCommand(String command, Player player, Creature target) {
-        if (!target.isNpc() || player.isCursedWeaponEquipped()) {
+        if (!target.isNpc() || CursedHolders.isHolder(player)) {
             return false;
         }
 

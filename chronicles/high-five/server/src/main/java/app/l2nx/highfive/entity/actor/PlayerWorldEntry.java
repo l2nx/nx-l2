@@ -55,6 +55,7 @@ import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.config.custom.ScreenWelcomeMessageConfig;
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.data.sql.AnnouncementsTable;
 import app.l2nx.highfive.data.sql.ClanHallTable;
@@ -404,9 +405,9 @@ public final class PlayerWorldEntry {
         player.spawnMe(player.getX(), player.getY(), player.getZ());
         player.tell(Turned.of(player));
 
-        if (player.isCursedWeaponEquipped()) {
+        if (CursedHolders.isHolder(player)) {
             CursedWeaponsManager.getInstance()
-                    .getCursedWeapon(player.getCursedWeaponEquippedId())
+                    .getCursedWeapon(CursedHolders.weaponOf(player))
                     .cursedOnLogin();
         }
 
@@ -516,11 +517,11 @@ public final class PlayerWorldEntry {
             }
         }
 
-        if ((player.getInventory().getItemByItemId(8190) != null) && !player.isCursedWeaponEquipped()) {
+        if ((player.getInventory().getItemByItemId(8190) != null) && !CursedHolders.isHolder(player)) {
             Items.charge(ItemProcessType.DESTROY, player, 8190, 1, null);
         }
 
-        if ((player.getInventory().getItemByItemId(8689) != null) && !player.isCursedWeaponEquipped()) {
+        if ((player.getInventory().getItemByItemId(8689) != null) && !CursedHolders.isHolder(player)) {
             Items.charge(ItemProcessType.DESTROY, player, 8689, 1, null);
         }
 

@@ -23,6 +23,7 @@
  */
 package app.l2nx.highfive.duel;
 
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
@@ -136,7 +137,7 @@ public final class Duels {
         if (OlympiadMatches.isInArena(player)) {
             return DuelRefusal.IN_THE_OLYMPIAD;
         }
-        if (player.isCursedWeaponEquipped()) {
+        if (CursedHolders.isHolder(player)) {
             return DuelRefusal.HOLDS_A_CURSED_WEAPON;
         }
         if (PrivateStores.isOpen(player)) {

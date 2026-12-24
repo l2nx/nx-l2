@@ -24,6 +24,7 @@
 package app.l2nx.highfive.scripts.handlers.bypass.npc;
 
 import app.l2nx.highfive.config.OlympiadConfig;
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
@@ -80,7 +81,7 @@ public class OlympiadManagerLink implements IBypassHandler {
                 ((OlympiadManager) target).showChatWindow(player, val, suffix);
             } else if (command.toLowerCase(Locale.ROOT).startsWith("olympiadnoble")) {
                 final HtmlDialog html = new HtmlDialog(target.getObjectId());
-                if (player.isCursedWeaponEquipped()) {
+                if (CursedHolders.isHolder(player)) {
                     html.setFile(player, Olympiad.OLYMPIAD_HTML_PATH + "noble_cursed_weapon.htm");
                     player.showHtml(html);
                     return false;
