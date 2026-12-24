@@ -252,7 +252,7 @@ public final class MassWork {
             return;
         }
         // Those that wait do not run here: the caller may be in the middle of anything.
-        if (running || (waiting(kind) > 0) || !hasTime()) {
+        if (running || !mayRunAtOnce(kind)) {
             enqueue(piece, first);
             wakeUp();
             return;
@@ -268,6 +268,10 @@ public final class MassWork {
             running = false;
             wakeUp();
         }
+    }
+
+    private boolean mayRunAtOnce(Kind kind) {
+        return (waiting(kind) == 0) && (FIGHT.contains(kind) || !fight.isWaiting()) && hasTime();
     }
 
     private void enqueue(Piece piece, boolean first) {
@@ -333,7 +337,7 @@ public final class MassWork {
             work.run();
             return true;
         }
-        if ((waiting(kind) > 0) || !hasTime()) {
+        if (!mayRunAtOnce(kind)) {
             return false;
         }
         final long start = nanoClock.getAsLong();
@@ -364,7 +368,6 @@ public final class MassWork {
             final long spent = nanoClock.getAsLong() - start;
             spentNanos += spent;
             NANOS[piece.kind.ordinal()] += spent;
-            (fight.kinds.contains(piece.kind) ? fight : others).nanos += spent;
         }
     }
 
@@ -383,9 +386,18 @@ public final class MassWork {
         running = true;
         try {
             while (anyWaits() && hasTime()) {
-                final Piece piece = next();
+                final boolean bothWait = fight.isWaiting() && others.isWaiting();
+                final Turns turns = whoseTurn();
+                final Piece piece = turns.next();
                 warnOfLongWait(piece);
+                final long before = spentNanos;
                 runTimed(piece);
+                if (bothWait) {
+                    turns.nanos += spentNanos - before;
+                } else {
+                    fight.nanos = 0;
+                    others.nanos = 0;
+                }
             }
         } finally {
             running = false;
@@ -417,19 +429,21 @@ public final class MassWork {
 
     /** @return {@code null} when nothing waits */
     private Piece next() {
-        if (!fight.isWaiting() || !others.isWaiting()) {
-            fight.nanos = 0;
-            others.nanos = 0;
-            return fight.isWaiting() ? fight.next() : others.next();
+        return whoseTurn().next();
+    }
+
+    private Turns whoseTurn() {
+        if (!fight.isWaiting()) {
+            return others;
         }
-        return others.nanos * (OTHERS_PART - 1) < fight.nanos ? others.next() : fight.next();
+        return others.isWaiting() && (others.nanos * (OTHERS_PART - 1) < fight.nanos) ? others : fight;
     }
 
     @RequiredArgsConstructor
     private final class Turns {
         private final List<Kind> kinds;
         private int turn;
-        // Since both of them wait.
+        // Spent while both of them wait: what it took in quiet times is not held against it.
         private long nanos;
 
         // Asked before each piece, so without a stream.

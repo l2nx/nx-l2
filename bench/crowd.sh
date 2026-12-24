@@ -5,7 +5,8 @@ M=chronicles/high-five/server/src/main/java/app/l2nx/highfive/partition/MassWork
 S=:chronicles:high-five:server:test
 case "$1" in
 arch) exec bash bench/part.sh green 200 :chronicles:high-five:boot:test '*architecture*' ;;
-server) exec bash bench/part.sh green 3000 $S '*' ;;
+green) exec bash bench/part.sh green 20 $S '*MassWorkTest*' ;;
+red) git show 7c1db333ce:$M > $M; exec bash bench/part.sh red whatItDidWhileNothingWaited $S '*MassWorkTest*' ;;
 esac
 BAD=0
 for PART in "$@"; do
