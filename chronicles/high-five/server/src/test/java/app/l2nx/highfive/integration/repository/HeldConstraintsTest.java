@@ -50,7 +50,6 @@ class HeldConstraintsTest extends RepositoryTest {
             "fort_functions",
             "fort_siege_clans",
             "fort_states",
-            "global_variables",
             "gracia_seeds",
             "grand_boss_states",
             "grand_boss_zone_characters",

@@ -199,7 +199,7 @@ Sub-features: get/set · persistence.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/managers/GlobalVariablesManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mechanics/variables/`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/script/ServerValue.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/script/ServerValues.java`
 - `mobius-il:java/org/l2jmobius/gameserver/managers/GlobalVariablesManager.java`
 
 Packets: none.

@@ -24,10 +24,10 @@ class SchemaIsolationTest {
             final JdbcClient first = JdbcClient.create(PostgresDatabase.migratedSchema("game", CHANGELOG));
             final DataSource secondSource = PostgresDatabase.migratedSchema("game", CHANGELOG);
             final JdbcClient second = JdbcClient.create(secondSource);
-            first.sql("INSERT INTO global_variables (name, content) VALUES ('isolation', 'first')")
+            first.sql("INSERT INTO server_script_values (script, name, value) VALUES ('Isolation', 'first', 1)")
                     .update();
 
-            assertThat(second.sql("SELECT count(*) FROM global_variables WHERE name = 'isolation'")
+            assertThat(second.sql("SELECT count(*) FROM server_script_values WHERE script = 'Isolation'")
                             .query(Integer.class)
                             .single())
                     .isZero();
@@ -40,7 +40,7 @@ class SchemaIsolationTest {
                     first.sql("SELECT current_schema()").query(String.class).single();
             final JdbcClient second = JdbcClient.create(PostgresDatabase.migratedSchema("game", CHANGELOG));
 
-            assertThatThrownBy(() -> second.sql("SELECT count(*) FROM " + firstSchema + ".global_variables")
+            assertThatThrownBy(() -> second.sql("SELECT count(*) FROM " + firstSchema + ".server_script_values")
                             .query(Integer.class)
                             .single())
                     .isInstanceOf(DataAccessException.class)
