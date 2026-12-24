@@ -53,6 +53,7 @@ final class SiegeLaws {
         final String ownerBefore = owner;
         final String dateBefore = date;
         final Set<String> ruinsBefore = Set.copyOf(ruins);
+        final Set<String> headquartersBefore = Set.copyOf(headquarters);
         final Set<String> parties = parties();
         final Map<String, String> rewardsBefore = Map.copyOf(rewards);
         commit.changes().forEach(this::apply);
@@ -73,6 +74,13 @@ final class SiegeLaws {
                         commit,
                         "what had fallen: %s became %s, the castle is %s"
                                 .formatted(ruinsBefore, ruins, taken ? "taken" : "not taken"));
+            }
+            // Nobody in the test fells one, but the attacker who takes the castle has none any more.
+            if (newOwners == 0 && !headquarters.containsAll(headquartersBefore)) {
+                broken(
+                        commit,
+                        "headquarters are gone before the end: %s became %s"
+                                .formatted(headquartersBefore, headquarters));
             }
             if (rewarded) {
                 broken(commit, "a reward before the end");
