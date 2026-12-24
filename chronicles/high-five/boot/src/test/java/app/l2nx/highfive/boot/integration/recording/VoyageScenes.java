@@ -5,12 +5,13 @@
 package app.l2nx.highfive.boot.integration.recording;
 
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.actor.Helm;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.entity.actor.instance.AirShip;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.vehicle.AirShipManager;
+import app.l2nx.highfive.vehicle.Passengers;
 import app.l2nx.highfive.vehicle.VehiclePathPoint;
 import app.l2nx.highfive.vehicle.Voyages;
 import java.time.Duration;
@@ -148,7 +149,7 @@ public final class VoyageScenes {
                 voyages.player("waiting", PlayerClass.ROGUE, new Location(-186900, 244500, 2617));
             });
             fight.record();
-            fight.act(() -> ship[0].addPassenger(fight.creature("rider")));
+            fight.act(() -> Passengers.board(ship[0], fight.creature("rider")));
             voyages.play(ship[0], A_MINUTE, EVERY);
             boolean gone = false;
             for (long played = 0; played < LONGEST_ROUND.toMillis(); played += EVERY.toMillis()) {
@@ -177,15 +178,15 @@ public final class VoyageScenes {
         final Vehicle[] ship = new Vehicle[1];
         fight.act(() -> {
             AirShipManager.getInstance().registerLicense(CLAN);
-            final AirShip summoned = AirShipManager.getInstance()
+            final Vehicle summoned = AirShipManager.getInstance()
                     .getNewAirShip(SUMMONED_AT.getX(), SUMMONED_AT.getY(), SUMMONED_AT.getZ(), 0, CLAN);
             ship[0] = voyages.take(summoned);
-            fight.name(summoned.getHelmObjectId(), "helm");
+            fight.name(summoned.helm().handle(), "helm");
             voyages.player("captain", PlayerClass.WARRIOR, beside(SEED_OF_DESTRUCTION, 100));
             voyages.player("crew", PlayerClass.MAGE, beside(SEED_OF_DESTRUCTION, 150));
             voyages.player("onlooker", PlayerClass.CLERIC, beside(SEED_OF_DESTRUCTION, 200));
         });
-        final AirShip airship = (AirShip) ship[0];
+        final Vehicle airship = ship[0];
         fight.record();
         fight.act(() -> Voyages.follow(
                 airship, new VehiclePathPoint[] {new VehiclePathPoint(-246445, 252331, 4359, 280, 2_000)}));
@@ -193,20 +194,20 @@ public final class VoyageScenes {
         fight.require("it lies in the dock", airship::isInDock);
 
         fight.act(() -> {
-            airship.addPassenger(fight.creature("captain"));
-            airship.addPassenger(fight.creature("crew"));
+            Passengers.board(airship, fight.creature("captain"));
+            Passengers.board(airship, fight.creature("crew"));
         });
         fight.send("captain", TAKE_THE_HELM);
         fight.send("captain", "d02000 <ship> 6e010000 00000000 6b000000 00000000 00000000 00000000");
         fight.send("captain", TAKE_THE_HELM);
-        fight.require("it has a captain", () -> airship.isCaptain(fight.creature("captain")));
+        fight.require("it has a captain", () -> Helm.isHeldBy(fight.creature("captain")));
         fight.send("crew", TAKE_THE_HELM);
         // Ashore and on board again, as long as it lies in the dock.
         fight.send("crew", LEAVE_THE_SHIP);
         voyages.appear("crew");
         fight.require(
                 "it has gone ashore", () -> !fight.<Player>creature("crew").isInAirShip());
-        fight.act(() -> airship.addPassenger(fight.creature("crew")));
+        fight.act(() -> Passengers.board(airship, fight.creature("crew")));
         fight.send("captain", OPEN_THE_MAP);
         steer(fight, voyages, airship, 4, 0, 0);
         voyages.play(airship, Duration.ofSeconds(20), Duration.ofSeconds(2));
@@ -218,9 +219,9 @@ public final class VoyageScenes {
         steer(fight, voyages, airship, 0, -200_000, 226_000);
         steer(fight, voyages, airship, 1, 0, 0);
         steer(fight, voyages, airship, 3, 0, 0);
-        fight.act(() -> airship.setFuel(45));
+        fight.act(() -> airship.helm().setFuel(45));
         voyages.play(airship, Duration.ofMinutes(5), Duration.ofSeconds(20));
-        fight.require("it has no fuel", () -> airship.getFuel() == 0);
+        fight.require("it has no fuel", () -> airship.helm().fuel() == 0);
         steer(fight, voyages, airship, 0, -200_000, 226_000);
         fight.act(() -> voyages.player("late", PlayerClass.ROGUE, beside(airship.getLocation(), 500)));
         fight.play(A_MOMENT);
@@ -229,11 +230,11 @@ public final class VoyageScenes {
                 "nobody leaves it in the air",
                 () -> fight.<Player>creature("crew").isInAirShip());
         fight.send("captain", LEAVE_THE_HELM);
-        fight.require("nobody holds the helm", () -> !airship.isCaptain(fight.creature("captain")));
+        fight.require("nobody holds the helm", () -> !Helm.isHeldBy(fight.creature("captain")));
         fight.send("captain", TAKE_THE_HELM);
 
         // Into the dock of Keucereus with everybody on board.
-        fight.act(() -> airship.setFuel(600));
+        fight.act(() -> airship.helm().setFuel(600));
         steer(fight, voyages, airship, 0, -190_000, 240_000);
         fight.playUntil(airship::isInDock);
         voyages.log(airship);

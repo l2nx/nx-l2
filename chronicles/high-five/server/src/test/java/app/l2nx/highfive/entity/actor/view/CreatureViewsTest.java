@@ -11,10 +11,10 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.ObjectPlace;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Helm;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
-import app.l2nx.highfive.entity.actor.instance.AirShip;
-import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.world.view.SpeedView;
 import org.junit.jupiter.api.Nested;
@@ -90,12 +90,12 @@ class CreatureViewsTest {
 
         @Test
         void enchantEffect_shouldBeNone_whenThePlayerSteersAnAirship() {
-            final AirShip ship = mock(AirShip.class);
+            final Vehicle ship = mock(Vehicle.class);
+            final Helm helm = mock(Helm.class);
             when(player.getEnchantEffect()).thenReturn(16);
-            when(player.isInAirShip()).thenReturn(true);
-            when(player.getAirShip()).thenReturn(ship);
-            when(ship.isCaptain(player)).thenReturn(true);
-            when(ship.getHelmItemId()).thenReturn(1);
+            when(player.getVehicle()).thenReturn(ship);
+            when(ship.helm()).thenReturn(helm);
+            when(helm.captain()).thenReturn(player);
 
             assertThat(new PlayerEquipment(player).enchantEffect()).isZero();
         }
@@ -132,7 +132,7 @@ class CreatureViewsTest {
 
         @Test
         void vehicle_shouldBeTheHandleOfTheBoat() {
-            final Boat boat = mock(Boat.class);
+            final Vehicle boat = mock(Vehicle.class);
             when(boat.getObjectId()).thenReturn(9);
             when(player.getVehicle()).thenReturn(boat);
 

@@ -15,8 +15,9 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Helm;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.ControllableAirShip;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.movement.view.TurnEnded;
 import app.l2nx.highfive.movement.view.TurnStarted;
 import app.l2nx.highfive.network.GameClient;
@@ -84,12 +85,13 @@ class TurnHandlersTest {
 
     @Test
     void turn_shouldBeThatOfTheShip_whenItsCaptainTurns() {
-        final ControllableAirShip ship = mock(ControllableAirShip.class);
+        final Vehicle ship = mock(Vehicle.class);
+        final Helm helm = mock(Helm.class);
         when(ship.getObjectId()).thenReturn(SHIP);
-        when(ship.isCaptain(player)).thenReturn(true);
+        when(ship.helm()).thenReturn(helm);
+        when(helm.captain()).thenReturn(player);
         when(ship.getHeading()).thenReturn(100);
-        when(player.isInAirShip()).thenReturn(true);
-        when(player.getAirShip()).thenReturn(ship);
+        when(player.getVehicle()).thenReturn(ship);
 
         new EndTurnHandler().handle(player, new EndTurn(100));
 

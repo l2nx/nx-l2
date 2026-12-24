@@ -8,6 +8,7 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.vehicle.AirShipManager;
+import app.l2nx.highfive.vehicle.Passengers;
 import app.l2nx.highfive.vehicle.VehiclePathPoint;
 import app.l2nx.highfive.vehicle.Voyages;
 import java.time.Duration;
@@ -39,7 +40,7 @@ public final class VoyageSpeeds {
             });
             for (int i = 0; i < passengers; i++) {
                 final String name = "passenger" + i;
-                fight.act(() -> ship[0].addPassenger(voyages.player(name, PlayerClass.WARRIOR, FROM)));
+                fight.act(() -> Passengers.board(ship[0], voyages.player(name, PlayerClass.WARRIOR, FROM)));
             }
             fight.play(Duration.ofSeconds(5));
             fight.act(() -> Voyages.follow(
@@ -56,7 +57,7 @@ public final class VoyageSpeeds {
             }
             fight.require("the ship is under way", ship[0]::isMoving);
             final long started = System.nanoTime();
-            fight.act(ship[0]::oustPlayers);
+            fight.act(() -> Passengers.putAllAshore(ship[0]));
             final long ashore = System.nanoTime() - started;
             Collections.sort(steps);
             result[0] = "step %d us, slowest %d us, ashore %d us"
