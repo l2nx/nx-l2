@@ -1556,6 +1556,110 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
     }
 
+    /** Doctor Chaos: his golem goes when nobody fights it, and slain it keeps him away for days. */
+    @Nested
+    @Order(3)
+    class RagesOfDoctorChaos {
+        private static final int DOCTOR = 32_033;
+        private static final int GOLEM = 25_512;
+        private static final int CALM = 0;
+        private static final int ANGRY = 1;
+        private static final int DEAD = 2;
+        private static final Location FAR_AWAY = new Location(83_400, 147_943, -3_404);
+        private static final Duration UNTIL_THE_GOLEM_STANDS = Duration.ofSeconds(18);
+
+        @Test
+        void doctor_shouldComeBack_whetherHisGolemIsLeftOrDestroyed() {
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                fight.act(() -> {
+                    script().cancelAllQuestTimers();
+                    all(DOCTOR).forEach(Npc::deleteMe);
+                    all(GOLEM).forEach(Npc::deleteMe);
+                    script().onEvent("reset_drchaos", null, null);
+                    fight.player("hero", PlayerClass.WARLORD, 50, 0).setInvul(true);
+                    go(fight, FAR_AWAY);
+                });
+                try {
+                    fight.play(Duration.ofMinutes(2));
+                    fight.require("nobody troubles him", () -> (status() == CALM) && (standing(DOCTOR) == 1));
+                    anger(fight);
+                    fight.act(() -> go(fight, FAR_AWAY));
+                    fight.play(Duration.ofMinutes(32));
+                    fight.require(
+                            "nobody strikes the golem for half an hour, and he is himself again",
+                            () -> (status() == CALM) && (standing(DOCTOR) == 1) && (standing(GOLEM) == 0));
+                    fight.require(
+                            "watched as the one before",
+                            () -> script().getQuestTimer("DISTANCE_CHECK", one(DOCTOR), null) != null);
+                    fight.play(Duration.ofMinutes(3));
+                    fight.require("and stays alone", () -> (standing(DOCTOR) == 1) && (standing(GOLEM) == 0));
+
+                    anger(fight);
+                    fight.act(() -> {
+                        script().cancelAllQuestTimers();
+                        all(GOLEM).forEach(Npc::deleteMe);
+                        script().onActivate();
+                    });
+                    fight.require(
+                            "after a restart of the server the golem still stands, watched as before",
+                            () -> (standing(GOLEM) == 1)
+                                    && (script().getQuestTimer("DISTANCE_CHECK", one(GOLEM), null) != null));
+                    fight.act(() -> one(GOLEM).reduceCurrentHp(one(GOLEM).getMaxHp() + 1, hero(fight), null));
+                    fight.play(Duration.ofSeconds(8));
+                    fight.require("the golem is destroyed", () -> status() == DEAD);
+                    fight.act(() -> go(fight, FAR_AWAY));
+                    fight.play(Duration.ofMinutes(35));
+                    fight.require("and he does not come in its place", () -> standing(DOCTOR) + standing(GOLEM) == 0);
+                    fight.skip(Duration.ofHours(60));
+                    fight.require(
+                            "until his time has come",
+                            () -> (status() == CALM) && (standing(DOCTOR) == 1) && (standing(GOLEM) == 0));
+                } finally {
+                    fight.act(() -> forget(hero(fight)));
+                }
+            }));
+        }
+
+        private static void anger(RecordedFight fight) {
+            fight.act(() -> go(fight, one(DOCTOR).getLocation()));
+            fight.play(Duration.ofSeconds(20));
+            fight.require("he bears a guest for a while", () -> status() == CALM);
+            fight.play(Duration.ofSeconds(12));
+            fight.require("but not for half a minute", () -> (status() == ANGRY) && (standing(GOLEM) == 0));
+            fight.play(UNTIL_THE_GOLEM_STANDS);
+            fight.require("his golem takes his place", () -> (standing(GOLEM) == 1) && (standing(DOCTOR) == 0));
+        }
+
+        private static void go(RecordedFight fight, Location to) {
+            hero(fight).teleToLocation(to, 0, 0);
+            hero(fight).onTeleported();
+        }
+
+        private static int status() {
+            return GrandBossManager.getInstance().getStatus(GOLEM);
+        }
+
+        private static long standing(int id) {
+            return all(id).count();
+        }
+
+        private static Npc one(int id) {
+            return all(id).findFirst().orElseThrow();
+        }
+
+        private static Stream<Npc> all(int id) {
+            return World.getVisibleObjects().stream()
+                    .filter(object -> (object instanceof Npc npc) && !npc.isDead() && (npc.getId() == id))
+                    .map(Npc.class::cast)
+                    .toList()
+                    .stream();
+        }
+
+        private static Quest script() {
+            return ScriptManager.getInstance().getScript("DrChaos");
+        }
+    }
+
     /** Baium is woken twice: left alone he turns to stone again, and slain he is one another week. */
     @Nested
     @Order(3)

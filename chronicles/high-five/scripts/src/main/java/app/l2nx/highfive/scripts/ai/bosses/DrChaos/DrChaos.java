@@ -150,8 +150,7 @@ public class DrChaos extends Script {
                 Health.setMp(golem, currentMp);
                 golem.setRunning();
 
-                lastGolemAttackTime = ClockBridge.gameMillis();
-                startQuestTimer("golem_despawn", GOLEM_DESPAWN_CHECK_DELAY_MS, golem, null, true);
+                watch(golem);
             } else {
                 // Missing StatSet for CRAZY status, fallback to NORMAL spawn.
                 addSpawn(DOCTOR_CHAOS_NPC_ID, CHAOS_SPAWN_LOCATION, false, 0, false);
@@ -182,14 +181,10 @@ public class DrChaos extends Script {
                 if ((npc != null)
                         && (npc.getId() == CHAOS_GOLEM_NPC_ID)
                         && ((lastGolemAttackTime + GOLEM_INACTIVITY_LIMIT_MS) < ClockBridge.gameMillis())) {
-                    final Npc chaos = addSpawn(DOCTOR_CHAOS_NPC_ID, CHAOS_SPAWN_LOCATION, false, 0, false);
-                    GrandBossManager.getInstance().setStatus(CHAOS_GOLEM_NPC_ID, STATUS_NORMAL);
-
-                    // Cancel the despawn timer associated with the golem.
-                    cancelQuestTimer("golem_despawn", chaos, null);
-                    cancelQuestTimers("DISTANCE_CHECK");
-
+                    // Its timers go with it.
                     npc.deleteMe();
+                    addSpawn(DOCTOR_CHAOS_NPC_ID, CHAOS_SPAWN_LOCATION, false, 0, false);
+                    GrandBossManager.getInstance().setStatus(CHAOS_GOLEM_NPC_ID, STATUS_NORMAL);
                 }
                 break;
             }
@@ -215,13 +210,10 @@ public class DrChaos extends Script {
                 final GrandBoss golem =
                         (GrandBoss) addSpawn(CHAOS_GOLEM_NPC_ID, CHAOS_GOLEM_SPAWN_LOCATION, false, 0, false);
                 GrandBossManager.getInstance().addBoss(golem);
-                startQuestTimer("DISTANCE_CHECK", DISTANCE_CHECK_DELAY_MS, golem, null, true);
+                watch(golem);
                 Replication.emit(golem, CameraMoved.of(npc, 30, 200, 20, 6000, 8000));
                 Replication.emit(golem, GestureShown.of(npc, 1));
                 Replication.emit(golem, new MusicPlayed("Rm03_A"));
-
-                lastGolemAttackTime = ClockBridge.gameMillis();
-                startQuestTimer("golem_despawn", GOLEM_DESPAWN_CHECK_DELAY_MS, golem, null, true);
 
                 npc.deleteMe();
                 break;
@@ -382,6 +374,12 @@ public class DrChaos extends Script {
 
             npc.say(ChatType.NPC_GENERAL, message);
         }
+    }
+
+    private void watch(Npc golem) {
+        lastGolemAttackTime = ClockBridge.gameMillis();
+        startQuestTimer("golem_despawn", GOLEM_DESPAWN_CHECK_DELAY_MS, golem, null, true);
+        startQuestTimer("DISTANCE_CHECK", DISTANCE_CHECK_DELAY_MS, golem, null, true);
     }
 
     /**
