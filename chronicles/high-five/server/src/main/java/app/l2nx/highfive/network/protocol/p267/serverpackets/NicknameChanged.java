@@ -19,32 +19,24 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.character.view.TitleChanged;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.network.codec.PacketWriter;
 
 /**
  * @author devScarlet
  */
-public class NicknameChanged extends ServerPacket implements CrowdEvent {
-    private final String title;
-    private final int objectId;
+public class NicknameChanged extends ServerPacket {
+    private final TitleChanged event;
 
-    public NicknameChanged(Creature creature) {
-        objectId = creature.getObjectId();
-        title = creature.getTitle();
+    public NicknameChanged(TitleChanged event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.NICK_NAME_CHANGED.writeId(this, buffer);
-        buffer.writeInt(objectId);
-        buffer.writeString(title);
-    }
-
-    @Override
-    public Kind crowdKind() {
-        return Kind.APPEARANCE;
+        buffer.writeInt(event.handle());
+        buffer.writeString(event.title());
     }
 }

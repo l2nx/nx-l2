@@ -7,14 +7,18 @@ package app.l2nx.highfive.network.protocol.p267.mapper;
 import static app.l2nx.highfive.network.protocol.ViewMapping.perViewer;
 import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
+import app.l2nx.highfive.character.view.MountChanged;
 import app.l2nx.highfive.character.view.OwnStateShown;
 import app.l2nx.highfive.character.view.OwnVitalsShown;
+import app.l2nx.highfive.character.view.TitleChanged;
 import app.l2nx.highfive.combat.view.StatusIconsShown;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.EtcStatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBrExtraUserInfo;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.NicknameChanged;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.Ride;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.UserInfo;
 import app.l2nx.highfive.world.view.VitalsView;
 import app.l2nx.protocol.game.p267.serverpackets.SStatusUpdate;
@@ -28,6 +32,8 @@ final class CharacterMappers implements P267Table {
     public List<ViewMapping<?>> rows() {
         return List.of(
                 perViewer(OwnStateShown.class, CharacterMappers::ownState),
+                shared(TitleChanged.class, NicknameChanged::new),
+                shared(MountChanged.class, Ride::new),
                 shared(OwnVitalsShown.class, CharacterMappers::ownVitals),
                 shared(StatusIconsShown.class, EtcStatusUpdate::new));
     }
