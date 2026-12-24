@@ -82,6 +82,36 @@ class InstanceManagerTest {
         }
     }
 
+    /** Its number 0 stands for no instance. */
+    @Nested
+    class OpenWorld {
+        private static final int PLAYER = 5;
+
+        @Test
+        void openWorld_shouldBeNoInstance() {
+            WorldLoopExtension.runInPass(() -> {
+                final InstanceManager manager = new InstanceManager(ScriptPlay.timers());
+                manager.load();
+
+                assertThat(manager.getInstance(0)).isNull();
+                assertThat(manager.findByPlayer(PLAYER)).isNull();
+                assertThat(manager.createInstanceFromTemplate(0, 0)).isFalse();
+            });
+        }
+
+        @Test
+        void findByPlayer_shouldFindTheInstanceThePlayerIsIn() {
+            WorldLoopExtension.runInPass(() -> {
+                final InstanceManager manager = new InstanceManager(ScriptPlay.timers());
+                manager.load();
+                final Instance made = manager.createDynamicInstance(0);
+                made.addPlayer(PLAYER);
+
+                assertThat(manager.findByPlayer(PLAYER)).isSameAs(made);
+            });
+        }
+    }
+
     @Nested
     class CreateDynamicInstance {
         private static final int KAMALOKA = 134;
