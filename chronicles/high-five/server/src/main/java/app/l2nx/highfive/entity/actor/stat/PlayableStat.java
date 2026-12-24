@@ -33,10 +33,6 @@ import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.type.SwampZone;
 import app.l2nx.highfive.managers.ZoneManager;
-import app.l2nx.highfive.mechanics.events.EventDispatcher;
-import app.l2nx.highfive.mechanics.events.EventType;
-import app.l2nx.highfive.mechanics.events.holders.actor.playable.OnPlayableExpChanged;
-import app.l2nx.highfive.mechanics.events.returns.TerminateReturn;
 import app.l2nx.highfive.partition.WorldPartition;
 import lombok.extern.slf4j.Slf4j;
 
@@ -51,21 +47,6 @@ public class PlayableStat extends CreatureStat {
     public boolean addExp(long amount) {
         WorldPartition.assertOwner();
         final Playable playable = getActiveChar();
-        if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYABLE_EXP_CHANGED, playable)) {
-            final TerminateReturn term = EventDispatcher.getInstance()
-                    .notifyEvent(
-                            OnPlayableExpChanged.builder()
-                                    .activeChar(playable)
-                                    .oldExp(getExp())
-                                    .newExp(getExp() + amount)
-                                    .build(),
-                            playable,
-                            TerminateReturn.class);
-            if ((term != null) && term.terminate()) {
-                return false;
-            }
-        }
-
         if (((getExp() + amount) < 0) || ((amount > 0) && (getExp() == (getExpForLevel(getMaxLevel()) - 1)))) {
             return true;
         }
