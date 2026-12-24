@@ -21,16 +21,18 @@ package app.l2nx.highfive.scripts.quests.Q00130_PathToHellbound;
 
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.hellbound.Hellbound;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.HellboundEngine;
 
 /**
  * Path To Hellbound (130)
  * @author Zoey76
  */
 public class Q00130_PathToHellbound extends Quest {
+    private static final Hellbound HELLBOUND = new Hellbound();
+
     // NPCs
     private static final int CASIAN = 30612;
     private static final int GALATE = 32292;
@@ -116,7 +118,7 @@ public class Q00130_PathToHellbound extends Quest {
             }
             case State.CREATED: {
                 if (npc.getId() == CASIAN) {
-                    if (!HellboundEngine.getInstance().isLocked()) {
+                    if (!HELLBOUND.isLocked()) {
                         htmltext = (player.getLevel() >= MIN_LEVEL) ? "30612-01.htm" : "30612-02.html";
                     } else {
                         htmltext = "30612-03.html";

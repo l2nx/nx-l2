@@ -25,8 +25,8 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Monster;
+import app.l2nx.highfive.hellbound.Hellbound;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.HellboundEngine;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import java.util.Collection;
 
@@ -35,6 +35,8 @@ import java.util.Collection;
  * @author DS
  */
 public class Slaves extends Script {
+    private static final Hellbound HELLBOUND = new Hellbound();
+
     // NPCs
     private static final int[] MASTERS = {
         22320, // Junior Watchman
@@ -54,7 +56,7 @@ public class Slaves extends Script {
 
     @Override
     public void onSpawn(Npc npc) {
-        npc.asMonster().enableMinions(HellboundEngine.getInstance().getLevel() < 5);
+        npc.asMonster().enableMinions(HELLBOUND.level() < 5);
         npc.asMonster().setOnKillDelay(1000);
     }
 
@@ -72,9 +74,8 @@ public class Slaves extends Script {
                     slave.abortAttack();
                     slave.abortCast();
                     slave.say(ChatType.NPC_GENERAL, NpcStringId.THANK_YOU_FOR_SAVING_ME_FROM_THE_CLUTCHES_OF_EVIL);
-                    if ((HellboundEngine.getInstance().getLevel() >= 1)
-                            && (HellboundEngine.getInstance().getLevel() <= 2)) {
-                        HellboundEngine.getInstance().updateTrust(TRUST_REWARD, false);
+                    if ((HELLBOUND.level() >= 1) && (HELLBOUND.level() <= 2)) {
+                        HELLBOUND.addTrustUnrated(TRUST_REWARD);
                     }
 
                     slave.getAI().setIntentionMoveTo(MOVE_TO);

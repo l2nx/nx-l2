@@ -21,10 +21,11 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
+import app.l2nx.highfive.hellbound.Hellbound;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.InstanceScript;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.HellboundEngine;
+import app.l2nx.highfive.script.ServerValuesFixture;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.Instances.DemonPrinceFloor.DemonPrinceFloor;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.Instances.RankuFloor.RankuFloor;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.Instances.UrbanArea.UrbanArea;
@@ -65,11 +66,8 @@ class EntryOfAPartyTest {
         statics.add(places);
         places.when(() -> LocationUtil.checkIfInRange(anyInt(), any(), any(), anyBoolean()))
                 .thenReturn(true);
-        final MockedStatic<HellboundEngine> hellbound = mockStatic(HellboundEngine.class);
-        statics.add(hellbound);
-        final HellboundEngine engine = mock(HellboundEngine.class);
-        when(engine.getLevel()).thenReturn(11);
-        hellbound.when(HellboundEngine::getInstance).thenReturn(engine);
+        ServerValuesFixture.startEmpty();
+        WorldLoopExtension.runInPass(() -> new Hellbound().setLevel(11));
 
         final Party party = mock(Party.class);
         when(party.isLeader(leader)).thenReturn(true);
