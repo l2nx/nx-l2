@@ -9,6 +9,8 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.PlayerInventory;
+import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiege;
+import app.l2nx.highfive.mechanics.siege.clanhalls.HallBattle;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.script.CharacterValue;
 import app.l2nx.highfive.script.Click;
@@ -179,6 +181,33 @@ public final class ScriptFixtures {
 
         public static final class Room {
             private int entered;
+        }
+    }
+
+    public static class HasABattleInEachSiege implements Script {
+        private final ClanHallSiege<Battle> siege;
+
+        public HasABattleInEachSiege(ClanHallSiege<Battle> siege) {
+            this.siege = siege;
+        }
+
+        @Override
+        public void register(ScriptRegistration on) {
+            on.whenLoaded(siege::load);
+        }
+
+        public static final class Battle implements HallBattle {
+            private int guardian;
+
+            @Override
+            public void begins() {
+                guardian = 1;
+            }
+
+            @Override
+            public void ends() {
+                World.findObject(guardian);
+            }
         }
     }
 

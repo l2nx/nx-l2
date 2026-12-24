@@ -20,6 +20,7 @@ import app.l2nx.highfive.item.ItemContainer;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.DamageEffect;
 import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiege;
 import app.l2nx.highfive.reflection.ReflectionScope;
 import app.l2nx.highfive.script.CharacterValue;
 import app.l2nx.highfive.script.Script;
@@ -63,6 +64,10 @@ final class ScriptRules {
     /** To hold one of these is to be able to change it. */
     private static final List<Class<?>> CHANGEABLE =
             List.of(CreatureAI.class, ItemContainer.class, EffectList.class, Collection.class, Map.class);
+
+    /** They hold one object for each life, each run and each siege, not one for the script, and drop it when that is over. */
+    private static final List<Class<?>> HOLDERS_THAT_LET_GO =
+            List.of(ScriptState.class, ReflectionScope.class, ClanHallSiege.class);
 
     private static final Set<String> CHANGES = Set.of(
             "add",
@@ -276,13 +281,11 @@ final class ScriptRules {
         return isScript(type) || type.isAssignableTo(Quest.class);
     }
 
-    /** A {@code ScriptState} and a {@code ReflectionScope} hold one object for each life, not one for the script. */
     private static boolean isHeldByItsScript(JavaClass type) {
         return type.getEnclosingClass()
                 .filter(ScriptRules::isOldOrNewScript)
                 .filter(script -> script.getFields().stream()
-                        .filter(field -> !field.getRawType().isEquivalentTo(ScriptState.class)
-                                && !field.getRawType().isEquivalentTo(ReflectionScope.class))
+                        .filter(field -> HOLDERS_THAT_LET_GO.stream().noneMatch(field.getRawType()::isEquivalentTo))
                         .anyMatch(field -> field.getAllInvolvedRawTypes().contains(type)))
                 .isPresent();
     }

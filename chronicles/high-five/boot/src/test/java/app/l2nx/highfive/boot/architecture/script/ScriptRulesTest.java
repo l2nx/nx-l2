@@ -56,6 +56,11 @@ class ScriptRulesTest {
                         ScriptFixtures.KeepsARoomForEachNpc.class,
                         ScriptFixtures.KeepsARoomForEachNpc.Room.class))
                 .isFalse();
+        assertThat(hasViolation(
+                        ScriptRules.OBJECTS_OF_A_SCRIPT_KEEP_NO_CHANGING_STATE,
+                        ScriptFixtures.HasABattleInEachSiege.class,
+                        ScriptFixtures.HasABattleInEachSiege.Battle.class))
+                .isFalse();
     }
 
     @Test
