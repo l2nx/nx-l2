@@ -18,6 +18,7 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.action.view.OwnTargetSelected;
 import app.l2nx.highfive.action.view.TargetCleared;
 import app.l2nx.highfive.action.view.TargetSelected;
+import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.ClientView;
 import app.l2nx.highfive.entity.Crowd;
 import app.l2nx.highfive.entity.WorldObject;
@@ -26,6 +27,7 @@ import app.l2nx.highfive.entity.actor.Helm;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.instance.StaticObject;
+import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.movement.view.RunningChanged;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.ChangedState;
@@ -44,6 +46,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -197,6 +201,61 @@ class TargetsTest {
         show(selected, false);
 
         verify(crowd).showWholeTo(player);
+    }
+
+    /** 12,345 HP of 20,000; whoever is allowed to know them gets the numbers. */
+    @ParameterizedTest(name = "party {0}, duel {1}, one match {2}, game master {3}: {4} of {5}")
+    @CsvSource({
+        "false, false, false, false, 62, 100",
+        "true, false, false, false, 12345, 20000",
+        "false, true, false, false, 12345, 20000",
+        "false, false, true, false, 12345, 20000",
+        "false, false, false, true, 12345, 20000"
+    })
+    void show_shouldTellAStrangerOnlyTheShareOfTheHp(
+            boolean party, boolean duel, boolean match, boolean gm, int hp, int maxHp) {
+        final Player other = playerWith(12_345);
+        final Party members = mock(Party.class);
+        when(members.containsPlayer(other)).thenReturn(party);
+        when(player.isInParty()).thenReturn(true);
+        when(player.getParty()).thenReturn(members);
+        when(player.isInOlympiadMode()).thenReturn(true);
+        when(other.isInOlympiadMode()).thenReturn(true);
+        when(player.getOlympiadGameId()).thenReturn(3);
+        when(other.getOlympiadGameId()).thenReturn(match ? 3 : 4);
+        when(player.isGM()).thenReturn(gm);
+
+        try (MockedStatic<Duels> duels = mockStatic(Duels.class)) {
+            duels.when(() -> Duels.areInOneDuel(player, other)).thenReturn(duel);
+            show(other, true);
+        }
+
+        assertHealth(hp, maxHp);
+    }
+
+    @ParameterizedTest(name = "{0} HP, dead {1}: {2}")
+    @CsvSource({"0.5, false, 1", "1, false, 1", "19999, false, 100", "0, true, 0"})
+    void show_shouldNotShowAStrangerDead_whoIsAlive(double hp, boolean dead, int share) {
+        final Player other = playerWith(hp);
+        when(other.isAlikeDead()).thenReturn(dead);
+
+        show(other, true);
+
+        assertHealth(share, 100);
+    }
+
+    private static Player playerWith(double hp) {
+        final Player other = target(Player.class);
+        when(other.getCurrentHp()).thenReturn(hp);
+        when(other.getMaxHp()).thenReturn(20_000);
+        return other;
+    }
+
+    private void assertHealth(int hp, int maxHp) {
+        assertThat(own.getLast()).isInstanceOfSatisfying(OwnTargetSelected.class, event -> {
+            assertThat(event.hp()).isEqualTo(hp);
+            assertThat(event.maxHp()).isEqualTo(maxHp);
+        });
     }
 
     @Test
