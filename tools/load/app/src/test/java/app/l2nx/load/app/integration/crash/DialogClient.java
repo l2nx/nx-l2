@@ -102,6 +102,11 @@ abstract class DialogClient<S> extends TownClient {
         done();
     }
 
+    /** How long a deed may take. */
+    protected long patienceNanos() {
+        return PATIENCE_NANOS;
+    }
+
     /** What a failure tells of the deed. */
     protected abstract String deed();
 
@@ -218,7 +223,7 @@ abstract class DialogClient<S> extends TownClient {
         } else if (!links.isEmpty() && !page.isEmpty()) {
             missing(links.getFirst());
         }
-        if (busy && System.nanoTime() - since > PATIENCE_NANOS) {
+        if (busy && System.nanoTime() - since > patienceNanos()) {
             throw new IllegalStateException(
                     "%s does not get on with %s, has %s, asks for %s, still to follow %s after the page %s"
                             .formatted(account(), deed(), has, asked, links, page));
