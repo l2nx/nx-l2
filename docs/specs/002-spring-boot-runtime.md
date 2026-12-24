@@ -147,6 +147,14 @@ and `systemctl stop` are not restarted.
   game-server endpoint of `l2nx.login.*` and `LoginHost` / `LoginPort` of `Server.ini`.
 - **Stays in `.ini`:** every other game setting, including thread pool sizes and the client ports, until
   [#17](https://github.com/l2nx/nx-l2/issues/17).
+- **What this server adds to the official game is off out of the box** ([#784](https://github.com/l2nx/nx-l2/issues/784)),
+  the default in the code included. On are four things (keys: [operations](../public/en/operations.md)):
+  - the way back into an instance after a lost connection, the distance between private stores, and the four languages
+    (owner, 2026-12-24);
+  - the tools for the staff: chat bans by voiced commands, and a game master who enters the world unseen and
+    invulnerable. No player can use them.
+
+    > 🤖 Machine decision, 2026-12-24: the tools for the staff are on, instead of off like the other additions. Not validated by a human.
 
 ## 5. Database pool
 
