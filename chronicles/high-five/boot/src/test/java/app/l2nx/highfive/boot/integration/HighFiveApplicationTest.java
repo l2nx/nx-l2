@@ -4754,6 +4754,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
         private static final int ELPY = 25_604;
         private static final int BASIC_SPORE = 25_613;
         private static final int SPORE_OF_FIRE = 25_605;
+        private static final Set<Integer> SPORES_OF_THE_ELEMENTS = Set.of(SPORE_OF_FIRE, 25_606, 25_607, 25_608);
         private static final int EPIDOS_OF_FIRE = 25_610;
         private static final int CUBE = 32_376;
         private static final int DOOR_OF_THE_CORE = 18_250_025;
@@ -4861,6 +4862,9 @@ class HighFiveApplicationTest extends BootSmokeTest {
                         });
                     }
                     fight.require("the spores have become Epidos", () -> here[0]);
+                    fight.require(
+                            "all of them",
+                            () -> near(fight, 3_000, SPORES_OF_THE_ELEMENTS).isEmpty());
                     fight.require("the poison is gone", () -> !isPoisoned());
                     fight.act(() -> strikeDown(fight, around(fight, EPIDOS_OF_FIRE)));
                     fight.play(UNTIL_A_DEATH_IS_TOLD);
