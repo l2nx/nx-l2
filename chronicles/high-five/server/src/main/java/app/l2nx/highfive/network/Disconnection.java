@@ -235,7 +235,7 @@ public class Disconnection {
             client.session().holdForGood();
             client.port().emitAndClose(WorldLeft.INSTANCE);
         }
-        MassWork.run(Kind.PLAYER, () -> of(player).storeAndDelete());
+        MassWork.run(Kind.LEAVING, () -> of(player).storeAndDelete());
     }
 
     public void storeAndCloseWith(ViewEvent event) {
@@ -283,7 +283,7 @@ public class Disconnection {
                         .schedule(
                                 // To end a connection costs less than to leave, so the ends of this time come faster
                                 // than the exits.
-                                () -> MassWork.run(Kind.PLAYER, () -> {
+                                () -> MassWork.run(Kind.LEAVING, () -> {
                                     if (player.isOnline()) {
                                         storeAndDelete();
                                     }

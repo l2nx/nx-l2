@@ -182,20 +182,20 @@ class MassWorkTest {
 
     /** Or a fight that lasts would keep everybody from leaving, and one kind of them the others. */
     @Test
-    void run_shouldDoOneOfTheOthersInEachInterval_inTurns_whileAFightLasts() {
+    void run_shouldKeepAQuarterForTheOthers_inTurns_whileAFightLasts() {
         WorldLoopExtension.runInPass(() -> {
-            IntStream.range(0, 9).forEach(number -> MassWork.run(Kind.HIT, () -> piece(number)));
-            IntStream.range(100, 102).forEach(number -> MassWork.run(Kind.PLAYER, () -> piece(number)));
-            IntStream.range(200, 202).forEach(number -> MassWork.run(Kind.CROWD, () -> piece(number)));
+            IntStream.range(0, 20).forEach(number -> MassWork.run(Kind.HIT, () -> piece(number)));
+            IntStream.range(100, 104).forEach(number -> MassWork.run(Kind.PLAYER, () -> piece(number)));
+            IntStream.range(200, 204).forEach(number -> MassWork.run(Kind.LEAVING, () -> piece(number)));
         });
-        assertThat(done).containsExactly(0, 1);
+        for (int interval = 1; interval < 8; interval++) {
+            WorldLoopExtension.passAfter(MassWork.INTERVAL);
+        }
 
-        WorldLoopExtension.passAfter(MassWork.INTERVAL);
-        assertThat(done).hasSize(5).startsWith(0, 1, 2, 3);
-        WorldLoopExtension.passAfter(MassWork.INTERVAL);
-
-        assertThat(done).hasSize(8);
-        assertThat(List.of(done.get(4), done.get(7))).containsExactlyInAnyOrder(100, 200);
+        assertThat(done).hasSize(16);
+        assertThat(done.stream().filter(number -> number >= 100)).containsExactlyInAnyOrder(100, 101, 200, 201);
+        assertThat(done.stream().filter(number -> number < 100))
+                .containsExactlyElementsOf(IntStream.range(0, 12).boxed().toList());
     }
 
     @Test

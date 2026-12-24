@@ -33,13 +33,14 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public final class MassWork {
     /**
-     * Each has a queue of its own. What decides a fight goes first: a blow may not wait until five hundred have gone home. The others take
-     * turns, so a castle that is emptied does not hold up a traveller, and behind a fight that lasts one piece of theirs has its turn in
-     * each interval.
+     * Each has a queue of its own. What decides a fight goes first: a blow may not wait until five hundred have gone home. The others
+     * keep a quarter of the time while a fight lasts, and take turns: a castle that is emptied does not hold up a traveller.
      */
     public enum Kind {
-        /** One player on its own: arrives, goes to a village, leaves the game. */
+        /** One player on its own who looks at a screen meanwhile: arrives, goes to a village or back to its characters. */
         PLAYER,
+        /** One player whose connection is gone, and the lists of viewers that anybody who leaves still stands in. */
+        LEAVING,
         /** A character read from the database is built: after a restart everybody comes back at once. */
         LOGIN,
         /**
@@ -69,6 +70,9 @@ public final class MassWork {
 
     /** Of an interval, for all of it together, and a small part of what the timers of a pass may take. */
     static final Duration SHARE = Duration.ofMillis(5);
+
+    /** One in so many: under blows without a pause the last of 500 would be gone after a minute with less. */
+    private static final int OTHERS_PART = Integer.parseInt(System.getenv().getOrDefault("OTHERS_PART", "4"));
 
     private static final int LONG_QUEUE = 100;
     private static final Duration LONG_WAIT = Duration.ofSeconds(1);
@@ -331,7 +335,9 @@ public final class MassWork {
         try {
             runOne(piece);
         } finally {
-            spentNanos += nanoClock.getAsLong() - start;
+            final long spent = nanoClock.getAsLong() - start;
+            spentNanos += spent;
+            (fight.kinds.contains(piece.kind) ? fight : others).nanos += spent;
         }
     }
 
@@ -350,21 +356,14 @@ public final class MassWork {
         running = true;
         try {
             while (anyWaits() && hasTime()) {
-                runWaited(next());
-            }
-            final Piece behindTheFight = fight.isWaiting() ? others.next() : null;
-            if (behindTheFight != null) {
-                runWaited(behindTheFight);
+                final Piece piece = next();
+                warnOfLongWait(piece);
+                runTimed(piece);
             }
         } finally {
             running = false;
             wakeUp();
         }
-    }
-
-    private void runWaited(Piece piece) {
-        warnOfLongWait(piece);
-        runTimed(piece);
     }
 
     private void warnOfLongWait(Piece piece) {
@@ -391,13 +390,19 @@ public final class MassWork {
 
     /** @return {@code null} when nothing waits */
     private Piece next() {
-        final Piece piece = fight.next();
-        return piece != null ? piece : others.next();
+        if (!fight.isWaiting() || !others.isWaiting()) {
+            fight.nanos = 0;
+            others.nanos = 0;
+            return fight.isWaiting() ? fight.next() : others.next();
+        }
+        return others.nanos * (OTHERS_PART - 1) < fight.nanos ? others.next() : fight.next();
     }
 
     private final class Turns {
         private final List<Kind> kinds;
         private int turn;
+        // Since both of them wait.
+        private long nanos;
 
         private Turns(Set<Kind> kinds) {
             this.kinds = List.copyOf(kinds);
