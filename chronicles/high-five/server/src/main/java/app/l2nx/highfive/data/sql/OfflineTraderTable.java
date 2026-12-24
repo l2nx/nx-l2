@@ -47,12 +47,14 @@ import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.recipe.WorkshopOffer;
 import app.l2nx.highfive.recipe.Workshops;
 import app.l2nx.highfive.repository.offline.OfflineTradeRepository;
 import app.l2nx.highfive.repository.offline.model.OfflineTrade;
 import app.l2nx.highfive.repository.offline.model.OfflineTradeItem;
 import app.l2nx.highfive.trade.BuffSales;
+import app.l2nx.highfive.trade.OfflineTradeStarted;
 import app.l2nx.highfive.trade.PrivateStoreClosed;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.trade.StoreLists;
@@ -269,6 +271,7 @@ public class OfflineTraderTable {
         player.clientView().close();
 
         player.leaveParty();
+        DomainEvents.publish(new OfflineTradeStarted(player));
         OlympiadManager.getInstance().unRegisterNoble(player);
 
         Summon pet = player.getSummon();

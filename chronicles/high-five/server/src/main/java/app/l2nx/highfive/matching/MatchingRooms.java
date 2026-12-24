@@ -18,6 +18,7 @@ import app.l2nx.highfive.party.PartyJoined;
 import app.l2nx.highfive.party.PartyLeaderChanged;
 import app.l2nx.highfive.party.PartyLeft;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.trade.OfflineTradeStarted;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import java.util.List;
 import java.util.function.Predicate;
@@ -228,6 +229,11 @@ public class MatchingRooms implements PlayerLifecycle {
         if ((room != null) && (roomOf(changed.leader()) == room)) {
             handOver(room, changed.leader());
         }
+    }
+
+    @EventListener
+    void on(OfflineTradeStarted started) {
+        leave(started.player());
     }
 
     @Override
