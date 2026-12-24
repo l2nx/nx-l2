@@ -81,13 +81,11 @@ import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.siege.SiegeWindows;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
-import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
@@ -396,8 +394,7 @@ public class Siege implements Siegable {
             // Together: a server that dies in it gives the reward once, and plans one next siege.
             WorldPartition.writeBehind().move(this::settle);
             removeFlags(); // Removes all flags. Note: Remove flag before teleporting players.
-            teleportPlayer(
-                    SiegeTeleportWhoType.NotOwner, TeleportWhereType.TOWN); // Teleport to the second closest town.
+            sendStrangersToTown();
             MassWork.run(Kind.CROWD, this::finish);
         }
     }
@@ -601,12 +598,11 @@ public class Siege implements Siegable {
                 });
                 rebuilding = true;
                 castle.setFirstMidVictory(true);
-                final List<Player> leaving = new ArrayList<>(getAttackersInZone());
-                final Set<Player> enemies = new ReferenceOpenHashSet<>(leaving);
-                leaving.addAll(getSpectatorsInZone());
                 sendAway(
-                        leaving,
-                        player -> enemies.contains(player) ? TeleportWhereType.SIEGEFLAG : TeleportWhereType.TOWN);
+                        player -> !checkIsDefender(player.getClan()),
+                        player -> checkIsAttacker(player.getClan())
+                                ? TeleportWhereType.SIEGEFLAG
+                                : TeleportWhereType.TOWN);
                 MassWork.run(Kind.CROWD, this::continueWithNewOwner);
             }
         }
@@ -667,7 +663,7 @@ public class Siege implements Siegable {
             loadSiegeClan();
             SiegeSides.begun(castle.getResidenceId(), this);
             tellMembers();
-            teleportPlayer(SiegeTeleportWhoType.NotOwner, TeleportWhereType.TOWN); // Teleport to the closest town.
+            sendStrangersToTown();
             MassWork.run(Kind.CROWD, () -> beginWithoutEnemies(MOST_ROUNDS));
         }
     }
@@ -680,7 +676,7 @@ public class Siege implements Siegable {
 
     /** Whoever stayed inside, or walked in while the others were sent away, would have a start over them. */
     private void beginWithoutEnemies(int rounds) {
-        final int sent = rounds == 0 ? 0 : teleportPlayer(SiegeTeleportWhoType.NotOwner, TeleportWhereType.TOWN);
+        final int sent = rounds == 0 ? 0 : sendStrangersToTown();
         sentAway += sent;
         if (sent > 0) {
             MassWork.run(Kind.CROWD, () -> beginWithoutEnemies(rounds - 1));
@@ -978,56 +974,6 @@ public class Siege implements Siegable {
     }
 
     /**
-     * @return list of Player in the zone.
-     */
-    public List<Player> getPlayersInZone() {
-        WorldPartition.assertOwner();
-        return getCastle().getZone().getPlayersInside();
-    }
-
-    /**
-     * @return list of Player owning the castle in the zone.
-     */
-    public List<Player> getOwnersInZone() {
-        WorldPartition.assertOwner();
-        final List<Player> players = new ArrayList<>();
-        Clan clan;
-        for (SiegeClan siegeclan : defenders.values()) {
-            clan = ClanTable.getInstance().getClan(siegeclan.getClanId());
-            if (clan.getId() != getCastle().getOwnerId()) {
-                continue;
-            }
-
-            for (Player player : clan.getOnlineMembers(0)) {
-                if (getCastle().getZone().isCharacterInZone(player)) {
-                    players.add(player);
-                }
-            }
-        }
-
-        return players;
-    }
-
-    /**
-     * @return list of Player not registered as attacker or defender in the zone.
-     */
-    public List<Player> getSpectatorsInZone() {
-        WorldPartition.assertOwner();
-        final List<Player> players = new ArrayList<>();
-        for (Player player : getCastle().getZone().getPlayersInside()) {
-            if (player == null) {
-                continue;
-            }
-
-            if (!checkIsAttacker(player.getClan()) && !checkIsDefender(player.getClan())) {
-                players.add(player);
-            }
-        }
-
-        return players;
-    }
-
-    /**
      * Control Tower was killed
      */
     public void killedCT() {
@@ -1240,54 +1186,27 @@ public class Siege implements Siegable {
         return (player.getClanId() > 0) && (player.getClanId() == getCastle().getOwnerId());
     }
 
-    /**
-     * Teleport players
-     * @param teleportWho
-     * @param teleportWhere
-     */
     /** @return how many are sent away */
-    public int teleportPlayer(SiegeTeleportWhoType teleportWho, TeleportWhereType teleportWhere) {
-        WorldPartition.assertOwner();
-        final List<Player> players;
-        switch (teleportWho) {
-            case Owner: {
-                players = getOwnersInZone();
-                break;
-            }
-            case NotOwner: {
-                players = getPlayersInZone().stream()
-                        .filter(player -> !isOfTheOwner(player))
-                        .toList();
-                break;
-            }
-            case Attacker: {
-                players = getAttackersInZone();
-                break;
-            }
-            case Spectator: {
-                players = getSpectatorsInZone();
-                break;
-            }
-            default: {
-                players = Collections.emptyList();
-            }
-        }
-
-        return sendAway(players, _ -> teleportWhere);
+    private int sendStrangersToTown() {
+        return sendAway(player -> !isOfTheOwner(player), _ -> TeleportWhereType.TOWN);
     }
 
     /** @return how many are sent */
-    private int sendAway(List<Player> players, Function<Player, TeleportWhereType> where) {
+    private int sendAway(Predicate<Player> who, Function<Player, TeleportWhereType> where) {
         final SiegeZone zone = castle.getZone();
+        final boolean atTheEnd = ending;
         // An observer returns to where it came from when it stops watching.
-        final Predicate<Player> isSentAway = player -> zone.isCharacterInZone(player)
+        final Predicate<Player> isSentAway = player -> (inProgress || atTheEnd)
+                && zone.isCharacterInZone(player)
+                && who.test(player)
                 && !player.isTeleporting()
                 && !player.isGM()
                 && !player.isJailed()
                 && !player.inObserverMode();
+        final List<Player> players = zone.getPlayersInside();
         // Before they go: without a crowd they are out when this returns.
         final int sent = (int) players.stream().filter(isSentAway).count();
-        Parting.sendAway(players, isSentAway, player -> player.teleToLocation(where.apply(player)));
+        Parting.sendAwayWithLateOnes(this, players, isSentAway, player -> player.teleToLocation(where.apply(player)));
         return sent;
     }
 

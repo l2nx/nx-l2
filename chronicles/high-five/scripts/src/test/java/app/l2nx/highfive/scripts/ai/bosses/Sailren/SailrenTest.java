@@ -38,6 +38,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedStatic;
+import org.springframework.test.util.ReflectionTestUtils;
 
 // The constructor registers the script with the engine; the mock runs the real handlers without it.
 @ExtendWith(WorldLoopExtension.class)
@@ -46,9 +47,12 @@ import org.mockito.MockedStatic;
 class SailrenTest {
     private static final int PTEROSAUR = 22199;
     private static final int TREX = 22217;
+    private static final byte ALIVE = 0;
+    private static final byte IN_FIGHT = 1;
 
     private final Sailren script = mock(Sailren.class, CALLS_REAL_METHODS);
     private final GlobalVariablesManager variables = mock(GlobalVariablesManager.class);
+    private final NoRestartZone lair = mock(NoRestartZone.class);
     private final List<String> timers = new ArrayList<>();
     private final List<Integer> spawned = new ArrayList<>();
     private final List<MockedStatic<?>> statics = new ArrayList<>();
@@ -65,7 +69,6 @@ class SailrenTest {
         statics.add(variablesManager);
 
         final ZoneManager zones = mock(ZoneManager.class);
-        final NoRestartZone lair = mock(NoRestartZone.class);
         when(zones.getZoneById(anyInt(), any())).thenReturn(lair);
         final MockedStatic<ZoneManager> zoneManager = mockStatic(ZoneManager.class);
         zoneManager.when(ZoneManager::getInstance).thenReturn(zones);
@@ -82,6 +85,7 @@ class SailrenTest {
 
     @AfterEach
     void closeStatics() {
+        ReflectionTestUtils.setField(Sailren.class, "raidStatus", ALIVE);
         statics.forEach(MockedStatic::close);
     }
 
@@ -95,12 +99,39 @@ class SailrenTest {
 
     @Test
     void onKill_shouldSendTheNextMonster_whenThePlayerStandsOutsideTheZone() {
-        final Npc pterosaur = mock(Npc.class);
-        when(pterosaur.getId()).thenReturn(PTEROSAUR);
+        final Npc pterosaur = pterosaur();
+        when(lair.isInsideZone(pterosaur)).thenReturn(true);
+        ReflectionTestUtils.setField(Sailren.class, "raidStatus", IN_FIGHT);
 
         WorldLoopExtension.runInPass(() -> script.onKill(pterosaur, mock(Player.class), false));
 
         assertThat(spawned).containsExactly(TREX);
+    }
+
+    /** They live all over the island. */
+    @Test
+    void onKill_shouldLeaveTheRaidAlone_whenTheBeastStoodOutsideTheLair() {
+        ReflectionTestUtils.setField(Sailren.class, "raidStatus", IN_FIGHT);
+
+        WorldLoopExtension.runInPass(() -> script.onKill(pterosaur(), mock(Player.class), false));
+
+        assertThat(spawned).isEmpty();
+    }
+
+    @Test
+    void onKill_shouldBeginNothing_whenNoRaidIsOn() {
+        final Npc pterosaur = pterosaur();
+        when(lair.isInsideZone(pterosaur)).thenReturn(true);
+
+        WorldLoopExtension.runInPass(() -> script.onKill(pterosaur, mock(Player.class), false));
+
+        assertThat(spawned).isEmpty();
+    }
+
+    private static Npc pterosaur() {
+        final Npc pterosaur = mock(Npc.class);
+        when(pterosaur.getId()).thenReturn(PTEROSAUR);
+        return pterosaur;
     }
 
     private void die(Creature killer) {

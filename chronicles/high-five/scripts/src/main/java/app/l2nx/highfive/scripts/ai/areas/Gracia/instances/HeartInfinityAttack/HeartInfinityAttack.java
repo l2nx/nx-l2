@@ -877,7 +877,7 @@ public class HeartInfinityAttack extends Script {
 
     public void notifyEkimusRoomEntrance(HIAWorld world) {
         for (Player player : zone().getPlayersInside()) {
-            if (player != null) {
+            if (player.getInstanceId() == world.getInstanceId()) {
                 player.teleToLocation(-179537, 211233, -15472, true);
             }
         }

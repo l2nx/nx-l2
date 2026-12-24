@@ -6,6 +6,7 @@ package app.l2nx.highfive.movement;
 
 import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.entity.zone.type.WaterZone;
@@ -53,6 +54,10 @@ public class ReportedPlaces {
     private static final int HEIGHT_TOLERANCE = 200;
 
     private static final int OBSERVER_STEP = 1_000;
+
+    /** Beyond the world by a little: a client that falls through its ground is told where it is. */
+    private static final int MOST_HEIGHT = 20_000;
+
     private static final long CORRECTION_MILLIS = 1_000;
     private static final int SUSPICIOUS_REFUSALS = 20;
     private static final long WARNING_MILLIS = 60_000;
@@ -82,6 +87,16 @@ public class ReportedPlaces {
         }
     }
 
+    /** A client may name any place. Asked before anything is counted from it: differences of such numbers do not fit into an int. */
+    public static boolean isInWorld(int x, int y, int z) {
+        return (x >= World.WORLD_X_MIN)
+                && (x < World.WORLD_X_MAX)
+                && (y >= World.WORLD_Y_MIN)
+                && (y < World.WORLD_Y_MAX)
+                && (z >= -MOST_HEIGHT)
+                && (z <= MOST_HEIGHT);
+    }
+
     /**
      * Moves a player led by the arrow keys to the place its client reports.
      *
@@ -91,6 +106,9 @@ public class ReportedPlaces {
     public boolean follow(Player player, int x, int y, int z) {
         final GeoPoint here = placeOf(player);
         final GeoPoint reported = new GeoPoint(x, y, z);
+        if (!isInWorld(x, y, z)) {
+            return refuse(player, grown(player, here), reported, Reason.TOO_FAR);
+        }
         if (player.inObserverMode()) {
             // It is held like a paralysed one and touches nothing: only its view moves.
             final boolean near = flatDistance(here, reported) < OBSERVER_STEP;

@@ -22,7 +22,6 @@ import app.l2nx.highfive.network.CrowdConnections;
 import app.l2nx.highfive.network.protocol.p267.mapper.P267Benchmarks;
 import app.l2nx.highfive.partition.BenchmarkLoop;
 import app.l2nx.highfive.partition.MassWork;
-import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.replication.Replication;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Instant;
@@ -45,7 +44,7 @@ import org.openjdk.jmh.annotations.State;
 import org.openjdk.jmh.annotations.TearDown;
 import org.openjdk.jmh.annotations.Warmup;
 
-/** A crowd is sent away together, all of it in one go: one after another, or after everybody has stopped seeing the others. */
+/** A crowd is sent away together, all of it in one go, after everybody has stopped seeing the others. */
 @BenchmarkMode(Mode.SingleShotTime)
 @OutputTimeUnit(TimeUnit.MILLISECONDS)
 @Warmup(iterations = 8)
@@ -58,11 +57,6 @@ public class PartingBenchmark {
     private static final int SIDE = 2_000;
     private static final int NEAR = 400;
 
-    public enum Way {
-        ONE_BY_ONE,
-        TOGETHER
-    }
-
     @Param({"10", "50", "500", "2500"})
     private int crowd;
 
@@ -73,9 +67,6 @@ public class PartingBenchmark {
     /** Each has one, which goes with it. */
     @Param({"false", "true"})
     private boolean summons;
-
-    @Param
-    private Way way;
 
     private CrowdConnections connections;
     private final List<Player> all = new ArrayList<>();
@@ -158,11 +149,7 @@ public class PartingBenchmark {
     @Benchmark
     public void sendAway() {
         BenchmarkLoop.runInPass(() -> {
-            if (way == Way.TOGETHER) {
-                Parting.sendAway(sent, _ -> true, this::leave);
-            } else {
-                sent.forEach(player -> MassWork.run(Kind.CROWD, () -> leave(player)));
-            }
+            Parting.sendAway(sent, _ -> true, this::leave);
         });
     }
 
@@ -177,7 +164,7 @@ public class PartingBenchmark {
     @TearDown(Level.Invocation)
     public void check() {
         connections.drain();
-        System.out.printf("%nLONGEST %d %d %s %s %d us%n", crowd, stay, summons, way, longest / 1_000);
+        System.out.printf("%nLONGEST %d %d %s %d us%n", crowd, stay, summons, longest / 1_000);
         for (Player player : sent) {
             if (player.viewerCount() != 0 || !player.clientView().objects().isEmpty()) {
                 throw new IllegalStateException(player.getObjectId() + " is still seen or sees somebody");

@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.entity.actor;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
@@ -11,6 +12,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.time.Duration;
 import org.junit.jupiter.api.AfterEach;
@@ -20,6 +22,7 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
@@ -42,6 +45,7 @@ class PlayerTeleportTimeoutTest {
     @AfterEach
     void restoreTheLimit() {
         PlayerConfig.TELEPORT_WATCHDOG_TIMEOUT = previousLimit;
+        WorldLoopExtension.runInPass(() -> World.setLoading(player, false));
     }
 
     @Test
@@ -74,5 +78,24 @@ class PlayerTeleportTimeoutTest {
         WorldLoopExtension.passAfter(LIMIT);
 
         verify(player, never()).onTeleported();
+    }
+
+    @Test
+    void teleport_shouldCountAsLoading_untilItEnds() {
+        WorldLoopExtension.runInPass(() -> player.setTeleporting(true));
+        assertThat(WorldLoopExtension.callInPass(World::getLoadingPlayers)).containsExactly(player);
+
+        WorldLoopExtension.runInPass(() -> player.setTeleporting(false));
+
+        assertThat(WorldLoopExtension.callInPass(World::getLoadingPlayers)).isEmpty();
+    }
+
+    @Test
+    void teleport_shouldNotCountAsLoading_whenThePlayerHasLeft() {
+        ReflectionTestUtils.setField(player, "leftWorldAt", 1L);
+
+        WorldLoopExtension.runInPass(() -> player.setTeleporting(true));
+
+        assertThat(WorldLoopExtension.callInPass(World::getLoadingPlayers)).isEmpty();
     }
 }

@@ -242,22 +242,23 @@ public class BossZone extends ZoneType {
         }
     }
 
-    /** Clearing the entry times makes offline players fail re-entry on login, so they need no teleport. */
+    /** Who is offline is no longer on the list, so the zone sends it away when it comes. */
     @Override
     public void oustAllPlayers() {
         WorldPartition.assertOwner();
-        if (!hasCharactersInside()) {
-            return;
-        }
-
+        // First: whoever is let in from now on stays.
+        playerAllowedReEntryTimes.clear();
+        playersAllowed.clear();
         // A teleport takes the player out of this zone, so the walk runs over a copy.
         try (Snapshot<Player> players = ScratchBuffers.empty()) {
             collectPlayersInside(players);
-            Parting.sendAway(players, this::isCharacterInZone, this::oust);
+            // One that is teleported within the lair meanwhile does not enter it again.
+            Parting.sendAwayWithLateOnes(
+                    this,
+                    players,
+                    player -> isCharacterInZone(player) && !playersAllowed.contains(player.getCharacterId()),
+                    this::oust);
         }
-
-        playerAllowedReEntryTimes.clear();
-        playersAllowed.clear();
     }
 
     /** Entry is valid for {@code durationInSec} seconds; later entry ousts the player again. */

@@ -403,6 +403,9 @@ public class Sailren extends Script {
      * It is invoked either when the fight duration expires or when an inactivity timeout is triggered.
      */
     private void handleTimeout() {
+        cancelQuestTimer(EVENT_SPAWN_VELOCIRAPTORS, null, null);
+        cancelQuestTimer(EVENT_SPAWN_SAILREN, null, null);
+
         if (raidStatus == STATUS_IN_FIGHT) {
             raidStatus = STATUS_ALIVE;
         }
@@ -502,6 +505,11 @@ public class Sailren extends Script {
      */
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
+        // The same beasts live all over the island.
+        if ((raidStatus != STATUS_IN_FIGHT) || !zone().isInsideZone(npc)) {
+            return;
+        }
+
         switch (npc.getId()) {
             case VELOCIRAPTOR_NPC_ID: {
                 killCount++;
