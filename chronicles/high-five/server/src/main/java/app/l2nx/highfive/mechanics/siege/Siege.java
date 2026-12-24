@@ -60,11 +60,11 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.ServerTextShown;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SiegeInfo;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.siege.SiegeSides;
+import app.l2nx.highfive.siege.SiegeWindows;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
@@ -832,7 +832,7 @@ public class Siege implements Siegable {
      */
     public void listRegisterClan(Player player) {
         WorldPartition.assertOwner();
-        player.sendPacket(new SiegeInfo(getCastle(), player));
+        player.tell(SiegeWindows.of(getCastle(), player));
     }
 
     /**

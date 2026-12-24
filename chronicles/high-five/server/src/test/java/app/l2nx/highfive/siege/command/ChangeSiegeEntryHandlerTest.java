@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.network.protocol.p267.clientpackets;
+package app.l2nx.highfive.siege.command;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -24,10 +24,9 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.siege.SiegeEntry;
 import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.PacketLimit;
-import io.netty.buffer.ByteBuf;
-import io.netty.buffer.Unpooled;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -39,7 +38,7 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-class RequestJoinSiegeTest {
+class ChangeSiegeEntryHandlerTest {
     private static final int MESSENGER = 268_439_041;
     private static final int GIRAN = 3;
     private static final int GODDARD = 7;
@@ -55,7 +54,7 @@ class RequestJoinSiegeTest {
         "HALL_SIEGE_REGISTRATION, " + DEVASTATED_CASTLE + ", true",
         "HALL_SIEGE_REGISTRATION, " + GIRAN + ", false"
     })
-    void run_shouldGoOn_onlyForTheResidenceOfTheNpc(NpcService opened, int residenceId, boolean goesOn) {
+    void handle_shouldGoOn_onlyForTheResidenceOfTheNpc(NpcService opened, int residenceId, boolean goesOn) {
         final Castle giran = mock(Castle.class);
         when(giran.getResidenceId()).thenReturn(GIRAN);
         final SiegableHall hall = mock(SiegableHall.class);
@@ -69,26 +68,17 @@ class RequestJoinSiegeTest {
         when(floodProtectors.admits(PacketLimit.TRANSACTION)).thenReturn(true);
         final GameClient client = mock(GameClient.class);
         when(client.getFloodProtectors()).thenReturn(floodProtectors);
-        when(client.getPlayer()).thenReturn(player);
+        when(player.getClient()).thenReturn(client);
         final CastleManager castles = mock(CastleManager.class);
         when(castles.getCastleById(anyInt()))
                 .thenAnswer(call -> call.<Integer>getArgument(0) < DEVASTATED_CASTLE ? giran : null);
-        final ByteBuf frame =
-                Unpooled.buffer().writeIntLE(residenceId).writeIntLE(1).writeIntLE(1);
-        final RequestJoinSiege packet = new RequestJoinSiege();
-        try {
-            packet.decode(client, frame);
-        } finally {
-            frame.release();
-        }
-
         WorldLoopExtension.runInPass(() -> {
             try (MockedStatic<CastleManager> residences = mockStatic(CastleManager.class);
                     MockedStatic<World> world = mockStatic(World.class, CALLS_REAL_METHODS)) {
                 residences.when(CastleManager::getInstance).thenReturn(castles);
                 world.when(() -> World.findObject(MESSENGER)).thenReturn(messenger);
                 NpcServices.open(player, opened, messenger);
-                packet.run();
+                new ChangeSiegeEntryHandler().handle(player, new ChangeSiegeEntry(residenceId, SiegeEntry.ATTACK));
             }
         });
 
