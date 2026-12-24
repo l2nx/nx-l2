@@ -39,6 +39,8 @@ import app.l2nx.highfive.login.view.SecondaryPasswordAsked.Need;
 import app.l2nx.highfive.login.view.SecondaryPasswordChecked;
 import app.l2nx.highfive.login.view.SecondaryPasswordChecked.Result;
 import app.l2nx.highfive.login.view.SecondaryPasswordSet;
+import app.l2nx.highfive.mechanics.olympiad.CompetitionType;
+import app.l2nx.highfive.mechanics.olympiad.OlympiadInfo;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
 import app.l2nx.highfive.message.view.FreyaHallShown;
 import app.l2nx.highfive.message.view.MovieStarted;
@@ -48,6 +50,17 @@ import app.l2nx.highfive.network.protocol.p267.mapper.P267Mappers;
 import app.l2nx.highfive.network.protocol.p557.P557Adapter;
 import app.l2nx.highfive.network.protocol.p557.mapper.P557Frames;
 import app.l2nx.highfive.network.protocol.p557.mapper.P557Mappers;
+import app.l2nx.highfive.olympiad.command.LeaveOlympiadMatch;
+import app.l2nx.highfive.olympiad.command.SetHeroWords;
+import app.l2nx.highfive.olympiad.command.ShowOlympiadMatches;
+import app.l2nx.highfive.olympiad.view.HeroesShown;
+import app.l2nx.highfive.olympiad.view.HeroesShown.HeroView;
+import app.l2nx.highfive.olympiad.view.OlympiadBattleLeft;
+import app.l2nx.highfive.olympiad.view.OlympiadMatchDecided;
+import app.l2nx.highfive.olympiad.view.OlympiadMatchesShown;
+import app.l2nx.highfive.olympiad.view.OlympiadModeChanged;
+import app.l2nx.highfive.olympiad.view.OlympiadModeChanged.Mode;
+import app.l2nx.highfive.olympiad.view.OlympiadParticipantShown;
 import app.l2nx.highfive.pet.command.NamePet;
 import app.l2nx.highfive.pet.view.ServitorTimeShown;
 import app.l2nx.highfive.pet.view.SummonWindowShown;
@@ -78,6 +91,9 @@ import app.l2nx.highfive.siege.view.SiegeDefendersShown;
 import app.l2nx.highfive.siege.view.SiegeShown;
 import app.l2nx.highfive.skill.view.HpRecoveryShown;
 import app.l2nx.highfive.skill.view.SoulTaken;
+import app.l2nx.highfive.teleport.command.LeaveObservation;
+import app.l2nx.highfive.teleport.view.ObservationEnded;
+import app.l2nx.highfive.teleport.view.ObservationStarted;
 import app.l2nx.highfive.world.view.TestVitals;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
@@ -96,6 +112,18 @@ import org.junit.jupiter.params.provider.MethodSource;
  * other one the fields are taken to be the same, and no real client has confirmed it.
  */
 class BothClientsTest {
+    private static final String MATCHES = "00000000 03000000 00000000 03000000 01000000 02000000"
+            + text("Al") + text("Bo") + "04000000 02000000 01000000" + text("Al") + text("Bo")
+            + "05000000 ffffffff 02000000" + text("Al") + text("Bo");
+    /** A team of one. */
+    private static final String AL =
+            "01000000" + text("Al") + text("") + "00000000 58000000 10270000 14000000 fdffffff";
+
+    private static final String BO =
+            "01000000" + text("Bo") + text("Cl") + "05000000 58000000 10270000 14000000 fdffffff";
+    private static final String HEROES = "02000000" + text("Al") + "58000000" + text("Cl") + "05000000" + text("Ally")
+            + "06000000 02000000" + text("Bo") + "59000000" + text("") + "00000000" + text("") + "00000000 01000000";
+
     private static final GameProtocolAdapter P267 = new P267Adapter(new P267Mappers(List.of()));
     private static final GameProtocolAdapter P557 = new P557Adapter(new P557Mappers(List.of()));
     private static final int PLAYER = 0x10000001;
@@ -379,6 +407,55 @@ class BothClientsTest {
                         new SecondaryPasswordSet(false),
                         "fe e700 00 01000000 00000000",
                         "fe 0a01 00 01000000 00000000"),
+                row(
+                        "matches of the Olympiad",
+                        new OlympiadMatchesShown(List.of(
+                                match(3, CompetitionType.NON_CLASSED, true),
+                                match(4, CompetitionType.CLASSED, false),
+                                match(5, CompetitionType.TEAMS, true))),
+                        "fe d400" + MATCHES,
+                        "fe d800" + MATCHES),
+                row(
+                        "a match of the Olympiad that the second won",
+                        OlympiadMatchDecided.of(false, 2, List.of(fighter("Al", null)), List.of(fighter("Bo", "Cl"))),
+                        "fe d400 01000000 00000000" + text("Bo") + "02000000" + BO + "01000000" + AL,
+                        "fe d800 01000000 00000000" + text("Bo") + "02000000" + BO + "01000000" + AL),
+                row(
+                        "a match of the Olympiad that the first won",
+                        OlympiadMatchDecided.of(false, 1, List.of(fighter("Al", null)), List.of(fighter("Bo", "Cl"))),
+                        "fe d400 01000000 00000000" + text("Al") + "01000000" + AL + "02000000" + BO,
+                        "fe d800 01000000 00000000" + text("Al") + "01000000" + AL + "02000000" + BO),
+                row(
+                        "a match of the Olympiad without a winner",
+                        OlympiadMatchDecided.of(true, 0, List.of(fighter("Al", null)), List.of(fighter("Bo", "Cl"))),
+                        "fe d400 01000000 01000000" + text("Bo") + "01000000" + BO + "02000000" + AL,
+                        "fe d800 01000000 01000000" + text("Bo") + "01000000" + BO + "02000000" + AL),
+                row(
+                        "a participant of the Olympiad",
+                        new OlympiadParticipantShown(1, 7, "Al", 88, 100, 200, 300, 400),
+                        "fe 7a00 01 07000000" + text("Al") + "58000000 64000000 c8000000 2c010000 90010000",
+                        "fe 7b00 01 07000000" + text("Al") + "58000000 64000000 c8000000 2c010000 90010000"),
+                row("the battle of the Olympiad left", OlympiadBattleLeft.INSTANCE, "fe 2d00", "fe 2d00"),
+                row("outside of the Olympiad", new OlympiadModeChanged(Mode.OUTSIDE), "fe 7c00 00", "fe 7d00 00"),
+                row("fights in the Olympiad", new OlympiadModeChanged(Mode.FIGHTS), "fe 7c00 02", "fe 7d00 02"),
+                row("watches the Olympiad", new OlympiadModeChanged(Mode.WATCHES), "fe 7c00 03", "fe 7d00 03"),
+                row(
+                        "the heroes",
+                        new HeroesShown(List.of(
+                                new HeroView("Al", 88, "Cl", 5, "Ally", 6, 2),
+                                new HeroView("Bo", 89, null, 0, null, 0, 1))),
+                        "fe 7900" + HEROES,
+                        "fe 7a00" + HEROES),
+                row(
+                        "an observation begins",
+                        new ObservationStarted(1, 2, -3),
+                        "eb 01000000 02000000 fdffffff 00 c0 00",
+                        "eb 01000000 02000000 fdffffff 00 c0 00"),
+                row(
+                        "an observation ends",
+                        new ObservationEnded(1, 2, -3),
+                        "ec 01000000 02000000 fdffffff",
+                        "ec 01000000 02000000 fdffffff"),
                 row("the window of a servitor", new SummonWindowShown(false), "b1 01000000", "b1 01000000"),
                 row("the window of a pet", new SummonWindowShown(true), "b1 02000000", "b1 02000000"),
                 row(
@@ -473,6 +550,12 @@ class BothClientsTest {
                         new SetSecondaryPassword("864209", "975310"),
                         "d0 9500 02" + text("864209") + text("975310"),
                         "d0 ab00 02" + text("864209") + text("975310")),
+                Arguments.of(LeaveObservation.INSTANCE, "c1", "c1"),
+                Arguments.of(LeaveOlympiadMatch.INSTANCE, "d0 2900", "d0 2900"),
+                Arguments.of(ShowOlympiadMatches.INSTANCE, "d0 2e00", "d0 2e00"),
+                Arguments.of(ShowOlympiadMatches.INSTANCE, "d0 8800", "d0 8800"),
+                Arguments.of(new SetHeroWords("Hi"), "d0 0500" + text("Hi"), "d0 0500" + text("Hi")),
+                Arguments.of(new SetHeroWords(null), "d0 0500" + text(" "), "d0 0500" + text(" ")),
                 Arguments.of(new PressTutorialMark(7), "87 07000000", "87 07000000"),
                 Arguments.of(new ReportTutorialEvent(2), "88 02000000", "88 02000000"),
                 Arguments.of(
@@ -489,5 +572,13 @@ class BothClientsTest {
     private static Object decoded(GameProtocolAdapter adapter, String packet) {
         final ByteBuf frame = Unpooled.wrappedBuffer(HexFormat.of().parseHex(packet.replace(" ", "")));
         return adapter.lookup(frame).decoder().decode(frame, null);
+    }
+
+    private static OlympiadMatchesShown.Match match(int stadium, CompetitionType type, boolean fighting) {
+        return new OlympiadMatchesShown.Match(stadium, type, fighting, "Al", "Bo");
+    }
+
+    private static OlympiadInfo fighter(String name, String clan) {
+        return new OlympiadInfo(name, clan, clan == null ? 0 : 5, 88, 10_000, 20, -3);
     }
 }

@@ -86,6 +86,7 @@ public final class SliceLayoutRules {
             "itemauction",
             "communityboard",
             "petition",
+            "olympiad",
             "shop",
             "npcservice",
             "admin",

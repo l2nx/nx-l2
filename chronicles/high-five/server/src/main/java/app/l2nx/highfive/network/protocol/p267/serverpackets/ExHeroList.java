@@ -19,35 +19,33 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.mechanics.olympiad.Hero;
-import app.l2nx.highfive.mechanics.olympiad.Olympiad;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.util.StatSet;
+import app.l2nx.highfive.olympiad.view.HeroesShown;
+import app.l2nx.highfive.olympiad.view.HeroesShown.HeroView;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.Map;
 
 /**
  * @author -Wooden-, KenM, godson
  */
 public class ExHeroList extends ServerPacket {
-    private final Map<Integer, StatSet> heroList;
+    private final HeroesShown event;
 
-    public ExHeroList() {
-        heroList = Hero.getInstance().getHeroes();
+    public ExHeroList(HeroesShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_HERO_LIST.writeId(this, buffer);
-        buffer.writeInt(heroList.size());
-        for (StatSet hero : heroList.values()) {
-            buffer.writeString(hero.getString(Olympiad.CHAR_NAME));
-            buffer.writeInt(hero.getInt(Olympiad.CLASS_ID));
-            buffer.writeString(hero.getString(Hero.CLAN_NAME, ""));
-            buffer.writeInt(hero.getInt(Hero.CLAN_CREST, 0));
-            buffer.writeString(hero.getString(Hero.ALLY_NAME, ""));
-            buffer.writeInt(hero.getInt(Hero.ALLY_CREST, 0));
-            buffer.writeInt(hero.getInt(Hero.COUNT));
+        buffer.writeInt(event.heroes().size());
+        for (HeroView hero : event.heroes()) {
+            buffer.writeString(hero.name());
+            buffer.writeInt(hero.classId());
+            buffer.writeString(hero.clan());
+            buffer.writeInt(hero.clanCrest());
+            buffer.writeString(hero.alliance());
+            buffer.writeInt(hero.allianceCrest());
+            buffer.writeInt(hero.times());
         }
     }
 }
