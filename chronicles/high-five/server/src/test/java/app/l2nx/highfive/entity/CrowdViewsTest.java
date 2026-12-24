@@ -33,7 +33,11 @@ import app.l2nx.highfive.entity.actor.instance.Trap;
 import app.l2nx.highfive.entity.actor.status.PlayerStatus;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
+import app.l2nx.highfive.entity.item.EtcItem;
+import app.l2nx.highfive.entity.item.instance.GroundItem;
+import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.managers.InstanceManager;
+import app.l2nx.highfive.managers.MercTicketManager;
 import app.l2nx.highfive.mechanics.stats.Stats;
 import app.l2nx.highfive.network.CrowdConnections;
 import app.l2nx.highfive.network.GameClient;
@@ -48,11 +52,14 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.view.Despawned;
+import app.l2nx.highfive.replication.view.GroundItemShown;
 import app.l2nx.highfive.replication.view.PlayerShown;
+import app.l2nx.highfive.util.StatSet;
 import app.l2nx.logging.RecordedLogs;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
@@ -91,6 +98,8 @@ class CrowdViewsTest {
     private final Map<Player, Long> unsent = new IdentityHashMap<>();
     private final Map<Look, Integer> looks = new HashMap<>();
     private final Map<Look, Integer> despawns = new HashMap<>();
+    // What each client was shown of players and things, by handle, in its order.
+    private final Map<Player, List<Integer>> order = new IdentityHashMap<>();
     private final Session session = mock(Session.class);
     private final AccessLevel user = mock(AccessLevel.class, withSettings().stubOnly());
     private final CreatureAI ai = mock(CreatureAI.class, withSettings().stubOnly());
@@ -153,6 +162,14 @@ class CrowdViewsTest {
         final ClientPort port = new ClientPort() {
             @Override
             public void emit(ViewEvent event) {
+                final Integer handle = switch (event) {
+                    case PlayerShown shown -> shown.handle();
+                    case GroundItemShown shown -> shown.handle();
+                    default -> null;
+                };
+                if (handle != null) {
+                    order.computeIfAbsent(player, _ -> new ArrayList<>()).add(handle);
+                }
                 if (event instanceof PlayerShown shown) {
                     looks.merge(new Look(player, players.get(shown.handle())), 1, Integer::sum);
                 } else if (event instanceof Despawned gone && gone.handle() < players.size()) {
@@ -284,6 +301,79 @@ class CrowdViewsTest {
         assertThat(looks)
                 .containsEntry(new Look(crowd.get(1), shown), 2)
                 .containsEntry(new Look(crowd.get(4), shown), 1);
+    }
+
+    /** The things of a full market would else be more than a slow client may have waiting for it. */
+    @Test
+    void newcomer_shouldBeShownThingsInTurns_afterTheCharacters_andTheNearestFirst() {
+        final List<Player> others = crowd(3);
+        final Player newcomer = player();
+        final List<GroundItem> things = WorldLoopExtension.callInPass(() -> things(250));
+
+        WorldLoopExtension.runInPass(() -> enter(newcomer));
+        assertThat(order.getOrDefault(newcomer, List.of())).hasSizeLessThanOrEqualTo(ClientView.MOST_AT_ONCE);
+        passIntervals(20);
+
+        final List<Integer> shown = order.get(newcomer);
+        WorldLoopExtension.runInPass(() -> {
+            assertThat(shown.subList(0, 3))
+                    .containsExactlyInAnyOrderElementsOf(
+                            others.stream().map(Player::getObjectId).toList());
+            assertThat(shown.subList(3, shown.size()))
+                    .containsExactlyElementsOf(things.stream()
+                            .sorted(Comparator.comparingDouble(newcomer::calculateDistance3D))
+                            .map(GroundItem::getObjectId)
+                            .toList());
+            assertThat(newcomer.clientView().isWaiting()).isFalse();
+        });
+    }
+
+    @Test
+    void thing_shouldNeverBeShown_whenItIsTakenBeforeItsTurn() {
+        final Player newcomer = player();
+        final List<GroundItem> things = WorldLoopExtension.callInPass(() -> things(250));
+        final GroundItem farthest = things.getLast();
+        final int handle = WorldLoopExtension.callInPass(farthest::getObjectId);
+        final MercTicketManager tickets = mock(MercTicketManager.class);
+        try (MockedStatic<MercTicketManager> manager = mockStatic(MercTicketManager.class)) {
+            manager.when(MercTicketManager::getInstance).thenReturn(tickets);
+            WorldLoopExtension.runInPass(() -> {
+                enter(newcomer);
+                farthest.pickUp(newcomer);
+            });
+            passIntervals(20);
+        }
+
+        assertThat(order.get(newcomer)).hasSize(249).doesNotContain(handle);
+    }
+
+    /** What falls beside it is no part of the pile that waits. */
+    @Test
+    void thing_shouldBeShownAtOnce_whenItFallsWhileOthersWait() {
+        final Player newcomer = player();
+        WorldLoopExtension.runInPass(() -> {
+            things(250);
+            enter(newcomer);
+        });
+
+        final int handle = WorldLoopExtension.callInPass(() -> {
+            assertThat(newcomer.clientView().isWaiting()).isTrue();
+            return thing(1_000, 0).getObjectId();
+        });
+
+        assertThat(order.get(newcomer)).contains(handle);
+    }
+
+    /** The first one lies nearest to the players. */
+    private static List<GroundItem> things(int count) {
+        return IntStream.range(0, count)
+                .mapToObj(number -> thing(number, 100 + 3 * number))
+                .toList();
+    }
+
+    private static GroundItem thing(int number, int distance) {
+        final EtcItem template = new EtcItem(new StatSet(Map.of("item_id", 20_000_092, "name", "x")));
+        return GroundItem.lay(new Item(268_600_000 + number, template), null, X, distance, 0);
     }
 
     @Test

@@ -434,7 +434,13 @@ class CrashRunTest {
         if (assertions) {
             servers.enableGameAssertions();
         }
-        servers.configureGame("General.ini", Map.of("AutoDestroyDroppedItemAfter", "0"));
+        // All bots stand in one spot and lay down what they like.
+        servers.configureGame(
+                "General.ini",
+                Map.of(
+                        "AutoDestroyDroppedItemAfter", "0",
+                        "MaxDroppedItemsPerPlayer", "0",
+                        "MaxDroppedItemsPerRegion", "0"));
         servers.configureGame("General.ini", LordScenes.hoursOfTheManor());
         MallScenes.configure(servers);
         DeletionScenes.configure(servers);

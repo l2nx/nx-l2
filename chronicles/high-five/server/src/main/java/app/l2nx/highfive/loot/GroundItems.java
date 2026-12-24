@@ -29,7 +29,11 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.ItemData;
+import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.Parting;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
+import app.l2nx.highfive.entity.WorldRegion;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -46,18 +50,23 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
+import app.l2nx.highfive.entity.item.instance.LyingItems;
 import app.l2nx.highfive.exchange.Exchanges;
+import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.handler.ItemHandler;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.ItemContainer;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.ItemManager;
 import app.l2nx.highfive.managers.MercTicketManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.movement.view.MovementStopped;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -78,14 +87,38 @@ public final class GroundItems {
 
     private GroundItems() {}
 
+    /**
+     * So that nobody fills the world, or a place that others pass through.
+     *
+     * @return what to tell the owner, who may lay nothing more down there; {@code null} when it may
+     */
+    public static ServerText refusalOf(Player owner, int x, int y, int z) {
+        WorldPartition.assertOwner();
+        final Location place = Geo.reachable(owner, x, y, z);
+        if (isOver(GeneralConfig.MAX_DROPPED_ITEMS_PER_PLAYER, LyingItems.of(owner.getCharacterId()) + 1)) {
+            return ServerText.TOO_MUCH_ON_THE_GROUND;
+        }
+        final WorldRegion region = World.findRegion(place.getX(), place.getY(), place.getZ());
+        return isOver(
+                        GeneralConfig.MAX_DROPPED_ITEMS_PER_REGION,
+                        LyingItems.at(region, Parting.instanceAround(owner)) + 1)
+                ? ServerText.TOO_MUCH_IN_THIS_PLACE
+                : null;
+    }
+
+    private static boolean isOver(int most, int count) {
+        return (most > 0) && (count > most);
+    }
+
     /** @return what lies there now, {@code null} when the item is not in the bag of the owner */
     public static GroundItem put(Player owner, Item item, long count, int x, int y, int z) {
         final Item out = ItemTransfers.takeOut(ItemProcessType.DROP, owner, item, count, null);
-        return out == null ? null : lay(out, owner, x, y, z);
+        return out == null ? null : lay(out, owner, x, y, z, true);
     }
 
     /**
-     * What a death takes falls down beside the player, for anybody to take.
+     * What a death takes falls down beside the player, for anybody to take. It falls where no more may be laid down as well, or
+     * whoever fills the place first would lose nothing; there it soon vanishes.
      *
      * @return as {@link #put}
      */
@@ -94,14 +127,24 @@ public final class GroundItems {
         if (out == null) {
             return null;
         }
-        final GroundItem laid = layAtTheFeet(out, owner);
+        final int x = owner.getX() + scatter();
+        final int y = owner.getY() + scatter();
+        final int z = owner.getZ() + ABOVE_THE_GROUND;
+        final boolean stays =
+                CursedWeaponsManager.getInstance().isCursed(out.getId()) || (refusalOf(owner, x, y, z) == null);
+        final GroundItem laid = lay(out, owner, x, y, z, stays);
         tellDropped(owner, out.getId());
+        if (!stays && (GeneralConfig.AUTODESTROY_ITEM_AFTER > 0)) {
+            owner.tell(ServerTextShown.builder(ServerText.DROPPED_ITEM_VANISHES)
+                    .number(Math.ceilDiv(GeneralConfig.AUTODESTROY_ITEM_AFTER, 60))
+                    .build());
+        }
         return laid;
     }
 
     /**
-     * For what the bag has no room for: it never was in it. The others may not take it at once. Only for what nobody has
-     * paid for: it may lie there after the pass.
+     * For loot the bag has no room for: it never was in it, so it vanishes as what a monster drops. The others may not take it
+     * at once. Only for what nobody has paid for: it may lie there after the pass.
      */
     static void createAtTheFeet(Player owner, ItemTemplate template, long count, WorldObject from) {
         final long each = template.isStackable() ? count : 1;
@@ -109,7 +152,14 @@ public final class GroundItems {
             MassWork.run(MassWork.Kind.LOOT, owner, () -> {
                 final Item item = ItemManager.createItem(ItemProcessType.DROP, template.getId(), each, owner, from);
                 item.setEnchantLevel(template.getDefaultEnchantLevel());
-                layAtTheFeet(item, owner).getDropProtection().protect(owner);
+                final GroundItem laid = GroundItem.layLoot(
+                        item,
+                        owner,
+                        owner.getX() + scatter(),
+                        owner.getY() + scatter(),
+                        owner.getZ() + ABOVE_THE_GROUND);
+                laid.getDropProtection().protect(owner);
+                ItemsAutoDestroyTaskManager.getInstance().add(laid);
             });
         }
         tellDropped(owner, template.getId());
@@ -120,14 +170,12 @@ public final class GroundItems {
                 .emit(MessageShown.of(MessageKey.YOU_HAVE_DROPPED_S1, new MessageParam.ItemTemplate(itemTemplateId)));
     }
 
-    private static GroundItem layAtTheFeet(Item item, Player owner) {
-        return lay(item, owner, owner.getX() + scatter(), owner.getY() + scatter(), owner.getZ() + ABOVE_THE_GROUND);
-    }
-
-    private static GroundItem lay(Item item, Player owner, int x, int y, int z) {
+    /** @param stays unless the settings let what players drop vanish too */
+    private static GroundItem lay(Item item, Player owner, int x, int y, int z, boolean stays) {
         final GroundItem laid = GroundItem.lay(item, owner, x, y, z);
-        final boolean mayBeDestroyed = GeneralConfig.DESTROY_DROPPED_PLAYER_ITEM
-                && (!item.isEquipable() || GeneralConfig.DESTROY_EQUIPABLE_PLAYER_ITEM);
+        final boolean mayBeDestroyed = !stays
+                || (GeneralConfig.DESTROY_DROPPED_PLAYER_ITEM
+                        && (!item.isEquipable() || GeneralConfig.DESTROY_EQUIPABLE_PLAYER_ITEM));
         if (mayBeDestroyed) {
             ItemsAutoDestroyTaskManager.getInstance().add(laid);
         }

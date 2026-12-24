@@ -27,6 +27,7 @@ import static org.junit.jupiter.api.Named.named;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -51,6 +52,7 @@ import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.loot.GroundItems;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.npcservice.ImpossibleRequest;
 import app.l2nx.highfive.npcservice.RefusalLog;
@@ -138,6 +140,17 @@ class DropItemHandlerTest {
         drop(4);
 
         ground.verify(() -> GroundItems.put(player, arrows, 4, 1, 2, PLACE_Z));
+    }
+
+    @Test
+    void handle_shouldKeepTheItemAndSayWhy_whenNoMoreMayLieThere() {
+        ground.when(() -> GroundItems.refusalOf(player, 1, 2, PLACE_Z)).thenReturn(ServerText.TOO_MUCH_IN_THIS_PLACE);
+
+        drop(4);
+
+        ground.verify(() -> GroundItems.put(any(), any(), anyLong(), anyInt(), anyInt(), anyInt()), never());
+        verify(player).tell(ServerText.TOO_MUCH_IN_THIS_PLACE);
+        refusalLog.verify(() -> RefusalLog.write(eq(player), eq(ServerText.TOO_MUCH_IN_THIS_PLACE), any()));
     }
 
     @Test

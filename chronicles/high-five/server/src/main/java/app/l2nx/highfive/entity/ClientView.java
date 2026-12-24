@@ -10,6 +10,7 @@ import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.network.GameClientGroup;
 import app.l2nx.highfive.network.GameClientGroup.Lane;
 import app.l2nx.highfive.partition.MassWork;
@@ -59,7 +60,7 @@ public final class ClientView {
     // Only while the client has something in view.
     private int number = NO_NUMBER;
     private long countedUntil = Long.MIN_VALUE;
-    private int countedCharacters;
+    private int countedInTurns;
     private boolean waiting;
     private boolean trimDue;
     // Null unless the viewer is being sent away with others.
@@ -67,7 +68,7 @@ public final class ClientView {
     // The instance the viewer waits outside of meanwhile.
     private int cameFrom;
     // Of the last search, the nearest last.
-    private final List<Playable> next = new ArrayList<>();
+    private final List<WorldObject> next = new ArrayList<>();
     // Of a view that is closed: whose viewers its player still stands among. Null for any other.
     private List<WorldObject> toLeave;
     private final List<Runnable> whenLeft = new ArrayList<>();
@@ -119,8 +120,8 @@ public final class ClientView {
             }
         }
         object.addViewer(viewer, lane);
-        if (object instanceof Playable) {
-            countedCharacters++;
+        if (comesInTurn(object)) {
+            countedInTurns++;
         }
         return true;
     }
@@ -136,13 +137,18 @@ public final class ClientView {
         return address;
     }
 
-    boolean hasRoomFor(int characters) {
+    /** Of these there may be thousands around somebody who arrives: it is shown them the nearest first, a part in each interval. */
+    static boolean comesInTurn(WorldObject object) {
+        return object instanceof Playable || object instanceof GroundItem;
+    }
+
+    boolean hasRoomFor(int objects) {
         final long now = WorldPartition.loop().gameNow();
         if (now >= countedUntil) {
             countedUntil = now + INTERVAL.toMillis();
-            countedCharacters = 0;
+            countedInTurns = 0;
         }
-        return !waiting && countedCharacters + characters <= MOST_AT_ONCE;
+        return !waiting && countedInTurns + objects <= MOST_AT_ONCE;
     }
 
     void waitForTurn() {
@@ -158,8 +164,8 @@ public final class ClientView {
     }
 
     /** Its own and its party are not kept waiting. */
-    boolean isClose(Playable shown) {
-        final Player other = shown.controller();
+    boolean isClose(WorldObject shown) {
+        final Player other = shown instanceof Playable character ? character.controller() : null;
         return other == viewer || (other != null && viewer.getParty() != null && viewer.getParty() == other.getParty());
     }
 
@@ -175,9 +181,9 @@ public final class ClientView {
      * Into the view without the send, as {@link #take}. Whoever came or left since the last search is found by the next one: the view is
      * whole when all whom a search finds have their turn at once.
      */
-    public List<Playable> takeNearest(int most) {
+    public List<WorldObject> takeNearest(int most) {
         WorldPartition.assertOwner();
-        final List<Playable> taken = new ArrayList<>(most);
+        final List<WorldObject> taken = new ArrayList<>(most);
         if (parting != null) {
             // It is about to leave; whoever stays is given its turn again.
             waiting = false;
@@ -194,9 +200,9 @@ public final class ClientView {
         return taken;
     }
 
-    private void takeFound(int most, List<Playable> taken) {
+    private void takeFound(int most, List<WorldObject> taken) {
         while (!next.isEmpty() && taken.size() < most) {
-            final Playable nearest = next.removeLast();
+            final WorldObject nearest = next.removeLast();
             if (mayShow(nearest) && World.areNeighbours(viewer, nearest) && take(nearest)) {
                 taken.add(nearest);
             }
@@ -234,7 +240,11 @@ public final class ClientView {
         try (ScratchBuffers.Snapshot<WorldObject> shown = ScratchBuffers.snapshot(objects)) {
             for (int i = 0; i < shown.size(); i++) {
                 final WorldObject object = shown.get(i);
-                if (objects.contains(object) && mayShow(object)) {
+                if (object instanceof GroundItem) {
+                    // As for somebody who arrives.
+                    forget(object);
+                    waitForTurn();
+                } else if (objects.contains(object) && mayShow(object)) {
                     send(object, List.of(viewer));
                 }
             }

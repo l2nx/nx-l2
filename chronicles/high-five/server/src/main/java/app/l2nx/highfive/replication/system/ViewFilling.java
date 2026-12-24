@@ -8,7 +8,7 @@ import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.engine.core.loop.PassPhase;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.ClientView;
-import app.l2nx.highfive.entity.actor.Playable;
+import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.network.channel.outbound.OutboundHandoff;
@@ -83,7 +83,7 @@ public final class ViewFilling {
         final long budget = Math.min(budgetNanos, world.passNanosLeft());
         final int most = (int) Math.max(1, Math.min(bytesPerInterval / bytesPerLook, budget / nanosPerLook));
         final int turn = Math.clamp(most / waiting.size(), LEAST_IN_A_TURN, ClientView.MOST_AT_ONCE);
-        final Map<Playable, List<Player>> shown = new Reference2ReferenceLinkedOpenHashMap<>();
+        final Map<WorldObject, List<Player>> shown = new Reference2ReferenceLinkedOpenHashMap<>();
         int looks = 0;
         int searches = 0;
         for (Player viewer : List.copyOf(waiting)) {
@@ -114,10 +114,10 @@ public final class ViewFilling {
     }
 
     /** Whoever is taken into a view has to be shown there, whatever fails for somebody else. */
-    private static int take(Player viewer, int most, Map<Playable, List<Player>> shown) {
+    private static int take(Player viewer, int most, Map<WorldObject, List<Player>> shown) {
         int taken = 0;
         try {
-            for (Playable next : viewer.clientView().takeNearest(most)) {
+            for (WorldObject next : viewer.clientView().takeNearest(most)) {
                 shown.computeIfAbsent(next, _ -> new ArrayList<>()).add(viewer);
                 taken++;
             }
@@ -127,7 +127,7 @@ public final class ViewFilling {
         return taken;
     }
 
-    private static void show(Playable shown, List<Player> viewers) {
+    private static void show(WorldObject shown, List<Player> viewers) {
         try {
             ClientView.send(shown, viewers);
         } catch (RuntimeException | StackOverflowError | LinkageError e) {

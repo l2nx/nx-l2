@@ -89,6 +89,12 @@ class DropItemHandler implements ContextCommandHandler<Player, DropItem> {
             player.tell(ServerText.CANNOT_USE_ITEM);
             return;
         }
+        final ServerText refusal = GroundItems.refusalOf(player, command.x(), command.y(), command.z());
+        if (refusal != null) {
+            RefusalLog.write(player, refusal, command);
+            player.tell(refusal);
+            return;
+        }
         if (item.isEquipped()) {
             takeOff(player, item);
         }

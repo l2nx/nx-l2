@@ -10,11 +10,13 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.ai.PlayerAI;
+import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
@@ -29,10 +31,12 @@ import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.instance.LyingItems;
 import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.handler.ItemHandler;
 import app.l2nx.highfive.item.ItemContainer;
+import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.FortSiegeManager;
@@ -42,7 +46,9 @@ import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.FortSiege;
 import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -57,6 +63,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
@@ -139,6 +146,112 @@ class GroundItemsTest {
 
             WorldLoopExtension.runInPass(
                     () -> assertThat(player.getInventory().getItems()).containsExactly(ground.item()));
+        }
+    }
+
+    @Nested
+    class Limits {
+        private final int ofACharacter = GeneralConfig.MAX_DROPPED_ITEMS_PER_PLAYER;
+        private final int ofAPlace = GeneralConfig.MAX_DROPPED_ITEMS_PER_REGION;
+        private final int destroyedAfter = GeneralConfig.AUTODESTROY_ITEM_AFTER;
+
+        @BeforeEach
+        void twoOfEach() {
+            GeneralConfig.MAX_DROPPED_ITEMS_PER_PLAYER = 0;
+            GeneralConfig.MAX_DROPPED_ITEMS_PER_REGION = 2;
+            GeneralConfig.AUTODESTROY_ITEM_AFTER = 600;
+            when(player.getCharacterId()).thenReturn(new UUID(0, 1));
+            when(scene.member.getCharacterId()).thenReturn(new UUID(0, 2));
+        }
+
+        @AfterEach
+        void restoreTheSettings() {
+            GeneralConfig.MAX_DROPPED_ITEMS_PER_PLAYER = ofACharacter;
+            GeneralConfig.MAX_DROPPED_ITEMS_PER_REGION = ofAPlace;
+            GeneralConfig.AUTODESTROY_ITEM_AFTER = destroyedAfter;
+        }
+
+        @Test
+        void refusalOf_shouldLetACharacterLeaveSoMany_whereverTheyLie_untilOneIsTaken() {
+            GeneralConfig.MAX_DROPPED_ITEMS_PER_PLAYER = 2;
+            GeneralConfig.MAX_DROPPED_ITEMS_PER_REGION = 0;
+
+            WorldLoopExtension.runInPass(() -> {
+                final GroundItem first = laidBy(player, 10);
+                assertThat(refusal(player, 10)).isNull();
+                laidBy(player, 50_000);
+
+                assertThat(refusal(player, 10)).isEqualTo(ServerText.TOO_MUCH_ON_THE_GROUND);
+                assertThat(refusal(scene.member, 10)).isNull();
+
+                first.decayMe();
+                assertThat(refusal(player, 10)).isNull();
+            });
+        }
+
+        @Test
+        void refusalOf_shouldLetSoManyLieInAPlace_whoeverLaidThemDown() {
+            WorldLoopExtension.runInPass(() -> {
+                laidBy(player, 10);
+                laidBy(scene.member, 20);
+
+                assertThat(refusal(player, 10)).isEqualTo(ServerText.TOO_MUCH_IN_THIS_PLACE);
+                assertThat(refusal(player, 50_000)).as("elsewhere").isNull();
+                when(player.getInstanceId()).thenReturn(7);
+                assertThat(refusal(player, 10)).as("in a room of its own").isNull();
+            });
+        }
+
+        /** Or whoever fills the place first would lose nothing by dying there. */
+        @Test
+        void putAtTheFeet_shouldLetItFallForAWhile_whenNoMoreMayBeLaidDownThere() {
+            // Far from the border of a region, as it falls somewhere beside the player.
+            when(player.getX()).thenReturn(1_000);
+            when(player.getY()).thenReturn(1_000);
+            WorldLoopExtension.runInPass(() -> {
+                final GroundItem early =
+                        GroundItems.putAtTheFeet(player, scene.held.hold(bag(), scene.ring, 1), player);
+                assertThat(early.isSparedByAutoDestroy()).isTrue();
+                laidBy(scene.member, 1_000);
+
+                final GroundItem late = GroundItems.putAtTheFeet(player, scene.held.hold(bag(), scene.ring, 1), player);
+
+                assertThat(late.isSpawned()).isTrue();
+                assertThat(late.isSparedByAutoDestroy()).isFalse();
+            });
+            verify(player)
+                    .tell(ServerTextShown.builder(ServerText.DROPPED_ITEM_VANISHES)
+                            .number(10)
+                            .build());
+        }
+
+        /** It never was in the bag. */
+        @Test
+        void createAtTheFeet_shouldLeaveTheThingOfAMonster_whichCountsForNobody() {
+            WorldLoopExtension.runInPass(() -> {
+                GroundItems.createAtTheFeet(player, scene.ring, 5, null);
+
+                final List<GroundItem> lying = LootScene.onTheGround().toList();
+                assertThat(lying)
+                        .hasSize(5)
+                        .noneMatch(GroundItem::isSparedByAutoDestroy)
+                        .allMatch(ground -> ground.getDropProtection().isProtected());
+                assertThat(LyingItems.of(player.getCharacterId())).isZero();
+                assertThat(refusal(player, 0)).isNull();
+            });
+        }
+
+        private PlayerInventory bag() {
+            return player.getInventory();
+        }
+
+        private ServerText refusal(Player owner, int x) {
+            return GroundItems.refusalOf(owner, x, 20, 30);
+        }
+
+        private GroundItem laidBy(Player owner, int x) {
+            return GroundItem.lay(
+                    new Item(scene.held.registry().handleOf(EntityIds.next()), scene.ring), owner, x, 20, 30);
         }
     }
 

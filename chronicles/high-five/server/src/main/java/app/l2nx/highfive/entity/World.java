@@ -491,19 +491,19 @@ public class World {
     private static final class Newcomer {
         private final WorldObject object;
         private final List<Player> viewers = new ArrayList<>();
-        // Whom the newcomer begins to see.
-        private final List<Playable> characters = new ArrayList<>();
+        // Whom and what the newcomer begins to see.
+        private final List<WorldObject> inTurns = new ArrayList<>();
         // Among thousands who arrive together each would be shown to all before the next one arrives.
         private final boolean waitsForTurns = MassWork.isLong();
         private boolean wakes;
 
         void meet(WorldObject wo) {
             if (object instanceof Player player) {
-                if (wo instanceof Playable character) {
+                if (ClientView.comesInTurn(wo)) {
                     if (!player.isInOfflineMode()
-                            && !player.clientView().contains(character)
-                            && player.clientView().mayShow(character)) {
-                        characters.add(character);
+                            && !player.clientView().contains(wo)
+                            && player.clientView().mayShow(wo)) {
+                        inTurns.add(wo);
                     }
                 } else if (player.clientView().show(wo) || seesWithoutClient(player, wo)) {
                     wake(wo);
@@ -540,16 +540,16 @@ public class World {
             if (wakes || !viewers.isEmpty()) {
                 wake(object);
             }
-            if (object instanceof Player player && !characters.isEmpty()) {
-                showCharacters(player.clientView());
+            if (object instanceof Player player && !inTurns.isEmpty()) {
+                showInTurns(player.clientView());
             }
         }
 
-        private void showCharacters(ClientView view) {
-            final boolean all = view.hasRoomFor(characters.size());
-            for (Playable character : characters) {
-                if (all || view.isClose(character)) {
-                    view.show(character);
+        private void showInTurns(ClientView view) {
+            final boolean all = view.hasRoomFor(inTurns.size());
+            for (WorldObject shown : inTurns) {
+                if (all || view.isClose(shown)) {
+                    view.show(shown);
                 }
             }
             if (!all) {
@@ -579,28 +579,32 @@ public class World {
     }
 
     /**
-     * The characters around the viewer that it should have in view and has not.
+     * What comes in turns and is around the viewer, which should have it in view and has not.
      *
-     * @param into takes the nearest of them, the nearest last
+     * @param into takes the nearest characters, and if there are not so many the nearest things on the ground; the first to be shown
+     *     comes last
      */
-    static void findUnseen(Player viewer, int most, List<Playable> into) {
+    static void findUnseen(Player viewer, int most, List<WorldObject> into) {
         if (!viewer.isSpawned()) {
             return;
         }
         final List<Unseen> unseen = new ArrayList<>();
-        forEachVisibleObject(viewer, Playable.class, character -> {
-            if (!viewer.clientView().contains(character) && viewer.clientView().mayShow(character)) {
+        forEachVisibleObject(viewer, WorldObject.class, object -> {
+            if (ClientView.comesInTurn(object)
+                    && !viewer.clientView().contains(object)
+                    && viewer.clientView().mayShow(object)) {
                 unseen.add(new Unseen(
-                        character, viewer.clientView().isClose(character) ? 0 : viewer.calculateDistance3D(character)));
+                        object, viewer.clientView().isClose(object) ? 0 : viewer.calculateDistance3D(object)));
             }
         });
-        unseen.sort(Comparator.comparingDouble(Unseen::distance));
+        unseen.sort(Comparator.comparing((Unseen next) -> !(next.object() instanceof Playable))
+                .thenComparingDouble(Unseen::distance));
         for (int i = Math.min(most, unseen.size()) - 1; i >= 0; i--) {
-            into.add(unseen.get(i).character());
+            into.add(unseen.get(i).object());
         }
     }
 
-    private record Unseen(Playable character, double distance) {}
+    private record Unseen(WorldObject object, double distance) {}
 
     private static void hide(WorldObject object, WorldObject wo) {
         if (object instanceof Player player) {

@@ -73,6 +73,7 @@ public final class LiveItems {
         WorldPartition.assertOwner();
         BY_HANDLE.clear();
         BY_TEMPLATE.clear();
+        LyingItems.forgetAll();
     }
 
     public static int size() {

@@ -52,6 +52,10 @@ Four additions are on, each for a reason:
 A match of the Olympiad needs 11 registered players, as in the official game. A small server lowers `OlympiadClassedParticipants` and
 `OlympiadNonClassedParticipants` in `Olympiad.ini`, or it never begins.
 
+**What players may leave on the ground** has two limits in `config/General.ini`: `MaxDroppedItemsPerPlayer`, 1,000 of one character, and
+`MaxDroppedItemsPerRegion`, 250 in one square of 2,048. At a limit nobody can drop more there. What a death takes falls down all the
+same, and vanishes as what a monster drops. `0` switches a limit off; thousands of things in one place slow the server down.
+
 The shared defaults of both servers:
 
 ```yaml

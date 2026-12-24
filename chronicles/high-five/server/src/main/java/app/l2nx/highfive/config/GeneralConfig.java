@@ -71,6 +71,8 @@ public class GeneralConfig {
     public static int AUTODESTROY_ITEM_AFTER;
     public static int HERB_AUTO_DESTROY_TIME;
     public static Set<Integer> LIST_PROTECTED_ITEMS;
+    public static int MAX_DROPPED_ITEMS_PER_PLAYER;
+    public static int MAX_DROPPED_ITEMS_PER_REGION;
     public static boolean DESTROY_DROPPED_PLAYER_ITEM;
     public static boolean DESTROY_EQUIPABLE_PLAYER_ITEM;
     public static boolean DESTROY_ALL_ITEMS;
@@ -229,6 +231,8 @@ public class GeneralConfig {
         for (String id : split) {
             LIST_PROTECTED_ITEMS.add(Integer.parseInt(id));
         }
+        MAX_DROPPED_ITEMS_PER_PLAYER = config.getInt("MaxDroppedItemsPerPlayer", 1_000);
+        MAX_DROPPED_ITEMS_PER_REGION = config.getInt("MaxDroppedItemsPerRegion", 250);
         DESTROY_DROPPED_PLAYER_ITEM = config.getBoolean("DestroyPlayerDroppedItem", false);
         DESTROY_EQUIPABLE_PLAYER_ITEM = config.getBoolean("DestroyEquipableItem", false);
         DESTROY_ALL_ITEMS = config.getBoolean("DestroyAllItems", false);

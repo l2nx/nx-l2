@@ -56,6 +56,7 @@ import app.l2nx.highfive.replication.view.GroundItemShown;
 import app.l2nx.highfive.replication.view.GroundItemTaken;
 import app.l2nx.highfive.repository.item.model.GroundPlace;
 import app.l2nx.highfive.taskmanagers.ItemsAutoDestroyTaskManager;
+import java.util.UUID;
 
 /** An {@link Item} that lies in the world, under the handle of the item: the client knows both as one. */
 @SingleWriter
@@ -66,6 +67,11 @@ public final class GroundItem extends WorldObject {
     // In wall time; 0 when auto destroy leaves it alone.
     private long droppedAt;
     private boolean sparedByAutoDestroy;
+    /** The character that laid it down, itself or by its pet; {@code null} for a monster, and after a restart. */
+    private UUID droppedBy;
+    /** Null for what does not count towards the limits of players. */
+    private LyingItems.Place countedAt;
+
     private boolean falling;
     private boolean leftByAnEpic;
 
@@ -83,7 +89,16 @@ public final class GroundItem extends WorldObject {
     public static GroundItem lay(Item item, Creature dropper, int x, int y, int z) {
         WorldPartition.assertOwner();
         final GroundItem ground = new GroundItem(item);
-        ground.fall(dropper, dropper == null ? new Location(x, y, z) : Geo.reachable(dropper, x, y, z));
+        ground.fall(
+                dropper, dropper == null ? new Location(x, y, z) : Geo.reachable(dropper, x, y, z), keeperOf(dropper));
+        return ground;
+    }
+
+    /** What a monster leaves at the feet of a player who has no room for it: it was never the player's. */
+    public static GroundItem layLoot(Item item, Player looter, int x, int y, int z) {
+        WorldPartition.assertOwner();
+        final GroundItem ground = new GroundItem(item);
+        ground.fall(looter, Geo.reachable(looter, x, y, z), null);
         return ground;
     }
 
@@ -98,13 +113,17 @@ public final class GroundItem extends WorldObject {
         ground.getWorldRegion().addVisibleObject(ground);
         ground.droppedAt = epochMillisOrZero(place.droppedAt());
         ground.sparedByAutoDestroy = place.protectedItem();
+        if (ground.sparedByAutoDestroy) {
+            ground.count();
+        }
         ground.storePlace(true);
         ground.setSpawned(true);
         World.addVisibleObject(ground, ground.getWorldRegion());
         return ground;
     }
 
-    private void fall(Creature dropper, Location place) {
+    /** @param keeper whose it was, {@code null} for nobody's */
+    private void fall(Creature dropper, Location place, Player keeper) {
         LiveItems.add(item);
         World.addObject(this);
         setInstanceId(dropper == null ? 0 : Parting.instanceAround(dropper));
@@ -119,7 +138,10 @@ public final class GroundItem extends WorldObject {
         // A character's drop, or its pet's, stays the character's row while it lies here and the character is loaded;
         // any other has none.
         item.setHolder(null);
-        final Player keeper = keeperOf(dropper);
+        if (keeper != null) {
+            droppedBy = keeper.getCharacterId();
+            count();
+        }
         final boolean kept = GeneralConfig.SAVE_DROPPED_ITEM
                 && (dropper != null)
                 && ((keeper != null) || (getInstanceId() == 0))
@@ -134,6 +156,18 @@ public final class GroundItem extends WorldObject {
         }
         if (dropper instanceof Player) {
             item.forgetOwnerObject();
+        }
+    }
+
+    private void count() {
+        countedAt = new LyingItems.Place(getWorldRegion(), getInstanceId());
+        LyingItems.add(droppedBy, countedAt);
+    }
+
+    private void countNoMore() {
+        if (countedAt != null) {
+            LyingItems.remove(droppedBy, countedAt);
+            countedAt = null;
         }
     }
 
@@ -192,6 +226,7 @@ public final class GroundItem extends WorldObject {
         Replication.emit(picker, new GroundItemTaken(getObjectId(), picker.getObjectId(), new ObjectPlace(this)));
         final WorldRegion region = getWorldRegion();
         setSpawned(false);
+        countNoMore();
         if (MercTicketManager.getInstance().getTicketCastleId(item.getId()) > 0) {
             MercTicketManager.getInstance().removeTicket(this);
         }
@@ -231,6 +266,7 @@ public final class GroundItem extends WorldObject {
             return false;
         }
         ItemsAutoDestroyTaskManager.getInstance().remove(this);
+        countNoMore();
         final ItemHolding holder = item.getHolder();
         if (holder != null) {
             holder.destroyed(item);
