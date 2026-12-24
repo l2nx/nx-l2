@@ -23,6 +23,7 @@
  */
 package app.l2nx.highfive.world.ai;
 
+import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
@@ -51,6 +52,15 @@ public class NpcAi {
 
     public void resume(Npc npc) {
         npc.disableCoreAI(false);
+    }
+
+    /** It attacks nobody for what was done to it before. */
+    public void forgetHate(Npc npc) {
+        npc.asAttackable().clearAggroList();
+    }
+
+    public Intention intentionOf(Npc npc) {
+        return npc.getAI().getIntention();
     }
 
     public void letWander(Npc npc, boolean wanders) {
