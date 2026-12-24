@@ -67,6 +67,7 @@ import app.l2nx.highfive.config.GrandBossConfig;
 import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.ServerConfig;
+import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.data.holders.AccessRight;
 import app.l2nx.highfive.data.holders.GrandBossSpawn;
 import app.l2nx.highfive.data.sql.CharInfoTable;
@@ -1887,7 +1888,6 @@ class HighFiveApplicationTest extends BootSmokeTest {
     @Order(3)
     class RecordsOfScripts {
         private static final int ADENA = 57;
-        private static final Location DRILL_GROUND = new Location(88_347, 56_213, -3_495);
 
         private enum Play {
             ASHER(false),
@@ -1896,7 +1896,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
             TREES(false),
             POLYMORPH(false),
             WARPGATE(true),
-            DRILL(true),
+            DRILL(false),
             ICE_CASTLE(true),
             SHYEED(true),
             ORFEN(true);
@@ -2060,19 +2060,48 @@ class HighFiveApplicationTest extends BootSmokeTest {
             fight.play(Duration.ofSeconds(3));
         }
 
+        /** A chief with ten of his soldiers, away from everybody else. */
         private static void drill(RecordedFight fight) {
             final Player hero = hero(fight, 85);
-            go(fight, "hero", DRILL_GROUND);
-            fight.play(Duration.ofSeconds(70));
-            for (int i = 0; i < 15; i++) {
-                fight.act(() -> nearest(hero, 22_782).reduceCurrentHp(1, hero, null));
+            final List<Npc> group = new ArrayList<>();
+            fight.act(() -> {
+                // The old script looks after the ranks by one timer from the start of the server.
+                final Quest old = ScriptManager.getInstance().getScript("SelMahumDrill");
+                if (old != null) {
+                    old.cancelAllQuestTimers();
+                    old.startQuestTimer("return_home", 120_000, null, null, true);
+                }
+                group.add(stand(22_775, 200, 0));
+                for (int i = 0; i < 10; i++) {
+                    group.add(stand(i < 5 ? 22_782 : 22_784, 260 + ((i % 5) * 60), 60 + ((i / 5) * 60)));
+                }
+            });
+            fight.play(Duration.ofMinutes(5));
+            for (int i = 0; i < 30; i++) {
+                fight.act(() -> group.get(1).reduceCurrentHp(1, hero, null));
                 fight.play(Duration.ofSeconds(1));
             }
-            fight.act(() -> {
-                final Npc chief = nearest(hero, 22_775);
-                chief.reduceCurrentHp(chief.getMaxHp() + 1, hero, null);
-            });
+            fight.act(() -> group.getFirst().reduceCurrentHp(group.getFirst().getMaxHp() + 1, hero, null));
             fight.play(Duration.ofSeconds(130));
+            fight.act(() -> group.forEach(npc -> {
+                SpawnTable.getInstance().removeSpawn(npc.getSpawn());
+                npc.getSpawn().stopRespawn();
+                npc.deleteMe();
+            }));
+        }
+
+        private static Npc stand(int id, int x, int y) {
+            try {
+                final Spawn spawn = new Spawn(id);
+                spawn.setXYZ(x, y, 0);
+                spawn.setAmount(1);
+                spawn.setName("smtg_drill_group_of_the_scene");
+                SpawnTable.getInstance().addSpawn(spawn);
+                spawn.stopRespawn();
+                return spawn.doSpawn();
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
         }
 
         private void iceCastle(RecordedFight fight) {
