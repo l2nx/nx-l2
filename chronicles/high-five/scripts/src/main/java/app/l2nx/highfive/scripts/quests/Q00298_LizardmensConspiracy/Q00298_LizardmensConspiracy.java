@@ -24,6 +24,7 @@ import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.quest.QuestClick;
 import app.l2nx.highfive.quest.QuestKill;
 import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
@@ -76,7 +77,7 @@ public final class Q00298_LizardmensConspiracy implements Script {
                     items.give(click.player(), PATROLS_REPORT, 1);
                     click.open("30333-03.htm");
                 });
-        quest.talk(GUARD_PRAGA).atStep(BRING_THE_REPORT).open("30333-04.html");
+        quest.talk(GUARD_PRAGA).atStep(BRING_THE_REPORT).run(this::sendToRohmer);
         quest.talk(MAGISTER_ROHMER).atStep(BRING_THE_REPORT).open("30344-01.html");
         quest.talk(MAGISTER_ROHMER).atStep(COLLECT).open("30344-02.html");
         quest.talk(MAGISTER_ROHMER).atStep(RETURN).open("30344-03.html");
@@ -91,6 +92,14 @@ public final class Q00298_LizardmensConspiracy implements Script {
                 .run(kill -> collect(kill, SHINING_RED_GEM, chance)));
     }
 
+    /** Rohmer sends who has lost the report back for another. */
+    private void sendToRohmer(QuestTalk talk) {
+        if (!items.has(talk.player(), PATROLS_REPORT)) {
+            items.give(talk.player(), PATROLS_REPORT, 1);
+        }
+        talk.open("30333-04.html");
+    }
+
     private void takeTheReport(QuestClick click) {
         if (!items.has(click.player(), PATROLS_REPORT)) {
             click.open("30344-05.html");
@@ -103,7 +112,7 @@ public final class Q00298_LizardmensConspiracy implements Script {
     }
 
     private void collect(QuestKill kill, int gem, double chance) {
-        if (items.collect(kill.player(), kill.npc(), gem, 1, GEMS, chance) && hasAll(kill.player())) {
+        if (items.collectUntil(kill.player(), kill.npc(), gem, 1, GEMS, chance, this::hasAll)) {
             kill.progress().advanceQuietlyTo(RETURN);
         }
     }
