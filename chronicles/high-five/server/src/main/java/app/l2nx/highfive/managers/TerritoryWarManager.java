@@ -869,7 +869,7 @@ public class TerritoryWarManager implements Siegable {
             }
         }
 
-        final InterruptedWar goesOn = interrupted;
+        final InterruptedWar goesOn = null;
         interrupted = null;
         if (activeTerritoryList.size() < 2) {
             return;
