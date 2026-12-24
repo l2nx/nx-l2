@@ -53,7 +53,7 @@ final class RecordingClient extends GameClient {
     private static String textOf(NpcLine line) {
         return switch (line) {
             case NpcLine.Text text -> text.text();
-            case NpcLine.Localized localized -> localized.string().getName() + " " + localized.parameters();
+            case NpcLine.Localized localized -> localized.string().name() + " " + localized.parameters();
         };
     }
 

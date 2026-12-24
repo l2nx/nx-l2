@@ -80,7 +80,7 @@ public class TurekOrcs extends Script {
                 && (npc.getVariables().getInt("state") == 0)
                 && (getRandom(100) < 10)) {
             // Say and flee
-            npc.say(ChatType.GENERAL, NpcStringId.getNpcStringId(getRandom(1000007, 1000027)));
+            npc.say(ChatType.GENERAL, NpcStringId.of(getRandom(1000007, 1000027)));
             npc.disableCoreAI(true); // to avoid attacking behaviour, while flee
             npc.setRunning();
             npc.getAI()
