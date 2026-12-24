@@ -1115,6 +1115,7 @@ public class Siege implements Siegable {
         registerDefender(player, false);
     }
 
+    /** @param force by a game master: the clan defends at once, without the word of the owner */
     public void registerDefender(Player player, boolean force) {
         WorldPartition.assertOwner();
         if (getCastle().getOwnerId() <= 0) {
@@ -1126,10 +1127,13 @@ public class Siege implements Siegable {
 
         final Clan clan = player.getClan();
         if (force) {
-            if (SiegeManager.getInstance().checkIsRegistered(clan, getCastle().getResidenceId())) {
+            if (checkIsDefenderWaiting(clan)) {
+                approveSiegeDefenderClan(clan.getId());
+            } else if (SiegeManager.getInstance()
+                    .checkIsRegistered(clan, getCastle().getResidenceId())) {
                 player.tell(MessageKey.YOU_HAVE_ALREADY_REQUESTED_A_CASTLE_SIEGE);
             } else {
-                saveSiegeClan(clan, DEFENDER_NOT_APPROVED, false);
+                saveSiegeClan(clan, DEFENDER, false);
             }
             return;
         }
