@@ -14,6 +14,7 @@ import lombok.Builder;
  * @param leastTimeToGoOn with less left after a restart nobody could win any more: the siege is over then
  * @param readyAfterRestart how long the clans have to come back before the fight begins anew
  * @param gatesCanBeAttacked by the clans that take part
+ * @param onlyAtNight a siege whose hour comes by day of the game waits for midnight
  * @param gathering {@code null} when the fight begins at once
  */
 @Builder(toBuilder = true)
@@ -23,6 +24,7 @@ public record HallSiegeKind(
         Duration leastTimeToGoOn,
         Duration readyAfterRestart,
         boolean gatesCanBeAttacked,
+        boolean onlyAtNight,
         Gathering gathering) {
     /** The hall is stormed, and goes to who fells its lord. */
     public static final HallSiegeKind STORM = builder()
