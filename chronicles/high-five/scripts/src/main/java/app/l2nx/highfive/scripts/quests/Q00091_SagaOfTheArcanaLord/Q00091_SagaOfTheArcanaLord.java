@@ -20,43 +20,48 @@
 package app.l2nx.highfive.scripts.quests.Q00091_SagaOfTheArcanaLord;
 
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.scripts.quests.AbstractSagaQuest;
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.saga.Saga;
+import app.l2nx.highfive.scripts.quests.saga.SagaCourse;
+import java.util.List;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Saga of the Arcana Lord (91)
  * @author Emperorc
  */
-public class Q00091_SagaOfTheArcanaLord extends AbstractSagaQuest {
-    public Q00091_SagaOfTheArcanaLord() {
-        super(91);
-        npc = new int[] {31605, 31622, 31585, 31608, 31586, 31646, 31647, 31651, 31654, 31655, 31658, 31608};
-        items = new int[] {7080, 7604, 7081, 7506, 7289, 7320, 7351, 7382, 7413, 7444, 7110, 0};
-        mob = new int[] {27313, 27240, 27310};
-        classId = new int[] {96};
-        prevClass = new int[] {0x0e};
-        npcSpawnLocations = new Location[] {
-            new Location(119518, -28658, -3811), new Location(181215, 36676, -4812), new Location(181227, 36703, -4816)
-        };
-        text = new String[] {
-            "PLAYERNAME! Pursued to here! However, I jumped out of the Banshouren boundaries! You look at the giant as the sign of power!",
-            "... Oh ... good! So it was ... let's begin!",
-            "I do not have the patience ..! I have been a giant force ...! Cough chatter ah ah ah!",
-            "Paying homage to those who disrupt the orderly will be PLAYERNAME's death!",
-            "Now, my soul freed from the shackles of the millennium, Halixia, to the back side I come ...",
-            "Why do you interfere others' battles?",
-            "This is a waste of time.. Say goodbye...!",
-            "...That is the enemy",
-            "...Goodness! PLAYERNAME you are still looking?",
-            "PLAYERNAME ... Not just to whom the victory. Only personnel involved in the fighting are eligible to share in the victory.",
-            "Your sword is not an ornament. Don't you think, PLAYERNAME?",
-            "Goodness! I no longer sense a battle there now.",
-            "let...",
-            "Only engaged in the battle to bar their choice. Perhaps you should regret.",
-            "The human nation was foolish to try and fight a giant's strength.",
-            "Must...Retreat... Too...Strong.",
-            "PLAYERNAME. Defeat...by...retaining...and...Mo...Hacker",
-            "....! Fight...Defeat...It...Fight...Defeat...It..."
-        };
-        registerNPCs();
+@RequiredArgsConstructor
+public final class Q00091_SagaOfTheArcanaLord implements Script {
+    private static final Saga SAGA = Saga.builder()
+            .questId(91)
+            .classes(Map.of(PlayerClass.WARLOCK, PlayerClass.ARCANA_LORD))
+            .firstLine(9150)
+            .master(31605)
+            .crystalSmith(31622)
+            .informant(31585)
+            .stoneReader(31608)
+            .hunter(31608)
+            .ally(31586)
+            .tablets(List.of(31646, 31647, 31651, 31654, 31655, 31658))
+            .letter(7110)
+            .crystal(7604)
+            .halishaMark(7506)
+            .amulets(List.of(7289, 7320, 7351, 7382, 7413, 7444))
+            .spectre(27313)
+            .archon(27240)
+            .rival(27310)
+            .spectrePlace(new Location(119518, -28658, -3811))
+            .rivalPlace(new Location(181215, 36676, -4812))
+            .allyPlace(new Location(181227, 36703, -4816))
+            .build();
+
+    private final SagaCourse course;
+
+    @Override
+    public void register(ScriptRegistration on) {
+        course.register(on, SAGA);
     }
 }

@@ -20,43 +20,48 @@
 package app.l2nx.highfive.scripts.quests.Q00079_SagaOfTheAdventurer;
 
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.scripts.quests.AbstractSagaQuest;
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.saga.Saga;
+import app.l2nx.highfive.scripts.quests.saga.SagaCourse;
+import java.util.List;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Saga of the Adventurer (79)
  * @author Emperorc
  */
-public class Q00079_SagaOfTheAdventurer extends AbstractSagaQuest {
-    public Q00079_SagaOfTheAdventurer() {
-        super(79);
-        npc = new int[] {31603, 31584, 31579, 31615, 31619, 31646, 31647, 31651, 31654, 31655, 31658, 31616};
-        items = new int[] {7080, 7516, 7081, 7494, 7277, 7308, 7339, 7370, 7401, 7432, 7102, 0};
-        mob = new int[] {27299, 27228, 27302};
-        classId = new int[] {93};
-        prevClass = new int[] {0x08};
-        npcSpawnLocations = new Location[] {
-            new Location(119518, -28658, -3811), new Location(181205, 36676, -4816), new Location(181215, 36676, -4812)
-        };
-        text = new String[] {
-            "PLAYERNAME! Pursued to here! However, I jumped out of the Banshouren boundaries! You look at the giant as the sign of power!",
-            "... Oh ... good! So it was ... let's begin!",
-            "I do not have the patience ..! I have been a giant force ...! Cough chatter ah ah ah!",
-            "Paying homage to those who disrupt the orderly will be PLAYERNAME's death!",
-            "Now, my soul freed from the shackles of the millennium, Halixia, to the back side I come ...",
-            "Why do you interfere others' battles?",
-            "This is a waste of time.. Say goodbye...!",
-            "...That is the enemy",
-            "...Goodness! PLAYERNAME you are still looking?",
-            "PLAYERNAME ... Not just to whom the victory. Only personnel involved in the fighting are eligible to share in the victory.",
-            "Your sword is not an ornament. Don't you think, PLAYERNAME?",
-            "Goodness! I no longer sense a battle there now.",
-            "let...",
-            "Only engaged in the battle to bar their choice. Perhaps you should regret.",
-            "The human nation was foolish to try and fight a giant's strength.",
-            "Must...Retreat... Too...Strong.",
-            "PLAYERNAME. Defeat...by...retaining...and...Mo...Hacker",
-            "....! Fight...Defeat...It...Fight...Defeat...It..."
-        };
-        registerNPCs();
+@RequiredArgsConstructor
+public final class Q00079_SagaOfTheAdventurer implements Script {
+    private static final Saga SAGA = Saga.builder()
+            .questId(79)
+            .classes(Map.of(PlayerClass.TREASURE_HUNTER, PlayerClass.ADVENTURER))
+            .firstLine(7950)
+            .master(31603)
+            .crystalSmith(31584)
+            .informant(31579)
+            .stoneReader(31615)
+            .hunter(31616)
+            .ally(31619)
+            .tablets(List.of(31646, 31647, 31651, 31654, 31655, 31658))
+            .letter(7102)
+            .crystal(7516)
+            .halishaMark(7494)
+            .amulets(List.of(7277, 7308, 7339, 7370, 7401, 7432))
+            .spectre(27299)
+            .archon(27228)
+            .rival(27302)
+            .spectrePlace(new Location(119518, -28658, -3811))
+            .rivalPlace(new Location(181205, 36676, -4816))
+            .allyPlace(new Location(181215, 36676, -4812))
+            .build();
+
+    private final SagaCourse course;
+
+    @Override
+    public void register(ScriptRegistration on) {
+        course.register(on, SAGA);
     }
 }
