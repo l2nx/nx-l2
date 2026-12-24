@@ -685,8 +685,7 @@ public class LastImperialTomb extends InstanceScript {
             enterInstance(player, TEMPLATE_ID);
         } else // Teleport Cube
         {
-            // A location names the common world; bare coordinates would keep the instance of the run.
-            player.teleToLocation(new Location(181380 + getRandom(50), -80903 + getRandom(50), -2731));
+            player.teleToLocation(181380 + getRandom(50), -80903 + getRandom(50), -2731);
         }
 
         return null;
