@@ -15,7 +15,7 @@ public sealed interface DialogAction {
     record TalkToScript(String script) implements DialogAction {}
 
     @Builder(toBuilder = true)
-    record ScriptEvent(String script, String event) implements DialogAction {}
+    record FollowScriptLink(String script, String event) implements DialogAction {}
 
     /** @param page 0 is the first page of the NPC */
     record OpenTalk(int page) implements DialogAction {}
