@@ -24,6 +24,8 @@ import app.l2nx.highfive.clan.ClanLeadership;
 import app.l2nx.highfive.clan.ClanSkillGrants;
 import app.l2nx.highfive.clan.ClanSkills;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.sql.CharInfoTable;
@@ -56,6 +58,9 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.reload.Reloads;
+import app.l2nx.highfive.skill.SkillSource;
+import app.l2nx.highfive.skill.Skills;
+import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.vitality.Vitality;
 import app.l2nx.highfive.vitality.model.Recommendation;
 import app.l2nx.logging.RecordedLogs;
@@ -81,6 +86,8 @@ import org.mockito.MockedStatic;
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(ClockBridgeExtension.LOCK)
+@ResourceLock("GeneralConfig")
+@ResourceLock("PlayerConfig")
 @ResourceLock("PremiumSystemConfig")
 @ResourceLock(WorldLoopExtension.LOCK)
 class AdminValueLinesTest {
@@ -99,6 +106,7 @@ class AdminValueLinesTest {
     private final RecordedLogs logs = RecordedLogs.of("gmvalues");
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
     private boolean premium;
+    private boolean circlets;
 
     @BeforeEach
     void theAdminTargetsTheLeaderOfTheWolves() {
@@ -127,11 +135,14 @@ class AdminValueLinesTest {
         when(admin.getTarget()).thenReturn(leader);
         premium = PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED;
         PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED = true;
+        circlets = PlayerConfig.REMOVE_CASTLE_CIRCLETS;
+        PlayerConfig.REMOVE_CASTLE_CIRCLETS = true;
     }
 
     @AfterEach
     void unbind() {
         PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED = premium;
+        PlayerConfig.REMOVE_CASTLE_CIRCLETS = circlets;
         bridges.forEach(MockedStatic::close);
         logs.close();
     }
@@ -196,6 +207,7 @@ class AdminValueLinesTest {
 
         assertLine("Ann [5]", "clan castle: 0 -> 3");
         assertLine("-", "castle 3, its owner before: Bears [9]");
+        assertLine("-", "the members of the clan Bears lose the circlets of the castle");
     }
 
     @Test
@@ -254,8 +266,10 @@ class AdminValueLinesTest {
     void setfort_shouldTellWhoHasItAfterwards(boolean taken, String owner) {
         final Fort fort = fort();
         doAnswer(_ -> {
-                    WorldPartition.loop()
-                            .execute(() -> when(fort.getOwnerClan()).thenReturn(taken ? wolves : null));
+                    WorldPartition.loop().execute(() -> {
+                        when(fort.getOwnerClan()).thenReturn(taken ? wolves : null);
+                        when(wolves.getReputationScore()).thenReturn(200);
+                    });
                     return null;
                 })
                 .when(fort)
@@ -267,6 +281,7 @@ class AdminValueLinesTest {
 
         assertLine("-", "fort 101, its owner before: Bears [9]");
         assertLine("-", "fort 101, its owner now: " + owner);
+        assertLine("Ann [5]", "compared a pass later, with all that happened by then: clan reputation: 0 -> 200");
     }
 
     @Test
@@ -342,12 +357,19 @@ class AdminValueLinesTest {
     @Test
     void pledge_shouldTellWhatADissolvedClanHolds() {
         when(wolves.getCastleId()).thenReturn(CASTLE);
-        when(wolves.getWarehouse().getItems()).thenReturn(List.of(mock(Item.class), mock(Item.class)));
+        final Item adena = mock(Item.class);
+        when(adena.getId()).thenReturn(57);
+        when(wolves.getWarehouse().getItems()).thenReturn(List.of(adena, mock(Item.class)));
+        when(wolves.getWarehouse().getAdena()).thenReturn(2_000_000_000L);
+        when(wolves.getAllyId()).thenReturn(WOLVES);
+        when(wolves.getAllyName()).thenReturn("Pack");
         bind(ClanDissolution.class, ClanDissolution::getInstance, mock(ClanDissolution.class));
 
         run(new AdminPledge(), "admin_pledge dismiss");
 
-        assertLine("-", "clan Wolves [7] is dissolved, it holds castle 3, fort 0, hall 0 and 2 items");
+        assertLine(
+                "-",
+                "it holds castle 3, fort 0, hall 0, 2000000000 adena and 1 other stacks in its warehouse, alliance Pack");
     }
 
     /** The database answers later whether the name is free. */
@@ -435,6 +457,37 @@ class AdminValueLinesTest {
         assertLine("Gm [0]", "access level: 100 -> 0");
     }
 
+    /** What {@code //setskill} has given goes with it. */
+    @Test
+    void switchGmBuffs_shouldTellWhichSkillsComeAndGo() {
+        final boolean oneTarget = GeneralConfig.GM_GIVE_SPECIAL_SKILLS;
+        final boolean aura = GeneralConfig.GM_GIVE_SPECIAL_AURA_SKILLS;
+        final Skill given = skill(4);
+        final Skill special = skill(7_029);
+        final SkillTreeData trees = mock(SkillTreeData.class);
+        when(trees.getGMSkillTree()).thenReturn(Map.of(7_029, special));
+        when(trees.getGMAuraSkillTree()).thenReturn(Map.of(7_029, special));
+        bind(SkillTreeData.class, SkillTreeData::getInstance, trees);
+        WorldLoopExtension.runInPass(() -> Skills.grant(admin, SkillSource.GAME_MASTER, List.of(given)));
+        try {
+            GeneralConfig.GM_GIVE_SPECIAL_SKILLS = true;
+            GeneralConfig.GM_GIVE_SPECIAL_AURA_SKILLS = false;
+            run(new AdminBuffs(), "admin_switch_gm_buffs");
+        } finally {
+            GeneralConfig.GM_GIVE_SPECIAL_SKILLS = oneTarget;
+            GeneralConfig.GM_GIVE_SPECIAL_AURA_SKILLS = aura;
+        }
+
+        assertLine("Gm [0]", "GAME_MASTER skill 4: 1 -> -; GAME_MASTER skill 7029: - -> 1");
+    }
+
+    private static Skill skill(int id) {
+        final Skill skill = mock(Skill.class);
+        when(skill.getId()).thenReturn(id);
+        when(skill.getLevel()).thenReturn(1);
+        return skill;
+    }
+
     @Test
     void givehero_shouldNameTheHero() {
         final Hero heroes = mock(Hero.class);
@@ -448,14 +501,22 @@ class AdminValueLinesTest {
     }
 
     @Test
-    void endolympiad_shouldTellThatThereAreHeroes() {
+    void endolympiad_shouldNameTheHeroes() {
         final Olympiad olympiad = mock(Olympiad.class);
+        final Hero heroes = mock(Hero.class);
+        when(heroes.getHeroes()).thenReturn(Map.of(LEADER, new StatSet()));
+        bind(Hero.class, Hero::getInstance, heroes);
+        final CharInfoTable names = mock(CharInfoTable.class);
+        when(names.getNameById(LEADER)).thenReturn("Ann");
+        bind(CharInfoTable.class, CharInfoTable::getInstance, names);
         when(olympiad.manualSelectHeroes()).thenReturn(true);
+        when(olympiad.isOlympiadEnd()).thenReturn(true);
         bind(Olympiad.class, Olympiad::getInstance, olympiad);
 
         run(new AdminAdmin(), "admin_endolympiad");
 
-        assertLine("-", "the cycle of the olympiad is ended");
+        WorldLoopExtension.runInPass(() -> {});
+        assertLine("-", "may claim to be a hero: [Ann [5]]");
     }
 
     @ParameterizedTest

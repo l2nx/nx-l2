@@ -262,6 +262,7 @@ public class AdminBuffs implements IAdminCommandHandler {
         } else if (command.startsWith("admin_switch_gm_buffs")) {
             if (GeneralConfig.GM_GIVE_SPECIAL_SKILLS != GeneralConfig.GM_GIVE_SPECIAL_AURA_SKILLS) {
                 final boolean toAuraSkills = activeChar.getKnownSkill(7041) != null;
+                ValueDeed.changes(activeChar);
                 switchSkills(activeChar, toAuraSkills);
                 activeChar.sendSkillList();
                 activeChar.sendSysMessage("You have succefully changed to target " + (toAuraSkills ? "aura" : "one")
@@ -548,6 +549,6 @@ public class AdminBuffs implements IAdminCommandHandler {
 
     @Override
     public Set<String> valueCommands() {
-        return Set.of("admin_buff");
+        return Set.of("admin_buff", "admin_switch_gm_buffs");
     }
 }

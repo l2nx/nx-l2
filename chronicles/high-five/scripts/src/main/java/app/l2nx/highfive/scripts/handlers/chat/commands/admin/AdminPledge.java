@@ -34,6 +34,8 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
+import app.l2nx.highfive.item.Inventory;
+import app.l2nx.highfive.item.ItemContainer;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import java.util.Set;
@@ -132,15 +134,20 @@ public class AdminPledge implements IAdminCommandHandler {
                     }
                     case "dismiss": {
                         final Clan clan = player.getClan();
+                        final ItemContainer warehouse = clan.getWarehouse();
                         ValueDeed.add(
-                                "clan %s [%d] is dissolved, it holds castle %d, fort %d, hall %d and %d items in its warehouse"
+                                "clan %s [%d] is dissolved, it holds castle %d, fort %d, hall %d, %d adena and %d other stacks in its warehouse, alliance %s"
                                         .formatted(
                                                 clan.getName(),
                                                 clan.getId(),
                                                 clan.getCastleId(),
                                                 clan.getFortId(),
                                                 clan.getHideoutId(),
-                                                clan.getWarehouse().getItems().size()));
+                                                warehouse.getAdena(),
+                                                warehouse.getItems().stream()
+                                                        .filter(item -> item.getId() != Inventory.ADENA_ID)
+                                                        .count(),
+                                                clan.getAllyId() > 0 ? clan.getAllyName() : "none"));
                         ClanDissolution.getInstance().dissolve(clan);
                         activeChar.sendSysMessage("The clan is being disbanded.");
                         return true;

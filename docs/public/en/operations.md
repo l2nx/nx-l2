@@ -409,6 +409,7 @@ A command has a line for each player it changes and further lines for what no si
 everybody or the former owner of a castle. An action that is only a question to the server, such as `//pledge info`,
 leaves `nothing changed`. Some commands are answered later (premium, a new clan, a fort): they leave `asked` at once and
 the answer in a line of its own. No second line means that it was not done.
+A line that says `compared a pass later` (a fort) may also hold what the player did by themselves in that moment.
 `-` as a value means that the player has none of it, or no longer has it.
 
 What this log does not see:
@@ -417,12 +418,8 @@ What this log does not see:
 - what comes after the command by the rules of the game: the experience and the items of a killed monster, the effect of
   an item with a cast, the rewards of a siege or an event;
 - `//kill` with a radius: what each player loses;
-- `//setfort`: the reputation, and the fort the clan gives up for it;
-- `//endolympiad`: who has become a hero, and whether the end that was asked for succeeded;
-- castles and halls: the circlets taken from the members of the former clan, and the adena that goes back to the bidders
-  of an auctioned hall;
-- `//pledge dismiss`: how much lies in each stack of the warehouse, and the end of the alliance;
-- `//switch_gm_buffs`: the skills of the Game Master that it replaces.
+- castles and halls: how much each member of the former clan and each bidder of an auctioned hall loses or gets back;
+- `//pledge dismiss`: which items lie in the warehouse beside the adena, only how many stacks.
 
 Punishments are in `gmaudit.log` whatever `GMAudit` says: those of the menu with their kind, and the chat bans of a
 moderator.
