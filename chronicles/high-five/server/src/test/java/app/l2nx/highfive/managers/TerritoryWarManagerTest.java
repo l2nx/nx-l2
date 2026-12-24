@@ -7,9 +7,12 @@ package app.l2nx.highfive.managers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -30,12 +33,16 @@ import app.l2nx.highfive.repository.territory.TerritoryRegistrationRepository;
 import app.l2nx.highfive.repository.territory.TerritoryStateRepository;
 import app.l2nx.highfive.repository.territory.model.TerritoryRegistrantType;
 import app.l2nx.highfive.repository.territory.model.TerritoryRegistration;
+import app.l2nx.highfive.territory.WarPointsOfPlayers;
+import app.l2nx.highfive.territory.model.WarPoints;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -93,6 +100,96 @@ class TerritoryWarManagerTest {
                             new TerritoryRegistration(
                                     new TerritoryRegistration.Key(CASTLE_ID, characterId),
                                     TerritoryRegistrantType.MERCENARY));
+        }
+    }
+
+    @Nested
+    class CalcReward {
+        private static final Instant WAR = WorldLoopExtension.WALL_START.minus(Duration.ofHours(1));
+        private static final int TERRITORY = CASTLE_ID + 80;
+
+        private final Player fighter = mock(Player.class);
+        private final GlobalVariablesManager variables = mock(GlobalVariablesManager.class);
+        private MockedStatic<GlobalVariablesManager> bridge;
+
+        @BeforeEach
+        void endAWar() {
+            bridge = mockStatic(GlobalVariablesManager.class);
+            bridge.when(GlobalVariablesManager::getInstance).thenReturn(variables);
+            lastWarBeganAt(WAR);
+            final Int2ObjectMap<Territory> territories =
+                    (Int2ObjectMap<Territory>) ReflectionTestUtils.getField(manager, "territoryList");
+            WorldLoopExtension.runInPass(() -> {
+                final Territory territory = manager.new Territory(CASTLE_ID);
+                Arrays.fill(
+                        (Object[]) ReflectionTestUtils.getField(territory, "ownedWard"), mock(TerritoryNPCSpawn.class));
+                territory.getQuestDone()[0] = 12;
+                territory.getQuestDone()[1] = 2;
+                territories.put(CASTLE_ID, territory);
+                WarPoints.KEY.attach(
+                        fighter,
+                        WarPoints.builder()
+                                .warStartedAt(WAR)
+                                .territoryId(TERRITORY)
+                                .playerKills(60)
+                                .quests(1)
+                                .npcKills(3)
+                                .catapultKills(2)
+                                .wards(1)
+                                .minutes(80)
+                                .build());
+            });
+        }
+
+        @AfterEach
+        void close() {
+            bridge.close();
+        }
+
+        private void lastWarBeganAt(Instant start) {
+            when(variables.getLong("lastTWStartDate", 0)).thenReturn(start.toEpochMilli());
+        }
+
+        private int[] reward() {
+            return WorldLoopExtension.callInPass(() -> manager.calcReward(fighter));
+        }
+
+        @Test
+        void calcReward_shouldCountWhatTheFighterAndItsTerritoryHaveDone() {
+            // 7 for the time, 7 for the quest, 5 for the players, 3 for the NPCs, 4 for the catapults, 5 for the wards;
+            // 10 at most for the NPCs of all and 2 for the wards of all.
+            assertThat(reward()).containsExactly(TERRITORY, 7 + 7 + 5 + 3 + 4 + 5 + 10 + 2);
+        }
+
+        /** The war itself is over with the restart: the next one is two weeks away. */
+        @Test
+        void calcReward_shouldCountWhatWasDoneBefore_whenTheServerStartsAgainInTheMiddleOfAWar() {
+            final int[] before = reward();
+            when(variables.getLong(TerritoryWarManager.GLOBAL_VARIABLE, 0)).thenReturn(WAR.toEpochMilli());
+            try (MockedStatic<CastleManager> castles = mockStatic(CastleManager.class)) {
+                castles.when(CastleManager::getInstance).thenReturn(mock(CastleManager.class));
+
+                WorldLoopExtension.runInPass(manager::setNextTWDate);
+            }
+
+            assertThat(WorldLoopExtension.callInPass(manager::getTWStartTimeInMillis))
+                    .isGreaterThan(WorldLoopExtension.WALL_START.toEpochMilli());
+            verify(variables, never()).set(eq("lastTWStartDate"), anyLong());
+            assertThat(reward()).isEqualTo(before);
+        }
+
+        @Test
+        void calcReward_shouldGiveNothing_forAnEarlierWar() {
+            lastWarBeganAt(WAR.plus(Duration.ofDays(14)));
+
+            assertThat(reward()).containsExactly(0, 0);
+        }
+
+        @Test
+        void calcReward_shouldGiveNothing_twice() {
+            WorldLoopExtension.runInPass(() -> WarPointsOfPlayers.take(fighter));
+
+            assertThat(reward()).containsExactly(0, 0);
         }
     }
 
