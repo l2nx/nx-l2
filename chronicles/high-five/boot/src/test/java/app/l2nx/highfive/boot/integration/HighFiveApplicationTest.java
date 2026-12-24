@@ -11378,6 +11378,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     .collect(Collectors.partitioningBy(name -> name.contains(".0x")));
             reporter.publishEntry(
                     "lambdas made by the loop", String.valueOf(loaded.get(true).size()));
+            java.nio.file.Files.write(Path.of("/tmp/inplay.txt"), loaded.get(false));
             assertThat(loaded.get(false)).isEmpty();
         }
 
