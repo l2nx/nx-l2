@@ -26,6 +26,7 @@ import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.ZoneBuildManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.movement.Flights;
 import app.l2nx.highfive.movement.LastPlace;
 import app.l2nx.highfive.movement.MoveInput;
 import app.l2nx.highfive.movement.ReportedPlaces;
@@ -145,14 +146,15 @@ class MoveToHandlerTest {
         @ParameterizedTest(name = "a skill moves the player: {0}")
         @ValueSource(booleans = {false, true})
         void handle_shouldAskWhetherTheClientCanBeAtTheKeyboardOrigin(boolean blink) {
-            when(player.isBlinkActive()).thenReturn(blink);
             when(player.inObserverMode()).thenReturn(true);
             final MoveTo move = MOUSE_MOVE.toBuilder()
                     .targetX(50_000)
                     .input(MoveInput.KEYBOARD)
                     .build();
 
-            try (MockedStatic<Geo> geo = mockStatic(Geo.class)) {
+            try (MockedStatic<Geo> geo = mockStatic(Geo.class);
+                    MockedStatic<Flights> flights = mockStatic(Flights.class)) {
+                flights.when(() -> Flights.isInFlight(player)).thenReturn(blink);
                 geo.when(() -> Geo.standable(anyInt(), anyInt(), anyInt())).thenReturn(true);
 
                 WorldLoopExtension.runInPass(() -> handler.handle(player, move));
