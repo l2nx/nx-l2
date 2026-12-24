@@ -19,7 +19,7 @@ import org.junit.jupiter.api.TestReporter;
  */
 class EntityFacadeSizeTest {
     private static final int PLAYER_FIELDS = 87;
-    private static final int PLAYER_METHODS = 334;
+    private static final int PLAYER_METHODS = 332;
     private static final int CREATURE_FIELDS = 39;
     private static final int CREATURE_METHODS = 289;
     private static final String REMEDY =
