@@ -19,25 +19,29 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00618_IntoTheFlame;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Into The Flame (618)
  * @author St3eT
  */
-public class Q00618_IntoTheFlame extends Quest {
+@RequiredArgsConstructor
+public final class Q00618_IntoTheFlame implements Script {
     // NPCs
     private static final int KLEIN = 31540;
     private static final int HILDA = 31271;
 
     // Monsters
-    private static final Map<Integer, Integer> MONSTERS = new HashMap<>();
+    private static final Map<Integer, Double> CHANCES = Map.of(
+            21274, 0.63, 21276, 0.63, 21282, 0.67, 21283, 0.67, 21284, 0.67, 21290, 0.71, 21291, 0.71, 21292, 0.71);
 
     // Items
     private static final int VACUALITE_ORE = 7265;
@@ -48,125 +52,71 @@ public class Q00618_IntoTheFlame extends Quest {
     private static final int MIN_LEVEL = 60;
     private static final int REQUIRED_COUNT = 50;
 
-    static {
-        MONSTERS.put(21274, 630);
-        MONSTERS.put(21276, 630);
-        MONSTERS.put(21282, 670);
-        MONSTERS.put(21283, 670);
-        MONSTERS.put(21284, 670);
-        MONSTERS.put(21290, 710);
-        MONSTERS.put(21291, 710);
-        MONSTERS.put(21292, 710);
-    }
+    private static final int MEET_HILDA = 1;
+    private static final int COLLECT = 2;
+    private static final int BRING_THE_ORE = 3;
+    private static final int RETURN = 4;
 
-    public Q00618_IntoTheFlame() {
-        super(618);
-        addStartNpc(KLEIN);
-        addTalkId(HILDA, KLEIN);
-        addKillId(MONSTERS.keySet());
-        registerQuestItems(VACUALITE_ORE, VACUALITE);
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 618).items(VACUALITE_ORE, VACUALITE);
 
-        String htmltext = null;
-        switch (event) {
-            case "31540-03.htm": {
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "31540-05.html": {
-                if (!hasQuestItems(player, VACUALITE)) {
-                    htmltext = "31540-03.htm";
-                } else {
-                    giveItems(player, VACUALITE_FLOATING_STONE, 1);
-                    qs.exitQuest(true, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31271-02.html": {
-                if (qs.isCond(1)) {
-                    qs.setCond(2, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31271-05.html": {
-                if ((getQuestItemsCount(player, VACUALITE_ORE) >= REQUIRED_COUNT) && qs.isCond(3)) {
-                    takeItems(player, VACUALITE_ORE, -1);
-                    giveItems(player, VACUALITE, 1);
-                    qs.setCond(4, true);
-                    htmltext = event;
-                } else {
-                    htmltext = "31271-03.html";
-                }
-                break;
-            }
-        }
+        quest.start(KLEIN)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "31540-01.html")
+                .offer("31540-02.htm")
+                .accept("31540-03.htm");
+        quest.talk(KLEIN).atStep(MEET_HILDA, COLLECT, BRING_THE_ORE).open("31540-03.htm");
+        quest.talk(KLEIN).atStep(RETURN).open("31540-04.html");
+        quest.talk(HILDA).atStep(MEET_HILDA).open("31271-01.html");
+        quest.talk(HILDA).atStep(COLLECT).open("31271-03.html");
+        quest.talk(HILDA).atStep(BRING_THE_ORE).open("31271-04.html");
+        quest.talk(HILDA).atStep(RETURN).open("31271-06.html");
 
-        return htmltext;
+        quest.link(HILDA, "31271-02.html").atStep(MEET_HILDA).run(this::sendHunting);
+        quest.link(HILDA, "31271-05.html").atStep(BRING_THE_ORE).run(this::makeVacualite);
+        quest.link(KLEIN, "31540-05.html").atStep(RETURN).run(this::reward);
+
+        // Hilda sends who has too little ore back to the hunt, so it goes on until the ore is handed over.
+        CHANCES.forEach((monster, chance) -> quest.kill(monster)
+                .atStep(COLLECT, BRING_THE_ORE)
+                .byRandomMember()
+                .run(kill -> collect(kill, chance)));
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isPet) {
-        final QuestState qs = getRandomPartyMemberState(player, 2, npc);
-        if (qs != null) {
-            final Player member = qs.getPlayer();
-            if ((getQuestItemsCount(member, VACUALITE_ORE) < REQUIRED_COUNT)
-                    && (getRandom(1000) < MONSTERS.get(npc.getId()))) {
-                collectItems(member, VACUALITE_ORE, 1);
-                if (getQuestItemsCount(member, VACUALITE_ORE) >= REQUIRED_COUNT) {
-                    qs.setCond(3, true);
-                } else {
-                    playSound(member, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                }
-            }
+    private void sendHunting(QuestClick click) {
+        click.progress().advanceTo(COLLECT);
+        click.open("31271-02.html");
+    }
+
+    private void collect(QuestKill kill, double chance) {
+        if (items.collect(kill.player(), kill.npc(), VACUALITE_ORE, 1, REQUIRED_COUNT, chance)) {
+            kill.progress().advanceQuietlyTo(BRING_THE_ORE);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case KLEIN: {
-                if (qs.isCreated()) {
-                    htmltext = (player.getLevel() < MIN_LEVEL) ? "31540-01.html" : "31540-02.htm";
-                } else if (qs.isStarted()) {
-                    htmltext = qs.isCond(4) ? "31540-04.html" : "31540-03.htm";
-                }
-                break;
-            }
-            case HILDA: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        htmltext = "31271-01.html";
-                        break;
-                    }
-                    case 2: {
-                        htmltext = "31271-03.html";
-                        break;
-                    }
-                    case 3: {
-                        htmltext = "31271-04.html";
-                        break;
-                    }
-                    case 4: {
-                        htmltext = "31271-06.html";
-                        break;
-                    }
-                }
-                break;
-            }
+    private void makeVacualite(QuestClick click) {
+        if (items.count(click.player(), VACUALITE_ORE) < REQUIRED_COUNT) {
+            click.open("31271-03.html");
+            return;
         }
 
-        return htmltext;
+        items.takeAll(click.player(), VACUALITE_ORE);
+        items.give(click.player(), VACUALITE, 1);
+        click.progress().advanceTo(RETURN);
+        click.open("31271-05.html");
+    }
+
+    private void reward(QuestClick click) {
+        if (!items.has(click.player(), VACUALITE)) {
+            click.open("31540-03.htm");
+            return;
+        }
+
+        items.give(click.player(), VACUALITE_FLOATING_STONE, 1);
+        click.progress().finishRepeatable();
+        click.open("31540-05.html");
     }
 }

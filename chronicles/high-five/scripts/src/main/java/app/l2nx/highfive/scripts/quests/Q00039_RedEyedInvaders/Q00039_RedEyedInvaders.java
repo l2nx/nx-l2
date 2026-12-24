@@ -22,17 +22,26 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00039_RedEyedInvaders;
 
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.List;
+import java.util.Set;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Red-eyed Invaders (39)
  * @author Janiko
  */
-public class Q00039_RedEyedInvaders extends Quest {
+@RequiredArgsConstructor
+public final class Q00039_RedEyedInvaders implements Script {
     // NPCs
     private static final int CAPTAIN_BATHIA = 30332;
     private static final int GUARD_BABENCO = 30334;
@@ -42,203 +51,140 @@ public class Q00039_RedEyedInvaders extends Quest {
     private static final int MALE_LIZARDMAN_SCOUT = 20920;
     private static final int MALE_LIZARDMAN_GUARD = 20921;
     private static final int GIANT_ARANE = 20925;
+    private static final Set<Integer> CARRY_ONE_OR_THE_OTHER = Set.of(MALE_LIZARDMAN_SCOUT, MALE_LIZARDMAN_GUARD);
 
     // Items
-    private static final ItemHolder LIZ_NECKLACE_A = new ItemHolder(7178, 100);
-    private static final ItemHolder LIZ_NECKLACE_B = new ItemHolder(7179, 100);
-    private static final ItemHolder LIZ_PERFUME = new ItemHolder(7180, 30);
-    private static final ItemHolder LIZ_GEM = new ItemHolder(7181, 30);
+    private static final int LIZ_NECKLACE_A = 7178;
+    private static final int LIZ_NECKLACE_B = 7179;
+    private static final int LIZ_PERFUME = 7180;
+    private static final int LIZ_GEM = 7181;
 
     // Rewards
-    private static final ItemHolder GREEN_HIGH_LURE = new ItemHolder(6521, 60);
-    private static final ItemHolder BABYDUCK_ROD = new ItemHolder(6529, 1);
-    private static final ItemHolder FISHING_SHOT_NONE = new ItemHolder(6535, 500);
+    private static final int GREEN_HIGH_LURE = 6521;
+    private static final int BABYDUCK_ROD = 6529;
+    private static final int FISHING_SHOT_NONE = 6535;
 
     // Misc
     private static final int MIN_LEVEL = 20;
+    private static final int NECKLACES_OF_A_KIND = 100;
+    private static final int CLUES_OF_A_KIND = 30;
 
-    public Q00039_RedEyedInvaders() {
-        super(39);
-        addStartNpc(GUARD_BABENCO);
-        addTalkId(GUARD_BABENCO, CAPTAIN_BATHIA);
-        addKillId(MALE_LIZARDMAN_GUARD, MALE_LIZARDMAN_SCOUT, MALE_LIZARDMAN, GIANT_ARANE);
-        registerQuestItems(LIZ_NECKLACE_A.getId(), LIZ_NECKLACE_B.getId(), LIZ_PERFUME.getId(), LIZ_GEM.getId());
-    }
+    private static final int MEET_BATHIA = 1;
+    private static final int COLLECT_THE_NECKLACES = 2;
+    private static final int BRING_THE_NECKLACES = 3;
+    private static final int COLLECT_THE_CLUES = 4;
+    private static final int BRING_THE_CLUES = 5;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs == null) {
-            return htmltext;
-        }
+    private static final List<ItemHolder> ALL_NECKLACES =
+            List.of(Items.item(LIZ_NECKLACE_A, NECKLACES_OF_A_KIND), Items.item(LIZ_NECKLACE_B, NECKLACES_OF_A_KIND));
 
-        switch (event) {
-            case "30334-03.htm": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30332-02.html": {
-                if (qs.isCond(1)) {
-                    qs.setCond(2, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30332-05.html": {
-                if (qs.isCond(3)) {
-                    if (hasAllItems(player, true, LIZ_NECKLACE_A, LIZ_NECKLACE_B)) {
-                        qs.setCond(4, true);
-                        takeAllItems(player, LIZ_NECKLACE_A, LIZ_NECKLACE_B);
-                        htmltext = event;
-                    } else {
-                        htmltext = "30332-06.html";
-                    }
-                }
-                break;
-            }
-            case "30332-09.html": {
-                if (qs.isCond(5)) {
-                    if (hasAllItems(player, true, LIZ_PERFUME, LIZ_GEM)) {
-                        rewardItems(player, GREEN_HIGH_LURE);
-                        rewardItems(player, BABYDUCK_ROD);
-                        rewardItems(player, FISHING_SHOT_NONE);
-                        addExpAndSp(player, 62366, 2783);
-                        qs.exitQuest(false, true);
-                        htmltext = event;
-                    } else {
-                        htmltext = "30332-10.html";
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onTalk(Npc npc, Player talker) {
-        final QuestState qs = getQuestState(talker, true);
-        String htmltext = getNoQuestMsg(talker);
-        switch (npc.getId()) {
-            case CAPTAIN_BATHIA: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        htmltext = "30332-01.html";
-                        break;
-                    }
-                    case 2: {
-                        htmltext = "30332-03.html";
-                        break;
-                    }
-                    case 3: {
-                        htmltext = "30332-04.html";
-                        break;
-                    }
-                    case 4: {
-                        htmltext = "30332-07.html";
-                        break;
-                    }
-                    case 5: {
-                        htmltext = "30332-08.html";
-                        break;
-                    }
-                }
-                break;
-            }
-            case GUARD_BABENCO: {
-                if (qs.isCreated()) {
-                    htmltext = (talker.getLevel() >= MIN_LEVEL) ? "30334-01.htm" : "30334-02.htm";
-                } else if (qs.isStarted() && qs.isCond(1)) {
-                    htmltext = "30334-04.html";
-                } else if (qs.isCompleted()) {
-                    htmltext = getAlreadyCompletedMsg(talker);
-                }
-                break;
-            }
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest =
+                quests.define(on, 39).items(LIZ_NECKLACE_A, LIZ_NECKLACE_B, LIZ_PERFUME, LIZ_GEM);
 
-        return htmltext;
+        quest.start(GUARD_BABENCO)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30334-02.htm")
+                .offer("30334-01.htm")
+                .accept("30334-03.htm");
+        quest.talk(GUARD_BABENCO).atStep(MEET_BATHIA).open("30334-04.html");
+
+        quest.talk(CAPTAIN_BATHIA).atStep(MEET_BATHIA).open("30332-01.html");
+        quest.link(CAPTAIN_BATHIA, "30332-02.html").atStep(MEET_BATHIA).run(click -> {
+            click.progress().advanceTo(COLLECT_THE_NECKLACES);
+            click.open("30332-02.html");
+        });
+        quest.talk(CAPTAIN_BATHIA).atStep(COLLECT_THE_NECKLACES).open("30332-03.html");
+        quest.talk(CAPTAIN_BATHIA).atStep(BRING_THE_NECKLACES).open("30332-04.html");
+        quest.link(CAPTAIN_BATHIA, "30332-05.html").atStep(BRING_THE_NECKLACES).run(this::handOverTheNecklaces);
+        quest.talk(CAPTAIN_BATHIA).atStep(COLLECT_THE_CLUES).open("30332-07.html");
+        quest.talk(CAPTAIN_BATHIA).atStep(BRING_THE_CLUES).open("30332-08.html");
+        quest.link(CAPTAIN_BATHIA, "30332-09.html").atStep(BRING_THE_CLUES).run(this::reward);
+
+        registerNecklace(quest, MALE_LIZARDMAN, LIZ_NECKLACE_A, 0.5);
+        registerNecklace(quest, MALE_LIZARDMAN_SCOUT, LIZ_NECKLACE_A, 0.5);
+        registerNecklace(quest, MALE_LIZARDMAN_GUARD, LIZ_NECKLACE_B, 0.5);
+        registerClue(quest, MALE_LIZARDMAN_SCOUT, LIZ_PERFUME, 0.25);
+        registerClue(quest, MALE_LIZARDMAN_GUARD, LIZ_PERFUME, 0.3);
+        registerClue(quest, GIANT_ARANE, LIZ_GEM, 0.3);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        switch (npc.getId()) {
-            case MALE_LIZARDMAN: {
-                final QuestState qs = getRandomPartyMemberState(killer, 2, 3, npc);
-                if ((qs != null)
-                        && giveItemRandomly(
-                                qs.getPlayer(), npc, LIZ_NECKLACE_A.getId(), 1, LIZ_NECKLACE_A.getCount(), 0.5, true)
-                        && hasItem(qs.getPlayer(), LIZ_NECKLACE_B)) {
-                    qs.setCond(3);
-                }
-                break;
-            }
-            case MALE_LIZARDMAN_SCOUT: {
-                if (getRandomBoolean()) {
-                    final QuestState qs = getRandomPartyMemberState(killer, 2, 3, npc);
-                    if ((qs != null)
-                            && giveItemRandomly(
-                                    qs.getPlayer(),
-                                    npc,
-                                    LIZ_NECKLACE_A.getId(),
-                                    1,
-                                    LIZ_NECKLACE_A.getCount(),
-                                    0.5,
-                                    true)
-                            && hasItem(qs.getPlayer(), LIZ_NECKLACE_B)) {
-                        qs.setCond(3);
-                    }
-                } else {
-                    final QuestState qs = getRandomPartyMemberState(killer, 4, 3, npc);
-                    if ((qs != null)
-                            && giveItemRandomly(
-                                    qs.getPlayer(), npc, LIZ_PERFUME.getId(), 1, LIZ_PERFUME.getCount(), 0.25, true)
-                            && hasItem(qs.getPlayer(), LIZ_GEM)) {
-                        qs.setCond(5);
-                    }
-                }
-                break;
-            }
-            case MALE_LIZARDMAN_GUARD: {
-                if (getRandomBoolean()) {
-                    final QuestState qs = getRandomPartyMemberState(killer, 2, 3, npc);
-                    if ((qs != null)
-                            && giveItemRandomly(
-                                    qs.getPlayer(),
-                                    npc,
-                                    LIZ_NECKLACE_B.getId(),
-                                    1,
-                                    LIZ_NECKLACE_B.getCount(),
-                                    0.5,
-                                    true)
-                            && hasItem(qs.getPlayer(), LIZ_NECKLACE_A)) {
-                        qs.setCond(3);
-                    }
-                } else {
-                    final QuestState qs = getRandomPartyMemberState(killer, 4, 3, npc);
-                    if ((qs != null)
-                            && giveItemRandomly(
-                                    qs.getPlayer(), npc, LIZ_PERFUME.getId(), 1, LIZ_PERFUME.getCount(), 0.3, true)
-                            && hasItem(qs.getPlayer(), LIZ_GEM)) {
-                        qs.setCond(5);
-                    }
-                }
-                break;
-            }
-            case GIANT_ARANE: {
-                final QuestState qs = getRandomPartyMemberState(killer, 4, 3, npc);
-                if ((qs != null)
-                        && giveItemRandomly(qs.getPlayer(), npc, LIZ_GEM.getId(), 1, LIZ_GEM.getCount(), 0.3, true)
-                        && hasItem(qs.getPlayer(), LIZ_PERFUME)) {
-                    qs.setCond(5);
-                }
-                break;
-            }
+    // Also at the step after the hunt: who has lost some since then is sent back for them.
+    private void registerNecklace(QuestRegistration quest, int monster, int necklace, double chance) {
+        quest.kill(monster)
+                .atStep(COLLECT_THE_NECKLACES, BRING_THE_NECKLACES)
+                .byRandomMember(member -> isAtStep(member, COLLECT_THE_NECKLACES) || !hasAllNecklaces(member))
+                .run(kill -> collectNecklace(kill, necklace, chance));
+    }
+
+    private void registerClue(QuestRegistration quest, int monster, int clue, double chance) {
+        quest.kill(monster)
+                .atStep(COLLECT_THE_CLUES, BRING_THE_CLUES)
+                .byRandomMember(member -> isAtStep(member, COLLECT_THE_CLUES) || !hasAllClues(member))
+                .run(kill -> collectClue(kill, clue, chance));
+    }
+
+    /** A scout and a guard carry a necklace or a clue, each in half of the cases. */
+    private static boolean carriesTheOther(QuestKill kill) {
+        return CARRY_ONE_OR_THE_OTHER.contains(kill.npc().getId())
+                && ClockBridge.random().nextBoolean();
+    }
+
+    private void collectNecklace(QuestKill kill, int necklace, double chance) {
+        if (!carriesTheOther(kill)
+                && items.collect(kill.player(), kill.npc(), necklace, 1, NECKLACES_OF_A_KIND, chance)
+                && hasAllNecklaces(kill.player())) {
+            kill.progress().advanceQuietlyTo(BRING_THE_NECKLACES);
         }
+    }
+
+    private void collectClue(QuestKill kill, int clue, double chance) {
+        if (!carriesTheOther(kill)
+                && items.collect(kill.player(), kill.npc(), clue, 1, CLUES_OF_A_KIND, chance)
+                && hasAllClues(kill.player())) {
+            kill.progress().advanceQuietlyTo(BRING_THE_CLUES);
+        }
+    }
+
+    private void handOverTheNecklaces(QuestClick click) {
+        if (!items.take(click.player(), ALL_NECKLACES)) {
+            click.open("30332-06.html");
+            return;
+        }
+
+        click.progress().advanceTo(COLLECT_THE_CLUES);
+        click.open("30332-05.html");
+    }
+
+    private void reward(QuestClick click) {
+        final Player player = click.player();
+        if (!hasAllClues(player)) {
+            click.open("30332-10.html");
+            return;
+        }
+
+        items.reward(player, GREEN_HIGH_LURE, 60);
+        items.reward(player, BABYDUCK_ROD, 1);
+        items.reward(player, FISHING_SHOT_NONE, 500);
+        quests.rewardExperience(player, 62366, 2783);
+        click.progress().finish();
+        click.open("30332-09.html");
+    }
+
+    private boolean isAtStep(Player player, int step) {
+        return quests.of(player, getClass()).isAtStep(step);
+    }
+
+    private boolean hasAllNecklaces(Player player) {
+        return (items.count(player, LIZ_NECKLACE_A) >= NECKLACES_OF_A_KIND)
+                && (items.count(player, LIZ_NECKLACE_B) >= NECKLACES_OF_A_KIND);
+    }
+
+    private boolean hasAllClues(Player player) {
+        return (items.count(player, LIZ_PERFUME) >= CLUES_OF_A_KIND)
+                && (items.count(player, LIZ_GEM) >= CLUES_OF_A_KIND);
     }
 }

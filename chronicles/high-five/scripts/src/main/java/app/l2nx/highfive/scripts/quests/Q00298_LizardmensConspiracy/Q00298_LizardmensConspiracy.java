@@ -19,19 +19,23 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00298_LizardmensConspiracy;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.holders.ItemChanceHolder;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Lizardmen's Conspiracy (298)
  * @author xban1x
  */
-public class Q00298_LizardmensConspiracy extends Quest {
+@RequiredArgsConstructor
+public final class Q00298_LizardmensConspiracy implements Script {
     // NPCs
     private static final int GUARD_PRAGA = 30333;
     private static final int MAGISTER_ROHMER = 30344;
@@ -42,107 +46,80 @@ public class Q00298_LizardmensConspiracy extends Quest {
     private static final int SHINING_RED_GEM = 7184;
 
     // Monsters
-    private static final Map<Integer, ItemChanceHolder> MONSTERS = new HashMap<>();
-
-    static {
-        MONSTERS.put(20922, new ItemChanceHolder(SHINING_GEM, 0.49, 1)); // Maille Lizardman Warrio
-        MONSTERS.put(20923, new ItemChanceHolder(SHINING_GEM, 0.70, 1)); // Maille Lizardman Shaman
-        MONSTERS.put(20924, new ItemChanceHolder(SHINING_GEM, 0.75, 1)); // Maille Lizardman Matriarch
-        MONSTERS.put(20926, new ItemChanceHolder(SHINING_RED_GEM, 0.54, 1)); // Giant Araneid
-        MONSTERS.put(20927, new ItemChanceHolder(SHINING_RED_GEM, 0.64, 1)); // King Araneid
-    }
+    private static final Map<Integer, Double> CHANCES_OF_A_GEM = Map.of(
+            20922, 0.49, // Maille Lizardman Warrior
+            20923, 0.70, // Maille Lizardman Shaman
+            20924, 0.75); // Maille Lizardman Matriarch
+    private static final Map<Integer, Double> CHANCES_OF_A_RED_GEM = Map.of(
+            20926, 0.54, // Giant Araneid
+            20927, 0.64); // King Araneid
 
     // Misc
     private static final int MIN_LEVEL = 25;
+    private static final int GEMS = 50;
 
-    public Q00298_LizardmensConspiracy() {
-        super(298);
-        addStartNpc(GUARD_PRAGA);
-        addTalkId(GUARD_PRAGA, MAGISTER_ROHMER);
-        addKillId(MONSTERS.keySet());
-        registerQuestItems(PATROLS_REPORT, SHINING_GEM, SHINING_RED_GEM);
-    }
+    private static final int BRING_THE_REPORT = 1;
+    private static final int COLLECT = 2;
+    private static final int RETURN = 3;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs == null) {
-            return htmltext;
-        }
-
-        switch (event) {
-            case "30333-03.htm": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    giveItems(player, PATROLS_REPORT, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30344-04.html": {
-                if (qs.isCond(1) && hasQuestItems(player, PATROLS_REPORT)) {
-                    takeItems(player, PATROLS_REPORT, -1);
-                    qs.setCond(2, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30344-06.html": {
-                if (qs.isCond(3)) {
-                    addExpAndSp(player, 0, 42000);
-                    qs.exitQuest(true, true);
-                    htmltext = event;
-                } else {
-                    htmltext = "30344-07.html";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, 2, 3, npc);
-        if (qs != null) {
-            final ItemChanceHolder item = MONSTERS.get(npc.getId());
-            if (giveItemRandomly(qs.getPlayer(), npc, item.getId(), item.getCount(), 50, item.getChance(), true) //
-                    && (getQuestItemsCount(qs.getPlayer(), SHINING_GEM) >= 50) //
-                    && (getQuestItemsCount(qs.getPlayer(), SHINING_RED_GEM) >= 50)) {
-                qs.setCond(3, true);
-            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 298).items(PATROLS_REPORT, SHINING_GEM, SHINING_RED_GEM);
+
+        quest.start(GUARD_PRAGA)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30333-02.htm")
+                .offer("30333-01.htm")
+                .accept("30333-03.htm", click -> {
+                    items.give(click.player(), PATROLS_REPORT, 1);
+                    click.open("30333-03.htm");
+                });
+        quest.talk(GUARD_PRAGA).atStep(BRING_THE_REPORT).open("30333-04.html");
+        quest.talk(MAGISTER_ROHMER).atStep(BRING_THE_REPORT).open("30344-01.html");
+        quest.talk(MAGISTER_ROHMER).atStep(COLLECT).open("30344-02.html");
+        quest.talk(MAGISTER_ROHMER).atStep(RETURN).open("30344-03.html");
+        quest.link(MAGISTER_ROHMER, "30344-04.html").atStep(BRING_THE_REPORT).run(this::takeTheReport);
+        quest.link(MAGISTER_ROHMER, "30344-06.html").atAnyStep().run(this::finish);
+
+        CHANCES_OF_A_GEM.forEach((monster, chance) ->
+                quest.kill(monster).atStep(COLLECT).byRandomMember().run(kill -> collect(kill, SHINING_GEM, chance)));
+        CHANCES_OF_A_RED_GEM.forEach((monster, chance) -> quest.kill(monster)
+                .atStep(COLLECT)
+                .byRandomMember()
+                .run(kill -> collect(kill, SHINING_RED_GEM, chance)));
+    }
+
+    private void takeTheReport(QuestClick click) {
+        if (!items.has(click.player(), PATROLS_REPORT)) {
+            click.open("30344-05.html");
+            return;
+        }
+
+        items.takeAll(click.player(), PATROLS_REPORT);
+        click.progress().advanceTo(COLLECT);
+        click.open("30344-04.html");
+    }
+
+    private void collect(QuestKill kill, int gem, double chance) {
+        if (items.collect(kill.player(), kill.npc(), gem, 1, GEMS, chance) && hasAll(kill.player())) {
+            kill.progress().advanceQuietlyTo(RETURN);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player talker) {
-        final QuestState qs = getQuestState(talker, true);
-        String htmltext = getNoQuestMsg(talker);
-        if (qs.isCreated() && (npc.getId() == GUARD_PRAGA)) {
-            htmltext = (talker.getLevel() >= MIN_LEVEL) ? "30333-01.htm" : "30333-02.htm";
-        } else if (qs.isStarted()) {
-            if ((npc.getId() == GUARD_PRAGA) && hasQuestItems(talker, PATROLS_REPORT)) {
-                htmltext = "30333-04.html";
-            } else if (npc.getId() == MAGISTER_ROHMER) {
-                switch (qs.getCond()) {
-                    case 1: {
-                        htmltext = "30344-01.html";
-                        break;
-                    }
-                    case 2: {
-                        htmltext = "30344-02.html";
-                        break;
-                    }
-                    case 3: {
-                        htmltext = "30344-03.html";
-                        break;
-                    }
-                }
-            }
+    private void finish(QuestClick click) {
+        if (!click.progress().isAtStep(RETURN)) {
+            click.open("30344-07.html");
+            return;
         }
 
-        return htmltext;
+        quests.rewardExperience(click.player(), 0, 42000);
+        click.progress().finishRepeatable();
+        click.open("30344-06.html");
+    }
+
+    private boolean hasAll(Player player) {
+        return (items.count(player, SHINING_GEM) >= GEMS) && (items.count(player, SHINING_RED_GEM) >= GEMS);
     }
 }
