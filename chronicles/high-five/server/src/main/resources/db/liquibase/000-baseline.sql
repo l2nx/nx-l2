@@ -1027,6 +1027,14 @@ CREATE TABLE character_offline_trade_items (
 
 CREATE INDEX character_offline_trade_items_item_id_idx ON character_offline_trade_items (item_id);
 
+-- Written at once by the secondary password alone, never by the save of an account.
+CREATE TABLE account_secondary_passwords (
+    account_id     uuid PRIMARY KEY,
+    password_hash  text NOT NULL CHECK (password_hash <> ''),
+    -- In a row; counted before the password is checked.
+    wrong_attempts integer NOT NULL DEFAULT 0 CHECK (wrong_attempts >= 0)
+);
+
 CREATE TABLE account_variables (
     account_id uuid NOT NULL,
     name       text NOT NULL CHECK (name <> ''),

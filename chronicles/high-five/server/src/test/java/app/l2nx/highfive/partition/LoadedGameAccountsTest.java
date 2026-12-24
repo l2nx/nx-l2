@@ -23,7 +23,6 @@ import app.l2nx.highfive.managers.AccountVariablesManager;
 import app.l2nx.highfive.mechanics.variables.AccountVariables;
 import app.l2nx.highfive.repository.account.AccountVariableRepository;
 import app.l2nx.highfive.repository.account.model.AccountVariable;
-import app.l2nx.highfive.security.SecondaryPasswords;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.util.ArrayDeque;
@@ -180,7 +179,7 @@ class LoadedGameAccountsTest {
         void detach_shouldRetryTheSaveAndThenForgetTheAccount_whenTheSaveFailed() {
             final AccountVariables live = attach(trader, Map.of(POINTS, "100"));
             spend(live, 40);
-            when(variableRows.findAllWithoutPrefix(accountId, SecondaryPasswords.VARIABLE_PREFIX))
+            when(variableRows.findAllByAccountId(accountId))
                     .thenReturn(List.of(AccountVariable.builder()
                             .id(new AccountVariable.Key(accountId, POINTS))
                             .content("100")
