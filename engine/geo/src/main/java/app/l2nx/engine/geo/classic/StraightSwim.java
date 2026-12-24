@@ -7,7 +7,6 @@ package app.l2nx.engine.geo.classic;
 import static app.l2nx.engine.geo.classic.geodata.Geodata.NO_CEILING;
 import static app.l2nx.engine.geo.classic.geodata.Geodata.NO_FLOOR;
 
-import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.engine.geo.classic.geodata.Direction;
 import app.l2nx.engine.geo.classic.geodata.Geodata;
 
@@ -23,42 +22,47 @@ final class StraightSwim {
     private static final int HIGHEST_ROOM = 1_000;
 
     private final Geodata geodata;
-    private final GeoPoint start;
     private int geoX;
     private int geoY;
     private int z;
+    private double middle;
 
-    StraightSwim(Geodata geodata, GeoPoint start) {
+    StraightSwim(Geodata geodata) {
         this.geodata = geodata;
-        this.start = start;
-        geoX = Geodata.toGeoX(start.x());
-        geoY = Geodata.toGeoY(start.y());
-        z = start.z();
+    }
+
+    /** @return whether it gets there; else {@link #middle} and {@link #z} tell where it ends */
+    boolean leads(double x, double y, int fromZ, double targetX, double targetY, int targetZ) {
+        final LineCells line = new LineCells(x, y, targetX, targetY);
+        geoX = line.x();
+        geoY = line.y();
+        z = fromZ;
         // A walk drawn straight over a curved beach ends below the ground; from there every cell around would be rock.
         if (geodata.covers(geoX, geoY) && (geodata.floorZ(geoX, geoY, z) == NO_FLOOR)) {
             z = geodata.ceilingZ(geoX, geoY, z);
         }
+
+        double entered = 0;
+        while (line.next()) {
+            riseOrDive(fromZ + (int) (((double) targetZ - fromZ) * line.entered()));
+            if (!enter(line.x(), line.y()) && !riseAndEnter(targetZ, line.x(), line.y())) {
+                // Where it has not left its first cell it stays.
+                middle = entered == 0 ? 0 : (entered + line.entered()) / 2;
+                return false;
+            }
+            entered = line.entered();
+        }
+        riseOrDive(targetZ);
+        return true;
     }
 
-    GeoPoint to(GeoPoint target) {
-        final int firstX = geoX;
-        final int firstY = geoY;
-        final int lastX = Geodata.toGeoX(target.x());
-        final int lastY = Geodata.toGeoY(target.y());
-        final int cells = Math.max(Math.abs(lastX - firstX), Math.abs(lastY - firstY));
-        final GridLineIterator2D line = new GridLineIterator2D(firstX, firstY, lastX, lastY);
-        line.next();
-        while (line.next()) {
-            final int done = Math.max(Math.abs(line.x() - firstX), Math.abs(line.y() - firstY));
-            riseOrDive(start.z() + (int) (((long) target.z() - start.z()) * done / cells));
-            if (!goOn(line.x(), line.y(), target.z())) {
-                return (geoX == firstX) && (geoY == firstY)
-                        ? new GeoPoint(start.x(), start.y(), z)
-                        : new GeoPoint(Geodata.toWorldX(geoX), Geodata.toWorldY(geoY), z);
-            }
-        }
-        riseOrDive(target.z());
-        return new GeoPoint(target.x(), target.y(), z);
+    /** Which part of the line leads to the middle of its way through the last cell. */
+    double middle() {
+        return middle;
+    }
+
+    int z() {
+        return z;
     }
 
     /** Within its cell, up to what is above and down to the bottom. */
@@ -68,36 +72,8 @@ final class StraightSwim {
         z = Math.max(floor, ceiling == NO_CEILING ? wanted : Math.min(wanted, ceiling - 1));
     }
 
-    /**
-     * Across a corner also by one of the cells beside it: along a slope the cells there lie as high as this one, and the side
-     * that is closed for the slope alone looks like a fence.
-     */
-    private boolean goOn(int nextX, int nextY, int goal) {
-        return step(nextX, nextY, goal)
-                || ((nextX != geoX)
-                        && (nextY != geoY)
-                        && (goBy(nextX, geoY, nextX, nextY, goal) || goBy(geoX, nextY, nextX, nextY, goal)));
-    }
-
-    /** Either both steps or none. */
-    private boolean goBy(int besideX, int besideY, int nextX, int nextY, int goal) {
-        final int fromX = geoX;
-        final int fromY = geoY;
-        final int fromZ = z;
-        if (step(besideX, besideY, goal) && step(nextX, nextY, goal)) {
-            return true;
-        }
-        geoX = fromX;
-        geoY = fromY;
-        z = fromZ;
-        return false;
-    }
-
-    private boolean step(int nextX, int nextY, int goal) {
-        if (enter(nextX, nextY)) {
-            return true;
-        }
-        // The bed rises faster than the straight way: up along it first, no higher than the goal.
+    /** The bed rises faster than the straight way: up along it first, no higher than the goal. */
+    private boolean riseAndEnter(int goal, int nextX, int nextY) {
         riseOrDive(Math.max(z, goal));
         return enter(nextX, nextY);
     }

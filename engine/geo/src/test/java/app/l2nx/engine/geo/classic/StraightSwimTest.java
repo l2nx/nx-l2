@@ -22,7 +22,6 @@ import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 /** The swimmer goes from cell 5 to cell 15 of a sea 800 deep; each case builds something into cell 10 and beyond. */
@@ -206,35 +205,5 @@ class StraightSwimTest {
         final GeoPoint actual = engine.swim(world(5), world(5), fromZ, world(15), world(5), toZ, 0);
 
         assertThat(actual).isEqualTo(new GeoPoint(world(cell), world(5), z));
-    }
-
-    /**
-     * Along a slope that rises by 48 to the north and to the west, from cell 5 5 to cell 10 0: every cell on the way lies as
-     * high as the last one. The pillars stand on both sides of its first corner. The goal is high enough for the way by
-     * the upper side.
-     */
-    @ParameterizedTest(name = "pillar to the east {0}, to the north {1}: gets there {2}")
-    @CsvSource({"false,false,true", "true,false,true", "false,true,true", "true,true,false"})
-    void swim_shouldGoAlongASlope_pastWhatStandsBesideIt(boolean east, boolean north, boolean arrives)
-            throws IOException {
-        final TestTile tile = new TestTile();
-        for (int x = 0; x <= 20; x++) {
-            for (int y = 0; y <= 10; y++) {
-                tile.cell(x, y, new Layer(-800 - ((x + y - 10) * 48), Direction.SOUTH | Direction.EAST));
-            }
-        }
-        if (east) {
-            tile.cell(6, 5, new Layer(200, Direction.ALL));
-        }
-        if (north) {
-            tile.cell(5, 4, new Layer(200, Direction.ALL));
-        }
-        tile.write(directory);
-        final ClassicGeoEngine engine = new ClassicGeoEngine(Geodata.load(directory), InstanceObstacles.NONE, SETTINGS);
-
-        final GeoPoint actual = engine.swim(world(5), world(5), -800, world(10), world(0), -760, 0);
-
-        assertThat(actual)
-                .isEqualTo(arrives ? new GeoPoint(world(10), world(0), -760) : new GeoPoint(world(5), world(5), -760));
     }
 }
