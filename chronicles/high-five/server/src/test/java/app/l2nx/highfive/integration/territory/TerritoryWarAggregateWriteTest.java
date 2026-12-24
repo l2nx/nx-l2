@@ -12,6 +12,7 @@ import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.database.JdbcTimes;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
@@ -37,8 +38,13 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.territory.TerritoryRegistrationRepository;
 import app.l2nx.highfive.repository.territory.TerritoryStateRepository;
+import app.l2nx.highfive.repository.territory.TerritoryWarHeadquartersRepository;
+import app.l2nx.highfive.repository.territory.TerritoryWarRepository;
+import app.l2nx.highfive.repository.territory.TerritoryWarRuinRepository;
+import app.l2nx.highfive.repository.territory.model.TerritoryWar;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -54,6 +60,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.test.util.ReflectionTestUtils;
 
 /** Every table of the territory war's aggregate: what memory holds after a change is what the database holds after a save. */
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
@@ -63,13 +70,19 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 class TerritoryWarAggregateWriteTest extends RepositoryTest {
     private static final SpringDataJdbc DATA = SpringDataJdbc.over(DATA_SOURCE);
     private static final UUID TERRITORY_WAR_ID = AggregateIds.named(TerritoryWarAggregate.TYPE);
+    private static final Instant BEGAN = Instant.parse("2026-01-05T10:00:00Z");
     private static final int GLUDIO = 1;
     private static final int DION = 2;
 
     private final TerritoryStateRepository stateRows = DATA.repository(TerritoryStateRepository.class);
     private final TerritoryRegistrationRepository registrationRows =
             DATA.repository(TerritoryRegistrationRepository.class);
-    private final TerritoryWarManager manager = new TerritoryWarManager(registrationRows, stateRows, DATA.template());
+    private final TerritoryWarRepository warRows = DATA.repository(TerritoryWarRepository.class);
+    private final TerritoryWarRuinRepository ruinRows = DATA.repository(TerritoryWarRuinRepository.class);
+    private final TerritoryWarHeadquartersRepository headquartersRows =
+            DATA.repository(TerritoryWarHeadquartersRepository.class);
+    private final TerritoryWarManager manager =
+            new TerritoryWarManager(registrationRows, stateRows, warRows, ruinRows, headquartersRows, DATA.template());
     private final ClanTable clans = mock(ClanTable.class);
     private final List<SaveOutcome> outcomes = new ArrayList<>();
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
@@ -198,8 +211,8 @@ class TerritoryWarAggregateWriteTest extends RepositoryTest {
         @Test
         void save_shouldInsertTheStates_whenTheDatabaseHasNone() {
             JDBC.sql("DELETE FROM territory_states").update();
-            final TerritoryWarManager firstStart =
-                    new TerritoryWarManager(registrationRows, stateRows, DATA.template());
+            final TerritoryWarManager firstStart = new TerritoryWarManager(
+                    registrationRows, stateRows, warRows, ruinRows, headquartersRows, DATA.template());
             WorldLoopExtension.runInPass(firstStart::load);
 
             save();
@@ -207,6 +220,41 @@ class TerritoryWarAggregateWriteTest extends RepositoryTest {
             assertThat(outcomes).containsExactly(new SaveOutcome.Committed());
             assertThat(stateRows.findAll())
                     .containsExactlyInAnyOrderElementsOf(WorldLoopExtension.callInPass(firstStart::stateRows));
+        }
+
+        /** Until it stands again nothing shows a war, and that must not take it for ended. */
+        @Test
+        void save_shouldKeepTheWarTheServerWentDownIn() {
+            JDBC.sql("INSERT INTO territory_wars VALUES (?)")
+                    .param(JdbcTimes.utc(BEGAN))
+                    .update();
+            JDBC.sql("INSERT INTO territory_war_ruins VALUES (7)").update();
+            JDBC.sql("INSERT INTO territory_war_headquarters VALUES (?, true, 1, 2, 3, 4)")
+                    .param(insertClan())
+                    .update();
+            final TerritoryWarManager restarted = new TerritoryWarManager(
+                    registrationRows, stateRows, warRows, ruinRows, headquartersRows, DATA.template());
+
+            WorldLoopExtension.runInPass(restarted::load);
+
+            assertThat(WorldLoopExtension.<Boolean>callInPass(
+                            () -> WorldPartition.writeBehind().hasUnsavedChanges(TERRITORY_WAR_ID)))
+                    .isFalse();
+            WorldLoopExtension.runInPass(() -> {
+                assertThat(restarted.warRows())
+                        .extracting(TerritoryWar::beganAt)
+                        .containsExactly(BEGAN);
+                assertThat(restarted.ruinRows()).hasSize(1);
+                assertThat(restarted.headquartersRows()).hasSize(1);
+                ReflectionTestUtils.setField(restarted, "interrupted", null);
+            });
+
+            save();
+
+            assertThat(outcomes).containsExactly(new SaveOutcome.Committed());
+            assertThat(warRows.findAll()).isEmpty();
+            assertThat(ruinRows.findAll()).isEmpty();
+            assertThat(headquartersRows.findAll()).isEmpty();
         }
 
         @Test
