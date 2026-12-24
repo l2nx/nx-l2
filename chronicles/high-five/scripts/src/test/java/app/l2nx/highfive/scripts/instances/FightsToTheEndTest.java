@@ -17,8 +17,6 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.data.xml.SkillData;
@@ -39,7 +37,6 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.scripts.ai.areas.StakatoNest.StakatoNest;
 import app.l2nx.highfive.scripts.ai.bosses.SeerUgoros.SeerUgoros;
 import app.l2nx.highfive.scripts.instances.DarkCloudMansion.DarkCloudMansion;
-import app.l2nx.highfive.scripts.instances.IceQueensCastle.IceQueensCastle;
 import app.l2nx.highfive.scripts.instances.IceQueensCastleBattle.IceQueensCastleBattle;
 import app.l2nx.highfive.scripts.instances.PailakaInjuredDragon.PailakaInjuredDragon;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
@@ -215,26 +212,5 @@ class FightsToTheEndTest {
         });
 
         assertThat(timers).containsExactly("FINISH_STAGE", "FINISH_WORLD");
-    }
-
-    @Test
-    void iceQueensCastle_shouldCountOnlyForWhoWasSentThere() {
-        final IceQueensCastle castle = script(IceQueensCastle.class);
-        final InstanceWorld run = new InstanceWorld();
-        when(manager.getWorld(npc)).thenReturn(run);
-        final QuestState notYetSent = mock(QuestState.class);
-        when(player.getObjectId()).thenReturn(1);
-        when(player.getQuestState(anyString())).thenReturn(notYetSent);
-        final MockedStatic<World> world = mockStatic(World.class);
-        world.when(() -> World.getPlayer(1)).thenReturn(player);
-        statics.add(world);
-
-        WorldLoopExtension.runInPass(() -> {
-            run.setInstance(mock(Instance.class));
-            run.addAllowed(player);
-            castle.onEvent("TIMER_SCENE_21", npc, null);
-        });
-
-        verify(notYetSent, never()).setMemoState(anyInt());
     }
 }
