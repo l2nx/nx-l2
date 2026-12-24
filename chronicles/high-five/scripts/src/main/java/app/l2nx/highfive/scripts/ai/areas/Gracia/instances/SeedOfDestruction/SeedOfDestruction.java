@@ -1029,39 +1029,22 @@ public class SeedOfDestruction extends Script {
         teleto.instanceId = instanceId;
 
         final Party party = player.getParty();
-        if (party == null) {
-            player.tell(ScriptText.WELCOME_TO_SEED_OF_DESTRUCTION);
-            teleportplayer(player, teleto, (SODWorld) world);
-            if (InstanceManager.getInstance().getInstance(instanceId).isRemoveBuffEnabled()) {
-                removeBuffs(player);
+        try (ScratchBuffers.Snapshot<Player> entering = ScratchBuffers.empty()) {
+            if (party == null) {
+                entering.add(player);
+            } else if (party.getCommandChannel() != null) {
+                party.getCommandChannel().collectMembers(entering);
+            } else {
+                party.collectMembers(entering);
             }
-
-            world.addAllowed(player);
-        } else if (party.getCommandChannel() != null) {
-            try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                party.getCommandChannel().collectMembers(members);
-                for (Player channelMember : members) {
-                    player.tell(ScriptText.WELCOME_TO_SEED_OF_DESTRUCTION);
-                    teleportplayer(channelMember, teleto, (SODWorld) world);
-                    if (InstanceManager.getInstance().getInstance(instanceId).isRemoveBuffEnabled()) {
-                        removeBuffs(channelMember);
-                    }
-
-                    world.addAllowed(channelMember);
+            for (Player member : entering) {
+                member.tell(ScriptText.WELCOME_TO_SEED_OF_DESTRUCTION);
+                teleportplayer(member, teleto, (SODWorld) world);
+                if (InstanceManager.getInstance().getInstance(instanceId).isRemoveBuffEnabled()) {
+                    removeBuffs(member);
                 }
-            }
-        } else {
-            try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                party.collectMembers(members);
-                for (Player partyMember : members) {
-                    player.tell(ScriptText.WELCOME_TO_SEED_OF_DESTRUCTION);
-                    teleportplayer(partyMember, teleto, (SODWorld) world);
-                    if (InstanceManager.getInstance().getInstance(instanceId).isRemoveBuffEnabled()) {
-                        removeBuffs(partyMember);
-                    }
 
-                    world.addAllowed(partyMember);
-                }
+                world.addAllowed(member);
             }
         }
 
