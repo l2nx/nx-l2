@@ -30,7 +30,6 @@ import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.tasks.player.TeleportTask;
-import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.type.JailZone;
 import app.l2nx.highfive.handler.IPunishmentHandler;
 import app.l2nx.highfive.html.HtmlDialog;
@@ -46,6 +45,7 @@ import app.l2nx.highfive.mechanics.punishment.PunishmentType;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripts.ScriptText;
+import app.l2nx.highfive.siege.EntryPlace;
 import java.time.Duration;
 import java.util.concurrent.TimeUnit;
 
@@ -67,8 +67,11 @@ public class JailHandler implements IPunishmentHandler {
     private void onPlayerLogin(OnPlayerLogin event) {
         final Player player = event.player();
 
-        if (player.isJailed() && !player.isInsideZone(ZoneId.JAIL)) {
-            applyToPlayer(null, player);
+        final EntryPlace.Reason reason = EntryPlace.reasonOf(player);
+        if (reason == EntryPlace.Reason.JAILED) {
+            tellOfTheJail(null, player);
+        } else if (reason == EntryPlace.Reason.RELEASED) {
+            tellOfTheRelease(player);
         } else if (player.isJailed()) {
             // Notify about remaining jail time.
             PunishmentTask task = PunishmentManager.getInstance()
@@ -81,8 +84,6 @@ public class JailHandler implements IPunishmentHandler {
                     player.tell(ScriptText.JAILED_FOREVER);
                 }
             }
-        } else if (!player.isJailed() && player.isInsideZone(ZoneId.JAIL) && !player.isGM()) {
-            removeFromPlayer(player);
         }
     }
 
@@ -109,8 +110,10 @@ public class JailHandler implements IPunishmentHandler {
         }
 
         WorldPartition.loop().schedule(new TeleportTask(player, JailZone.getLocationIn()), 2000, TimeUnit.MILLISECONDS);
+        tellOfTheJail(task, player);
+    }
 
-        // Show jail reason HTML message.
+    private static void tellOfTheJail(PunishmentTask task, Player player) {
         final HtmlDialog msg = new HtmlDialog();
         String content = HtmCache.getInstance().getHtm(player, "data/html/jail_in.htm");
         if (content != null) {
@@ -146,8 +149,10 @@ public class JailHandler implements IPunishmentHandler {
     private void removeFromPlayer(Player player) {
         WorldPartition.loop()
                 .schedule(new TeleportTask(player, JailZone.getLocationOut()), 2000, TimeUnit.MILLISECONDS);
+        tellOfTheRelease(player);
+    }
 
-        // Open a Html message to inform the player.
+    private static void tellOfTheRelease(Player player) {
         final HtmlDialog msg = new HtmlDialog();
         final String content = HtmCache.getInstance().getHtm(player, "data/html/jail_out.htm");
         if (content != null) {

@@ -23,6 +23,8 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.WorldLoader;
 import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.data.xml.MapRegionData;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
@@ -78,15 +80,12 @@ public class NoRestartZone extends ZoneType {
     }
 
     @Override
-    public void onPlayerLoginInside(Player player) {
+    public Location wayOutAtEntry(Player player) {
         WorldPartition.assertOwner();
-        if (!isEnabled()) {
-            return;
-        }
-
         if (((ClockBridge.wallMillis() - PlayTimes.previousAccessOf(player)) > restartTime)
                 && ((ClockBridge.gameMillis() - WorldLoader.getStartTime()) > restartAllowedTime)) {
-            player.teleToLocation(TeleportWhereType.TOWN);
+            return MapRegionData.getInstance().getTeleToLocation(player, TeleportWhereType.TOWN);
         }
+        return null;
     }
 }
