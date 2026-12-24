@@ -10,6 +10,7 @@ import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.HandysBlockCheckerManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.util.PacketLimit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -67,6 +68,13 @@ class BlockCheckerPacketsTest {
 
         send(red, new RequestExCubeGameChangeTeam(), ARENA, BLUE);
         assertThat(teamOf(red)).isEqualTo(BLUE);
+    }
+
+    @Test
+    void run_shouldChangeNoTeam_whenTheClientAsksTooFast() {
+        Packets.sendOver(PacketLimit.GROUP_CHANGE, red, new RequestExCubeGameChangeTeam(), ARENA - 1, BLUE);
+
+        assertThat(teamOf(red)).isEqualTo(RED);
     }
 
     /** Two of two have to agree: more than a half starts the match. */
