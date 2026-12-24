@@ -36,6 +36,7 @@ import app.l2nx.highfive.util.StatSet;
 import java.io.File;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
@@ -128,7 +129,9 @@ class MultisellReader implements IXmlReader {
     public boolean isValidXmlFile(File file) {
         return (file != null)
                 && file.isFile()
-                && XML_FILE_PATTERN.matcher(file.getName().toLowerCase()).matches();
+                && XML_FILE_PATTERN
+                        .matcher(file.getName().toLowerCase(Locale.ROOT))
+                        .matches();
     }
 
     private Entry parseEntry(Node node, int entryId, ListContainer list) {

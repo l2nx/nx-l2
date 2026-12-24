@@ -26,6 +26,7 @@ import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.reload.Reloads;
 import java.io.File;
+import java.util.Locale;
 import java.util.StringTokenizer;
 
 /**
@@ -38,7 +39,7 @@ public class AdminHtml implements IAdminCommandHandler {
     public boolean onCommand(String command, Player activeChar) {
         final StringTokenizer st = new StringTokenizer(command, " ");
         final String actualCommand = st.nextToken();
-        switch (actualCommand.toLowerCase()) {
+        switch (actualCommand.toLowerCase(Locale.ROOT)) {
             case "admin_html": {
                 if (!st.hasMoreTokens()) {
                     activeChar.sendSysMessage("Usage: //html path");

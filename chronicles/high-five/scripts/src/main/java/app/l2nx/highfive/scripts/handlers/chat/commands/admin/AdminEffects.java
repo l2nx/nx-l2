@@ -43,6 +43,7 @@ import app.l2nx.highfive.sevensigns.SevenSignsSky;
 import app.l2nx.highfive.sevensigns.view.SevenSignsSkyShown;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import java.time.Duration;
+import java.util.Locale;
 import java.util.StringTokenizer;
 import org.apache.commons.lang3.StringUtils;
 
@@ -289,14 +290,14 @@ public class AdminEffects implements IAdminCommandHandler {
                     radius = Integer.parseInt(st.nextToken());
                 }
 
-                final Team team = Team.valueOf(val.toUpperCase());
+                final Team team = Team.valueOf(val.toUpperCase(Locale.ROOT));
                 World.forEachVisibleObjectInRange(activeChar, Player.class, radius, player -> player.setTeam(team));
             } catch (Exception e) {
                 activeChar.sendSysMessage("Usage: //setteam_close <none|blue|red> [radius]");
             }
         } else if (command.startsWith("admin_setteam")) {
             try {
-                final Team team = Team.valueOf(st.nextToken().toUpperCase());
+                final Team team = Team.valueOf(st.nextToken().toUpperCase(Locale.ROOT));
                 Creature target = null;
                 if (activeChar.getTarget().isCreature()) {
                     target = activeChar.getTarget().asCreature();

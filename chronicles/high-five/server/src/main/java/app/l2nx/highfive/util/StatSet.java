@@ -30,6 +30,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -540,7 +541,7 @@ public class StatSet {
             throw new IllegalArgumentException("Invalid duration format: " + durationString);
         }
 
-        final String durationUnit = durationString.substring(index).toLowerCase();
+        final String durationUnit = durationString.substring(index).toLowerCase(Locale.ROOT);
         return switch (durationUnit) {
             case "sec", "secs" -> Duration.ofSeconds(durationValue);
             case "min", "mins" -> Duration.ofMinutes(durationValue);

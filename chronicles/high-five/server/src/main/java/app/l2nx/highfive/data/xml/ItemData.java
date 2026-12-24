@@ -39,6 +39,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import lombok.Getter;
@@ -81,7 +82,7 @@ public class ItemData {
         final File[] files = dir.listFiles();
         if (files != null) {
             for (File file : files) {
-                if (file.isFile() && file.getName().toLowerCase().endsWith(".xml")) {
+                if (file.isFile() && file.getName().toLowerCase(Locale.ROOT).endsWith(".xml")) {
                     list.add(file);
                 }
             }

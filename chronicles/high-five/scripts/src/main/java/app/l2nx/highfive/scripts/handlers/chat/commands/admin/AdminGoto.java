@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -145,7 +146,7 @@ public class AdminGoto implements IAdminCommandHandler {
 
     @Override
     public boolean onCommand(String command, Player activeChar) {
-        final String targetName = command.toLowerCase().replace("admin_goto ", "");
+        final String targetName = command.toLowerCase(Locale.ROOT).replace("admin_goto ", "");
         final String noSpacesTargetName = targetName.replace(" ", "");
         if (noSpacesTargetName.isEmpty()) {
             activeChar.sendMessage("Usage: //goto <area name, player name, npc name or npc id>");

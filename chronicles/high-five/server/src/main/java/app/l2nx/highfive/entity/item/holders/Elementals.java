@@ -29,6 +29,7 @@ import app.l2nx.highfive.mechanics.stats.Modifier;
 import app.l2nx.highfive.mechanics.stats.Modifier.Op;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.partition.WorldPartition;
+import java.util.Locale;
 
 @SingleWriter
 public class Elementals {
@@ -127,7 +128,7 @@ public class Elementals {
 
     public static byte getElementId(String name) {
         WorldPartition.assertOwner();
-        final String tmp = name.toLowerCase();
+        final String tmp = name.toLowerCase(Locale.ROOT);
         if (tmp.equals("fire")) {
             return FIRE;
         }
