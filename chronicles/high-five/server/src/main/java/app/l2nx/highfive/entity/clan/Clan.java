@@ -664,7 +664,7 @@ public class Clan {
     }
 
     /**
-     * Saves a castle or a fort the clan takes or loses in one transaction with the clan. A clan holds one of each, and
+     * Saves a residence the clan takes or loses in one transaction with the clan. A clan holds one of each kind, and
      * the owner column is unique: the clan can take another before the loss of the first is saved.
      */
     public void saveWithResidence(UUID residenceId) {
