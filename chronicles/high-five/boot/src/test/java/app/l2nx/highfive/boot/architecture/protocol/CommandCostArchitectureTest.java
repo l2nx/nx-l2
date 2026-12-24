@@ -136,7 +136,8 @@ class CommandCostArchitectureTest {
                             "AnswerPartyDistribution",
                             "AnswerPartyInvitation",
                             "AnswerPartyRoomInvitation",
-                            "AnswerQuestion")),
+                            "AnswerQuestion",
+                            "VoteForBlockChecker")),
             Map.entry(
                     Reason.BOUND_BY_THE_GAME,
                     Set.of(

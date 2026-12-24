@@ -143,6 +143,8 @@ import app.l2nx.highfive.matching.command.ListPartyRooms;
 import app.l2nx.highfive.matching.command.ListPartySeekers;
 import app.l2nx.highfive.matching.command.OustFromPartyRoom;
 import app.l2nx.highfive.matching.command.StopSeekingParty;
+import app.l2nx.highfive.minigame.command.ChangeBlockCheckerEntry;
+import app.l2nx.highfive.minigame.command.VoteForBlockChecker;
 import app.l2nx.highfive.movement.command.CompleteTeleport;
 import app.l2nx.highfive.movement.command.EndTurn;
 import app.l2nx.highfive.movement.command.MoveBlocked;
@@ -156,6 +158,7 @@ import app.l2nx.highfive.network.protocol.DuelDecoders;
 import app.l2nx.highfive.network.protocol.InboundDecoder;
 import app.l2nx.highfive.network.protocol.MallDecoders;
 import app.l2nx.highfive.network.protocol.ManorDecoders;
+import app.l2nx.highfive.network.protocol.MinigameDecoders;
 import app.l2nx.highfive.network.protocol.MovieDecoders;
 import app.l2nx.highfive.network.protocol.OlympiadDecoders;
 import app.l2nx.highfive.network.protocol.OpcodeTable;
@@ -403,6 +406,8 @@ final class P557Inbound {
 
     private static final int ICON_ACTION = 0x56;
     private static final int NAME_PET = 0x93;
+    private static final int CHANGE_BLOCK_CHECKER_ENTRY = 0x57;
+    private static final int VOTE_FOR_BLOCK_CHECKER = 0x59;
     private static final int BID_IN_ITEM_AUCTION = 0x36;
     private static final int SHOW_ITEM_AUCTION = 0x37;
     private static final int SHOW_GAME_POINTS = 0x89;
@@ -815,6 +820,8 @@ final class P557Inbound {
         table.command(CPetUseItem.OPCODE, UsePetItem.class, PetDecoders::use);
         table.command(CPetGetItem.OPCODE, SendPetToPickUp.class, PetDecoders::pickUp);
         table.command(NAME_PET, NamePet.class, PetDecoders::name);
+        table.exCommand(CHANGE_BLOCK_CHECKER_ENTRY, ChangeBlockCheckerEntry.class, MinigameDecoders::changeEntry);
+        table.exCommand(VOTE_FOR_BLOCK_CHECKER, VoteForBlockChecker.class, MinigameDecoders::vote);
         table.exCommand(BID_IN_ITEM_AUCTION, BidInItemAuction.class, MallDecoders::bid);
         table.exCommand(SHOW_ITEM_AUCTION, ShowItemAuction.class, MallDecoders::auction);
         table.exCommand(SHOW_GAME_POINTS, ShowGamePoints.class, MallDecoders::points);

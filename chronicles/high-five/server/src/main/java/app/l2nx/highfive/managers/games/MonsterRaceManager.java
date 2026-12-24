@@ -46,10 +46,11 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.MusicPlayed;
 import app.l2nx.highfive.message.view.SoundPlayed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.DeleteObject;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.MonRaceInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
+import app.l2nx.highfive.minigame.view.MonsterRaceShown;
+import app.l2nx.highfive.minigame.view.MonsterRaceShown.Phase;
+import app.l2nx.highfive.minigame.view.MonsterRaceShown.Runner;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.view.Despawned;
 import app.l2nx.highfive.repository.minigame.MonsterRaceBetRepository;
 import app.l2nx.highfive.repository.minigame.MonsterRaceRepository;
 import app.l2nx.highfive.repository.minigame.model.MonsterRaceBet;
@@ -61,6 +62,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.IntStream;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
@@ -94,11 +96,8 @@ public class MonsterRaceManager {
     private static final MusicPlayed SOUND_1 = new MusicPlayed("S_Race");
     private static final SoundPlayed SOUND_2 = new SoundPlayed("ItemSound2.race_start");
 
-    protected static final int[][] CODES = {
-        {-1, 0},
-        {0, 15322},
-        {13765, -1}
-    };
+    private static final int LAST_LANE = 181_875;
+    private static final int BETWEEN_LANES = 58;
 
     protected final List<Integer> npcTemplates = new ArrayList<>();
 
@@ -113,8 +112,6 @@ public class MonsterRaceManager {
     protected int finalCountdown = 0;
 
     protected RaceState currentRaceState = RaceState.RACE_END;
-
-    protected MonRaceInfo racePacket;
 
     private final Npc[] monsters = new Npc[8];
 
@@ -228,12 +225,11 @@ public class MonsterRaceManager {
                     newSpeeds();
 
                     currentRaceState = RaceState.ACCEPTING_BETS;
-                    racePacket = new MonRaceInfo(CODES[0][0], CODES[0][1], monsters, speeds);
 
                     final MessageShownBuilder msg =
                             MessageShown.builder(MessageKey.TICKETS_ARE_NOW_AVAILABLE_FOR_MONSTER_RACE_S1);
                     msg.number(raceNumber);
-                    broadcastToAllPlayersInDerbyZone(racePacket);
+                    broadcastToAllPlayersInDerbyZone(race(Phase.PREPARED));
                     broadcastToAllPlayersInDerbyZone(msg.build());
                     break;
                 }
@@ -350,16 +346,13 @@ public class MonsterRaceManager {
                 }
                 case 1080: {
                     currentRaceState = RaceState.STARTING_RACE;
-                    racePacket = new MonRaceInfo(CODES[1][0], CODES[1][1], monsters, speeds);
                     broadcastToAllPlayersInDerbyZone(MessageShown.of(MessageKey.THEY_RE_OFF));
                     broadcastToAllPlayersInDerbyZone(SOUND_1, SOUND_2);
-                    broadcastToAllPlayersInDerbyZone(racePacket);
+                    broadcastToAllPlayersInDerbyZone(race(Phase.STARTED));
                     break;
                 }
                 case 1085: {
-                    racePacket = new MonRaceInfo(CODES[2][0], CODES[2][1], monsters, speeds);
-
-                    broadcastToAllPlayersInDerbyZone(racePacket);
+                    broadcastToAllPlayersInDerbyZone(race(Phase.OVER));
                     break;
                 }
                 case 1115: {
@@ -385,15 +378,9 @@ public class MonsterRaceManager {
                     break;
                 }
                 case 1140: {
-                    broadcastToAllPlayersInDerbyZone(
-                            new DeleteObject(monsters[0]),
-                            new DeleteObject(monsters[1]),
-                            new DeleteObject(monsters[2]),
-                            new DeleteObject(monsters[3]),
-                            new DeleteObject(monsters[4]),
-                            new DeleteObject(monsters[5]),
-                            new DeleteObject(monsters[6]),
-                            new DeleteObject(monsters[7]));
+                    for (Npc monster : monsters) {
+                        broadcastToAllPlayersInDerbyZone(new Despawned(monster.getObjectId()));
+                    }
                     break;
                 }
             }
@@ -560,12 +547,24 @@ public class MonsterRaceManager {
         }
     }
 
-    private <T extends ZoneType> void broadcastToAllPlayersInDerbyZone(ServerPacket... packets) {
-        for (ServerPacket packet : packets) {
-            for (ZoneType zone : ZoneManager.getInstance().getAllZones(DerbyTrackZone.class)) {
-                packet.sendToAll(zone.getCharactersInside());
-            }
-        }
+    private MonsterRaceShown race(Phase phase) {
+        return new MonsterRaceShown(
+                phase,
+                IntStream.range(0, monsters.length)
+                        .mapToObj(i -> Runner.builder()
+                                .handle(monsters[i].getObjectId())
+                                .npcTemplateId(monsters[i].getTemplate().getDisplayId())
+                                .lane(LAST_LANE + (BETWEEN_LANES * (monsters.length - 1 - i)))
+                                .height(monsters[i].getTemplate().getCollisionHeight())
+                                .radius(monsters[i].getTemplate().getCollisionRadius())
+                                .speeds(
+                                        phase == Phase.STARTED
+                                                ? IntStream.of(speeds[i])
+                                                        .boxed()
+                                                        .toList()
+                                                : List.of())
+                                .build())
+                        .toList());
     }
 
     // TODO: callers receive the bean through their constructor (#41).

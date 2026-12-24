@@ -71,6 +71,16 @@ import app.l2nx.highfive.mechanics.olympiad.OlympiadInfo;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
 import app.l2nx.highfive.message.view.FreyaHallShown;
 import app.l2nx.highfive.message.view.MovieStarted;
+import app.l2nx.highfive.minigame.command.ChangeBlockCheckerEntry;
+import app.l2nx.highfive.minigame.command.VoteForBlockChecker;
+import app.l2nx.highfive.minigame.view.BlockCheckerShown;
+import app.l2nx.highfive.minigame.view.ColiseumKillsShown;
+import app.l2nx.highfive.minigame.view.ColiseumRecordShown;
+import app.l2nx.highfive.minigame.view.MatchLeft;
+import app.l2nx.highfive.minigame.view.MatchPhase;
+import app.l2nx.highfive.minigame.view.MatchPointsShown;
+import app.l2nx.highfive.minigame.view.MatchScoresShown;
+import app.l2nx.highfive.minigame.view.MonsterRaceShown;
 import app.l2nx.highfive.network.protocol.p267.P267Adapter;
 import app.l2nx.highfive.network.protocol.p267.mapper.P267Frames;
 import app.l2nx.highfive.network.protocol.p267.mapper.P267Mappers;
@@ -158,6 +168,7 @@ import java.time.Instant;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -191,6 +202,10 @@ class BothClientsTest {
     private static final String TRAITS = "05000000 01 65000000 01 66000000";
     /** Always on sale, never out of stock. */
     private static final String ON_SALE = "00000000 00000000 00 00 00 00 00 00000000 00000000";
+
+    /** The first of a race, up to the speeds: its places are those of the track. */
+    private static final String RUNNER =
+            "07000000 5bbb0f00 1b370000 73c60200 12f2ffff 302f0000 73c60200 12f2ffff 000000000000f03f 0000000000000040 78000000";
 
     private static final String MATCHES = "00000000 03000000 00000000 03000000 01000000 02000000"
             + text("Al") + text("Bo") + "04000000 02000000 01000000" + text("Al") + text("Bo")
@@ -770,6 +785,114 @@ class BothClientsTest {
                         new MallPurchaseEnded(MallPurchaseEnded.Result.NO_ROOM),
                         "fe d800" + " fcffffff",
                         "fe dc00" + " fcffffff"),
+                row(
+                        "Block Checker: the teams",
+                        new BlockCheckerShown.Teams(
+                                3,
+                                List.of(new BlockCheckerShown.Member(7, "Al")),
+                                List.of(new BlockCheckerShown.Member(8, "Bo"))),
+                        "fe 9700" + " 00000000 02000000 ffffffff 01000000 07000000" + text("Al") + "01000000 08000000"
+                                + text("Bo"),
+                        "fe 9800" + " 00000000 02000000 ffffffff 01000000 07000000" + text("Al") + "01000000 08000000"
+                                + text("Bo")),
+                row(
+                        "Block Checker: one joins the red",
+                        new BlockCheckerShown.Joined(new BlockCheckerShown.Member(7, "Al"), true),
+                        "fe 9700" + " 01000000 ffffffff 01000000 07000000" + text("Al"),
+                        "fe 9800" + " 01000000 ffffffff 01000000 07000000" + text("Al")),
+                row(
+                        "Block Checker: one leaves the blue",
+                        new BlockCheckerShown.Left(7, false),
+                        "fe 9700" + " 02000000 ffffffff 00000000 07000000",
+                        "fe 9800" + " 02000000 ffffffff 00000000 07000000"),
+                row(
+                        "Block Checker: seconds to the start",
+                        new BlockCheckerShown.StartsIn(10),
+                        "fe 9700" + " 03000000 0a000000",
+                        "fe 9800" + " 03000000 0a000000"),
+                row(
+                        "Block Checker: ready?",
+                        BlockCheckerShown.ReadyAsked.INSTANCE,
+                        "fe 9700" + " 04000000",
+                        "fe 9800" + " 04000000"),
+                row(
+                        "Block Checker: one goes from the red",
+                        new BlockCheckerShown.TeamChanged(7, true),
+                        "fe 9700" + " 05000000 07000000 01000000 00000000",
+                        "fe 9800" + " 05000000 07000000 01000000 00000000"),
+                row(
+                        "Block Checker: the list closes",
+                        BlockCheckerShown.Closed.INSTANCE,
+                        "fe 9700" + " ffffffff",
+                        "fe 9800" + " ffffffff"),
+                row(
+                        "Block Checker: points of a player",
+                        new BlockCheckerShown.PointsOfPlayer(new BlockCheckerShown.Points(300, 20, 30), 7, true, 5),
+                        "fe 9800" + " 00000000 2c010000 14000000 1e000000 01000000 07000000 05000000",
+                        "fe 9900" + " 00000000 2c010000 14000000 1e000000 01000000 07000000 05000000"),
+                row(
+                        "Block Checker: the red won",
+                        new BlockCheckerShown.Ended(true),
+                        "fe 9800" + " 01000000 01000000",
+                        "fe 9900" + " 01000000 01000000"),
+                row(
+                        "Block Checker: points",
+                        new BlockCheckerShown.Points(300, 20, 30),
+                        "fe 9800" + " 02000000 2c010000 14000000 1e000000",
+                        "fe 9900" + " 02000000 2c010000 14000000 1e000000"),
+                row(
+                        "the scores of a match",
+                        new MatchScoresShown(
+                                MatchPhase.GOES_ON,
+                                List.of(new MatchScoresShown.Score("Al", 9), new MatchScoresShown.Score("Bo", 3))),
+                        "fe 8900" + " 01000000 02000000" + text("Al") + "09000000" + text("Bo") + "03000000",
+                        "fe 8a00" + " 01000000 02000000" + text("Al") + "09000000" + text("Bo") + "03000000"),
+                row(
+                        "the own points in a match",
+                        new MatchPointsShown(9),
+                        "fe 8a00" + " 09000000",
+                        "fe 8b00" + " 09000000"),
+                row("a match left", MatchLeft.INSTANCE, "fe 8b00", "fe 8c00"),
+                row(
+                        "the table of the Coliseum",
+                        new ColiseumRecordShown(
+                                MatchPhase.OVER,
+                                1,
+                                new ColiseumRecordShown.Side(4, List.of(new ColiseumRecordShown.Fighter("Al", 4, 1))),
+                                new ColiseumRecordShown.Side(1, List.of())),
+                        "fe 7e00" + " 02000000 01000000 02000000 04000000 01000000 01000000" + text("Al")
+                                + "04000000 01000000 00000000",
+                        "fe 7f00" + " 02000000 01000000 02000000 04000000 01000000 01000000" + text("Al")
+                                + "04000000 01000000 00000000"),
+                row(
+                        "kills in the Coliseum",
+                        new ColiseumKillsShown(4, 1),
+                        "fe 7f00" + " 04000000 01000000",
+                        "fe 8000" + " 04000000 01000000"),
+                row(
+                        "a race of monsters: at the start",
+                        new MonsterRaceShown(MonsterRaceShown.Phase.PREPARED, List.of(runner(List.of()))),
+                        "e3" + " ffffffff 00000000 01000000" + RUNNER
+                                + "0000000000000000000000000000000000000000 00000000 00000000",
+                        "e3" + " ffffffff 00000000 01000000" + RUNNER
+                                + "0000000000000000000000000000000000000000 00000000 00000000"),
+                row(
+                        "a race of monsters: begun",
+                        new MonsterRaceShown(
+                                MonsterRaceShown.Phase.STARTED,
+                                List.of(runner(
+                                        IntStream.rangeClosed(1, 20).boxed().toList()))),
+                        "e3" + " 00000000 da3b0000 01000000" + RUNNER
+                                + "0102030405060708090a0b0c0d0e0f1011121314 00000000 00000000",
+                        "e3" + " 00000000 da3b0000 01000000" + RUNNER
+                                + "0102030405060708090a0b0c0d0e0f1011121314 00000000 00000000"),
+                row(
+                        "a race of monsters: over",
+                        new MonsterRaceShown(MonsterRaceShown.Phase.OVER, List.of(runner(List.of()))),
+                        "e3" + " c5350000 ffffffff 01000000" + RUNNER
+                                + "0000000000000000000000000000000000000000 00000000 00000000",
+                        "e3" + " c5350000 ffffffff 01000000" + RUNNER
+                                + "0000000000000000000000000000000000000000 00000000 00000000"),
                 row("the window of a servitor", new SummonWindowShown(false), "b1 01000000", "b1 01000000"),
                 row("the window of a pet", new SummonWindowShown(true), "b1 02000000", "b1 02000000"),
                 row(
@@ -921,6 +1044,20 @@ class BothClientsTest {
                 Arguments.of(new ShowMallProduct(1), "d0 8b00 01000000", "d0 8b00 01000000"),
                 Arguments.of(new BuyMallProduct(1, 5), "d0 8c00 01000000 05000000", "d0 8c00 01000000 05000000"),
                 Arguments.of(ShowRecentMallProducts.INSTANCE, "d0 8d00", "d0 8d00"),
+                Arguments.of(
+                        new ChangeBlockCheckerEntry(0, false),
+                        "d0 5a00 ffffffff 00000000",
+                        "d0 5700 ffffffff 00000000"),
+                Arguments.of(
+                        new ChangeBlockCheckerEntry(3, false),
+                        "d0 5a00 02000000 01000000",
+                        "d0 5700 02000000 01000000"),
+                Arguments.of(
+                        new ChangeBlockCheckerEntry(1, true), "d0 5a00 00000000 ffffffff", "d0 5700 00000000 ffffffff"),
+                Arguments.of(
+                        new VoteForBlockChecker(1, true), "d0 5c00 00000000 01000000", "d0 5900 00000000 01000000"),
+                Arguments.of(
+                        new VoteForBlockChecker(1, false), "d0 5c00 00000000 00000000", "d0 5900 00000000 00000000"),
                 Arguments.of(new PressTutorialMark(7), "87 07000000", "87 07000000"),
                 Arguments.of(new ReportTutorialEvent(2), "88 02000000", "88 02000000"),
                 Arguments.of(
@@ -937,6 +1074,17 @@ class BothClientsTest {
     private static Object decoded(GameProtocolAdapter adapter, String packet) {
         final ByteBuf frame = Unpooled.wrappedBuffer(HexFormat.of().parseHex(packet.replace(" ", "")));
         return adapter.lookup(frame).decoder().decode(frame, null);
+    }
+
+    private static MonsterRaceShown.Runner runner(List<Integer> speeds) {
+        return MonsterRaceShown.Runner.builder()
+                .handle(7)
+                .npcTemplateId(31003)
+                .lane(181875)
+                .height(1)
+                .radius(2)
+                .speeds(speeds)
+                .build();
     }
 
     private static OlympiadMatchesShown.Match match(int stadium, CompetitionType type, boolean fighting) {

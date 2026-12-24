@@ -63,7 +63,7 @@ class ArenaParticipantsHolderTest {
                     Named.of("getPlayerTeam", holder -> holder.getPlayerTeam(null)),
                     Named.of("getRedTeamSize", ArenaParticipantsHolder::getRedTeamSize),
                     Named.of("getBlueTeamSize", ArenaParticipantsHolder::getBlueTeamSize),
-                    Named.of("broadCastPacketToTeam", holder -> holder.broadCastPacketToTeam(null)),
+                    Named.of("tell", holder -> holder.tell(null)),
                     Named.of("clearPlayers", ArenaParticipantsHolder::clearPlayers),
                     Named.of("updateEvent", ArenaParticipantsHolder::updateEvent),
                     Named.of("checkAndShuffle", ArenaParticipantsHolder::checkAndShuffle));

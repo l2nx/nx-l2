@@ -35,9 +35,10 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.minigame.BlockChecker;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameAddPlayer;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameChangeTeam;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExCubeGameRemovePlayer;
+import app.l2nx.highfive.minigame.view.BlockCheckerShown.Joined;
+import app.l2nx.highfive.minigame.view.BlockCheckerShown.Left;
+import app.l2nx.highfive.minigame.view.BlockCheckerShown.Member;
+import app.l2nx.highfive.minigame.view.BlockCheckerShown.TeamChanged;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
@@ -163,7 +164,7 @@ public class HandysBlockCheckerManager {
             isRed = true;
         }
 
-        holder.broadCastPacketToTeam(new ExCubeGameAddPlayer(player, isRed));
+        holder.tell(new Joined(Member.of(player), isRed));
         return true;
     }
 
@@ -174,7 +175,7 @@ public class HandysBlockCheckerManager {
 
         holder.removePlayer(player, team);
         arenaVotes[arenaId].remove(player.getObjectId());
-        holder.broadCastPacketToTeam(new ExCubeGameRemovePlayer(player, isRed));
+        holder.tell(new Left(player.getObjectId(), isRed));
 
         final int teamSize = isRed ? holder.getRedTeamSize() : holder.getBlueTeamSize();
         if (teamSize == 0) {
@@ -208,7 +209,7 @@ public class HandysBlockCheckerManager {
             holder.removePlayer(player, 1);
         }
 
-        holder.broadCastPacketToTeam(new ExCubeGameChangeTeam(player, isFromRed));
+        holder.tell(new TeamChanged(player.getObjectId(), isFromRed));
     }
 
     public void clearPaticipantQueueByArenaId(int arenaId) {
