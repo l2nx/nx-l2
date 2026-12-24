@@ -112,10 +112,14 @@ final class CombatBehaviour implements LoadBehaviour {
         skillWait = Math.max(0, skillWait - 1);
         final long failed = bot.failedIntents(IntentKind.ATTACK) + bot.failedIntents(IntentKind.USE_SKILL);
         if (failed != failedActions) {
-            // The server refuses a target without saying why, so the refusal is what ends the fight with it.
+            // The server refuses a target without saying why, so the refusal is what ends the fight with it. It may
+            // come
+            // when the bot already fights the next one.
             failedActions = failed;
-            refusedTarget = target;
-            target = NO_TARGET;
+            refusedTarget = bot.lastFailedTarget();
+            if (target == refusedTarget) {
+                target = NO_TARGET;
+            }
         }
         // The server answers an attack during a cast with no more than ActionFailed, so it would only time out.
         if (bot.casting()) {
