@@ -24,6 +24,7 @@
 package app.l2nx.highfive.quest;
 
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.script.Talk;
@@ -40,12 +41,17 @@ final class QuestTalks {
     private final ScriptRegistration on;
     private final int npcId;
     private final List<StepTalk> talks = new ArrayList<>();
+    private final List<Gift> gifts = new ArrayList<>();
 
     /** {@code null} when the quest does not start here. */
     private QuestStart start;
 
     @Builder(toBuilder = true)
     private record StepTalk(Steps steps, Predicate<Player> who, Consumer<QuestTalk> handler) {}
+
+    /** What the NPC gives again to who has lost it. */
+    @Builder(toBuilder = true)
+    private record Gift(Items items, int itemId, Steps steps, Predicate<QuestProgress> owed) {}
 
     void startWith(QuestStart start) {
         if (this.start != null) {
@@ -61,8 +67,22 @@ final class QuestTalks {
         talks.add(StepTalk.builder().steps(steps).who(who).handler(handler).build());
     }
 
+    void giveAgain(Items items, int itemId, Steps steps, Predicate<QuestProgress> owed) {
+        gifts.add(Gift.builder()
+                .items(items)
+                .itemId(itemId)
+                .steps(steps)
+                .owed(owed)
+                .build());
+    }
+
     void answer(Talk talk) {
         final QuestProgress progress = quest.progressOf(talk.player());
+        gifts.stream()
+                .filter(gift -> gift.steps().include(progress)
+                        && gift.owed().test(progress)
+                        && !gift.items().owns(talk.player(), gift.itemId()))
+                .forEach(gift -> gift.items().give(talk.player(), gift.itemId(), 1));
         if (!progress.mayBegin()) {
             talks.stream()
                     .filter(step -> step.steps().include(progress) && step.who().test(talk.player()))

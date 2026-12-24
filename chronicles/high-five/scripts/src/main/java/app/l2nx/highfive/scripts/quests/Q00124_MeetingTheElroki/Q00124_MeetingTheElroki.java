@@ -106,6 +106,7 @@ public final class Q00124_MeetingTheElroki implements Script {
                 .open("32118-01.html");
         quest.talk(MANTARASA).atStep(FIND_THE_EGG).open("32118-03.html");
         quest.talk(MANTARASA).atStep(BRING_THE_EGG).open("32118-02.html");
+        quest.giveAgain(items, MANTARASA, MANTARASA_EGG, BRING_THE_EGG);
         quest.link(MANTARASA, "32118-04.html").atStep(FIND_THE_EGG).run(this::takeTheEgg);
     }
 

@@ -87,8 +87,10 @@ public final class Q00037_MakeFormalWear implements Script {
 
         quest.talk(JEREMY).atStep(VISIT_JEREMY).open("31521-01.html");
         quest.talk(JEREMY).atStep(DELIVER_THE_WINE).open("31521-03.html");
+        quest.giveAgain(items, JEREMY, ICE_WINE, DELIVER_THE_WINE);
         quest.talk(JEREMY).atStep(RETURN_TO_JEREMY).open("31521-04.html");
         quest.talk(JEREMY).atStep(DELIVER_THE_COOKIES).open("31521-06.html");
+        quest.giveAgain(items, JEREMY, BOX_OF_COOKIES, DELIVER_THE_COOKIES);
         quest.link(JEREMY, "31521-02.html").atStep(VISIT_JEREMY).run(this::takeTheWine);
         quest.link(JEREMY, "31521-05.html").atStep(RETURN_TO_JEREMY).run(this::takeTheCookies);
 

@@ -61,6 +61,7 @@ public class TravelerPassCourse {
         final int sponsor = pass.sponsor();
         quest.talk(sponsor).atStep(VISIT_THE_SPONSOR).open(sponsor + "-01.html");
         quest.talk(sponsor).atStep(VISIT_THE_ADDRESSEE).open(sponsor + "-03.html");
+        quest.giveAgain(items, sponsor, pass.delivered(), VISIT_THE_ADDRESSEE);
         quest.link(sponsor, sponsor + "-02.html").atStep(VISIT_THE_SPONSOR).run(click -> handOver(click, pass));
 
         final int addressee = pass.addressee();

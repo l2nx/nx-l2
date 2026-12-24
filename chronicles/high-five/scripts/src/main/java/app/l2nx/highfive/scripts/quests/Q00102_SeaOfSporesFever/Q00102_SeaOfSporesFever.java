@@ -23,6 +23,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
 import app.l2nx.highfive.quest.QuestKill;
 import app.l2nx.highfive.quest.QuestRegistration;
 import app.l2nx.highfive.quest.QuestTalk;
@@ -82,6 +83,12 @@ public final class Q00102_SeaOfSporesFever implements Script {
             RAYEN, COBENDELLS_MEDICINE4,
             GARTRANDELL, COBENDELLS_MEDICINE5);
 
+    private static final Map<Integer, QuestCounter> CURED = Map.of(
+            BERROS, QuestCounter.named("berrosCured"),
+            VELTRESS, QuestCounter.named("veltressCured"),
+            RAYEN, QuestCounter.named("rayenCured"),
+            GARTRANDELL, QuestCounter.named("gartrandellCured"));
+
     private static final int MEET_COBENDELL = 1;
     private static final int COLLECT_THE_TEARS = 2;
     private static final int BRING_THE_TEARS = 3;
@@ -123,8 +130,11 @@ public final class Q00102_SeaOfSporesFever implements Script {
         quest.talk(COBENDELL).atStep(BRING_THE_MEDICINE).open("30156-06.html");
         quest.talk(COBENDELL).atStep(VISIT_THE_SENTINELS).open("30156-07.html");
 
-        MEDICINES_OF_THE_SENTINELS.forEach((sentinel, medicine) ->
-                quest.talk(sentinel).atStep(VISIT_THE_SENTINELS).run(talk -> deliver(talk, medicine)));
+        MEDICINES_OF_THE_SENTINELS.forEach((sentinel, medicine) -> {
+            final QuestCounter cured = CURED.get(sentinel);
+            quest.talk(sentinel).atStep(VISIT_THE_SENTINELS).run(talk -> deliver(talk, medicine, cured));
+            quest.giveAgain(items, COBENDELL, medicine, progress -> progress.get(cured) == 0, VISIT_THE_SENTINELS);
+        });
 
         quest.kill(DRYAD, DRYAD_ELDER)
                 .atStep(COLLECT_THE_TEARS, BRING_THE_TEARS)
@@ -175,14 +185,15 @@ public final class Q00102_SeaOfSporesFever implements Script {
         talk.open("30284-04.html");
     }
 
-    private void deliver(QuestTalk talk, int medicine) {
+    private void deliver(QuestTalk talk, int medicine, QuestCounter cured) {
         final Player player = talk.player();
         if (!items.take(player, medicine, 1)) {
             talk.openNothingHere();
             return;
         }
 
-        if (MEDICINES_OF_THE_SENTINELS.values().stream().noneMatch(other -> items.has(player, other))) {
+        talk.progress().set(cured, 1);
+        if (CURED.values().stream().allMatch(sentinel -> talk.progress().get(sentinel) > 0)) {
             talk.progress().advanceQuietlyTo(RETURN);
         }
         talk.open(talk.npc().getId() + "-01.html");

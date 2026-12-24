@@ -75,6 +75,7 @@ public final class Q00031_SecretBuriedInTheSwamp implements Script {
 
         quest.talk(CORPSE_OF_DWARF).atStep(FIND_KRORIN).open("31665-01.html");
         quest.talk(CORPSE_OF_DWARF).atStep(TAKE_THE_JOURNAL).open("31665-03.html");
+        quest.giveAgain(items, CORPSE_OF_DWARF, KRORINS_JOURNAL, TAKE_THE_JOURNAL);
         quest.link(CORPSE_OF_DWARF, "31665-02.html").atStep(FIND_KRORIN).run(this::takeTheJournal);
 
         for (int index = 0; index < MONUMENTS.size(); index++) {
