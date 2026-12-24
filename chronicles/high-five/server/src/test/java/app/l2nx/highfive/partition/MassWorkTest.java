@@ -166,6 +166,39 @@ class MassWorkTest {
     }
 
     @Test
+    void run_shouldDoWhatDecidesAFightFirst_whateverWaitsLonger() {
+        WorldLoopExtension.runInPass(() -> {
+            IntStream.range(0, 4).forEach(number -> MassWork.run(Kind.PLAYER, () -> piece(number)));
+            IntStream.range(10, 12).forEach(number -> MassWork.run(Kind.HIT, () -> piece(number)));
+        });
+        assertThat(done).containsExactly(0, 1);
+
+        WorldLoopExtension.passAfter(MassWork.INTERVAL);
+        assertThat(done).containsExactly(0, 1, 10, 11);
+
+        WorldLoopExtension.passAfter(MassWork.INTERVAL);
+        assertThat(done).containsExactly(0, 1, 10, 11, 2, 3);
+    }
+
+    /** Or a fight that lasts would keep everybody from leaving, and one kind of them the others. */
+    @Test
+    void run_shouldDoOneOfTheOthersInEachInterval_inTurns_whileAFightLasts() {
+        WorldLoopExtension.runInPass(() -> {
+            IntStream.range(0, 9).forEach(number -> MassWork.run(Kind.HIT, () -> piece(number)));
+            IntStream.range(100, 102).forEach(number -> MassWork.run(Kind.PLAYER, () -> piece(number)));
+            IntStream.range(200, 202).forEach(number -> MassWork.run(Kind.CROWD, () -> piece(number)));
+        });
+        assertThat(done).containsExactly(0, 1);
+
+        WorldLoopExtension.passAfter(MassWork.INTERVAL);
+        assertThat(done).hasSize(5).startsWith(0, 1, 2, 3);
+        WorldLoopExtension.passAfter(MassWork.INTERVAL);
+
+        assertThat(done).hasSize(8);
+        assertThat(List.of(done.get(4), done.get(7))).containsExactlyInAnyOrder(100, 200);
+    }
+
+    @Test
     void finish_shouldGiveThePlayerWhatIsDue_andLeaveTheOthersTheirPlace() {
         final Player leaving = mock(Player.class);
         WorldLoopExtension.runInPass(() -> {

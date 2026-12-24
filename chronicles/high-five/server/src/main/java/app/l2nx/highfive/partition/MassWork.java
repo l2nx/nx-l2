@@ -14,8 +14,10 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Deque;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
@@ -30,7 +32,11 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 public final class MassWork {
-    /** Each has a queue of its own, and they take turns: a castle that is emptied does not hold up a traveller. */
+    /**
+     * Each has a queue of its own. What decides a fight goes first: a blow may not wait until five hundred have gone home. The others take
+     * turns, so a castle that is emptied does not hold up a traveller, and behind a fight that lasts one piece of theirs has its turn in
+     * each interval.
+     */
     public enum Kind {
         /** One player on its own: arrives, goes to a village, leaves the game. */
         PLAYER,
@@ -75,7 +81,8 @@ public final class MassWork {
             .<Deque<Piece>>map(_ -> new ArrayDeque<>())
             .toList();
     private final int[] waiting = new int[Kind.values().length];
-    private int turn;
+    private final Turns fight = new Turns(EnumSet.of(Kind.HIT, Kind.FLAG, Kind.WAY));
+    private final Turns others = new Turns(EnumSet.complementOf(EnumSet.copyOf(fight.kinds)));
     private long intervalUntil = Long.MIN_VALUE;
     private long spentNanos;
     private long caughtUpAt = Long.MIN_VALUE;
@@ -340,14 +347,21 @@ public final class MassWork {
         running = true;
         try {
             while (anyWaits() && hasTime()) {
-                final Piece piece = next();
-                warnOfLongWait(piece);
-                runTimed(piece);
+                runWaited(next());
+            }
+            final Piece behindTheFight = fight.isWaiting() ? others.next() : null;
+            if (behindTheFight != null) {
+                runWaited(behindTheFight);
             }
         } finally {
             running = false;
             wakeUp();
         }
+    }
+
+    private void runWaited(Piece piece) {
+        warnOfLongWait(piece);
+        runTimed(piece);
     }
 
     private void warnOfLongWait(Piece piece) {
@@ -372,16 +386,35 @@ public final class MassWork {
         return false;
     }
 
-    /** @return the first of the kind whose turn it is, {@code null} when nothing waits */
+    /** @return {@code null} when nothing waits */
     private Piece next() {
-        for (int i = 0; i < queues.size(); i++) {
-            turn = (turn + 1) % queues.size();
-            final Piece piece = take(Kind.values()[turn]);
-            if (piece != null) {
-                return piece;
-            }
+        final Piece piece = fight.next();
+        return piece != null ? piece : others.next();
+    }
+
+    private final class Turns {
+        private final List<Kind> kinds;
+        private int turn;
+
+        private Turns(Set<Kind> kinds) {
+            this.kinds = List.copyOf(kinds);
         }
-        return null;
+
+        private boolean isWaiting() {
+            return kinds.stream().anyMatch(kind -> waiting(kind) > 0);
+        }
+
+        /** @return the first of the kind whose turn it is, {@code null} when none of them waits */
+        private Piece next() {
+            for (int i = 0; i < kinds.size(); i++) {
+                turn = (turn + 1) % kinds.size();
+                final Piece piece = take(kinds.get(turn));
+                if (piece != null) {
+                    return piece;
+                }
+            }
+            return null;
+        }
     }
 
     private static void runOne(Piece piece) {
