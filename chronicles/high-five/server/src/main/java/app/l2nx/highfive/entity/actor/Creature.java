@@ -542,13 +542,16 @@ public abstract non-sealed class Creature extends Damageable {
         };
     }
 
-    public void setInsideZone(ZoneId zone, boolean state) {
+    /** @return whether that is a border: the first zone of its kind around it, or no longer any */
+    public boolean setInsideZone(ZoneId zone, boolean state) {
         WorldPartition.assertOwner();
+        final boolean before = zones[zone.ordinal()] > 0;
         if (state) {
             zones[zone.ordinal()]++;
-        } else if (zones[zone.ordinal()] > 0) {
+        } else if (before) {
             zones[zone.ordinal()]--;
         }
+        return before != (zones[zone.ordinal()] > 0);
     }
 
     public boolean isTransformed() {

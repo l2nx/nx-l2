@@ -23,6 +23,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.geo.GeoEngine;
+import app.l2nx.highfive.entity.ClientView;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
@@ -69,6 +70,7 @@ class BoatPeaceTest {
         // A mock runs no initializers.
         set(Creature.class, "zones", new byte[ZoneId.getZoneCount()]);
         set(WorldObject.class, "location", new Location(0, 0, 0));
+        doReturn(new ClientView(player)).when(player).clientView();
         doReturn(0).when(player).getInstanceId();
         doReturn(false).when(player).isTeleporting();
         doReturn(false).when(player).isGM();

@@ -10,6 +10,7 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
+import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -61,6 +62,38 @@ public final class RelationUpdates {
     public static void changedToViewers(Player shown) {
         WorldPartition.assertOwner();
         Replication.markChanged(shown, StateChange.RELATION_TO_VIEWERS);
+    }
+
+    /** The zones of {@link Hostility#attacksOnClick}; the others change nothing between players. */
+    public static void crossed(Player player, ZoneId zone) {
+        WorldPartition.assertOwner();
+        switch (zone) {
+            case PVP, SIEGE, PEACE, NO_PVP -> placeChanged(player);
+            default -> {}
+        }
+    }
+
+    /**
+     * The player stands where others may attack it or not, and it them, by another rule than before: a border, a siege around it that
+     * begins or ends, a boat. Whoever has selected the other is told in the next pass, everybody else in turn.
+     */
+    public static void placeChanged(Player player) {
+        WorldPartition.assertOwner();
+        // On the way into the world or through a teleport: who sees whom afterwards is told at first sight.
+        if ((player.viewerCount() == 0) && player.clientView().isEmpty()) {
+            return;
+        }
+        changedToViewers(player);
+        changedFor(List.of(player));
+        WorldPartition.loop().execute(() -> tellWhoSelected(player));
+    }
+
+    private static void tellWhoSelected(Player shown) {
+        shown.getStatus().forEachStatusListener(selecting -> {
+            if ((selecting instanceof Player viewer) && viewer.clientView().contains(shown)) {
+                tellIfChanged(shown, viewer);
+            }
+        });
     }
 
     /** The answer may still wait for its turn since a siege began, and a click is about to use it. */

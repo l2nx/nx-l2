@@ -6,7 +6,9 @@ package app.l2nx.highfive.replication;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
@@ -15,7 +17,10 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.action.Targets;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldTestObjects;
+import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.status.PlayerStatus;
+import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.view.RelationShown;
 import app.l2nx.highfive.replication.view.RelationsShown;
@@ -23,6 +28,7 @@ import app.l2nx.highfive.world.combat.Hostility;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -30,6 +36,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith(WorldLoopExtension.class)
@@ -61,6 +69,8 @@ class RelationUpdatesTest {
         when(player.changedState(ReplicationLane.RELATIONS)).thenReturn(waiting);
         final ChangedState selection = new ChangedState();
         when(player.changedState(ReplicationLane.MOVEMENT)).thenReturn(selection);
+        final ChangedState looks = new ChangedState();
+        when(player.changedState(ReplicationLane.VIEWERS)).thenReturn(looks);
         return player;
     }
 
@@ -173,6 +183,61 @@ class RelationUpdatesTest {
                 .isInstanceOfSatisfying(
                         RelationShown.class,
                         relation -> assertThat(relation.handle()).isEqualTo(101));
+    }
+
+    @ParameterizedTest(name = "{0}: {1}")
+    @CsvSource({"PVP, true", "SIEGE, true", "PEACE, true", "NO_PVP, true", "WATER, false", "TOWN, false"})
+    void crossed_shouldAskForBothDirections_whenAClickDependsOnTheZone(ZoneId zone, boolean expected) {
+        WorldLoopExtension.runInPass(() -> {
+            inView(1);
+
+            RelationUpdates.crossed(viewer, zone);
+
+            assertThat(marked(viewer)).isEqualTo(List.of(expected, expected));
+        });
+    }
+
+    @Test
+    void placeChanged_shouldAskForNothing_whenNobodyIsAround() {
+        WorldLoopExtension.runInPass(() -> {
+            RelationUpdates.placeChanged(viewer);
+
+            assertThat(marked(viewer)).isEqualTo(List.of(false, false));
+        });
+    }
+
+    @Test
+    void placeChanged_shouldTellWhoHasSelectedThePlayer_inTheNextPass() {
+        WorldLoopExtension.runInPass(() -> {
+            final Player crossing = inView(1).getFirst();
+            WorldTestObjects.show(crossing, viewer);
+            RelationUpdates.tellIfChanged(crossing, viewer);
+            toldBefore = port.events().size();
+            final PlayerStatus status = mock(PlayerStatus.class);
+            doAnswer(call -> {
+                        call.<Consumer<Creature>>getArgument(0).accept(viewer);
+                        return null;
+                    })
+                    .when(status)
+                    .forEachStatusListener(any());
+            when(crossing.getStatus()).thenReturn(status);
+
+            RelationUpdates.placeChanged(crossing);
+            hostility.when(() -> Hostility.attacksOnClick(viewer, crossing)).thenReturn(true);
+        });
+        WorldLoopExtension.passAfter(Duration.ZERO);
+
+        assertThat(port.events().subList(toldBefore, port.events().size()))
+                .singleElement()
+                .isInstanceOfSatisfying(
+                        RelationShown.class,
+                        relation -> assertThat(relation.attackable()).isTrue());
+    }
+
+    private static List<Boolean> marked(Player player) {
+        return List.of(
+                !player.changedState(ReplicationLane.RELATIONS).isEmpty(),
+                !player.changedState(ReplicationLane.VIEWERS).isEmpty());
     }
 
     private static void change(Player member, List<Player> viewers) {

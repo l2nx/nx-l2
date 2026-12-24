@@ -1082,11 +1082,6 @@ public class Player extends Playable {
         return autoSoulShot.contains(itemId);
     }
 
-    public boolean hasAutoSoulShots() {
-        WorldPartition.assertOwner();
-        return !autoSoulShot.isEmpty();
-    }
-
     public void setRegisteredOnEvent(boolean registeredOnEvent) {
         WorldPartition.assertOwner();
         this.registeredOnEvent = registeredOnEvent;
@@ -5069,6 +5064,16 @@ public class Player extends Playable {
         }
 
         return true;
+    }
+
+    @Override
+    public boolean setInsideZone(ZoneId zone, boolean state) {
+        WorldPartition.assertOwner();
+        final boolean crossed = super.setInsideZone(zone, state);
+        if (crossed) {
+            RelationUpdates.crossed(this, zone);
+        }
+        return crossed;
     }
 
     /** A boat is a peace zone for who is on board, but only as long as the player is there: asked, not counted. */

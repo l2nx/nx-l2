@@ -70,6 +70,11 @@ public final class ClientView {
         return objects.contains(object);
     }
 
+    public boolean isEmpty() {
+        WorldPartition.assertOwner();
+        return objects.isEmpty();
+    }
+
     /** Returns true only when this call put the object on the client; a player without a client sees nothing. */
     boolean show(WorldObject object) {
         if (!take(object)) {
