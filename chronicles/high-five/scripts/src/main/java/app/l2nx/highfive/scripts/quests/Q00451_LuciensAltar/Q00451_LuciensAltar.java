@@ -19,20 +19,23 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00451_LuciensAltar;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.QuestType;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Lucien's Altar (451)<br>
  * Original Jython script by Bloodshed.
  * @author malyelfik
  */
-public class Q00451_LuciensAltar extends Quest {
+@RequiredArgsConstructor
+public final class Q00451_LuciensAltar implements Script {
     // NPCs
     private static final int DAICHIR = 30537;
     private static final int[] ALTARS = {32706, 32707, 32708, 32709, 32710};
@@ -44,93 +47,57 @@ public class Q00451_LuciensAltar extends Quest {
     // Misc
     private static final int MIN_LEVEL = 80;
 
-    public Q00451_LuciensAltar() {
-        super(451);
-        addStartNpc(DAICHIR);
-        addTalkId(ALTARS);
-        addTalkId(DAICHIR);
-        registerQuestItems(REPLENISHED_BEAD, DISCHARGED_BEAD);
-    }
+    private static final int RECHARGE = 1;
+    private static final int RETURN = 2;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 451).items(REPLENISHED_BEAD, DISCHARGED_BEAD);
+
+        quest.start(DAICHIR)
+                .daily("30537-03.html")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30537-02.htm")
+                .offer("30537-01.htm")
+                .pages("30537-04.htm")
+                .accept("30537-05.htm", this::begin);
+        quest.talk(DAICHIR)
+                .atStep(RECHARGE)
+                .run(talk -> talk.open(items.has(talk.player(), DISCHARGED_BEAD) ? "30537-10.html" : "30537-09.html"));
+        quest.talk(DAICHIR).atStep(RETURN).run(this::reward);
+
+        for (int altar : ALTARS) {
+            final QuestCounter visits = QuestCounter.named(Integer.toString(altar));
+            quest.talk(altar).atStep(RECHARGE).run(talk -> recharge(talk, visits));
         }
-
-        String htmltext = null;
-        if (event.equals("30537-04.htm")) {
-            htmltext = event;
-        } else if (event.equals("30537-05.htm")) {
-            if (!qs.isCreated()) {
-                return null;
-            }
-
-            qs.startQuest();
-            giveItems(player, REPLENISHED_BEAD, 5);
-            htmltext = event;
-        }
-
-        return htmltext;
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
+    private void begin(QuestClick click) {
+        items.give(click.player(), REPLENISHED_BEAD, ALTARS.length);
+        click.open("30537-05.htm");
+    }
 
-        final int npcId = npc.getId();
-        if (npcId == DAICHIR) {
-            switch (qs.getState()) {
-                case State.COMPLETED: {
-                    if (!qs.isNowAvailable()) {
-                        htmltext = "30537-03.html";
-                        break;
-                    }
-
-                    qs.setState(State.CREATED);
-                    // fallthrou
-                }
-                case State.CREATED: {
-                    htmltext = (player.getLevel() >= MIN_LEVEL) ? "30537-01.htm" : "30537-02.htm";
-                    break;
-                }
-                case State.STARTED: {
-                    if (qs.isCond(1)) {
-                        if (qs.isSet("32706")
-                                || qs.isSet("32707")
-                                || qs.isSet("32708")
-                                || qs.isSet("32709")
-                                || qs.isSet("32710")) {
-                            htmltext = "30537-10.html";
-                        } else {
-                            htmltext = "30537-09.html";
-                        }
-                    } else {
-                        giveAdena(player, 255380, true); // Tauti reward: 13 773 960 exp, 16 232 820 sp, 742 800 Adena
-                        qs.exitQuest(QuestType.DAILY, true);
-                        htmltext = "30537-08.html";
-                    }
-                    break;
-                }
-            }
-        } else if (qs.isCond(1) && hasQuestItems(player, REPLENISHED_BEAD)) {
-            if (qs.getInt(String.valueOf(npcId)) == 0) {
-                qs.set(String.valueOf(npcId), "1");
-                takeItems(player, REPLENISHED_BEAD, 1);
-                giveItems(player, DISCHARGED_BEAD, 1);
-                playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                if (getQuestItemsCount(player, DISCHARGED_BEAD) >= 5) {
-                    qs.setCond(2, true);
-                }
-
-                htmltext = "recharge.html";
-            } else {
-                htmltext = "findother.html";
-            }
+    private void recharge(QuestTalk talk, QuestCounter visits) {
+        if (talk.progress().get(visits) > 0) {
+            talk.open("findother.html");
+            return;
         }
 
-        return htmltext;
+        if (items.take(talk.player(), REPLENISHED_BEAD, 1)) {
+            talk.progress().set(visits, 1);
+            items.giveQuestItem(talk.player(), DISCHARGED_BEAD, 1);
+            if (items.count(talk.player(), DISCHARGED_BEAD) >= ALTARS.length) {
+                talk.progress().advanceTo(RETURN);
+            }
+            talk.open("recharge.html");
+        }
+    }
+
+    private void reward(QuestTalk talk) {
+        items.rewardAdena(talk.player(), 255380); // Tauti reward: 13 773 960 exp, 16 232 820 sp, 742 800 Adena
+        talk.progress().finish();
+        talk.open("30537-08.html");
     }
 }

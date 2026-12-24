@@ -179,7 +179,6 @@ import app.l2nx.highfive.scripts.quests.Q00158_SeedOfEvil.Q00158_SeedOfEvil;
 import app.l2nx.highfive.scripts.quests.Q00159_ProtectTheWaterSource.Q00159_ProtectTheWaterSource;
 import app.l2nx.highfive.scripts.quests.Q00160_NerupasRequest.Q00160_NerupasRequest;
 import app.l2nx.highfive.scripts.quests.Q00161_FruitOfTheMotherTree.Q00161_FruitOfTheMotherTree;
-import app.l2nx.highfive.scripts.quests.Q00162_CurseOfTheUndergroundFortress.Q00162_CurseOfTheUndergroundFortress;
 import app.l2nx.highfive.scripts.quests.Q00163_LegacyOfThePoet.Q00163_LegacyOfThePoet;
 import app.l2nx.highfive.scripts.quests.Q00164_BloodFiend.Q00164_BloodFiend;
 import app.l2nx.highfive.scripts.quests.Q00165_ShilensHunt.Q00165_ShilensHunt;
@@ -385,8 +384,6 @@ import app.l2nx.highfive.scripts.quests.Q00426_QuestForFishingShot.Q00426_QuestF
 import app.l2nx.highfive.scripts.quests.Q00431_WeddingMarch.Q00431_WeddingMarch;
 import app.l2nx.highfive.scripts.quests.Q00432_BirthdayPartySong.Q00432_BirthdayPartySong;
 import app.l2nx.highfive.scripts.quests.Q00450_GraveRobberRescue.Q00450_GraveRobberRescue;
-import app.l2nx.highfive.scripts.quests.Q00451_LuciensAltar.Q00451_LuciensAltar;
-import app.l2nx.highfive.scripts.quests.Q00452_FindingtheLostSoldiers.Q00452_FindingtheLostSoldiers;
 import app.l2nx.highfive.scripts.quests.Q00453_NotStrongEnoughAlone.Q00453_NotStrongEnoughAlone;
 import app.l2nx.highfive.scripts.quests.Q00454_CompletelyLost.Q00454_CompletelyLost;
 import app.l2nx.highfive.scripts.quests.Q00455_WingsOfSand.Q00455_WingsOfSand;
@@ -459,7 +456,6 @@ import app.l2nx.highfive.scripts.quests.Q00650_ABrokenDream.Q00650_ABrokenDream;
 import app.l2nx.highfive.scripts.quests.Q00651_RunawayYouth.Q00651_RunawayYouth;
 import app.l2nx.highfive.scripts.quests.Q00652_AnAgedExAdventurer.Q00652_AnAgedExAdventurer;
 import app.l2nx.highfive.scripts.quests.Q00653_WildMaiden.Q00653_WildMaiden;
-import app.l2nx.highfive.scripts.quests.Q00654_JourneyToASettlement.Q00654_JourneyToASettlement;
 import app.l2nx.highfive.scripts.quests.Q00655_AGrandPlanForTamingWildBeasts.Q00655_AGrandPlanForTamingWildBeasts;
 import app.l2nx.highfive.scripts.quests.Q00659_IdRatherBeCollectingFairyBreath.Q00659_IdRatherBeCollectingFairyBreath;
 import app.l2nx.highfive.scripts.quests.Q00660_AidingTheFloranVillage.Q00660_AidingTheFloranVillage;
@@ -496,7 +492,6 @@ import app.l2nx.highfive.scripts.quests.Q00902_ReclaimOurEra.Q00902_ReclaimOurEr
 import app.l2nx.highfive.scripts.quests.Q00903_TheCallOfAntharas.Q00903_TheCallOfAntharas;
 import app.l2nx.highfive.scripts.quests.Q00904_DragonTrophyAntharas.Q00904_DragonTrophyAntharas;
 import app.l2nx.highfive.scripts.quests.Q00905_RefinedDragonBlood.Q00905_RefinedDragonBlood;
-import app.l2nx.highfive.scripts.quests.Q00906_TheCallOfValakas.Q00906_TheCallOfValakas;
 import app.l2nx.highfive.scripts.quests.Q00907_DragonTrophyValakas.Q00907_DragonTrophyValakas;
 import app.l2nx.highfive.scripts.quests.Q00998_FallenAngelSelect.Q00998_FallenAngelSelect;
 import app.l2nx.highfive.scripts.quests.Q10267_JourneyToGracia.Q10267_JourneyToGracia;
@@ -689,7 +684,6 @@ public class QuestMasterHandler {
         Q00159_ProtectTheWaterSource.class,
         Q00160_NerupasRequest.class,
         Q00161_FruitOfTheMotherTree.class,
-        Q00162_CurseOfTheUndergroundFortress.class,
         Q00163_LegacyOfThePoet.class,
         Q00164_BloodFiend.class,
         Q00165_ShilensHunt.class,
@@ -904,8 +898,6 @@ public class QuestMasterHandler {
         Q00431_WeddingMarch.class,
         Q00432_BirthdayPartySong.class,
         Q00450_GraveRobberRescue.class,
-        Q00451_LuciensAltar.class,
-        Q00452_FindingtheLostSoldiers.class,
         Q00453_NotStrongEnoughAlone.class,
         Q00454_CompletelyLost.class,
         Q00455_WingsOfSand.class,
@@ -978,7 +970,6 @@ public class QuestMasterHandler {
         Q00651_RunawayYouth.class,
         Q00652_AnAgedExAdventurer.class,
         Q00653_WildMaiden.class,
-        Q00654_JourneyToASettlement.class,
         Q00655_AGrandPlanForTamingWildBeasts.class,
         Q00659_IdRatherBeCollectingFairyBreath.class,
         Q00660_AidingTheFloranVillage.class,
@@ -1015,7 +1006,6 @@ public class QuestMasterHandler {
         Q00903_TheCallOfAntharas.class,
         Q00904_DragonTrophyAntharas.class,
         Q00905_RefinedDragonBlood.class,
-        Q00906_TheCallOfValakas.class,
         Q00907_DragonTrophyValakas.class,
         Q00998_FallenAngelSelect.class,
         Q10267_JourneyToGracia.class,
