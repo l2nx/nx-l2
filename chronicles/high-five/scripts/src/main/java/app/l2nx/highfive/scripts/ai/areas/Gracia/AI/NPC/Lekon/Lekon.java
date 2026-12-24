@@ -22,9 +22,9 @@ package app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.Lekon;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.managers.AirShipManager;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.vehicle.AirShipManager;
 
 /**
  * Lekon AI.
