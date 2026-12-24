@@ -19,8 +19,6 @@
  */
 package app.l2nx.highfive.data.xml;
 
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.EnchantSkillGroup;
 import app.l2nx.highfive.mechanics.skill.holders.EnchantSkillGroup.EnchantSkillHolder;
 import app.l2nx.highfive.mechanics.skill.holders.EnchantSkillLearn;
@@ -141,17 +139,6 @@ public class EnchantSkillGroupsData implements IXmlReader {
     }
 
     /**
-     * Gets the skill enchantment for skill.
-     * @param skill the skill
-     * @return the skill enchantment for skill
-     */
-    public EnchantSkillLearn getSkillEnchantmentForSkill(Skill skill) {
-        // There is enchantment for this skill and we have the required level of it.
-        final EnchantSkillLearn esl = getSkillEnchantmentBySkillId(skill.getId());
-        return (esl != null) && (skill.getLevel() >= esl.getBaseLevel()) ? esl : null;
-    }
-
-    /**
      * Gets the skill enchantment by skill id.
      * @param skillId the skill id
      * @return the skill enchantment by skill id
@@ -167,58 +154,6 @@ public class EnchantSkillGroupsData implements IXmlReader {
      */
     public EnchantSkillGroup getEnchantSkillGroupById(int id) {
         return enchantSkillGroups.get(id);
-    }
-
-    /**
-     * Gets the enchant skill sp cost.
-     * @param skill the skill
-     * @return the enchant skill sp cost
-     */
-    public int getEnchantSkillSpCost(Skill skill) {
-        final EnchantSkillLearn enchantSkillLearn = enchantSkillTrees.get(skill.getId());
-        if (enchantSkillLearn != null) {
-            final EnchantSkillHolder esh = enchantSkillLearn.getEnchantSkillHolder(skill.getLevel());
-            if (esh != null) {
-                return esh.getSpCost();
-            }
-        }
-
-        return Integer.MAX_VALUE;
-    }
-
-    /**
-     * Gets the enchant skill Adena cost.
-     * @param skill the skill
-     * @return the enchant skill Adena cost
-     */
-    public int getEnchantSkillAdenaCost(Skill skill) {
-        final EnchantSkillLearn enchantSkillLearn = enchantSkillTrees.get(skill.getId());
-        if (enchantSkillLearn != null) {
-            final EnchantSkillHolder esh = enchantSkillLearn.getEnchantSkillHolder(skill.getLevel());
-            if (esh != null) {
-                return esh.getAdenaCost();
-            }
-        }
-
-        return Integer.MAX_VALUE;
-    }
-
-    /**
-     * Gets the enchant skill rate.
-     * @param player the player
-     * @param skill the skill
-     * @return the enchant skill rate
-     */
-    public byte getEnchantSkillRate(Player player, Skill skill) {
-        final EnchantSkillLearn enchantSkillLearn = enchantSkillTrees.get(skill.getId());
-        if (enchantSkillLearn != null) {
-            final EnchantSkillHolder esh = enchantSkillLearn.getEnchantSkillHolder(skill.getLevel());
-            if (esh != null) {
-                return esh.getRate(player);
-            }
-        }
-
-        return 0;
     }
 
     /**

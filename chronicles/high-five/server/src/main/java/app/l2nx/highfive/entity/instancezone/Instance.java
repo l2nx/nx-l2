@@ -167,11 +167,6 @@ public class Instance {
         return pvP;
     }
 
-    public void setPvP(boolean pvP) {
-        WorldPartition.assertOwner();
-        this.pvP = pvP;
-    }
-
     public boolean isShowTimer() {
         WorldPartition.assertOwner();
         return template.timerShown();

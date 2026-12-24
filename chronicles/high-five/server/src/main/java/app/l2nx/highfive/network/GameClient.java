@@ -232,10 +232,6 @@ public class GameClient {
         return connection.protocolVersion();
     }
 
-    public boolean isProtocolOk() {
-        return connection.adapter() != null;
-    }
-
     public void setGameGuardOk(boolean value) {
         authedGG = value;
     }

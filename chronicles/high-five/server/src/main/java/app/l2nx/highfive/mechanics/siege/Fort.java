@@ -232,11 +232,6 @@ public class Fort extends AbstractResidence {
         return ownerClan;
     }
 
-    public int getFortType() {
-        WorldPartition.assertOwner();
-        return fortType;
-    }
-
     public int getFortState() {
         WorldPartition.assertOwner();
         return fortState;

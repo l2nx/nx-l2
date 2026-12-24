@@ -30,10 +30,10 @@ class WalkInfoTest {
                 walk.setBlocked(true);
                 walk.setStoppedByAttack(true);
                 walk.setBlocked(false);
-                return List.of(walk.isBlocked(), walk.isSuspended(), walk.isStoppedByAttack());
+                return List.of(walk.isBlocked(), walk.isStoppedByAttack());
             });
 
-            assertThat(actual).containsExactly(false, false, true);
+            assertThat(actual).containsExactly(false, true);
         }
     }
 

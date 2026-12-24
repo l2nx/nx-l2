@@ -395,21 +395,6 @@ public class Skill {
         pvPOnly = set.getBoolean("isPvPOnly", false);
     }
 
-    public boolean isAOE() {
-        switch (targetType) {
-            case AREA:
-            case AURA:
-            case BEHIND_AREA:
-            case BEHIND_AURA:
-            case FRONT_AREA:
-            case FRONT_AURA: {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     public boolean isDamage() {
         return hasEffectType(
                 EffectType.MAGICAL_ATTACK,
@@ -510,20 +495,12 @@ public class Skill {
         return (operateType != null) && operateType.isChanneling();
     }
 
-    public boolean isTransformation() {
-        return abnormalType == AbnormalType.TRANSFORM;
-    }
-
     public boolean useSoulShot() {
         return hasEffectType(EffectType.PHYSICAL_ATTACK, EffectType.PHYSICAL_ATTACK_HP_LINK);
     }
 
     public boolean useSpiritShot() {
         return magic == 1;
-    }
-
-    public boolean useFishShot() {
-        return hasEffectType(EffectType.FISHING);
     }
 
     public boolean isGMSkill() {

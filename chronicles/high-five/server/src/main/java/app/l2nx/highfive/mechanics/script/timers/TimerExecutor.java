@@ -118,19 +118,6 @@ public class TimerExecutor<T> {
     }
 
     /**
-     * Adds repeating timer
-     * @param event
-     * @param time
-     * @param npc
-     * @param player
-     * @return {@code true} if timer were successfully added, {@code false} in case it exists already
-     */
-    public boolean addRepeatingTimer(T event, long time, Npc npc, Player player) {
-        WorldPartition.assertOwner();
-        return addTimer(new TimerHolder<>(event, null, time, npc, player, true, eventListener, cancelListener, this));
-    }
-
-    /**
      * That method is executed right after notification to {@link IEventTimerEvent#onTimerEvent(TimerHolder)} in order to remove the holder from the timers map
      * @param holder
      */
@@ -183,21 +170,6 @@ public class TimerExecutor<T> {
         }
 
         return false;
-    }
-
-    /**
-     * @param event
-     * @return {@code true} if at least one timer for the given event were stopped, {@code false} otherwise
-     */
-    public boolean cancelTimers(T event) {
-        WorldPartition.assertOwner();
-        final List<TimerHolder<T>> timers = this.timers.remove(event);
-        if ((timers == null) || timers.isEmpty()) {
-            return false;
-        }
-
-        timers.forEach(TimerHolder::cancelTimer);
-        return true;
     }
 
     /**

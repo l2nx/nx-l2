@@ -6,8 +6,6 @@ package app.l2nx.highfive.repository.item;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.highfive.repository.item.model.ItemElemental;
-import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
@@ -39,12 +37,5 @@ public class ItemElementalRepository {
                 .map(elemental -> new Object[] {itemId, (short) elemental.element(), elemental.value()})
                 .toList();
         jdbcTemplate.batchUpdate(INSERT_ELEMENTAL, rows);
-    }
-
-    private static ItemElemental toElemental(ResultSet rs) throws SQLException {
-        return ItemElemental.builder()
-                .element(rs.getByte("element"))
-                .value(rs.getInt("element_value"))
-                .build();
     }
 }

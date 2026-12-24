@@ -36,7 +36,6 @@ import app.l2nx.highfive.entity.item.type.EtcItemType;
 import app.l2nx.highfive.util.DocumentItem;
 import java.io.File;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -183,14 +182,6 @@ public class ItemData {
     }
 
     /**
-     * Returns a collection of all armor items.
-     * @return a {@link Collection} of {@link Armor} objects representing all loaded armor items
-     */
-    public Collection<Armor> getAllArmors() {
-        return armors.values();
-    }
-
-    /**
      * Returns a set of all weapon item IDs available in the collection.
      * @return a {@link Set} of integers representing the IDs of all weapons
      */
@@ -199,27 +190,11 @@ public class ItemData {
     }
 
     /**
-     * Returns a collection of all weapon items.
-     * @return a {@link Collection} of {@link Weapon} objects representing all loaded weapon items
-     */
-    public Collection<Weapon> getAllWeapons() {
-        return weapons.values();
-    }
-
-    /**
      * Returns a set of all miscellaneous item IDs (non-armor, non-weapon items) available in the collection.
      * @return a {@link Set} of integers representing the IDs of all miscellaneous items
      */
     public Set<Integer> getAllEtcItemsId() {
         return etcItems.keySet();
-    }
-
-    /**
-     * Returns a collection of all miscellaneous items (non-armor, non-weapon items).
-     * @return a {@link Collection} of {@link EtcItem} objects representing all loaded miscellaneous items
-     */
-    public Collection<EtcItem> getAllEtcItems() {
-        return etcItems.values();
     }
 
     /**

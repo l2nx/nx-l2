@@ -474,18 +474,6 @@ public class CaptchaManager {
         }
     }
 
-    public void captchaSuccessfull(Player player) {
-        WorldPartition.assertOwner();
-        if (validation.get(player.getObjectId()) != null) {
-            validation.remove(player.getObjectId());
-        }
-    }
-
-    public boolean isAlredyInReportMode(Player player) {
-        WorldPartition.assertOwner();
-        return validation.get(player.getObjectId()) != null;
-    }
-
     private class ReportCheckTask implements Runnable {
         private final Player player;
 
