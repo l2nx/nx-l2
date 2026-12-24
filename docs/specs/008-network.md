@@ -721,6 +721,19 @@ What is tried on goes out for the first 19 slots of the paperdoll, under garment
 Five does not know; no merchant lets a player try such a thing on, and how the client wants them is not known.
 The server packets have the fields of High Five under the opcodes of the client. No real client confirms any of them.
 
+**Layouts of `p557` that differ from High Five and that no real client confirms yet.** Each is an assumption until a client reads it, and is checked against recorded packets or a live client before the launch:
+
+| What | Packets |
+| --- | --- |
+| Party: a change of a member, the pet of a member | `52`, `FE:18`, `FE:19`, `FE:6B` |
+| Friends: a friend in the list, one removed, one who comes and goes, the request | `75`, `57`, `59`, `83` |
+| Clan: the invitation, the window, its members, a change of the clan or of its state, the window for a game master | `2C`, `5A`, `5B`, `5C`, `8E`, `CD`, `96` |
+| The invitation to an alliance | `BB` |
+| Hennas: the preview and the list, to draw and to erase | `E4`, `E7`, `EE`, `E6` |
+| Freight: the items that may be sent | `D2` |
+| Skills: the enchants, their price, the skills of the clan | `FE:2A`, `FE:5F`, `FE:3A` |
+| Augmentation: the stone, the gemstones and the item for the removal in their places | `FE:55`, `FE:56`, `FE:58` |
+
 Mail and hennas, for `p557`. Every view event has a mapper, and `P557AdapterCompletenessTest` keeps it so.
 
 - **Both boxes work both ways:** the eleven packets of mail the client sends are the commands High Five has. The numbers of the mails, the messages about them and the cut of long subjects
