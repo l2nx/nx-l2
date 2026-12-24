@@ -80,12 +80,16 @@ public class PlayerLifecycles implements WorldSystem {
 
     /** For the steps of an exit that are in no slice yet: a failed one must not skip those after it. */
     public static void guarded(String step, Player player, Runnable work) {
+        final long start = System.nanoTime();
         try {
             work.run();
+            STEPS.merge(step, System.nanoTime() - start, Long::sum);
         } catch (RuntimeException | StackOverflowError | LinkageError e) {
             log.error("The step \"{}\" of {} failed", step, player, e);
         }
     }
+
+    public static final java.util.Map<String, Long> STEPS = new java.util.HashMap<>();
 
     private enum Step {
         LOADED,

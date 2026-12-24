@@ -1,0 +1,323 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.boot.integration.recording;
+
+import app.l2nx.engine.core.session.Session;
+import app.l2nx.engine.core.session.SessionState;
+import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.highfive.data.xml.NpcData;
+import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.PlayerLifecycles;
+import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.entity.groups.PartyDistributionType;
+import app.l2nx.highfive.network.Disconnection;
+import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.entity.actor.instance.Servitor;
+import app.l2nx.highfive.entity.zone.type.CastleZone;
+import app.l2nx.highfive.managers.CastleManager;
+import app.l2nx.highfive.network.CrowdConnections;
+import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.network.GameClientAdapter;
+import app.l2nx.highfive.network.GameConnection;
+import app.l2nx.highfive.network.protocol.p267.P267Adapter;
+import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.engine.core.loop.Loop;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.replication.system.ViewFilling;
+import app.l2nx.highfive.replication.system.ViewProperties;
+import java.lang.reflect.Field;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import org.springframework.context.ApplicationContext;
+import org.springframework.util.unit.DataSize;
+import sun.reflect.ReflectionFactory;
+
+/** Temporary: a half of a crowd is sent out of a castle by the teleport of the server. */
+public final class CrowdLeaves {
+    // Not what is measured: they shall see each other soon.
+    private static final ViewProperties VIEWS = ViewProperties.builder()
+            .fillRate(DataSize.ofGigabytes(100))
+            .unsentLimit(DataSize.ofGigabytes(1))
+            .build();
+
+    private static final class Client extends GameClient {
+        private final Session session = bareSession();
+        private final ClientPort port;
+
+        Client(GameConnection connection) {
+            super(connection);
+            port = new GameClientAdapter(connection);
+            connection.bind(session, this);
+        }
+
+        @Override
+        public Session session() {
+            return session;
+        }
+
+        @Override
+        public ClientPort port() {
+            return port;
+        }
+
+        @Override
+        public SessionState getConnectionState() {
+            return SessionState.AUTHED;
+        }
+    }
+
+    /** Real, without its constructor: a mock would cost more than what is measured. */
+    private static Session bareSession() {
+        try {
+            final Session session = (Session) ReflectionFactory.getReflectionFactory()
+                    .newConstructorForSerialization(Session.class, Object.class.getDeclaredConstructor())
+                    .newInstance();
+            final Field signalled = Session.class.getDeclaredField("signalled");
+            signalled.setAccessible(true);
+            signalled.set(session, new AtomicBoolean(true));
+            return session;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private final RecordedFight fight;
+    private final CrowdConnections connections;
+    private final List<Player> all = new ArrayList<>();
+    private final List<Location> places = new ArrayList<>();
+    private final CastleZone castle = CastleManager.getInstance().getCastleById(3).getResidenceZone();
+    private long now;
+
+    private CrowdLeaves(RecordedFight fight, ApplicationContext server) {
+        this.fight = fight;
+        connections = new CrowdConnections(server.getBean(P267Adapter.class), 267, 8);
+    }
+
+    public static void measure(
+            RecordedFight fight, ApplicationContext server, RecordedFight.Characters characters, int crowd, boolean summons, String tag) {
+        final CrowdLeaves scene = new CrowdLeaves(fight, server);
+        final MassWork of = MassWork.swap(new MassWork(System::nanoTime));
+        final ViewFilling filling = new ViewFilling(VIEWS, Duration.ofSeconds(1), System::nanoTime);
+        final ViewFilling fillingOf = Replication.swapFilling(filling);
+        fight.act(() -> filling.install(Loop.current()));
+        try {
+            scene.gather(characters, crowd, summons);
+            System.out.println("LEAVE " + tag + " summons " + summons + " " + scene.exits(60, 120));
+            System.out.println("LOST " + tag + " summons " + summons + " fighting " + scene.loseConnections(2_500, true));
+            System.out.println("LOST " + tag + " summons " + summons + " at peace " + scene.loseConnections(1_250, false));
+        } finally {
+            fight.act(() -> scene.all.stream().filter(Player::isOnline).forEach(player -> {
+                try {
+                    player.leaveWorld();
+                } catch (RuntimeException e) {
+                    System.out.println("CROWD end " + e);
+                }
+            }));
+            MassWork.swap(of);
+            Replication.swapFilling(fillingOf);
+            scene.connections.close();
+        }
+    }
+
+    private void gather(RecordedFight.Characters characters, int crowd, boolean summons) {
+        for (int i = 0; i < crowd; i += 50) {
+            final int from = i;
+            fight.act(() -> {
+                for (int n = from; n < Math.min(crowd, from + 50); n++) {
+                    final Player player = characters.load("crowd" + n, PlayerClass.DUELIST, 80);
+                    final Client client = new Client(connections.connect());
+                    client.setAccountName("crowd" + n);
+                    client.setPlayer(player);
+                    player.setClient(client);
+                    player.setOnline(true);
+                    final Location place = closePlace();
+                    places.add(place);
+                    player.spawnMe(place.getX(), place.getY(), place.getZ());
+                    if (summons) {
+                        final Servitor servitor = new Servitor(NpcData.getInstance().getTemplate(14_111), player);
+                        servitor.setLifeTime(3_600_000);
+                        servitor.setLifeTimeRemaining(3_600_000);
+                        player.setPet(servitor);
+                        servitor.spawnMe(place.getX() + 20, place.getY(), place.getZ());
+                    }
+                    all.add(player);
+                    if (n % 9 == 0) {
+                        player.joinParty(new Party(player, PartyDistributionType.FINDERS_KEEPERS));
+                    } else {
+                        player.joinParty(all.get(n - n % 9).getParty());
+                    }
+                }
+            });
+            settle(5);
+        }
+        settleUntilAllSeeAll();
+        final long[] seen = new long[1];
+        final long[] standing = new long[1];
+        fight.act(() -> all.forEach(player -> {
+            seen[0] += player.clientView().objects().size();
+            standing[0] += player.hasSummon() && player.getSummon().isSpawned() ? 1 : 0;
+        }));
+        System.out.println("CROWD in view of each on average " + seen[0] / all.size() + ", summons in the world "
+                + standing[0]);
+    }
+
+    /** All of them near enough for everybody to see everybody. */
+    private Location closePlace() {
+        Location place = castle.getZone().getRandomPoint();
+        while (!places.isEmpty() && Math.hypot(place.getX() - places.getFirst().getX(), place.getY() - places.getFirst().getY()) > 900) {
+            place = castle.getZone().getRandomPoint();
+        }
+        return place;
+    }
+
+    private void settleUntilAllSeeAll() {
+        final boolean[] waits = {true};
+        for (int i = 0; waits[0] && i < 400; i++) {
+            settle(10);
+            fight.act(() -> waits[0] = all.stream().anyMatch(player -> player.clientView().isWaiting()));
+        }
+        if (waits[0]) {
+            System.out.println("CROWD some still wait to see somebody");
+        }
+    }
+
+    private void settle(int steps) {
+        for (int i = 0; i < steps; i++) {
+            fight.skip(Duration.ofMillis(50));
+            now += 50;
+            connections.drain();
+        }
+    }
+
+    /** What one exit costs, and where. */
+    private String exits(int warm, int measured) {
+        final List<Long> leaves = new ArrayList<>();
+        final List<Long> deletes = new ArrayList<>();
+        for (int i = 0; i < warm + measured; i++) {
+            final Player player = all.removeLast();
+            if (i == warm) {
+                fight.act(PlayerLifecycles.STEPS::clear);
+            }
+            final boolean counts = i >= warm;
+            fight.act(() -> {
+                player.abortAttack();
+                final Disconnection exit = Disconnection.of(player);
+                long start = System.nanoTime();
+                player.leaveWorld();
+                if (counts) {
+                    leaves.add((System.nanoTime() - start) / 1_000);
+                }
+                start = System.nanoTime();
+                player.deleteMe();
+                if (counts) {
+                    deletes.add((System.nanoTime() - start) / 1_000);
+                }
+                exit.hashCode();
+            });
+            settle(2);
+        }
+        final StringBuilder steps = new StringBuilder();
+        PlayerLifecycles.STEPS.entrySet().stream()
+                .sorted(Map.Entry.<String, Long>comparingByValue().reversed())
+                .limit(10)
+                .forEach(step -> steps.append(" | ").append(step.getKey()).append(' ').append(step.getValue() / 1_000 / measured));
+        return "one exit us: leaveWorld " + spread(leaves) + ", deleteMe " + spread(deletes) + ", steps" + steps;
+    }
+
+    private static String spread(List<Long> times) {
+        times.sort(null);
+        return "median " + times.get(times.size() / 2) + " p90 " + times.get(times.size() * 9 / 10) + " max " + times.getLast();
+    }
+
+    /** 300 of the crowd lose their connection in one moment; the clock goes on by what each pass takes, as on a server. */
+    private String loseConnections(int among, boolean fighting) {
+        final List<Player> lost = new ArrayList<>();
+        final int step = Math.min(among, all.size()) / 300;
+        for (int i = 0; i < 300; i++) {
+            lost.add(all.get(i * step));
+        }
+        all.removeAll(lost);
+        final List<GameClient> clients = lost.stream().map(Player::getClient).toList();
+        fight.act(() -> lost.forEach(player -> {
+            if (fighting) {
+                AttackStanceTaskManager.getInstance().addAttackStanceTask(player);
+            } else {
+                AttackStanceTaskManager.getInstance().removeAttackStanceTask(player);
+            }
+        }));
+        System.gc();
+        final long[] late = new long[2];
+        final boolean[] over = new boolean[1];
+        fight.act(() -> probe(late, over));
+        final List<Long> passes = new ArrayList<>();
+        final long begin = now;
+        // As the sessions close: each by its own.
+        for (GameClient client : clients) {
+            final long took = System.nanoTime();
+            fight.act(client::onDisconnection);
+            passes.add(System.nanoTime() - took);
+        }
+        final long closed = passes.stream().mapToLong(Long::longValue).max().orElse(0);
+        passes.clear();
+        long first = 0;
+        long last = 0;
+        long longest = 0;
+        int longestAt = 0;
+        int over20 = 0;
+        int over50 = 0;
+        long busy = 0;
+        int most = 0;
+        int left = 300;
+        long stepMillis = 1;
+        while (left > 0 && now - begin < 90_000) {
+            now += stepMillis;
+            final long start = System.nanoTime();
+            fight.skip(Duration.ofMillis(stepMillis));
+            final long took = System.nanoTime() - start;
+            stepMillis = Math.max(1, (took + 999_999) / 1_000_000);
+            connections.drain();
+            final int[] online = new int[1];
+            for (Player player : lost) {
+                online[0] += player.isOnline() ? 1 : 0;
+            }
+            if (online[0] < left) {
+                first = first == 0 ? now : first;
+                last = now;
+                most = Math.max(most, left - online[0]);
+                busy += took;
+                left = online[0];
+                over20 += took > 20_000_000 ? 1 : 0;
+                over50 += took > 50_000_000 ? 1 : 0;
+                if (took > longest) {
+                    longest = took;
+                    longestAt = 300 - left;
+                }
+            }
+        }
+        over[0] = true;
+        settle(3);
+        return "left " + left + " first after ms " + (first - begin) + " all gone in ms " + (last - first) + " longest pass us "
+                + longest / 1_000 + " when gone " + longestAt + " most in one pass " + most + " passes over 20 ms " + over20
+                + " over 50 ms " + over50 + " busy ms " + busy / 1_000_000 + " other timers late by ms at most " + late[0]
+                + " closing us at most " + closed / 1_000;
+    }
+
+    /** A timer of somebody else, every 20 ms. */
+    private static void probe(long[] late, boolean[] over) {
+        final long due = Loop.current().gameNow() + 20;
+        Loop.current().schedule(() -> {
+            late[0] = Math.max(late[0], Loop.current().gameNow() - due);
+            if (!over[0]) {
+                probe(late, over);
+            }
+        }, 20, TimeUnit.MILLISECONDS);
+    }
+}

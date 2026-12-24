@@ -31,11 +31,7 @@ public final class SceneLoop {
     public static void run(GameClock clock, long seed, Consumer<Loop> scene) {
         final Object ofTheServer = bound();
         // The budgets are real time: a slow machine would spend them and put due timers and sends off to the next pass.
-        final EngineProperties settings = EngineProperties.defaults().toBuilder()
-                .deadlineBudget(Duration.ofDays(1))
-                .inputBudget(Duration.ofDays(1))
-                .passBudget(Duration.ofDays(1))
-                .build();
+        final EngineProperties settings = EngineProperties.defaults();
         final SimpleMeterRegistry registry = new SimpleMeterRegistry();
         final Loop loop = new Loop(PartitionRuntime.WORLD, clock, seed, settings, registry);
         WorldPartition.bind(loop);
