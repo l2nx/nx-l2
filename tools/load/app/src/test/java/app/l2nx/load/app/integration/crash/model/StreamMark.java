@@ -24,7 +24,7 @@ public enum StreamMark {
     BIDDERS_STORED,
     /** What the two clans who bid for a clan hall begin with is there. */
     HALL_BIDDERS_STORED,
-    /** What a lord begins with is there, and the castle of its clan. */
+    /** What a lord and a grower begin with is there, and the castle with its manor. */
     LORD_STORED,
     /** No server is running and one is about to start. */
     STARTING,

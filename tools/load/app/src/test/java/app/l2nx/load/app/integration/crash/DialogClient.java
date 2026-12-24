@@ -137,8 +137,12 @@ abstract class DialogClient<S> extends TownClient {
     }
 
     protected final long adena() {
+        return count(SeededItems.ADENA);
+    }
+
+    protected final long count(int templateId) {
         return bag().values().stream()
-                .filter(item -> item.templateId() == SeededItems.ADENA)
+                .filter(item -> item.templateId() == templateId)
                 .mapToLong(HeldItem::count)
                 .sum();
     }
