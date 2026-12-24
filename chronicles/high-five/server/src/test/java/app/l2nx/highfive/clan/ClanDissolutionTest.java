@@ -13,6 +13,7 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.EntityIds;
@@ -26,6 +27,7 @@ import app.l2nx.highfive.data.holders.ClanHallTemplate;
 import app.l2nx.highfive.data.sql.CharSummonTable;
 import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.data.sql.ClanTable;
+import app.l2nx.highfive.data.sql.CrestTable;
 import app.l2nx.highfive.data.xml.ClanHallData;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
@@ -81,6 +83,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InOrder;
@@ -109,6 +112,7 @@ class ClanDissolutionTest {
     private final FortManager forts = mock(FortManager.class);
     private final CHSiegeManager siegableHalls = mock(CHSiegeManager.class);
     private final AirShipManager airShips = mock(AirShipManager.class);
+    private final CrestTable crests = mock(CrestTable.class);
     private final ClanHallAuctionManager auctions = mock(ClanHallAuctionManager.class);
     private final SiegeManager castleSieges = mock(SiegeManager.class);
     private final FortSiegeManager fortSieges = mock(FortSiegeManager.class);
@@ -143,6 +147,7 @@ class ClanDissolutionTest {
         bind(FortManager.class, FortManager::getInstance, forts);
         bind(CHSiegeManager.class, CHSiegeManager::getInstance, siegableHalls);
         bind(AirShipManager.class, AirShipManager::getInstance, airShips);
+        bind(CrestTable.class, CrestTable::getInstance, crests);
         bind(ClanHallAuctionManager.class, ClanHallAuctionManager::getInstance, auctions);
         bind(SiegeManager.class, SiegeManager::getInstance, castleSieges);
         bind(FortSiegeManager.class, FortSiegeManager::getInstance, fortSieges);
@@ -244,6 +249,23 @@ class ClanDissolutionTest {
         destroy();
 
         verify(airShips).releaseClan(CLAN_ID);
+    }
+
+    @ParameterizedTest(name = "crests {0} and {1}")
+    @CsvSource({"11, 12", "11, 0", "0, 12", "0, 0"})
+    void dissolve_shouldDeleteTheCrests_afterTheRowOfTheClan(int crest, int largeCrest) {
+        WorldLoopExtension.runInPass(() -> {
+            clan.setCrestId(crest);
+            clan.setCrestLargeId(largeCrest);
+        });
+
+        destroy();
+
+        final InOrder order = inOrder(clanRepository, crests);
+        order.verify(clanRepository).deleteById(clanId);
+        order.verify(crests, times(crest == 0 ? 0 : 1)).removeCrest(crest);
+        order.verify(crests, times(largeCrest == 0 ? 0 : 1)).removeCrest(largeCrest);
+        verifyNoMoreInteractions(crests);
     }
 
     @Test
