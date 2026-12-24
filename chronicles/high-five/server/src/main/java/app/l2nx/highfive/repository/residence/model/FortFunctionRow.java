@@ -14,7 +14,7 @@ import org.springframework.data.relational.core.mapping.Table;
  * A paid function of a fort.
  *
  * @param rateMs fee period in milliseconds
- * @param endsAt when the paid period ends, {@code null} before the first fee is charged
+ * @param endsAt when the paid period ends
  */
 @Table("fort_functions")
 @Builder(toBuilder = true)

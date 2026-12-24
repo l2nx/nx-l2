@@ -26,9 +26,6 @@
  */
 package app.l2nx.highfive.entity.residences;
 
-import static app.l2nx.highfive.repository.LegacyValues.epochMillisOrZero;
-import static app.l2nx.highfive.repository.LegacyValues.instantOrNull;
-
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clan.ClanWindows;
 import app.l2nx.highfive.data.sql.ClanHallTable;
@@ -49,6 +46,7 @@ import app.l2nx.highfive.repository.residence.model.ClanHallFunctionRow;
 import app.l2nx.highfive.util.StatSet;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
@@ -87,9 +85,9 @@ public abstract class ClanHall {
 
     @SingleWriter
     public class ClanHallFunction extends AbstractResidenceFunction {
-        public ClanHallFunction(int type, int lvl, int lease, long rate, long time, boolean cwh) {
-            super(type, lvl, lease, rate, time);
-            startFee(cwh);
+        public ClanHallFunction(int type, int lvl, int lease, long rate, long endTime) {
+            super(type, lvl, lease, rate, endTime);
+            startFee();
         }
 
         @Override
@@ -333,8 +331,7 @@ public abstract class ClanHall {
                     row.functionLevel(),
                     row.lease(),
                     row.rateMs(),
-                    epochMillisOrZero(row.endsAt()),
-                    true));
+                    row.endsAt().toEpochMilli()));
         }
     }
 
@@ -350,7 +347,7 @@ public abstract class ClanHall {
                 .functionLevel(function.getLevel())
                 .lease(function.getLease())
                 .rateMs(function.getRate())
-                .endsAt(instantOrNull(function.getEndTime()))
+                .endsAt(Instant.ofEpochMilli(function.getEndTime()))
                 .build());
     }
 
@@ -365,8 +362,9 @@ public abstract class ClanHall {
                                 type,
                                 level,
                                 lease,
+                                rate,
                                 addNew,
-                                endTime -> new ClanHallFunction(type, level, lease, rate, endTime, false)));
+                                endTime -> new ClanHallFunction(type, level, lease, rate, endTime)));
     }
 
     public int getGrade() {

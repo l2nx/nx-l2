@@ -79,6 +79,7 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
+import java.time.Instant;
 import java.util.Calendar;
 import java.util.List;
 import java.util.UUID;
@@ -137,9 +138,9 @@ public class Fort extends AbstractResidence {
 
     @SingleWriter
     public class FortFunction extends AbstractResidenceFunction {
-        public FortFunction(int type, int level, int lease, long rate, long time, boolean cwh) {
-            super(type, level, lease, rate, time);
-            startFee(cwh);
+        public FortFunction(int type, int level, int lease, long rate, long endTime) {
+            super(type, level, lease, rate, endTime);
+            startFee();
         }
 
         @Override
@@ -533,8 +534,7 @@ public class Fort extends AbstractResidence {
                     row.functionLevel(),
                     row.lease(),
                     row.rateMs(),
-                    epochMillisOrZero(row.endsAt()),
-                    true));
+                    row.endsAt().toEpochMilli()));
         }
     }
 
@@ -558,8 +558,9 @@ public class Fort extends AbstractResidence {
                                 type,
                                 level,
                                 lease,
+                                rate,
                                 addNew,
-                                endTime -> new FortFunction(type, level, lease, rate, endTime, false)));
+                                endTime -> new FortFunction(type, level, lease, rate, endTime)));
     }
 
     public void activateInstance() {
@@ -920,7 +921,7 @@ public class Fort extends AbstractResidence {
                 .functionLevel(fortFunction.getLevel())
                 .lease(fortFunction.getLease())
                 .rateMs(fortFunction.getRate())
-                .endsAt(instantOrNull(fortFunction.getEndTime()))
+                .endsAt(Instant.ofEpochMilli(fortFunction.getEndTime()))
                 .build());
     }
 
