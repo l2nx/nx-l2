@@ -72,10 +72,12 @@ public final class Q00650_ABrokenDream implements Script {
         quest.link(GHOST_OF_A_RAILROAD_ENGINEER, "32054-07.html", "32054-08.html")
                 .atStep(COLLECT)
                 .open();
-        quest.link(GHOST_OF_A_RAILROAD_ENGINEER, "32054-09.html").atStep(COLLECT).run(click -> {
-            click.progress().finishRepeatable();
-            click.open("32054-09.html");
-        });
+        quest.link(GHOST_OF_A_RAILROAD_ENGINEER, "32054-09.html")
+                .atStep(COLLECT)
+                .run(click -> {
+                    click.progress().finishRepeatable();
+                    click.open("32054-09.html");
+                });
 
         CHANCES_OF_A_REMNANT.forEach((monster, chance) ->
                 quest.kill(monster).atStep(COLLECT).byRandomMember().run(kill -> collect(kill, chance)));
