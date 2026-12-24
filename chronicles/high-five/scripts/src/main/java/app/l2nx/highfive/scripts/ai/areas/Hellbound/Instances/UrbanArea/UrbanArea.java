@@ -39,13 +39,12 @@ import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.reflection.EntryRefusals;
+import app.l2nx.highfive.script.TimerScope;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.HellboundEngine;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.world.combat.Disposition;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
+import java.time.Duration;
 
 /**
  * Urban Area instance zone.
@@ -145,7 +144,7 @@ public class UrbanArea extends InstanceScript {
                         final Instance inst = InstanceManager.getInstance().getInstance(world.getInstanceId());
                         inst.setDuration(5 * 60000);
                         inst.setEmptyDestroyTime(0);
-                        WorldPartition.loop().schedule(() -> sendAway(world), 285000, TimeUnit.MILLISECONDS);
+                        world.timers().after(Duration.ofMillis(285000), () -> sendAway(world));
                         htmltext = "32343-02d.htm";
                     }
                 } else {
@@ -185,15 +184,15 @@ public class UrbanArea extends InstanceScript {
                             && !spawnedAmaskari.isDead()
                             && (getRandom(1000) < 25)
                             && LocationUtil.checkIfInRange(5000, npc, spawnedAmaskari, false)) {
-                        final ScheduledFuture<?> activeAmaskariCall =
-                                world.getParameters().getObject("activeAmaskariCall", ScheduledFuture.class);
+                        final TimerScope activeAmaskariCall =
+                                world.getParameters().getObject("activeAmaskariCall", TimerScope.class);
                         if (activeAmaskariCall != null) {
-                            activeAmaskariCall.cancel(true);
+                            activeAmaskariCall.cancelAll();
                         }
 
-                        world.setParameter(
-                                "activeAmaskariCall",
-                                WorldPartition.loop().schedule(new CallAmaskari(npc), 25000, TimeUnit.MILLISECONDS));
+                        final TimerScope call = world.timers();
+                        call.after(Duration.ofSeconds(25), new CallAmaskari(npc));
+                        world.setParameter("activeAmaskariCall", call);
                     }
                 }
             }
@@ -227,15 +226,15 @@ public class UrbanArea extends InstanceScript {
                     && !spawnedAmaskari.isDead()
                     && (getRandom(1000) < 25)
                     && LocationUtil.checkIfInRange(1000, npc, spawnedAmaskari, false)) {
-                final ScheduledFuture<?> activeAmaskariCall =
-                        world.getParameters().getObject("activeAmaskariCall", ScheduledFuture.class);
+                final TimerScope activeAmaskariCall =
+                        world.getParameters().getObject("activeAmaskariCall", TimerScope.class);
                 if (activeAmaskariCall != null) {
-                    activeAmaskariCall.cancel(true);
+                    activeAmaskariCall.cancelAll();
                 }
 
-                world.setParameter(
-                        "activeAmaskariCall",
-                        WorldPartition.loop().schedule(new CallAmaskari(npc), 25000, TimeUnit.MILLISECONDS));
+                final TimerScope call = world.timers();
+                call.after(Duration.ofSeconds(25), new CallAmaskari(npc));
+                world.setParameter("activeAmaskariCall", call);
             }
         }
     }
@@ -277,15 +276,15 @@ public class UrbanArea extends InstanceScript {
                     && !spawnedAmaskari.isDead()
                     && (getRandom(1000) < 25)
                     && LocationUtil.checkIfInRange(range, npc, spawnedAmaskari, false)) {
-                final ScheduledFuture<?> activeAmaskariCall =
-                        world.getParameters().getObject("activeAmaskariCall", ScheduledFuture.class);
+                final TimerScope activeAmaskariCall =
+                        world.getParameters().getObject("activeAmaskariCall", TimerScope.class);
                 if (activeAmaskariCall != null) {
-                    activeAmaskariCall.cancel(true);
+                    activeAmaskariCall.cancelAll();
                 }
 
-                world.setParameter(
-                        "activeAmaskariCall",
-                        WorldPartition.loop().schedule(new CallAmaskari(npc), 25000, TimeUnit.MILLISECONDS));
+                final TimerScope call = world.timers();
+                call.after(Duration.ofSeconds(25), new CallAmaskari(npc));
+                world.setParameter("activeAmaskariCall", call);
             }
         }
     }

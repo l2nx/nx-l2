@@ -60,7 +60,6 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ArrayUtils;
 
@@ -577,10 +576,8 @@ public class HallOfErosionAttack extends Script {
                 npc.deleteMe();
                 final Npc deadTumor = addSpawn(TUMOR_DEAD, loc, world.getInstanceId());
                 world.addDeadTumors(deadTumor);
-                WorldPartition.loop()
-                        .schedule(new TumorRevival(deadTumor, world), world.tumorRespawnTime, TimeUnit.MILLISECONDS);
-                WorldPartition.loop()
-                        .schedule(new RegenerationCoffinSpawn(deadTumor, world), 20000, TimeUnit.MILLISECONDS);
+                world.timers().after(Duration.ofMillis(world.tumorRespawnTime), new TumorRevival(deadTumor, world));
+                world.timers().after(Duration.ofMillis(20000), new RegenerationCoffinSpawn(deadTumor, world));
                 if (world.getTumorCount() >= 1) {
                     world.tell(ScreenLineShown.of(
                             NpcStringId

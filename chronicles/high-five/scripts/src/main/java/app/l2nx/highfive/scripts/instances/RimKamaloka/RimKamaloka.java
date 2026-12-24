@@ -56,14 +56,15 @@ import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.script.TimerScope;
 import app.l2nx.highfive.scripts.ScriptText;
+import java.time.Duration;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 
@@ -322,10 +323,10 @@ public class RimKamaloka extends Script {
         private boolean finished = false;
         private boolean rewarded = false;
 
-        private ScheduledFuture<?> finishTask = null;
+        private TimerScope finishTask;
         private Set<Monster> spawnedMobs = new LinkedHashSet<>();
         private Map<Integer, Long> lastAttack = new HashMap<>();
-        private ScheduledFuture<?> despawnTask = null;
+        private TimerScope despawnTask;
 
         public RimKamaWorld() {}
 
@@ -429,16 +430,6 @@ public class RimKamaloka extends Script {
             this.rewarded = rewarded;
         }
 
-        public ScheduledFuture<?> getFinishTask() {
-            WorldPartition.assertOwner();
-            return finishTask;
-        }
-
-        public void setFinishTask(ScheduledFuture<?> finishTask) {
-            WorldPartition.assertOwner();
-            this.finishTask = finishTask;
-        }
-
         public void collectSpawnedMobs(Collection<? super Monster> target) {
             WorldPartition.assertOwner();
             target.addAll(spawnedMobs);
@@ -492,16 +483,6 @@ public class RimKamaloka extends Script {
         public void clearLastAttack() {
             WorldPartition.assertOwner();
             lastAttack.clear();
-        }
-
-        public ScheduledFuture<?> getDespawnTask() {
-            WorldPartition.assertOwner();
-            return despawnTask;
-        }
-
-        public void setDespawnTask(ScheduledFuture<?> despawnTask) {
-            WorldPartition.assertOwner();
-            this.despawnTask = despawnTask;
         }
     }
 
@@ -894,10 +875,11 @@ public class RimKamaloka extends Script {
 
             // Spawn NPCs.
             spawnKama(world);
-            world.setFinishTask(
-                    WorldPartition.loop().schedule(new FinishTask(world), DURATION * 60000, TimeUnit.MILLISECONDS));
-            world.setDespawnTask(WorldPartition.loop()
-                    .scheduleAtFixedRate(new DespawnTask(world), 1000, 1000, TimeUnit.MILLISECONDS));
+            world.finishTask = world.timers();
+            world.finishTask.after(Duration.ofMillis(DURATION * 60000), new FinishTask(world));
+            world.despawnTask = world.timers();
+            world.despawnTask.every(Duration.ofMillis(1000), Duration.ofMillis(1000), new DespawnTask(world));
+            // Not a timer of the run: who leaves early and lets it close would enter a new one at once.
             WorldPartition.loop().schedule(new LockTask(world), LOCK_TIME * 60000, TimeUnit.MILLISECONDS);
 
             world.addAllowed(player);
@@ -1000,15 +982,9 @@ public class RimKamaloka extends Script {
                     world.setFinished(true);
                     world.clearSpawnedMobs();
                     world.clearLastAttack();
-                    if (world.getFinishTask() != null) {
-                        world.getFinishTask().cancel(false);
-                        world.setFinishTask(null);
-                    }
+                    world.finishTask.cancelAll();
 
-                    if (world.getDespawnTask() != null) {
-                        world.getDespawnTask().cancel(false);
-                        world.setDespawnTask(null);
-                    }
+                    world.despawnTask.cancelAll();
 
                     InstanceManager.getInstance().destroyInstance(world.getInstanceId());
                 }
@@ -1027,10 +1003,7 @@ public class RimKamaloka extends Script {
         public void run() {
             if (world != null) {
                 world.setFinished(true);
-                if (world.getDespawnTask() != null) {
-                    world.getDespawnTask().cancel(false);
-                    world.setDespawnTask(null);
-                }
+                world.despawnTask.cancelAll();
 
                 world.clearSpawnedMobs();
                 world.clearLastAttack();

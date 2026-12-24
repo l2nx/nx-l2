@@ -55,6 +55,7 @@ import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.reflection.EntryRefusals;
 import app.l2nx.highfive.reflection.Reentries;
+import app.l2nx.highfive.script.TimerScope;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.Marches;
 import app.l2nx.highfive.scripts.quests.Q00698_BlockTheLordsEscape.Q00698_BlockTheLordsEscape;
 import app.l2nx.highfive.util.LocationUtil;
@@ -62,8 +63,6 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ArrayUtils;
 
@@ -79,8 +78,8 @@ public class HeartInfinityDefence extends Script {
         private List<Npc> npcList = new ArrayList<>();
         private List<Npc> deadTumors = new ArrayList<>();
         private long startTime = 0;
-        private ScheduledFuture<?> timerTask = null;
-        private ScheduledFuture<?> wagonSpawnTask = null;
+        private TimerScope timerTask;
+        private TimerScope wagonSpawnTask;
         private boolean ended;
         private Npc preawakenedEchmus;
         private int coffinsCreated;
@@ -148,26 +147,6 @@ public class HeartInfinityDefence extends Script {
         public void setStartTime(long startTime) {
             WorldPartition.assertOwner();
             this.startTime = startTime;
-        }
-
-        public ScheduledFuture<?> getTimerTask() {
-            WorldPartition.assertOwner();
-            return timerTask;
-        }
-
-        public void setTimerTask(ScheduledFuture<?> timerTask) {
-            WorldPartition.assertOwner();
-            this.timerTask = timerTask;
-        }
-
-        public ScheduledFuture<?> getWagonSpawnTask() {
-            WorldPartition.assertOwner();
-            return wagonSpawnTask;
-        }
-
-        public void setWagonSpawnTask(ScheduledFuture<?> wagonSpawnTask) {
-            WorldPartition.assertOwner();
-            this.wagonSpawnTask = wagonSpawnTask;
         }
     }
 
@@ -439,133 +418,119 @@ public class HeartInfinityDefence extends Script {
             ((HIDWorld) world).setStartTime(ClockBridge.gameMillis());
             // From the beginning: who leaves before the end has had their run too.
             Reentries.lockAll(world);
-            ((HIDWorld) world)
-                    .setTimerTask(WorldPartition.loop()
-                            .scheduleAtFixedRate(
-                                    new TimerTask((HIDWorld) world), 298 * 1000, 5 * 60 * 1000, TimeUnit.MILLISECONDS));
-            conquestBegins((HIDWorld) world);
+            final HIDWorld run = (HIDWorld) world;
+            run.timerTask = run.timers();
+            run.timerTask.every(Duration.ofSeconds(298), Duration.ofMinutes(5), new TimerTask(run));
+            conquestBegins(run);
         }
     }
 
     private void conquestBegins(HIDWorld world) {
-        WorldPartition.loop()
-                .schedule(
-                        () -> {
-                            if (world.isOver()) {
-                                return;
+        world.timers().after(Duration.ofMillis(20000), () -> {
+            if (world.isOver()) {
+                return;
+            }
+
+            world.tell(ScreenLineShown.of(
+                    NpcStringId.YOU_CAN_HEAR_THE_UNDEAD_OF_EKIMUS_RUSHING_TOWARD_YOU_S1_S2_IT_HAS_NOW_BEGUN,
+                    Duration.ofSeconds(8),
+                    HALL,
+                    SIDE));
+            for (int[] spawn1 : ROOMS_MOBS) {
+                for (int i1 = 0; i1 < spawn1[6]; i1++) {
+                    final Npc npc1 = addSpawn(
+                            spawn1[0],
+                            spawn1[1],
+                            spawn1[2],
+                            spawn1[3],
+                            spawn1[4],
+                            false,
+                            0,
+                            false,
+                            world.getInstanceId());
+                    npc1.getSpawn().setRespawnDelay(spawn1[5]);
+                    npc1.getSpawn().setAmount(1);
+                    if (spawn1[5] > 0) {
+                        npc1.getSpawn().startRespawn();
+                    } else {
+                        npc1.getSpawn().stopRespawn();
+                    }
+                }
+            }
+
+            for (int[] spawn2 : ROOMS_TUMORS) {
+                for (int i2 = 0; i2 < spawn2[6]; i2++) {
+                    final Npc npc2 = addSpawn(
+                            spawn2[0],
+                            spawn2[1],
+                            spawn2[2],
+                            spawn2[3],
+                            spawn2[4],
+                            false,
+                            0,
+                            false,
+                            world.getInstanceId());
+                    world.addDeadTumors(npc2);
+                }
+            }
+
+            Doors.open(InstanceManager.getInstance()
+                    .getInstance(world.getInstanceId())
+                    .getDoor(14240102));
+            world.preawakenedEchmus =
+                    addSpawn(29161, -179534, 208510, -15496, 16342, false, 0, false, world.getInstanceId());
+
+            world.timers().after(Duration.ofMillis(60000), () -> {
+                if (!world.isOver() && !world.isDeadTumorsEmpty()) {
+                    for (Npc npc : world.getDeadTumors()) {
+                        if (npc != null) {
+                            spawnCoffin(npc, world);
+                        }
+                    }
+                }
+            });
+
+            world.timers().after(Duration.ofMillis(world.tumorRespawnTime), () -> {
+                if (!world.isOver()) {
+                    if (!world.isDeadTumorsEmpty()) {
+                        for (Npc npc3 : world.getDeadTumors()) {
+                            if (npc3 != null) {
+                                npc3.deleteMe();
                             }
+                        }
 
-                            world.tell(ScreenLineShown.of(
-                                    NpcStringId
-                                            .YOU_CAN_HEAR_THE_UNDEAD_OF_EKIMUS_RUSHING_TOWARD_YOU_S1_S2_IT_HAS_NOW_BEGUN,
-                                    Duration.ofSeconds(8),
-                                    HALL,
-                                    SIDE));
-                            for (int[] spawn1 : ROOMS_MOBS) {
-                                for (int i1 = 0; i1 < spawn1[6]; i1++) {
-                                    final Npc npc1 = addSpawn(
-                                            spawn1[0],
-                                            spawn1[1],
-                                            spawn1[2],
-                                            spawn1[3],
-                                            spawn1[4],
-                                            false,
-                                            0,
-                                            false,
-                                            world.getInstanceId());
-                                    npc1.getSpawn().setRespawnDelay(spawn1[5]);
-                                    npc1.getSpawn().setAmount(1);
-                                    if (spawn1[5] > 0) {
-                                        npc1.getSpawn().startRespawn();
-                                    } else {
-                                        npc1.getSpawn().stopRespawn();
-                                    }
-                                }
-                            }
+                        world.clearDeadTumors();
+                    }
 
-                            for (int[] spawn2 : ROOMS_TUMORS) {
-                                for (int i2 = 0; i2 < spawn2[6]; i2++) {
-                                    final Npc npc2 = addSpawn(
-                                            spawn2[0],
-                                            spawn2[1],
-                                            spawn2[2],
-                                            spawn2[3],
-                                            spawn2[4],
-                                            false,
-                                            0,
-                                            false,
-                                            world.getInstanceId());
-                                    world.addDeadTumors(npc2);
-                                }
-                            }
+                    for (int[] spawn : ROOMS_ALIVE_TUMORS) {
+                        for (int i = 0; i < spawn[6]; i++) {
+                            final Npc npc4 = addSpawn(
+                                    spawn[0],
+                                    spawn[1],
+                                    spawn[2],
+                                    spawn[3],
+                                    spawn[4],
+                                    false,
+                                    0,
+                                    false,
+                                    world.getInstanceId());
+                            Health.setHp(npc4, npc4.getMaxHp() * .5);
+                            world.addNpcList(npc4);
+                        }
+                    }
 
-                            Doors.open(InstanceManager.getInstance()
-                                    .getInstance(world.getInstanceId())
-                                    .getDoor(14240102));
-                            world.preawakenedEchmus = addSpawn(
-                                    29161, -179534, 208510, -15496, 16342, false, 0, false, world.getInstanceId());
+                    world.tell(ScreenLineShown.of(
+                            NpcStringId
+                                    .THE_TUMOR_INSIDE_S1_HAS_COMPLETELY_REVIVED_NEKIMUS_STARTED_TO_REGAIN_HIS_ENERGY_AND_IS_DESPERATELY_LOOKING_FOR_HIS_PREY,
+                            Duration.ofSeconds(8),
+                            HALL));
+                }
+            });
 
-                            WorldPartition.loop()
-                                    .schedule(
-                                            () -> {
-                                                if (!world.isOver() && !world.isDeadTumorsEmpty()) {
-                                                    for (Npc npc : world.getDeadTumors()) {
-                                                        if (npc != null) {
-                                                            spawnCoffin(npc, world);
-                                                        }
-                                                    }
-                                                }
-                                            },
-                                            60000,
-                                            TimeUnit.MILLISECONDS);
-
-                            WorldPartition.loop()
-                                    .schedule(
-                                            () -> {
-                                                if (!world.isOver()) {
-                                                    if (!world.isDeadTumorsEmpty()) {
-                                                        for (Npc npc3 : world.getDeadTumors()) {
-                                                            if (npc3 != null) {
-                                                                npc3.deleteMe();
-                                                            }
-                                                        }
-
-                                                        world.clearDeadTumors();
-                                                    }
-
-                                                    for (int[] spawn : ROOMS_ALIVE_TUMORS) {
-                                                        for (int i = 0; i < spawn[6]; i++) {
-                                                            final Npc npc4 = addSpawn(
-                                                                    spawn[0],
-                                                                    spawn[1],
-                                                                    spawn[2],
-                                                                    spawn[3],
-                                                                    spawn[4],
-                                                                    false,
-                                                                    0,
-                                                                    false,
-                                                                    world.getInstanceId());
-                                                            Health.setHp(npc4, npc4.getMaxHp() * .5);
-                                                            world.addNpcList(npc4);
-                                                        }
-                                                    }
-
-                                                    world.tell(ScreenLineShown.of(
-                                                            NpcStringId
-                                                                    .THE_TUMOR_INSIDE_S1_HAS_COMPLETELY_REVIVED_NEKIMUS_STARTED_TO_REGAIN_HIS_ENERGY_AND_IS_DESPERATELY_LOOKING_FOR_HIS_PREY,
-                                                            Duration.ofSeconds(8),
-                                                            HALL));
-                                                }
-                                            },
-                                            world.tumorRespawnTime,
-                                            TimeUnit.MILLISECONDS);
-
-                            world.setWagonSpawnTask(WorldPartition.loop()
-                                    .schedule(() -> callWagon(world), 1000, TimeUnit.MILLISECONDS));
-                            keepMarching(world);
-                        },
-                        20000,
-                        TimeUnit.MILLISECONDS);
+            world.wagonSpawnTask = world.timers();
+            world.wagonSpawnTask.after(Duration.ofMillis(1000), () -> callWagon(world));
+            keepMarching(world);
+        });
     }
 
     /** Each call plans the next one by the number of tumors that are dead now. */
@@ -576,18 +541,17 @@ public class HeartInfinityDefence extends Script {
 
         final Npc wagon = addSpawn(SOULWAGON, getRandomEntry(SOULWAGON_SPAWN), world.getInstanceId());
         world.marches.send(wagon.asAttackable(), BEFORE_EKIMUS);
-        world.setWagonSpawnTask(WorldPartition.loop()
-                .schedule(
-                        () -> callWagon(world),
-                        GraciaSeedsConfig.HEART_DEFENCE_DEVOURER_INTERVAL
-                                + (world.tumorsKilled * GraciaSeedsConfig.HEART_DEFENCE_DEVOURER_DELAY),
-                        TimeUnit.SECONDS));
+        world.wagonSpawnTask = world.timers();
+        world.wagonSpawnTask.after(
+                Duration.ofSeconds(GraciaSeedsConfig.HEART_DEFENCE_DEVOURER_INTERVAL
+                        + (world.tumorsKilled * GraciaSeedsConfig.HEART_DEFENCE_DEVOURER_DELAY)),
+                () -> callWagon(world));
     }
 
     private void keepMarching(HIDWorld world) {
         if (!world.isOver()) {
             world.marches.goOn();
-            WorldPartition.loop().schedule(() -> keepMarching(world), 1, TimeUnit.SECONDS);
+            world.timers().after(Duration.ofSeconds(1), () -> keepMarching(world));
         }
     }
 
@@ -718,27 +682,23 @@ public class HeartInfinityDefence extends Script {
                         Duration.ofSeconds(8),
                         HALL));
 
-                WorldPartition.loop()
-                        .schedule(
-                                () -> {
-                                    if (world.isOver()) {
-                                        return;
-                                    }
+                world.timers().after(Duration.ofMillis(world.tumorRespawnTime), () -> {
+                    if (world.isOver()) {
+                        return;
+                    }
 
-                                    world.removeDeadTumors(deadTumor);
-                                    deadTumor.deleteMe();
-                                    final Npc alivetumor = addSpawn(ALIVETUMOR, loc, world.getInstanceId());
-                                    Health.setHp(alivetumor, alivetumor.getMaxHp() * .25);
-                                    world.addNpcList(alivetumor);
-                                    world.tumorsKilled--;
-                                    world.tell(ScreenLineShown.of(
-                                            NpcStringId
-                                                    .THE_TUMOR_INSIDE_S1_HAS_COMPLETELY_REVIVED_NEKIMUS_STARTED_TO_REGAIN_HIS_ENERGY_AND_IS_DESPERATELY_LOOKING_FOR_HIS_PREY,
-                                            Duration.ofSeconds(8),
-                                            HALL));
-                                },
-                                world.tumorRespawnTime,
-                                TimeUnit.MILLISECONDS);
+                    world.removeDeadTumors(deadTumor);
+                    deadTumor.deleteMe();
+                    final Npc alivetumor = addSpawn(ALIVETUMOR, loc, world.getInstanceId());
+                    Health.setHp(alivetumor, alivetumor.getMaxHp() * .25);
+                    world.addNpcList(alivetumor);
+                    world.tumorsKilled--;
+                    world.tell(ScreenLineShown.of(
+                            NpcStringId
+                                    .THE_TUMOR_INSIDE_S1_HAS_COMPLETELY_REVIVED_NEKIMUS_STARTED_TO_REGAIN_HIS_ENERGY_AND_IS_DESPERATELY_LOOKING_FOR_HIS_PREY,
+                            Duration.ofSeconds(8),
+                            HALL));
+                });
             }
 
             if (npc.getId() == 18711) {
@@ -814,12 +774,9 @@ public class HeartInfinityDefence extends Script {
             return;
         }
 
-        if (world.getTimerTask() != null) {
-            world.getTimerTask().cancel(false);
-        }
-
-        if (world.getWagonSpawnTask() != null) {
-            world.getWagonSpawnTask().cancel(false);
+        world.timerTask.cancelAll();
+        if (world.wagonSpawnTask != null) {
+            world.wagonSpawnTask.cancelAll();
         }
 
         world.tell(ScreenLineShown.of(outcome, Duration.ofSeconds(8), HALL, SIDE));

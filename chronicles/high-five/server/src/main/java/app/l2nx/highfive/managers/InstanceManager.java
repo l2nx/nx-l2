@@ -40,6 +40,8 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.script.Life;
 import app.l2nx.highfive.script.Lives;
+import app.l2nx.highfive.script.TimerScope;
+import app.l2nx.highfive.script.Timers;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
@@ -66,6 +68,7 @@ public class InstanceManager implements IXmlReader {
     private final Int2ObjectLinkedOpenHashMap<Instance> instances = new Int2ObjectLinkedOpenHashMap<>();
     private final Int2ObjectLinkedOpenHashMap<InstanceWorld> instanceWorlds = new Int2ObjectLinkedOpenHashMap<>();
     private final Int2ObjectOpenHashMap<Life> lives = new Int2ObjectOpenHashMap<>();
+    private final Timers timers;
     private int nextNumber = 300000;
 
     // Static data: the load fills the loading maps and publishes read-only copies.
@@ -74,7 +77,8 @@ public class InstanceManager implements IXmlReader {
     private InstanceTemplates templates = new InstanceTemplates();
     private Int2ObjectLinkedOpenHashMap<String> loadingIdNames;
 
-    public InstanceManager() {
+    public InstanceManager(Timers timers) {
+        this.timers = timers;
         instance = this;
     }
 
@@ -208,6 +212,17 @@ public class InstanceManager implements IXmlReader {
     public Life lifeOf(int instanceId) {
         WorldPartition.assertOwner();
         return lives.computeIfAbsent(instanceId, _ -> Lives.begin());
+    }
+
+    /** They end when the instance is destroyed, and for one that is closed none begins. */
+    public TimerScope timersOf(int instanceId) {
+        WorldPartition.assertOwner();
+        if (instanceWorlds.containsKey(instanceId)) {
+            return timers.with(lifeOf(instanceId));
+        }
+        final Life over = Lives.begin();
+        Lives.end(over);
+        return timers.with(over);
     }
 
     public static boolean isPvP(int instanceId) {

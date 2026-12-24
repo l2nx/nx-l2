@@ -67,7 +67,6 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ArrayUtils;
 
@@ -1491,7 +1490,7 @@ public class SeedOfDestruction extends Script {
                 final SODWorld world = (SODWorld) tmpworld;
                 if ((zone.getId() == 25253) && world.isZoneWaitForTP()) {
                     // No timer of the player who came first: the throne waits for all of them.
-                    WorldPartition.loop().schedule(() -> spawnTheThrone(world), 55000, TimeUnit.MILLISECONDS);
+                    world.timers().after(Duration.ofMillis(55000), () -> spawnTheThrone(world));
                     playMovie(world, Movie.SC_BOSS_TIAT_OPENING);
                     world.setZoneWaitForTP(false);
                 }

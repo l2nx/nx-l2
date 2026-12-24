@@ -115,7 +115,7 @@ public class RelationBenchmark {
                 new SimpleMeterRegistry());
         LoopBinding.bindToCurrentThread(loop);
         previous = BenchmarkLoop.swap(loop);
-        new InstanceManager();
+        new InstanceManager(null);
 
         for (int i = 0; i < CLANS; i++) {
             clans[i] = clan(i + 1);
