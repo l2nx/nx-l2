@@ -12,6 +12,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -21,10 +22,15 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.clock.SystemGameClock;
+import app.l2nx.engine.core.session.outbound.Broadcast;
+import app.l2nx.highfive.ai.CreatureAI;
+import app.l2nx.highfive.chat.NpcLine;
+import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.clock.FixedClockBinding;
 import app.l2nx.highfive.combat.StandIns;
 import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -44,6 +50,7 @@ import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.StatSet;
+import it.unimi.dsi.fastutil.ints.IntCollection;
 import java.lang.reflect.Method;
 import java.time.Clock;
 import java.time.Duration;
@@ -67,6 +74,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
+import org.springframework.test.util.ReflectionTestUtils;
 
 // A tumor's onSpawn runs on the next pass, as in the engine. Quest statics are mocked, so getRandom answers 0.
 @Execution(ExecutionMode.SAME_THREAD)
@@ -259,6 +267,61 @@ class HeartInfinityAttackTest {
     }
 
     @Nested
+    class DeadHounds {
+        /** A dead one in the list of those that think would stay there until the server stops. */
+        @Test
+        void onAttack_shouldCallOnlyTheHoundThatLives() {
+            beginConquest(world);
+            final Monster dead = mock(Monster.class);
+            when(dead.isDead()).thenReturn(true);
+            when(dead.asMonster()).thenReturn(dead);
+            final Monster alive = mock(Monster.class);
+            final CreatureAI mind = mock(CreatureAI.class);
+            when(alive.getAI()).thenReturn(mind);
+            when(alive.asMonster()).thenReturn(alive);
+            ReflectionTestUtils.setField(world, "hounds", List.of(dead, alive));
+            final Player attacker = mock(Player.class);
+
+            WorldLoopExtension.runInPass(() -> script.onAttack(ekimus.get(world), attacker, 1, false, null));
+
+            verify(mind).setIntentionAttack(attacker);
+            verify(dead, never()).getAI();
+        }
+    }
+
+    @Nested
+    class Lines {
+        @Test
+        void lines_shouldNameTheHallTheSideAndTheParty() {
+            final Player inside = partyLeader(world);
+            when(inside.getName()).thenReturn("Leader");
+            when(inside.getInstanceId()).thenReturn(1);
+            final Instance instance = instances.get(1);
+            doAnswer(call -> call.<IntCollection>getArgument(0).add(inside.getObjectId()))
+                    .when(instance)
+                    .collectPlayers(any());
+
+            try (MockedStatic<World> online = mockStatic(World.class, CALLS_REAL_METHODS)) {
+                online.when(() -> World.getPlayer(inside.getObjectId())).thenReturn(inside);
+                beginConquest(world);
+                killTumors(world, 1);
+                WorldLoopExtension.runInPass(() -> script.onEvent("warp", null, inside));
+            }
+
+            final ArgumentCaptor<Broadcast> told = ArgumentCaptor.forClass(Broadcast.class);
+            verify(inside.getPort(), atLeastOnce()).emitShared(told.capture());
+            assertThat(told.getAllValues())
+                    .extracting(Broadcast::event)
+                    .filteredOn(ScreenLineShown.class::isInstance)
+                    .extracting(event -> ((NpcLine.Localized) ((ScreenLineShown) event).line()).parameters())
+                    .containsExactly(
+                            List.of("Heart of Immortality", "Attack"),
+                            List.of("Heart of Immortality"),
+                            List.of("Leader"));
+        }
+    }
+
+    @Nested
     class Warp {
         @Test
         void onEvent_shouldWarpToADeadTumor_whenAnotherOneRevived() {
@@ -363,9 +426,10 @@ class HeartInfinityAttackTest {
     private void beginConquest(InstanceWorld target) {
         WorldLoopExtension.runInPass(() -> {
             try {
-                final Method begin = HeartInfinityAttack.class.getDeclaredMethod("conquestBegins", target.getClass());
+                final Method begin =
+                        HeartInfinityAttack.class.getDeclaredMethod("conquestBegins", target.getClass(), String.class);
                 begin.setAccessible(true);
-                begin.invoke(script, target);
+                begin.invoke(script, target, "Challenger");
             } catch (ReflectiveOperationException e) {
                 throw new IllegalStateException(e);
             }
