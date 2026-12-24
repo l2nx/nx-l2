@@ -2,7 +2,7 @@ name: l2nx
 
 services:
   db:
-    image: postgres:18.7
+    image: postgres:18.7@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
     container_name: l2nx-db
     environment:
       POSTGRES_DB: l2nx
@@ -21,7 +21,7 @@ services:
       - ./docker/postgres-init.sql:/docker-entrypoint-initdb.d/nx-l2.sql:ro
 
   prometheus:
-    image: prom/prometheus:v3.13.5
+    image: prom/prometheus:v3.13.5@sha256:aafa9d694e6a883c02db516d9f6e5b84e14195f49a2a6456a4cca815edda72b9
     container_name: l2nx-prometheus
     profiles: [load]
     command:
@@ -48,7 +48,7 @@ services:
   # phase. `cpus` equals the cpuset where a quota would only add throttling stalls (game-server, harness, load-db), and
   # is below it where a neighbour must keep cores for load-db (login-server during a login storm, prometheus).
   load-db:
-    image: postgres:18.7
+    image: postgres:18.7@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
     container_name: l2nx-load-db
     profiles: [load]
     environment:

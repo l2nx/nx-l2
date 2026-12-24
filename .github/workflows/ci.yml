@@ -104,6 +104,35 @@ jobs:
       id-token: write
     uses: ./.github/workflows/sonar.yml
 
+  # GitHub reads no Gradle build by itself: without this it warns of no library with a known hole.
+  dependency-graph:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/dependency-submission@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-read-only: true
+          dependency-graph: generate-and-upload
+          artifact-retention-days: 1
+
+  # A job of its own: this token may write to the repository, and no code of the build runs beside it.
+  dependency-submission:
+    needs: dependency-graph
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: gradle/actions/dependency-submission@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          dependency-graph: download-and-submit
+
   # What every crash job below plays with is built and downloaded once, here, and handed on to the jobs of this run only.
   crash-classes:
     if: >-
