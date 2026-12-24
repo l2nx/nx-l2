@@ -24,7 +24,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/** The swimmer goes from cell 5 to cell 15 of a sea 800 deep; each case builds something into cell 10 and beyond. */
+/** The swimmer goes from cell 5 to cell 15 of a sea 800 deep up to 0; each case builds something into cell 10 and beyond. */
 class StraightSwimTest {
     private static final ClassicGeoSettings SETTINGS = ClassicGeoSettings.builder()
             .pathfinding(false)
@@ -102,11 +102,11 @@ class StraightSwimTest {
                         9,
                         -8),
                 way(
-                        "along the bottom to a closed side",
+                        "along the bottom and up over a closed side",
                         tile -> tile.cell(9, 5, new Layer(-800, EAST_ONLY_CLOSED)),
                         -790,
                         -790,
-                        9,
+                        15,
                         -790),
                 way(
                         "over that closed side",
@@ -132,12 +132,12 @@ class StraightSwimTest {
                         15,
                         -784),
                 way(
-                        "along the bottom to a fence on a slope",
+                        "along the bottom and up over a fence on a slope",
                         tile -> beyond(tile, new Layer(-816, WEST_ONLY_CLOSED))
                                 .cells(9, 0, 9, 10, new Layer(-800, EAST_ONLY_CLOSED)),
                         -800,
                         -800,
-                        9,
+                        15,
                         -800),
                 way(
                         "down a steep slope in a flooded cave",
@@ -161,15 +161,29 @@ class StraightSwimTest {
                         tile -> beyond(tile, new Layer(-200, Direction.ALL)),
                         -800,
                         -400,
+                        15,
+                        -200),
+                way(
+                        "from the bottom over a sandbank",
+                        tile -> tile.cells(10, 0, 11, 10, new Layer(24, Direction.ALL)),
+                        -800,
+                        -800,
+                        15,
+                        -800),
+                way(
+                        "from the bottom to a quay",
+                        tile -> tile.cells(10, 0, 11, 10, new Layer(48, Direction.ALL)),
+                        -800,
+                        -400,
                         9,
                         -400),
                 way(
-                        "up a cliff to a fence on its edge",
+                        "up a cliff and over a fence on its edge",
                         tile -> beyond(tile, new Layer(-560, WEST_ONLY_CLOSED))
                                 .cells(9, 0, 9, 10, new Layer(-800, EAST_ONLY_CLOSED)),
                         -800,
                         -560,
-                        9,
+                        15,
                         -560),
                 way(
                         "up a cliff under a deck",
@@ -202,7 +216,7 @@ class StraightSwimTest {
         scene.apply(new TestTile().cells(0, 0, 20, 10, BED)).write(directory);
         final ClassicGeoEngine engine = new ClassicGeoEngine(Geodata.load(directory), InstanceObstacles.NONE, SETTINGS);
 
-        final GeoPoint actual = engine.swim(world(5), world(5), fromZ, world(15), world(5), toZ, 0);
+        final GeoPoint actual = engine.swim(world(5), world(5), fromZ, world(15), world(5), toZ, 0, 0);
 
         assertThat(actual).isEqualTo(new GeoPoint(world(cell), world(5), z));
     }

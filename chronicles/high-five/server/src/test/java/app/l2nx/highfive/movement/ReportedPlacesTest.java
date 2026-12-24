@@ -82,7 +82,7 @@ class ReportedPlacesTest {
         zoneManager.when(ZoneManager::getInstance).thenReturn(zones);
         when(zones.getZones(player)).thenReturn(List.of(sea));
         when(sea.getWaterZ()).thenReturn(10_000);
-        when(geo.swim(anyDouble(), anyDouble(), anyInt(), anyDouble(), anyDouble(), anyInt(), anyInt()))
+        when(geo.swim(anyDouble(), anyDouble(), anyInt(), anyDouble(), anyDouble(), anyInt(), anyInt(), anyInt()))
                 .thenAnswer(call -> new GeoPoint(
                         whole(call, 3),
                         whole(call, 4),
@@ -517,6 +517,7 @@ class ReportedPlacesTest {
                             eq((double) START + 100),
                             anyDouble(),
                             anyInt(),
+                            anyInt(),
                             anyInt());
 
             assertThat(reports(START + 100, 0, 0)).isFalse();
@@ -900,7 +901,7 @@ class ReportedPlacesTest {
             final int led = x;
             doReturn(new GeoPoint(led, 0, -80))
                     .when(geo)
-                    .swim(anyDouble(), anyDouble(), anyInt(), anyDouble(), anyDouble(), anyInt(), anyInt());
+                    .swim(anyDouble(), anyDouble(), anyInt(), anyDouble(), anyDouble(), anyInt(), anyInt(), anyInt());
 
             fallsBack(led - 60, 0, 0);
 
