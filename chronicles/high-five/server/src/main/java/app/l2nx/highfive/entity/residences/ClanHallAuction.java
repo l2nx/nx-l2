@@ -499,7 +499,6 @@ public class ClanHallAuction {
     private void recordBid(Player bidder, long bid) {
         final long currentTime = ClockBridge.wallMillis();
         final int clanId = bidder.getClanId();
-        WorldPartition.writeBehind().join(persistentId);
 
         final Bidder existing = bidders.get(clanId);
         if (existing == null) {
