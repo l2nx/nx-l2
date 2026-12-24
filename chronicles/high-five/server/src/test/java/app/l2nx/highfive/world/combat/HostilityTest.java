@@ -61,6 +61,7 @@ import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.siege.SiegeSides;
+import app.l2nx.highfive.world.casting.CastRules;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -612,7 +613,7 @@ class HostilityTest {
                 geo.when(() -> Geo.canSee(attacker, target)).thenReturn(true);
                 return WorldLoopExtension.callInPass(() -> List.of(
                         Skill.checkForAreaOffensiveSkills(attacker, target, skill, true),
-                        attacker.checkPvpSkill(target, skill)));
+                        CastRules.mayLandOn(attacker, target, skill)));
             }
         }
     }

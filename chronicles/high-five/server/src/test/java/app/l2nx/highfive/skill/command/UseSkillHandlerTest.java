@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.skill.command;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.mock;
@@ -15,6 +16,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.transform.Transform;
 import app.l2nx.highfive.geo.Geo;
@@ -23,6 +25,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.skill.CastPoint;
+import app.l2nx.highfive.world.casting.PressedSkills;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -61,7 +64,8 @@ class UseSkillHandlerTest {
         send(100, 200, 0);
 
         verify(player).useMagic(skill, false, false);
-        verify(player, never()).setCurrentSkillWorldPosition(any());
+        assertThat(WorldLoopExtension.<Location>callInPass(() -> PressedSkills.point(player)))
+                .isNull();
     }
 
     @Test

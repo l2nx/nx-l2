@@ -32,6 +32,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.skill.Cooldowns;
+import app.l2nx.highfive.world.casting.PressedSkills;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -127,7 +128,7 @@ public final class CastRefusals {
         CIRCUMSTANCES.put("sitting", of(hero -> hero.setSitting(true)));
         CIRCUMSTANCES.put("moving silently", of(hero -> skill(SILENT_MOVE).applyEffects(hero, hero)));
         CIRCUMSTANCES.put("feigning death", of(hero -> hero.vitals().setPlayingDead(true)));
-        CIRCUMSTANCES.put("without a point", of(hero -> hero.setCurrentSkillWorldPosition(null)));
+        CIRCUMSTANCES.put("without a point", of(hero -> PressedSkills.aimAt(hero, null)));
         CIRCUMSTANCES.put("nothing selected", of(hero -> hero.setTarget(null)));
         CIRCUMSTANCES.put("an item selected", CastRefusals::selectAnItem);
         CIRCUMSTANCES.put("in a duel with another", of(hero -> Duels.begin(hero, DUEL)));
@@ -231,7 +232,7 @@ public final class CastRefusals {
     private static void gather(RecordedFight fight, Use use) {
         fight.act(() -> {
             final Player hero = fight.player("hero", PlayerClass.WARRIOR, 1);
-            hero.setCurrentSkillWorldPosition(hero.getLocation().clone());
+            PressedSkills.aimAt(hero, hero.getLocation().clone());
             if (use.skill == RUSH) {
                 fight.equip(hero, ANCIENT_SWORD);
             }
@@ -308,7 +309,7 @@ public final class CastRefusals {
 
     private static void moveAway(RecordedFight fight) {
         fight.act(() -> {
-            final Location point = hero(fight).getCurrentSkillWorldPosition();
+            final Location point = PressedSkills.point(hero(fight));
             if (point != null) {
                 point.setXYZ(FAR, 1, 0);
             }

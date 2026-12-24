@@ -44,6 +44,7 @@ import app.l2nx.highfive.loot.GroundItems;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.world.casting.PressedSkills;
 import app.l2nx.highfive.world.combat.Hostility;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
@@ -95,7 +96,7 @@ public class AutoPlayTaskManager {
                         continue PLAY;
                     }
 
-                    if (player.isSitting() || player.isCastingNow() || (player.getQueuedSkill() != null)) {
+                    if (player.isSitting() || player.isCastingNow() || (PressedSkills.next(player) != null)) {
                         continue PLAY;
                     }
 
