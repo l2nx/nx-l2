@@ -19,6 +19,7 @@ import app.l2nx.highfive.html.view.TutorialClosed;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.FloodProtectors;
+import app.l2nx.highfive.util.PacketLimit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -47,7 +48,7 @@ class FollowTutorialLinkHandlerTest {
     void playerInTheWorld() {
         final GameClient client = mock(GameClient.class);
         when(client.getFloodProtectors()).thenReturn(flood);
-        when(flood.canUseServerBypass()).thenReturn(true);
+        when(flood.admits(PacketLimit.FOLLOW_LINK)).thenReturn(true);
         when(player.getClient()).thenReturn(client);
         when(player.getPort()).thenReturn(port);
     }
@@ -75,7 +76,7 @@ class FollowTutorialLinkHandlerTest {
     @ParameterizedTest
     @ValueSource(strings = {BYPASS, LINK})
     void handle_shouldDoNothing_whenTheClientFloods(String link) {
-        when(flood.canUseServerBypass()).thenReturn(false);
+        when(flood.admits(PacketLimit.FOLLOW_LINK)).thenReturn(false);
         show(HtmlDialog.tutorial(PAGE));
 
         follow(link);

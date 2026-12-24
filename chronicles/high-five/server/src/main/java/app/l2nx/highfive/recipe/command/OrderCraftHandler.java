@@ -13,6 +13,7 @@ import app.l2nx.highfive.recipe.CraftOrders;
 import app.l2nx.highfive.recipe.Crafts;
 import app.l2nx.highfive.recipe.model.CraftOrder;
 import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.highfive.util.PacketLimit;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -31,7 +32,7 @@ class OrderCraftHandler implements ContextCommandHandler<Player, OrderCraft> {
         final Player master = World.getPlayer(command.masterHandle());
         if (master == null) {
             player.tell(ActionCancelled.INSTANCE);
-        } else if (player.getClient().getFloodProtectors().canManufacture()
+        } else if (player.getClient().getFloodProtectors().admits(PacketLimit.CRAFT)
                 && Crafts.craftFor(player, master, command.seen())) {
             player.getInventory().show(false);
         }

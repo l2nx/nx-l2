@@ -29,6 +29,7 @@ import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.trade.PrivateStores;
+import app.l2nx.highfive.util.PacketLimit;
 
 /**
  * @author HorridoJoho, UnAfraid
@@ -46,7 +47,7 @@ public class SummonItems extends ItemSkillsTemplate {
         }
 
         final Player player = playable.asPlayer();
-        if (!player.getClient().getFloodProtectors().canUsePetSummonItem()
+        if (!player.getClient().getFloodProtectors().admits(PacketLimit.SUMMON_BY_ITEM)
                 || BlockChecker.isPlaying(player)
                 || player.inObserverMode()
                 || player.isAllSkillsDisabled()

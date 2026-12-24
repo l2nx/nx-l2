@@ -30,6 +30,7 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.util.FloodProtectors;
+import app.l2nx.highfive.util.PacketLimit;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -60,7 +61,7 @@ class ClickObjectHandlerTest {
         final GameClient client = mock(GameClient.class);
         when(player.getClient()).thenReturn(client);
         when(client.getFloodProtectors()).thenReturn(limits);
-        when(limits.canPerformPlayerAction()).thenReturn(true);
+        when(limits.admits(PacketLimit.PLAYER_ACTION)).thenReturn(true);
         when(player.getPort()).thenReturn(port);
         when(player.getEffectList()).thenReturn(effects);
         when(player.getTargetId()).thenReturn(OBJECT);
@@ -76,7 +77,7 @@ class ClickObjectHandlerTest {
 
     @Test
     void handle_shouldAnswer_whenTheClicksComeTooFast() {
-        when(limits.canPerformPlayerAction()).thenReturn(false);
+        when(limits.admits(PacketLimit.PLAYER_ACTION)).thenReturn(false);
 
         handler.handle(player, CLICK);
 

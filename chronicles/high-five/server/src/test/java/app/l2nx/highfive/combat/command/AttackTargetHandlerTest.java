@@ -25,6 +25,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.FloodProtectors;
+import app.l2nx.highfive.util.PacketLimit;
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.stream.Stream;
@@ -61,7 +62,7 @@ class AttackTargetHandlerTest {
         final GameClient client = mock(GameClient.class);
         when(player.getClient()).thenReturn(client);
         when(client.getFloodProtectors()).thenReturn(limits);
-        when(limits.canPerformPlayerAction()).thenReturn(true);
+        when(limits.admits(PacketLimit.PLAYER_ACTION)).thenReturn(true);
         when(player.getEffectList()).thenReturn(mock(EffectList.class));
         when(player.getTargetId()).thenReturn(TARGET);
         when(player.getTarget()).thenReturn(target);
@@ -150,7 +151,7 @@ class AttackTargetHandlerTest {
 
     @Test
     void handle_shouldDoNothing_whenThePlayerAsksTooOften() {
-        when(limits.canPerformPlayerAction()).thenReturn(false);
+        when(limits.admits(PacketLimit.PLAYER_ACTION)).thenReturn(false);
 
         attack();
 

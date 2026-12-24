@@ -10,6 +10,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.util.PacketLimit;
 
 /** What the orders about the bag of a pet have in common. */
 public final class PetBags {
@@ -25,7 +26,7 @@ public final class PetBags {
     }
 
     public static boolean mayMoveItems(Player player, ServerText tooFast) {
-        if (!player.getClient().getFloodProtectors().canPerformTransaction()) {
+        if (!player.getClient().getFloodProtectors().admits(PacketLimit.TRANSACTION)) {
             player.tell(tooFast);
             player.tell(ActionCancelled.INSTANCE);
             return false;
