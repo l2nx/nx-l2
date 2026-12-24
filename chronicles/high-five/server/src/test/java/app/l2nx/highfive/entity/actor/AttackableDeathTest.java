@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.zone.ZoneRegion;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.managers.WalkingManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.npc.attackable.OnAttackableKill;
@@ -37,11 +38,13 @@ import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
 import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.script.ScriptState;
 import app.l2nx.highfive.world.combat.CreatureDied;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.AfterEach;
@@ -235,6 +238,57 @@ class AttackableDeathTest {
             });
 
             assertThat(log.stream().filter(entry -> !entry.startsWith("drop"))).containsExactly("died", "steps");
+        }
+
+        @Test
+        void onDecay_shouldTellOfTheKillFirst_andOnlyOnce_whenTheBodyIsConsumed() {
+            final Player killer = player(0x7ffe_0107);
+
+            withABody(killer, mob -> WorldLoopExtension.runInPass(mob::onDecay));
+
+            assertThat(log).filteredOn(entry -> entry.startsWith("kill")).containsExactly("kill of 7");
+        }
+
+        @Test
+        void deleteMe_shouldLeaveTheNewsOfTheKillToItsTime() {
+            final Player killer = player(0x7ffe_0108);
+
+            withABody(killer, mob -> {
+                WorldLoopExtension.runInPass(mob::deleteMe);
+                assertThat(log).noneMatch(entry -> entry.startsWith("kill"));
+            });
+
+            assertThat(log).filteredOn(entry -> entry.startsWith("kill")).containsExactly("kill of 0");
+        }
+
+        /** What a script keeps on the mob is a 7 as long as the mob lives, and 0 for whoever comes too late. */
+        private void withABody(Player killer, Consumer<RecordingAttackable> end) {
+            final ScriptState<AtomicInteger> mark = ScriptState.of(AtomicInteger.class, AtomicInteger::new);
+            final AtomicReference<RecordingAttackable> body = new AtomicReference<>();
+            final ZoneManager zones = mock(ZoneManager.class);
+            when(zones.getRegion(any(ILocational.class))).thenReturn(mock(ZoneRegion.class));
+
+            try (MockedStatic<ZoneManager> zoneManager = mockStatic(ZoneManager.class);
+                    MockedStatic<WalkingManager> walking = mockStatic(WalkingManager.class)) {
+                zoneManager.when(ZoneManager::getInstance).thenReturn(zones);
+                walking.when(WalkingManager::getInstance).thenReturn(mock(WalkingManager.class));
+                WorldLoopExtension.runInPass(() -> {
+                    final RecordingAttackable mob = new RecordingAttackable(log);
+                    body.set(mob);
+                    standAt(mob, killer);
+                    mark.of(mob).set(7);
+                    mob.addListener(new ConsumerEventListener(
+                            mob,
+                            EventType.ON_ATTACKABLE_KILL,
+                            (OnAttackableKill kill) ->
+                                    log.add("kill of " + mark.of(mob).get()),
+                            this));
+                    mob.addDamageHate(killer, 100, 1);
+                    mob.doDie(killer);
+                });
+                end.accept(body.get());
+                WorldLoopExtension.passAfter(Duration.ofSeconds(3));
+            }
         }
 
         private void withDeathsLogged(Consumer<RecordingAttackable> deaths) {
