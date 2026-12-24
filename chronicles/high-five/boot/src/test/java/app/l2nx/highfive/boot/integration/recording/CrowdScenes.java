@@ -10,6 +10,7 @@ import app.l2nx.engine.core.session.SessionState;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.view.AttackStanceChanged;
+import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.ClientView;
@@ -172,6 +173,8 @@ public final class CrowdScenes {
             final ViewFilling filling = new ViewFilling(SOON, Duration.ofSeconds(1), System::nanoTime);
             final ViewFilling ofTheServer = Replication.swapFilling(filling);
             fight.act(() -> filling.install(Loop.current()));
+            // Or the Warpgate sends everybody without its quest to the mainland.
+            GeneralConfig.HELLBOUND_WITHOUT_QUEST = true;
             scene.gather(crowd);
             Replication.swapFilling(ofTheServer);
             switch (name.split("-")[0]) {
@@ -362,6 +365,9 @@ public final class CrowdScenes {
             count[1] += player.clientView().objects().size();
             count[2] += player.hasSummon() && player.getSummon().isSpawned() ? 1 : 0;
         }));
+        if (count[1] < (long) all.size() * (all.size() - 1)) {
+            throw new IllegalStateException("The crowd does not see itself: " + count[1]);
+        }
         say("gathered", all.size() + " players, crowds " + count[0] + ", in view of each " + count[1] / all.size() + ", summons " + count[2]);
         fight.act(() -> all.forEach(player -> player.setMortal(false)));
     }
