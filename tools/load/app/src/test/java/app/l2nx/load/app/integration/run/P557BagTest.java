@@ -34,6 +34,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
@@ -46,6 +47,8 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  * A player of protocol 557 and one of High Five on the real servers, with one bag of potions between them. Client and
  * server share the layouts of the packets, so this proves what the server does, not that a real client reads it.
  */
+@Tag("servers")
+@Tag("servers-fields")
 @Execution(ExecutionMode.SAME_THREAD)
 @EnabledIfSystemProperty(named = "l2nx.load.test.game-distribution", matches = ".+")
 @ResourceLock("spring-boot-logging")

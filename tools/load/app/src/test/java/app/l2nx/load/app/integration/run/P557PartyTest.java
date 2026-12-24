@@ -25,6 +25,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
@@ -34,6 +35,8 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** Players of protocol 557 find each other in a matching room, form a party and join another one in a command channel. */
+@Tag("servers")
+@Tag("servers-siege")
 @Execution(ExecutionMode.SAME_THREAD)
 @EnabledIfSystemProperty(named = "l2nx.load.test.game-distribution", matches = ".+")
 @ResourceLock("spring-boot-logging")
