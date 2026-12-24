@@ -26,10 +26,10 @@ import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.script.ServerValue;
 import app.l2nx.highfive.util.LocationUtil;
 
 /**
@@ -38,6 +38,7 @@ import app.l2nx.highfive.util.LocationUtil;
  */
 public class Q00616_MagicalPowerOfFirePart2 extends Quest {
     // NPCs
+    private static final ServerValue COMES_AT = ServerValue.named("Q00616_MagicalPowerOfFirePart2", "comesAt");
     private static final int UDAN = 31379;
     private static final int KETRA_TOTEM = 31558;
 
@@ -61,7 +62,7 @@ public class Q00616_MagicalPowerOfFirePart2 extends Quest {
 
     @Override
     public void onActivate() {
-        final long test = GlobalVariablesManager.getInstance().getLong("Q00616_respawn", 0);
+        final long test = COMES_AT.get();
         final long remain = test != 0 ? test - ClockBridge.wallMillis() : 0;
         if (remain > 0) {
             startQuestTimer("spawn_npc", remain, null, null);
@@ -145,8 +146,7 @@ public class Q00616_MagicalPowerOfFirePart2 extends Quest {
         final int respawnMaxDelay = (int) (129600000 * NpcConfig.RAID_MAX_RESPAWN_MULTIPLIER);
         final int respawnDelay = getRandom(respawnMinDelay, respawnMaxDelay);
         cancelQuestTimer("despawn_nastron", npc, null);
-        GlobalVariablesManager.getInstance()
-                .set("Q00616_respawn", String.valueOf(ClockBridge.wallMillis() + respawnDelay));
+        COMES_AT.set(ClockBridge.wallMillis() + respawnDelay);
         startQuestTimer("spawn_npc", respawnDelay, null, null);
         executeForEachPlayer(killer, npc, isSummon, true, false);
     }

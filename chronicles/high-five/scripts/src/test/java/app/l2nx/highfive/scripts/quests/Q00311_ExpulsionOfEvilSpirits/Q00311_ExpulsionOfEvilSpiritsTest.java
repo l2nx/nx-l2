@@ -23,11 +23,11 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneType;
-import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.script.ServerValuesFixture;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
@@ -89,9 +89,7 @@ class Q00311_ExpulsionOfEvilSpiritsTest {
         zoneManager.when(ZoneManager::getInstance).thenReturn(zones);
         statics.add(zoneManager);
 
-        final MockedStatic<GlobalVariablesManager> variables = mockStatic(GlobalVariablesManager.class);
-        variables.when(GlobalVariablesManager::getInstance).thenReturn(mock(GlobalVariablesManager.class));
-        statics.add(variables);
+        ServerValuesFixture.startEmpty();
     }
 
     @AfterEach

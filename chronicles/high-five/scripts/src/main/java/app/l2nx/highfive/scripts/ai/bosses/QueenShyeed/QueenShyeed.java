@@ -26,9 +26,9 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.type.EffectZone;
-import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.script.ServerValue;
 
 /**
  * Queen Shyeed AI
@@ -36,6 +36,7 @@ import app.l2nx.highfive.mechanics.script.Script;
  */
 public class QueenShyeed extends Script {
     // NPC
+    private static final ServerValue COMES_AT = ServerValue.named("QueenShyeed", "comesAt");
     private static final int SHYEED = 25671;
     private static final Location SHYEED_LOC = new Location(79634, -55428, -6104, 0);
 
@@ -91,7 +92,7 @@ public class QueenShyeed extends Script {
     }
 
     private void spawnShyeed() {
-        final long respawn = GlobalVariablesManager.getInstance().getLong("QueenShyeedRespawn", 0);
+        final long respawn = COMES_AT.get();
         final long remain = respawn != 0 ? respawn - ClockBridge.wallMillis() : 0;
         if (remain > 0) {
             startQuestTimer("respawn", remain, null, null);
@@ -108,8 +109,7 @@ public class QueenShyeed extends Script {
 
     private void startRespawn() {
         final int respawnTime = RESPAWN - getRandom(RANDOM_RESPAWN);
-        GlobalVariablesManager.getInstance()
-                .set("QueenShyeedRespawn", Long.toString(ClockBridge.wallMillis() + respawnTime));
+        COMES_AT.set(ClockBridge.wallMillis() + respawnTime);
         startQuestTimer("respawn", respawnTime, null, null);
 
         mobBuffZone().setEnabled(false);

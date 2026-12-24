@@ -228,6 +228,8 @@ import app.l2nx.highfive.script.ScriptState;
 import app.l2nx.highfive.script.Scripts;
 import app.l2nx.highfive.script.ServerValue;
 import app.l2nx.highfive.script.ServerValues;
+import app.l2nx.highfive.script.model.ScriptValueName;
+import app.l2nx.highfive.script.model.ScriptValues;
 import app.l2nx.highfive.session.SessionKey;
 import app.l2nx.highfive.shortcut.Shortcut;
 import app.l2nx.highfive.shortcut.ShortcutType;
@@ -9206,7 +9208,25 @@ class HighFiveApplicationTest extends BootSmokeTest {
         @ParameterizedTest(name = "{0}")
         @ValueSource(classes = {CharacterValue.class, ServerValue.class})
         void names_shouldBeThoseOfOneValueEach(Class<?> kind) {
-            final List<Object> names = StatCalculation.onLoop(() -> new ClassFileImporter()
+            assertThat(names(kind)).hasSizeGreaterThan(10).doesNotHaveDuplicates();
+        }
+
+        /** The rows a new database begins with are named by hand: Hellbound is open by two of them. */
+        @Test
+        void storedValues_shouldAllBeOnesAScriptAsksFor() {
+            final Set<ScriptValueName> stored = StatCalculation.onLoop(() -> {
+                final Object values = ReflectionTestUtils.getField(ServerValues.class, "current");
+                return ((ScriptValues) ReflectionTestUtils.getField(values, "values"))
+                        .byName()
+                        .keySet();
+            });
+
+            assertThat(stored).contains(new ScriptValueName("HellboundEngine", "level"));
+            assertThat(names(ServerValue.class)).containsAll(stored);
+        }
+
+        private static List<Object> names(Class<?> kind) {
+            return StatCalculation.onLoop(() -> new ClassFileImporter()
                     .importPackages("app.l2nx.highfive.scripts").stream()
                             .filter(type -> type.getMethodCallsFromSelf().stream()
                                     .anyMatch(call -> call.getTargetOwner().isEquivalentTo(kind)
@@ -9218,8 +9238,6 @@ class HighFiveApplicationTest extends BootSmokeTest {
                             .filter(kind::isInstance)
                             .map(value -> ReflectionTestUtils.getField(value, "name"))
                             .toList());
-
-            assertThat(names).hasSizeGreaterThan(10).doesNotHaveDuplicates();
         }
 
         private static Stream<?> each(Object field) {
