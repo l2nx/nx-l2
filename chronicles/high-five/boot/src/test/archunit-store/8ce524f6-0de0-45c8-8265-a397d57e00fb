@@ -75,7 +75,6 @@ app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminPForge references ap
 app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminPcCafePoints references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPCCafePointInfo
 app.l2nx.highfive.scripts.handlers.chat.commands.admin.AdminRegions references app.l2nx.highfive.network.protocol.p267.serverpackets.ExServerPrimitive
 app.l2nx.highfive.scripts.handlers.items.NicknameColor references app.l2nx.highfive.network.protocol.p267.serverpackets.ExRequestChangeNicknameColor
-app.l2nx.highfive.scripts.handlers.items.SevenSignsRecord references app.l2nx.highfive.network.protocol.p267.serverpackets.SSQStatus
 app.l2nx.highfive.scripts.handlers.items.SpecialXMas references app.l2nx.highfive.network.protocol.p267.serverpackets.ShowXMasSeal
 app.l2nx.highfive.scripts.handlers.punishments.BanHandler references app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld
 app.l2nx.highfive.scripts.instances.RimKamaloka.RimKamaloka references app.l2nx.highfive.network.protocol.p267.serverpackets.ExPCCafePointInfo
