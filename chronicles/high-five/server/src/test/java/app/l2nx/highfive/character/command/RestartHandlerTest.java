@@ -59,18 +59,29 @@ class RestartHandlerTest {
         when(player.getClient()).thenReturn(client);
         when(player.getPort()).thenReturn(playerPort);
         when(client.port()).thenReturn(clientPort);
+        when(player.hasEnteredWorld()).thenReturn(true);
     }
 
     @Nested
     class Context {
         @Test
-        void context_shouldBeACharacterInTheWorld() {
-            assertThat(handler.context()).isSameAs(GameContexts.WORLD);
+        void context_shouldBeACharacterInTheWorldOrOnItsWay() {
+            assertThat(handler.context()).isSameAs(GameContexts.CHARACTER);
         }
     }
 
     @Nested
     class Handle {
+        @Test
+        void handle_shouldRefuse_whenTheCharacterIsStillEntering() {
+            when(player.hasEnteredWorld()).thenReturn(false);
+
+            WorldLoopExtension.runInPass(() -> handler.handle(player, Restart.INSTANCE));
+
+            verify(playerPort).emit(RestartAnswered.REFUSED);
+            verifyNoInteractions(characters);
+        }
+
         @Test
         void handle_shouldRefuseWithAMessage_whenThePlayerIsInCombat() {
             when(stances.hasAttackStanceTask(player)).thenReturn(true);

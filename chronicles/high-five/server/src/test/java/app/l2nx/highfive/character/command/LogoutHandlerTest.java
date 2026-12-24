@@ -79,7 +79,7 @@ class LogoutHandlerTest {
     }
 
     @Test
-    void handle_shouldIgnoreTheRequest_whenTheCharacterIsStillEntering() {
+    void handle_shouldRefuse_whenTheCharacterIsStillEntering() {
         when(player.hasEnteredWorld()).thenReturn(false);
 
         try (RecordedLogs logs = RecordedLogs.of(RefusalLog.class)) {
@@ -89,7 +89,8 @@ class LogoutHandlerTest {
                     .singleElement()
                     .satisfies(line -> assertThat(line.getFormattedMessage()).contains("STILL_ENTERS"));
         }
-        verifyNoInteractions(characters, disconnection, port);
+        verify(port).emit(ActionCancelled.INSTANCE);
+        verifyNoInteractions(characters, disconnection);
     }
 
     @Test

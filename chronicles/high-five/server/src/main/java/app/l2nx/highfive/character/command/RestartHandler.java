@@ -62,7 +62,8 @@ class RestartHandler implements ContextCommandHandler<Player, Restart> {
 
     @Override
     public ContextResolver<Player> context() {
-        return GameContexts.WORLD;
+        // Of one who is not in the world yet too, or the client would get no answer.
+        return GameContexts.CHARACTER;
     }
 
     @Override
@@ -78,6 +79,11 @@ class RestartHandler implements ContextCommandHandler<Player, Restart> {
     }
 
     private void restart(Player player) {
+        if (!player.hasEnteredWorld()) {
+            refuse(player, LeaveRefusal.STILL_ENTERS);
+            return;
+        }
+
         if (PlayerClasses.of(player).isChanging()) {
             refuse(player, LeaveRefusal.CHANGES_CLASS);
             return;

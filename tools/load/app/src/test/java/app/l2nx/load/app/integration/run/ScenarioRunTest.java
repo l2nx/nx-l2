@@ -6,10 +6,12 @@ package app.l2nx.load.app.integration.run;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
+import static org.awaitility.Awaitility.await;
 
 import app.l2nx.database.PostgresDatabase;
 import app.l2nx.load.app.LoadApplication;
 import app.l2nx.load.app.LoadProperties;
+import app.l2nx.load.app.integration.client.HastyClient;
 import app.l2nx.load.app.integration.client.TutorialClient;
 import app.l2nx.load.app.integration.database.LoadPostgres;
 import app.l2nx.load.app.integration.server.LocalServers;
@@ -76,6 +78,7 @@ class ScenarioRunTest {
     private static final String PROMETHEUS_IMAGE = "prom/prometheus:v3.13.5";
     private static final Duration SCRAPE_TIMEOUT = Duration.ofSeconds(30);
     private static final Duration TUTORIAL_TIMEOUT = Duration.ofSeconds(30);
+    private static final Duration LEAVE_TIMEOUT = Duration.ofSeconds(30);
     private static final int BOTS = 20;
 
     private static final double MAX_TIMEOUT_SHARE = 0.05;
@@ -171,7 +174,7 @@ class ScenarioRunTest {
         assertTutorialAnswersClicks();
     }
 
-    private void assertTutorialAnswersClicks() throws IOException, InterruptedException {
+    private void assertTutorialAnswersClicks() throws Exception {
         // The profile of the seed creates the account of a player who comes for the first time.
         servers.startLogin("tutorial", "load,load-seed");
         servers.startGame("tutorial", "load");
@@ -196,7 +199,45 @@ class ScenarioRunTest {
             }
             assertThat(answer).as("the answer to the close button").isEqualTo(TutorialClient.CLOSED);
         }
+        assertEveryRequestToLeaveIsAnswered();
         stopServers();
+    }
+
+    /** Asked in the moment of the entry: until the character is in the world the server refuses, then it lets it go. */
+    private void assertEveryRequestToLeaveIsAnswered() throws Exception {
+        final P267Protocol protocol = new P267Protocol(C621Settings.builder()
+                .login(new InetSocketAddress("127.0.0.1", servers.loginPort()))
+                .serverId(servers.serverId())
+                .connectTimeout(Duration.ofSeconds(5))
+                .build());
+        try (EventLoopGroup group = new MultiThreadIoEventLoopGroup(1, protocol.ioHandlerFactory())) {
+            final HastyClient back =
+                    new HastyClient(group.next(), "hastyone", HastyClient.BACK_TO_THE_CHARACTERS, true);
+            back.enter(protocol).get(LEAVE_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
+            assertThat(back.answers())
+                    .as("back to the characters before the entry")
+                    .startsWith(HastyClient.Answer.REFUSED)
+                    .contains(HastyClient.Answer.IN_THE_WORLD);
+
+            final HastyClient out = new HastyClient(group.next(), "hastytwo", HastyClient.OUT_OF_THE_GAME, true);
+            out.enter(protocol).get(LEAVE_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
+            assertThat(out.answers())
+                    .as("out of the game before the entry")
+                    .startsWith(HastyClient.Answer.CANCELLED)
+                    .contains(HastyClient.Answer.IN_THE_WORLD);
+
+            final HastyClient backAtOnce =
+                    new HastyClient(group.next(), "hastythree", HastyClient.BACK_TO_THE_CHARACTERS, false);
+            backAtOnce.enter(protocol);
+            await("back to the characters right behind the entry")
+                    .atMost(LEAVE_TIMEOUT)
+                    .until(() -> backAtOnce.answers().contains(HastyClient.Answer.ACCEPTED));
+
+            final HastyClient outAtOnce =
+                    new HastyClient(group.next(), "hastyfour", HastyClient.OUT_OF_THE_GAME, false);
+            outAtOnce.enter(protocol);
+            outAtOnce.stopped().get(LEAVE_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
+        }
     }
 
     private static void assertFought(RunSummary actual) {
