@@ -29,7 +29,7 @@ class OlympiadViewsTest {
     void matches_shouldBeThoseThatGoOn() {
         final OlympiadGameManager manager = mock(OlympiadGameManager.class);
         final OlympiadGameTask fights = task(1, true, false);
-        when(fights.isRunning()).thenReturn(true);
+        when(fights.isBattleStarted()).thenReturn(true);
         final OlympiadGameTask prepares = task(2, true, false);
         final OlympiadGameTask waits = task(3, false, false);
         final OlympiadGameTask over = task(4, true, true);
