@@ -40,6 +40,7 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.shop.Multisells;
+import app.l2nx.highfive.territory.WarPointsOfPlayers;
 import java.util.List;
 
 /**
@@ -205,7 +206,7 @@ public class TerritoryManagers extends Script {
                     html.setFile(player, "data/scripts/ai/others/TerritoryManagers/reward-2.html");
                     Items.grant(ItemProcessType.REWARD, player, badgeId, reward[1], npc);
                     Items.grant(ItemProcessType.REWARD, player, Inventory.ADENA_ID, reward[1] * 5000, npc);
-                    TerritoryWarManager.getInstance().resetReward(player);
+                    WarPointsOfPlayers.take(player);
                 }
 
                 html.replace("%objectId%", String.valueOf(npc.getObjectId()));
