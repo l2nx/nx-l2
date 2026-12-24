@@ -90,6 +90,12 @@ public class AdminPetition implements IAdminCommandHandler {
                 }
 
                 final Player targetPlayer = targetChar.asPlayer();
+                if (PetitionManager.getInstance().isPlayerInConsultation(activeChar)
+                        || PetitionManager.getInstance().isPlayerInConsultation(targetPlayer)) {
+                    activeChar.sendSysMessage("You or your target already talk in a petition.");
+                    return false;
+                }
+
                 final String val = command.substring(15);
                 petitionId = PetitionManager.getInstance().submitPetition(targetPlayer, val, 9);
                 PetitionManager.getInstance().acceptPetition(activeChar, petitionId);
