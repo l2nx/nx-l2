@@ -207,7 +207,7 @@ public final class Parting {
                 own.getAI().forgetTargets(Parting::isWaiting);
             }
         }
-        player.clientView().part();
+        player.clientView().part(this);
     }
 
     private void leaveTheirViews(WorldObject shown) {
@@ -224,7 +224,7 @@ public final class Parting {
     private void go(Leaver leaver, Predicate<Player> stillDue, Consumer<Player> piece) {
         final Player player = leaver.player;
         if (forgotten) {
-            player.clientView().part();
+            player.clientView().part(this);
         } else {
             // It dies or leaves the game before its turn: whoever has not forgotten it does so now.
             leaver.vanished.forEach(vanished ->
