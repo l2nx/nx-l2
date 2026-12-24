@@ -53,6 +53,7 @@ import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.trade.PrivateStores;
@@ -455,7 +456,7 @@ class ExchangesTest {
                 case OFFLINE -> when(player.isInOfflineMode()).thenReturn(true);
                 case DEAD -> when(player.isAlikeDead()).thenReturn(true);
                 case TELEPORTING -> when(player.isTeleporting()).thenReturn(true);
-                case IN_OLYMPIAD -> when(player.isInOlympiadMode()).thenReturn(true);
+                case IN_OLYMPIAD -> WorldLoopExtension.runInPass(() -> OlympiadMatches.enterArena(player, 1, 1, 0));
                 case CHAOTIC -> when(player.getKarma()).thenReturn(1);
                 case JAILED -> when(player.isJailed()).thenReturn(true);
                 case STORE_OPEN ->

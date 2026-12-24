@@ -30,6 +30,7 @@ import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.olympiad.view.OlympiadMatchDecided;
 import app.l2nx.highfive.olympiad.view.OlympiadParticipantShown;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -73,7 +74,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
                 par = teamOne[i];
                 this.teamOne[i] = par;
                 if (par.getPlayer() != null) {
-                    par.getPlayer().setOlympiadGameId(id);
+                    OlympiadMatches.take(par.getPlayer(), id);
                 }
             } else {
                 this.teamOne[i] = new Participant(IdManager.getInstance().getNextId(), 1);
@@ -83,7 +84,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
                 par = teamTwo[i];
                 this.teamTwo[i] = par;
                 if (par.getPlayer() != null) {
-                    par.getPlayer().setOlympiadGameId(id);
+                    OlympiadMatches.take(par.getPlayer(), id);
                 }
             } else {
                 this.teamTwo[i] = new Participant(IdManager.getInstance().getNextId(), 2);
@@ -227,7 +228,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
                 return false;
             }
 
-            par.getPlayer().setOlympiadStart(true);
+            OlympiadMatches.begin(par.getPlayer());
             par.getPlayer().updateEffectIcons();
         }
 
@@ -237,7 +238,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
                 return false;
             }
 
-            par.getPlayer().setOlympiadStart(true);
+            OlympiadMatches.begin(par.getPlayer());
             par.getPlayer().updateEffectIcons();
         }
 
@@ -252,7 +253,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
             if ((par.getPlayer() != null)
                     && !par.isDefaulted()
                     && !par.isDisconnected()
-                    && (par.getPlayer().getOlympiadGameId() == stadiumId)) {
+                    && (OlympiadMatches.idOf(par.getPlayer()) == stadiumId)) {
                 cleanEffects(par.getPlayer());
             }
         }
@@ -262,7 +263,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
             if ((par.getPlayer() != null)
                     && !par.isDefaulted()
                     && !par.isDisconnected()
-                    && (par.getPlayer().getOlympiadGameId() == stadiumId)) {
+                    && (OlympiadMatches.idOf(par.getPlayer()) == stadiumId)) {
                 cleanEffects(par.getPlayer());
             }
         }
@@ -357,7 +358,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
             par = teamOne[i];
             if (!par.isDisconnected()
                     && (par.getPlayer() != null)
-                    && (par.getPlayer().getOlympiadGameId() == stadiumId)) {
+                    && (OlympiadMatches.idOf(par.getPlayer()) == stadiumId)) {
                 teamOneLost &= par.getPlayer().isDead();
             }
         }
@@ -366,7 +367,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
             par = teamTwo[i];
             if (!par.isDisconnected()
                     && (par.getPlayer() != null)
-                    && (par.getPlayer().getOlympiadGameId() == stadiumId)) {
+                    && (OlympiadMatches.idOf(par.getPlayer()) == stadiumId)) {
                 teamTwoLost &= par.getPlayer().isDead();
             }
         }

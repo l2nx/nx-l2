@@ -36,6 +36,7 @@ import app.l2nx.highfive.mechanics.olympiad.Hero;
 import app.l2nx.highfive.mechanics.olympiad.Olympiad;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.olympiad.view.HeroesShown;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.replication.Replication;
@@ -226,7 +227,7 @@ public class OlympiadManagerLink implements IBypassHandler {
                     }
                 }
             } else if (command.toLowerCase(Locale.ROOT).startsWith("olybuff")) {
-                int buffCount = player.getOlympiadBuffCount();
+                final int buffCount = OlympiadMatches.buffsLeft(player);
                 if (buffCount <= 0) {
                     return false;
                 }
@@ -256,7 +257,7 @@ public class OlympiadManagerLink implements IBypassHandler {
                     if (skill != null) {
                         target.setTarget(player);
 
-                        player.setOlympiadBuffCount(--buffCount);
+                        OlympiadMatches.useBuff(player);
 
                         Replication.emit(
                                 target, SkillAnimationPlayed.of(target, player, skill.getId(), skill.getLevel(), 0));

@@ -47,6 +47,7 @@ import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.recipe.WorkshopOffer;
 import app.l2nx.highfive.recipe.Workshops;
@@ -236,7 +237,7 @@ public class OfflineTraderTable {
 
     private boolean offlineMode(Player player) {
         if ((player == null)
-                || player.isInOlympiadMode()
+                || OlympiadMatches.isInArena(player)
                 || player.isRegisteredOnEvent()
                 || player.isJailed()
                 || Vehicle.isAboard(player)) {

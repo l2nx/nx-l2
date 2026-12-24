@@ -38,6 +38,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.util.StatSet;
@@ -535,7 +536,7 @@ public class OlympiadManager {
 
     public void removeDisconnectedCompetitor(Player player) {
         WorldPartition.assertOwner();
-        final OlympiadGameTask task = OlympiadGameManager.getInstance().getOlympiadTask(player.getOlympiadGameId());
+        final OlympiadGameTask task = OlympiadGameManager.getInstance().getOlympiadTask(OlympiadMatches.idOf(player));
         if ((task != null) && task.isGameStarted()) {
             task.getGame().handleDisconnect(player);
         }

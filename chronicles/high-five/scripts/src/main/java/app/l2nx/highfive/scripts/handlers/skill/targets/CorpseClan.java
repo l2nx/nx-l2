@@ -37,6 +37,7 @@ import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.handler.ITargetTypeHandler;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.siege.Raises;
 import app.l2nx.highfive.skill.Reach;
 import app.l2nx.highfive.world.casting.CastRules;
@@ -56,7 +57,7 @@ public class CorpseClan implements ITargetTypeHandler {
                 return targetList;
             }
 
-            if (player.isInOlympiadMode()) {
+            if (OlympiadMatches.isInArena(player)) {
                 targetList.add(player);
                 return targetList;
             }

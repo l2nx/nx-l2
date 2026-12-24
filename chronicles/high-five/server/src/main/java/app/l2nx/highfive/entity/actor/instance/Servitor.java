@@ -44,6 +44,7 @@ import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.pet.view.ServitorTimeShown;
 import java.util.Map.Entry;
@@ -196,7 +197,7 @@ public class Servitor extends Summon implements Runnable {
         WorldPartition.assertOwner();
         if (!PlayerConfig.SUMMON_STORE_SKILL_COOLTIME
                 || (getOwner() == null)
-                || getOwner().isInOlympiadMode()) {
+                || OlympiadMatches.isInArena(getOwner())) {
             return;
         }
 
@@ -213,7 +214,7 @@ public class Servitor extends Summon implements Runnable {
     @Override
     public void restoreEffects() {
         WorldPartition.assertOwner();
-        if (getOwner().isInOlympiadMode()) {
+        if (OlympiadMatches.isInArena(getOwner())) {
             return;
         }
 

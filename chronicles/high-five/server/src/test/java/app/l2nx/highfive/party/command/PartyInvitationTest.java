@@ -22,6 +22,7 @@ import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.party.PartyAnswer;
 import app.l2nx.highfive.party.PartyTestObjects;
@@ -179,7 +180,7 @@ class PartyInvitationTest {
                     Named.of("in jail", test -> when(test.bob.isJailed()).thenReturn(true)),
                     Named.of(
                             "in the olympiad",
-                            test -> when(test.bob.isInOlympiadMode()).thenReturn(true)),
+                            test -> WorldLoopExtension.runInPass(() -> OlympiadMatches.enterArena(test.bob, 1, 1, 0))),
                     Named.of(
                             "on an event",
                             test -> when(test.bob.isRegisteredOnEvent()).thenReturn(true)),

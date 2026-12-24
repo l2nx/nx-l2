@@ -34,6 +34,7 @@ import app.l2nx.highfive.entity.actor.instance.RaidBoss;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.BackgroundTasks;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.lang.management.ManagementFactory;
@@ -151,7 +152,7 @@ public class PrecautionaryRestartManager {
                 continue;
             }
 
-            if (player.isInOlympiadMode()) {
+            if (OlympiadMatches.isInArena(player)) {
                 return true;
             }
 

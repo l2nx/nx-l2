@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.managers.DuelManager;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.trade.PrivateStores;
 
 /** The part of a player in a duel. The duel itself keeps its two sides. */
@@ -132,7 +133,7 @@ public final class Duels {
         if (isEngaged(player)) {
             return DuelRefusal.ALREADY_IN_A_DUEL;
         }
-        if (player.isInOlympiadMode()) {
+        if (OlympiadMatches.isInArena(player)) {
             return DuelRefusal.IN_THE_OLYMPIAD;
         }
         if (player.isCursedWeaponEquipped()) {
