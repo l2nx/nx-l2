@@ -1855,6 +1855,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
         private static final int CUBE = 32_107;
         private static final int GAZKH = 8_784;
         private static final int LAIR = 70_049;
+        private static final Location ON_THE_ISLAND = new Location(23_664, -8_464, -1_345);
         private static final Set<Integer> BEASTS = Set.of(VELOCIRAPTOR, PTEROSAUR, TYRANNOSAURUS, SAILREN);
         private static final List<String> RAID = List.of("hero", "mate");
         private static final Duration UNTIL_A_DEATH_IS_TOLD = Duration.ofSeconds(4);
@@ -1930,7 +1931,14 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 try {
                     fight.act(() -> fight.give(hero(fight), GAZKH, 1));
                     awaitTheFirst(fight);
-                    for (int i = 0; i < 10; i++) {
+                    fight.act(() -> {
+                        final Npc stranger = Quest.addSpawn(TYRANNOSAURUS, ON_THE_ISLAND, false, 0);
+                        stranger.reduceCurrentHp(stranger.getMaxHp() + 1, hero(fight), null);
+                    });
+                    fight.play(Duration.ofMinutes(5));
+                    fight.require("a beast of the island is none of the raid", () -> beasts() == 3);
+                    fight.act(() -> one(VELOCIRAPTOR).reduceCurrentHp(1, hero(fight), null));
+                    for (int i = 0; i < 9; i++) {
                         fight.play(Duration.ofMinutes(5));
                         fight.act(() -> one(VELOCIRAPTOR).reduceCurrentHp(1, hero(fight), null));
                     }

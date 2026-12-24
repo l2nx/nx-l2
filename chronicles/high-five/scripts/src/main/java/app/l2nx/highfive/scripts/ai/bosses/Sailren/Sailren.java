@@ -505,6 +505,11 @@ public class Sailren extends Script {
      */
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
+        // The same beasts live all over the island.
+        if ((raidStatus != STATUS_IN_FIGHT) || !zone().isInsideZone(npc)) {
+            return;
+        }
+
         switch (npc.getId()) {
             case VELOCIRAPTOR_NPC_ID: {
                 killCount++;
