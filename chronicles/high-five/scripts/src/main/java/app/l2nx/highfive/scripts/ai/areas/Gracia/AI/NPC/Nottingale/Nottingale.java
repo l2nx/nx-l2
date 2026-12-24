@@ -27,11 +27,11 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.ClanAccess;
-import app.l2nx.highfive.managers.AirShipManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.Radar;
 import app.l2nx.highfive.scripts.quests.Q10273_GoodDayToFly.Q10273_GoodDayToFly;
+import app.l2nx.highfive.vehicle.AirShipManager;
 import java.util.Map;
 
 /**

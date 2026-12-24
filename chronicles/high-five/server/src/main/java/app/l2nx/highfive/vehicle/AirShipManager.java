@@ -24,7 +24,7 @@
  * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
  * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package app.l2nx.highfive.managers;
+package app.l2nx.highfive.vehicle;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.loop.StartupPass;
@@ -33,15 +33,16 @@ import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.holders.creature.VehiclePathPoint;
 import app.l2nx.highfive.entity.actor.instance.AirShip;
 import app.l2nx.highfive.entity.actor.instance.ControllableAirShip;
 import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.world.AirshipRepository;
-import app.l2nx.highfive.repository.world.model.AirshipLicense;
 import app.l2nx.highfive.util.StatSet;
+import app.l2nx.highfive.vehicle.repository.AirshipLicense;
+import app.l2nx.highfive.vehicle.repository.AirshipLicensesAggregate;
+import app.l2nx.highfive.vehicle.repository.AirshipRepository;
 import app.l2nx.highfive.vehicle.view.AirshipDestinationsShown;
 import app.l2nx.highfive.vehicle.view.AirshipDestinationsShown.Destination;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
