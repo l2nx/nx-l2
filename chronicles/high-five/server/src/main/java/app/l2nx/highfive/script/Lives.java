@@ -38,6 +38,11 @@ public final class Lives {
         return new Life();
     }
 
+    /** @param ending must not throw; for one whose life is over already it never runs */
+    public static void whenOver(WorldObject object, Runnable ending) {
+        of(object).onEnd(ending);
+    }
+
     /** A respawn is a new life, although the {@code Npc} is the same object. */
     public static void end(WorldObject object) {
         final Life life = Life.KEY.get(object);
