@@ -43,6 +43,7 @@ import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.ai.PlayerAI;
 import app.l2nx.highfive.block.BlockLists;
 import app.l2nx.highfive.block.Silence;
+import app.l2nx.highfive.character.BreakAdvice;
 import app.l2nx.highfive.character.ExperienceSwitch;
 import app.l2nx.highfive.character.LeaveRefusal;
 import app.l2nx.highfive.character.PlayTimes;
@@ -124,7 +125,6 @@ import app.l2nx.highfive.entity.actor.tasks.player.InventoryEnableTask;
 import app.l2nx.highfive.entity.actor.tasks.player.SitDownTask;
 import app.l2nx.highfive.entity.actor.tasks.player.StandUpTask;
 import app.l2nx.highfive.entity.actor.tasks.player.TeleportWatchdogTask;
-import app.l2nx.highfive.entity.actor.tasks.player.WarnUserTakeBreakTask;
 import app.l2nx.highfive.entity.actor.templates.PlayerTemplate;
 import app.l2nx.highfive.entity.actor.transform.Transform;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -426,8 +426,6 @@ public class Player extends Playable {
 
     // A player can hold a summon and tamed beasts at once, and several beasts since Freya.
     private ObjectLinkedOpenHashSet<TamedBeast> trainedBeasts = null;
-
-    private ScheduledFuture<?> taskWarnUserTakeBreak;
 
     private int clanId;
 
@@ -1888,7 +1886,7 @@ public class Player extends Playable {
 
     public void stopAllTimers() {
         WorldPartition.assertOwner();
-        stopWarnUserTakeBreak();
+        BreakAdvice.end(this);
         Breath.release(this);
         Mounts.leaveTheGame(this);
         PvpFlag.leaveTheGame(this);
@@ -3287,27 +3285,9 @@ public class Player extends Playable {
         StatChanges.maximumsChanged(this);
     }
 
-    public void stopWarnUserTakeBreak() {
-        WorldPartition.assertOwner();
-        if (taskWarnUserTakeBreak == null) {
-            return;
-        }
-
-        taskWarnUserTakeBreak.cancel(true);
-        taskWarnUserTakeBreak = null;
-    }
-
-    public void startWarnUserTakeBreak() {
-        WorldPartition.assertOwner();
-        if (taskWarnUserTakeBreak == null) {
-            taskWarnUserTakeBreak = WorldPartition.loop()
-                    .scheduleAtFixedRate(new WarnUserTakeBreakTask(this), 7200000, 7200000, TimeUnit.MILLISECONDS);
-        }
-    }
-
     public void onPlayerEnter() {
         WorldPartition.assertOwner();
-        startWarnUserTakeBreak();
+        BreakAdvice.begin(this);
 
         final int cabal = SevenSigns.getInstance().getPlayerCabal(getObjectId());
         if (SevenSigns.getInstance().isSealValidationPeriod()
@@ -4363,12 +4343,7 @@ public class Player extends Playable {
         Charges.drop(this);
         Souls.drop(this);
 
-        if ((taskWarnUserTakeBreak != null)
-                && !taskWarnUserTakeBreak.isDone()
-                && !taskWarnUserTakeBreak.isCancelled()) {
-            taskWarnUserTakeBreak.cancel(false);
-            taskWarnUserTakeBreak = null;
-        }
+        BreakAdvice.end(this);
 
         PlayerTimers.stopAll(this);
 
