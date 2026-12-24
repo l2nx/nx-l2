@@ -29,6 +29,7 @@ import app.l2nx.highfive.duel.view.DuelReady;
 import app.l2nx.highfive.duel.view.DuelStarted;
 import app.l2nx.highfive.duel.view.OpponentShown;
 import app.l2nx.highfive.entity.actor.enums.player.MountType;
+import app.l2nx.highfive.fishing.command.ShowFishingRanking;
 import app.l2nx.highfive.inventory.command.CrystallizeItem;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.view.CalculatorShown;
@@ -85,8 +86,17 @@ import app.l2nx.highfive.petition.view.PetitionRatingAsked;
 import app.l2nx.highfive.quest.command.PressTutorialMark;
 import app.l2nx.highfive.quest.command.ReportTutorialEvent;
 import app.l2nx.highfive.quest.view.TutorialEventsAwaited;
+import app.l2nx.highfive.raidboss.command.ShowRaidPoints;
+import app.l2nx.highfive.raidboss.view.RaidPointsShown;
 import app.l2nx.highfive.replication.view.NpcStateChanged;
+import app.l2nx.highfive.repository.sevensigns.model.SevenSignsPeriod;
 import app.l2nx.highfive.residence.view.ClanHallDecorationShown;
+import app.l2nx.highfive.sevensigns.Cabal;
+import app.l2nx.highfive.sevensigns.command.ShowSevenSigns;
+import app.l2nx.highfive.sevensigns.view.FestivalsShown;
+import app.l2nx.highfive.sevensigns.view.SealForecastShown;
+import app.l2nx.highfive.sevensigns.view.SealVotesShown;
+import app.l2nx.highfive.sevensigns.view.StandingsShown;
 import app.l2nx.highfive.shop.command.TryOnItems;
 import app.l2nx.highfive.shop.view.TriedOnShown;
 import app.l2nx.highfive.shop.view.TryOnOffersShown;
@@ -590,6 +600,64 @@ class BothClientsTest {
                         new CropBuyersShown(82, List.of(new CropBuyersShown.Row(3, 4, 50, 2))),
                         "fe 7800" + "52000000 01000000 03000000 0400000000000000 3200000000000000 02",
                         "fe 7900" + "52000000 01000000 03000000 0400000000000000 3200000000000000 02"),
+                row(
+                        "the standings of the Seven Signs",
+                        StandingsShown.builder()
+                                .period(SevenSignsPeriod.COMPETITION)
+                                .cycle(7)
+                                .side(Cabal.DAWN)
+                                .seal(3)
+                                .stones(4)
+                                .ancientAdena(5)
+                                .dusk(new StandingsShown.Standing(1, 2, 3, 40))
+                                .dawn(new StandingsShown.Standing(4, 5, 6, 60))
+                                .build(),
+                        "fb 01 01" + " 07000000 98040000 06050000 02 03 0400000000000000 0500000000000000"
+                                + "0100000000000000 0200000000000000 0300000000000000 28"
+                                + "0400000000000000 0500000000000000 0600000000000000 3c",
+                        "fb 01 01" + " 07000000 98040000 06050000 02 03 0400000000000000 0500000000000000"
+                                + "0100000000000000 0200000000000000 0300000000000000 28"
+                                + "0400000000000000 0500000000000000 0600000000000000 3c"),
+                row(
+                        "the festivals of the Seven Signs",
+                        new FestivalsShown(
+                                SevenSignsPeriod.COMP_RESULTS,
+                                List.of(new FestivalsShown.Festival(
+                                        60,
+                                        new FestivalsShown.Best(9, List.of("Al", "Bo")),
+                                        new FestivalsShown.Best(0, List.of(""))))),
+                        "fb 02 02" + " 0100 01 01 3c000000 0900000000000000 02" + text("Al") + text("Bo")
+                                + "0000000000000000 01" + text(""),
+                        "fb 02 02" + " 0100 01 01 3c000000 0900000000000000 02" + text("Al") + text("Bo")
+                                + "0000000000000000 01" + text("")),
+                row(
+                        "the seals of the Seven Signs",
+                        new SealVotesShown(
+                                SevenSignsPeriod.SEAL_VALIDATION,
+                                List.of(new SealVotesShown.Seal(1, Cabal.DUSK, 35, 9))),
+                        "fb 03 03" + " 0a 23 01 01 01 23 09",
+                        "fb 03 03" + " 0a 23 01 01 01 23 09"),
+                row(
+                        "the forecast of the Seven Signs",
+                        new SealForecastShown(
+                                SevenSignsPeriod.COMPETITION,
+                                Cabal.DAWN,
+                                List.of(
+                                        new SealForecastShown.Seal(1, Cabal.DAWN, SealForecastShown.Reason.TAKEN),
+                                        new SealForecastShown.Seal(2, Cabal.DUSK, SealForecastShown.Reason.KEPT),
+                                        new SealForecastShown.Seal(3, Cabal.NONE, SealForecastShown.Reason.LOST))),
+                        "fb 04 01" + " 02 03 01 02 0a050000 02 01 09050000 03 00 0b050000",
+                        "fb 04 01" + " 02 03 01 02 0a050000 02 01 09050000 03 00 0b050000"),
+                row(
+                        "the points for raids",
+                        new RaidPointsShown(2, 30, List.of(new RaidPointsShown.Boss(25001, 30))),
+                        "fe 3400" + " 02000000 1e000000 01000000 a9610000 1e000000 00000000",
+                        "fe 3400" + " 02000000 1e000000 01000000 a9610000 1e000000 00000000"),
+                row(
+                        "no points for raids",
+                        new RaidPointsShown(0, 0, List.of()),
+                        "fe 3400" + " 00000000 00000000 00000000 00000000 00000000 00000000",
+                        "fe 3400" + " 00000000 00000000 00000000 00000000 00000000 00000000"),
                 row("the window of a servitor", new SummonWindowShown(false), "b1 01000000", "b1 01000000"),
                 row("the window of a pet", new SummonWindowShown(true), "b1 02000000", "b1 02000000"),
                 row(
@@ -715,6 +783,10 @@ class BothClientsTest {
                         new PlanCrops(3, List.of(new PlanCrops.Line(82, 4, 50, 2))),
                         "d0 0400 03000000 01000000 52000000 0400000000000000 3200000000000000 02",
                         "d0 0400 03000000 01000000 52000000 0400000000000000 3200000000000000 02"),
+                Arguments.of(new ShowSevenSigns(ShowSevenSigns.Page.STANDINGS), "c8 01", "c8 01"),
+                Arguments.of(new ShowSevenSigns(ShowSevenSigns.Page.FORECAST), "c8 04", "c8 04"),
+                Arguments.of(ShowRaidPoints.INSTANCE, "d0 4000 00000000", "d0 3d00 00000000"),
+                Arguments.of(ShowFishingRanking.INSTANCE, "d0 1800", "d0 1800"),
                 Arguments.of(new PressTutorialMark(7), "87 07000000", "87 07000000"),
                 Arguments.of(new ReportTutorialEvent(2), "88 02000000", "88 02000000"),
                 Arguments.of(
