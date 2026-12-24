@@ -4,6 +4,7 @@
  */
 package app.l2nx.load.bot;
 
+import app.l2nx.load.bot.intent.AcceptInvitation;
 import app.l2nx.load.bot.intent.Attack;
 import app.l2nx.load.bot.intent.CreateCharacter;
 import app.l2nx.load.bot.intent.EnterWorld;
@@ -18,9 +19,12 @@ import app.l2nx.load.bot.intent.UseSkill;
 import app.l2nx.load.bot.model.LoadBotIdentity;
 import app.l2nx.load.bot.model.LoadBotState;
 import app.l2nx.load.bot.model.Position;
+import app.l2nx.load.bot.model.Union;
 import app.l2nx.load.bot.observation.CastStarted;
+import app.l2nx.load.bot.observation.ClanShown;
 import app.l2nx.load.bot.observation.Died;
 import app.l2nx.load.bot.observation.Entered;
+import app.l2nx.load.bot.observation.Invited;
 import app.l2nx.load.bot.observation.ObjectGone;
 import app.l2nx.load.bot.observation.ObjectMoved;
 import app.l2nx.load.bot.observation.ObjectSeen;
@@ -124,6 +128,8 @@ public final class LoadBot implements LoadBotView {
     private boolean dead;
     private int attackTarget;
     private int lastFailedTarget;
+    private Union invitation;
+    private boolean inClan;
 
     /** @param onStopped called once, on the event loop, when the load bot reached {@code STOPPED} */
     public LoadBot(
@@ -281,6 +287,16 @@ public final class LoadBot implements LoadBotView {
     @Override
     public boolean dead() {
         return dead;
+    }
+
+    @Override
+    public Union invitation() {
+        return invitation;
+    }
+
+    @Override
+    public boolean inClan() {
+        return inClan;
     }
 
     @Override
@@ -543,6 +559,8 @@ public final class LoadBot implements LoadBotView {
         giveUp(intent);
         if (intent instanceof Attack attack) {
             attackTarget = attack.targetObjectId();
+        } else if (intent instanceof AcceptInvitation) {
+            invitation = null;
         }
         // Pending before the send: an adapter may acknowledge synchronously inside it.
         pending.computeIfAbsent(kind, k -> new ArrayDeque<>())
@@ -793,6 +811,8 @@ public final class LoadBot implements LoadBotView {
             }
             case RunSpeedChanged changed -> runSpeed = changed.runSpeed();
             case WeightPenaltyShown shown -> overweight |= shown.level() > 0;
+            case Invited invited -> invitation = invited.union();
+            case ClanShown _ -> inClan = true;
             case ObjectSeen seen -> {
                 final ObjectSeen known = visible.get(seen.objectId());
                 final boolean stillDead = known != null && known.dead();

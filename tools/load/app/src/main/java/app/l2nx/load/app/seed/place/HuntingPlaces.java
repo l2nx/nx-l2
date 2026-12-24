@@ -10,7 +10,6 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
-import java.util.Arrays;
 import java.util.List;
 import java.util.SplittableRandom;
 
@@ -90,16 +89,7 @@ public final class HuntingPlaces {
     }
 
     private static HuntingPlace parse(String line) {
-        final List<Position> points = Arrays.stream(line.split(";"))
-                .map(point -> {
-                    final String[] xyz = point.split(",");
-                    return Position.builder()
-                            .x(Integer.parseInt(xyz[0]))
-                            .y(Integer.parseInt(xyz[1]))
-                            .z(Integer.parseInt(xyz[2]))
-                            .build();
-                })
-                .toList();
+        final List<Position> points = Points.parse(line);
         return new HuntingPlace(points.getFirst(), points.subList(1, points.size()));
     }
 
