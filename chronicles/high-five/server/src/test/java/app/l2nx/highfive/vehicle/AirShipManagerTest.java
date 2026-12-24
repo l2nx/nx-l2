@@ -120,6 +120,27 @@ class AirShipManagerTest {
             assertThat(isFree(DOCK)).isTrue();
         }
 
+        /** Whoever still knows the last airship, by an id or in a set, must not find the next one there. */
+        @Test
+        void getNewAirShip_shouldGiveTheClanAnotherOne_withIdsOfItsOwnAndTheFuelOfTheLicence() {
+            final Vehicle last = airship;
+            final int lastHelm = WorldLoopExtension.callInPass(() -> last.helm().handle());
+            WorldLoopExtension.runInPass(() -> {
+                last.helm().setFuel(77);
+                manager.putAway(last);
+            });
+
+            airship = WorldLoopExtension.callInPass(() -> manager.getNewAirShip(0, 0, 0, 0, CLAN));
+
+            WorldLoopExtension.runInPass(() -> {
+                assertThat(airship).isNotEqualTo(last);
+                assertThat(airship.getObjectId()).isNotEqualTo(last.getObjectId());
+                assertThat(airship.helm().handle()).isNotEqualTo(lastHelm);
+                assertThat(airship.helm().captain()).isNull();
+                assertThat(airship.helm().fuel()).isEqualTo(77);
+            });
+        }
+
         private boolean isFree(int dock) {
             return WorldLoopExtension.callInPass(() -> manager.isFree(dock));
         }

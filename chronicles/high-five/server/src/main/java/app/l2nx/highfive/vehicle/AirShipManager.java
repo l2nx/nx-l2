@@ -126,14 +126,8 @@ public class AirShipManager {
             return null;
         }
 
-        Vehicle airship = airShips.get(clanId);
-        if (airship != null) {
-            airship.refreshId();
-        } else {
-            airship = new Vehicle(VehicleKind.AIRSHIP, helm);
-            airShips.put(clanId, airship);
-        }
-
+        final Vehicle airship = new Vehicle(VehicleKind.AIRSHIP, helm);
+        airShips.put(clanId, airship);
         launch(airship, x, y, z, heading);
         lookForDock(airship);
         watch(airship);
@@ -172,7 +166,7 @@ public class AirShipManager {
         }
     }
 
-    /** Out of the world, until the clan summons it again. */
+    /** Out of the world for good: the clan summons another one. */
     public void putAway(Vehicle airship) {
         WorldPartition.assertOwner();
         final ScheduledFuture<?> watch = watches.remove(airship);
@@ -185,6 +179,9 @@ public class AirShipManager {
         Voyages.end(airship, () -> {
             leaveDock(airship);
             summoned.values().remove(airship);
+            airShips.values().remove(airship);
+            IdManager.getInstance().releaseId(airship.getObjectId());
+            airship.helm().refreshHandle();
         });
     }
 
