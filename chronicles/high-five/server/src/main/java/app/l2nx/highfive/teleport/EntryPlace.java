@@ -171,6 +171,6 @@ public final class EntryPlace {
         final InstanceManager instances = InstanceManager.getInstance();
         final int id = instances.getPlayer(player.getObjectId());
         // The open world is an instance there too, with the number 0.
-        return id > 0 ? instances.getInstance(id) : null;
+        return instances.getInstance(id);
     }
 }
