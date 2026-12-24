@@ -41,6 +41,7 @@ import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.party.PartyChanged;
 import app.l2nx.highfive.party.PartyLeaderChanged;
 import app.l2nx.highfive.party.PartyWindows;
 import app.l2nx.highfive.party.view.ChannelClosed;
@@ -266,6 +267,7 @@ public class Party extends AbstractPlayerGroup {
                             PARTY_POSITION_BROADCAST_INTERVAL.toMillis(),
                             TimeUnit.MILLISECONDS);
         }
+        DomainEvents.publish(new PartyChanged(this, player));
     }
 
     public void removePartyMember(String name, PartyMessageType type) {
@@ -387,6 +389,9 @@ public class Party extends AbstractPlayerGroup {
 
                 members.clear();
             }
+            if (!disbanding) {
+                DomainEvents.publish(new PartyChanged(this, player));
+            }
         }
     }
 
@@ -401,6 +406,7 @@ public class Party extends AbstractPlayerGroup {
                     removePartyMember(member, PartyMessageType.NONE);
                 }
             }
+            walk.forEach(member -> DomainEvents.publish(new PartyChanged(this, member)));
         }
     }
 
@@ -424,6 +430,7 @@ public class Party extends AbstractPlayerGroup {
                     broadcastToPartyMembersNewLeader();
                     handOverChannelLeadership(temp);
                     DomainEvents.publish(new PartyLeaderChanged(temp, player));
+                    DomainEvents.publish(new PartyChanged(this, temp));
                 }
             } else {
                 player.tell(MessageKey.YOU_MAY_ONLY_TRANSFER_PARTY_LEADERSHIP_TO_ANOTHER_MEMBER_OF_THE_PARTY);

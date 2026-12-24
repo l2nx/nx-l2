@@ -4,15 +4,35 @@
  */
 package app.l2nx.protocol.game.p557.wire;
 
+import app.l2nx.protocol.codec.Wire;
 import io.netty.buffer.ByteBuf;
+import java.util.List;
+import lombok.Builder;
 
-/** The matching rooms of command channels: the game has none. No real client confirms it. */
-public record SExListMpccWaiting() implements WirePacket {
+/** One page of the matching rooms of command channels. The order of the fields: that of High Five, no real client confirms it. */
+public record SExListMpccWaiting(int page, List<Room> rooms) implements WirePacket {
+    public SExListMpccWaiting {
+        rooms = List.copyOf(rooms);
+    }
+
     @Override
     public void write(ByteBuf out) {
         out.writeByte(0xFE);
         out.writeShortLE(0x9D);
-        out.writeIntLE(0);
-        out.writeIntLE(0);
+        out.writeIntLE(page);
+        out.writeIntLE(rooms.size());
+        for (Room room : rooms) {
+            out.writeIntLE(room.id);
+            Wire.writeString(out, room.title);
+            Wire.writeString(out, room.leaderName);
+            out.writeIntLE(room.minLevel);
+            out.writeIntLE(room.maxLevel);
+            out.writeIntLE(room.memberCount);
+            out.writeIntLE(room.maxMembers);
+        }
     }
+
+    @Builder(toBuilder = true)
+    public record Room(
+            int id, String title, String leaderName, int minLevel, int maxLevel, int memberCount, int maxMembers) {}
 }
