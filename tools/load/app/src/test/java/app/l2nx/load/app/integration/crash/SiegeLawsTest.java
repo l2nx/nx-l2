@@ -31,7 +31,7 @@ class SiegeLawsTest {
     void aSiegeWithAFallenGate() {
         commit(clan(OWNER, 100), clan(ATTACKER, 50), castle(OWNER, "today"), registered(Kind.INSERT));
         commit(siege(Kind.INSERT));
-        commit(gate(Kind.INSERT));
+        commit(gate(Kind.INSERT), headquarters(Kind.INSERT));
     }
 
     @Test
@@ -48,7 +48,7 @@ class SiegeLawsTest {
     /** The gates come with a commit of their own. */
     @Test
     void accept_shouldLetANewOwnerRebuild() {
-        commit(castle(ATTACKER, "today"));
+        commit(castle(ATTACKER, "today"), headquarters(Kind.DELETE));
         commit(gate(Kind.DELETE));
 
         assertThat(laws.violation()).isEmpty();
@@ -71,15 +71,35 @@ class SiegeLawsTest {
     static Stream<Named<List<RowChange[]>>> broken() {
         return Stream.of(
                 of("the gate stands again", new RowChange[] {gate(Kind.DELETE)}),
+                of("the headquarters do not stand again", new RowChange[] {headquarters(Kind.DELETE)}),
+                of("an end that leaves the headquarters", new RowChange[] {
+                    siege(Kind.DELETE),
+                    clan(OWNER, 200),
+                    castle(OWNER, "in two weeks"),
+                    registered(Kind.DELETE),
+                    gate(Kind.DELETE)
+                }),
                 of("a reward before the end", new RowChange[] {clan(OWNER, 200)}),
                 of("an end without a reward", new RowChange[] {
-                    siege(Kind.DELETE), castle(OWNER, "in two weeks"), registered(Kind.DELETE), gate(Kind.DELETE)
+                    siege(Kind.DELETE),
+                    castle(OWNER, "in two weeks"),
+                    registered(Kind.DELETE),
+                    gate(Kind.DELETE),
+                    headquarters(Kind.DELETE)
                 }),
                 of("an end with the old date", new RowChange[] {
-                    siege(Kind.DELETE), clan(OWNER, 200), registered(Kind.DELETE), gate(Kind.DELETE)
+                    siege(Kind.DELETE),
+                    clan(OWNER, 200),
+                    registered(Kind.DELETE),
+                    gate(Kind.DELETE),
+                    headquarters(Kind.DELETE)
                 }),
                 of("an end that leaves the clans", new RowChange[] {
-                    siege(Kind.DELETE), clan(OWNER, 200), castle(OWNER, "in two weeks"), gate(Kind.DELETE)
+                    siege(Kind.DELETE),
+                    clan(OWNER, 200),
+                    castle(OWNER, "in two weeks"),
+                    gate(Kind.DELETE),
+                    headquarters(Kind.DELETE)
                 }),
                 of("a second reward", end(), new RowChange[] {clan(OWNER, 300)}));
     }
@@ -90,7 +110,8 @@ class SiegeLawsTest {
             clan(OWNER, 200),
             castle(OWNER, "in two weeks"),
             registered(Kind.DELETE),
-            gate(Kind.DELETE)
+            gate(Kind.DELETE),
+            headquarters(Kind.DELETE)
         };
     }
 
@@ -130,6 +151,22 @@ class SiegeLawsTest {
 
     private static RowChange registered(Kind kind) {
         return row("game.castle_siege_clans", kind, "castle_id", GIRAN, "clan_id", ATTACKER);
+    }
+
+    private static RowChange headquarters(Kind kind) {
+        return row(
+                "game.castle_siege_headquarters",
+                kind,
+                "castle_id",
+                GIRAN,
+                "clan_id",
+                ATTACKER,
+                "x",
+                "1",
+                "y",
+                "2",
+                "z",
+                "3");
     }
 
     private static RowChange gate(Kind kind) {

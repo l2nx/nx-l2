@@ -40,6 +40,7 @@ final class TerritoryLaws {
     Commit accept(Commit commit) {
         final String runningBefore = running;
         final Set<String> ruinsBefore = Set.copyOf(ruins);
+        final Set<String> headquartersBefore = Set.copyOf(headquarters);
         final Map<Integer, Territory> before = Map.copyOf(territories);
         commit.changes().forEach(this::apply);
         if (violation != null) {
@@ -64,6 +65,13 @@ final class TerritoryLaws {
         } else if (running != null) {
             if (!ruins.containsAll(ruinsBefore)) {
                 broken(commit, "what had fallen stands again: %s became %s".formatted(ruinsBefore, ruins));
+            }
+            // Nobody in the test fells one.
+            if (!headquarters.containsAll(headquartersBefore)) {
+                broken(
+                        commit,
+                        "headquarters are gone before the end: %s became %s"
+                                .formatted(headquartersBefore, headquarters));
             }
             before.forEach((id, territory) -> {
                 if (territories.get(id).isLessThan(territory)) {
