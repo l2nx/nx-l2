@@ -2,13 +2,14 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.network.protocol.p267.clientpackets;
+package app.l2nx.highfive.shop.command;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -28,14 +29,15 @@ import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PrimeShopManager;
 import app.l2nx.highfive.mechanics.variables.AccountVariables;
-import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.TransactionRecorder;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.PrimeShopTransactionRepository;
 import app.l2nx.highfive.repository.item.model.PrimeShopTransaction;
-import io.netty.buffer.ByteBuf;
-import io.netty.buffer.Unpooled;
+import app.l2nx.highfive.shop.view.GamePointsShown;
+import app.l2nx.highfive.shop.view.MallPurchaseEnded;
+import app.l2nx.highfive.shop.view.MallPurchaseEnded.Result;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -52,6 +54,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 import org.springframework.scheduling.TaskScheduler;
 
@@ -60,7 +63,7 @@ import org.springframework.scheduling.TaskScheduler;
 @ResourceLock("GeneralConfig")
 @ResourceLock(ClockBridgeExtension.LOCK)
 @ResourceLock(WorldLoopExtension.LOCK)
-class RequestBrBuyProductTest {
+class BuyMallProductHandlerTest {
     private static final int PRODUCT_ID = 1_080_001;
     private static final int ITEM_ID = 20_000_070;
     private static final int PAYMENT_ID = 20_000_071;
@@ -72,7 +75,6 @@ class RequestBrBuyProductTest {
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
     private Player player;
     private PlayerInventory inventory;
-    private final GameClient client = mock(GameClient.class);
     private final PrimeShopProductHolder product = mock(PrimeShopProductHolder.class);
     private final PrimeShopTransactionRepository purchases = mock(PrimeShopTransactionRepository.class);
     private int paymentItem;
@@ -99,7 +101,6 @@ class RequestBrBuyProductTest {
         bind(PrimeShopData.class, PrimeShopData::getInstance, products);
         final AccountVariables variables =
                 WorldLoopExtension.callInPass(() -> new AccountVariables(accountId, Map.of()));
-        when(client.getPlayer()).thenReturn(player);
         when(player.getObjectId()).thenReturn(items.registry().handleOf(characterId));
         when(player.getItemHolding()).thenReturn(new ItemHolding(() -> characterId, _ -> {}));
         when(player.getAccountId()).thenReturn(accountId);
@@ -117,9 +118,9 @@ class RequestBrBuyProductTest {
     }
 
     @Nested
-    class Run {
+    class Handle {
         @Test
-        void run_shouldCommitThePointsTheItemsAndThePurchase_inOneTransaction() {
+        void handle_shouldCommitThePointsTheItemsAndThePurchase_inOneTransaction() {
             final TransactionRecorder recorder = recordTransactions();
 
             buy(3);
@@ -130,7 +131,7 @@ class RequestBrBuyProductTest {
         }
 
         @Test
-        void run_shouldCommitThePointsTheItemsAndThePurchaseAgain_whenTheCommitFailed() {
+        void handle_shouldCommitThePointsTheItemsAndThePurchaseAgain_whenTheCommitFailed() {
             final TransactionRecorder recorder = recordTransactions();
             recorder.failTheNextCommit();
 
@@ -161,7 +162,7 @@ class RequestBrBuyProductTest {
         /** The points are kept as text in the database, and as the number that was set after that. */
         @ParameterizedTest(name = "read from the database: {0}")
         @ValueSource(booleans = {true, false})
-        void run_shouldTakeThePrice_whenThePointsAreMoreThanAnIntHolds(boolean stored) {
+        void handle_shouldTakeThePrice_whenThePointsAreMoreThanAnIntHolds(boolean stored) {
             final long points = 3_000_000_000L;
             if (stored) {
                 final AccountVariables variables = WorldLoopExtension.callInPass(
@@ -179,7 +180,7 @@ class RequestBrBuyProductTest {
         }
 
         @Test
-        void run_shouldRefuse_whenThePriceOfAllPiecesExceedsThePoints() {
+        void handle_shouldRefuse_whenThePriceOfAllPiecesExceedsThePoints() {
             when(product.getPrice()).thenReturn(50_000_000);
 
             buy(99);
@@ -188,7 +189,7 @@ class RequestBrBuyProductTest {
         }
 
         @Test
-        void run_shouldRefuse_whenTheWeightOfAllPiecesExceedsTheLoad() {
+        void handle_shouldRefuse_whenTheWeightOfAllPiecesExceedsTheLoad() {
             items.template(ITEM_ID, "is_stackable", true, "weight", 120);
             when(product.getItemCount()).thenReturn(1_000_000);
 
@@ -198,7 +199,7 @@ class RequestBrBuyProductTest {
         }
 
         @Test
-        void run_shouldTakeThePaymentItem_whenTheShopHasOne() {
+        void handle_shouldTakeThePaymentItem_whenTheShopHasOne() {
             GeneralConfig.PRIME_SHOP_ITEM_ID = PAYMENT_ID;
             final EtcItem payment = items.template(PAYMENT_ID, "is_stackable", true);
             WorldLoopExtension.runInPass(() -> items.hold(inventory, payment, 350));
@@ -208,6 +209,26 @@ class RequestBrBuyProductTest {
             assertThat(held(PAYMENT_ID)).isEqualTo(50);
             assertThat(held(ITEM_ID)).isEqualTo(30);
             assertThat(WorldLoopExtension.callInPass(player::getGamePoints)).isEqualTo(POINTS);
+        }
+
+        @Test
+        void handle_shouldTellWhatWasBought_thenThePointsLeft_thenTheResult() {
+            buy(3);
+
+            final InOrder told = inOrder(player);
+            told.verify(player).tell(any(MessageShown.class));
+            told.verify(player).tell(new GamePointsShown(player.getObjectId(), POINTS - 300));
+            told.verify(player).tell(new MallPurchaseEnded(Result.BOUGHT));
+            told.verify(player).broadcastUserInfo();
+        }
+
+        /** 0 would commit a purchase of nothing, more than 99 the window does not offer. */
+        @ParameterizedTest
+        @ValueSource(ints = {-1, 0, 100})
+        void handle_shouldIgnoreACountTheWindowDoesNotOffer(int count) {
+            buy(count);
+
+            verifyNothingBought();
         }
 
         private void verifyNothingBought() {
@@ -247,13 +268,7 @@ class RequestBrBuyProductTest {
     }
 
     private void buy(int count) {
-        final ByteBuf frame = Unpooled.buffer().writeIntLE(PRODUCT_ID).writeIntLE(count);
-        final RequestBrBuyProduct packet = new RequestBrBuyProduct();
-        try {
-            packet.decode(client, frame);
-        } finally {
-            frame.release();
-        }
-        WorldLoopExtension.runInPass(packet::run);
+        WorldLoopExtension.runInPass(
+                () -> new BuyMallProductHandler().handle(player, new BuyMallProduct(PRODUCT_ID, count)));
     }
 }

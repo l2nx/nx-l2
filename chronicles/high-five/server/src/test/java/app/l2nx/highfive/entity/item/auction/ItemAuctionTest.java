@@ -22,6 +22,7 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
+import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.HeldItems;
@@ -74,7 +75,9 @@ class ItemAuctionTest {
     void bindManager() {
         PlayerConfig.MAX_ADENA = 1_000_000;
         new ItemAuctionManager(repository, mock(BackgroundQueries.class));
-        when(item.createNewItemInstance()).thenReturn(mock(Item.class));
+        final Item sample = mock(Item.class);
+        when(sample.getTemplate()).thenReturn(mock(ItemTemplate.class));
+        when(item.createNewItemInstance()).thenReturn(sample);
         when(item.getAuctionInitBid()).thenReturn(INIT_BID);
         final EtcItem adena = items.adena();
         for (Player player : List.of(first, second)) {

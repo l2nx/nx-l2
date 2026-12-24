@@ -107,7 +107,11 @@ class ItemAuctionAggregateWriteTest extends RepositoryTest {
         final MockedStatic<ItemManager> itemManager = mockStatic(ItemManager.class);
         itemManager
                 .when(() -> ItemManager.createItem(any(), anyInt(), anyLong(), any(), any()))
-                .thenAnswer(_ -> mock(Item.class));
+                .thenAnswer(_ -> {
+                    final Item item = mock(Item.class);
+                    when(item.getTemplate()).thenReturn(mock(ItemTemplate.class));
+                    return item;
+                });
         bridges.add(itemManager);
         WorldLoopExtension.installWriteBehind(new AggregateWriter(
                 JDBC_TEMPLATE,

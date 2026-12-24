@@ -14,7 +14,6 @@ import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
-import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
@@ -24,15 +23,12 @@ import java.util.stream.Stream;
  * What the NPCs and the handlers of their links send. A new packet named anywhere else is refused by {@link
  * LegacyRouteRules}.
  *
- * <p>A window an NPC opens is answered by packets that name no NPC. Each such window either has a service, which the server
- * remembers and the answer asks for ({@link NpcServices}), or is listed here with what guards it instead.
+ * <p>A window an NPC opens is answered by packets that name no NPC. What answers it asks for the service the NPC opened
+ * ({@link NpcServices}); the old packets left are listed here with what guards them instead.
  */
 @AnalyzeClasses(packages = "app.l2nx.highfive", importOptions = ImportOption.DoNotIncludeTests.class)
 class NpcServiceArchitectureTest {
     private static final String PACKETS = "app.l2nx.highfive.network.protocol.p267.serverpackets";
-
-    private static final Map<String, Set<NpcService>> SERVICES =
-            Map.ofEntries(Map.entry("ExItemAuctionInfoPacket", Set.of(NpcService.ITEM_AUCTION)));
 
     /** Their answers check the NPC by themselves; the set only gets smaller. */
     private static final Set<String> NOT_YET_SERVICES = Set.of("SortedWareHouseWithdrawalList");
@@ -62,25 +58,11 @@ class NpcServiceArchitectureTest {
                 .map(target -> target.getSimpleName())
                 .collect(Collectors.toCollection(TreeSet::new));
 
-        final Set<String> listed = new TreeSet<>(SERVICES.keySet());
-        listed.addAll(NOT_YET_SERVICES);
+        final Set<String> listed = new TreeSet<>(NOT_YET_SERVICES);
         listed.addAll(NO_SERVICES);
         assertThat(sent)
-                .as("a new window of an NPC needs an NpcService; list it with its service")
+                .as("a new window of an NPC is a view event, and what answers it needs an NpcService")
                 .isSubsetOf(listed);
-    }
-
-    @ArchTest
-    static void everyWindowOfAService_shouldBeOpenedAsThatService(JavaClasses classes) {
-        SERVICES.forEach((window, services) -> assertThat(npcSide(classes)
-                        .filter(type -> type.getDirectDependenciesFromSelf().stream()
-                                .anyMatch(dependency ->
-                                        dependency.getTargetClass().getName().equals(PACKETS + "." + window))))
-                .as("the classes that open %s", window)
-                .isNotEmpty()
-                .allMatch(
-                        type -> services.stream().anyMatch(service -> names(type, service)) && calls(type, "open"),
-                        "open " + services));
     }
 
     @ArchTest
