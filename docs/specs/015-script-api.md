@@ -121,11 +121,12 @@ service of its module, so `script` knows none of them and a boss does not depend
     script runs, and two values under one name;
   - the server: a number for all, such as the end of a period, is a `ServerValue`, kept and named the same way in
     `server_script_values`;
-  - no field of the script remembers a fight, a run or a called NPC: it would outlive them until a restart, and one for
-    all instances disturbs the other groups. Such state lives in the instance, on the NPC (`ScriptState`; `CalledNpc` for
-    the one a player has called) or on the player, and a timer belongs to what it is about. An ArchUnit rule refuses a
-    field that is set, or a collection that is changed, after the start; it holds for the scripts of the old API too, with
-    a frozen list of those of today that only shrinks. A static field of a script is a constant.
+  - no field of the script remembers a fight, a run or a called NPC: it would outlive them until a restart, and one for all
+    instances disturbs the other groups. Such state lives in the instance, on the NPC (`ScriptState`; `CalledNpc` for the
+    one a player has called, `CalledNpcs` for those of several players) or on the player, and a timer belongs to what it is
+    about. An ArchUnit rule refuses a field that is set, or a collection that is changed, after the start; it holds for the
+    scripts of the old API too, with a frozen list of those of today that only shrinks. A static field of a script is a
+    constant.
   - What a script has brought it keeps at once, from what `spawns.spawn(...)` returns. The reaction `spawn` runs a pass later: a
     fight may have ended in between, its list been emptied, and an NPC that is put on the list there stays in the world.
   - State refers to others by handle. A state object and a `Run` have no field of a world object type, or a dismissed
