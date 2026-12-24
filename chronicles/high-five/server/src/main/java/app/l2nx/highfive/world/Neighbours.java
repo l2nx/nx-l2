@@ -1,0 +1,25 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.world;
+
+import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Npc;
+import java.util.List;
+import java.util.stream.IntStream;
+import org.springframework.stereotype.Component;
+
+/** The NPCs around one, for scripts whose NPCs act together. Whom a script has called itself it remembers instead. */
+@Component
+public class Neighbours {
+    /** The living ones of these kinds, in the same reflection, without the NPC itself. */
+    public List<Npc> of(Npc npc, int radius, int... npcIds) {
+        return World.getVisibleObjectsInRange(npc, Npc.class, radius).stream()
+                .filter(other -> (other != npc)
+                        && !other.isDead()
+                        && (other.getInstanceId() == npc.getInstanceId())
+                        && IntStream.of(npcIds).anyMatch(id -> id == other.getId()))
+                .toList();
+    }
+}
