@@ -17,7 +17,7 @@ import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.FortSiege;
 import app.l2nx.highfive.mechanics.siege.Siege;
-import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
+import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiege;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.HashSet;
@@ -51,8 +51,8 @@ class DefenderSparesTest {
         final FortSiege fortSiege = mock(FortSiege.class);
         when(fortSiege.checkIsDefender(holder)).thenReturn(true);
         when(fort.getSiege()).thenReturn(fortSiege);
-        final ClanHallSiegeEngine hallSiege = mock(ClanHallSiegeEngine.class);
-        when(hall.getSiege()).thenReturn(hallSiege);
+        final ClanHallSiege<?> hallSiege = mock(ClanHallSiege.class);
+        doReturn(hallSiege).when(hall).getSiege();
         guards(null, null);
     }
 

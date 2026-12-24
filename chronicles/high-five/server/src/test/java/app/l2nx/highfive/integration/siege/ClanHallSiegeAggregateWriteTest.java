@@ -33,6 +33,7 @@ import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
+import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiege;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegeStatus;
@@ -75,8 +76,8 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 @ResourceLock(WorldLoopExtension.LOCK)
 class ClanHallSiegeAggregateWriteTest extends RepositoryTest {
     private static final SpringDataJdbc DATA = SpringDataJdbc.over(DATA_SOURCE);
-    private static final int HALL = ClanHallSiegeEngine.RAINBOW_SPRINGS;
-    private static final int OTHER_HALL = ClanHallSiegeEngine.DEVASTATED_CASTLE;
+    private static final int HALL = ClanHallSiege.RAINBOW_SPRINGS;
+    private static final int OTHER_HALL = ClanHallSiege.DEVASTATED_CASTLE;
     private static final int FLAG = 35_422;
     private static final int ALLY = 35_428;
     private static final long RATE = 86_400_000L;
@@ -266,7 +267,7 @@ class ClanHallSiegeAggregateWriteTest extends RepositoryTest {
             assertThat(stateRows.findById(HALL).stream().toList()).isEqualTo(hall.stateRows());
             assertThat(functionRows.findAllByClanHallId(HALL)).containsExactlyInAnyOrderElementsOf(hall.functionRows());
             assertThat(attackerRows.findAllByClanHallId(HALL))
-                    .containsExactlyInAnyOrderElementsOf(siege.attackerRows());
+                    .containsExactlyInAnyOrderElementsOf(siege.siege().attackerRows());
             assertThat(flagWarRows.findAllByClanHallId(HALL)).containsExactlyInAnyOrderElementsOf(siege.flagWar);
             assertThat(memberRows.findAllByClanHallId(HALL)).containsExactlyInAnyOrderElementsOf(siege.members);
             assertThat(rainbowRows.findAll()).containsExactlyInAnyOrderElementsOf(siege.rainbow);
