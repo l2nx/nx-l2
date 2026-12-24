@@ -10,7 +10,6 @@ import app.l2nx.highfive.mechanics.variables.AccountAggregate;
 import app.l2nx.highfive.mechanics.variables.AccountVariables;
 import app.l2nx.highfive.repository.account.AccountVariableRepository;
 import app.l2nx.highfive.repository.account.model.AccountVariable;
-import app.l2nx.highfive.security.SecondaryPasswords;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -30,10 +29,7 @@ public class AccountVariablesManager {
         instance = this;
     }
 
-    /**
-     * @param snapshot the variables the load read, the first saved-rows; the secondary password's variables are left
-     *     to their feature
-     */
+    /** @param snapshot the variables the load read, the first saved-rows */
     public AccountAggregate aggregate(UUID accountId, Map<String, String> snapshot, AccountVariables variables) {
         final List<AccountVariable> loaded = snapshot.entrySet().stream()
                 .map(variable -> AccountVariable.builder()
@@ -49,7 +45,7 @@ public class AccountVariablesManager {
                         variables::rows,
                         AccountVariable::id,
                         new TemplatePartWriter<>(template),
-                        () -> variableRepository.findAllWithoutPrefix(accountId, SecondaryPasswords.VARIABLE_PREFIX))));
+                        () -> variableRepository.findAllByAccountId(accountId))));
     }
 
     // TODO: remove getInstance when callers receive the bean through their constructor (#41).
