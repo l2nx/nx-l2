@@ -233,6 +233,14 @@ final class SingleWriterRules {
             .because("game state has one writer, the world loop; only the types other threads touch keep concurrent"
                     + " state");
 
+    /** The other rules are read over the game code only. */
+    static final ArchRule ONLY_IN_GAME_CODE = noClasses()
+            .that()
+            .resideOutsideOfPackage("app.l2nx.highfive..")
+            .should()
+            .beAnnotatedWith(SingleWriter.class)
+            .because("no check reads the annotation there; widen the packages of SingleWriterArchitectureTest first");
+
     private SingleWriterRules() {}
 
     private static boolean isOrNestedIn(JavaClass type, String allowed) {
