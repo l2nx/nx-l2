@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.clan.Alliances;
 import app.l2nx.highfive.clan.ClanDissolution;
 import app.l2nx.highfive.clan.ClanFounding;
 import app.l2nx.highfive.clan.ClanGrowth;
@@ -44,6 +45,7 @@ import java.util.StringTokenizer;
  * //pledge info<br>
  * //pledge dismiss<br>
  * //pledge setlevel level<br>
+ * //pledge ally alliancename<br>
  * //pledge rep reputation_points
  */
 public class AdminPledge implements IAdminCommandHandler {
@@ -74,7 +76,7 @@ public class AdminPledge implements IAdminCommandHandler {
                 String action = null;
                 String parameter = null;
                 if (st.hasMoreTokens()) {
-                    action = st.nextToken(); // create|info|dismiss|setlevel|rep
+                    action = st.nextToken(); // create|info|dismiss|setlevel|ally|rep
                 }
 
                 if (action == null) {
@@ -92,7 +94,7 @@ public class AdminPledge implements IAdminCommandHandler {
                 }
 
                 if (st.hasMoreTokens()) {
-                    parameter = st.nextToken(); // clanname|nothing|nothing|level|rep_points
+                    parameter = st.nextToken(); // clanname|nothing|nothing|level|alliancename|rep_points
                 }
 
                 switch (action) {
@@ -168,6 +170,15 @@ public class AdminPledge implements IAdminCommandHandler {
                         activeChar.sendSysMessage("Usage: //pledge <setlevel|rep> <number>");
                         showMainPage(activeChar);
                         return false;
+                    }
+                    case "ally": {
+                        if (parameter == null) {
+                            activeChar.tell(MessageKey.INCORRECT_ALLIANCE_NAME_PLEASE_TRY_AGAIN);
+                            return false;
+                        }
+
+                        Alliances.create(player, parameter, activeChar);
+                        return true;
                     }
                     case "rep": {
                         if (parameter == null) {
