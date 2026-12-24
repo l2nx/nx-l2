@@ -45,7 +45,7 @@ import app.l2nx.highfive.mechanics.punishment.PunishmentType;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripts.ScriptText;
-import app.l2nx.highfive.siege.EntryPlace;
+import app.l2nx.highfive.teleport.EntryPlace;
 import java.time.Duration;
 import java.util.concurrent.TimeUnit;
 
