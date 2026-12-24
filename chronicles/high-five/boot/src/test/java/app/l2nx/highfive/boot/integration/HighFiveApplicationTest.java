@@ -58,6 +58,8 @@ import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.combat.DeathPenalty;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.LostExp;
+import app.l2nx.highfive.combat.RestartPoint;
+import app.l2nx.highfive.combat.RestartPoints;
 import app.l2nx.highfive.config.ConfigLoader;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.config.GeneralConfig;
@@ -4099,20 +4101,23 @@ class HighFiveApplicationTest extends BootSmokeTest {
     @Order(3)
     class SiegesOfHallsWithALord {
         private enum Hall {
-            DEVASTATED_CASTLE(ClanHallSiege.DEVASTATED_CASTLE, 35_410, true),
+            DEVASTATED_CASTLE(ClanHallSiege.DEVASTATED_CASTLE, 35_410, true, new Location(178_390, -13_500, -2_200)),
             /** Its siege waits for the night. */
-            FORTRESS_OF_THE_DEAD(ClanHallSiege.FORTRESS_OF_DEAD, 35_629, true),
+            FORTRESS_OF_THE_DEAD(ClanHallSiege.FORTRESS_OF_DEAD, 35_629, true, new Location(58_100, -31_300, 300)),
             /** Nobody registers, and Nurka comes to one of three places. */
-            FORTRESS_OF_RESISTANCE(ClanHallSiege.FORTRESS_OF_RESISTANCE, 35_375, false);
+            FORTRESS_OF_RESISTANCE(ClanHallSiege.FORTRESS_OF_RESISTANCE, 35_375, false, null);
 
             private final int id;
             private final int lord;
             private final boolean registers;
+            /** Where the attackers may set up their headquarters, {@code null} for a hall without such a place. */
+            private final Location headquarters;
 
-            Hall(int id, int lord, boolean registers) {
+            Hall(int id, int lord, boolean registers, Location headquarters) {
                 this.id = id;
                 this.lord = lord;
                 this.registers = registers;
+                this.headquarters = headquarters;
             }
         }
 
@@ -4120,6 +4125,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
         private static final List<String> CLANS = List.of("Strong", "Weak", "Stranger");
 
         private static final int ANOTHER_HALL = 22;
+        private static final int BUILD_HEADQUARTERS = 247;
+        private static final int GEMSTONE_C = 2_131;
         /** In minutes of the day of the game, for the dead. */
         private static final int NIGHT_ENDS = 7 * 60;
 
@@ -4193,6 +4200,65 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 requireTheEnd(fight);
                 fight.require("the hall has no owner", () -> hall().getOwnerId() == 0);
             });
+        }
+
+        /** The client says it of a "castle / fortress / hideout siege". */
+        @ParameterizedTest
+        @EnumSource(value = Hall.class, names = "FORTRESS_OF_RESISTANCE", mode = EnumSource.Mode.EXCLUDE)
+        void attacker_shouldSetUpItsHeadquarters_andGetUpThere(Hall hall) {
+            stage(hall, fight -> {
+                buildHeadquarters(fight, "Strong", hall.headquarters);
+                fight.require("there is none without a siege", () -> World.getNpc(SiegeFlag.HEADQUARTERS) == null);
+
+                begin(fight);
+                buildHeadquarters(fight, "Stranger", hall.headquarters);
+                buildHeadquarters(
+                        fight,
+                        "Weak",
+                        new Location(
+                                hall.headquarters.getX(), hall.headquarters.getY() + 2_000, hall.headquarters.getZ()));
+                fight.require(
+                        "none for a stranger, and none outside the place for it",
+                        () -> World.getNpc(SiegeFlag.HEADQUARTERS) == null);
+                buildHeadquarters(fight, "Strong", hall.headquarters);
+                fight.require(
+                        "an attacker has one",
+                        () -> siege().getAttackerClan(clan(fight, "Strong")).getNumFlags() == 1);
+
+                fight.act(() -> {
+                    final Player leader = leader(fight, "Strong");
+                    leader.teleToLocation(
+                            hall.headquarters.getX() + 1_000, hall.headquarters.getY(), hall.headquarters.getZ());
+                    leader.onTeleported();
+                    leader.setInvul(false);
+                    leader.reduceCurrentHp(leader.getMaxHp() + leader.getMaxCp() + 1, leader(fight, "Weak"), null);
+                });
+                fight.play(Duration.ofSeconds(1));
+                fight.act(() -> RestartPoints.choose(leader(fight, "Strong"), RestartPoint.SIEGE_HQ));
+                fight.play(Duration.ofSeconds(1));
+                fight.act(() -> leader(fight, "Strong").onTeleported());
+                fight.require(
+                        "who has died gets up there",
+                        () -> !leader(fight, "Strong").isDead()
+                                && leader(fight, "Strong").isInsideRadius2D(hall.headquarters, 200));
+
+                fight.act(() -> siege().endInADraw());
+                fight.play(Duration.ofSeconds(2));
+                fight.require("it goes with the siege", () -> World.getNpc(SiegeFlag.HEADQUARTERS) == null);
+            });
+        }
+
+        private void buildHeadquarters(RecordedFight fight, String clan, Location place) {
+            fight.act(() -> {
+                final Player leader = leader(fight, clan);
+                leader.teleToLocation(place, 0, 0);
+                leader.onTeleported();
+                fight.give(leader, GEMSTONE_C, 300);
+                final Skill headquarters = SkillData.getInstance().getSkill(BUILD_HEADQUARTERS, 1);
+                Skills.grant(leader, SkillSource.SIEGE, List.of(headquarters));
+                leader.useMagic(headquarters, false, false);
+            });
+            fight.play(Duration.ofSeconds(6));
         }
 
         private void stage(Hall hall, Consumer<RecordedFight> play) {

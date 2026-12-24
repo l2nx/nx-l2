@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -19,22 +23,26 @@
  */
 package app.l2nx.highfive.mechanics.conditions;
 
+import app.l2nx.highfive.config.ConquerableHallSiegeConfig;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.FortSiegeManager;
 import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
+import app.l2nx.highfive.mechanics.siege.Siegable;
+import app.l2nx.highfive.mechanics.siege.SiegeClan;
+import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 
 /**
  * Player Can Create Base condition implementation.
@@ -58,40 +66,13 @@ public class ConditionPlayerCanCreateBase extends Condition {
             canCreateBase = false;
         }
 
-        final Castle castle = CastleManager.getInstance().getCastle(player);
-        final Fort fort = FortManager.getInstance().getFort(player);
-        final MessageShownBuilder sm;
-        if ((castle == null) && (fort == null)) {
-            sm = MessageShown.builder(MessageKey.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
-            sm.skill(skill.getId(), skill.getLevel());
-            player.tell(sm.build());
-            canCreateBase = false;
-        } else if (((castle != null) && !castle.getSiege().isInProgress())
-                || ((fort != null) && !fort.getSiege().isInProgress())) {
-            sm = MessageShown.builder(MessageKey.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
-            sm.skill(skill.getId(), skill.getLevel());
-            player.tell(sm.build());
-            canCreateBase = false;
-        } else if (((castle != null) && (castle.getSiege().getAttackerClan(clan) == null))
-                || ((fort != null) && (fort.getSiege().getAttackerClan(clan) == null))) {
-            sm = MessageShown.builder(MessageKey.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
-            sm.skill(skill.getId(), skill.getLevel());
-            player.tell(sm.build());
-            canCreateBase = false;
-        } else if (!player.isClanLeader()) {
-            sm = MessageShown.builder(MessageKey.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
-            sm.skill(skill.getId(), skill.getLevel());
-            player.tell(sm.build());
-            canCreateBase = false;
-        } else if (((castle != null)
-                        && (castle.getSiege().getAttackerClan(clan).getNumFlags()
-                                >= SiegeManager.getInstance().getFlagMaxCount()))
-                || ((fort != null)
-                        && (fort.getSiege().getAttackerClan(clan).getNumFlags()
-                                >= FortSiegeManager.getInstance().getFlagMaxCount()))) {
-            sm = MessageShown.builder(MessageKey.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS);
-            sm.skill(skill.getId(), skill.getLevel());
-            player.tell(sm.build());
+        final Site site = siteOf(player);
+        final SiegeClan attacker =
+                (site == null) || (clan == null) ? null : site.siege().getAttackerClan(clan);
+        if ((attacker == null) || !player.isClanLeader() || (attacker.getNumFlags() >= site.mostHeadquarters())) {
+            player.tell(MessageShown.builder(MessageKey.S1_CANNOT_BE_USED_DUE_TO_UNSUITABLE_TERMS)
+                    .skill(skill.getId(), skill.getLevel())
+                    .build());
             canCreateBase = false;
         } else if (!player.isInsideZone(ZoneId.HQ)) {
             player.tell(MessageKey.YOU_CANNOT_SET_UP_A_BASE_HERE);
@@ -99,5 +80,28 @@ public class ConditionPlayerCanCreateBase extends Condition {
         }
 
         return value == canCreateBase;
+    }
+
+    /** @param mostHeadquarters of one clan */
+    private record Site(Siegable siege, int mostHeadquarters) {}
+
+    /** @return {@code null} where no siege is under way */
+    private static Site siteOf(Player player) {
+        final Castle castle = CastleManager.getInstance().getCastle(player);
+        if (castle != null) {
+            return castle.getSiege().isInProgress()
+                    ? new Site(castle.getSiege(), SiegeManager.getInstance().getFlagMaxCount())
+                    : null;
+        }
+        final Fort fort = FortManager.getInstance().getFort(player);
+        if (fort != null) {
+            return fort.getSiege().isInProgress()
+                    ? new Site(fort.getSiege(), FortSiegeManager.getInstance().getFlagMaxCount())
+                    : null;
+        }
+        final SiegableHall hall = CHSiegeManager.getInstance().getNearbyClanHall(player);
+        return (hall != null) && hall.isInSiege()
+                ? new Site(hall.getSiege(), ConquerableHallSiegeConfig.CHS_MAX_FLAGS_PER_CLAN)
+                : null;
     }
 }
