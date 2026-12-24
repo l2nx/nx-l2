@@ -23,6 +23,7 @@ import java.time.Duration;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
@@ -34,6 +35,8 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** The code of the process and the end of its log: only a real process has them. */
+@Tag("servers")
+@Tag("servers-siege")
 @Execution(ExecutionMode.SAME_THREAD)
 @EnabledIfSystemProperty(named = "l2nx.load.test.game-distribution", matches = ".+")
 @EnabledOnOs(value = OS.LINUX, disabledReason = "Elsewhere a process is killed instead of asked to stop")
