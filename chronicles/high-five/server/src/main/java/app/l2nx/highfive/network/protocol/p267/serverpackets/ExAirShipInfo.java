@@ -22,70 +22,47 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.instance.AirShip;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.replication.CrowdEvent;
+import app.l2nx.highfive.vehicle.view.VehicleShown;
 import app.l2nx.network.codec.PacketWriter;
 
-public class ExAirShipInfo extends ServerPacket implements CrowdEvent {
-    // Store some parameters, because they can be changed during broadcast.
-    private final AirShip ship;
-    private final int x;
-    private final int y;
-    private final int z;
-    private final int heading;
-    private final int moveSpeed;
-    private final int rotationSpeed;
-    private final int captain;
-    private final int helm;
+public class ExAirShipInfo extends ServerPacket {
+    /** The helm, the places of the helm and of the captain, the fuel and the most of it. */
+    private static final int WITHOUT_HELM = 9;
 
-    public ExAirShipInfo(AirShip ship) {
-        this.ship = ship;
-        x = ship.getX();
-        y = ship.getY();
-        z = ship.getZ();
-        heading = ship.getHeading();
-        moveSpeed = (int) ship.getStat().getMoveSpeed();
-        rotationSpeed = (int) ship.getStat().getRotationSpeed();
-        captain = ship.getCaptainId();
-        helm = ship.getHelmObjectId();
+    private final VehicleShown event;
+
+    public ExAirShipInfo(VehicleShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_AIRSHIP_INFO.writeId(this, buffer);
-        buffer.writeInt(ship.getObjectId());
-        buffer.writeInt(x);
-        buffer.writeInt(y);
-        buffer.writeInt(z);
-        buffer.writeInt(heading);
-        buffer.writeInt(captain);
-        buffer.writeInt(moveSpeed);
-        buffer.writeInt(rotationSpeed);
-        buffer.writeInt(helm);
-        if (helm != 0) {
-            // TODO: unhardcode these!
-            buffer.writeInt(0x16e); // Controller X
-            buffer.writeInt(0x00); // Controller Y
-            buffer.writeInt(0x6b); // Controller Z
-            buffer.writeInt(0x15c); // Captain X
-            buffer.writeInt(0x00); // Captain Y
-            buffer.writeInt(0x69); // Captain Z
-        } else {
-            buffer.writeInt(0);
-            buffer.writeInt(0);
-            buffer.writeInt(0);
-            buffer.writeInt(0);
-            buffer.writeInt(0);
-            buffer.writeInt(0);
+        buffer.writeInt(event.handle());
+        buffer.writeInt(event.place().x());
+        buffer.writeInt(event.place().y());
+        buffer.writeInt(event.place().z());
+        buffer.writeInt(event.place().heading());
+        final VehicleShown.HelmView helm = event.helm();
+        buffer.writeInt((helm == null) || (helm.captain() == null) ? 0 : helm.captain());
+        buffer.writeInt(event.speed());
+        buffer.writeInt(event.rotationSpeed());
+        if (helm == null) {
+            for (int i = 0; i < WITHOUT_HELM; i++) {
+                buffer.writeInt(0);
+            }
+            return;
         }
-
-        buffer.writeInt(ship.getFuel());
-        buffer.writeInt(ship.getMaxFuel());
-    }
-
-    @Override
-    public Kind crowdKind() {
-        return Kind.OTHER;
+        buffer.writeInt(helm.handle());
+        // TODO: unhardcode these!
+        buffer.writeInt(0x16e); // Controller X
+        buffer.writeInt(0x00); // Controller Y
+        buffer.writeInt(0x6b); // Controller Z
+        buffer.writeInt(0x15c); // Captain X
+        buffer.writeInt(0x00); // Captain Y
+        buffer.writeInt(0x69); // Captain Z
+        buffer.writeInt(helm.fuel());
+        buffer.writeInt(helm.maxFuel());
     }
 }

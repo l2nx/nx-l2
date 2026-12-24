@@ -22,36 +22,24 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.actor.Creature;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.replication.CrowdEvent;
+import app.l2nx.highfive.vehicle.view.PassengerBoarded;
 import app.l2nx.network.codec.PacketWriter;
 
-public class ExGetOnAirShip extends ServerPacket implements CrowdEvent {
-    private final int playerId;
-    private final int airShipId;
-    private final Location pos;
+public class ExGetOnAirShip extends ServerPacket {
+    private final PassengerBoarded event;
 
-    public ExGetOnAirShip(Player player, Creature ship) {
-        playerId = player.getObjectId();
-        airShipId = ship.getObjectId();
-        pos = player.getInVehiclePosition();
+    public ExGetOnAirShip(PassengerBoarded event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_GET_ON_AIRSHIP.writeId(this, buffer);
-        buffer.writeInt(playerId);
-        buffer.writeInt(airShipId);
-        buffer.writeInt(pos.getX());
-        buffer.writeInt(pos.getY());
-        buffer.writeInt(pos.getZ());
-    }
-
-    @Override
-    public Kind crowdKind() {
-        return Kind.MOVEMENT;
+        buffer.writeInt(event.handle());
+        buffer.writeInt(event.vehicleHandle());
+        buffer.writeInt(event.x());
+        buffer.writeInt(event.y());
+        buffer.writeInt(event.z());
     }
 }

@@ -27,12 +27,14 @@ import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
 import app.l2nx.highfive.managers.AirShipManager;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAirShipInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExGetOffAirShip;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExGetOnAirShip;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExMoveToLocationAirShip;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExStopMoveAirShip;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.vehicle.VehicleKind;
+import app.l2nx.highfive.vehicle.view.PassengerBoarded;
+import app.l2nx.highfive.vehicle.view.VehicleSailed;
+import app.l2nx.highfive.vehicle.view.VehicleShown;
+import app.l2nx.highfive.vehicle.view.VehicleStopped;
+import app.l2nx.highfive.vehicle.view.WentAshore;
 
 /**
  * Flying airships. Very similar to Maktakien boats (see Boat) but these do fly :P
@@ -116,7 +118,7 @@ public class AirShip extends Vehicle {
         WorldPartition.assertOwner();
         final boolean result = super.moveToNextRoutePoint();
         if (result) {
-            broadcastPacket(new ExMoveToLocationAirShip(this));
+            Replication.emit(this, VehicleSailed.of(this));
         }
 
         return result;
@@ -131,7 +133,7 @@ public class AirShip extends Vehicle {
 
         player.setVehicle(this);
         player.setInVehiclePosition(new Location(0, 0, 0));
-        player.broadcastPacket(new ExGetOnAirShip(player, this));
+        Replication.emit(player, PassengerBoarded.of(player, this));
         player.setXYZ(getX(), getY(), getZ());
         player.revalidateZone(true);
         player.stopMove(null);
@@ -145,7 +147,16 @@ public class AirShip extends Vehicle {
 
         final Location loc = getOustLoc();
         if (player.isOnline()) {
-            player.broadcastPacket(new ExGetOffAirShip(player, this, loc.getX(), loc.getY(), loc.getZ()));
+            Replication.emit(
+                    player,
+                    WentAshore.builder()
+                            .handle(player.getObjectId())
+                            .vehicleHandle(getObjectId())
+                            .kind(VehicleKind.AIRSHIP)
+                            .x(loc.getX())
+                            .y(loc.getY())
+                            .z(loc.getZ())
+                            .build());
             player.teleToLocation(loc.getX(), loc.getY(), loc.getZ());
         } else {
             player.setXYZInvisible(loc.getX(), loc.getY(), loc.getZ());
@@ -168,20 +179,20 @@ public class AirShip extends Vehicle {
         WorldPartition.assertOwner();
         super.stopMove(loc);
 
-        broadcastPacket(new ExStopMoveAirShip(this));
+        Replication.emit(this, VehicleStopped.of(this));
     }
 
     @Override
     public void updateAbnormalEffect() {
         WorldPartition.assertOwner();
-        broadcastPacket(new ExAirShipInfo(this));
+        Replication.emit(this, VehicleShown.of(this));
     }
 
     @Override
     public void sendInfo(Player player) {
         WorldPartition.assertOwner();
         if (isVisibleFor(player)) {
-            player.sendPacket(new ExAirShipInfo(this));
+            player.tell(VehicleShown.of(this));
         }
     }
 }
