@@ -4,13 +4,13 @@
  */
 package app.l2nx.highfive.inventory.command;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.autoshot.AutoShots;
 import app.l2nx.highfive.autoshot.view.AutoShotsSwitched;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
@@ -72,7 +72,7 @@ class SwitchAutoShotsHandlerTest {
     void handle_shouldTurnTheShotsOn_andChargeTheWeapon(ActionType kind) {
         turnOn(kind);
 
-        verify(player).addAutoSoulShot(SHOT_ID);
+        assertThat(areOn()).isTrue();
         verify(player).tell(new AutoShotsSwitched(SHOT_ID, true));
         verify(player).rechargeShots(true, true);
     }
@@ -104,23 +104,29 @@ class SwitchAutoShotsHandlerTest {
     void handle_shouldNotTurnOnWhatThePlayerCannotUseByItself(ActionType kind) {
         turnOn(kind);
 
-        verify(player, never()).addAutoSoulShot(SHOT_ID);
+        assertThat(areOn()).isFalse();
     }
 
-    // Shots in use tell the client themselves when they are removed.
     @ParameterizedTest(name = "in use: {0}")
     @ValueSource(booleans = {true, false})
     void handle_shouldTurnTheShotsOff_andTellItOnce(boolean inUse) {
         when(template.getDefaultAction()).thenReturn(ActionType.SOULSHOT);
-        when(player.removeAutoSoulShot(SHOT_ID)).thenReturn(inUse);
+        if (inUse) {
+            WorldLoopExtension.runInPass(() -> AutoShots.turnOn(player, SHOT_ID));
+        }
 
         switchShots(false);
 
-        verify(player, times(inUse ? 0 : 1)).tell(new AutoShotsSwitched(SHOT_ID, false));
+        assertThat(areOn()).isFalse();
+        verify(player).tell(new AutoShotsSwitched(SHOT_ID, false));
         verify(player)
                 .tell(MessageShown.builder(MessageKey.THE_AUTOMATIC_USE_OF_S1_HAS_BEEN_DEACTIVATED)
                         .item(SHOT_ID)
                         .build());
+    }
+
+    private boolean areOn() {
+        return WorldLoopExtension.callInPass(() -> AutoShots.isOn(player, SHOT_ID));
     }
 
     private void turnOn(ActionType kind) {

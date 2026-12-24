@@ -21,6 +21,8 @@ import app.l2nx.engine.core.persistence.aggregate.RowChanges;
 import app.l2nx.engine.core.persistence.aggregate.Snapshot;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.autoshot.AutoShots;
+import app.l2nx.highfive.autoshot.view.AutoShotsSwitched;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
@@ -60,6 +62,7 @@ import org.mockito.InOrder;
 class ShortcutsTest {
     private static final int SKILL_ID = 1177;
     private static final int SHOT_ID = 1835;
+    private static final int OTHER_SHOT_ID = 2509;
     private static final UUID CHARACTER_ID = EntityIds.next();
 
     private final IdentityRegistry registry =
@@ -231,14 +234,16 @@ class ShortcutsTest {
             final int shot = itemInTheBag(EntityIds.next());
 
             with(Map.of(), () -> {
+                AutoShots.turnOn(player, SHOT_ID);
+                AutoShots.turnOn(player, OTHER_SHOT_ID);
                 Shortcuts.put(player, shortcut(3, ShortcutType.ITEM, shot));
                 Shortcuts.put(player, shortcut(4, ShortcutType.ACTION, 1));
                 Shortcuts.remove(player, 3);
             });
 
             final InOrder order = inOrder(player);
-            order.verify(player).removeAutoSoulShot(SHOT_ID);
-            order.verify(player).showAutoSoulShots();
+            order.verify(player).tell(new AutoShotsSwitched(SHOT_ID, false));
+            order.verify(player).tell(new AutoShotsSwitched(OTHER_SHOT_ID, true));
             assertThat(shown)
                     .containsExactly(new ShortcutsShown(List.of(ShownShortcut.builder()
                             .position(4)

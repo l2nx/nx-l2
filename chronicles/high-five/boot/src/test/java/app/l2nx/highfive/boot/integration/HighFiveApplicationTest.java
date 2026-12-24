@@ -38,6 +38,7 @@ import app.l2nx.highfive.Shutdown;
 import app.l2nx.highfive.WorldLoader;
 import app.l2nx.highfive.WorldShutdown;
 import app.l2nx.highfive.admin.ValueDeed;
+import app.l2nx.highfive.autoshot.AutoShots;
 import app.l2nx.highfive.boot.architecture.time.FileReadRules;
 import app.l2nx.highfive.boot.integration.recording.CastRefusals;
 import app.l2nx.highfive.boot.integration.recording.DamageCases;
@@ -7912,7 +7913,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
                         fight.act(() -> {
                             final Player hero = fight.player("hero", PlayerClass.PHOENIX_KNIGHT, 1);
-                            hero.addAutoSoulShot(SOULSHOT);
+                            AutoShots.turnOn(hero, SOULSHOT);
                         });
                         fight.record();
                         try {
