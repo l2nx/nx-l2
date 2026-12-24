@@ -39,8 +39,7 @@ class ScriptLoaderTest {
     private static final int NPC = 30_001;
     private static final int NO_NPC = 1;
 
-    private final Scripts scripts =
-            new Scripts(new ScriptGuard(new SimpleMeterRegistry()), ScriptEventsFixture.events());
+    private final Scripts scripts = ScriptPlay.scriptsWith(new ScriptGuard(new SimpleMeterRegistry()));
     private final ScriptLoader loader = new ScriptLoader(new DefaultListableBeanFactory(), scripts);
     private MockedStatic<NpcData> npcs;
     private MockedStatic<HtmCache> pages;
