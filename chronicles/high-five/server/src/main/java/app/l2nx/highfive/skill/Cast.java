@@ -9,6 +9,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillUseHolder;
+import app.l2nx.highfive.world.casting.PressedSkills;
 import java.util.List;
 import java.util.concurrent.ScheduledFuture;
 
@@ -43,7 +44,7 @@ final class Cast {
         this.caster = caster;
         this.skill = skill;
         this.beside = beside;
-        press = (!beside && (caster instanceof Player player)) ? player.getCurrentSkill() : null;
+        press = (!beside && (caster instanceof Player player)) ? PressedSkills.current(player) : null;
     }
 
     /** Drops the targets that left the world or went to another instance; {@code true} when the cast has nothing left to do. */

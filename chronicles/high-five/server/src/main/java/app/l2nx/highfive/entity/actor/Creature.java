@@ -141,6 +141,8 @@ import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.taskmanagers.CreatureSeeTaskManager;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.vehicle.Passengers;
+import app.l2nx.highfive.world.casting.CastRules;
+import app.l2nx.highfive.world.casting.PressedSkills;
 import app.l2nx.highfive.world.combat.CreatureDied;
 import app.l2nx.highfive.world.combat.Hostility;
 import app.l2nx.highfive.world.movement.TeleportStarted;
@@ -942,7 +944,7 @@ public abstract non-sealed class Creature extends Damageable {
             final ZoneRegion zoneRegion = ZoneManager.getInstance().getRegion(this);
             boolean canCast = true;
             if ((skill.getTargetType() == TargetType.GROUND) && (this instanceof Player player)) {
-                final Location wp = player.getCurrentSkillWorldPosition();
+                final Location wp = PressedSkills.point(player);
                 if (!zoneRegion.checkEffectRangeInsidePeaceZone(skill, wp.getX(), wp.getY(), wp.getZ())) {
                     canCast = false;
                 }
@@ -2955,7 +2957,7 @@ public abstract non-sealed class Creature extends Damageable {
                         && (skillTarget != null)
                         && skillTarget.isPlayable()) {
                     final Player player = controller();
-                    if (!player.checkPvpSkill(skillTarget, skill)) {
+                    if (!CastRules.mayLandOn(player, skillTarget, skill)) {
                         return;
                     }
                 }
