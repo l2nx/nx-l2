@@ -27,7 +27,6 @@
 package app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HeartInfinityDefence;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
@@ -435,12 +434,10 @@ public class HeartInfinityDefence extends Script {
         WorldPartition.loop()
                 .schedule(
                         () -> {
-                            tell(
-                                    world,
-                                    ScreenLineShown.of(
-                                            NpcStringId
-                                                    .YOU_CAN_HEAR_THE_UNDEAD_OF_EKIMUS_RUSHING_TOWARD_YOU_S1_S2_IT_HAS_NOW_BEGUN,
-                                            Duration.ofSeconds(8)));
+                            world.tell(ScreenLineShown.of(
+                                    NpcStringId
+                                            .YOU_CAN_HEAR_THE_UNDEAD_OF_EKIMUS_RUSHING_TOWARD_YOU_S1_S2_IT_HAS_NOW_BEGUN,
+                                    Duration.ofSeconds(8)));
                             for (int[] spawn1 : ROOMS_MOBS) {
                                 for (int i1 = 0; i1 < spawn1[6]; i1++) {
                                     final Npc npc1 = addSpawn(
@@ -530,12 +527,10 @@ public class HeartInfinityDefence extends Script {
                                                         }
                                                     }
 
-                                                    tell(
-                                                            world,
-                                                            ScreenLineShown.of(
-                                                                    NpcStringId
-                                                                            .THE_TUMOR_INSIDE_S1_HAS_COMPLETELY_REVIVED_NEKIMUS_STARTED_TO_REGAIN_HIS_ENERGY_AND_IS_DESPERATELY_LOOKING_FOR_HIS_PREY,
-                                                                    Duration.ofSeconds(8)));
+                                                    world.tell(ScreenLineShown.of(
+                                                            NpcStringId
+                                                                    .THE_TUMOR_INSIDE_S1_HAS_COMPLETELY_REVIVED_NEKIMUS_STARTED_TO_REGAIN_HIS_ENERGY_AND_IS_DESPERATELY_LOOKING_FOR_HIS_PREY,
+                                                            Duration.ofSeconds(8)));
                                                 }
                                             },
                                             world.tumorRespawnTime,
@@ -578,11 +573,9 @@ public class HeartInfinityDefence extends Script {
             }
 
             if (event.startsWith("warpechmus")) {
-                tell(
-                        world,
-                        ScreenLineShown.of(
-                                NpcStringId.S1_S_PARTY_HAS_MOVED_TO_A_DIFFERENT_LOCATION_THROUGH_THE_CRACK_IN_THE_TUMOR,
-                                Duration.ofSeconds(8)));
+                world.tell(ScreenLineShown.of(
+                        NpcStringId.S1_S_PARTY_HAS_MOVED_TO_A_DIFFERENT_LOCATION_THROUGH_THE_CRACK_IN_THE_TUMOR,
+                        Duration.ofSeconds(8)));
                 try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                     party.collectMembers(members);
                     for (Player partyMember : members) {
@@ -613,12 +606,9 @@ public class HeartInfinityDefence extends Script {
                 final Location loc = world.getDeadTumorsAt(getRandom(world.getDeadTumorsCount()))
                         .getLocation();
                 if (loc != null) {
-                    tell(
-                            world,
-                            ScreenLineShown.of(
-                                    NpcStringId
-                                            .S1_S_PARTY_HAS_MOVED_TO_A_DIFFERENT_LOCATION_THROUGH_THE_CRACK_IN_THE_TUMOR,
-                                    Duration.ofSeconds(8)));
+                    world.tell(ScreenLineShown.of(
+                            NpcStringId.S1_S_PARTY_HAS_MOVED_TO_A_DIFFERENT_LOCATION_THROUGH_THE_CRACK_IN_THE_TUMOR,
+                            Duration.ofSeconds(8)));
                     try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                         party.collectMembers(members);
                         for (Player partyMember : members) {
@@ -691,12 +681,10 @@ public class HeartInfinityDefence extends Script {
                 final Npc deadTumor = addSpawn(DEADTUMOR, loc, world.getInstanceId());
                 world.addDeadTumors(deadTumor);
                 world.wagonRespawnTime += 10000;
-                tell(
-                        world,
-                        ScreenLineShown.of(
-                                NpcStringId
-                                        .THE_TUMOR_INSIDE_S1_HAS_BEEN_DESTROYED_NTHE_SPEED_THAT_EKIMUS_CALLS_OUT_HIS_PREY_HAS_SLOWED_DOWN,
-                                Duration.ofSeconds(8)));
+                world.tell(ScreenLineShown.of(
+                        NpcStringId
+                                .THE_TUMOR_INSIDE_S1_HAS_BEEN_DESTROYED_NTHE_SPEED_THAT_EKIMUS_CALLS_OUT_HIS_PREY_HAS_SLOWED_DOWN,
+                        Duration.ofSeconds(8)));
 
                 WorldPartition.loop()
                         .schedule(
@@ -711,12 +699,10 @@ public class HeartInfinityDefence extends Script {
                                     Health.setHp(alivetumor, alivetumor.getMaxHp() * .25);
                                     world.addNpcList(alivetumor);
                                     world.wagonRespawnTime -= 10000;
-                                    tell(
-                                            world,
-                                            ScreenLineShown.of(
-                                                    NpcStringId
-                                                            .THE_TUMOR_INSIDE_S1_HAS_COMPLETELY_REVIVED_NEKIMUS_STARTED_TO_REGAIN_HIS_ENERGY_AND_IS_DESPERATELY_LOOKING_FOR_HIS_PREY,
-                                                    Duration.ofSeconds(8)));
+                                    world.tell(ScreenLineShown.of(
+                                            NpcStringId
+                                                    .THE_TUMOR_INSIDE_S1_HAS_COMPLETELY_REVIVED_NEKIMUS_STARTED_TO_REGAIN_HIS_ENERGY_AND_IS_DESPERATELY_LOOKING_FOR_HIS_PREY,
+                                            Duration.ofSeconds(8)));
                                 },
                                 world.tumorRespawnTime,
                                 TimeUnit.MILLISECONDS);
@@ -739,7 +725,7 @@ public class HeartInfinityDefence extends Script {
                             .THE_SOUL_COFFIN_HAS_AWAKENED_EKIMUS_IF_S1_MORE_SOUL_COFFIN_S_ARE_CREATED_THE_DEFENSE_OF_THE_HEART_OF_IMMORTALITY_WILL_FAIL,
                     Duration.ofSeconds(8),
                     Integer.toString(maxCoffins - world.coffinsCreated));
-            tell(world, message);
+            world.tell(message);
         }
     }
 
@@ -803,7 +789,7 @@ public class HeartInfinityDefence extends Script {
             world.getWagonSpawnTask().cancel(false);
         }
 
-        tell(world, ScreenLineShown.of(outcome, Duration.ofSeconds(8)));
+        world.tell(ScreenLineShown.of(outcome, Duration.ofSeconds(8)));
 
         world.ended = true;
         final Instance inst = InstanceManager.getInstance().getInstance(world.getInstanceId());
@@ -829,14 +815,6 @@ public class HeartInfinityDefence extends Script {
                     notifyWagonArrived(npc, world);
                     npc.deleteMe();
                 }
-            }
-        }
-    }
-
-    private void tell(HIDWorld world, ViewEvent event) {
-        for (Player player : world.getAllowed()) {
-            if ((player != null) && player.isOnline() && (player.getInstanceId() == world.getInstanceId())) {
-                player.tell(event);
             }
         }
     }
