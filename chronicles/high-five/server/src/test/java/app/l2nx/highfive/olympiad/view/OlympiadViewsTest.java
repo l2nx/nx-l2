@@ -24,8 +24,15 @@ import app.l2nx.highfive.util.StatSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedStatic;
 
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
 class OlympiadViewsTest {
     @Test
     void matches_shouldBeThoseThatGoOn() {
