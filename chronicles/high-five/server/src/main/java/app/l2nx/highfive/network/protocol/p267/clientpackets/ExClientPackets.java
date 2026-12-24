@@ -34,7 +34,6 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public enum ExClientPackets {
     REQUEST_MANOR_LIST(0x01, RequestManorList::new, GameContext.CHARACTER),
-    REQUEST_EX_FISH_RANKING(0x18, RequestExFishRanking::new),
     REQUEST_PCCAFE_COUPON_USE(0x19, null),
     REQUEST_SERVER_LOGIN(0x1A, null),
     REQUEST_EX_SET_TUTORIAL(0x1D, null),
@@ -44,7 +43,6 @@ public enum ExClientPackets {
     REQUEST_BID_ITEM_AUCTION(0x39, RequestBidItemAuction::new),
     REQUEST_INFO_ITEM_AUCTION(0x3A, RequestInfoItemAuction::new),
     REQUEST_EX_CHANGE_NAME(0x3B, RequestExChangeName::new),
-    REQUEST_GET_BOSS_RECORD(0x40, RequestGetBossRecord::new),
     REQUEST_PVP_MATCH_RECORD(0x49, null),
     REQUEST_CHANGE_NICKNAME_COLOR(0x4F, RequestChangeNicknameColor::new),
     REQUEST_RESET_NICKNAME(0x50, RequestResetNickname::new),

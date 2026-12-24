@@ -20,41 +20,35 @@
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.raidboss.view.RaidPointsShown;
+import app.l2nx.highfive.raidboss.view.RaidPointsShown.Boss;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.Map;
-import java.util.Map.Entry;
 
 /**
  * @author KenM
  */
 public class ExGetBossRecord extends ServerPacket {
-    private final Map<Integer, Integer> bossRecordInfo;
-    private final int ranking;
-    private final int totalPoints;
+    private final RaidPointsShown event;
 
-    public ExGetBossRecord(int ranking, int totalScore, Map<Integer, Integer> list) {
-        this.ranking = ranking;
-        totalPoints = totalScore;
-        bossRecordInfo = list;
+    public ExGetBossRecord(RaidPointsShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_GET_BOSS_RECORD.writeId(this, buffer);
-        buffer.writeInt(ranking);
-        buffer.writeInt(totalPoints);
-        if (bossRecordInfo == null) {
+        buffer.writeInt(event.rank());
+        buffer.writeInt(event.total());
+        buffer.writeInt(event.bosses().size());
+        if (event.bosses().isEmpty()) {
             buffer.writeInt(0);
             buffer.writeInt(0);
             buffer.writeInt(0);
-            buffer.writeInt(0);
-        } else {
-            buffer.writeInt(bossRecordInfo.size()); // list size
-            for (Entry<Integer, Integer> entry : bossRecordInfo.entrySet()) {
-                buffer.writeInt(entry.getKey());
-                buffer.writeInt(entry.getValue());
-                buffer.writeInt(0); // ??
-            }
+        }
+        for (Boss boss : event.bosses()) {
+            buffer.writeInt(boss.npcId());
+            buffer.writeInt(boss.points());
+            buffer.writeInt(0); // ??
         }
     }
 }
