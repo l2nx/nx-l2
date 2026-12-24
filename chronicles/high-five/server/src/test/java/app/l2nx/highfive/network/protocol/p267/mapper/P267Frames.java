@@ -38,6 +38,7 @@ public final class P267Frames {
                     new OlympiadMappers(),
                     new RecordMappers(),
                     new SecondaryPasswordMappers(),
+                    new ShortcutMappers(),
                     new SiegeMappers(),
                     new TerritoryMappers(),
                     new SkillMappers()));

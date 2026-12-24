@@ -15,7 +15,6 @@ import app.l2nx.engine.core.session.command.Command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.outbound.Broadcast;
 import app.l2nx.engine.core.session.outbound.ClientPort;
-import app.l2nx.engine.core.session.outbound.LegacyPacket;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.engine.geo.classic.geodata.Geodata;
 import app.l2nx.highfive.character.view.OwnStateShown;
@@ -301,11 +300,6 @@ public final class RecordedFight {
             public void emitAndClose(ViewEvent event) {
                 emit(event);
                 closed();
-            }
-
-            @Override
-            public void legacy(LegacyPacket packet) {
-                gets(adapter.serializeLegacy(packet, Client.this, PooledByteBufAllocator.DEFAULT));
             }
         };
 

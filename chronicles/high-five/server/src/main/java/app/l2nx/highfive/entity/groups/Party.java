@@ -38,7 +38,6 @@ import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -195,14 +194,6 @@ public class Party extends AbstractPlayerGroup {
         try (ScratchBuffers.Snapshot<Player> walk = ScratchBuffers.snapshot(members)) {
             walk.removeIf(member -> member.getObjectId() == player.getObjectId());
             Replication.tell(walk, event);
-        }
-    }
-
-    public void broadcastToPartyMembers(Player player, ServerPacket packet) {
-        WorldPartition.assertOwner();
-        try (ScratchBuffers.Snapshot<Player> walk = ScratchBuffers.snapshot(members)) {
-            walk.removeIf(member -> member.getObjectId() == player.getObjectId());
-            packet.sendToAll(walk);
         }
     }
 

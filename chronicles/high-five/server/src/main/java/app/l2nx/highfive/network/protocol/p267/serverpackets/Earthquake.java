@@ -23,10 +23,9 @@
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.network.codec.PacketWriter;
 
-public class Earthquake extends ServerPacket implements CrowdEvent {
+public class Earthquake extends ServerPacket {
     private final int x;
     private final int y;
     private final int z;
@@ -57,10 +56,5 @@ public class Earthquake extends ServerPacket implements CrowdEvent {
         buffer.writeInt(intensity);
         buffer.writeInt(duration);
         buffer.writeInt(0); // Unknown
-    }
-
-    @Override
-    public Kind crowdKind() {
-        return Kind.OTHER;
     }
 }

@@ -4,14 +4,12 @@
  */
 package app.l2nx.highfive.network.protocol.p267;
 
-import app.l2nx.engine.core.session.outbound.LegacyPacket;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.GameProtocolAdapter;
 import app.l2nx.highfive.network.protocol.OpcodeTable;
 import app.l2nx.highfive.network.protocol.p267.mapper.P267Mappers;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPackets;
 import app.l2nx.network.codec.PacketWriter;
 import app.l2nx.protocol.codec.Frames;
@@ -90,16 +88,6 @@ public final class P267Adapter implements GameProtocolAdapter {
     @Override
     public Object frameVariant(ViewEvent event, GameClient viewer) {
         return mappers.frameVariant(event, viewer);
-    }
-
-    @Override
-    public boolean sharesLegacy(LegacyPacket packet) {
-        return ((ServerPacket) packet).shared();
-    }
-
-    @Override
-    public ByteBuf serializeLegacy(LegacyPacket packet, GameClient viewer, ByteBufAllocator alloc) {
-        return ((ServerPacket) packet).serialize(viewer, alloc);
     }
 
     @Override

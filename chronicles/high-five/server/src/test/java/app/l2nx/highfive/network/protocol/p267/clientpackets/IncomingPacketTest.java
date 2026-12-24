@@ -21,20 +21,16 @@ class IncomingPacketTest {
     class Decode {
         @Test
         void decode_shouldReadLittleEndianFieldsAndForgetTheFrame() {
-            final ByteBuf frame = Unpooled.buffer()
-                    .writeByte(7)
-                    .writeShortLE(-2)
-                    .writeIntLE(0x01020304)
-                    .writeLongLE(5L)
-                    .writeFloatLE(1.5F);
+            final ByteBuf frame =
+                    Unpooled.buffer().writeByte(7).writeShortLE(-2).writeIntLE(0x01020304);
             Wire.writeString(frame, "name");
             final Probe packet = new Probe();
 
             assertThat(packet.decode("client", frame)).isTrue();
 
-            assertThat(packet.values).containsExactly(7, -2, 0x01020304, 5L, 1.5F, "name", 0);
+            assertThat(packet.values).containsExactly(7, -2, 0x01020304, "name");
             assertThat(packet.getClient()).isEqualTo("client");
-            assertThatThrownBy(packet::remainingAfterDecode).isInstanceOf(IllegalStateException.class);
+            assertThatThrownBy(packet::frame).isInstanceOf(IllegalStateException.class);
             frame.release();
         }
 
@@ -99,21 +95,14 @@ class IncomingPacketTest {
 
         @Override
         protected boolean read() {
-            values.add(readUnsignedByte());
+            values.add((int) readByte());
             values.add((int) readShort());
             values.add(readInt());
-            values.add(readLong());
-            values.add(readFloat());
             values.add(readString());
-            values.add(remaining());
             return true;
         }
 
         @Override
         public void run() {}
-
-        int remainingAfterDecode() {
-            return remaining();
-        }
     }
 }

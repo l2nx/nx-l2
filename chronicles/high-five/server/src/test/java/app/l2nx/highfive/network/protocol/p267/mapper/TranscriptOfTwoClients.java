@@ -20,7 +20,6 @@ import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.command.Command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.outbound.ClientPort;
-import app.l2nx.engine.core.session.outbound.LegacyPacket;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.AccessLevel;
@@ -50,7 +49,6 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.network.protocol.p267.P267Adapter;
 import app.l2nx.highfive.network.protocol.p267.clientpackets.ClientPacket;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.util.FloodProtectors;
@@ -178,13 +176,6 @@ abstract class TranscriptOfTwoClients {
             doNothing().when(player).refreshOverloaded();
             doReturn(game).when(player).getClient();
             doReturn(new Recorder(this)).when(player).getPort();
-            doAnswer(call -> {
-                        gets(adapter.serializeLegacy(
-                                call.<ServerPacket>getArgument(0), game, UnpooledByteBufAllocator.DEFAULT));
-                        return null;
-                    })
-                    .when(player)
-                    .sendPacket(any(ServerPacket.class));
         }
 
         private void set(Class<?> declaring, String name, Object value) throws ReflectiveOperationException {
@@ -238,11 +229,6 @@ abstract class TranscriptOfTwoClients {
         @Override
         public void emitAndClose(ViewEvent event) {
             throw new AssertionError(event);
-        }
-
-        @Override
-        public void legacy(LegacyPacket packet) {
-            client.gets(adapter.serializeLegacy(packet, client.game, UnpooledByteBufAllocator.DEFAULT));
         }
     }
 

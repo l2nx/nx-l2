@@ -38,10 +38,6 @@ public abstract class IncomingPacket<C> implements Runnable {
         return frame().readByte();
     }
 
-    protected int readUnsignedByte() {
-        return frame().readUnsignedByte();
-    }
-
     protected byte[] readBytes(int length) {
         final ByteBuf buf = frame();
         if ((length < 0) || (length > buf.readableBytes())) {
@@ -52,14 +48,6 @@ public abstract class IncomingPacket<C> implements Runnable {
         return bytes;
     }
 
-    protected void readBytes(byte[] dst) {
-        frame().readBytes(dst);
-    }
-
-    protected void readBytes(byte[] dst, int offset, int length) {
-        frame().readBytes(dst, offset, length);
-    }
-
     protected short readShort() {
         return frame().readShortLE();
     }
@@ -68,21 +56,9 @@ public abstract class IncomingPacket<C> implements Runnable {
         return frame().readIntLE();
     }
 
-    protected long readLong() {
-        return frame().readLongLE();
-    }
-
-    protected float readFloat() {
-        return frame().readFloatLE();
-    }
-
     /** Lenient, as the imported packets expect; new decoders use the strict {@link Wire#readString}. */
     protected String readString() {
         return Wire.readStringToEnd(frame());
-    }
-
-    protected int remaining() {
-        return frame().readableBytes();
     }
 
     protected ByteBuf frame() {

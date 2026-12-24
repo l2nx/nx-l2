@@ -5,16 +5,13 @@
 package app.l2nx.highfive.html;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
-import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.DialogWindows.FollowedLink;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.HtmlUtil;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,7 +35,6 @@ class PageActionsTest {
     @BeforeEach
     void playerWithNoPages() {
         doReturn(mock(ClientPort.class)).when(player).getPort();
-        doNothing().when(player).sendPacket(any(ServerPacket.class));
     }
 
     @ParameterizedTest

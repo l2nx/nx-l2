@@ -126,11 +126,9 @@ import app.l2nx.highfive.movement.view.RunningChanged;
 import app.l2nx.highfive.movement.view.Teleported;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.skill.Casts;
@@ -648,12 +646,6 @@ public abstract non-sealed class Creature extends Damageable {
 
     public void addAttackerToAttackByList(Creature creature) {
         WorldPartition.assertOwner();
-    }
-
-    /** Takes only a packet that names its kind, so what a crowd gets of it is decided, never forgotten. */
-    public <P extends ServerPacket & CrowdEvent> void broadcastPacket(P packet) {
-        WorldPartition.assertOwner();
-        packet.sendToPorts(send -> Replication.toViewers(this, packet.crowdKind(), send));
     }
 
     public void broadcastMoveToLocation() {

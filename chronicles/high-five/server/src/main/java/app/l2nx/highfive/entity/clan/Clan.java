@@ -61,7 +61,6 @@ import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -843,23 +842,6 @@ public class Clan {
             collectOnlineMembers(online, 0);
             online.remove(player);
             Replication.tell(online, event);
-        }
-    }
-
-    public void broadcastToOnlineMembers(ServerPacket packet) {
-        WorldPartition.assertOwner();
-        try (Snapshot<Player> online = ScratchBuffers.empty()) {
-            collectOnlineMembers(online, 0);
-            packet.sendToAll(online);
-        }
-    }
-
-    public void broadcastToOtherOnlineMembers(ServerPacket packet, Player player) {
-        WorldPartition.assertOwner();
-        try (Snapshot<Player> online = ScratchBuffers.empty()) {
-            collectOnlineMembers(online, 0);
-            online.remove(player);
-            packet.sendToAll(online);
         }
     }
 
