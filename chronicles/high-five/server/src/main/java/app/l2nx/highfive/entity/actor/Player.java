@@ -326,8 +326,6 @@ public class Player extends Playable {
 
     private int teleMode = 0;
 
-    private long offlineStartTime = 0;
-
     private final Int2ObjectLinkedOpenHashMap<PremiumItem> premiumItemList = new Int2ObjectLinkedOpenHashMap<>();
 
     private final PlayerInventory inventory = new PlayerInventory(this);
@@ -469,16 +467,6 @@ public class Player extends Playable {
     public void setTeleMode(int teleMode) {
         WorldPartition.assertOwner();
         this.teleMode = teleMode;
-    }
-
-    public long getOfflineStartTime() {
-        WorldPartition.assertOwner();
-        return offlineStartTime;
-    }
-
-    public void setOfflineStartTime(long offlineStartTime) {
-        WorldPartition.assertOwner();
-        this.offlineStartTime = offlineStartTime;
     }
 
     public Map<Integer, PremiumItem> getPremiumItemList() {

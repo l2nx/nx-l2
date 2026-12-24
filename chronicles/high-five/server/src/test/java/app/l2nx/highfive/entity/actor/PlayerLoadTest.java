@@ -936,7 +936,7 @@ class PlayerLoadTest {
                     StoreTestObjects.putOnSale(player, notHeld, 1, 0);
                     StoreLists.sellListOf(player).setTitle("Adena");
                     PrivateStores.open(player, PrivateStoreType.SELL);
-                    player.setOfflineStartTime(STARTED_AT);
+                    OfflineStores.begin(player, STARTED_AT);
                     return List.of(OfflineStores.rowOf(player), OfflineStores.itemRowsOf(player));
                 } finally {
                     LiveItems.remove(notHeld);
@@ -967,7 +967,7 @@ class PlayerLoadTest {
                 BuffSales.setOffer(player, 1204, 5000);
                 PrivateStores.open(player, PrivateStoreType.PACKAGE_SELL);
                 BuffSales.open(player);
-                player.setOfflineStartTime(STARTED_AT);
+                OfflineStores.begin(player, STARTED_AT);
                 return List.of(OfflineStores.rowOf(player), OfflineStores.itemRowsOf(player));
             });
 
@@ -999,7 +999,7 @@ class PlayerLoadTest {
                 StoreLists.buyListOf(player).setTitle(" ");
                 Workshops.setTitle(player, " ");
                 PrivateStores.open(player, type);
-                player.setOfflineStartTime(STARTED_AT);
+                OfflineStores.begin(player, STARTED_AT);
                 return OfflineStores.rowOf(player);
             });
 

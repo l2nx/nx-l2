@@ -21,6 +21,7 @@ import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.character.CharacterLoader;
+import app.l2nx.highfive.character.OfflineStores;
 import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.character.view.ServerClosed;
@@ -215,7 +216,7 @@ class OfflineTraderTableTest {
         @Test
         void enteredOfflineMode_shouldKeepTheStoreInMemory_withoutAWrite() {
             OfflineTradeConfig.OFFLINE_TRADE_ENABLE = true;
-            when(trader.getOfflineStartTime()).thenReturn(STARTED_AT);
+            WorldLoopExtension.runInPass(() -> OfflineStores.begin(trader, STARTED_AT));
             final GameClient client = client();
             doAnswer(invocation -> when(client.isDetached()).thenReturn(invocation.getArgument(0)))
                     .when(client)
