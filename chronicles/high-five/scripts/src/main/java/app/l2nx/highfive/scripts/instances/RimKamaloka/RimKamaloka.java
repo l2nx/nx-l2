@@ -672,10 +672,7 @@ public class RimKamaloka extends Script {
             world.putLastAttack(npc.getObjectId(), ClockBridge.gameMillis());
 
             final int maxHp = npc.getMaxHp();
-            // The first blow of its life; the HP are no sign of it, for they are taken before a script hears of the
-            // blow.
-            if (npc.isScriptValue(0)) {
-                npc.setScriptValue(1);
+            if (npc.getCurrentHp() == maxHp) {
                 if (((damage * 100) / maxHp) > 40) {
                     final int npcId = npc.getId();
                     final int chance = ClockBridge.random().nextInt(100);

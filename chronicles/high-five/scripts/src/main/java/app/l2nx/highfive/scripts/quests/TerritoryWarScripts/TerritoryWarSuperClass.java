@@ -1,8 +1,4 @@
 /*
- * SPDX-FileCopyrightText: 2026 L2NX contributors
- * SPDX-License-Identifier: GPL-3.0-or-later
- */
-/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -152,9 +148,7 @@ public class TerritoryWarSuperClass extends Quest {
 
     @Override
     public void onAttack(Npc npc, Player player, int damage, boolean isSummon) {
-        // The first blow of its life; the HP are no sign of it, for they are taken before a script hears of the blow.
-        if (npc.isScriptValue(0) && ArrayUtil.contains(NPC_IDS, npc.getId())) {
-            npc.setScriptValue(1);
+        if ((npc.getCurrentHp() == npc.getMaxHp()) && ArrayUtil.contains(NPC_IDS, npc.getId())) {
             final int territoryId = getTerritoryIdForThisNPCId(npc.getId());
             if ((territoryId >= 81) && (territoryId <= 89)) {
                 for (Player pl : World.getPlayers()) {
