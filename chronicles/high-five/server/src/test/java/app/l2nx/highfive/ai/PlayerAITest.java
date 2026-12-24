@@ -21,6 +21,7 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
 import app.l2nx.highfive.entity.actor.templates.PlayerTemplate;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.mechanics.skill.Skill;
@@ -36,6 +37,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.MockedStatic;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -214,6 +217,70 @@ class PlayerAITest {
 
             verify(player).moveToNextRoutePoint();
             verify(player, never()).doAttack(any());
+        }
+    }
+
+    /** With a weapon that reaches 40. */
+    @Nested
+    class Pursuit {
+        private final Creature target = mock(Creature.class);
+        private int distance;
+
+        @BeforeEach
+        void runsAfterTheTarget() {
+            when(player.getTemplate()).thenReturn(mock(PlayerTemplate.class));
+            when(player.getPhysicalAttackRange()).thenReturn(40);
+            when(player.isInsideRadius2D(any(ILocational.class), anyInt()))
+                    .thenAnswer(call -> distance <= call.<Integer>getArgument(1));
+            when(target.isCreature()).thenReturn(true);
+            when(target.asCreature()).thenReturn(target);
+            when(target.getTemplate()).thenReturn(mock(CreatureTemplate.class));
+            when(CreatureFollowTaskManager.getInstance().isFollowing(player)).thenReturn(true);
+            ReflectionTestUtils.setField(ai, "followTarget", target);
+            ai.intention = Intention.ATTACK;
+            ai.setAttackTarget(target);
+        }
+
+        @ParameterizedTest(name = "{0} away, the target runs {1}: strikes {2}")
+        @CsvSource({"41,false,false", "40,false,true", "140,true,true", "141,true,false"})
+        void notifyActionArrived_shouldStrikeFromAfar_onlyATargetThatRuns(int away, boolean runs, boolean strikes) {
+            distance = away;
+            when(target.isMoving()).thenReturn(runs);
+
+            WorldLoopExtension.runInPass(ai::notifyActionArrived);
+
+            verify(player, times(strikes ? 1 : 0)).doAttack(target);
+        }
+
+        /** On a pedestal, or in a cell no way leads to; somebody rooted has not tried. */
+        @ParameterizedTest(name = "{0} away, rooted {1}: strikes {2}")
+        @CsvSource({"140,false,true", "141,false,false", "140,true,false"})
+        void notifyNoNearer_shouldStrikeFromAfar_whereNoWayLeadsOn(int away, boolean rooted, boolean strikes) {
+            distance = away;
+            when(player.isMovementDisabled()).thenReturn(rooted);
+
+            WorldLoopExtension.runInPass(ai::notifyActionArrived);
+            verify(player, never()).doAttack(any());
+
+            WorldLoopExtension.runInPass(ai::notifyNoNearer);
+
+            verify(player, times(strikes ? 1 : 0)).doAttack(target);
+        }
+
+        @Test
+        void notifyActionArrived_shouldWalkUpToATarget_thatStopsHalfway() {
+            distance = 200;
+            when(target.isMoving()).thenReturn(true);
+            WorldLoopExtension.runInPass(ai::notifyActionArrived);
+            distance = 120;
+            when(target.isMoving()).thenReturn(false);
+            WorldLoopExtension.runInPass(ai::notifyActionArrived);
+            verify(player, never()).doAttack(any());
+
+            distance = 38;
+            WorldLoopExtension.runInPass(ai::notifyActionArrived);
+
+            verify(player).doAttack(target);
         }
     }
 
