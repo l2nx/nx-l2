@@ -110,11 +110,11 @@ public class AdminGamePoints implements IAdminCommandHandler {
         }
 
         final long currentPoints = player.getGamePoints();
-        if (currentPoints < 1) {
-            player.setGamePoints(points);
-        } else {
-            player.setGamePoints(currentPoints + points);
+        if (points > (Long.MAX_VALUE - currentPoints)) {
+            admin.sendMessage(player.getName() + " cannot hold so many game points, nothing is added.");
+            return false;
         }
+        player.setGamePoints(currentPoints + points);
 
         admin.sendMessage("Added " + points + " game points to " + player.getName() + ".");
         admin.sendMessage(player.getName() + " has now a total of " + player.getGamePoints() + " game points.");
