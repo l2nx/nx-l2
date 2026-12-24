@@ -8,13 +8,13 @@ import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.action.view.ActionCancelled;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.util.PacketLimit;
-import app.l2nx.highfive.vehicle.VehicleKind;
 import app.l2nx.highfive.vehicle.view.PassengerStopped;
 import app.l2nx.highfive.vehicle.view.WentAshore;
 import org.springframework.stereotype.Component;
@@ -47,19 +47,11 @@ class LeaveBoatHandler implements ContextCommandHandler<Player, LeaveBoat> {
 
         Vehicle.endWalkOnDeck(player);
         Replication.emit(player, PassengerStopped.of(player, command.boatHandle()));
+        final WentAshore ashoreNow = WentAshore.of(player, player.getBoat(), new Location(x, y, z));
         player.setVehicle(null);
         player.setInVehiclePosition(null);
         player.tell(ActionCancelled.INSTANCE);
-        Replication.emit(
-                player,
-                WentAshore.builder()
-                        .handle(player.getObjectId())
-                        .vehicleHandle(command.boatHandle())
-                        .kind(VehicleKind.BOAT)
-                        .x(x)
-                        .y(y)
-                        .z(z)
-                        .build());
+        Replication.emit(player, ashoreNow);
         final GeoPoint ashore = Routes.ashore(new GeoPoint(x, y, z));
         player.setXYZ(ashore.x(), ashore.y(), ashore.z());
         player.revalidateZone(true);

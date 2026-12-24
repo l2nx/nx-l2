@@ -5,7 +5,7 @@
 package app.l2nx.highfive.movement.view;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
-import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.replication.CrowdEvent;
 import lombok.Builder;
 
@@ -18,9 +18,9 @@ import lombok.Builder;
  */
 @Builder(toBuilder = true)
 public record TurnStarted(int handle, int heading, int side, int speed) implements ViewEvent, CrowdEvent {
-    public static TurnStarted of(Creature creature, int heading, int side) {
+    public static TurnStarted of(WorldObject turning, int heading, int side) {
         return builder()
-                .handle(creature.getObjectId())
+                .handle(turning.getObjectId())
                 .heading(heading)
                 .side(side)
                 .build();

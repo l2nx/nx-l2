@@ -26,11 +26,12 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.AirShip;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.vehicle.AirShipManager;
+import app.l2nx.highfive.vehicle.Passengers;
 import app.l2nx.highfive.vehicle.VehiclePathPoint;
 import app.l2nx.highfive.vehicle.Voyages;
 import lombok.extern.slf4j.Slf4j;
@@ -95,7 +96,7 @@ public class AirShipGludioGracia extends Script implements Runnable {
         new VehiclePathPoint(-149378, 252552, 198)
     };
 
-    private AirShip ship;
+    private Vehicle ship;
     private int cycle = 0;
 
     private boolean foundAtcGludio = false;
@@ -114,8 +115,8 @@ public class AirShipGludioGracia extends Script implements Runnable {
         ship = AirShipManager.getInstance().getNewAirShip(-149378, 252552, 198, 33837);
         ship.setOustLoc(OUST_GLUDIO);
         ship.setInDock(GLUDIO_DOCK_ID);
-        ship.registerEngine(this);
-        ship.runEngine(60000);
+        Voyages.keepTimetable(ship, this);
+        Voyages.callTimetable(ship, 60000);
     }
 
     private void broadcastInGludio(NpcStringId npcString) {
@@ -187,8 +188,8 @@ public class AirShipGludioGracia extends Script implements Runnable {
         } else if (player.hasSummon() || player.isMounted()) {
             player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_A_PET_OR_A_SERVITOR_IS_SUMMONED);
             return null;
-        } else if (ship.isInDock() && (World.getFirstVisibleObject(player, AirShip.class, it -> it == ship) != null)) {
-            ship.addPassenger(player);
+        } else if (ship.isInDock() && (World.getFirstVisibleObject(player, Vehicle.class, it -> it == ship) != null)) {
+            Passengers.board(ship, player);
         }
 
         return null;
@@ -214,7 +215,7 @@ public class AirShipGludioGracia extends Script implements Runnable {
                 case 1: {
                     // _ship.teleToLocation(-167874, 256731, -509, 41035, false);
                     ship.setOustLoc(OUST_GRACIA);
-                    ship.runEngine(5000);
+                    Voyages.callTimetable(ship, 5000);
                     break;
                 }
                 case 2: {
@@ -226,8 +227,8 @@ public class AirShipGludioGracia extends Script implements Runnable {
                             NpcStringId
                                     .THE_REGULARLY_SCHEDULED_AIRSHIP_HAS_ARRIVED_IT_WILL_DEPART_FOR_THE_ADEN_CONTINENT_IN_1_MINUTE);
                     ship.setInDock(GRACIA_DOCK_ID);
-                    ship.oustPlayers();
-                    ship.runEngine(60000);
+                    Passengers.putAllAshore(ship);
+                    Voyages.callTimetable(ship, 60000);
                     break;
                 }
                 case 4: {
@@ -240,7 +241,7 @@ public class AirShipGludioGracia extends Script implements Runnable {
                 case 5: {
                     // _ship.teleToLocation(-157261, 255664, 221, 64781, false);
                     ship.setOustLoc(OUST_GLUDIO);
-                    ship.runEngine(5000);
+                    Voyages.callTimetable(ship, 5000);
                     break;
                 }
                 case 6: {
@@ -252,8 +253,8 @@ public class AirShipGludioGracia extends Script implements Runnable {
                             NpcStringId
                                     .THE_REGULARLY_SCHEDULED_AIRSHIP_HAS_ARRIVED_IT_WILL_DEPART_FOR_THE_GRACIA_CONTINENT_IN_1_MINUTE);
                     ship.setInDock(GLUDIO_DOCK_ID);
-                    ship.oustPlayers();
-                    ship.runEngine(60000);
+                    Passengers.putAllAshore(ship);
+                    Voyages.callTimetable(ship, 60000);
                     break;
                 }
             }

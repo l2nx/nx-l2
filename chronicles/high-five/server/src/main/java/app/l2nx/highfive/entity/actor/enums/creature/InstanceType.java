@@ -71,10 +71,7 @@ public enum InstanceType {
     FestivalMonster(Monster),
 
     // Vehicles
-    Vehicle(Creature),
-    Boat(Vehicle),
-    AirShip(Vehicle),
-    ControllableAirShip(AirShip),
+    Vehicle(WorldObject),
 
     // Siege
     Defender(Attackable),

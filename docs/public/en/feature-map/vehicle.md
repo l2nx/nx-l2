@@ -24,7 +24,7 @@ global switch (`AllowBoat`).
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/vehicle/BoatManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/instance/Boat.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/Vehicle.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/ai/BoatAI.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/vehicles/{BoatGiranTalking,BoatGludinRune,BoatInnadrilTour,BoatRunePrimeval,BoatTalkingGludin}.java`, `nx-l2:chronicles/high-five/datapack/config/General.ini` (`AllowBoat`)
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/vehicle/BoatManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/Vehicle.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/vehicle/{Voyages,Boarding,Passengers}.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/vehicles/{BoatGiranTalking,BoatGludinRune,BoatInnadrilTour,BoatRunePrimeval,BoatTalkingGludin}.java`, `nx-l2:chronicles/high-five/datapack/config/General.ini` (`AllowBoat`)
 - `mobius-il:java/org/l2jmobius/gameserver/managers/BoatManager.java`, `mobius-il:java/org/l2jmobius/gameserver/entity/actor/instance/Boat.java`, `mobius-il:dist/game/data/scripts/vehicles/Boat*.java`
 - `mobius-ess:java/org/l2jmobius/gameserver/managers/BoatManager.java`, `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/instance/Boat.java`
 
@@ -59,7 +59,7 @@ captain control · on-board movement and combat · teleport list.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/vehicle/AirShipManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/instance/{AirShip,ControllableAirShip}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/ai/AirShipAI.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/Gracia/vehicles/{AirShipController,AirShipGludioGracia,KeucereusNorthController,KeucereusSouthController,SoDController,SoIController}`, `nx-l2:chronicles/high-five/datapack/data/Routes.xml`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/vehicle/AirShipManager.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/{Vehicle,Helm}.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/vehicle/{Helms,Voyages}.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/ai/areas/Gracia/vehicles/{AirShipController,AirShipGludioGracia,KeucereusNorthController,KeucereusSouthController,SoDController,SoIController}`, `nx-l2:chronicles/high-five/datapack/data/Routes.xml`
 - `mobius-ess:java/org/l2jmobius/gameserver/managers/AirShipManager.java`, `mobius-ess:java/org/l2jmobius/gameserver/entity/actor/instance/{AirShip,ControllableAirShip}.java`, `mobius-ess:dist/game/data/scripts/handlers/actions/user/AirshipAction.java`, `mobius-ess:dist/game/data/scripts/handlers/skill/effects/RefuelAirship.java`
 
 Packets

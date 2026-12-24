@@ -32,12 +32,13 @@ import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.highfive.data.sql.ClanTable;
+import app.l2nx.highfive.entity.actor.Helm;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.AirShip;
-import app.l2nx.highfive.entity.actor.instance.ControllableAirShip;
-import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.clan.Clan;
+import app.l2nx.highfive.entity.zone.type.ScriptZone;
 import app.l2nx.highfive.managers.IdManager;
+import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.vehicle.repository.AirshipLicense;
@@ -50,6 +51,8 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
@@ -60,6 +63,16 @@ import org.springframework.stereotype.Component;
 @SingleWriter
 public class AirShipManager {
     private static final UUID AGGREGATE_ID = AggregateIds.named(AirshipLicensesAggregate.TYPE);
+
+    private static final int SPEED = 280;
+    private static final int ROTATION_SPEED = 2_000;
+    private static final int FUEL_A_MINUTE = 10;
+
+    /** When an airship may be found without passengers for the first time, and then again. */
+    private static final int FIRST_LOOK_MILLIS = 60_000;
+
+    private static final int LOOK_MILLIS = 10_000;
+    private static final int LOOKS_A_MINUTE = 6;
 
     private static AirShipManager instance;
 
@@ -80,9 +93,11 @@ public class AirShipManager {
         }
     }
 
-    private CreatureTemplate airShipTemplate = null;
     private final Int2ObjectMap<StatSet> airShipsInfo = new Int2ObjectLinkedOpenHashMap<>();
-    private final Int2ObjectMap<AirShip> airShips = new Int2ObjectLinkedOpenHashMap<>();
+    private final Int2ObjectMap<Vehicle> airShips = new Int2ObjectLinkedOpenHashMap<>();
+    private final Int2ObjectMap<DockKeeper> docks = new Int2ObjectLinkedOpenHashMap<>();
+    // Of the airship of each clan that is in the world.
+    private final Int2ObjectMap<ScheduledFuture<?>> watches = new Int2ObjectLinkedOpenHashMap<>();
     private final Int2ObjectMap<AirShipTeleportList> teleports = new Int2ObjectLinkedOpenHashMap<>();
 
     private final AirshipRepository airshipRepository;
@@ -96,91 +111,113 @@ public class AirShipManager {
 
     public void load() {
         WorldPartition.assertOwner();
-        final StatSet npcDat = new StatSet();
-        npcDat.set("npcId", 9);
-        npcDat.set("level", 0);
-        npcDat.set("jClass", "boat");
-        npcDat.set("baseShldDef", 0);
-        npcDat.set("baseShldRate", 0);
-        npcDat.set("baseAccCombat", 38);
-        npcDat.set("baseEvasRate", 38);
-        npcDat.set("baseCritRate", 38);
-        npcDat.set("collisionRadius", 0);
-        npcDat.set("collisionHeight", 0);
-        npcDat.set("sex", "male");
-        npcDat.set("type", "");
-        npcDat.set("baseAtkRange", 0);
-        npcDat.set("baseMpMax", 0);
-        npcDat.set("baseCpMax", 0);
-        npcDat.set("rewardExp", 0);
-        npcDat.set("rewardSp", 0);
-        npcDat.set("basePAtk", 0);
-        npcDat.set("baseMAtk", 0);
-        npcDat.set("basePAtkSpd", 0);
-        npcDat.set("aggroRange", 0);
-        npcDat.set("baseMAtkSpd", 0);
-        npcDat.set("rhand", 0);
-        npcDat.set("lhand", 0);
-        npcDat.set("armor", 0);
-        npcDat.set("baseWalkSpd", 0);
-        npcDat.set("baseRunSpd", 0);
-        npcDat.set("name", "AirShip");
-        npcDat.set("baseHpMax", 50000);
-        npcDat.set("baseHpReg", 3.e-3f);
-        npcDat.set("baseMpReg", 3.e-3f);
-        npcDat.set("basePDef", 100);
-        npcDat.set("baseMDef", 100);
-        airShipTemplate = new CreatureTemplate(npcDat);
         loadLicenses();
     }
 
-    public AirShip getNewAirShip(int x, int y, int z, int heading) {
+    public Vehicle getNewAirShip(int x, int y, int z, int heading) {
         WorldPartition.assertOwner();
-        final AirShip airShip = new AirShip(airShipTemplate);
-        airShip.setHeading(heading);
-        airShip.setXYZInvisible(x, y, z);
-        airShip.spawnMe();
-        airShip.getStat().setMoveSpeed(280);
-        airShip.getStat().setRotationSpeed(2000);
-        return airShip;
+        return launch(new Vehicle(VehicleKind.AIRSHIP), x, y, z, heading);
     }
 
-    public AirShip getNewAirShip(int x, int y, int z, int heading, int ownerId) {
+    /** @return {@code null} for a clan without a licence */
+    public Vehicle getNewAirShip(int x, int y, int z, int heading, int clanId) {
         WorldPartition.assertOwner();
-        final StatSet info = airShipsInfo.get(ownerId);
+        final StatSet info = airShipsInfo.get(clanId);
         if (info == null) {
             return null;
         }
 
-        AirShip airShip = airShips.get(ownerId);
-        if (airShip != null) {
-            airShip.refreshId();
+        Vehicle airship = airShips.get(clanId);
+        if (airship != null) {
+            airship.refreshId();
         } else {
-            airShip = new ControllableAirShip(airShipTemplate, ownerId);
-            airShips.put(ownerId, airShip);
-
-            airShip.setMaxFuel(600);
-            airShip.setFuel(info.getInt("fuel"));
-            airShip.getStat().setMoveSpeed(280);
-            airShip.getStat().setRotationSpeed(2000);
+            airship = new Vehicle(VehicleKind.AIRSHIP, new Helm(clanId));
+            airship.helm().setFuel(info.getInt("fuel"));
+            airShips.put(clanId, airship);
         }
 
-        airShip.setHeading(heading);
-        airShip.setXYZInvisible(x, y, z);
-        airShip.spawnMe();
-        return airShip;
+        launch(airship, x, y, z, heading);
+        lookForDock(airship);
+        watch(airship);
+        return airship;
     }
 
-    public void removeAirShip(AirShip ship) {
-        WorldPartition.assertOwner();
-        if (ship.getOwnerId() == 0) {
-            return;
-        }
+    private static Vehicle launch(Vehicle airship, int x, int y, int z, int heading) {
+        airship.setSpeeds(SPEED, ROTATION_SPEED);
+        airship.setHeading(heading);
+        airship.spawnMe(x, y, z);
+        return airship;
+    }
 
-        final StatSet info = airShipsInfo.get(ship.getOwnerId());
-        if (info != null) {
-            info.set("fuel", ship.getFuel());
+    private void watch(Vehicle airship) {
+        final int clanId = airship.helm().clanId();
+        final Runnable look = new Runnable() {
+            private int looks;
+
+            @Override
+            public void run() {
+                if (airship.isEmpty() && !airship.isInDock()) {
+                    putAway(airship);
+                } else if ((looks++ % LOOKS_A_MINUTE) == 0) {
+                    burn(airship);
+                }
+            }
+        };
+        watches.put(
+                clanId,
+                WorldPartition.loop().scheduleAtFixedRate(look, FIRST_LOOK_MILLIS, LOOK_MILLIS, TimeUnit.MILLISECONDS));
+    }
+
+    private static void burn(Vehicle airship) {
+        if (airship.helm().fuel() > 0) {
+            Helms.setFuel(airship, airship.helm().fuel() - FUEL_A_MINUTE);
+            Helms.tellChanged(airship);
         }
+    }
+
+    /** Out of the world, until the clan summons it again. */
+    public void putAway(Vehicle airship) {
+        WorldPartition.assertOwner();
+        final int clanId = airship.helm().clanId();
+        watches.remove(clanId).cancel(false);
+        Voyages.end(airship);
+        leaveDock(airship);
+        final StatSet info = airShipsInfo.get(clanId);
+        if (info != null) {
+            info.set("fuel", airship.helm().fuel());
+        }
+    }
+
+    /** @param zoneId a {@code ScriptZone}: an airship lies in the dock while it is inside */
+    public void registerDock(int zoneId, DockKeeper keeper) {
+        WorldPartition.assertOwner();
+        docks.put(zoneId, keeper);
+    }
+
+    /** At every step of the airship of a clan. */
+    void lookForDock(Vehicle airship) {
+        if (airship.isInDock() && !isIn(airship.getDockId(), airship)) {
+            leaveDock(airship);
+        }
+        if (!airship.isInDock()) {
+            docks.int2ObjectEntrySet().forEach(dock -> {
+                if (isIn(dock.getIntKey(), airship)) {
+                    dock.getValue().arrived(airship);
+                }
+            });
+        }
+    }
+
+    private void leaveDock(Vehicle airship) {
+        if (airship.isInDock()) {
+            docks.get(airship.getDockId()).left(airship);
+        }
+    }
+
+    private static boolean isIn(int zoneId, Vehicle airship) {
+        return ZoneManager.getInstance()
+                .getZoneById(zoneId, ScriptZone.class)
+                .isInsideZone(airship.getX(), airship.getY(), airship.getZ());
     }
 
     public boolean hasAirShipLicense(int ownerId) {
@@ -212,7 +249,7 @@ public class AirShipManager {
 
     public boolean hasAirShip(int ownerId) {
         WorldPartition.assertOwner();
-        final AirShip ship = airShips.get(ownerId);
+        final Vehicle ship = airShips.get(ownerId);
         return (ship != null) && (ship.isSpawned() || ship.isTeleporting());
     }
 
@@ -232,8 +269,8 @@ public class AirShipManager {
             return;
         }
 
-        final AirShip ship = player.getAirShip();
-        if (!ship.isCaptain(player) || !ship.isInDock() || ship.isMoving()) {
+        final Vehicle ship = player.getAirShip();
+        if (!Helm.isHeldBy(player) || !ship.isInDock() || ship.isMoving()) {
             return;
         }
 
