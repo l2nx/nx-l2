@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.view.ServerTextShown;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.scripts.ScriptText;
 
 /**
@@ -165,13 +166,9 @@ public class FactionSystem extends Script {
                 .player(arrived.getName())
                 .build();
         if (factionName.equals(FactionSystemConfig.FACTION_GOOD_TEAM_NAME)) {
-            for (Player player : World.getAllGoodPlayers()) {
-                player.tell(text);
-            }
+            Replication.tell(World.getAllGoodPlayers(), text);
         } else {
-            for (Player player : World.getAllEvilPlayers()) {
-                player.tell(text);
-            }
+            Replication.tell(World.getAllEvilPlayers(), text);
         }
     }
 

@@ -562,10 +562,8 @@ public class Valakas extends Script {
             return;
         }
 
-        for (Player player : lairZone().getPlayersInside()) {
-            player.tell(new MusicPlayed("BS03_A"));
-            player.tell(GestureShown.of(npc, 3));
-        }
+        lairZone().tell(new MusicPlayed("BS03_A"));
+        lairZone().tell(GestureShown.of(npc, 3));
     }
 
     private void handleSpawnStep1(Npc npc) {
