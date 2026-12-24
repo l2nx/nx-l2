@@ -19,24 +19,31 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00228_TestOfMagus;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.SecondClassDiamonds;
-import app.l2nx.highfive.util.LocationUtil;
+import java.util.List;
+import java.util.Set;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Test Of Magus (228)
  * @author ivantotov
  */
-public class Q00228_TestOfMagus extends Quest {
+@RequiredArgsConstructor
+public final class Q00228_TestOfMagus implements Script {
     // NPCs
     private static final int PARINA = 30391;
     private static final int EARTH_SNAKE = 30409;
@@ -96,471 +103,345 @@ public class Q00228_TestOfMagus extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 39;
+    private static final Set<PlayerClass> CLASSES =
+            Set.of(PlayerClass.WIZARD, PlayerClass.ELVEN_WIZARD, PlayerClass.DARK_WIZARD);
 
-    public Q00228_TestOfMagus() {
-        super(228);
-        addStartNpc(BARD_RUKAL);
-        addTalkId(BARD_RUKAL, PARINA, EARTH_SNAKE, FLAME_SALAMANDER, WIND_SYLPH, WATER_UNDINE, ELDER_CASIAN);
-        addKillId(
-                HARPY,
+    private static final int SEEK_CASIAN = 2;
+    private static final int GATHER_SEEDS = 3;
+    private static final int SHOW_THE_SEEDS = 4;
+    private static final int GATHER_TONES = 5;
+    private static final int RETURN = 6;
+
+    private static final List<Element> ELEMENTS = List.of(
+            Element.builder()
+                    .spirit(EARTH_SNAKE)
+                    .charm(SERPENT_CHARM)
+                    .charmLink("30409-03.html")
+                    .tone(TONE_OF_EARTH)
+                    .trophies(List.of(
+                            Items.item(ENCHANTED_MONSTER_EYE_SHELL, 10),
+                            Items.item(ENCHANTED_GOLEM_POWDER, 10),
+                            Items.item(ENCHANTED_IRON_GOLEM_SCRAP, 10)))
+                    .offerPage("30409-01.html")
+                    .missingPage("30409-04.html")
+                    .tonePage("30409-05.html")
+                    .donePage("30409-06.html")
+                    .build(),
+            Element.builder()
+                    .spirit(FLAME_SALAMANDER)
+                    .charm(SALAMANDER_CHARM)
+                    .tone(TONE_OF_FIRE)
+                    .trophies(List.of(Items.item(FLAME_CRYSTAL, 5)))
+                    .offerPage("30411-01.html")
+                    .missingPage("30411-02.html")
+                    .tonePage("30411-03.html")
+                    .donePage("30411-04.html")
+                    .build(),
+            Element.builder()
+                    .spirit(WIND_SYLPH)
+                    .charm(SYLPH_CHARM)
+                    .charmLink("30412-02.html")
+                    .tone(TONE_OF_WIND)
+                    .trophies(List.of(
+                            Items.item(HARPYS_FEATHER, 20),
+                            Items.item(WYRMS_WINGBONE, 10),
+                            Items.item(WINDSUS_MANE, 10)))
+                    .offerPage("30412-01.html")
+                    .missingPage("30412-03.html")
+                    .tonePage("30412-04.html")
+                    .donePage("30412-05.html")
+                    .build(),
+            Element.builder()
+                    .spirit(WATER_UNDINE)
+                    .charm(UNDINE_CHARM)
+                    .tone(TONE_OF_WATER)
+                    .trophies(List.of(Items.item(DAZZLING_DROP, 20)))
+                    .offerPage("30413-01.html")
+                    .missingPage("30413-02.html")
+                    .tonePage("30413-03.html")
+                    .donePage("30413-04.html")
+                    .build());
+
+    private final Quests quests;
+    private final Items items;
+    private final Speech speech;
+
+    /** {@code charmLink} is {@code null} where the spirit hands the charm over at once. */
+    @Builder(toBuilder = true)
+    private record Element(
+            int spirit,
+            int charm,
+            String charmLink,
+            int tone,
+            List<ItemHolder> trophies,
+            String offerPage,
+            String missingPage,
+            String tonePage,
+            String donePage) {}
+
+    @Override
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 228)
+                .items(
+                        RUKALS_LETTER,
+                        PARINAS_LETTER,
+                        LILAC_CHARM,
+                        GOLDEN_SEED_1ST,
+                        GOLDEN_SEED_2ND,
+                        GOLDEN_SEED_3RD,
+                        SCORE_OF_ELEMENTS,
+                        DAZZLING_DROP,
+                        FLAME_CRYSTAL,
+                        HARPYS_FEATHER,
+                        WYRMS_WINGBONE,
+                        WINDSUS_MANE,
+                        ENCHANTED_MONSTER_EYE_SHELL,
+                        ENCHANTED_GOLEM_POWDER,
+                        ENCHANTED_IRON_GOLEM_SCRAP,
+                        TONE_OF_WATER,
+                        TONE_OF_FIRE,
+                        TONE_OF_WIND,
+                        TONE_OF_EARTH,
+                        SALAMANDER_CHARM,
+                        SYLPH_CHARM,
+                        UNDINE_CHARM,
+                        SERPENT_CHARM);
+
+        quest.start(BARD_RUKAL)
+                .requires(player -> CLASSES.contains(player.getPlayerClass()), "30629-01.html")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30629-02.html")
+                .offer("30629-03.htm")
+                .accept("ACCEPT", this::begin);
+
+        quest.talk(BARD_RUKAL).atAnyStep().run(this::talkToRukal);
+        quest.link(BARD_RUKAL, "30629-09.html").atAnyStep().open();
+        quest.link(BARD_RUKAL, "30629-10.html").atAnyStep().run(this::makeTheScore);
+
+        quest.talk(PARINA).atAnyStep().run(this::talkToParina);
+        quest.link(PARINA, "30391-02.html").atAnyStep().run(this::takeParinasLetter);
+
+        quest.talk(ELDER_CASIAN).atAnyStep().run(this::talkToCasian);
+        quest.link(ELDER_CASIAN, "30612-02.html").atAnyStep().run(this::takeTheCharm);
+
+        quest.link(EARTH_SNAKE, "30409-02.html").atAnyStep().open();
+        for (Element element : ELEMENTS) {
+            quest.talk(element.spirit()).atAnyStep().run(talk -> talkToSpirit(talk, element));
+            if (element.charmLink() != null) {
+                quest.link(element.spirit(), element.charmLink()).atAnyStep().run(click -> takeCharm(click, element));
+            }
+        }
+
+        hunt(quest, SYLPH_CHARM, HARPYS_FEATHER, 20, 1, HARPY);
+        hunt(
+                quest,
+                UNDINE_CHARM,
+                DAZZLING_DROP,
+                20,
+                1,
                 MARSH_STAKATO,
-                WYRM,
                 MARSH_STAKATO_WORKER,
                 TOAD_LORD,
                 MARSH_STAKATO_SOLDIER,
-                MARSH_STAKATO_DRONE,
-                WINDSUS,
-                ENCHANTED_MONSTEREYE,
-                ENCHANTED_STOLEN_GOLEM,
-                ENCHANTED_IRON_GOLEM,
+                MARSH_STAKATO_DRONE);
+        hunt(quest, SYLPH_CHARM, WYRMS_WINGBONE, 10, 0.5, WYRM);
+        hunt(quest, SYLPH_CHARM, WINDSUS_MANE, 10, 0.5, WINDSUS);
+        hunt(quest, SERPENT_CHARM, ENCHANTED_MONSTER_EYE_SHELL, 10, 1, ENCHANTED_MONSTEREYE);
+        hunt(quest, SERPENT_CHARM, ENCHANTED_GOLEM_POWDER, 10, 1, ENCHANTED_STOLEN_GOLEM);
+        hunt(quest, SERPENT_CHARM, ENCHANTED_IRON_GOLEM_SCRAP, 10, 1, ENCHANTED_IRON_GOLEM);
+        hunt(quest, SALAMANDER_CHARM, FLAME_CRYSTAL, 5, 0.5, GHOST_FIRE);
+
+        flower(
+                quest,
                 SINGING_FLOWER_PHANTASM,
-                SINGING_FLOWER_NIGTMATE,
-                SINGING_FLOWER_DARKLING,
-                GHOST_FIRE);
-        registerQuestItems(
-                RUKALS_LETTER,
-                PARINAS_LETTER,
-                LILAC_CHARM,
                 GOLDEN_SEED_1ST,
+                NpcStringId.I_AM_A_TREE_OF_NOTHING_A_TREE_THAT_KNOWS_WHERE_TO_RETURN);
+        flower(
+                quest,
+                SINGING_FLOWER_NIGTMATE,
                 GOLDEN_SEED_2ND,
+                NpcStringId.I_AM_A_CREATURE_THAT_SHOWS_THE_TRUTH_OF_THE_PLACE_DEEP_IN_MY_HEART);
+        flower(
+                quest,
+                SINGING_FLOWER_DARKLING,
                 GOLDEN_SEED_3RD,
-                SCORE_OF_ELEMENTS,
-                DAZZLING_DROP,
-                FLAME_CRYSTAL,
-                HARPYS_FEATHER,
-                WYRMS_WINGBONE,
-                WINDSUS_MANE,
-                ENCHANTED_MONSTER_EYE_SHELL,
-                ENCHANTED_GOLEM_POWDER,
-                ENCHANTED_IRON_GOLEM_SCRAP,
-                TONE_OF_WATER,
-                TONE_OF_FIRE,
-                TONE_OF_WIND,
-                TONE_OF_EARTH,
-                SALAMANDER_CHARM,
-                SYLPH_CHARM,
-                UNDINE_CHARM,
-                SERPENT_CHARM);
+                NpcStringId.I_AM_A_MIRROR_OF_DARKNESS_A_VIRTUAL_IMAGE_OF_DARKNESS);
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = null;
-        switch (event) {
-            case "ACCEPT": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                    giveItems(player, RUKALS_LETTER, 1);
-                    if (SecondClassDiamonds.areDueTo(player)) {
-                        giveItems(player, DIMENSIONAL_DIAMOND, 122);
-                        SecondClassDiamonds.given(player);
-                        htmltext = "30629-04a.htm";
-                    } else {
-                        htmltext = "30629-04.htm";
-                    }
-                }
-                break;
+    private void hunt(QuestRegistration quest, int charm, int trophy, int limit, double chance, int... prey) {
+        quest.kill(prey).atAnyStep().byKiller().run(kill -> {
+            if (items.hasAll(kill.player(), SCORE_OF_ELEMENTS, charm)) {
+                items.collect(kill.player(), kill.npc(), trophy, 1, limit, chance);
             }
-            case "30629-09.html":
-            case "30409-02.html": {
-                htmltext = event;
-                break;
-            }
-            case "30629-10.html": {
-                if (hasQuestItems(player, GOLDEN_SEED_3RD)) {
-                    takeItems(player, LILAC_CHARM, 1);
-                    takeItems(player, GOLDEN_SEED_1ST, 1);
-                    takeItems(player, GOLDEN_SEED_2ND, 1);
-                    takeItems(player, GOLDEN_SEED_3RD, 1);
-                    giveItems(player, SCORE_OF_ELEMENTS, 1);
-                    qs.setCond(5, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30391-02.html": {
-                if (hasQuestItems(player, RUKALS_LETTER)) {
-                    takeItems(player, RUKALS_LETTER, 1);
-                    giveItems(player, PARINAS_LETTER, 1);
-                    qs.setCond(2, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30409-03.html": {
-                if (!hasQuestItems(player, SCORE_OF_ELEMENTS)
-                        || hasAtLeastOneQuestItem(player, TONE_OF_EARTH, SERPENT_CHARM)) {
-                    return null;
-                }
-
-                giveItems(player, SERPENT_CHARM, 1);
-                htmltext = event;
-                break;
-            }
-            case "30412-02.html": {
-                if (!hasQuestItems(player, SCORE_OF_ELEMENTS)
-                        || hasAtLeastOneQuestItem(player, TONE_OF_WIND, SYLPH_CHARM)) {
-                    return null;
-                }
-
-                giveItems(player, SYLPH_CHARM, 1);
-                htmltext = event;
-                break;
-            }
-            case "30612-02.html": {
-                if (!takeItems(player, PARINAS_LETTER, 1)) {
-                    return null;
-                }
-
-                giveItems(player, LILAC_CHARM, 1);
-                qs.setCond(3, true);
-                htmltext = event;
-                break;
-            }
-        }
-
-        return htmltext;
+        });
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null)
-                && qs.isStarted()
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
-            switch (npc.getId()) {
-                case HARPY: {
-                    if (hasQuestItems(killer, SCORE_OF_ELEMENTS, SYLPH_CHARM)
-                            && (getQuestItemsCount(killer, HARPYS_FEATHER) < 20)) {
-                        collectItems(killer, HARPYS_FEATHER, 1);
-                        if (getQuestItemsCount(killer, HARPYS_FEATHER) >= 20) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case MARSH_STAKATO:
-                case MARSH_STAKATO_WORKER:
-                case TOAD_LORD:
-                case MARSH_STAKATO_SOLDIER:
-                case MARSH_STAKATO_DRONE: {
-                    if (hasQuestItems(killer, SCORE_OF_ELEMENTS, UNDINE_CHARM)
-                            && (getQuestItemsCount(killer, DAZZLING_DROP) < 20)) {
-                        collectItems(killer, DAZZLING_DROP, 1);
-                        if (getQuestItemsCount(killer, DAZZLING_DROP) >= 20) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case WYRM: {
-                    if (hasQuestItems(killer, SCORE_OF_ELEMENTS, SYLPH_CHARM)
-                            && (getQuestItemsCount(killer, WYRMS_WINGBONE) < 10)
-                            && getRandomBoolean()) {
-                        collectItems(killer, WYRMS_WINGBONE, 1);
-                        if (getQuestItemsCount(killer, WYRMS_WINGBONE) >= 10) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case WINDSUS: {
-                    if (hasQuestItems(killer, SCORE_OF_ELEMENTS, SYLPH_CHARM)
-                            && (getQuestItemsCount(killer, WINDSUS_MANE) < 10)
-                            && getRandomBoolean()) {
-                        collectItems(killer, WINDSUS_MANE, 1);
-                        if (getQuestItemsCount(killer, WINDSUS_MANE) >= 10) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case ENCHANTED_MONSTEREYE: {
-                    if (hasQuestItems(killer, SCORE_OF_ELEMENTS, SERPENT_CHARM)
-                            && (getQuestItemsCount(killer, ENCHANTED_MONSTER_EYE_SHELL) < 10)) {
-                        collectItems(killer, ENCHANTED_MONSTER_EYE_SHELL, 1);
-                        if (getQuestItemsCount(killer, ENCHANTED_MONSTER_EYE_SHELL) >= 10) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case ENCHANTED_STOLEN_GOLEM: {
-                    if (hasQuestItems(killer, SCORE_OF_ELEMENTS, SERPENT_CHARM)
-                            && (getQuestItemsCount(killer, ENCHANTED_GOLEM_POWDER) < 10)) {
-                        collectItems(killer, ENCHANTED_GOLEM_POWDER, 1);
-                        if (getQuestItemsCount(killer, ENCHANTED_GOLEM_POWDER) >= 10) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case ENCHANTED_IRON_GOLEM: {
-                    if (hasQuestItems(killer, SCORE_OF_ELEMENTS, SERPENT_CHARM)
-                            && (getQuestItemsCount(killer, ENCHANTED_IRON_GOLEM_SCRAP) < 10)) {
-                        collectItems(killer, ENCHANTED_IRON_GOLEM_SCRAP, 1);
-                        if (getQuestItemsCount(killer, ENCHANTED_IRON_GOLEM_SCRAP) >= 10) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case SINGING_FLOWER_PHANTASM: {
-                    if (hasQuestItems(killer, LILAC_CHARM) && !hasQuestItems(killer, GOLDEN_SEED_1ST)) {
-                        giveItems(killer, GOLDEN_SEED_1ST, 1);
-                        npc.say(
-                                ChatType.NPC_GENERAL,
-                                NpcStringId.I_AM_A_TREE_OF_NOTHING_A_TREE_THAT_KNOWS_WHERE_TO_RETURN);
-                        playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        if (hasQuestItems(killer, GOLDEN_SEED_2ND, GOLDEN_SEED_3RD)) {
-                            qs.setCond(4);
-                        }
-                    }
-                    break;
-                }
-                case SINGING_FLOWER_NIGTMATE: {
-                    if (hasQuestItems(killer, LILAC_CHARM) && !hasQuestItems(killer, GOLDEN_SEED_2ND)) {
-                        giveItems(killer, GOLDEN_SEED_2ND, 1);
-                        npc.say(
-                                ChatType.NPC_GENERAL,
-                                NpcStringId.I_AM_A_CREATURE_THAT_SHOWS_THE_TRUTH_OF_THE_PLACE_DEEP_IN_MY_HEART);
-                        playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        if (hasQuestItems(killer, GOLDEN_SEED_1ST, GOLDEN_SEED_3RD)) {
-                            qs.setCond(4);
-                        }
-                    }
-                    break;
-                }
-                case SINGING_FLOWER_DARKLING: {
-                    if (hasQuestItems(killer, LILAC_CHARM) && !hasQuestItems(killer, GOLDEN_SEED_3RD)) {
-                        giveItems(killer, GOLDEN_SEED_3RD, 1);
-                        npc.say(
-                                ChatType.NPC_GENERAL,
-                                NpcStringId.I_AM_A_MIRROR_OF_DARKNESS_A_VIRTUAL_IMAGE_OF_DARKNESS);
-                        playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        if (hasQuestItems(killer, GOLDEN_SEED_1ST, GOLDEN_SEED_2ND)) {
-                            qs.setCond(4);
-                        }
-                    }
-                    break;
-                }
-                case GHOST_FIRE: {
-                    if (hasQuestItems(killer, SCORE_OF_ELEMENTS, SALAMANDER_CHARM)
-                            && (getQuestItemsCount(killer, FLAME_CRYSTAL) < 5)
-                            && getRandomBoolean()) {
-                        collectItems(killer, FLAME_CRYSTAL, 1);
-                        if (getQuestItemsCount(killer, FLAME_CRYSTAL) >= 5) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-            }
+    private void flower(QuestRegistration quest, int flower, int seed, NpcStringId line) {
+        quest.kill(flower).atAnyStep().byKiller().run(kill -> takeSeed(kill, seed, line));
+    }
+
+    private void takeSeed(QuestKill kill, int seed, NpcStringId line) {
+        final Player player = kill.player();
+        if (!items.has(player, LILAC_CHARM) || items.has(player, seed)) {
+            return;
+        }
+
+        items.give(player, seed, 1);
+        quests.playMilestone(player);
+        speech.say(kill.npc(), line);
+        if (hasAllSeeds(player)) {
+            kill.progress().advanceQuietlyTo(SHOW_THE_SEEDS);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            if (npc.getId() == BARD_RUKAL) {
-                if ((player.getPlayerClass() == PlayerClass.WIZARD)
-                        || (player.getPlayerClass() == PlayerClass.ELVEN_WIZARD)
-                        || (player.getPlayerClass() == PlayerClass.DARK_WIZARD)) {
-                    if (player.getLevel() < MIN_LEVEL) {
-                        htmltext = "30629-02.html";
-                    } else {
-                        htmltext = "30629-03.htm";
-                    }
-                } else {
-                    htmltext = "30629-01.html";
-                }
-            }
-        } else if (qs.isStarted()) {
-            switch (npc.getId()) {
-                case BARD_RUKAL: {
-                    if (hasQuestItems(player, RUKALS_LETTER)) {
-                        htmltext = "30629-05.html";
-                    } else if (hasQuestItems(player, PARINAS_LETTER)) {
-                        htmltext = "30629-06.html";
-                    } else if (hasQuestItems(player, LILAC_CHARM)) {
-                        if (hasQuestItems(player, GOLDEN_SEED_1ST, GOLDEN_SEED_2ND, GOLDEN_SEED_3RD)) {
-                            htmltext = "30629-08.html";
-                        } else {
-                            htmltext = "30629-07.html";
-                        }
-                    } else if (hasQuestItems(player, SCORE_OF_ELEMENTS)) {
-                        if (hasQuestItems(player, TONE_OF_WATER, TONE_OF_FIRE, TONE_OF_WIND, TONE_OF_EARTH)) {
-                            giveAdena(player, 372154, true);
-                            giveItems(player, MARK_OF_MAGUS, 1);
-                            addExpAndSp(player, 2058244, 141240);
-                            qs.exitQuest(false, true);
-                            player.tell(GestureShown.of(player, 3));
-                            htmltext = "30629-12.html";
-                        } else {
-                            htmltext = "30629-11.html";
-                        }
-                    }
-                    break;
-                }
-                case PARINA: {
-                    if (hasQuestItems(player, RUKALS_LETTER)) {
-                        htmltext = "30391-01.html";
-                    } else if (hasQuestItems(player, PARINAS_LETTER)) {
-                        htmltext = "30391-03.html";
-                    } else if (hasQuestItems(player, LILAC_CHARM)) {
-                        htmltext = "30391-04.html";
-                    } else if (hasQuestItems(player, SCORE_OF_ELEMENTS)) {
-                        htmltext = "30391-05.html";
-                    }
-                    break;
-                }
-                case EARTH_SNAKE: {
-                    if (hasQuestItems(player, SCORE_OF_ELEMENTS)) {
-                        if (!hasAtLeastOneQuestItem(player, TONE_OF_EARTH, SERPENT_CHARM)) {
-                            htmltext = "30409-01.html";
-                        } else if (hasQuestItems(player, SERPENT_CHARM)) {
-                            if ((getQuestItemsCount(player, ENCHANTED_MONSTER_EYE_SHELL) >= 10)
-                                    && (getQuestItemsCount(player, ENCHANTED_GOLEM_POWDER) >= 10)
-                                    && (getQuestItemsCount(player, ENCHANTED_IRON_GOLEM_SCRAP) >= 10)) {
-                                takeItems(player, ENCHANTED_MONSTER_EYE_SHELL, -1);
-                                takeItems(player, ENCHANTED_GOLEM_POWDER, -1);
-                                takeItems(player, ENCHANTED_IRON_GOLEM_SCRAP, -1);
-                                giveItems(player, TONE_OF_EARTH, 1);
-                                takeItems(player, SERPENT_CHARM, 1);
-                                if (hasQuestItems(player, TONE_OF_FIRE, TONE_OF_WATER, TONE_OF_WIND)) {
-                                    qs.setCond(6, true);
-                                }
+    private boolean hasAllSeeds(Player player) {
+        return items.hasAll(player, GOLDEN_SEED_1ST, GOLDEN_SEED_2ND, GOLDEN_SEED_3RD);
+    }
 
-                                htmltext = "30409-05.html";
-                            } else {
-                                htmltext = "30409-04.html";
-                            }
-                        } else if (hasQuestItems(player, TONE_OF_EARTH) && !hasQuestItems(player, SERPENT_CHARM)) {
-                            htmltext = "30409-06.html";
-                        }
-                    }
-                    break;
-                }
-                case FLAME_SALAMANDER: {
-                    if (hasQuestItems(player, SCORE_OF_ELEMENTS)) {
-                        if (!hasAtLeastOneQuestItem(player, TONE_OF_FIRE, SALAMANDER_CHARM)) {
-                            htmltext = "30411-01.html";
-                            giveItems(player, SALAMANDER_CHARM, 1);
-                        } else if (hasQuestItems(player, SALAMANDER_CHARM)) {
-                            if (getQuestItemsCount(player, FLAME_CRYSTAL) < 5) {
-                                htmltext = "30411-02.html";
-                            } else {
-                                takeItems(player, FLAME_CRYSTAL, -1);
-                                giveItems(player, TONE_OF_FIRE, 1);
-                                takeItems(player, SALAMANDER_CHARM, 1);
-                                if (hasQuestItems(player, TONE_OF_WATER, TONE_OF_WIND, TONE_OF_EARTH)) {
-                                    qs.setCond(6, true);
-                                }
+    private void begin(QuestClick click) {
+        final Player player = click.player();
+        quests.playMilestone(player);
+        items.give(player, RUKALS_LETTER, 1);
+        if (SecondClassDiamonds.areDueTo(player)) {
+            items.give(player, DIMENSIONAL_DIAMOND, 122);
+            SecondClassDiamonds.given(player);
+            click.open("30629-04a.htm");
+        } else {
+            click.open("30629-04.htm");
+        }
+    }
 
-                                htmltext = "30411-03.html";
-                            }
-                        } else if (hasQuestItems(player, TONE_OF_FIRE) && !hasQuestItems(player, SALAMANDER_CHARM)) {
-                            htmltext = "30411-04.html";
-                        }
-                    }
-                    break;
-                }
-                case WIND_SYLPH: {
-                    if (hasQuestItems(player, SCORE_OF_ELEMENTS)) {
-                        if (!hasAtLeastOneQuestItem(player, TONE_OF_WIND, SYLPH_CHARM)) {
-                            htmltext = "30412-01.html";
-                        } else if (hasQuestItems(player, SYLPH_CHARM)) {
-                            if ((getQuestItemsCount(player, HARPYS_FEATHER) >= 20)
-                                    && (getQuestItemsCount(player, WYRMS_WINGBONE) >= 10)
-                                    && (getQuestItemsCount(player, WINDSUS_MANE) >= 10)) {
-                                takeItems(player, HARPYS_FEATHER, -1);
-                                takeItems(player, WYRMS_WINGBONE, -1);
-                                takeItems(player, WINDSUS_MANE, -1);
-                                giveItems(player, TONE_OF_WIND, 1);
-                                takeItems(player, SYLPH_CHARM, 1);
-                                if (hasQuestItems(player, TONE_OF_WATER, TONE_OF_FIRE, TONE_OF_EARTH)) {
-                                    qs.setCond(6, true);
-                                }
+    private void talkToRukal(QuestTalk talk) {
+        final Player player = talk.player();
+        if (items.has(player, RUKALS_LETTER)) {
+            talk.open("30629-05.html");
+        } else if (items.has(player, PARINAS_LETTER)) {
+            talk.open("30629-06.html");
+        } else if (items.has(player, LILAC_CHARM)) {
+            talk.open(hasAllSeeds(player) ? "30629-08.html" : "30629-07.html");
+        } else if (!items.has(player, SCORE_OF_ELEMENTS)) {
+            talk.openNothingHere();
+        } else if (hasAllTones(player)) {
+            reward(talk);
+        } else {
+            talk.open("30629-11.html");
+        }
+    }
 
-                                htmltext = "30412-04.html";
-                            } else {
-                                htmltext = "30412-03.html";
-                            }
-                        } else if (hasQuestItems(player, TONE_OF_WIND) && !hasQuestItems(player, SYLPH_CHARM)) {
-                            htmltext = "30412-05.html";
-                        }
-                    }
-                    break;
-                }
-                case WATER_UNDINE: {
-                    if (hasQuestItems(player, SCORE_OF_ELEMENTS)) {
-                        if (!hasAtLeastOneQuestItem(player, TONE_OF_WATER, UNDINE_CHARM)) {
-                            htmltext = "30413-01.html";
-                            giveItems(player, UNDINE_CHARM, 1);
-                        } else if (hasQuestItems(player, UNDINE_CHARM)) {
-                            if (getQuestItemsCount(player, DAZZLING_DROP) < 20) {
-                                htmltext = "30413-02.html";
-                            } else {
-                                takeItems(player, DAZZLING_DROP, -1);
-                                giveItems(player, TONE_OF_WATER, 1);
-                                takeItems(player, UNDINE_CHARM, 1);
-                                if (hasQuestItems(player, TONE_OF_FIRE, TONE_OF_WIND, TONE_OF_EARTH)) {
-                                    qs.setCond(6, true);
-                                }
+    private boolean hasAllTones(Player player) {
+        return items.hasAll(player, TONE_OF_WATER, TONE_OF_FIRE, TONE_OF_WIND, TONE_OF_EARTH);
+    }
 
-                                htmltext = "30413-03.html";
-                            }
-                        } else if (hasQuestItems(player, TONE_OF_WATER) && !hasQuestItems(player, UNDINE_CHARM)) {
-                            htmltext = "30413-04.html";
-                        }
-                    }
-                    break;
-                }
-                case ELDER_CASIAN: {
-                    if (hasQuestItems(player, PARINAS_LETTER)) {
-                        htmltext = "30612-01.html";
-                    } else if (hasQuestItems(player, LILAC_CHARM)) {
-                        if (hasQuestItems(player, GOLDEN_SEED_1ST, GOLDEN_SEED_2ND, GOLDEN_SEED_3RD)) {
-                            htmltext = "30612-04.html";
-                        } else {
-                            htmltext = "30612-03.html";
-                        }
-                    } else if (hasQuestItems(player, SCORE_OF_ELEMENTS)) {
-                        htmltext = "30612-05.html";
-                    }
-                    break;
-                }
-            }
-        } else if (qs.isCompleted()) {
-            if (npc.getId() == BARD_RUKAL) {
-                htmltext = getAlreadyCompletedMsg(player);
-            }
+    private void reward(QuestTalk talk) {
+        final Player player = talk.player();
+        items.rewardAdena(player, 372154);
+        items.give(player, MARK_OF_MAGUS, 1);
+        quests.rewardExperience(player, 2058244, 141240);
+        talk.progress().finish();
+        quests.celebrate(player);
+        talk.open("30629-12.html");
+    }
+
+    private void makeTheScore(QuestClick click) {
+        final Player player = click.player();
+        if (!items.has(player, GOLDEN_SEED_3RD)) {
+            return;
         }
 
-        return htmltext;
+        items.take(player, LILAC_CHARM, 1);
+        items.take(player, GOLDEN_SEED_1ST, 1);
+        items.take(player, GOLDEN_SEED_2ND, 1);
+        items.take(player, GOLDEN_SEED_3RD, 1);
+        items.give(player, SCORE_OF_ELEMENTS, 1);
+        click.progress().advanceTo(GATHER_TONES);
+        click.open("30629-10.html");
+    }
+
+    private void talkToParina(QuestTalk talk) {
+        final Player player = talk.player();
+        if (items.has(player, RUKALS_LETTER)) {
+            talk.open("30391-01.html");
+        } else if (items.has(player, PARINAS_LETTER)) {
+            talk.open("30391-03.html");
+        } else if (items.has(player, LILAC_CHARM)) {
+            talk.open("30391-04.html");
+        } else if (items.has(player, SCORE_OF_ELEMENTS)) {
+            talk.open("30391-05.html");
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void takeParinasLetter(QuestClick click) {
+        final Player player = click.player();
+        if (items.has(player, RUKALS_LETTER)) {
+            items.take(player, RUKALS_LETTER, 1);
+            items.give(player, PARINAS_LETTER, 1);
+            click.progress().advanceTo(SEEK_CASIAN);
+            click.open("30391-02.html");
+        }
+    }
+
+    private void talkToCasian(QuestTalk talk) {
+        final Player player = talk.player();
+        if (items.has(player, PARINAS_LETTER)) {
+            talk.open("30612-01.html");
+        } else if (items.has(player, LILAC_CHARM)) {
+            talk.open(hasAllSeeds(player) ? "30612-04.html" : "30612-03.html");
+        } else if (items.has(player, SCORE_OF_ELEMENTS)) {
+            talk.open("30612-05.html");
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void takeTheCharm(QuestClick click) {
+        final Player player = click.player();
+        if (items.take(player, PARINAS_LETTER, 1)) {
+            items.give(player, LILAC_CHARM, 1);
+            click.progress().advanceTo(GATHER_SEEDS);
+            click.open("30612-02.html");
+        }
+    }
+
+    private void takeCharm(QuestClick click, Element element) {
+        final Player player = click.player();
+        if (items.has(player, SCORE_OF_ELEMENTS)
+                && !items.has(player, element.tone())
+                && !items.has(player, element.charm())) {
+            items.give(player, element.charm(), 1);
+            click.open(element.charmLink());
+        }
+    }
+
+    private void talkToSpirit(QuestTalk talk, Element element) {
+        final Player player = talk.player();
+        if (!items.has(player, SCORE_OF_ELEMENTS)) {
+            talk.openNothingHere();
+        } else if (items.has(player, element.charm())) {
+            if (element.trophies().stream()
+                    .allMatch(trophy -> items.count(player, trophy.getId()) >= trophy.getCount())) {
+                sing(talk, element);
+            } else {
+                talk.open(element.missingPage());
+            }
+        } else if (items.has(player, element.tone())) {
+            talk.open(element.donePage());
+        } else {
+            if (element.charmLink() == null) {
+                items.give(player, element.charm(), 1);
+            }
+            talk.open(element.offerPage());
+        }
+    }
+
+    private void sing(QuestTalk talk, Element element) {
+        final Player player = talk.player();
+        element.trophies().forEach(trophy -> items.takeAll(player, trophy.getId()));
+        items.give(player, element.tone(), 1);
+        items.take(player, element.charm(), 1);
+        if (hasAllTones(player)) {
+            talk.progress().advanceTo(RETURN);
+        }
+        talk.open(element.tonePage());
     }
 }

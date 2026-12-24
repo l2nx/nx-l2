@@ -19,21 +19,24 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00410_PathOfThePalusKnight;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.message.view.GestureShown;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Path Of The Palus Knight (410)
  * @author ivantotov
  */
-public class Q00410_PathOfThePalusKnight extends Quest {
+@RequiredArgsConstructor
+public final class Q00410_PathOfThePalusKnight implements Script {
     // NPCs
     private static final int MASTER_VIRGIL = 30329;
     private static final int KALINTA = 30422;
@@ -57,203 +60,165 @@ public class Q00410_PathOfThePalusKnight extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 18;
+    private static final int SKULLS = 13;
+    private static final int CARAPACES = 1;
+    private static final int SILKS = 5;
+    private static final String INVITATION = "30329-05.htm";
 
-    public Q00410_PathOfThePalusKnight() {
-        super(410);
-        addStartNpc(MASTER_VIRGIL);
-        addTalkId(MASTER_VIRGIL, KALINTA);
-        addKillId(VENOMOUS_SPIDER, ARACHNID_TRACKER, LYCANTHROPE);
-        registerQuestItems(
-                PALLUS_TALISMAN,
-                LYCANTHROPE_SKULL,
-                VIRGILS_LETTER,
-                MORTE_TALISMAN,
-                VENOMOUS_SPIDERS_CARAPACE,
-                ARACHNID_TRACKER_SILK,
-                COFFIN_OF_ETERNAL_REST);
-    }
+    private static final int HUNT_LYCANTHROPES = 1;
+    private static final int BRING_THE_SKULLS = 2;
+    private static final int MEET_KALINTA = 3;
+    private static final int COLLECT_MATERIALS = 4;
+    private static final int BRING_THE_MATERIALS = 5;
+    private static final int RETURN = 6;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = null;
-        switch (event) {
-            case "ACCEPT": {
-                if (player.getPlayerClass() == PlayerClass.DARK_FIGHTER) {
-                    if (player.getLevel() >= MIN_LEVEL) {
-                        if (hasQuestItems(player, GAZE_OF_ABYSS)) {
-                            htmltext = "30329-04.htm";
-                        } else {
-                            htmltext = "30329-05.htm";
-                        }
-                    } else {
-                        htmltext = "30329-02.htm";
-                    }
-                } else if (player.getPlayerClass() == PlayerClass.PALUS_KNIGHT) {
-                    htmltext = "30329-02a.htm";
-                } else {
-                    htmltext = "30329-03.htm";
-                }
-                break;
-            }
-            case "30329-06.htm": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    giveItems(player, PALLUS_TALISMAN, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30329-10.html": {
-                if (hasQuestItems(player, PALLUS_TALISMAN, LYCANTHROPE_SKULL)) {
-                    takeItems(player, PALLUS_TALISMAN, 1);
-                    takeItems(player, LYCANTHROPE_SKULL, -1);
-                    giveItems(player, VIRGILS_LETTER, 1);
-                    qs.setCond(3, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30422-02.html": {
-                if (hasQuestItems(player, VIRGILS_LETTER)) {
-                    takeItems(player, VIRGILS_LETTER, 1);
-                    giveItems(player, MORTE_TALISMAN, 1);
-                    qs.setCond(4, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30422-06.html": {
-                if (hasQuestItems(player, MORTE_TALISMAN, ARACHNID_TRACKER_SILK, VENOMOUS_SPIDERS_CARAPACE)) {
-                    takeItems(player, MORTE_TALISMAN, 1);
-                    takeItems(player, VENOMOUS_SPIDERS_CARAPACE, 1);
-                    takeItems(player, ARACHNID_TRACKER_SILK, -1);
-                    giveItems(player, COFFIN_OF_ETERNAL_REST, 1);
-                    qs.setCond(6, true);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null)
-                && qs.isStarted()
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
-            switch (npc.getId()) {
-                case VENOMOUS_SPIDER: {
-                    if (hasQuestItems(killer, MORTE_TALISMAN)
-                            && (getQuestItemsCount(killer, VENOMOUS_SPIDERS_CARAPACE) < 1)) {
-                        giveItems(killer, VENOMOUS_SPIDERS_CARAPACE, 1);
-                        if (getQuestItemsCount(killer, ARACHNID_TRACKER_SILK) >= 5) {
-                            qs.setCond(5, true);
-                        }
-                    }
-                    break;
-                }
-                case ARACHNID_TRACKER: {
-                    if (hasQuestItems(killer, MORTE_TALISMAN)
-                            && (getQuestItemsCount(killer, ARACHNID_TRACKER_SILK) < 5)) {
-                        collectItems(killer, ARACHNID_TRACKER_SILK, 1);
-                        if (getQuestItemsCount(killer, ARACHNID_TRACKER_SILK) >= 5) {
-                            if ((getQuestItemsCount(killer, ARACHNID_TRACKER_SILK) >= 4)
-                                    && hasQuestItems(killer, VENOMOUS_SPIDERS_CARAPACE)) {
-                                qs.setCond(5, true);
-                            }
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case LYCANTHROPE: {
-                    if (hasQuestItems(killer, PALLUS_TALISMAN)
-                            && (getQuestItemsCount(killer, LYCANTHROPE_SKULL) < 13)) {
-                        collectItems(killer, LYCANTHROPE_SKULL, 1);
-                        if (getQuestItemsCount(killer, LYCANTHROPE_SKULL) >= 13) {
-                            qs.setCond(2, true);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 410)
+                .items(
+                        PALLUS_TALISMAN,
+                        LYCANTHROPE_SKULL,
+                        VIRGILS_LETTER,
+                        MORTE_TALISMAN,
+                        VENOMOUS_SPIDERS_CARAPACE,
+                        ARACHNID_TRACKER_SILK,
+                        COFFIN_OF_ETERNAL_REST);
+
+        quest.start(MASTER_VIRGIL)
+                .offer("30329-01.htm")
+                .link("ACCEPT", this::answer)
+                .requires(click -> INVITATION.equals(answer(click.player())), "30329-03.htm")
+                .accept("30329-06.htm", this::begin);
+        quest.talk(MASTER_VIRGIL).atStep(HUNT_LYCANTHROPES, BRING_THE_SKULLS).run(this::countTheSkulls);
+        quest.link(MASTER_VIRGIL, "30329-10.html")
+                .atStep(HUNT_LYCANTHROPES, BRING_THE_SKULLS)
+                .run(this::handOverTheSkulls);
+        quest.talk(MASTER_VIRGIL)
+                .atStep(MEET_KALINTA, COLLECT_MATERIALS, BRING_THE_MATERIALS)
+                .open("30329-12.html");
+        quest.talk(MASTER_VIRGIL).atStep(RETURN).run(this::reward);
+
+        quest.talk(KALINTA).atStep(MEET_KALINTA).open("30422-01.html");
+        quest.link(KALINTA, "30422-02.html").atStep(MEET_KALINTA).run(this::handOverTheLetter);
+        quest.talk(KALINTA).atStep(COLLECT_MATERIALS, BRING_THE_MATERIALS).run(this::showMaterials);
+        quest.link(KALINTA, "30422-06.html")
+                .atStep(COLLECT_MATERIALS, BRING_THE_MATERIALS)
+                .run(this::handOverTheMaterials);
+        quest.talk(KALINTA).atStep(RETURN).open("30422-06.html");
+
+        quest.kill(LYCANTHROPE)
+                .atStep(HUNT_LYCANTHROPES, BRING_THE_SKULLS)
+                .byKiller()
+                .run(this::collectASkull);
+        quest.kill(VENOMOUS_SPIDER)
+                .atStep(COLLECT_MATERIALS, BRING_THE_MATERIALS)
+                .byKiller()
+                .run(kill -> collectMaterial(kill, VENOMOUS_SPIDERS_CARAPACE, CARAPACES));
+        quest.kill(ARACHNID_TRACKER)
+                .atStep(COLLECT_MATERIALS, BRING_THE_MATERIALS)
+                .byKiller()
+                .run(kill -> collectMaterial(kill, ARACHNID_TRACKER_SILK, SILKS));
+    }
+
+    private String answer(Player player) {
+        if (player.getPlayerClass() == PlayerClass.PALUS_KNIGHT) {
+            return "30329-02a.htm";
+        }
+        if (player.getPlayerClass() != PlayerClass.DARK_FIGHTER) {
+            return "30329-03.htm";
+        }
+        if (player.getLevel() < MIN_LEVEL) {
+            return "30329-02.htm";
+        }
+        return items.has(player, GAZE_OF_ABYSS) ? "30329-04.htm" : INVITATION;
+    }
+
+    private void begin(QuestClick click) {
+        items.give(click.player(), PALLUS_TALISMAN, 1);
+        click.open("30329-06.htm");
+    }
+
+    private void collectASkull(QuestKill kill) {
+        if (items.collect(kill.player(), kill.npc(), LYCANTHROPE_SKULL, 1, SKULLS)) {
+            kill.progress().advanceQuietlyTo(BRING_THE_SKULLS);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated() || qs.isCompleted()) {
-            if (npc.getId() == MASTER_VIRGIL) {
-                htmltext = "30329-01.htm";
-            }
-        } else if (qs.isStarted()) {
-            switch (npc.getId()) {
-                case MASTER_VIRGIL: {
-                    if (hasQuestItems(player, PALLUS_TALISMAN)) {
-                        if (!hasQuestItems(player, LYCANTHROPE_SKULL)) {
-                            htmltext = "30329-07.html";
-                        } else if (hasQuestItems(player, LYCANTHROPE_SKULL)
-                                && (getQuestItemsCount(player, LYCANTHROPE_SKULL) < 13)) {
-                            htmltext = "30329-08.html";
-                        } else {
-                            htmltext = "30329-09.html";
-                        }
-                    } else if (hasQuestItems(player, COFFIN_OF_ETERNAL_REST)) {
-                        giveAdena(player, 163800, true);
-                        giveItems(player, GAZE_OF_ABYSS, 1);
-                        final int level = player.getLevel();
-                        if (level >= 20) {
-                            addExpAndSp(player, 320534, 26212);
-                        } else if (level == 19) {
-                            addExpAndSp(player, 456128, 32910);
-                        } else {
-                            addExpAndSp(player, 591724, 39608);
-                        }
+    private void countTheSkulls(QuestTalk talk) {
+        final long skulls = items.count(talk.player(), LYCANTHROPE_SKULL);
+        if (skulls >= SKULLS) {
+            talk.open("30329-09.html");
+        } else {
+            talk.open(skulls > 0 ? "30329-08.html" : "30329-07.html");
+        }
+    }
 
-                        qs.exitQuest(false, true);
-                        player.tell(GestureShown.of(player, 3));
-                        htmltext = "30329-11.html";
-                    } else if (hasAtLeastOneQuestItem(player, VIRGILS_LETTER, MORTE_TALISMAN)) {
-                        htmltext = "30329-12.html";
-                    }
-                    break;
-                }
-                case KALINTA: {
-                    if (hasQuestItems(player, VIRGILS_LETTER)) {
-                        htmltext = "30422-01.html";
-                    } else if (hasQuestItems(player, MORTE_TALISMAN)) {
-                        if (!hasQuestItems(player, ARACHNID_TRACKER_SILK, VENOMOUS_SPIDERS_CARAPACE)) {
-                            htmltext = "30422-03.html";
-                        } else if (!hasQuestItems(player, ARACHNID_TRACKER_SILK)
-                                && hasQuestItems(player, VENOMOUS_SPIDERS_CARAPACE)) {
-                            htmltext = "30422-04.html";
-                        } else if ((getQuestItemsCount(player, ARACHNID_TRACKER_SILK) >= 5)
-                                && hasQuestItems(player, VENOMOUS_SPIDERS_CARAPACE)) {
-                            htmltext = "30422-05.html";
-                        } else if (hasQuestItems(player, ARACHNID_TRACKER_SILK, VENOMOUS_SPIDERS_CARAPACE)) {
-                            htmltext = "30422-04.html";
-                        }
-                    } else if (hasQuestItems(player, COFFIN_OF_ETERNAL_REST)) {
-                        htmltext = "30422-06.html";
-                    }
-                    break;
-                }
-            }
+    private void handOverTheSkulls(QuestClick click) {
+        if (items.count(click.player(), LYCANTHROPE_SKULL) >= SKULLS) {
+            items.takeAll(click.player(), PALLUS_TALISMAN, LYCANTHROPE_SKULL);
+            items.give(click.player(), VIRGILS_LETTER, 1);
+            click.progress().advanceTo(MEET_KALINTA);
+            click.open("30329-10.html");
+        }
+    }
+
+    private void handOverTheLetter(QuestClick click) {
+        items.takeAll(click.player(), VIRGILS_LETTER);
+        items.give(click.player(), MORTE_TALISMAN, 1);
+        click.progress().advanceTo(COLLECT_MATERIALS);
+        click.open("30422-02.html");
+    }
+
+    private void collectMaterial(QuestKill kill, int material, int limit) {
+        if (items.collectUntil(kill.player(), kill.npc(), material, 1, limit, 1, this::hasMaterials)) {
+            kill.progress().advanceQuietlyTo(BRING_THE_MATERIALS);
+        }
+    }
+
+    private boolean hasMaterials(Player player) {
+        return (items.count(player, VENOMOUS_SPIDERS_CARAPACE) >= CARAPACES)
+                && (items.count(player, ARACHNID_TRACKER_SILK) >= SILKS);
+    }
+
+    private void showMaterials(QuestTalk talk) {
+        if (hasMaterials(talk.player())) {
+            talk.open("30422-05.html");
+        } else {
+            final boolean hasBoth = items.hasAll(talk.player(), ARACHNID_TRACKER_SILK, VENOMOUS_SPIDERS_CARAPACE);
+            talk.open(hasBoth ? "30422-04.html" : "30422-03.html");
+        }
+    }
+
+    private void handOverTheMaterials(QuestClick click) {
+        if (hasMaterials(click.player())) {
+            items.takeAll(click.player(), MORTE_TALISMAN, VENOMOUS_SPIDERS_CARAPACE, ARACHNID_TRACKER_SILK);
+            items.give(click.player(), COFFIN_OF_ETERNAL_REST, 1);
+            click.progress().advanceTo(RETURN);
+            click.open("30422-06.html");
+        }
+    }
+
+    private void reward(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.has(player, COFFIN_OF_ETERNAL_REST)) {
+            talk.openNothingHere();
+            return;
         }
 
-        return htmltext;
+        items.rewardAdena(player, 163800);
+        items.give(player, GAZE_OF_ABYSS, 1);
+        if (player.getLevel() >= 20) {
+            quests.rewardExperience(player, 320534, 26212);
+        } else if (player.getLevel() == 19) {
+            quests.rewardExperience(player, 456128, 32910);
+        } else {
+            quests.rewardExperience(player, 591724, 39608);
+        }
+        talk.progress().finish();
+        quests.celebrate(player);
+        talk.open("30329-11.html");
     }
 }

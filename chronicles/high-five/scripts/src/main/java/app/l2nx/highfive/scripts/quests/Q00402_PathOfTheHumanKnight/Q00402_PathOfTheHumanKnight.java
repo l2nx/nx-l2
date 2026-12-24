@@ -19,21 +19,27 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00402_PathOfTheHumanKnight;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.message.view.GestureShown;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.List;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Path Of The Human Knight (402)
  * @author ivantotov
  */
-public class Q00402_PathOfTheHumanKnight extends Quest {
+@RequiredArgsConstructor
+public final class Q00402_PathOfTheHumanKnight implements Script {
     // NPCs
     private static final int HIGH_PRIEST_BIOTIN = 30031;
     private static final int LEVIAN = 30037;
@@ -86,461 +92,279 @@ public class Q00402_PathOfTheHumanKnight extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 18;
+    private static final int COINS_TO_PASS = 3;
+    private static final int ALL_COINS = 6;
+    private static final String INVITATION = "30417-05.htm";
 
-    public Q00402_PathOfTheHumanKnight() {
-        super(402);
-        addStartNpc(SIR_KLAUS_VASPER);
-        addTalkId(
-                SIR_KLAUS_VASPER,
-                HIGH_PRIEST_BIOTIN,
-                LEVIAN,
-                HIGH_PRIEST_RAYMOND,
-                CAPTAIN_GILBERT,
-                CAPTAIN_BATHIS,
-                CAPTAIN_BEZIQUE,
-                SIR_ARON_TANFORD);
-        addKillId(
-                LANGK_LIZARDMAN_WARRIOR,
-                LANGK_LIZARDMAN_SCOUT,
-                LANGK_LIZARDMAN,
-                VENOMOUS_SPIDER,
-                ARACHNID_TRACKER,
-                ARACHNID_PREDATOR,
-                GIANT_SPIDER,
-                TALON_SPIDER,
-                BLADE_SPIDER,
-                SILENT_HORROR,
-                BUGBEAR_RAIDER,
-                UNDEAD_PRIEST);
-        registerQuestItems(
-                SQUIRES_MARK,
-                COIN_OF_LORDS1,
-                COIN_OF_LORDS2,
-                COIN_OF_LORDS3,
-                COIN_OF_LORDS4,
-                COIN_OF_LORDS5,
-                COIN_OF_LORDS6,
-                GLUDIO_GUARDS_1ST_BADGE,
-                BUGBEAR_NECKLACE,
-                EINHASADS_1ST_TEMPLE_BADGE,
-                EINHASAD_CRUCIFIX,
-                GLUDIO_GUARDS_2ND_BADGE,
-                VENOMOUS_SPIDERS_LEG,
-                EINHASADS_2ND_TEMPLE_BADGE,
-                LIZARDMANS_TOTEM,
-                GLUDIO_GUARDS_3RD_BADGE,
-                GIANT_SPIDERS_HUSK,
-                EINHASADS_3RD_TEMPLE_BADGE,
-                SKULL_OF_SILENT_HORROR);
-    }
+    private static final int EARN_THE_COINS = 1;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    private static final List<Errand> ERRANDS = List.of(
+            Errand.builder()
+                    .npc(CAPTAIN_BATHIS)
+                    .badge(GLUDIO_GUARDS_1ST_BADGE)
+                    .monsters(List.of(BUGBEAR_RAIDER))
+                    .trophy(BUGBEAR_NECKLACE)
+                    .needed(10)
+                    .chance(1)
+                    .coin(COIN_OF_LORDS1)
+                    .acceptedPage(2)
+                    .build(),
+            Errand.builder()
+                    .npc(HIGH_PRIEST_RAYMOND)
+                    .badge(EINHASADS_1ST_TEMPLE_BADGE)
+                    .monsters(List.of(UNDEAD_PRIEST))
+                    .trophy(EINHASAD_CRUCIFIX)
+                    .needed(12)
+                    .chance(0.5)
+                    .coin(COIN_OF_LORDS2)
+                    .acceptedPage(3)
+                    .build(),
+            Errand.builder()
+                    .npc(CAPTAIN_BEZIQUE)
+                    .badge(GLUDIO_GUARDS_2ND_BADGE)
+                    .monsters(List.of(VENOMOUS_SPIDER, ARACHNID_TRACKER, ARACHNID_PREDATOR))
+                    .trophy(VENOMOUS_SPIDERS_LEG)
+                    .needed(20)
+                    .chance(1)
+                    .coin(COIN_OF_LORDS3)
+                    .acceptedPage(2)
+                    .build(),
+            Errand.builder()
+                    .npc(LEVIAN)
+                    .badge(EINHASADS_2ND_TEMPLE_BADGE)
+                    .monsters(List.of(LANGK_LIZARDMAN_WARRIOR, LANGK_LIZARDMAN_SCOUT, LANGK_LIZARDMAN))
+                    .trophy(LIZARDMANS_TOTEM)
+                    .needed(20)
+                    .chance(0.5)
+                    .coin(COIN_OF_LORDS4)
+                    .acceptedPage(2)
+                    .build(),
+            Errand.builder()
+                    .npc(CAPTAIN_GILBERT)
+                    .badge(GLUDIO_GUARDS_3RD_BADGE)
+                    .monsters(List.of(GIANT_SPIDER, TALON_SPIDER, BLADE_SPIDER))
+                    .trophy(GIANT_SPIDERS_HUSK)
+                    .needed(20)
+                    .chance(0.4)
+                    .coin(COIN_OF_LORDS5)
+                    .acceptedPage(2)
+                    .build(),
+            Errand.builder()
+                    .npc(HIGH_PRIEST_BIOTIN)
+                    .badge(EINHASADS_3RD_TEMPLE_BADGE)
+                    .monsters(List.of(SILENT_HORROR))
+                    .trophy(SKULL_OF_SILENT_HORROR)
+                    .needed(10)
+                    .chance(0.4)
+                    .coin(COIN_OF_LORDS6)
+                    .acceptedPage(2)
+                    .build());
 
-        String htmltext = null;
-        final long coinCount = getQuestItemsCount(
-                player, COIN_OF_LORDS1, COIN_OF_LORDS2, COIN_OF_LORDS3, COIN_OF_LORDS4, COIN_OF_LORDS5, COIN_OF_LORDS6);
-        switch (event) {
-            case "ACCEPT": {
-                if (player.getPlayerClass() == PlayerClass.FIGHTER) {
-                    if (player.getLevel() >= MIN_LEVEL) {
-                        if (hasQuestItems(player, SWORD_OF_RITUAL)) {
-                            htmltext = "30417-04.htm";
-                        } else {
-                            htmltext = "30417-05.htm";
-                        }
-                    } else {
-                        htmltext = "30417-02.htm";
-                    }
-                } else if (player.getPlayerClass() == PlayerClass.KNIGHT) {
-                    htmltext = "30417-02a.htm";
-                } else {
-                    htmltext = "30417-03.htm";
-                }
-                break;
-            }
-            case "30417-08.htm": {
-                if (!qs.isCreated()) {
-                    return null;
-                }
-
-                qs.startQuest();
-                giveItems(player, SQUIRES_MARK, 1);
-                htmltext = event;
-                break;
-            }
-            case "30289-02.html":
-            case "30417-06.html":
-            case "30417-07.htm":
-            case "30417-15.html": {
-                htmltext = event;
-                break;
-            }
-            case "30417-13.html": {
-                if (hasQuestItems(player, SQUIRES_MARK) && ((coinCount) == 3)) {
-                    giveAdena(player, 81900, true);
-                    giveItems(player, SWORD_OF_RITUAL, 1);
-
-                    final int level = player.getLevel();
-                    if (level >= 20) {
-                        addExpAndSp(player, 160267, 11576);
-                    } else if (level == 19) {
-                        addExpAndSp(player, 228064, 14925);
-                    } else {
-                        addExpAndSp(player, 295862, 18274);
-                    }
-
-                    qs.exitQuest(false, true);
-                    player.tell(GestureShown.of(player, 3));
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30417-14.html": {
-                if (hasQuestItems(player, SQUIRES_MARK) && ((coinCount) > 3) && ((coinCount) < 6)) {
-                    giveAdena(player, 81900, true);
-                    giveItems(player, SWORD_OF_RITUAL, 1);
-
-                    final int level = player.getLevel();
-                    if (level >= 20) {
-                        addExpAndSp(player, 160267, 11576);
-                    } else if (level == 19) {
-                        addExpAndSp(player, 228064, 14925);
-                    } else {
-                        addExpAndSp(player, 295862, 18274);
-                    }
-
-                    qs.exitQuest(false, true);
-                    player.tell(GestureShown.of(player, 3));
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30031-02.html": {
-                if (!hasQuestItems(player, SQUIRES_MARK)
-                        || hasAtLeastOneQuestItem(player, EINHASADS_3RD_TEMPLE_BADGE, COIN_OF_LORDS6)) {
-                    return null;
-                }
-
-                giveItems(player, EINHASADS_3RD_TEMPLE_BADGE, 1);
-                htmltext = event;
-                break;
-            }
-            case "30037-02.html": {
-                if (!hasQuestItems(player, SQUIRES_MARK)
-                        || hasAtLeastOneQuestItem(player, EINHASADS_2ND_TEMPLE_BADGE, COIN_OF_LORDS4)) {
-                    return null;
-                }
-
-                giveItems(player, EINHASADS_2ND_TEMPLE_BADGE, 1);
-                htmltext = event;
-                break;
-            }
-            case "30289-03.html": {
-                if (!hasQuestItems(player, SQUIRES_MARK)
-                        || hasAtLeastOneQuestItem(player, EINHASADS_1ST_TEMPLE_BADGE, COIN_OF_LORDS2)) {
-                    return null;
-                }
-
-                giveItems(player, EINHASADS_1ST_TEMPLE_BADGE, 1);
-                htmltext = event;
-                break;
-            }
-            case "30039-02.html": {
-                if (!hasQuestItems(player, SQUIRES_MARK)
-                        || hasAtLeastOneQuestItem(player, GLUDIO_GUARDS_3RD_BADGE, COIN_OF_LORDS5)) {
-                    return null;
-                }
-
-                giveItems(player, GLUDIO_GUARDS_3RD_BADGE, 1);
-                htmltext = event;
-                break;
-            }
-            case "30379-02.html": {
-                if (!hasQuestItems(player, SQUIRES_MARK)
-                        || hasAtLeastOneQuestItem(player, GLUDIO_GUARDS_2ND_BADGE, COIN_OF_LORDS3)) {
-                    return null;
-                }
-
-                giveItems(player, GLUDIO_GUARDS_2ND_BADGE, 1);
-                htmltext = event;
-                break;
-            }
-            case "30332-02.html": {
-                if (!hasQuestItems(player, SQUIRES_MARK)
-                        || hasAtLeastOneQuestItem(player, GLUDIO_GUARDS_1ST_BADGE, COIN_OF_LORDS1)) {
-                    return null;
-                }
-
-                giveItems(player, GLUDIO_GUARDS_1ST_BADGE, 1);
-                htmltext = event;
-                break;
-            }
-        }
-
-        return htmltext;
-    }
-
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null)
-                && qs.isStarted()
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
-            switch (npc.getId()) {
-                case LANGK_LIZARDMAN_WARRIOR:
-                case LANGK_LIZARDMAN_SCOUT:
-                case LANGK_LIZARDMAN: {
-                    if (hasQuestItems(killer, EINHASADS_2ND_TEMPLE_BADGE)
-                            && (getQuestItemsCount(killer, LIZARDMANS_TOTEM) < 20)
-                            && (getRandom(10) < 5)) {
-                        collectItems(killer, LIZARDMANS_TOTEM, 1);
-                        if (getQuestItemsCount(killer, LIZARDMANS_TOTEM) >= 20) {
-                            playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case VENOMOUS_SPIDER:
-                case ARACHNID_TRACKER:
-                case ARACHNID_PREDATOR: {
-                    if (hasQuestItems(killer, GLUDIO_GUARDS_2ND_BADGE)
-                            && (getQuestItemsCount(killer, VENOMOUS_SPIDERS_LEG) < 20)) {
-                        collectItems(killer, VENOMOUS_SPIDERS_LEG, 1);
-                        if (getQuestItemsCount(killer, VENOMOUS_SPIDERS_LEG) >= 20) {
-                            playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case GIANT_SPIDER:
-                case TALON_SPIDER:
-                case BLADE_SPIDER: {
-                    if (hasQuestItems(killer, GLUDIO_GUARDS_3RD_BADGE)
-                            && (getQuestItemsCount(killer, GIANT_SPIDERS_HUSK) < 20)
-                            && (getRandom(10) < 4)) {
-                        collectItems(killer, GIANT_SPIDERS_HUSK, 1);
-                        if (getQuestItemsCount(killer, GIANT_SPIDERS_HUSK) >= 20) {
-                            playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case SILENT_HORROR: {
-                    if (hasQuestItems(killer, EINHASADS_3RD_TEMPLE_BADGE)
-                            && (getQuestItemsCount(killer, SKULL_OF_SILENT_HORROR) < 10)
-                            && (getRandom(10) < 4)) {
-                        collectItems(killer, SKULL_OF_SILENT_HORROR, 1);
-                        if (getQuestItemsCount(killer, SKULL_OF_SILENT_HORROR) >= 10) {
-                            playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case BUGBEAR_RAIDER: {
-                    if (hasQuestItems(killer, GLUDIO_GUARDS_1ST_BADGE)
-                            && (getQuestItemsCount(killer, BUGBEAR_NECKLACE) < 10)) {
-                        collectItems(killer, BUGBEAR_NECKLACE, 1);
-                        if (getQuestItemsCount(killer, BUGBEAR_NECKLACE) >= 10) {
-                            playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case UNDEAD_PRIEST: {
-                    if (hasQuestItems(killer, EINHASADS_1ST_TEMPLE_BADGE)
-                            && (getQuestItemsCount(killer, EINHASAD_CRUCIFIX) < 12)
-                            && (getRandom(10) < 5)) {
-                        collectItems(killer, EINHASAD_CRUCIFIX, 1);
-                        if (getQuestItemsCount(killer, EINHASAD_CRUCIFIX) >= 12) {
-                            playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-            }
+    /**
+     * What a lord or a priest asks for their coin.
+     *
+     * @param badge the player carries it during the errand
+     * @param chance of a trophy, as a part of 1
+     * @param acceptedPage the number of the page that gives the badge; the pages of the errand follow it
+     */
+    @Builder(toBuilder = true)
+    private record Errand(
+            int npc,
+            int badge,
+            List<Integer> monsters,
+            int trophy,
+            int needed,
+            double chance,
+            int coin,
+            int acceptedPage) {
+        String page(int number) {
+            return String.format("%d-%02d.html", npc, number);
         }
     }
 
+    private final Quests quests;
+    private final Items items;
+
     @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated() || qs.isCompleted()) {
-            if (npc.getId() == SIR_KLAUS_VASPER) {
-                htmltext = "30417-01.htm";
-            }
-        } else if (qs.isStarted()) {
-            switch (npc.getId()) {
-                case SIR_KLAUS_VASPER: {
-                    final long coinCount = getQuestItemsCount(
-                            player,
-                            COIN_OF_LORDS1,
-                            COIN_OF_LORDS2,
-                            COIN_OF_LORDS3,
-                            COIN_OF_LORDS4,
-                            COIN_OF_LORDS5,
-                            COIN_OF_LORDS6);
-                    if (hasQuestItems(player, SQUIRES_MARK)) {
-                        if ((coinCount) < 3) {
-                            htmltext = "30417-09.html";
-                        } else if ((coinCount) == 3) {
-                            htmltext = "30417-10.html";
-                        } else if (((coinCount) > 3) && ((coinCount) < 6)) {
-                            htmltext = "30417-11.html";
-                        } else {
-                            giveAdena(player, 163800, true);
-                            giveItems(player, SWORD_OF_RITUAL, 1);
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 402)
+                .items(
+                        SQUIRES_MARK,
+                        COIN_OF_LORDS1,
+                        COIN_OF_LORDS2,
+                        COIN_OF_LORDS3,
+                        COIN_OF_LORDS4,
+                        COIN_OF_LORDS5,
+                        COIN_OF_LORDS6,
+                        GLUDIO_GUARDS_1ST_BADGE,
+                        BUGBEAR_NECKLACE,
+                        EINHASADS_1ST_TEMPLE_BADGE,
+                        EINHASAD_CRUCIFIX,
+                        GLUDIO_GUARDS_2ND_BADGE,
+                        VENOMOUS_SPIDERS_LEG,
+                        EINHASADS_2ND_TEMPLE_BADGE,
+                        LIZARDMANS_TOTEM,
+                        GLUDIO_GUARDS_3RD_BADGE,
+                        GIANT_SPIDERS_HUSK,
+                        EINHASADS_3RD_TEMPLE_BADGE,
+                        SKULL_OF_SILENT_HORROR);
 
-                            final int level = player.getLevel();
-                            if (level >= 20) {
-                                addExpAndSp(player, 320534, 23152);
-                            } else if (level == 19) {
-                                addExpAndSp(player, 456128, 29850);
-                            } else {
-                                addExpAndSp(player, 591724, 36542);
-                            }
+        quest.start(SIR_KLAUS_VASPER)
+                .offer("30417-01.htm")
+                .link("ACCEPT", this::answer)
+                .pages("30417-06.html", "30417-07.htm")
+                .requires(click -> INVITATION.equals(answer(click.player())), "30417-03.htm")
+                .accept("30417-08.htm", this::begin);
+        quest.talk(SIR_KLAUS_VASPER).atStep(EARN_THE_COINS).run(this::countTheCoins);
+        quest.link(SIR_KLAUS_VASPER, "30417-15.html").atStep(EARN_THE_COINS).open();
+        quest.link(SIR_KLAUS_VASPER, "30417-13.html")
+                .atStep(EARN_THE_COINS)
+                .run(click -> finishEarly(click, "30417-13.html", coins(click.player()) == COINS_TO_PASS));
+        quest.link(SIR_KLAUS_VASPER, "30417-14.html")
+                .atStep(EARN_THE_COINS)
+                .run(click -> finishEarly(click, "30417-14.html", hasMoreThanEnough(click.player())));
 
-                            qs.exitQuest(false, true);
-                            player.tell(GestureShown.of(player, 3));
-                            htmltext = "30417-12.html";
-                        }
-                    }
-                    break;
-                }
-                case HIGH_PRIEST_BIOTIN: {
-                    if (hasQuestItems(player, SQUIRES_MARK)
-                            && !hasAtLeastOneQuestItem(player, EINHASADS_3RD_TEMPLE_BADGE, COIN_OF_LORDS6)) {
-                        htmltext = "30031-01.html";
-                    } else if (hasQuestItems(player, EINHASADS_3RD_TEMPLE_BADGE)) {
-                        if (getQuestItemsCount(player, SKULL_OF_SILENT_HORROR) < 10) {
-                            htmltext = "30031-03.html";
-                        } else {
-                            giveItems(player, COIN_OF_LORDS6, 1);
-                            takeItems(player, EINHASADS_3RD_TEMPLE_BADGE, 1);
-                            takeItems(player, SKULL_OF_SILENT_HORROR, -1);
-                            htmltext = "30031-04.html";
-                        }
-                    } else if (hasQuestItems(player, COIN_OF_LORDS6)) {
-                        htmltext = "30031-05.html";
-                    }
-                    break;
-                }
-                case LEVIAN: {
-                    if (hasQuestItems(player, SQUIRES_MARK)
-                            && !hasAtLeastOneQuestItem(player, EINHASADS_2ND_TEMPLE_BADGE, COIN_OF_LORDS4)) {
-                        htmltext = "30037-01.html";
-                    } else if (hasQuestItems(player, EINHASADS_2ND_TEMPLE_BADGE)) {
-                        if (getQuestItemsCount(player, LIZARDMANS_TOTEM) < 20) {
-                            htmltext = "30037-03.html";
-                        } else {
-                            giveItems(player, COIN_OF_LORDS4, 1);
-                            takeItems(player, EINHASADS_2ND_TEMPLE_BADGE, 1);
-                            takeItems(player, LIZARDMANS_TOTEM, -1);
-                            htmltext = "30037-04.html";
-                        }
-                    } else if (hasQuestItems(player, COIN_OF_LORDS4)) {
-                        htmltext = "30037-05.html";
-                    }
-                    break;
-                }
-                case HIGH_PRIEST_RAYMOND: {
-                    if (hasQuestItems(player, SQUIRES_MARK)
-                            && !hasAtLeastOneQuestItem(player, EINHASADS_1ST_TEMPLE_BADGE, COIN_OF_LORDS2)) {
-                        htmltext = "30289-01.html";
-                    } else if (hasQuestItems(player, EINHASADS_1ST_TEMPLE_BADGE)) {
-                        if (getQuestItemsCount(player, EINHASAD_CRUCIFIX) < 12) {
-                            htmltext = "30289-04.html";
-                        } else {
-                            giveItems(player, COIN_OF_LORDS2, 1);
-                            takeItems(player, EINHASADS_1ST_TEMPLE_BADGE, 1);
-                            takeItems(player, EINHASAD_CRUCIFIX, -1);
-                            htmltext = "30289-05.html";
-                        }
-                    } else if (hasQuestItems(player, COIN_OF_LORDS2)) {
-                        htmltext = "30289-06.html";
-                    }
-                    break;
-                }
-                case CAPTAIN_GILBERT: {
-                    if (hasQuestItems(player, SQUIRES_MARK)
-                            && !hasAtLeastOneQuestItem(player, GLUDIO_GUARDS_3RD_BADGE, COIN_OF_LORDS5)) {
-                        htmltext = "30039-01.html";
-                    } else if (hasQuestItems(player, GLUDIO_GUARDS_3RD_BADGE)) {
-                        if (getQuestItemsCount(player, GIANT_SPIDERS_HUSK) < 20) {
-                            htmltext = "30039-03.html";
-                        } else {
-                            giveItems(player, COIN_OF_LORDS5, 1);
-                            takeItems(player, GLUDIO_GUARDS_3RD_BADGE, 1);
-                            takeItems(player, GIANT_SPIDERS_HUSK, -1);
-                            htmltext = "30039-04.html";
-                        }
-                    } else if (hasQuestItems(player, COIN_OF_LORDS5)) {
-                        htmltext = "30039-05.html";
-                    }
-                    break;
-                }
-                case CAPTAIN_BEZIQUE: {
-                    if (hasQuestItems(player, SQUIRES_MARK)
-                            && !hasAtLeastOneQuestItem(player, GLUDIO_GUARDS_2ND_BADGE, COIN_OF_LORDS3)) {
-                        htmltext = "30379-01.html";
-                    } else if (hasQuestItems(player, GLUDIO_GUARDS_2ND_BADGE)) {
-                        if (getQuestItemsCount(player, VENOMOUS_SPIDERS_LEG) < 20) {
-                            htmltext = "30379-03.html";
-                        } else {
-                            giveItems(player, COIN_OF_LORDS3, 1);
-                            takeItems(player, GLUDIO_GUARDS_2ND_BADGE, 1);
-                            takeItems(player, VENOMOUS_SPIDERS_LEG, -1);
-                            htmltext = "30379-04.html";
-                        }
-                    } else if (hasQuestItems(player, COIN_OF_LORDS3)) {
-                        htmltext = "30379-05.html";
-                    }
-                    break;
-                }
-                case CAPTAIN_BATHIS: {
-                    if (hasQuestItems(player, SQUIRES_MARK)
-                            && !hasAtLeastOneQuestItem(player, GLUDIO_GUARDS_1ST_BADGE, COIN_OF_LORDS1)) {
-                        htmltext = "30332-01.html";
-                    } else if (hasQuestItems(player, GLUDIO_GUARDS_1ST_BADGE)) {
-                        if (getQuestItemsCount(player, BUGBEAR_NECKLACE) < 10) {
-                            htmltext = "30332-03.html";
-                        } else {
-                            giveItems(player, COIN_OF_LORDS1, 1);
-                            takeItems(player, GLUDIO_GUARDS_1ST_BADGE, 1);
-                            takeItems(player, BUGBEAR_NECKLACE, -1);
-                            htmltext = "30332-04.html";
-                        }
-                    } else if (hasQuestItems(player, COIN_OF_LORDS1)) {
-                        htmltext = "30332-05.html";
-                    }
-                    break;
-                }
-                case SIR_ARON_TANFORD: {
-                    if (hasQuestItems(player, SQUIRES_MARK)) {
-                        htmltext = "30653-01.html";
-                    }
-                    break;
-                }
+        ERRANDS.forEach(errand -> register(quest, errand));
+        quest.link(HIGH_PRIEST_RAYMOND, "30289-02.html").atStep(EARN_THE_COINS).open();
+
+        quest.talk(SIR_ARON_TANFORD).atStep(EARN_THE_COINS).run(talk -> {
+            if (items.has(talk.player(), SQUIRES_MARK)) {
+                talk.open("30653-01.html");
+            } else {
+                talk.openNothingHere();
             }
+        });
+    }
+
+    private void register(QuestRegistration quest, Errand errand) {
+        quest.talk(errand.npc()).atStep(EARN_THE_COINS).run(talk -> showProgress(talk, errand));
+        quest.link(errand.npc(), errand.page(errand.acceptedPage()))
+                .atStep(EARN_THE_COINS)
+                .run(click -> accept(click, errand));
+        errand.monsters()
+                .forEach(monster ->
+                        quest.kill(monster).atStep(EARN_THE_COINS).byKiller().run(kill -> collect(kill, errand)));
+    }
+
+    private String answer(Player player) {
+        if (player.getPlayerClass() == PlayerClass.KNIGHT) {
+            return "30417-02a.htm";
+        }
+        if (player.getPlayerClass() != PlayerClass.FIGHTER) {
+            return "30417-03.htm";
+        }
+        if (player.getLevel() < MIN_LEVEL) {
+            return "30417-02.htm";
+        }
+        return items.has(player, SWORD_OF_RITUAL) ? "30417-04.htm" : INVITATION;
+    }
+
+    private void begin(QuestClick click) {
+        items.give(click.player(), SQUIRES_MARK, 1);
+        click.open("30417-08.htm");
+    }
+
+    private void accept(QuestClick click, Errand errand) {
+        if (mayAccept(click.player(), errand)) {
+            items.give(click.player(), errand.badge(), 1);
+            click.open(errand.page(errand.acceptedPage()));
+        }
+    }
+
+    private boolean mayAccept(Player player, Errand errand) {
+        return items.has(player, SQUIRES_MARK)
+                && !items.has(player, errand.badge())
+                && !items.has(player, errand.coin());
+    }
+
+    private void collect(QuestKill kill, Errand errand) {
+        if (items.has(kill.player(), errand.badge())) {
+            items.collect(kill.player(), kill.npc(), errand.trophy(), 1, errand.needed(), errand.chance());
+        }
+    }
+
+    private void showProgress(QuestTalk talk, Errand errand) {
+        final Player player = talk.player();
+        if (mayAccept(player, errand)) {
+            talk.open(errand.page(1));
+        } else if (items.has(player, errand.badge())) {
+            if (items.count(player, errand.trophy()) < errand.needed()) {
+                talk.open(errand.page(errand.acceptedPage() + 1));
+                return;
+            }
+
+            items.give(player, errand.coin(), 1);
+            items.take(player, errand.badge(), 1);
+            items.takeAll(player, errand.trophy());
+            talk.open(errand.page(errand.acceptedPage() + 2));
+        } else if (items.has(player, errand.coin())) {
+            talk.open(errand.page(errand.acceptedPage() + 3));
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private long coins(Player player) {
+        return ERRANDS.stream()
+                .mapToLong(errand -> items.count(player, errand.coin()))
+                .sum();
+    }
+
+    private boolean hasMoreThanEnough(Player player) {
+        final long coins = coins(player);
+        return (coins > COINS_TO_PASS) && (coins < ALL_COINS);
+    }
+
+    private void countTheCoins(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.has(player, SQUIRES_MARK)) {
+            talk.openNothingHere();
+            return;
         }
 
-        return htmltext;
+        final long coins = coins(player);
+        if (coins < COINS_TO_PASS) {
+            talk.open("30417-09.html");
+        } else if (coins == COINS_TO_PASS) {
+            talk.open("30417-10.html");
+        } else if (coins < ALL_COINS) {
+            talk.open("30417-11.html");
+        } else {
+            items.rewardAdena(player, 163800);
+            items.give(player, SWORD_OF_RITUAL, 1);
+            if (player.getLevel() >= 20) {
+                quests.rewardExperience(player, 320534, 23152);
+            } else if (player.getLevel() == 19) {
+                quests.rewardExperience(player, 456128, 29850);
+            } else {
+                quests.rewardExperience(player, 591724, 36542);
+            }
+            finish(player, talk.progress());
+            talk.open("30417-12.html");
+        }
+    }
+
+    private void finishEarly(QuestClick click, String page, boolean hasTheCoins) {
+        final Player player = click.player();
+        if (!hasTheCoins || !items.has(player, SQUIRES_MARK)) {
+            return;
+        }
+
+        items.rewardAdena(player, 81900);
+        items.give(player, SWORD_OF_RITUAL, 1);
+        if (player.getLevel() >= 20) {
+            quests.rewardExperience(player, 160267, 11576);
+        } else if (player.getLevel() == 19) {
+            quests.rewardExperience(player, 228064, 14925);
+        } else {
+            quests.rewardExperience(player, 295862, 18274);
+        }
+        finish(player, click.progress());
+        click.open(page);
+    }
+
+    private void finish(Player player, QuestProgress progress) {
+        progress.finish();
+        quests.celebrate(player);
     }
 }
