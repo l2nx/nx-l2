@@ -18,13 +18,15 @@ import java.util.SplittableRandom;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Learns skills of its class and of its clan, again and again, and does nothing else: only learning changes its SP, its
- * books and the reputation of its clan.
+ * Learns skills of its class and of its clan, again and again, and has one order of its clan reinforced: nothing else
+ * changes its SP, its books and the reputation of its clan.
  */
 final class LearnClient extends TownClient {
     static final String NAME = "crashlearn";
     /** In Gludio, within reach of {@link #TRAINER} and {@link #CLAN_MASTER}. */
     static final String PLACE = "x = -13635, y = 123042, z = -3103";
+
+    static final List<Integer> ORDERS_OF_KNIGHTS = List.of(1001, 1002, 2001, 2002);
 
     private static final int TRAINER = 30326;
     private static final int CLAN_MASTER = 30288;
@@ -49,6 +51,7 @@ final class LearnClient extends TownClient {
     private static final long PATIENCE_NANOS = TimeUnit.SECONDS.toNanos(10);
     private final SplittableRandom random;
     private final SkillPrices ofTheClass;
+    private final int order;
     private final List<Lesson> lessons = new ArrayList<>();
     /** What it asks for although it has it. */
     private final Deque<PaidSkill> paid = new ArrayDeque<>();
@@ -70,6 +73,7 @@ final class LearnClient extends TownClient {
         super(loop, NAME, null, 0);
         this.random = random;
         this.ofTheClass = ofTheClass;
+        order = ORDERS_OF_KNIGHTS.get(random.nextInt(ORDERS_OF_KNIGHTS.size()));
     }
 
     /**
@@ -169,6 +173,9 @@ final class LearnClient extends TownClient {
                     if (clanLesson == ClanLesson.ASKED) {
                         clanLesson = ClanLesson.AT_WILL;
                     }
+                    if (ofClan) {
+                        reinforceTheOrder();
+                    }
                     step = Step.OPEN;
                     pauseMs = random.nextInt(longestPauseMs / 5, longestPauseMs);
                 } else {
@@ -199,6 +206,21 @@ final class LearnClient extends TownClient {
         } else {
             follow(npc, "SkillList");
         }
+    }
+
+    /**
+     * By the pages, as the server follows only a link it has shown. Pressed twice, and again after each lesson for the clan:
+     * only the first press of all may cost something.
+     */
+    private void reinforceTheOrder() {
+        clickNpc(CLAN_MASTER);
+        clickNpc(CLAN_MASTER);
+        followScript("Script ClanMaster");
+        followScript("Script ClanMaster 9000-14.htm");
+        followScript("Script ClanMaster 9000-14g.htm");
+        followScript("Script ClanMaster 9000-14%c.htm".formatted("hijk".charAt(ORDERS_OF_KNIGHTS.indexOf(order))));
+        followScript("Script ClanMaster reinforce " + order);
+        followScript("Script ClanMaster reinforce " + order);
     }
 
     private void ask(SkillLevel skill) {
