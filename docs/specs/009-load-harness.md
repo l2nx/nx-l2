@@ -452,11 +452,12 @@ a clan's warehouse, a sale paid a second later.
 - The packets of the bots are numbers in the test, an exception from §1: the wire library has no records for items,
   trade and pets of High Five.
 
-**A green run says nothing about a way no bot takes.** Not covered: safe scrolls, support items and attributes; items
-with an augmentation that move; saved effects of a pet; a craft that may fail; raids, command channels, herbs and
-events; cooldowns, dyes and recipes of a class, a class transfer; squad skills and certificates; restocking, mercenary
-tickets and the shop of a pet; the body of a pet that goes while its owner is there; the settings of a manor,
-mercenaries, fees of a siege; GM commands, purges and the deletion of a character; a crash of PostgreSQL. Open steps:
+**A green run says nothing about a way no bot takes.** Not covered: safe scrolls and support items; an attribute stone
+that fails, and the removal of an attribute; a scroll whose cast takes time; items with an augmentation that move; saved
+effects of a pet; a craft that may fail; raids, command channels, herbs and events; cooldowns, dyes and recipes of a
+class; squad skills; restocking, mercenary tickets and the shop of a pet; the body of a pet that goes while its owner is
+there; the settings of a manor, mercenaries; GM commands and purges; dimensional items, which no NPC offers
+([#758](https://github.com/l2nx/nx-l2/issues/758)); a crash of PostgreSQL. Open steps:
 [#335](https://github.com/l2nx/nx-l2/issues/335), then [#416](https://github.com/l2nx/nx-l2/issues/416).
 
 ## 10. Stages
