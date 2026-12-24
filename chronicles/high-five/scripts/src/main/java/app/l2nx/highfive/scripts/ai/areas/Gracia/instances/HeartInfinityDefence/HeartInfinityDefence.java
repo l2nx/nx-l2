@@ -605,26 +605,16 @@ public class HeartInfinityDefence extends Script {
                 world.tell(ScreenLineShown.of(
                         NpcStringId.S1_S_PARTY_HAS_MOVED_TO_A_DIFFERENT_LOCATION_THROUGH_THE_CRACK_IN_THE_TUMOR,
                         Duration.ofSeconds(8)));
-                try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                    party.collectMembers(members);
-                    for (Player partyMember : members) {
-                        if (partyMember.isInsideRadius3D(player, 800)) {
-                            partyMember.teleToLocation(-179548, 209584, -15504, true);
-                        }
-                    }
+                for (Player partyMember : party.membersNear(player, 800)) {
+                    partyMember.teleToLocation(-179548, 209584, -15504, true);
                 }
             } else if (event.startsWith("reenterechmus")) {
                 if (!Items.charge(ItemProcessType.FEE, player, 13797, 3, player)) {
                     return null;
                 }
 
-                try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                    party.collectMembers(members);
-                    for (Player partyMember : members) {
-                        if (partyMember.isInsideRadius3D(player, 400)) {
-                            partyMember.teleToLocation(-179548, 209584, -15504, true);
-                        }
-                    }
+                for (Player partyMember : party.membersNear(player, 400)) {
+                    partyMember.teleToLocation(-179548, 209584, -15504, true);
                 }
             } else if (event.startsWith("warp")) {
                 // The page of a dead tumor stays open after it has revived, with no other tumor dead.
@@ -638,13 +628,8 @@ public class HeartInfinityDefence extends Script {
                     world.tell(ScreenLineShown.of(
                             NpcStringId.S1_S_PARTY_HAS_MOVED_TO_A_DIFFERENT_LOCATION_THROUGH_THE_CRACK_IN_THE_TUMOR,
                             Duration.ofSeconds(8)));
-                    try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                        party.collectMembers(members);
-                        for (Player partyMember : members) {
-                            if (partyMember.isInsideRadius3D(player, 500)) {
-                                partyMember.teleToLocation(loc, true);
-                            }
-                        }
+                    for (Player partyMember : party.membersNear(player, 500)) {
+                        partyMember.teleToLocation(loc, true);
                     }
                 }
             }

@@ -108,6 +108,15 @@ public class Party extends AbstractPlayerGroup {
         distributionType = partyDistributionType;
     }
 
+    /** Who lives and is there, the player among them. All are measured before the caller moves the first of them. */
+    public List<Player> membersNear(Player player, int range) {
+        WorldPartition.assertOwner();
+        return members.stream()
+                .filter(member -> !member.isDead() && (member.getInstanceId() == player.getInstanceId()))
+                .filter(member -> member.isInsideRadius3D(player, range))
+                .toList();
+    }
+
     @Override
     public void collectMembers(List<? super Player> target) {
         WorldPartition.assertOwner();

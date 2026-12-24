@@ -342,10 +342,7 @@ class HeartInfinityAttackTest {
         final Party party = mock(Party.class);
         when(leader.getParty()).thenReturn(party);
         when(party.getLeader()).thenReturn(leader);
-        doAnswer(invocation -> invocation.<List<Player>>getArgument(0).add(leader))
-                .when(party)
-                .collectMembers(any());
-        when(leader.isInsideRadius3D(any(ILocational.class), anyInt())).thenReturn(true);
+        when(party.membersNear(eq(leader), anyInt())).thenReturn(List.of(leader));
         WorldLoopExtension.runInPass(
                 () -> items.hold(leader.getInventory(), items.template(TEAR, "is_stackable", true), 10));
         when(manager.getPlayerWorld(leader)).thenReturn(target);
