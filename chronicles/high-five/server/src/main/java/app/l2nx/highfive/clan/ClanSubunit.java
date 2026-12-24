@@ -16,6 +16,7 @@ public final class ClanSubunit {
     private final int type;
     private String name;
     private int leaderId;
+    private boolean reinforced;
     private final Int2ObjectLinkedOpenHashMap<Skill> skills = new Int2ObjectLinkedOpenHashMap<>();
 
     /** @param leaderId 0 for the academy and for a subunit nobody leads */
@@ -48,6 +49,17 @@ public final class ClanSubunit {
     public void setLeaderId(int leaderId) {
         WorldPartition.assertOwner();
         this.leaderId = leaderId;
+    }
+
+    /** Paid for: an order of knights then has room for more. */
+    public boolean isReinforced() {
+        WorldPartition.assertOwner();
+        return reinforced;
+    }
+
+    public void reinforce() {
+        WorldPartition.assertOwner();
+        reinforced = true;
     }
 
     public void addSkill(Skill skill) {

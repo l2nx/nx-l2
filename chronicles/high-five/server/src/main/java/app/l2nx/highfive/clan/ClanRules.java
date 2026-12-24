@@ -74,7 +74,7 @@ public final class ClanRules {
         final long members = clan.getMembers().stream()
                 .filter(member -> member.getPledgeType() == subunit)
                 .count();
-        if (members >= mostMembers(clan.getLevel(), subunit)) {
+        if (members >= mostMembers(clan, subunit)) {
             if (subunit == 0) {
                 final MessageShownBuilder sm = MessageShown.builder(
                         MessageKey.S1_IS_FULL_AND_CANNOT_ACCEPT_ADDITIONAL_CLAN_MEMBERS_AT_THIS_TIME);
@@ -92,7 +92,8 @@ public final class ClanRules {
         return true;
     }
 
-    private static int mostMembers(int clanLevel, int subunit) {
+    private static int mostMembers(Clan clan, int subunit) {
+        final int clanLevel = clan.getLevel();
         return switch (subunit) {
             case 0 ->
                 switch (clanLevel) {
@@ -104,7 +105,7 @@ public final class ClanRules {
                 };
             case Clan.SUBUNIT_ACADEMY -> 20;
             case Clan.SUBUNIT_ROYAL1, Clan.SUBUNIT_ROYAL2 -> clanLevel >= 11 ? 30 : 20;
-            default -> clanLevel >= 9 ? 25 : 10;
+            default -> clan.getSubunits().get(subunit).isReinforced() ? 25 : 10;
         };
     }
 

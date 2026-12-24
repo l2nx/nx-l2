@@ -23,10 +23,14 @@ public final class ClanSubunits {
         WorldPartition.assertOwner();
         for (SubPledgeRow row : stored) {
             final UUID leaderId = row.leaderCharacterId();
-            add(new ClanSubunit(
+            final ClanSubunit subunit = new ClanSubunit(
                     row.id().pledgeType(),
                     row.name(),
-                    leaderId == null ? 0 : IdManager.getInstance().handleOf(leaderId)));
+                    leaderId == null ? 0 : IdManager.getInstance().handleOf(leaderId));
+            if (row.reinforced()) {
+                subunit.reinforce();
+            }
+            add(subunit);
         }
     }
 
@@ -94,6 +98,7 @@ public final class ClanSubunits {
                 .name(subunit.getName())
                 .leaderCharacterId(
                         IdManager.getInstance().findId(subunit.getLeaderId()).orElse(null))
+                .reinforced(subunit.isReinforced())
                 .build()));
         return rows;
     }
