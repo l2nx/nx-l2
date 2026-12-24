@@ -171,7 +171,7 @@ public class AvantGarde extends Script {
                                         final int skillId = Integer.parseInt(skillIdVar);
                                         final Skill sk = SkillData.getInstance().getSkill(skillId, 1);
                                         if (sk != null) {
-                                            LearnedSkills.forget(player, sk.getId());
+                                            app.l2nx.highfive.partition.WorldPartition.loop().schedule(() -> LearnedSkills.forget(player, sk.getId()), 3000, java.util.concurrent.TimeUnit.MILLISECONDS);
                                             player.getVariables().set(qvarName, "0");
                                         }
                                     } else {
