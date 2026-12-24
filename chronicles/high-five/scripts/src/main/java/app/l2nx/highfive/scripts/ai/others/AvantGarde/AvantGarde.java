@@ -24,182 +24,105 @@
 package app.l2nx.highfive.scripts.ai.others.AvantGarde;
 
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.Inventory;
-import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.managers.ScriptManager;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.playerclass.PlayerClasses;
-import app.l2nx.highfive.scripts.custom.Validators.SubClassSkills;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.shop.Multisells;
-import app.l2nx.highfive.skill.CertificateProof;
 import app.l2nx.highfive.skill.Certificates;
 import app.l2nx.highfive.skill.SkillLearning;
 import app.l2nx.highfive.skill.SkillTreeKind;
-import lombok.extern.slf4j.Slf4j;
+import lombok.RequiredArgsConstructor;
 
 /**
+ * Avant-Garde teaches transformations and the skills of certified subclasses, and cancels the certificates for a fee.
+ *
  * @author Zoey76
  */
-@Slf4j
-public class AvantGarde extends Script {
+@RequiredArgsConstructor
+public final class AvantGarde implements Script {
     private static final int AVANT_GARDE = 32323;
+    private static final int TRANSFORMATION_ITEMS = 32323001;
+    private static final String NOT_BEFORE_THE_QUEST = "32323-04.html";
+    private static final String ONLY_WITH_A_BOOK_IN_THE_MAIN_CLASS = "32323-08.html";
+    private static final String NOT_ENOUGH_ADENA = "32323-08no.html";
 
-    // @formatter:off
-    private static final int[] ITEMS = {
-        10280, 10281, 10282, 10283, 10284, 10285, 10286, 10287, 10288, 10289, 10290, 10291, 10292, 10293, 10294, 10612
-    };
-    // @formatter:on
-
-    public AvantGarde() {
-        addStartNpc(AVANT_GARDE);
-        addTalkId(AVANT_GARDE);
-        addFirstTalkId(AVANT_GARDE);
-    }
+    private final Items items;
+    private final Multisells multisells;
+    private final SkillLearning learning;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = null;
-        switch (event) {
-            case "32323-02.html":
-            case "32323-02a.html":
-            case "32323-02b.html":
-            case "32323-02c.html":
-            case "32323-05.html":
-            case "32323-05a.html":
-            case "32323-05no.html":
-            case "32323-06.html":
-            case "32323-06no.html": {
-                htmltext = event;
-                break;
-            }
-            case "LearnTransformationSkill": {
-                if (SkillLearning.mayTransform(player)) {
-                    SkillLearning.getInstance().open(player, SkillTreeKind.TRANSFORM, npc);
-                } else {
-                    htmltext = "32323-03.html";
-                }
-                break;
-            }
-            case "BuyTransformationItems": {
-                if (SkillLearning.mayTransform(player)) {
-                    Multisells.getInstance().open(npc, player, 32323001);
-                } else {
-                    htmltext = "32323-04.html";
-                }
-                break;
-            }
-            case "LearnSubClassSkill": {
-                if (!SkillLearning.mayTransform(player)) {
-                    htmltext = "32323-04.html";
-                } else if (PlayerClasses.of(player).isSubclassInPlay()) {
-                    htmltext = "32323-08.html";
-                } else {
-                    boolean hasItems = false;
-                    for (int id : ITEMS) {
-                        if (player.getInventory().getItemByItemId(id) != null) {
-                            hasItems = true;
-                            break;
-                        }
-                    }
-
-                    if (hasItems) {
-                        SkillLearning.getInstance().open(player, SkillTreeKind.SUBCLASS, npc);
-                    } else {
-                        htmltext = "32323-08.html";
-                    }
-                }
-                break;
-            }
-            case "CancelCertification": {
-                if (PlayerClasses.of(player).getAll().isEmpty()) {
-                    htmltext = "32323-07.html";
-                } else if (PlayerClasses.of(player).isSubclassInPlay()) {
-                    htmltext = "32323-08.html";
-                } else if (player.getAdena() < PlayerConfig.FEE_DELETE_SUBCLASS_SKILLS) {
-                    htmltext = "32323-08no.html";
-                } else {
-                    QuestState qs = player.getQuestState(SubClassSkills.class.getSimpleName());
-                    if (qs == null) {
-                        qs = ScriptManager.getInstance()
-                                .getScript(SubClassSkills.class.getSimpleName())
-                                .newQuestState(player);
-                    }
-
-                    if (Certificates.of(player).isEmpty()) {
-                        htmltext = "32323-10no.html";
-                    } else if (!Items.charge(
-                            ItemProcessType.FEE,
-                            player,
-                            Inventory.ADENA_ID,
-                            PlayerConfig.FEE_DELETE_SUBCLASS_SKILLS,
-                            npc)) {
-                        htmltext = "32323-08no.html";
-                    } else {
-                        for (CertificateProof proof : Certificates.of(player).values()) {
-                            switch (proof) {
-                                case CertificateProof.Taught(int skillId) -> LearnedSkills.forget(player, skillId);
-                                case CertificateProof.Book book -> takeBack(player, book, npc);
-                            }
-                        }
-                        Certificates.cancelAll(player);
-
-                        // Let's consume all certification books, even those not present in database.
-                        for (int itemId : ITEMS) {
-                            final Item item = player.getInventory().getItemByItemId(itemId);
-                            if (item != null) {
-                                log.warn(
-                                        "{}: {} had 'extra' certification skill books while cancelling sub-class"
-                                                + " certifications!",
-                                        getClass().getName(),
-                                        player);
-                                ItemTransfers.take(ItemProcessType.DESTROY, player, item, item.getCount(), npc);
-                            }
-                        }
-
-                        htmltext = "32323-09no.html";
-                        player.sendSkillList();
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        on.npc(AVANT_GARDE)
+                .firstTalk("32323-01.html")
+                .pages(
+                        "32323-02.html",
+                        "32323-02a.html",
+                        "32323-02b.html",
+                        "32323-02c.html",
+                        "32323-05.html",
+                        "32323-05a.html",
+                        "32323-05no.html",
+                        "32323-06.html",
+                        "32323-06no.html")
+                .link("LearnTransformationSkill", this::teachTransformations)
+                .link("BuyTransformationItems", this::sellTransformationItems)
+                .link("LearnSubClassSkill", this::teachCertifiedSkills)
+                .link("CancelCertification", this::cancelCertificates);
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        return "32323-01.html";
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player talker) {
-        return "32323-01.html";
-    }
-
-    private static void takeBack(Player player, CertificateProof.Book book, Npc npc) {
-        final Item carried = Certificates.find(player.getInventory(), book);
-        if (carried != null) {
-            ItemTransfers.take(ItemProcessType.DESTROY, player, carried, 1, npc);
-            return;
-        }
-        final Item stored = Certificates.find(player.getWarehouse(), book);
-        if (stored != null) {
-            log.warn("Somehow {} put a certification book into warehouse!", player.getName());
-            ItemTransfers.take(ItemProcessType.DESTROY, player.getWarehouse(), stored, 1, player, npc);
+    private void teachTransformations(Click click) {
+        if (SkillLearning.mayTransform(click.player())) {
+            learning.open(click.player(), SkillTreeKind.TRANSFORM, click.npc());
         } else {
-            log.warn("Somehow {} deleted a certification book!", player.getName());
+            click.open("32323-03.html");
         }
     }
 
-    public static void main(String[] args) {
-        new AvantGarde();
+    private void sellTransformationItems(Click click) {
+        if (SkillLearning.mayTransform(click.player())) {
+            multisells.open(click.npc(), click.player(), TRANSFORMATION_ITEMS);
+        } else {
+            click.open(NOT_BEFORE_THE_QUEST);
+        }
+    }
+
+    private void teachCertifiedSkills(Click click) {
+        final Player player = click.player();
+        if (!SkillLearning.mayTransform(player)) {
+            click.open(NOT_BEFORE_THE_QUEST);
+        } else if (PlayerClasses.of(player).isSubclassInPlay()
+                || Certificates.BOOKS.stream().noneMatch(book -> items.has(player, book))) {
+            click.open(ONLY_WITH_A_BOOK_IN_THE_MAIN_CLASS);
+        } else {
+            learning.open(player, SkillTreeKind.SUBCLASS, click.npc());
+        }
+    }
+
+    private void cancelCertificates(Click click) {
+        final Player player = click.player();
+        if (PlayerClasses.of(player).getAll().isEmpty()) {
+            click.open("32323-07.html");
+        } else if (PlayerClasses.of(player).isSubclassInPlay()) {
+            click.open(ONLY_WITH_A_BOOK_IN_THE_MAIN_CLASS);
+        } else if (player.getAdena() < PlayerConfig.FEE_DELETE_SUBCLASS_SKILLS) {
+            click.open(NOT_ENOUGH_ADENA);
+        } else if (Certificates.of(player).isEmpty()) {
+            click.open("32323-10no.html");
+        } else if (!Items.charge(
+                ItemProcessType.FEE,
+                player,
+                Inventory.ADENA_ID,
+                PlayerConfig.FEE_DELETE_SUBCLASS_SKILLS,
+                click.npc())) {
+            click.open(NOT_ENOUGH_ADENA);
+        } else {
+            Certificates.cancel(player, click.npc());
+            click.open("32323-09no.html");
+        }
     }
 }

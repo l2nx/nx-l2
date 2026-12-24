@@ -25,55 +25,72 @@ package app.l2nx.highfive.scripts.ai.others.CastleBlacksmith;
 
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Talk;
 import app.l2nx.highfive.shop.Multisells;
 import app.l2nx.highfive.shop.ShopTerms;
+import java.util.stream.IntStream;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Castle Blacksmith AI.
+ * The blacksmiths of the castles exchange the products of the manor for the lords of their castle.
+ *
  * @author malyelfik
  */
-public class CastleBlacksmith extends Script {
-    // Blacksmith IDs
-    private static final int[] NPCS = {
-        35098, // Blacksmith (Gludio)
-        35140, // Blacksmith (Dion)
-        35182, // Blacksmith (Giran)
-        35224, // Blacksmith (Oren)
-        35272, // Blacksmith (Aden)
-        35314, // Blacksmith (Innadril)
-        35361, // Blacksmith (Goddard)
-        35507, // Blacksmith (Rune)
-        35553, // Blacksmith (Schuttgart)
+@RequiredArgsConstructor
+public final class CastleBlacksmith implements Script {
+    private static final int[] BLACKSMITHS = {
+        35098, // Gludio
+        35140, // Dion
+        35182, // Giran
+        35224, // Oren
+        35272, // Aden
+        35314, // Innadril
+        35361, // Goddard
+        35507, // Rune
+        35553, // Schuttgart
     };
 
-    private static final String MULTISELL = "multisell ";
+    /** The lists follow each other in the order of the blacksmiths. */
+    private static final int FIRST_LIST = 350980001;
 
-    private CastleBlacksmith() {
-        addStartNpc(NPCS);
-        addTalkId(NPCS);
-        addFirstTalkId(NPCS);
-    }
+    private static final String NOT_FOR_YOU = "no.html";
+
+    private final Multisells multisells;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (event.startsWith(MULTISELL)) {
-            final int list = Integer.parseInt(event.substring(MULTISELL.length()));
-            return Multisells.getInstance().open(npc, player, list, false, ShopTerms.CASTLE_BLACKSMITH)
-                    ? null
-                    : "no.html";
+    public void register(ScriptRegistration on) {
+        IntStream.range(0, BLACKSMITHS.length)
+                .forEach(index -> registerBlacksmith(on, BLACKSMITHS[index], FIRST_LIST + index));
+    }
+
+    private void registerBlacksmith(ScriptRegistration on, int blacksmith, int list) {
+        final String manufacture = blacksmith + "-02.html";
+        on.npc(blacksmith)
+                .firstTalk(this::welcome)
+                .link(manufacture, click -> openForTheAdmitted(click, manufacture))
+                .link("multisell " + list, click -> exchange(click, list));
+    }
+
+    private void welcome(Talk talk) {
+        talk.open(admits(talk.player(), talk.npc()) ? talk.npc().getId() + "-01.html" : NOT_FOR_YOU);
+    }
+
+    private void openForTheAdmitted(Click click, String page) {
+        if (admits(click.player(), click.npc())) {
+            click.open(page);
         }
-        return event.equalsIgnoreCase(npc.getId() + "-02.html") && ShopTerms.CASTLE_BLACKSMITH.admit(player, npc)
-                ? event
-                : null;
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        return ShopTerms.CASTLE_BLACKSMITH.admit(player, npc) ? npc.getId() + "-01.html" : "no.html";
+    private void exchange(Click click, int list) {
+        if (!multisells.open(click.npc(), click.player(), list, false, ShopTerms.CASTLE_BLACKSMITH)) {
+            click.open(NOT_FOR_YOU);
+        }
     }
 
-    public static void main(String[] args) {
-        new CastleBlacksmith();
+    private static boolean admits(Player player, Npc npc) {
+        return ShopTerms.CASTLE_BLACKSMITH.admit(player, npc);
     }
 }

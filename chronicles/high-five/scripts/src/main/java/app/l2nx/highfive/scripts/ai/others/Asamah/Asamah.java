@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -19,42 +23,27 @@
  */
 package app.l2nx.highfive.scripts.ai.others.Asamah;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Talk;
 import app.l2nx.highfive.scripts.quests.Q00111_ElrokianHuntersProof.Q00111_ElrokianHuntersProof;
 
 /**
- * Asamah AI.
+ * Asamah greets who has proven to be an Elrokian hunter otherwise than the others.
+ *
  * @author Adry_85
- * @since 2.6.0.0
  */
-public class Asamah extends Script {
-    // NPC
+public final class Asamah implements Script {
     private static final int ASAMAH = 32115;
 
-    public Asamah() {
-        addFirstTalkId(ASAMAH);
-    }
-
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = null;
-        if (event.equals("32115-03.htm") || event.equals("32115-04.htm")) {
-            htmltext = event;
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        on.npc(ASAMAH).firstTalk(this::welcome).pages("32115-03.htm", "32115-04.htm");
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        final QuestState qs = player.getQuestState(Q00111_ElrokianHuntersProof.class.getSimpleName());
-        return ((qs != null) && (qs.isCompleted())) ? "32115-01.htm" : "32115-02.htm";
-    }
-
-    public static void main(String[] args) {
-        new Asamah();
+    private void welcome(Talk talk) {
+        final QuestState proof = talk.player().getQuestState(Q00111_ElrokianHuntersProof.class.getSimpleName());
+        talk.open((proof != null) && proof.isCompleted() ? "32115-01.htm" : "32115-02.htm");
     }
 }

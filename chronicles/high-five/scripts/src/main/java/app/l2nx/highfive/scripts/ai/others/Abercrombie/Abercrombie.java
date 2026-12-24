@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -19,41 +23,37 @@
  */
 package app.l2nx.highfive.scripts.ai.others.Abercrombie;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Talk;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Mercenary Supplier Abercrombie AI.
+ * The mercenary supplier Abercrombie greets a player by the Golden Ram badge they hold.
+ *
  * @author Zoey76
  */
-public class Abercrombie extends Script {
-    // NPC
+@RequiredArgsConstructor
+public final class Abercrombie implements Script {
     private static final int ABERCROMBIE = 31555;
-
-    // Items
     private static final int GOLDEN_RAM_BADGE_RECRUIT = 7246;
     private static final int GOLDEN_RAM_BADGE_SOLDIER = 7247;
 
-    public Abercrombie() {
-        addFirstTalkId(ABERCROMBIE);
-    }
+    private final Items items;
 
     @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        final String htmltext;
-        if (hasQuestItems(player, GOLDEN_RAM_BADGE_SOLDIER)) {
-            htmltext = "31555-07.html";
-        } else if (hasQuestItems(player, GOLDEN_RAM_BADGE_RECRUIT)) {
-            htmltext = "31555-01.html";
-        } else {
-            htmltext = "31555-09.html";
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        on.npc(ABERCROMBIE).firstTalk(this::welcome);
     }
 
-    public static void main(String[] args) {
-        new Abercrombie();
+    private void welcome(Talk talk) {
+        if (items.has(talk.player(), GOLDEN_RAM_BADGE_SOLDIER)) {
+            talk.open("31555-07.html");
+        } else if (items.has(talk.player(), GOLDEN_RAM_BADGE_RECRUIT)) {
+            talk.open("31555-01.html");
+        } else {
+            talk.open("31555-09.html");
+        }
     }
 }

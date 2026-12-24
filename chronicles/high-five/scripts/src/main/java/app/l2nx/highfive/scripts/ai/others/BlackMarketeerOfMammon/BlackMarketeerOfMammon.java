@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -19,82 +23,75 @@
  */
 package app.l2nx.highfive.scripts.ai.others.BlackMarketeerOfMammon;
 
+import app.l2nx.engine.core.clock.GameClock;
 import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Inventory;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.QuestType;
-import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.mechanics.script.State;
-import java.util.Calendar;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.script.CharacterValue;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Talk;
+import java.time.Instant;
+import java.time.ZonedDateTime;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Black Marketeer of Mammon - Exchange Adena for AA.
+ * The Black Marketeer of Mammon exchanges adena for ancient adena in the evening, once a day.
+ *
  * @author Adry_85
  */
-public class BlackMarketeerOfMammon extends Script {
-    // NPC
+@RequiredArgsConstructor
+public final class BlackMarketeerOfMammon implements Script {
     private static final int BLACK_MARKETEER = 31092;
-
-    // Misc
     private static final int MIN_LEVEL = 60;
+    private static final int PRICE = 2_000_000;
+    private static final int ANCIENT_ADENA = 500_000;
+    private static final int OPENS_AT_HOUR = 20;
+    private static final int RESET_HOUR = 6;
+    private static final int RESET_MINUTE = 30;
+    private static final CharacterValue EXCHANGE_AGAIN_AT =
+            CharacterValue.named("BlackMarketeerOfMammon", "exchangeAgainAt");
 
-    private BlackMarketeerOfMammon() {
-        addStartNpc(BLACK_MARKETEER);
-        addTalkId(BLACK_MARKETEER);
-    }
+    private final Items items;
+    private final GameClock clock;
 
     @Override
-    public String onTalk(Npc npc, Player talker) {
-        return exchangeAvailable() ? "31092-01.html" : "31092-02.html";
+    public void register(ScriptRegistration on) {
+        on.npc(BLACK_MARKETEER).talk(this::welcome).link("exchange", this::exchange);
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = event;
-        if ("exchange".equals(event)) {
-            if (exchangeAvailable()) {
-                if (player.getLevel() >= MIN_LEVEL) {
-                    final QuestState qs = getQuestState(player, true);
-                    if ((qs.get("restartTime") != null) && !qs.isNowAvailable()) {
-                        htmltext = "31092-03.html";
-                    } else {
-                        if (player.getAdena() >= 2000000) {
-                            qs.setState(State.STARTED);
-                            takeItems(player, Inventory.ADENA_ID, 2000000);
-                            giveItems(player, Inventory.ANCIENT_ADENA_ID, 500000);
-                            htmltext = "31092-04.html";
-                            qs.exitQuest(QuestType.DAILY, false);
-                        } else {
-                            htmltext = "31092-05.html";
-                        }
-                    }
-                } else {
-                    htmltext = "31092-06.html";
-                }
-            } else {
-                htmltext = "31092-02.html";
-            }
+    private void welcome(Talk talk) {
+        talk.open(isOpen(now()) ? "31092-01.html" : "31092-02.html");
+    }
+
+    private void exchange(Click click) {
+        final Player player = click.player();
+        final ZonedDateTime now = now();
+        if (!isOpen(now)) {
+            click.open("31092-02.html");
+        } else if (player.getLevel() < MIN_LEVEL) {
+            click.open("31092-06.html");
+        } else if (EXCHANGE_AGAIN_AT.of(player) > ClockBridge.wallMillis()) {
+            click.open("31092-03.html");
+        } else if (items.take(player, Inventory.ADENA_ID, PRICE)) {
+            items.give(player, Inventory.ANCIENT_ADENA_ID, ANCIENT_ADENA);
+            // The shop is open after the reset hour only, so the next reset is tomorrow's.
+            final ZonedDateTime reset = now.plusDays(1).withHour(RESET_HOUR).withMinute(RESET_MINUTE);
+            EXCHANGE_AGAIN_AT.set(player, reset.toInstant().toEpochMilli());
+            click.open("31092-04.html");
+        } else {
+            click.open("31092-05.html");
         }
-
-        return htmltext;
     }
 
-    private boolean exchangeAvailable() {
-        final Calendar currentTime = ClockBridge.calendar();
-        final Calendar minTime = ClockBridge.calendar();
-        minTime.set(Calendar.HOUR_OF_DAY, 20);
-        minTime.set(Calendar.MINUTE, 0);
-        minTime.set(Calendar.SECOND, 0);
-        final Calendar maxtTime = ClockBridge.calendar();
-        maxtTime.set(Calendar.HOUR_OF_DAY, 23);
-        maxtTime.set(Calendar.MINUTE, 59);
-        maxtTime.set(Calendar.SECOND, 59);
-        return (currentTime.compareTo(minTime) >= 0) && (currentTime.compareTo(maxtTime) <= 0);
+    private ZonedDateTime now() {
+        return Instant.ofEpochMilli(ClockBridge.wallMillis())
+                .atZone(clock.wallClock().getZone());
     }
 
-    public static void main(String[] args) {
-        new BlackMarketeerOfMammon();
+    private static boolean isOpen(ZonedDateTime time) {
+        return time.getHour() >= OPENS_AT_HOUR;
     }
 }
