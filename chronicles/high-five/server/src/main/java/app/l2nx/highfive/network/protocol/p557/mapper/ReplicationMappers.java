@@ -17,6 +17,7 @@ import app.l2nx.highfive.replication.view.GroundItemShown;
 import app.l2nx.highfive.replication.view.GroundItemTaken;
 import app.l2nx.highfive.replication.view.HealthShown;
 import app.l2nx.highfive.replication.view.NpcShown;
+import app.l2nx.highfive.replication.view.NpcStateChanged;
 import app.l2nx.highfive.replication.view.OwnSummonLeft;
 import app.l2nx.highfive.replication.view.OwnSummonShown;
 import app.l2nx.highfive.replication.view.StaticObjectShown;
@@ -30,6 +31,7 @@ import app.l2nx.protocol.game.p557.serverpackets.SStatusUpdate.Attribute;
 import app.l2nx.protocol.game.p557.wire.SDeleteObject;
 import app.l2nx.protocol.game.p557.wire.SDropItem;
 import app.l2nx.protocol.game.p557.wire.SEventTrigger;
+import app.l2nx.protocol.game.p557.wire.SExChangeNpcState;
 import app.l2nx.protocol.game.p557.wire.SExColosseumFenceInfo;
 import app.l2nx.protocol.game.p557.wire.SGetItem;
 import app.l2nx.protocol.game.p557.wire.SNpcInfo;
@@ -51,6 +53,7 @@ final class ReplicationMappers implements P557Table {
     @Override
     public List<ViewMapping<?>> rows() {
         return List.of(
+                shared(NpcStateChanged.class, event -> new SExChangeNpcState(event.handle(), event.state())),
                 shared(Despawned.class, event -> new SDeleteObject(event.handle())),
                 shared(DoorShown.class, ReplicationMappers::door),
                 shared(

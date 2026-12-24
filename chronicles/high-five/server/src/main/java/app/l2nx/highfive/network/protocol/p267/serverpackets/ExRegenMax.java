@@ -23,25 +23,22 @@
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.skill.view.HpRecoveryShown;
 import app.l2nx.network.codec.PacketWriter;
 
 public class ExRegenMax extends ServerPacket {
-    private final int time;
-    private final int tickInterval;
-    private final double amountPerTick;
+    private final HpRecoveryShown event;
 
-    public ExRegenMax(int time, int tickInterval, double amountPerTick) {
-        this.time = time;
-        this.tickInterval = tickInterval;
-        this.amountPerTick = amountPerTick;
+    public ExRegenMax(HpRecoveryShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_REGEN_MAX.writeId(this, buffer);
         buffer.writeInt(1);
-        buffer.writeInt(time);
-        buffer.writeInt(tickInterval);
-        buffer.writeDouble(amountPerTick);
+        buffer.writeInt(event.seconds());
+        buffer.writeInt(event.interval());
+        buffer.writeDouble(event.power());
     }
 }

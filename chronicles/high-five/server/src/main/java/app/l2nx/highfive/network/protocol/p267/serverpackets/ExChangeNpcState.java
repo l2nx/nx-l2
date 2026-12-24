@@ -20,13 +20,12 @@
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.network.codec.PacketWriter;
 
 /**
  * @author JIV
  */
-public class ExChangeNpcState extends ServerPacket implements CrowdEvent {
+public class ExChangeNpcState extends ServerPacket {
     private final int objId;
     private final int state;
 
@@ -40,10 +39,5 @@ public class ExChangeNpcState extends ServerPacket implements CrowdEvent {
         ServerPackets.EX_CHANGE_NPC_STATE.writeId(this, buffer);
         buffer.writeInt(objId);
         buffer.writeInt(state);
-    }
-
-    @Override
-    public Kind crowdKind() {
-        return Kind.OTHER;
     }
 }
