@@ -1522,6 +1522,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     fight.require("and is back after six minutes", () -> standing(Set.of(RAIKEL_LEOS)) == 4);
 
                     drive(fight, 0.6);
+                    fight.require("she flees again", RaidsOnCoreAndOrfen::isInTheNest);
                     slay(fight, ORFEN);
                     fight.require("she is slain in her nest", () -> status(ORFEN) != ALIVE);
                     fight.require("her guards are gone", () -> standing(Set.of(RAIKEL_LEOS)) == 0);
