@@ -6,6 +6,7 @@ package app.l2nx.highfive.entity.item.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.taskmanagers.ItemLifeTimeTaskManager;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.util.List;
@@ -39,6 +40,9 @@ public final class LiveItems {
     /** Only this very item, not another one that has its handle by now. */
     public static void remove(Item item) {
         WorldPartition.assertOwner();
+        if (item.isTimeLimitedItem()) {
+            ItemLifeTimeTaskManager.getInstance().remove(item);
+        }
         if (BY_HANDLE.get(item.getObjectId()) == item) {
             BY_HANDLE.remove(item.getObjectId());
             // The last one takes its place.

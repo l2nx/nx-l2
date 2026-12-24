@@ -262,7 +262,6 @@ public class PetInventory extends Inventory {
         WorldPartition.assertOwner();
         final List<Item> items = new ArrayList<>();
         collectItemsIncludingPending(items, _ -> true);
-        items.forEach(Item::stopAllTasks);
         KeptPetItems.keep(owner.getOwner(), items);
         clearItems();
     }

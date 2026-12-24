@@ -10,10 +10,8 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
@@ -294,28 +292,6 @@ class WarehouseTest {
             inPass(() -> Warehouses.showWithdrawal(player, WarehouseKind.OWN));
 
             assertTold(MessageKey.YOU_HAVE_NOT_DEPOSITED_ANY_ITEMS_IN_YOUR_WAREHOUSE);
-        }
-
-        // The fort and the own warehouse used to show them.
-        @Test
-        void showWithdrawal_shouldRemoveWhatHasRunOut() {
-            inPass(() -> {
-                final Item expired = spy(new Item(registry.allocateTransient(), sword));
-                doReturn(true).when(expired).isTimeLimitedItem();
-                doReturn(-1L).when(expired).getRemainingTime();
-                LiveItems.add(expired);
-                items.add(expired);
-                own.addItem(ItemProcessType.NONE, expired, null, null);
-                held(own, arrows, 10);
-                Warehouses.showWithdrawal(player, WarehouseKind.OWN);
-
-                assertThat(stock(own)).containsExactly(0, 10, 0);
-            });
-
-            assertThat(shown.getLast())
-                    .isInstanceOfSatisfying(
-                            WithdrawalShown.class,
-                            window -> assertThat(window.items()).hasSize(1));
         }
 
         @Test

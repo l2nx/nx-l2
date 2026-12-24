@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -27,7 +31,7 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.partition.WorldPartition;
-import it.unimi.dsi.fastutil.objects.Object2LongLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Reference2LongLinkedOpenHashMap;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -35,7 +39,8 @@ import java.util.concurrent.TimeUnit;
  */
 @SingleWriter
 public class ItemLifeTimeTaskManager implements Runnable {
-    private final Object2LongLinkedOpenHashMap<Item> items = new Object2LongLinkedOpenHashMap<>();
+    // By the object: a later one may have the handle of an earlier one.
+    private final Reference2LongLinkedOpenHashMap<Item> items = new Reference2LongLinkedOpenHashMap<>();
 
     protected ItemLifeTimeTaskManager() {
         WorldPartition.loop().scheduleAtFixedRate(this, 1000, 1000, TimeUnit.MILLISECONDS);
@@ -52,8 +57,11 @@ public class ItemLifeTimeTaskManager implements Runnable {
         try (ScratchBuffers.Snapshot<Item> toCheck = ScratchBuffers.snapshot(items.keySet())) {
             for (Item item : toCheck) {
                 if (currentTime > items.getOrDefault(item, Long.MAX_VALUE)) {
-                    items.removeLong(item);
-                    item.endOfLife();
+                    // First, so that one that fails does not hold up the others for ever.
+                    final long endTime = items.removeLong(item);
+                    if (!item.endOfLife()) {
+                        items.put(item, endTime);
+                    }
                 }
             }
         }

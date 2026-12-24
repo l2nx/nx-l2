@@ -10,12 +10,10 @@ import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.html.Talks;
 import app.l2nx.highfive.item.ItemContainer;
-import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.ItemViews;
 import app.l2nx.highfive.item.view.ItemView;
 import app.l2nx.highfive.message.MessageKey;
@@ -71,7 +69,7 @@ public final class Warehouses {
     }
 
     /**
-     * Without the window. Removes the items whose time has run out.
+     * Without the window.
      *
      * @return {@code false} when there is nothing to show; the player knows why, or is busy with an enchantment
      */
@@ -80,11 +78,6 @@ public final class Warehouses {
             return false;
         }
         final ItemContainer warehouse = containerOf(player, kind);
-        for (Item item : warehouse.getItems()) {
-            if (item.isTimeLimitedItem() && (item.getRemainingTime() <= 0)) {
-                ItemTransfers.take(ItemProcessType.DESTROY, warehouse, item, item.getCount(), player, null);
-            }
-        }
         if (warehouse.getSize() == 0) {
             tell(player, MessageKey.YOU_HAVE_NOT_DEPOSITED_ANY_ITEMS_IN_YOUR_WAREHOUSE);
             return false;
