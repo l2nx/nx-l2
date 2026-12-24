@@ -135,7 +135,7 @@ public class TullyWorkshop extends Script {
         // Ingenious Contraption
         {32371, -10817, 273986, -9040, -16452, 0},
         // Ingenious Contraption
-        {32371, -13773, 275119, -9040, 8428, 49151, 0},
+        {32371, -13773, 275119, -9040, 8428, 0},
         // Ingenious Contraption
         {32371, -11547, 271772, -9040, -19124, 0},
         // Failed Experimental Timetwister Golem
