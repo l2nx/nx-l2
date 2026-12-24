@@ -30,6 +30,7 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.ZoneBuildManager;
 import app.l2nx.highfive.message.MessageKey;
@@ -75,7 +76,7 @@ class MoveToHandler implements ContextCommandHandler<Player, MoveTo> {
         }
 
         // A waiting boat is walked off before the client says that it gets off, a boat at sea is not.
-        if (player.isInVehicle() && player.getVehicle().isMoving()) {
+        if (Vehicle.isAboard(player) && Vehicle.of(player).isMoving()) {
             player.getPort().emit(ActionCancelled.INSTANCE);
             return;
         }
@@ -175,7 +176,7 @@ class MoveToHandler implements ContextCommandHandler<Player, MoveTo> {
 
     /** On board its place is that of the vehicle, and the client means one on the deck. */
     private static boolean isLedByItsClient(Player player) {
-        return !player.isBlinkActive() && !player.isInVehicle();
+        return !player.isBlinkActive() && !Vehicle.isAboard(player);
     }
 
     /** A door between the last server position and the current one is the door logout exploit. */

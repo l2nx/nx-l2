@@ -7,6 +7,7 @@ package app.l2nx.highfive.duel;
 import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.fishing.Angling;
@@ -119,7 +120,7 @@ public final class Duels {
         if (PrivateStores.isOpen(player)) {
             return DuelRefusal.IN_A_PRIVATE_STORE;
         }
-        if (player.isMounted() || player.isInBoat()) {
+        if (player.isMounted() || Vehicle.isOnBoat(player)) {
             return DuelRefusal.RIDING;
         }
         if (Angling.isFishing(player)) {

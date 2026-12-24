@@ -28,10 +28,10 @@ class StopOnBoatHandler implements ContextCommandHandler<Player, StopOnBoat> {
             return;
         }
 
-        if (player.isInBoat()
-                && (player.getBoat().getObjectId() == command.boatHandle())
+        if (Vehicle.isOnBoat(player)
+                && (Vehicle.of(player).getObjectId() == command.boatHandle())
                 && Vehicle.isOnDeck(command.x(), command.y(), command.z())) {
-            player.setInVehiclePosition(new Location(command.x(), command.y(), command.z()));
+            Vehicle.of(player).setOnDeck(player, new Location(command.x(), command.y(), command.z()));
             player.setHeading(command.heading());
             Replication.emit(player, PassengerStopped.of(player, command.boatHandle()));
         }

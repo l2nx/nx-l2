@@ -34,6 +34,7 @@ class WarpgateTest {
 
     private final Warpgate warpgate = mock(Warpgate.class, CALLS_REAL_METHODS);
     private final Player player = mock(Player.class);
+    private final MockedStatic<Vehicle> ships = mockStatic(Vehicle.class);
     private final ScriptZone hellbound = mock(ScriptZone.class);
     private MockedStatic<ZoneManager> zones;
 
@@ -50,6 +51,7 @@ class WarpgateTest {
 
     @AfterEach
     void closeStatics() {
+        ships.close();
         zones.close();
     }
 
@@ -67,8 +69,8 @@ class WarpgateTest {
         warpgate.onEnterZone(player, hellbound);
         final Vehicle ferry = mock(Vehicle.class);
         when(hellbound.isCharacterInZone(player)).thenReturn(inside);
-        when(player.isInVehicle()).thenReturn(aboard);
-        when(player.getVehicle()).thenReturn(ferry);
+        ships.when(() -> Vehicle.isAboard(player)).thenReturn(aboard);
+        ships.when(() -> Vehicle.of(player)).thenReturn(ferry);
         when(ferry.isWith(player)).thenReturn(ferryIsThere);
 
         warpgate.onEvent("TELEPORT", null, player);

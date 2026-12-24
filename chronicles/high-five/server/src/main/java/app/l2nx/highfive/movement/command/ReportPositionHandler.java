@@ -28,6 +28,7 @@ import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.movement.ReportedPlaces;
 import app.l2nx.highfive.movement.Routes;
@@ -72,7 +73,7 @@ class ReportPositionHandler implements ContextCommandHandler<Player, ReportPosit
             return;
         }
 
-        if (player.isInVehicle()) {
+        if (Vehicle.isAboard(player)) {
             return;
         }
 

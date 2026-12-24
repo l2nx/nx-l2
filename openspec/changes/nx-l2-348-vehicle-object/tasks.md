@@ -7,10 +7,10 @@
 
 - [x] 2.1 Commands and view events; the bytes of protocol 267 stay the same (`VehicleMappersTest`, recorded from the old packets).
 - [x] 2.2 The managers and the licences move into the slice `vehicle` as they are.
-- [ ] 2.3 A movement of its own (`Voyage`). A pass longer than a whole leg skips no point that does something.
-- [ ] 2.4 `Aboard` and `Passengers`: one list. Ashore in portions: 500 on board, one logs out half way, one dies.
-- [ ] 2.5 `Vehicle` on `WorldObject`; the AI classes, the stats, the templates and the subclasses go.
-- [ ] 2.6 The fuel in the licence (#638).
+- [x] 2.3 A movement of its own (`Voyage`). A pass longer than a whole leg skips no point that does something.
+- [x] 2.4 `Aboard` and `Passengers`: one list. Ashore in portions: 500 on board, one logs out half way, one dies.
+- [x] 2.5 `Vehicle` on `WorldObject`; the AI classes, the stats, the templates and the subclasses go.
+- [x] 2.6 The fuel in the licence (#638).
 - [ ] 2.7 The other client sees ships.
 
 ## 3. Walks over the creatures of the world
@@ -22,3 +22,5 @@ A ship is no longer found by any of them.
   - Ask for a player: `LegendOrcBuff`, `Rooney`, `PrimevalIsle`, `Dorian`, `Gordon`, `IceQueensCastle`, `PailakaInjuredDragon`, `PailakaSongOfIceAndFire`, `Q00021_HiddenTruth`, `Q00114_ResurrectionOfAnOldManager`, `Q00275_DarkWingedSpies`, `Q00454_CompletelyLost`.
   - `SilentValley` asks for a player or its servitor, `ShadowSummoner` for the id of one NPC, `Baium` for somebody in its lair.
   - `BlackdaggerWing` casts at whoever it sees: it could cast at a ship, without any effect.
+- **Passed a ship over before, each by its own filter:** the areas of skills (`Area`, `AreaCorpseMob`, `AreaSummon`, `BehindArea`, `BehindAura`, `FrontArea`, `FrontAura`: something to hunt or a playable), `Ground` (an offensive skill has to be allowed on it), `Hide`, `HellboundCore`, `Q00727_HopeWithinTheDarkness` and `SiegeGuardAI` (a kind of NPC), `IceQueensCastle` (an id), `Baium` (attackers it remembers), `NpcBufferAI` (friend or enemy of a player), `FakeDeaths` and `SkillChoice` (who aims at somebody), `TargetChoice` and `AutoPlayTaskManager` (whom one may fight), `PrivateStores` (who keeps stores away).
+- **`AreaFriendly`** gave its buff to a ship close by as to a friend; without any effect, and no longer.

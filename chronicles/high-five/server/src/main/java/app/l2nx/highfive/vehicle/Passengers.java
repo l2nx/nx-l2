@@ -5,34 +5,31 @@
 package app.l2nx.highfive.vehicle;
 
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.ScratchBuffers;
-import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.vehicle.view.PassengerBoarded;
 import app.l2nx.highfive.vehicle.view.WentAshore;
+import java.util.function.Consumer;
 
 /** Who sails along, what it pays, and how it gets off. */
 public final class Passengers {
-    private static final int FARE_RADIUS = 1_000;
-
     private Passengers() {}
 
     /** Takes the player on an airship, wherever it stands. */
     public static void board(Vehicle airship, Player player) {
         WorldPartition.assertOwner();
-        if (airship.carries(player) || ((player.getVehicle() != null) && (player.getVehicle() != airship))) {
+        if (Vehicle.isAboard(player) || airship.waitsForPassengers()) {
             return;
         }
 
-        airship.addPassenger(player);
-        player.setVehicle(airship);
-        player.setInVehiclePosition(new Location(0, 0, 0));
+        airship.setOnDeck(player, new Location(0, 0, 0));
         Replication.emit(player, PassengerBoarded.of(player, airship));
         player.setXYZ(airship.getX(), airship.getY(), airship.getZ());
         player.revalidateZone(true);
@@ -40,31 +37,24 @@ public final class Passengers {
     }
 
     /**
-     * Before the boat leaves. Whoever has no ticket is put on the pier.
+     * Before the boat leaves. Who rode the last time and is still on board pays again; whoever has no ticket is put on the
+     * pier.
      *
-     * @param itemId the ticket, 0 for a free ride
+     * @param ticket 0 for a free ride
+     * @param then the departure: nobody gets on board between the fares and it
      */
-    public static void takeFares(Vehicle boat, int itemId, int count, Location pier) {
+    public static void takeFares(Vehicle boat, int ticket, Location pier, Runnable then) {
         WorldPartition.assertOwner();
-        // The passengers of the last ride: who is still on board pays again.
-        boat.getPassengers().forEach(boat::removePassenger);
-        World.forEachVisibleObjectInRange(boat, Player.class, FARE_RADIUS, player -> {
-            if (player.getVehicle() == boat) {
-                if ((itemId > 0) && !ItemTransfers.take(ItemProcessType.FEE, player, itemId, count, boat)) {
-                    player.tell(MessageKey.YOU_DO_NOT_POSSESS_THE_CORRECT_TICKET_TO_BOARD_THE_BOAT);
-                    player.teleToLocation(pier, true);
-                    return;
-                }
-
-                boat.addPassenger(player);
+        eachInTurn(boat, player -> {
+            if (!boat.isWith(player)) {
+                // It boarded and walked off without telling, and would be taken along by whoever sees it next.
+                takeOff(player);
+            } else if ((ticket != 0) && !ItemTransfers.take(ItemProcessType.FEE, player, ticket, 1, boat)) {
+                player.tell(MessageKey.YOU_DO_NOT_POSSESS_THE_CORRECT_TICKET_TO_BOARD_THE_BOAT);
+                player.teleToLocation(pier, true);
             }
         });
-        // Who boarded and walked off without telling would be taken along by whoever sees it next.
-        for (Player player : World.getPlayers()) {
-            if ((player.getVehicle() == boat) && !boat.carries(player)) {
-                forget(player);
-            }
-        }
+        afterAll(boat, then);
     }
 
     /**
@@ -74,28 +64,27 @@ public final class Passengers {
      */
     public static boolean leaveBehind(Player player) {
         WorldPartition.assertOwner();
-        final Vehicle vehicle = player.getVehicle();
+        final Vehicle vehicle = Vehicle.of(player);
         if (vehicle.isMoving() || vehicle.isNear(player.getX(), player.getY(), player.getZ())) {
             return false;
         }
 
-        forget(player);
+        takeOff(player);
         return true;
     }
 
-    public static void putAllAshore(Vehicle vehicle) {
+    /** @param then when the last one has gone */
+    public static void putAllAshore(Vehicle vehicle, Runnable then) {
         WorldPartition.assertOwner();
-        try (ScratchBuffers.Snapshot<Player> aboard = ScratchBuffers.snapshot(vehicle.getPassengers())) {
-            aboard.forEach(Passengers::putAshore);
-        }
+        eachInTurn(vehicle, Passengers::putAshore);
+        afterAll(vehicle, then);
     }
 
     public static void putAshore(Player player) {
         WorldPartition.assertOwner();
-        final Vehicle vehicle = player.getVehicle();
-        forget(player);
-
+        final Vehicle vehicle = Vehicle.of(player);
         final Location ashore = vehicle.getOustLoc();
+        takeOff(player);
         if (!player.isOnline()) {
             player.setXYZInvisible(ashore.getX(), ashore.getY(), ashore.getZ()); // no client to teleport
             return;
@@ -106,9 +95,33 @@ public final class Passengers {
         player.teleToLocation(ashore.getX(), ashore.getY(), ashore.getZ());
     }
 
+    /**
+     * A whole clan does not fit into one pass: those who do have their turn at once, the others one after another. Until
+     * then they are on board like everybody else, and whoever dies or leaves the game has its turn before that. The ship
+     * lies still until {@link #afterAll}.
+     */
+    static void eachInTurn(Vehicle vehicle, Consumer<Player> piece) {
+        vehicle.setWaitsForPassengers(true);
+        for (Player player : vehicle.getPassengers()) {
+            MassWork.run(Kind.CROWD, player, () -> {
+                if (vehicle.carries(player)) {
+                    piece.accept(player);
+                }
+            });
+        }
+    }
+
+    static void afterAll(Vehicle vehicle, Runnable then) {
+        MassWork.run(Kind.CROWD, () -> {
+            vehicle.setWaitsForPassengers(false);
+            then.run();
+        });
+    }
+
     /** Takes the player off without a word to anybody. */
-    static void forget(Player player) {
-        player.setVehicle(null);
-        player.setInVehiclePosition(null);
+    public static void takeOff(Player player) {
+        WorldPartition.assertOwner();
+        Helms.leave(player);
+        Vehicle.of(player).takeOff(player);
     }
 }

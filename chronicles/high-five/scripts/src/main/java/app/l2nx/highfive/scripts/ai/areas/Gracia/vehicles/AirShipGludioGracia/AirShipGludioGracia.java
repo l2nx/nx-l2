@@ -227,7 +227,7 @@ public class AirShipGludioGracia extends Script implements Runnable {
                             NpcStringId
                                     .THE_REGULARLY_SCHEDULED_AIRSHIP_HAS_ARRIVED_IT_WILL_DEPART_FOR_THE_ADEN_CONTINENT_IN_1_MINUTE);
                     ship.setInDock(GRACIA_DOCK_ID);
-                    Passengers.putAllAshore(ship);
+                    Passengers.putAllAshore(ship, () -> {});
                     Voyages.callTimetable(ship, 60000);
                     break;
                 }
@@ -253,7 +253,7 @@ public class AirShipGludioGracia extends Script implements Runnable {
                             NpcStringId
                                     .THE_REGULARLY_SCHEDULED_AIRSHIP_HAS_ARRIVED_IT_WILL_DEPART_FOR_THE_GRACIA_CONTINENT_IN_1_MINUTE);
                     ship.setInDock(GLUDIO_DOCK_ID);
-                    Passengers.putAllAshore(ship);
+                    Passengers.putAllAshore(ship, () -> {});
                     Voyages.callTimetable(ship, 60000);
                     break;
                 }

@@ -156,8 +156,11 @@ public class BoatGludinRune extends Script implements Runnable {
                                     RUNE_DOCK[0],
                                     MessageKey.WE_ARE_NOW_DEPARTING_FOR_GLUDIN_HARBOR_HOLD_ON_AND_ENJOY_THE_RIDE);
                     Replication.emit(boat, gludinSound);
-                    Passengers.takeFares(boat, 7905, 1, new Location(-90015, 150422, -3610));
-                    Voyages.follow(boat, GLUDIN_TO_RUNE);
+                    Passengers.takeFares(
+                            boat,
+                            7905,
+                            new Location(-90015, 150422, -3610),
+                            () -> Voyages.follow(boat, GLUDIN_TO_RUNE));
                     Voyages.callTimetable(boat, 250000);
                     break;
                 }
@@ -269,8 +272,8 @@ public class BoatGludinRune extends Script implements Runnable {
                                     GLUDIN_DOCK[0],
                                     MessageKey.WE_ARE_NOW_DEPARTING_FOR_GLUDIN_HARBOR_HOLD_ON_AND_ENJOY_THE_RIDE);
                     Replication.emit(boat, runeSound);
-                    Passengers.takeFares(boat, 7904, 1, new Location(34513, -38009, -3640));
-                    Voyages.follow(boat, RUNE_TO_GLUDIN);
+                    Passengers.takeFares(
+                            boat, 7904, new Location(34513, -38009, -3640), () -> Voyages.follow(boat, RUNE_TO_GLUDIN));
                     Voyages.callTimetable(boat, 60000);
                     break;
                 }

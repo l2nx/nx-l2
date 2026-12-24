@@ -57,7 +57,7 @@ public final class VoyageSpeeds {
             }
             fight.require("the ship is under way", ship[0]::isMoving);
             final long started = System.nanoTime();
-            fight.act(() -> Passengers.putAllAshore(ship[0]));
+            fight.act(() -> Passengers.putAllAshore(ship[0], () -> {}));
             final long ashore = System.nanoTime() - started;
             Collections.sort(steps);
             result[0] = "step %d us, slowest %d us, ashore %d us"

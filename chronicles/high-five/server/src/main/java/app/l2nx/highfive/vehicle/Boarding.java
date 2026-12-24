@@ -30,7 +30,8 @@ public final class Boarding {
         if (boat.isMoving()) {
             return boat.carries(player);
         }
-        return !player.isJailed()
+        return !boat.waitsForPassengers()
+                && !player.isJailed()
                 && !player.isAlikeDead()
                 && !player.isCastingNow()
                 && !player.isInOlympiadMode()
@@ -58,12 +59,5 @@ public final class Boarding {
             Replication.emit(
                     player, WentAshore.of(player, boat, new Location(player.getX(), player.getY(), player.getZ())));
         }
-    }
-
-    public static void takeOnBoard(Vehicle boat, Player player, Location deck) {
-        WorldPartition.assertOwner();
-        WaysOnBoard.end(player);
-        player.setInVehiclePosition(deck);
-        player.setVehicle(boat);
     }
 }

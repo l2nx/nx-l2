@@ -6,6 +6,7 @@ package app.l2nx.highfive.network.protocol.p267.mapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
@@ -37,10 +38,12 @@ import java.util.List;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.MockedStatic;
 
 class VehicleMappersTest {
     private static final P267Mappers MAPPERS = new P267Mappers(List.of(), List.of(new VehicleMappers()));
@@ -51,9 +54,15 @@ class VehicleMappersTest {
     private static final Location DECK = new Location(11, -12, 13);
 
     private final Player player = mock(Player.class);
+    private final MockedStatic<Vehicle> ships = mockStatic(Vehicle.class);
     private final Vehicle boat = mock(Vehicle.class);
     private final Vehicle airship = mock(Vehicle.class);
     private final Vehicle clanAirship = mock(Vehicle.class);
+
+    @AfterEach
+    void closeStatics() {
+        ships.close();
+    }
 
     @BeforeEach
     void aPlayerOnBoard() {
@@ -68,7 +77,7 @@ class VehicleMappersTest {
         when(helm.fuel()).thenReturn(590);
         when(clanAirship.helm()).thenReturn(helm);
         when(player.getObjectId()).thenReturn(PLAYER);
-        when(player.getInVehiclePosition()).thenReturn(DECK);
+        ships.when(() -> Vehicle.deckOf(player)).thenReturn(DECK);
         when(player.getHeading()).thenReturn(17);
     }
 
