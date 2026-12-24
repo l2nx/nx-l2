@@ -45,7 +45,7 @@ public final class FameManager implements Script {
     private static final int SCIPIO = 36480;
     private static final int MIN_LEVEL = 40;
     private static final int MIN_CLASS_LEVEL = 2;
-    private static final int FAME_FOR_A_MURDER = 5_000;
+    private static final int FAME_FOR_A_MURDER = 4_000;
     private static final int FAME_FOR_REPUTATION = 1_000;
     private static final int REPUTATION = 50;
     private static final int MIN_CLAN_LEVEL = 5;

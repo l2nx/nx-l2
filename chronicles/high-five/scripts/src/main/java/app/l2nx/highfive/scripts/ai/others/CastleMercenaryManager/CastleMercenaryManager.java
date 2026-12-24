@@ -85,7 +85,7 @@ public final class CastleMercenaryManager implements Script {
             return "mercmanager-siege.html";
         }
         return switch (sevenSigns.getSealOwner(SevenSigns.SEAL_STRIFE)) {
-            case SevenSigns.CABAL_DUSK -> "mercmanager-dusk.html";
+            case SevenSigns.CABAL_DUSK -> "mercmanager-dawn.html";
             case SevenSigns.CABAL_DAWN -> "mercmanager-dawn.html";
             default -> "mercmanager.html";
         };

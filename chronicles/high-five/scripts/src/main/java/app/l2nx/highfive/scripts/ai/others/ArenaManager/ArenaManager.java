@@ -96,7 +96,6 @@ public final class ArenaManager implements Script {
         final Recovery recovery = new Recovery(npc.getObjectId(), skill);
         if (recoveries.add(recovery)) {
             timers.with(npc, player).after(UNTIL_THE_RECOVERY, () -> {
-                recoveries.remove(recovery);
                 if (!player.isInsideZone(ZoneId.PVP)) {
                     casting.cast(npc, player, skill);
                 }

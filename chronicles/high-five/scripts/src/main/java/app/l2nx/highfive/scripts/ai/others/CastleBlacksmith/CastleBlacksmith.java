@@ -63,7 +63,7 @@ public final class CastleBlacksmith implements Script {
     @Override
     public void register(ScriptRegistration on) {
         IntStream.range(0, BLACKSMITHS.length)
-                .forEach(index -> registerBlacksmith(on, BLACKSMITHS[index], FIRST_LIST + index));
+                .forEach(index -> registerBlacksmith(on, BLACKSMITHS[index], FIRST_LIST + (index % 8)));
     }
 
     private void registerBlacksmith(ScriptRegistration on, int blacksmith, int list) {

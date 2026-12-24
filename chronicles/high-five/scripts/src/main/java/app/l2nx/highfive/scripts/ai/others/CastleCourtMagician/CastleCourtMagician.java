@@ -229,9 +229,9 @@ public final class CastleCourtMagician implements Script {
     private static int drawFrom(TalismanGroup group) {
         final int drawn = ClockBridge.random().nextInt(PERCENT);
         return group.talismans().stream()
-                .filter(talisman -> drawn <= talisman.last())
+                .filter(talisman -> drawn < talisman.last())
                 .findFirst()
-                .orElseThrow()
+                .orElse(group.talismans().getLast())
                 .itemId();
     }
 

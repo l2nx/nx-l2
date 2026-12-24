@@ -48,9 +48,9 @@ public final class Abercrombie implements Script {
     }
 
     private void welcome(Talk talk) {
-        if (items.has(talk.player(), GOLDEN_RAM_BADGE_SOLDIER)) {
+        if (items.has(talk.player(), GOLDEN_RAM_BADGE_RECRUIT)) {
             talk.open("31555-07.html");
-        } else if (items.has(talk.player(), GOLDEN_RAM_BADGE_RECRUIT)) {
+        } else if (items.has(talk.player(), GOLDEN_RAM_BADGE_SOLDIER)) {
             talk.open("31555-01.html");
         } else {
             talk.open("31555-09.html");

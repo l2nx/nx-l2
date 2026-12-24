@@ -47,7 +47,7 @@ public final class HuntingGroundsTeleport implements Script {
             new Town("oren", 31083, 31090),
             new Town("aden", 31084, 31091),
             new Town("hw", 31168, 31169),
-            new Town("goddard", 31692, 31693),
+            new Town("goddard", 31693, 31692),
             new Town("rune", 31694, 31695),
             new Town("schuttgart", 31997, 31998));
 

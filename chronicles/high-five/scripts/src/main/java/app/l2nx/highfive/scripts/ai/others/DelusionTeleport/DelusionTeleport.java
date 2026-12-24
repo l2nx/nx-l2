@@ -88,6 +88,5 @@ public final class DelusionTeleport implements Script {
     private void leadBack(Talk talk) {
         final Player player = talk.player();
         movements.teleportNear(player, RETURN_TO.get((int) CAME_FROM.of(player)));
-        CAME_FROM.set(player, 0);
     }
 }

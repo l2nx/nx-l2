@@ -54,7 +54,7 @@ public final class CastleWarehouse implements Script {
 
     private static final int BLOOD_OATH = 9910;
     private static final int BLOOD_ALLIANCE = 9911;
-    private static final int OATHS_FOR_AN_ALLIANCE = 30;
+    private static final int OATHS_FOR_AN_ALLIANCE = 3;
 
     private final Items items;
     private final BloodAlliances bloodAlliances;

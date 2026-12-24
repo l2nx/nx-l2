@@ -60,7 +60,7 @@ public final class HealerTrainer implements Script {
     // @formatter:on
 
     private static final int HANELLIN = 30864;
-    private static final int MIN_LEVEL = 76;
+    private static final int MIN_LEVEL = 75;
     private static final int MIN_CLASS_LEVEL = 3;
     private static final int POMANDER_OF_CARDINAL = 15307;
     private static final int POMANDER_OF_EVA_SAINT = 15308;

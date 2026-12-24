@@ -60,7 +60,7 @@ public final class CastleSiegeManager implements Script {
         final Player player = talk.player();
         final Npc npc = talk.npc();
         if (player.isClanLeader() && (player.getClanId() == npc.getCastle().getOwnerId())) {
-            talk.open(isInSiege(npc) ? "CastleSiegeManager.html" : "CastleSiegeManager-01.html");
+            talk.open(isInSiege(npc) ? "CastleSiegeManager-01.html" : "CastleSiegeManager.html");
         } else if (isInSiege(npc)) {
             talk.open("CastleSiegeManager-02.html");
         } else if (npc.getConquerableHall() != null) {

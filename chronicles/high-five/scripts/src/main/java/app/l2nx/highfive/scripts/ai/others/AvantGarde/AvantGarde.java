@@ -109,10 +109,10 @@ public final class AvantGarde implements Script {
             click.open("32323-07.html");
         } else if (PlayerClasses.of(player).isSubclassInPlay()) {
             click.open(ONLY_WITH_A_BOOK_IN_THE_MAIN_CLASS);
-        } else if (player.getAdena() < PlayerConfig.FEE_DELETE_SUBCLASS_SKILLS) {
-            click.open(NOT_ENOUGH_ADENA);
         } else if (Certificates.of(player).isEmpty()) {
             click.open("32323-10no.html");
+        } else if (player.getAdena() < PlayerConfig.FEE_DELETE_SUBCLASS_SKILLS) {
+            click.open(NOT_ENOUGH_ADENA);
         } else if (!Items.charge(
                 ItemProcessType.FEE,
                 player,

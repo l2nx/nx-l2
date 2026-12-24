@@ -44,6 +44,6 @@ public final class Asamah implements Script {
 
     private void welcome(Talk talk) {
         final QuestState proof = talk.player().getQuestState(Q00111_ElrokianHuntersProof.class.getSimpleName());
-        talk.open((proof != null) && proof.isCompleted() ? "32115-01.htm" : "32115-02.htm");
+        talk.open(proof != null ? "32115-01.htm" : "32115-02.htm");
     }
 }

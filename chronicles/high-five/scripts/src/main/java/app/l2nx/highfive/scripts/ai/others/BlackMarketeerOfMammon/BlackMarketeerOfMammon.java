@@ -92,6 +92,6 @@ public final class BlackMarketeerOfMammon implements Script {
     }
 
     private static boolean isOpen(ZonedDateTime time) {
-        return time.getHour() >= OPENS_AT_HOUR;
+        return time.getHour() > OPENS_AT_HOUR;
     }
 }

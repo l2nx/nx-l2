@@ -54,7 +54,7 @@ public final class Kier implements Script {
 
         final QuestState merchant = talk.player().getQuestState(Q10283_RequestOfIceMerchant.class.getSimpleName());
         if (merchant != null) {
-            if (merchant.isMemoState(2)) {
+            if (merchant.isMemoState(1)) {
                 page = "32022-03.html";
             } else if (merchant.isCompleted()) {
                 page = "32022-04.html";

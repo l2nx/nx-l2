@@ -68,6 +68,6 @@ public final class FortressArcherCaptain implements Script {
         final boolean ofTheOwners = (owner != null)
                 && (talk.player().getClan() != null)
                 && (talk.player().getClanId() == owner.getId());
-        talk.open(ofTheOwners ? "FortressArcherCaptain.html" : "FortressArcherCaptain-01.html");
+        talk.open(ofTheOwners ? "FortressArcherCaptain-01.html" : "FortressArcherCaptain.html");
     }
 }

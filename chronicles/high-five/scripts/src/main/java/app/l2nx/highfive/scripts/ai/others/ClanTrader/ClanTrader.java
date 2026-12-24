@@ -48,7 +48,7 @@ public final class ClanTrader implements Script {
     private static final int BLOOD_OATH = 9910;
     private static final int KNIGHTS_EPAULETTE = 9912;
     /** Below it a clan has no reputation. */
-    private static final int MIN_CLAN_LEVEL = 5;
+    private static final int MIN_CLAN_LEVEL = 4;
 
     private final ClanReputation reputation;
 

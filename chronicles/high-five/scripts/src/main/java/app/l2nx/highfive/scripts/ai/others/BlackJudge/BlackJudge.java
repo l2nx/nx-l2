@@ -41,7 +41,7 @@ import lombok.RequiredArgsConstructor;
 public final class BlackJudge implements Script {
     private static final int BLACK_JUDGE = 30981;
     private static final int[] COSTS = {3600, 8640, 25200, 50400, 86400, 144000};
-    private static final int HIGHEST_PRICED_GRADE = 5;
+    private static final int HIGHEST_PRICED_GRADE = 4;
 
     private final Items items;
 
