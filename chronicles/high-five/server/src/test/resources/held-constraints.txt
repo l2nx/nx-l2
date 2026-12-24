@@ -6,6 +6,9 @@ character_auto_play_settings | CHECK (((next_target_mode >= 0) AND (next_target_
 character_auto_play_settings | CHECK (((potion_percent >= 0) AND (potion_percent <= 100))) | server
 character_auto_uses | CHECK ((kind = ANY (ARRAY['ACTION'::text, 'BUFF'::text, 'SKILL'::text, 'SUPPLY_ITEM'::text, 'POTION_ITEM'::text]))) | enum app.l2nx.highfive.autoplay.model.AutoUseKind
 character_auto_uses | CHECK (("position" >= 0)) | server
+character_certificates | CHECK ((certificate_level = ANY (ARRAY[65, 70, 75, 80]))) | server
+character_certificates | CHECK ((class_index > 0)) | server
+character_certificates | CHECK ((num_nonnulls(item_id, skill_id) = 1)) | server
 character_hennas | CHECK (((slot >= 1) AND (slot <= 3))) | server
 character_hennas | CHECK ((class_index >= 0)) | server
 character_item_reuse_saves | CHECK ((reuse_delay_ms >= 0)) | server

@@ -837,6 +837,18 @@ CREATE TABLE character_recipe_shop_items (
     PRIMARY KEY (character_id, recipe_id)
 );
 
+CREATE TABLE character_certificates (
+    character_id      uuid NOT NULL REFERENCES characters (id) ON DELETE CASCADE,
+    class_index       integer NOT NULL CHECK (class_index > 0),
+    certificate_level integer NOT NULL CHECK (certificate_level IN (65, 70, 75, 80)),
+    -- The book that was given. No foreign key: a certificate stays taken when its book is gone.
+    item_id           uuid,
+    -- What the book was given for.
+    skill_id          integer,
+    PRIMARY KEY (character_id, class_index, certificate_level),
+    CHECK (num_nonnulls(item_id, skill_id) = 1)
+);
+
 CREATE TABLE character_nevit_progress (
     character_id         uuid PRIMARY KEY REFERENCES characters (id) ON DELETE CASCADE,
     points               integer NOT NULL CHECK (points >= 0),

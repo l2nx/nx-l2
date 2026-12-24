@@ -24,7 +24,6 @@
 package app.l2nx.highfive.scripts.ai.others.AvantGarde;
 
 import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
@@ -32,20 +31,18 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
-import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.scripts.custom.Validators.SubClassSkills;
 import app.l2nx.highfive.shop.Multisells;
+import app.l2nx.highfive.skill.CertificateProof;
+import app.l2nx.highfive.skill.Certificates;
 import app.l2nx.highfive.skill.SkillLearning;
 import app.l2nx.highfive.skill.SkillTreeKind;
-import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
 
 /**
  * @author Zoey76
@@ -59,10 +56,6 @@ public class AvantGarde extends Script {
         10280, 10281, 10282, 10283, 10284, 10285, 10286, 10287, 10288, 10289, 10290, 10291, 10292, 10293, 10294, 10612
     };
     // @formatter:on
-
-    private static final String[] QUEST_VAR_NAMES = {
-        "EmergentAbility65-", "EmergentAbility70-", "ClassAbility75-", "ClassAbility80-"
-    };
 
     public AvantGarde() {
         addStartNpc(AVANT_GARDE);
@@ -139,17 +132,7 @@ public class AvantGarde extends Script {
                                 .newQuestState(player);
                     }
 
-                    int activeCertifications = 0;
-                    for (String varName : QUEST_VAR_NAMES) {
-                        for (int i = 1; i <= PlayerConfig.MAX_SUBCLASS; i++) {
-                            final String qvar = player.getVariables().getString(varName + i, "0");
-                            if (!qvar.isEmpty() && (qvar.endsWith(";") || !qvar.equals("0"))) {
-                                activeCertifications++;
-                            }
-                        }
-                    }
-
-                    if (activeCertifications == 0) {
+                    if (Certificates.of(player).isEmpty()) {
                         htmltext = "32323-10no.html";
                     } else if (!Items.charge(
                             ItemProcessType.FEE,
@@ -159,51 +142,13 @@ public class AvantGarde extends Script {
                             npc)) {
                         htmltext = "32323-08no.html";
                     } else {
-                        for (String varName : QUEST_VAR_NAMES) {
-                            for (int i = 1; i <= PlayerConfig.MAX_SUBCLASS; i++) {
-                                final String qvarName = varName + i;
-                                final String qvar = player.getVariables().getString(qvarName, "0");
-                                if (qvar.endsWith(";")) {
-                                    final String skillIdVar = qvar.replace(";", "");
-                                    if (StringUtils.isNumeric(skillIdVar)) {
-                                        final int skillId = Integer.parseInt(skillIdVar);
-                                        final Skill sk = SkillData.getInstance().getSkill(skillId, 1);
-                                        if (sk != null) {
-                                            LearnedSkills.forget(player, sk.getId());
-                                            player.getVariables().set(qvarName, "0");
-                                        }
-                                    } else {
-                                        log.warn("Invalid Sub-Class Skill Id: {} for {}!", skillIdVar, player);
-                                    }
-                                } else if (!qvar.isEmpty() && !qvar.equals("0")) {
-                                    final int bookHandle = IdManager.getInstance()
-                                            .findHandle(UUID.fromString(qvar))
-                                            .orElse(0);
-                                    Item itemInstance = player.getInventory().getItemByObjectId(bookHandle);
-                                    if (itemInstance != null) {
-                                        ItemTransfers.take(ItemProcessType.DESTROY, player, itemInstance, 1, npc);
-                                    } else {
-                                        itemInstance = player.getWarehouse().getItemByObjectId(bookHandle);
-                                        if (itemInstance != null) {
-                                            log.warn(
-                                                    "Somehow {} put a certification book into warehouse!",
-                                                    player.getName());
-                                            ItemTransfers.take(
-                                                    ItemProcessType.DESTROY,
-                                                    player.getWarehouse(),
-                                                    itemInstance,
-                                                    1,
-                                                    player,
-                                                    npc);
-                                        } else {
-                                            log.warn("Somehow {} deleted a certification book!", player.getName());
-                                        }
-                                    }
-
-                                    player.getVariables().set(qvarName, "0");
-                                }
+                        for (CertificateProof proof : Certificates.of(player).values()) {
+                            switch (proof) {
+                                case CertificateProof.Taught(int skillId) -> LearnedSkills.forget(player, skillId);
+                                case CertificateProof.Book book -> takeBack(player, book, npc);
                             }
                         }
+                        Certificates.cancelAll(player);
 
                         // Let's consume all certification books, even those not present in database.
                         for (int itemId : ITEMS) {
@@ -237,6 +182,21 @@ public class AvantGarde extends Script {
     @Override
     public String onTalk(Npc npc, Player talker) {
         return "32323-01.html";
+    }
+
+    private static void takeBack(Player player, CertificateProof.Book book, Npc npc) {
+        final Item carried = Certificates.find(player.getInventory(), book);
+        if (carried != null) {
+            ItemTransfers.take(ItemProcessType.DESTROY, player, carried, 1, npc);
+            return;
+        }
+        final Item stored = Certificates.find(player.getWarehouse(), book);
+        if (stored != null) {
+            log.warn("Somehow {} put a certification book into warehouse!", player.getName());
+            ItemTransfers.take(ItemProcessType.DESTROY, player.getWarehouse(), stored, 1, player, npc);
+        } else {
+            log.warn("Somehow {} deleted a certification book!", player.getName());
+        }
     }
 
     public static void main(String[] args) {

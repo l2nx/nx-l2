@@ -35,6 +35,8 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.playerclass.PlayerClasses;
+import app.l2nx.highfive.skill.Certificate;
+import app.l2nx.highfive.skill.Certificates;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -144,24 +146,23 @@ public class SubclassCertification extends Script {
                 break;
             }
             case "lvl65Emergent": {
-                htmltext = doCertification(player, "EmergentAbility", CERTIFICATE_EMERGENT_ABILITY, 65);
+                htmltext = doCertification(player, CERTIFICATE_EMERGENT_ABILITY, 65);
                 break;
             }
             case "lvl70Emergent": {
-                htmltext = doCertification(player, "EmergentAbility", CERTIFICATE_EMERGENT_ABILITY, 70);
+                htmltext = doCertification(player, CERTIFICATE_EMERGENT_ABILITY, 70);
                 break;
             }
             case "lvl75Master": {
-                htmltext = doCertification(player, "ClassAbility", CERTIFICATE_MASTER_ABILITY, 75);
+                htmltext = doCertification(player, CERTIFICATE_MASTER_ABILITY, 75);
                 break;
             }
             case "lvl75Class": {
-                htmltext = doCertification(player, "ClassAbility", ABILITY_CERTIFICATES.get(getClassIndex(player)), 75);
+                htmltext = doCertification(player, ABILITY_CERTIFICATES.get(getClassIndex(player)), 75);
                 break;
             }
             case "lvl80Class": {
-                htmltext = doCertification(
-                        player, "ClassAbility", TRANSFORMATION_SEALBOOKS.get(getClassIndex(player)), 80);
+                htmltext = doCertification(player, TRANSFORMATION_SEALBOOKS.get(getClassIndex(player)), 80);
                 break;
             }
             case "Main.html":
@@ -212,15 +213,19 @@ public class SubclassCertification extends Script {
         return -1;
     }
 
-    private String doCertification(Player player, String variable, Integer itemId, int level) {
+    private String doCertification(Player player, Integer itemId, int level) {
         if (itemId == null) {
             return null;
         }
+        // The page may still be open from before the player went back to the main class.
+        if (!PlayerClasses.of(player).isSubclassInPlay()) {
+            return "NotSubclass.html";
+        }
 
         String htmltext;
-        final String var = variable + level + "-" + PlayerClasses.of(player).getIndex();
-        if (player.getVariables().hasVariable(var)
-                && !player.getVariables().getString(var).equals("0")) {
+        final Certificate certificate =
+                new Certificate(level, PlayerClasses.of(player).getIndex());
+        if (Certificates.of(player).containsKey(certificate)) {
             htmltext = "AlreadyReceived.html";
         } else if (player.getLevel() < level) {
             htmltext = replaceHtml(player, "LowLevel.html", false, Integer.toString(level));
@@ -231,7 +236,7 @@ public class SubclassCertification extends Script {
                 return null;
             }
 
-            player.getVariables().set(var, item.getPersistentId().toString());
+            Certificates.take(player, certificate, item);
             htmltext = "GetAbility.html";
         }
 

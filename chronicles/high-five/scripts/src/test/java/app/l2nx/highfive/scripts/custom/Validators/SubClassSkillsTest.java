@@ -10,17 +10,17 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.skill.Certificate;
+import app.l2nx.highfive.skill.CertificateProof;
+import app.l2nx.highfive.skill.model.TakenCertificates;
 import java.util.List;
-import java.util.Map;
 import java.util.OptionalInt;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
@@ -43,26 +43,22 @@ class SubClassSkillsTest {
     private static final int BOOK_HANDLE = 268_435_622;
 
     private boolean skillCheck;
-    private byte subclasses;
 
     @BeforeEach
     void checkTheSkills() {
         skillCheck = GeneralConfig.SKILL_CHECK_ENABLE;
         GeneralConfig.SKILL_CHECK_ENABLE = true;
-        subclasses = PlayerConfig.MAX_SUBCLASS;
-        PlayerConfig.MAX_SUBCLASS = 1;
     }
 
     @AfterEach
     void restoreConfig() {
         GeneralConfig.SKILL_CHECK_ENABLE = skillCheck;
-        PlayerConfig.MAX_SUBCLASS = subclasses;
     }
 
     @Nested
     class OnEnterWorld {
         @Test
-        void onEnterWorld_shouldReportNothing_whenTheVariableNamesAHeldBook() {
+        void onEnterWorld_shouldReportNothing_whenTheBookOnRecordIsHeld() {
             final UUID bookId = UUID.randomUUID();
             final Item book = mock(Item.class);
             when(book.getId()).thenReturn(EMERGENT_CERTIFICATE);
@@ -82,9 +78,9 @@ class SubClassSkillsTest {
                     MockedStatic<PunishmentManager> punishments = mockStatic(PunishmentManager.class)) {
                 idBridge.when(IdManager::getInstance).thenReturn(ids);
                 WorldLoopExtension.runInPass(() -> {
-                    final PlayerVariables variables =
-                            new PlayerVariables(UUID.randomUUID(), Map.of("EmergentAbility65-1", bookId.toString()));
-                    when(player.getVariables()).thenReturn(variables);
+                    TakenCertificates.KEY.attach(
+                            player,
+                            TakenCertificates.NONE.with(new Certificate(65, 1), new CertificateProof.Book(bookId)));
                     script.onEnterWorld(player);
                 });
 
