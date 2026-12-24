@@ -139,12 +139,12 @@ public abstract class Playable extends Creature {
         }
 
         final Player player = controller();
-        if (isPlayer() && player.hasCharmOfCourage()) {
+        if (isPlayer() && Resurrections.hasCharm(player)) {
             if (SiegeSides.takesPartHere(player)) {
                 Resurrections.offer(player, player, false, 0);
             }
 
-            player.setCharmOfCourage(false);
+            Resurrections.spendCharm(player);
             player.getPort().emit(StatusIconsShown.of(player));
         }
 

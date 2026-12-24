@@ -408,8 +408,6 @@ public class Player extends Playable {
 
     protected boolean inventoryDisabled = false;
 
-    private boolean canRevive = true;
-
     private Map<Stat, Double> servitorShare;
 
     private Player(int objectId, PlayerTemplate template, UUID accountId, PlayerAppearance app) {
@@ -709,11 +707,6 @@ public class Player extends Playable {
         return inventoryDisabled;
     }
 
-    public void setCanRevive(boolean canRevive) {
-        WorldPartition.assertOwner();
-        this.canRevive = canRevive;
-    }
-
     public void setServitorShare(Map<Stat, Double> servitorShare) {
         WorldPartition.assertOwner();
         this.servitorShare = servitorShare;
@@ -728,8 +721,6 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         return autoUseSettings;
     }
-
-    private boolean hasCharmOfCourage = false;
 
     private final AutoPlaySettingsHolder autoPlaySettings = new AutoPlaySettingsHolder();
 
@@ -3140,13 +3131,6 @@ public class Player extends Playable {
         }
     }
 
-    /** Whether the death dialog offers the 'To Village' button. */
-    @Override
-    public boolean canRevive() {
-        WorldPartition.assertOwner();
-        return canRevive;
-    }
-
     /** Attached by the load from {@link LoadedGameAccounts}; a created character never loaded has none. */
     public AccountState getAccountState() {
         WorldPartition.assertOwner();
@@ -3168,16 +3152,6 @@ public class Player extends Playable {
         return PunishmentManager.getInstance()
                         .hasPunishment(getObjectId(), PunishmentAffect.CHARACTER, PunishmentType.PARTY_BAN) //
                 || isAffected(EffectFlag.PARTY_BLOCKED);
-    }
-
-    public void setCharmOfCourage(boolean value) {
-        WorldPartition.assertOwner();
-        hasCharmOfCourage = value;
-    }
-
-    public boolean hasCharmOfCourage() {
-        WorldPartition.assertOwner();
-        return hasCharmOfCourage;
     }
 
     public boolean isAtWarWith(Creature target) {

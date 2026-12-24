@@ -71,6 +71,7 @@ import java.util.concurrent.TimeUnit;
 public final class RestartPoints {
     private static final ComponentKey<Offer> OFFER = ComponentKey.of(Offer.class);
     private static final ComponentKey<Choice> CHOICE = ComponentKey.of(Choice.class);
+    private static final ComponentKey<Closed> CLOSED = ComponentKey.of(Closed.class);
     private static final Location JAIL = new Location(-114356, -249645, -2984);
     /** Feathers of blessing and the like, in the order they are spent. */
     private static final int[] REVIVING_ITEMS = {10_649, 13_300, 13_128};
@@ -87,6 +88,22 @@ public final class RestartPoints {
         private Choice(RestartPoint point) {
             this.point = point;
         }
+    }
+
+    private record Closed() {}
+
+    /** For who takes part in a match that raises its fallen itself: no way leads out of it. */
+    public static void close(Player player) {
+        CLOSED.attach(player, new Closed());
+    }
+
+    /** Offered are the points at the next death or arrival. */
+    public static void reopen(Player player) {
+        CLOSED.detach(player);
+    }
+
+    private static boolean areOpen(Creature dead) {
+        return CLOSED.get(dead) == null;
     }
 
     /** The death as it is shown now. A player may choose among the points in it. */
@@ -110,7 +127,7 @@ public final class RestartPoints {
     }
 
     public static void choose(Player player, RestartPoint point) {
-        if (!player.canRevive()) {
+        if (!areOpen(player)) {
             return;
         }
         if (FakeDeaths.isLying(player)) {
@@ -174,7 +191,7 @@ public final class RestartPoints {
     public static void arrive(Player player) {
         if (player.isPendingRevive()) {
             player.doRevive();
-        } else if (player.isDead() && player.canRevive()) {
+        } else if (player.isDead() && areOpen(player)) {
             player.getPort().emit(offer(player));
         }
     }
@@ -196,7 +213,7 @@ public final class RestartPoints {
 
     private static Set<RestartPoint> openTo(Creature dead) {
         final Set<RestartPoint> points = EnumSet.noneOf(RestartPoint.class);
-        final boolean mayLeave = dead.canRevive() && !dead.isPendingRevive();
+        final boolean mayLeave = areOpen(dead) && !dead.isPendingRevive();
         if (mayLeave) {
             points.add(RestartPoint.TOWN);
         }

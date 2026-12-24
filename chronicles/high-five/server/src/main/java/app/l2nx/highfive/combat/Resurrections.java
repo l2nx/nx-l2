@@ -33,12 +33,29 @@ import java.time.Duration;
 /** Raising the dead by somebody else, with the consent of the player: one offer at a time, for itself or for its pet. */
 public final class Resurrections {
     private static final ComponentKey<Offer> OFFER = ComponentKey.of(Offer.class);
+    private static final ComponentKey<Charm> CHARM = ComponentKey.of(Charm.class);
     private static final Duration TIME_OF_THE_CHARM = Duration.ofMinutes(1);
 
     private Resurrections() {}
 
     /** @param percent of the lost experience that comes back */
     private record Offer(boolean forThePet, double percent) {}
+
+    /** The Charm of Courage: a siege participant with it is asked to rise where they fall. */
+    private record Charm() {}
+
+    public static void takeCharm(Player player) {
+        CHARM.attach(player, new Charm());
+    }
+
+    /** By any death. */
+    public static void spendCharm(Player player) {
+        CHARM.detach(player);
+    }
+
+    public static boolean hasCharm(Player player) {
+        return CHARM.get(player) != null;
+    }
 
     /** @param power of the skill, before what the healer adds to it */
     public static void offer(Player player, Player healer, boolean forThePet, int power) {
@@ -57,7 +74,7 @@ public final class Resurrections {
         final double percent = Formulas.calculateSkillResurrectRestorePercent(power, healer);
         final Question.QuestionBuilder question =
                 Question.builder().asker(Resurrections.class).answered(yes -> answer(player, yes));
-        if (player.hasCharmOfCourage()) {
+        if (hasCharm(player)) {
             question.text(MessageKey.YOUR_CHARM_OF_COURAGE_IS_TRYING_TO_RESURRECT_YOU_WOULD_YOU_LIKE_TO_RESURRECT_NOW)
                     .time(TIME_OF_THE_CHARM);
         } else {

@@ -11520,7 +11520,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
             played(fight -> {
                 fight.act(() -> {
                     final Player hero = fight.creature("hero");
-                    hero.setCharmOfCourage(true);
+                    Resurrections.takeCharm(hero);
                     assertThat(StatusIconsShown.of(hero).charmOfCourage()).isTrue();
 
                     hero.doDie(null);
@@ -11533,7 +11533,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
         @Test
         void fallen_shouldHaveNoWayToAVillage_whereTheirMatchBringsThemBack() {
             played(fight -> {
-                fight.act(() -> fight.<Player>creature("hero").setCanRevive(false));
+                fight.act(() -> RestartPoints.close(fight.<Player>creature("hero")));
                 fight.act(() -> fight.<Player>creature("hero").doDie(null));
                 fight.send("hero", "7d 00000000");
                 fight.play(Duration.ofSeconds(1));
@@ -11544,7 +11544,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 fight.act(() -> {
                     final Player hero = fight.creature("hero");
                     hero.teleToLocation(new Location(WATCHED, 1, 0));
-                    hero.setCanRevive(true);
+                    RestartPoints.reopen(hero);
                     hero.onTeleported();
                 });
                 fight.send("hero", "7d 00000000");
