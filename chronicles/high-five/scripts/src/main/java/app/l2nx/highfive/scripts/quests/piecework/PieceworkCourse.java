@@ -58,8 +58,14 @@ public class PieceworkCourse {
                         quest.kill(monster).atAnyStep().byKiller().run(kill -> collect(kill, drops)));
     }
 
-    // One roll for all of them: a champion would raise the chance of each, and the later ones would never come.
     private void collect(QuestKill kill, List<Piecework.Drop> drops) {
+        if (drops.size() == 1) {
+            final Piecework.Drop only = drops.getFirst();
+            items.collect(kill.player(), kill.npc(), only.item(), 1, NO_LIMIT, only.chance());
+            return;
+        }
+
+        // One roll for all of them: a champion would raise the chance of each, and the later ones would never come.
         double roll = ClockBridge.random().nextDouble();
         for (Piecework.Drop drop : drops) {
             if (roll < drop.chance()) {
