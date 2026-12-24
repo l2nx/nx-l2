@@ -68,7 +68,7 @@ public class SiegableHall extends ClanHall {
     // Null while no siege is under way. The end is counted from it, over a restart too.
     private Instant siegeBeganAt;
 
-    private ClanHallSiegeEngine siege;
+    private ClanHallSiege<?> siege;
 
     private final UUID persistentId;
 
@@ -127,7 +127,7 @@ public class SiegableHall extends ClanHall {
         return ZoneManager.getInstance().getZoneByResidenceId(getId(), SiegeZone.class);
     }
 
-    public ClanHallSiegeEngine getSiege() {
+    public ClanHallSiege<?> getSiege() {
         WorldPartition.assertOwner();
         return siege;
     }
@@ -159,7 +159,7 @@ public class SiegableHall extends ClanHall {
                 .build());
     }
 
-    public void setSiege(ClanHallSiegeEngine siegable) {
+    public void setSiege(ClanHallSiege<?> siegable) {
         WorldPartition.assertOwner();
         siege = siegable;
         getSiegeZone().setSiegeInstance(siegable);

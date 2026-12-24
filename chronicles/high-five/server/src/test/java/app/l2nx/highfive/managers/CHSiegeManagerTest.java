@@ -19,7 +19,7 @@ import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.SiegableHallData;
 import app.l2nx.highfive.entity.zone.type.SiegeZone;
-import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
+import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiege;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.residence.ClanHallFunctionRepository;
@@ -142,7 +142,7 @@ class CHSiegeManagerTest {
             final UUID clanId = EntityIds.next();
             when(attackers.findAll()).thenReturn(List.of());
             when(zones.getZoneByResidenceId(HALL, SiegeZone.class)).thenReturn(mock(SiegeZone.class));
-            final ClanHallSiegeEngine engine = mock(ClanHallSiegeEngine.class);
+            final ClanHallSiege<?> engine = mock(ClanHallSiege.class);
             when(engine.attackerRows()).thenReturn(List.of(attacker(clanId)));
 
             final List<Integer> actual = WorldLoopExtension.callInPass(() -> {
