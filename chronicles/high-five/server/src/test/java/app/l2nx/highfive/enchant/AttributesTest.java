@@ -19,7 +19,7 @@ import app.l2nx.highfive.enchant.view.AttributeEnchanted;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.Armor;
 import app.l2nx.highfive.entity.item.ItemTemplate;
-import app.l2nx.highfive.entity.item.enums.ElementalItemType;
+import app.l2nx.highfive.entity.item.enums.AttributeStoneType;
 import app.l2nx.highfive.entity.item.holders.Elementals;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.exchange.Exchanges;
@@ -69,9 +69,9 @@ class AttributesTest {
         items = new HeldItems();
         final ElementalAttributeData stones = mock(ElementalAttributeData.class);
         when(stones.getElementalItem(FIRE_STONE))
-                .thenReturn(new ElementalItemHolder(FIRE_STONE, Elementals.FIRE, ElementalItemType.STONE));
+                .thenReturn(new ElementalItemHolder(FIRE_STONE, Elementals.FIRE, AttributeStoneType.STONE));
         when(stones.getElementalItem(WATER_STONE))
-                .thenReturn(new ElementalItemHolder(WATER_STONE, Elementals.WATER, ElementalItemType.STONE));
+                .thenReturn(new ElementalItemHolder(WATER_STONE, Elementals.WATER, AttributeStoneType.STONE));
         data = mockStatic(ElementalAttributeData.class);
         data.when(ElementalAttributeData::getInstance).thenReturn(stones);
         WorldLoopExtension.runInPass(() -> {
