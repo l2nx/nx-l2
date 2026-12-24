@@ -23,6 +23,7 @@ import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.groups.AbstractPlayerGroup;
 import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.matching.ChannelRooms;
 import app.l2nx.highfive.matching.MatchingRooms;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
@@ -49,7 +50,7 @@ import java.util.stream.Stream;
         importOptions = ImportOption.DoNotIncludeTests.class)
 class ClanRightsArchitectureTest {
     private static final Set<Class<?>> GROUPS = Set.of(AbstractPlayerGroup.class, Party.class, CommandChannel.class);
-    private static final Set<Class<?>> ROOMS = Set.of(MatchingRooms.class);
+    private static final Set<Class<?>> ROOMS = Set.of(MatchingRooms.class, ChannelRooms.class);
     private static final Set<Class<?>> CLANS = Set.of(
             Clan.class,
             ClanMember.class,
@@ -73,7 +74,7 @@ class ClanRightsArchitectureTest {
     private static final Set<String> RIGHTS = Set.of("hasAccess", "isClanLeader", "mayInvite", "refusalToExpel");
     private static final Set<String> GROUP_RIGHTS = Set.of("isLeader", "getLeader");
 
-    private static final Set<String> ROOM_RIGHTS = Set.of("ownedBy");
+    private static final Set<String> ROOM_RIGHTS = Set.of("ownedBy", "ledBy", "mayOpen");
 
     /** The player answers an invitation, enters or leaves: everybody decides that for themselves. */
     private static final Set<String> OWN_DECISIONS = Set.of(
@@ -81,6 +82,8 @@ class ClanRightsArchitectureTest {
             "LeavePartyHandler",
             "EnterPartyRoomHandler",
             "EnterAnyPartyRoomHandler",
+            "EnterChannelRoomHandler",
+            "LeaveChannelRoomHandler",
             "LeavePartyRoomHandler");
 
     @ArchTest

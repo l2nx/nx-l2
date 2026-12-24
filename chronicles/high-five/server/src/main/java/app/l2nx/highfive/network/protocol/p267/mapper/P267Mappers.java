@@ -15,7 +15,6 @@ import app.l2nx.highfive.character.view.WorldEntered;
 import app.l2nx.highfive.enchant.view.EnchantScrollPlaced;
 import app.l2nx.highfive.enchant.view.EnchantSupportTakenOut;
 import app.l2nx.highfive.login.view.Authenticated;
-import app.l2nx.highfive.matching.view.ChannelRoomsListed;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.network.protocol.p267.P267Adapter;
@@ -44,7 +43,6 @@ public final class P267Mappers {
             AugmentationApplied.class,
             Authenticated.class,
             BlockedShown.class,
-            ChannelRoomsListed.class,
             CharacterNameChecked.class,
             ClassesShown.class,
             EnchantScrollPlaced.class,
