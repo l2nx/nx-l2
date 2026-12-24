@@ -81,19 +81,11 @@ public final class Crowd {
     /** @param chosen viewers only, each once */
     public void choose(Iterable<Player> chosen) {
         WorldPartition.assertOwner();
-        final BitSet next = new BitSet();
-        for (Player viewer : chosen) {
-            next.set(viewer.clientView().number());
+        if (whole == null) {
+            whole = Viewers.of(chosen);
+        } else {
+            whole.become(chosen);
         }
-        // A crowd that stands still keeps its groups, and the port each has made for its broadcasts.
-        if (whole != null) {
-            final BitSet now = new BitSet();
-            whole.collectNumbers(now);
-            if (now.equals(next)) {
-                return;
-            }
-        }
-        whole = Viewers.of(chosen);
     }
 
     /**
