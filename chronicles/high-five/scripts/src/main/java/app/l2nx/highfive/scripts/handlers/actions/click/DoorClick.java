@@ -47,8 +47,6 @@ public class DoorClick implements IActionClickHandler {
         } else if (interact) {
             final Door door = target.asDoor();
 
-            // MyTargetSelected my = new MyTargetSelected(getObjectId(), player.getLevel());
-            // player.sendPacket(my);
             if (Hostility.attacksOnClick(player, target)) {
                 if (Math.abs(player.getZ() - target.getZ()) < 400) {
                     player.getAI().setIntentionAttack(target);

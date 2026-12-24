@@ -15,7 +15,6 @@ import app.l2nx.network.channel.Connections;
 import app.l2nx.network.channel.guard.RateLimit;
 import app.l2nx.network.channel.guard.UnknownOpcodes;
 import app.l2nx.network.metrics.NetworkMetrics;
-import app.l2nx.network.metrics.model.Direction;
 import app.l2nx.network.metrics.model.DropReason;
 import app.l2nx.protocol.codec.PacketDecodeException;
 import io.netty.buffer.ByteBuf;
@@ -100,7 +99,7 @@ public final class GamePacketDecoder extends ChannelInboundHandlerAdapter {
         if (input instanceof Command command) {
             metrics.command(command.getClass());
         } else {
-            metrics.legacyPacket(input.getClass(), Direction.IN);
+            metrics.legacyPacket(input.getClass());
         }
         ctx.fireChannelRead(item);
     }

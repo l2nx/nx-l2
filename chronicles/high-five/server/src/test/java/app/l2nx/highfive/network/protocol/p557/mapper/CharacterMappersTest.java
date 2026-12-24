@@ -8,7 +8,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import app.l2nx.engine.core.session.outbound.LegacyPacket;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.character.CreateFailure;
 import app.l2nx.highfive.character.DeleteFailure;
@@ -201,13 +200,11 @@ class CharacterMappersTest {
 
         assertThat(adapter.serialize(new Unmapped(), viewer, UnpooledByteBufAllocator.DEFAULT))
                 .isEmpty();
-        assertThat(adapter.serializeLegacy(new Legacy(), viewer, UnpooledByteBufAllocator.DEFAULT))
-                .isNull();
         assertThat(meters.find("l2nx.network.unsupported")
                         .tags("protocol", "p557", "direction", "out")
                         .counters())
                 .extracting(counter -> counter.getId().getTag("type"))
-                .containsExactlyInAnyOrder(Unmapped.class.getName(), Legacy.class.getName());
+                .containsExactly(Unmapped.class.getName());
     }
 
     @ParameterizedTest(name = "limit {0}, {1} characters -> {2}, blocked {3}")
@@ -231,8 +228,6 @@ class CharacterMappersTest {
     }
 
     private record Unmapped() implements ViewEvent {}
-
-    private record Legacy() implements LegacyPacket {}
 
     private static CharacterSummary summary() {
         final List<CharacterSummary.PaperdollSlot> paperdoll = new ArrayList<>(Collections.nCopies(

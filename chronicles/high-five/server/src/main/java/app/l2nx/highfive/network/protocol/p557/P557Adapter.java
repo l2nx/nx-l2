@@ -4,7 +4,6 @@
  */
 package app.l2nx.highfive.network.protocol.p557;
 
-import app.l2nx.engine.core.session.outbound.LegacyPacket;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.config.ServerConfig;
 import app.l2nx.highfive.network.GameClient;
@@ -98,18 +97,6 @@ public final class P557Adapter implements GameProtocolAdapter {
 
     public Set<Class<? extends ViewEvent>> mappedEvents() {
         return mappers.mapped();
-    }
-
-    /** Legacy packets write High Five bytes, which this client would misread: none is ever sent. */
-    @Override
-    public boolean sharesLegacy(LegacyPacket packet) {
-        return true;
-    }
-
-    @Override
-    public ByteBuf serializeLegacy(LegacyPacket packet, GameClient viewer, ByteBufAllocator alloc) {
-        viewer.connection().metrics().unsupportedOutbound(ID, packet.getClass());
-        return null;
     }
 
     @Override

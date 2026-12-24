@@ -7,10 +7,12 @@ package app.l2nx.highfive.boot.architecture.protocol;
 import static com.tngtech.archunit.base.DescribedPredicate.not;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.simpleName;
+import static com.tngtech.archunit.core.domain.properties.HasName.Predicates.nameMatching;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 import app.l2nx.highfive.boot.architecture.layout.SliceLayoutRules;
+import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.Dependency;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.lang.ArchCondition;
@@ -31,22 +33,37 @@ final class LegacyRouteRules {
             new LegacyRouteRules(SliceLayoutRules.CHRONICLE_ROOT, "app.l2nx.protocol.game");
 
     private static final List<String> PROTOCOLS = List.of("p267", "p557");
-    private static final String ADAPTER = ".network.protocol.p267";
-    private static final String SERVER_PACKETS = ADAPTER + ".serverpackets";
+    private static final String PROTOCOL = ".network.protocol.";
+    private static final String ADAPTER = PROTOCOL + "p267";
     private static final String SERVER_SIDE_RECORDS = ADAPTER + ".wire";
+
+    /** The packages of old packets and of records; in those that hold both directions the server's begin with an S. */
+    private static final DescribedPredicate<JavaClass> IS_A_SERVER_PACKET = DescribedPredicate.describe(
+            "a packet of the server",
+            type -> type.getPackageName().matches(".*\\.p\\d+\\.serverpackets(\\..*)?")
+                    || (type.getPackageName().matches(".*\\.p\\d+\\.wire")
+                            && topLevel(type).getSimpleName().matches("S[A-Z].*")));
 
     private final String root;
     private final String wire;
 
-    // Frozen: the description keys the freeze store and the violation texts are its lines, so neither may change.
-    ArchRule serverPacketReferences() {
+    /**
+     * A packet put together anywhere else reaches the clients of one protocol only. The adapters write the frames there is
+     * no event for: the answer to the version, the ping, the goodbye of a server that stops.
+     */
+    ArchRule serverPackets() {
+        final String[] mappers = PROTOCOLS.stream()
+                .map(protocol -> root + PROTOCOL + protocol + ".mapper..")
+                .toArray(String[]::new);
         return classes()
                 .that()
                 .resideInAPackage(root + "..")
                 .and()
-                .resideOutsideOfPackage(root + ADAPTER + "..")
+                .resideOutsideOfPackages(mappers)
+                .and(not(IS_A_SERVER_PACKET))
+                .and(not(nameMatching(".*\\.P\\d+Adapter(\\$.*)?")))
                 .should(notReferenceAServerPacket())
-                .as("only the p267 adapter references server packets");
+                .as("only the mappers of a protocol put together what the server sends");
     }
 
     // The server draws the frame cipher's keys before a protocol is known, so their factory is open to it.
@@ -87,7 +104,6 @@ final class LegacyRouteRules {
     }
 
     private ArchCondition<JavaClass> notReferenceAServerPacket() {
-        final String packets = root + SERVER_PACKETS;
         return new ArchCondition<>("not reference a server packet") {
             // One line per (top-level origin, top-level packet): nested and anonymous classes renumber on edits.
             private final SortedMap<String, JavaClass> references = new TreeMap<>();
@@ -102,7 +118,7 @@ final class LegacyRouteRules {
                 origin.getDirectDependenciesFromSelf().stream()
                         .map(Dependency::getTargetClass)
                         .map(JavaClass::getBaseComponentType)
-                        .filter(target -> isIn(target, packets))
+                        .filter(IS_A_SERVER_PACKET)
                         .forEach(target -> references.putIfAbsent(
                                 topLevel(origin).getName() + " references "
                                         + topLevel(target).getName(),
@@ -114,11 +130,6 @@ final class LegacyRouteRules {
                 references.forEach((message, origin) -> events.add(SimpleConditionEvent.violated(origin, message)));
             }
         };
-    }
-
-    private static boolean isIn(JavaClass type, String packageName) {
-        return type.getPackageName().equals(packageName)
-                || type.getPackageName().startsWith(packageName + ".");
     }
 
     private static JavaClass topLevel(JavaClass type) {

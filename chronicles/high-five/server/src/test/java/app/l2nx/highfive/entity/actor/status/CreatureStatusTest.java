@@ -9,6 +9,7 @@ import static org.mockito.Mockito.mock;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.entity.actor.Attackable;
@@ -16,7 +17,6 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.managers.IdManager;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.StatSet;
 import java.time.Clock;
@@ -157,7 +157,7 @@ class CreatureStatusTest {
     }
 
     private static void sendStatus(CreatureStatus status) {
-        status.forEachStatusListener(listener -> listener.sendPacket(mock(ServerPacket.class)));
+        status.forEachStatusListener(listener -> listener.tell(mock(ViewEvent.class)));
     }
 
     private static NpcTemplate template() {
@@ -177,7 +177,7 @@ class CreatureStatusTest {
         }
 
         @Override
-        public void sendPacket(ServerPacket packet) {
+        public void tell(ViewEvent event) {
             received.add(this);
             onPacket.run();
         }

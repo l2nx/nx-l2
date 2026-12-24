@@ -23,9 +23,6 @@
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.engine.core.session.SessionState;
-import app.l2nx.engine.core.session.outbound.ClientPort;
-import app.l2nx.engine.core.session.outbound.LegacyPacket;
-import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.logging.RateLimitedLog;
@@ -34,14 +31,13 @@ import app.l2nx.network.metrics.model.DropReason;
 import app.l2nx.protocol.codec.Frames;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufAllocator;
-import java.util.function.Consumer;
 import lombok.extern.slf4j.Slf4j;
 
 /**
  * @author Mobius
  */
 @Slf4j
-public abstract class ServerPacket implements LegacyPacket {
+public abstract class ServerPacket {
     private static final int SIZE_HINT = 64;
     // A broken packet fails for every recipient of a broadcast; one line a minute per type is enough to find it.
     private static final RateLimitedLog WRITE_ERRORS = RateLimitedLog.everyMinute();
@@ -82,87 +78,14 @@ public abstract class ServerPacket implements LegacyPacket {
         return PAPERDOLL_ORDER.clone();
     }
 
-    private volatile boolean broadcast;
-    private ByteBuf broadcastFrame;
-
-    /**
-     * Serialized on the thread that sends it, the owner of the state it reads; {@code null} when nothing is to be sent.
-     * A broadcast ({@link #sendTo}) serializes for its first recipient and hands every recipient {@link Frames#share}.
-     */
+    /** Serialized on the thread that sends it, the owner of the state it reads; {@code null} when nothing is to be sent. */
     public ByteBuf serialize(GameClient client, ByteBufAllocator alloc) {
-        if (!broadcast) {
-            return frame(client, alloc);
-        }
-        synchronized (this) {
-            // A sender that read the flag just before the broadcaster released must not cache a frame nobody frees.
-            if (!broadcast) {
-                return frame(client, alloc);
-            }
-            if (broadcastFrame == null) {
-                broadcastFrame = frame(client, alloc);
-                if (broadcastFrame == null) {
-                    return null;
-                }
-            }
-            return Frames.share(broadcastFrame);
-        }
+        return Frames.write(alloc, sizeHint(), frame -> write(client, new PacketWriter(frame)));
     }
 
     /** For a frame that is usually larger than the default buffer. */
     protected int sizeHint() {
         return SIZE_HINT;
-    }
-
-    private ByteBuf frame(GameClient client, ByteBufAllocator alloc) {
-        return Frames.write(alloc, sizeHint(), frame -> write(client, new PacketWriter(frame)));
-    }
-
-    /**
-     * The one way to send a packet to many: it is serialized once.
-     *
-     * @param receivers hands every receiver to the consumer it is given, such as {@code creature::forEachViewer}
-     */
-    public final <R extends WorldObject> void sendTo(Consumer<Consumer<R>> receivers) {
-        broadcast = true;
-        try {
-            receivers.accept(receiver -> receiver.sendPacket(this));
-        } finally {
-            releaseBroadcast();
-        }
-    }
-
-    /** {@link #sendTo} for the clients that have an object in view: {@code creature::forEachViewerPort}. */
-    public final void sendToPorts(Consumer<Consumer<ClientPort>> ports) {
-        broadcast = true;
-        try {
-            ports.accept(port -> port.legacy(this));
-        } finally {
-            releaseBroadcast();
-        }
-    }
-
-    /** Whether the packet is being sent to many who all get the same frame. */
-    public final boolean shared() {
-        return broadcast;
-    }
-
-    /** {@link #sendTo} for a list, which may hold {@code null}. */
-    public final void sendToAll(Iterable<? extends WorldObject> receivers) {
-        sendTo(send -> {
-            for (WorldObject receiver : receivers) {
-                if (receiver != null) {
-                    send.accept(receiver);
-                }
-            }
-        });
-    }
-
-    private synchronized void releaseBroadcast() {
-        broadcast = false;
-        if (broadcastFrame != null) {
-            broadcastFrame.release();
-            broadcastFrame = null;
-        }
     }
 
     private boolean write(GameClient client, PacketWriter writer) {

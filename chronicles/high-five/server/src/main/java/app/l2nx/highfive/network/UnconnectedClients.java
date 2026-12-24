@@ -6,7 +6,6 @@ package app.l2nx.highfive.network;
 
 import app.l2nx.engine.core.session.SessionState;
 import app.l2nx.engine.core.session.outbound.ClientPort;
-import app.l2nx.engine.core.session.outbound.LegacyPacket;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.network.protocol.GameProtocolAdapter;
 import app.l2nx.highfive.network.protocol.GameProtocolRegistry;
@@ -74,12 +73,6 @@ public class UnconnectedClients {
         @Override
         public void emitAndClose(ViewEvent event) {
             emit(event);
-        }
-
-        @Override
-        public void legacy(LegacyPacket packet) {
-            // Null, when the client of this protocol gets nothing for it, is released too.
-            ReferenceCountUtil.release(adapter.serializeLegacy(packet, viewer, ByteBufAllocator.DEFAULT));
         }
     }
 }

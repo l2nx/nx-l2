@@ -18,27 +18,29 @@ class LegacyRouteRulesTest {
     private static final String BROKEN = FIXTURE + "broken";
 
     @Test
-    void serverPacketReferences_shouldPass_whenOnlyTheAdapterReferencesServerPackets() {
+    void serverPackets_shouldPass_whenOnlyMappersPutThemTogether() {
         final JavaClasses classes = new ClassFileImporter().importPackages(WELLFORMED);
 
         final EvaluationResult actual = new LegacyRouteRules(WELLFORMED, WELLFORMED + ".wire")
-                .serverPacketReferences()
+                .serverPackets()
                 .evaluate(classes);
 
         assertThat(actual.hasViolation()).isFalse();
     }
 
     @Test
-    void serverPacketReferences_shouldReportTheTopLevelClassOnce_whenItAndItsNestedClassesReferenceAPacket() {
+    void serverPackets_shouldReportEveryOtherClassOnce_beItOfASliceOrOfTheNetwork() {
         final JavaClasses classes = new ClassFileImporter().importPackages(BROKEN);
 
-        final EvaluationResult actual = new LegacyRouteRules(BROKEN, BROKEN + ".wire")
-                .serverPacketReferences()
-                .evaluate(classes);
+        final EvaluationResult actual =
+                new LegacyRouteRules(BROKEN, BROKEN + ".wire").serverPackets().evaluate(classes);
 
         assertThat(actual.getFailureReport().getDetails())
                 .containsExactly(
-                        BROKEN + ".login.Notice references " + BROKEN + ".network.protocol.p267.serverpackets.Pong");
+                        BROKEN + ".login.Greeting references " + BROKEN + ".wire.p267.serverpackets.Ping",
+                        BROKEN + ".login.Notice references " + BROKEN + ".network.protocol.p267.serverpackets.Pong",
+                        BROKEN + ".network.protocol.p267.PongSender references " + BROKEN
+                                + ".network.protocol.p267.serverpackets.Pong");
     }
 
     @Test
