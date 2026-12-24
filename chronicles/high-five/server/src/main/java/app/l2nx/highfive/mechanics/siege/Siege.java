@@ -27,7 +27,9 @@
 package app.l2nx.highfive.mechanics.siege;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.SiegeScheduleData;
@@ -36,16 +38,21 @@ import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
+import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Tower;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.actor.instance.ControlTower;
 import app.l2nx.highfive.entity.actor.instance.FlameTower;
+import app.l2nx.highfive.entity.actor.instance.SiegeFlag;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.entity.zone.type.SiegeZone;
 import app.l2nx.highfive.managers.CastleManager;
+import app.l2nx.highfive.managers.CastleSiegeAggregate;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.MercTicketManager;
 import app.l2nx.highfive.managers.SiegeGuardManager;
 import app.l2nx.highfive.managers.SiegeManager;
@@ -60,21 +67,31 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.ServerTextShown;
+import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.repository.siege.model.CastleSiege;
+import app.l2nx.highfive.repository.siege.model.CastleSiegeHeadquarters;
+import app.l2nx.highfive.repository.siege.model.CastleSiegeRuin;
+import app.l2nx.highfive.repository.siege.model.CastleSiegeRuin.Structure;
+import app.l2nx.highfive.siege.MissedSiegeEnd;
 import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.siege.SiegeWindows;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
@@ -116,7 +133,8 @@ public class Siege implements Siegable {
 
     protected boolean registrationOver = false;
 
-    protected Calendar siegeEndDate;
+    // The end is counted from it, null while no siege is under way.
+    private Instant beganAt;
     private SiegeGuardManager siegeGuardManager;
     protected ScheduledFuture<?> scheduledStartSiegeTask = null;
     protected int firstOwnerClanId = -1;
@@ -126,9 +144,69 @@ public class Siege implements Siegable {
         siegeGuardManager = new SiegeGuardManager(getCastle());
         final SiegeScheduleDate schedule =
                 SiegeScheduleData.getInstance().getScheduleDateForCastleId(this.castle.getResidenceId());
-        if ((schedule != null) && schedule.siegeEnabled()) {
-            startAutoTask();
+        final InterruptedSiege interrupted = SiegeManager.getInstance().getInterrupted(castle.getResidenceId());
+        if (interrupted != null) {
+            takeUp(interrupted);
+        } else if ((schedule != null) && schedule.siegeEnabled()) {
+            if (isUnderWay(castle.getSiegeDate().toInstant())) {
+                // The server was down at the hour of the siege: it begins late and ends at its time.
+                loadSiegeClan();
+                scheduledStartSiegeTask =
+                        WorldPartition.loop().schedule(new ScheduleStartSiegeTask(castle), 1000, TimeUnit.MILLISECONDS);
+            } else {
+                startAutoTask();
+            }
         }
+    }
+
+    /** What the server went down in goes on until its usual end; when that has passed meanwhile, it ends now. */
+    private void takeUp(InterruptedSiege interrupted) {
+        registrationOver = true;
+        loadSiegeClan();
+        final boolean goesOn = isUnderWay(interrupted.course().beganAt());
+        log.info(
+                "Siege of {}: began at {} before the restart, {}.",
+                castle.getName(),
+                interrupted.course().beganAt(),
+                goesOn ? "goes on" : "is over by now");
+        scheduledStartSiegeTask = WorldPartition.loop()
+                .schedule(goesOn ? this::startSiege : this::endMissed, 1000, TimeUnit.MILLISECONDS);
+    }
+
+    private static Instant endOf(Instant begin) {
+        return begin.plus(Duration.ofMinutes(SiegeManager.getInstance().getSiegeLength()));
+    }
+
+    private static boolean isUnderWay(Instant begin) {
+        final Instant now = Instant.ofEpochMilli(ClockBridge.wallMillis());
+        return !begin.isAfter(now) && endOf(begin).isAfter(now);
+    }
+
+    /** Its hour, also for one that begins late; a siege a game master calls begins now. */
+    private Instant beginOfToday() {
+        final Instant planned = castle.getSiegeDate().toInstant();
+        return isUnderWay(planned) ? planned : Instant.ofEpochMilli(ClockBridge.wallMillis());
+    }
+
+    private static int firstOwnerOf(InterruptedSiege interrupted) {
+        final UUID owner = interrupted.course().firstOwnerClanId();
+        return owner == null ? 0 : IdManager.getInstance().handleOf(owner);
+    }
+
+    private void endMissed() {
+        final InterruptedSiege interrupted = SiegeManager.getInstance().getInterrupted(castle.getResidenceId());
+        firstOwnerClanId = firstOwnerOf(interrupted);
+        beganAt = interrupted.course().beganAt();
+        final List<Integer> clans = new ArrayList<>(attackers.keySet());
+        clans.addAll(defenders.keySet());
+        SiegeManager.getInstance().takeUpInterrupted(castle.getResidenceId());
+        inProgress = true;
+        endSiege();
+        DomainEvents.publish(MissedSiegeEnd.builder()
+                .castleId(castle.getResidenceId())
+                .clanIds(clans)
+                .winnerClanId(castle.getOwnerId())
+                .build());
     }
 
     public class ScheduleEndSiegeTask implements Runnable {
@@ -145,7 +223,7 @@ public class Siege implements Siegable {
             }
 
             try {
-                final long timeRemaining = siegeEndDate.getTimeInMillis() - ClockBridge.wallMillis();
+                final long timeRemaining = endOf(beganAt).toEpochMilli() - ClockBridge.wallMillis();
                 if (timeRemaining > 3600000) {
                     final MessageShownBuilder sm =
                             MessageShown.builder(MessageKey.S1_HOUR_S_UNTIL_CASTLE_SIEGE_CONCLUSION);
@@ -300,61 +378,8 @@ public class Siege implements Siegable {
             return;
         }
         if (inProgress && !ending) {
-            ending = true;
-            MessageShownBuilder sm = MessageShown.builder(MessageKey.THE_S1_SIEGE_HAS_FINISHED);
-            sm.residence(castle.getResidenceId());
-            World.broadcastToAllOnlinePlayers(sm.build());
-            if (castle.getOwnerId() > 0) {
-                final Clan clan = ClanTable.getInstance().getClan(castle.getOwnerId());
-                sm = MessageShown.builder(MessageKey.CLAN_S1_IS_VICTORIOUS_OVER_S2_S_CASTLE_SIEGE);
-                sm.text(clan.getName());
-                sm.text(castle.getName());
-                World.broadcastToAllOnlinePlayers(sm.build());
-
-                if (clan.getId() == firstOwnerClanId) {
-                    // Owner is unchanged
-                    clan.increaseBloodAllianceCount();
-                } else {
-                    castle.setTicketBuyCount(0);
-                    try (Snapshot<ClanMember> members = ScratchBuffers.empty()) {
-                        clan.collectMembers(members);
-                        for (ClanMember member : members) {
-                            if (member != null) {
-                                final Player player = member.getPlayer();
-                                if ((player != null) && player.isNoble()) {
-                                    Hero.getInstance().setCastleTaken(player.getObjectId(), castle.getResidenceId());
-                                }
-                            }
-                        }
-                    }
-                }
-            } else {
-                sm = MessageShown.builder(MessageKey.THE_SIEGE_OF_S1_HAS_ENDED_IN_A_DRAW);
-                sm.residence(castle.getResidenceId());
-                World.broadcastToAllOnlinePlayers(sm.build());
-            }
-
-            for (SiegeClan attackerClan : attackers.values()) {
-                final Clan clan = ClanTable.getInstance().getClan(attackerClan.getClanId());
-                if (clan == null) {
-                    continue;
-                }
-
-                clan.clearSiegeKills();
-                clan.clearSiegeDeaths();
-            }
-
-            for (SiegeClan defenderClan : defenders.values()) {
-                final Clan clan = ClanTable.getInstance().getClan(defenderClan.getClanId());
-                if (clan == null) {
-                    continue;
-                }
-
-                clan.clearSiegeKills();
-                clan.clearSiegeDeaths();
-            }
-
-            castle.updateClansReputation(firstOwnerClanId);
+            // Together: a server that dies in it gives the reward once, and plans one next siege.
+            WorldPartition.writeBehind().move(this::settle);
             removeFlags(); // Removes all flags. Note: Remove flag before teleporting players.
             teleportPlayer(
                     SiegeTeleportWhoType.NotOwner, TeleportWhereType.TOWN); // Teleport to the second closest town.
@@ -362,13 +387,74 @@ public class Siege implements Siegable {
         }
     }
 
+    private void settle() {
+        ending = true;
+        MessageShownBuilder sm = MessageShown.builder(MessageKey.THE_S1_SIEGE_HAS_FINISHED);
+        sm.residence(castle.getResidenceId());
+        World.broadcastToAllOnlinePlayers(sm.build());
+        if (castle.getOwnerId() > 0) {
+            final Clan clan = ClanTable.getInstance().getClan(castle.getOwnerId());
+            sm = MessageShown.builder(MessageKey.CLAN_S1_IS_VICTORIOUS_OVER_S2_S_CASTLE_SIEGE);
+            sm.text(clan.getName());
+            sm.text(castle.getName());
+            World.broadcastToAllOnlinePlayers(sm.build());
+
+            if (clan.getId() == firstOwnerClanId) {
+                // Owner is unchanged
+                clan.increaseBloodAllianceCount();
+            } else {
+                castle.setTicketBuyCount(0);
+                try (Snapshot<ClanMember> members = ScratchBuffers.empty()) {
+                    clan.collectMembers(members);
+                    for (ClanMember member : members) {
+                        if (member != null) {
+                            final Player player = member.getPlayer();
+                            if ((player != null) && player.isNoble()) {
+                                Hero.getInstance().setCastleTaken(player.getObjectId(), castle.getResidenceId());
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            sm = MessageShown.builder(MessageKey.THE_SIEGE_OF_S1_HAS_ENDED_IN_A_DRAW);
+            sm.residence(castle.getResidenceId());
+            World.broadcastToAllOnlinePlayers(sm.build());
+        }
+
+        for (SiegeClan attackerClan : attackers.values()) {
+            final Clan clan = ClanTable.getInstance().getClan(attackerClan.getClanId());
+            if (clan == null) {
+                continue;
+            }
+
+            clan.clearSiegeKills();
+            clan.clearSiegeDeaths();
+        }
+
+        for (SiegeClan defenderClan : defenders.values()) {
+            final Clan clan = ClanTable.getInstance().getClan(defenderClan.getClanId());
+            if (clan == null) {
+                continue;
+            }
+
+            clan.clearSiegeKills();
+            clan.clearSiegeDeaths();
+        }
+
+        castle.updateClansReputation(firstOwnerClanId);
+        planNextSiege();
+        SiegeManager.getInstance().deleteSiegeClans(castle.getResidenceId(), castle.getOwnerId());
+        WorldPartition.writeBehind().join(AggregateIds.named(CastleSiegeAggregate.TYPE, castle.getResidenceId()));
+    }
+
     private void finish() {
         ending = false;
         inProgress = false; // Flag so that siege instance can be started.
         SiegeSides.ended(castle.getResidenceId());
         tellMembers();
-        saveCastleSiege(); // Save castle specific data.
-        clearSiegeClan();
+        startAutoTask(); // Prepare auto start siege and end registration.
+        forgetClans();
         removeTowers(); // Remove all towers from this castle.
         siegeGuardManager.unspawnSiegeGuard(); // Remove all spawned siege guard from this castle.
         if (castle.getOwnerId() > 0) {
@@ -522,26 +608,33 @@ public class Siege implements Siegable {
     public void startSiege() {
         WorldPartition.assertOwner();
         if (!inProgress) {
-            firstOwnerClanId = castle.getOwnerId();
-            if (attackers.isEmpty()) {
+            final InterruptedSiege interrupted = SiegeManager.getInstance().getInterrupted(castle.getResidenceId());
+            firstOwnerClanId = interrupted == null ? castle.getOwnerId() : firstOwnerOf(interrupted);
+            if (attackers.isEmpty() && (interrupted == null)) {
                 MessageShownBuilder sm;
                 if (firstOwnerClanId <= 0) {
                     sm = MessageShown.builder(MessageKey.THE_SIEGE_OF_S1_HAS_BEEN_CANCELED_DUE_TO_LACK_OF_INTEREST);
                 } else {
                     sm = MessageShown.builder(
                             MessageKey.S1_S_SIEGE_WAS_CANCELED_BECAUSE_THERE_WERE_NO_CLANS_THAT_PARTICIPATED);
-                    final Clan ownerClan = ClanTable.getInstance().getClan(firstOwnerClanId);
-                    ownerClan.increaseBloodAllianceCount();
                 }
 
                 sm.residence(castle.getResidenceId());
                 World.broadcastToAllOnlinePlayers(sm.build());
-                saveCastleSiege();
+                WorldPartition.writeBehind().move(() -> {
+                    if (firstOwnerClanId > 0) {
+                        ClanTable.getInstance().getClan(firstOwnerClanId).increaseBloodAllianceCount();
+                    }
+                    planNextSiege();
+                });
+                startAutoTask();
                 return;
             }
 
             inProgress = true; // Flag so that same siege instance cannot be started again.
             beginning = true;
+            beganAt =
+                    interrupted == null ? beginOfToday() : interrupted.course().beganAt();
             calledAt = ClockBridge.gameMillis();
             sentAway = 0;
             loadSiegeClan();
@@ -576,12 +669,111 @@ public class Siege implements Siegable {
             spawnFlameTower(); // Spawn control tower
             castle.spawnDoor(); // Spawn door
             spawnSiegeGuard(); // Spawn siege guard
+            restoreInterrupted();
             MercTicketManager.getInstance()
                     .deleteTickets(castle.getResidenceId()); // remove the tickets from the ground
         } finally {
             // Behind its guards.
             MassWork.run(Kind.CROWD, this::open);
         }
+    }
+
+    /** What had fallen falls again, the headquarters stand; what was only damaged is whole. */
+    private void restoreInterrupted() {
+        final int castleId = castle.getResidenceId();
+        final InterruptedSiege interrupted = SiegeManager.getInstance().getInterrupted(castleId);
+        if (interrupted == null) {
+            return;
+        }
+        SiegeManager.getInstance().takeUpInterrupted(castleId);
+        if (castle.getOwnerId() != firstOwnerClanId) {
+            castle.getDoors().forEach(door -> Health.setHp(door, door.getMaxHp() / 2.0));
+        }
+        for (CastleSiegeRuin ruin : interrupted.ruins()) {
+            final int id = ruin.id().structureId();
+            switch (ruin.id().structure()) {
+                case DOOR ->
+                    castle.getDoors().stream()
+                            .filter(door -> door.getId() == id)
+                            .forEach(Door::destroy);
+                case CONTROL_TOWER -> controlTowers.stream().skip(id).limit(1).forEach(tower -> tower.doDie(null));
+                case FLAME_TOWER -> flameTowers.stream().skip(id).limit(1).forEach(tower -> tower.doDie(null));
+            }
+        }
+        for (CastleSiegeHeadquarters headquarters : interrupted.headquarters()) {
+            final int clanId =
+                    IdManager.getInstance().handleOf(headquarters.id().clanId());
+            if (attackers.containsKey(clanId)) {
+                SiegeFlag.stand(this, ClanTable.getInstance().getClan(clanId), headquarters);
+            }
+        }
+    }
+
+    /** Empty while none is under way: its reward has been given with the end. */
+    public Optional<CastleSiege> courseRow() {
+        WorldPartition.assertOwner();
+        return isStored()
+                ? Optional.of(CastleSiege.builder()
+                        .castleId(castle.getResidenceId())
+                        .beganAt(beganAt)
+                        .firstOwnerClanId(ClanTable.getInstance()
+                                .findPersistentId(firstOwnerClanId)
+                                .orElse(null))
+                        .build())
+                : Optional.empty();
+    }
+
+    public List<CastleSiegeRuin> ruinRows() {
+        WorldPartition.assertOwner();
+        if (!isStored()) {
+            return List.of();
+        }
+        final List<CastleSiegeRuin> ruins = new ArrayList<>();
+        for (Door door : castle.getDoors()) {
+            if (door.isDead()) {
+                ruins.add(ruin(Structure.DOOR, door.getId()));
+            }
+        }
+        addFallen(controlTowers, Structure.CONTROL_TOWER, ruins);
+        addFallen(flameTowers, Structure.FLAME_TOWER, ruins);
+        return ruins;
+    }
+
+    private void addFallen(List<? extends Tower> towers, Structure structure, List<CastleSiegeRuin> ruins) {
+        for (int i = 0; i < towers.size(); i++) {
+            if (towers.get(i).isDead()) {
+                ruins.add(ruin(structure, i));
+            }
+        }
+    }
+
+    private CastleSiegeRuin ruin(Structure structure, int id) {
+        return CastleSiegeRuin.builder()
+                .id(new CastleSiegeRuin.Key(castle.getResidenceId(), structure, id))
+                .build();
+    }
+
+    public List<CastleSiegeHeadquarters> headquartersRows() {
+        WorldPartition.assertOwner();
+        if (!isStored()) {
+            return List.of();
+        }
+        final List<CastleSiegeHeadquarters> rows = new ArrayList<>();
+        for (SiegeClan attacker : attackers.values()) {
+            ClanTable.getInstance()
+                    .findPersistentId(attacker.getClanId())
+                    .ifPresent(clanId -> attacker.getFlag().stream()
+                            .filter(SiegeFlag.class::isInstance)
+                            .map(SiegeFlag.class::cast)
+                            .filter(flag -> !flag.isDead())
+                            .map(flag -> flag.row(castle.getResidenceId(), clanId))
+                            .forEach(rows::add));
+        }
+        return rows;
+    }
+
+    private boolean isStored() {
+        return inProgress && !ending;
     }
 
     private void open() {
@@ -591,8 +783,6 @@ public class Siege implements Siegable {
         castle.getZone().updateZoneStatusForCharactersInside();
 
         // Schedule a task to prepare auto siege end.
-        siegeEndDate = ClockBridge.calendar();
-        siegeEndDate.add(Calendar.MINUTE, SiegeManager.getInstance().getSiegeLength());
         WorldPartition.loop()
                 .schedule(new ScheduleEndSiegeTask(castle), 1000, TimeUnit.MILLISECONDS); // Prepare auto end task.
 
@@ -716,6 +906,10 @@ public class Siege implements Siegable {
         WorldPartition.assertOwner();
         SiegeManager.getInstance()
                 .deleteSiegeClans(getCastle().getResidenceId(), getCastle().getOwnerId());
+        forgetClans();
+    }
+
+    private void forgetClans() {
         attackers.clear();
         defenders.clear();
         defenderWaitingClans.clear();
@@ -1203,6 +1397,10 @@ public class Siege implements Siegable {
                 }
             }
         });
+        final InterruptedSiege interrupted = SiegeManager.getInstance().getInterrupted(castle.getResidenceId());
+        if ((interrupted != null) && (castle.getOwnerId() > 0) && (firstOwnerOf(interrupted) != castle.getOwnerId())) {
+            takeSidesAgain(firstOwnerOf(interrupted));
+        }
     }
 
     /** Remove all spawned towers. */
@@ -1243,8 +1441,30 @@ public class Siege implements Siegable {
         }
     }
 
-    /** Schedules the next siege and its registration. */
-    private void saveCastleSiege() {
+    /** The registration knows the sides of the begin only: the owner of now and its allies defend, all others attack. */
+    private void takeSidesAgain(int firstOwner) {
+        final Set<Integer> clans = new LinkedHashSet<>(defenders.keySet());
+        clans.addAll(attackers.keySet());
+        if (firstOwner > 0) {
+            clans.add(firstOwner);
+        }
+        clans.remove(castle.getOwnerId());
+        final int allyId = ClanTable.getInstance().getClan(castle.getOwnerId()).getAllyId();
+        attackers.clear();
+        defenders.clear();
+        addDefender(castle.getOwnerId(), SiegeClanType.OWNER);
+        for (int clanId : clans) {
+            final Clan clan = ClanTable.getInstance().getClan(clanId);
+            if ((allyId != 0) && (clan != null) && (clan.getAllyId() == allyId)) {
+                addDefender(clanId);
+            } else {
+                addAttacker(clanId);
+            }
+        }
+    }
+
+    /** The date of the next siege and the end of the registration for it. */
+    private void planNextSiege() {
         setNextSiegeDate(); // Set the next set date for 2 weeks from now.
 
         // Schedule Time registration end.
@@ -1252,9 +1472,7 @@ public class Siege implements Siegable {
         registrationEnd.add(Calendar.DAY_OF_MONTH, 1);
         getCastle().setTimeRegistrationOverDate(registrationEnd.getTimeInMillis());
         getCastle().setTimeRegistrationOver(false);
-
-        saveSiegeDate(); // Save the new date.
-        startAutoTask(); // Prepare auto start siege and end registration.
+        WorldPartition.writeBehind().join(castle.getPersistentId());
     }
 
     /** Reschedules the start for a changed siege date; the castle's state holds the date. */

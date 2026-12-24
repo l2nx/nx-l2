@@ -19,17 +19,20 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.SiegeScheduleData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldTestObjects;
+import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.entity.zone.type.SiegeZone;
+import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.MercTicketManager;
 import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
@@ -37,15 +40,21 @@ import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.repository.residence.model.CastleMercenary;
+import app.l2nx.highfive.repository.siege.model.CastleSiege;
+import app.l2nx.highfive.repository.siege.model.CastleSiegeRuin;
+import app.l2nx.highfive.repository.siege.model.CastleSiegeRuin.Structure;
 import app.l2nx.highfive.siege.SiegeSides;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -101,6 +110,7 @@ class SiegeCourseTest {
             return clan;
         });
         when(castle.getResidenceId()).thenReturn(CASTLE_ID);
+        when(castle.getPersistentId()).thenReturn(EntityIds.next());
         when(castle.getName()).thenReturn("castle");
         when(castle.getOwnerId()).thenReturn(OWNER);
         when(castle.getZone()).thenReturn(zone);
@@ -350,6 +360,103 @@ class SiegeCourseTest {
         });
 
         verify(flag).decayMe();
+    }
+
+    @Nested
+    class AfterARestart {
+        private static final int FORMER_OWNER = 268_435_470;
+        private static final int DOOR = 22_190_001;
+
+        private final Door fallen = mock(Door.class);
+        private final Door whole = mock(Door.class);
+
+        @BeforeEach
+        void theCastle() {
+            final IdManager ids = mock(IdManager.class);
+            when(ids.handleOf(any()))
+                    .thenAnswer(call -> (int) call.<UUID>getArgument(0).getLeastSignificantBits());
+            bind(IdManager.class, IdManager::getInstance, ids);
+            when(sieges.getSiegeLength()).thenReturn(120);
+            when(fallen.getId()).thenReturn(DOOR);
+            when(whole.getId()).thenReturn(DOOR + 1);
+            when(castle.getDoors()).thenReturn(List.of(fallen, whole));
+        }
+
+        private Siege restart(Duration begunBefore, int firstOwner) {
+            when(sieges.getInterrupted(CASTLE_ID))
+                    .thenReturn(InterruptedSiege.builder()
+                            .course(CastleSiege.builder()
+                                    .castleId(CASTLE_ID)
+                                    .beganAt(
+                                            Instant.ofEpochMilli(WorldLoopExtension.callInPass(ClockBridge::wallMillis))
+                                                    .minus(begunBefore))
+                                    .firstOwnerClanId(new UUID(0, firstOwner))
+                                    .build())
+                            .ruins(List.of(CastleSiegeRuin.builder()
+                                    .id(new CastleSiegeRuin.Key(CASTLE_ID, Structure.DOOR, DOOR))
+                                    .build()))
+                            .headquarters(List.of())
+                            .build());
+            final Siege loaded = WorldLoopExtension.callInPass(() -> new Siege(castle));
+            when(castle.getSiege()).thenReturn(loaded);
+            WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+            WorldLoopExtension.passAfter(Duration.ofMillis(20));
+            return loaded;
+        }
+
+        @Test
+        void siege_shouldGoOnUntilItsUsualEnd() {
+            final Siege goesOn = restart(Duration.ofMinutes(90), OWNER);
+
+            assertThat(goesOn.inProgress).isTrue();
+            verify(zone).setActive(true);
+            verify(sieges).takeUpInterrupted(CASTLE_ID);
+
+            WorldLoopExtension.passAfter(Duration.ofMinutes(15));
+            assertThat(goesOn.inProgress).isTrue();
+            for (int second = 0; second < 16 * 60; second++) {
+                WorldLoopExtension.passAfter(Duration.ofSeconds(1));
+            }
+            assertThat(goesOn.inProgress).isFalse();
+            verify(castle).updateClansReputation(OWNER);
+        }
+
+        @Test
+        void siege_shouldLeaveTheFallenGateInRuins_andTheOthersWhole() {
+            restart(Duration.ofMinutes(5), OWNER);
+
+            verify(fallen).destroy();
+            verify(whole, never()).destroy();
+        }
+
+        /** The registration still names the sides of the begin. */
+        @Test
+        void siege_shouldBeDefendedByTheOwnerOfNow_whenTheCastleHasChangedHands() {
+            final int formerDefender = 268_435_471;
+            when(sieges.getSiegeClans(CASTLE_ID))
+                    .thenReturn(Map.of(OWNER, SiegeClanType.ATTACKER, formerDefender, SiegeClanType.DEFENDER));
+
+            final Siege goesOn = restart(Duration.ofMinutes(5), FORMER_OWNER);
+
+            WorldLoopExtension.runInPass(() -> {
+                assertThat(goesOn.getDefenderClans())
+                        .extracting(SiegeClan::getClanId)
+                        .containsExactly(OWNER);
+                assertThat(goesOn.getAttackerClans())
+                        .extracting(SiegeClan::getClanId)
+                        .containsExactlyInAnyOrder(FORMER_OWNER, formerDefender);
+            });
+        }
+
+        @Test
+        void siege_shouldEndOnce_whenItsEndHasPassedMeanwhile() {
+            final Siege over = restart(Duration.ofHours(3), FORMER_OWNER);
+
+            assertThat(over.inProgress).isFalse();
+            verify(castle).updateClansReputation(FORMER_OWNER);
+            verify(sieges).takeUpInterrupted(CASTLE_ID);
+            verify(zone, never()).setActive(true);
+        }
     }
 
     private void verifyOnlyTheStrangerWasSentAway(int times) {
