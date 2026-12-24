@@ -38,11 +38,12 @@ import app.l2nx.highfive.entity.actor.instance.AirShip;
 import app.l2nx.highfive.entity.actor.instance.ControllableAirShip;
 import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
 import app.l2nx.highfive.entity.clan.Clan;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAirShipTeleportList;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.world.AirshipRepository;
 import app.l2nx.highfive.repository.world.model.AirshipLicense;
 import app.l2nx.highfive.util.StatSet;
+import app.l2nx.highfive.vehicle.view.AirshipDestinationsShown;
+import app.l2nx.highfive.vehicle.view.AirshipDestinationsShown.Destination;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import java.util.ArrayList;
@@ -241,7 +242,18 @@ public class AirShipManager {
         }
 
         final AirShipTeleportList all = teleports.get(dockId);
-        player.sendPacket(new ExAirShipTeleportList(all.getLocation(), all.getRoute(), all.getFuel()));
+        final List<Destination> destinations = new ArrayList<>(all.getRoute().length);
+        for (int i = 0; i < all.getRoute().length; i++) {
+            final VehiclePathPoint end = all.getRoute()[i][all.getRoute()[i].length - 1];
+            destinations.add(Destination.builder()
+                    .number(i - 1)
+                    .fuel(all.getFuel()[i])
+                    .x(end.getX())
+                    .y(end.getY())
+                    .z(end.getZ())
+                    .build());
+        }
+        player.tell(new AirshipDestinationsShown(all.getLocation(), destinations));
     }
 
     public VehiclePathPoint[] getTeleportDestination(int dockId, int index) {

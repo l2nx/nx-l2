@@ -1,0 +1,163 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.vehicle.command;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import app.l2nx.highfive.action.view.ActionCancelled;
+import app.l2nx.highfive.ai.CreatureAI;
+import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
+import app.l2nx.highfive.entity.actor.instance.AirShip;
+import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.util.FloodProtectors;
+import app.l2nx.highfive.util.PacketLimit;
+import app.l2nx.highfive.vehicle.AirshipAction;
+import app.l2nx.highfive.vehicle.Steering;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
+
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
+@ResourceLock(WorldLoopExtension.LOCK)
+class AirshipCommandsTest {
+    private final Player player = mock(Player.class);
+    private final AirShip ship = mock(AirShip.class);
+    private final CreatureAI ai = mock(CreatureAI.class);
+    private final FloodProtectors limits = mock(FloodProtectors.class);
+
+    @BeforeEach
+    void theCaptainOfAShipUnderWay() {
+        final GameClient client = mock(GameClient.class);
+        when(player.getClient()).thenReturn(client);
+        when(client.getFloodProtectors()).thenReturn(limits);
+        when(limits.admits(PacketLimit.DECK)).thenReturn(true);
+        when(player.isInAirShip()).thenReturn(true);
+        when(player.getAirShip()).thenReturn(ship);
+        when(player.getEffectList()).thenReturn(mock(EffectList.class));
+        when(ship.isCaptain(player)).thenReturn(true);
+        when(ship.canBeControlled()).thenReturn(true);
+        when(ship.getX()).thenReturn(10);
+        when(ship.getY()).thenReturn(20);
+        when(ship.getAI()).thenReturn(ai);
+    }
+
+    static Stream<Arguments> orders() {
+        return Stream.of(
+                Arguments.of(new Steering.Course(-170_000, 250_000), 1_000, new Location(-170_000, 250_000, 1_000)),
+                Arguments.of(new Steering.Rise(), 1_000, new Location(10, 20, 1_300)),
+                Arguments.of(new Steering.Rise(), 6_000, new Location(10, 20, 6_105)),
+                Arguments.of(new Steering.Sink(), 1_000, new Location(10, 20, 700)),
+                Arguments.of(new Steering.Sink(), -800, new Location(10, 20, -895)));
+    }
+
+    @ParameterizedTest(name = "{0} at a height of {1}")
+    @MethodSource("orders")
+    void steer_shouldSendTheShipThere(Steering steering, int height, Location goal) {
+        when(ship.getZ()).thenReturn(height);
+
+        steer(steering);
+
+        verify(ai).setIntentionMoveTo(goal);
+    }
+
+    @Test
+    void steer_shouldLeaveTheShipOnItsWay_whenThePlayerIsNotTheCaptain() {
+        when(ship.isCaptain(player)).thenReturn(false);
+
+        steer(new Steering.Stop());
+
+        verify(ship, never()).getAI();
+    }
+
+    @Test
+    void steer_shouldLeaveTheShipOnItsWay_whenItIsNotToBeControlled() {
+        when(ship.canBeControlled()).thenReturn(false);
+
+        steer(new Steering.Stop());
+
+        verify(ship, never()).getAI();
+    }
+
+    @Test
+    void steer_shouldBeRefused_whenTheCaptainSteersTooOften() {
+        when(limits.admits(PacketLimit.DECK)).thenReturn(false);
+
+        steer(new Steering.Stop());
+
+        verify(ship, never()).getAI();
+        verify(player).tell(ActionCancelled.INSTANCE);
+    }
+
+    @Test
+    void action_shouldBeRefused_whenThePlayerTakesTheHelmTooOften() {
+        when(limits.admits(PacketLimit.DECK)).thenReturn(false);
+
+        use(AirshipAction.TAKE_HELM);
+
+        verify(ship, never()).setCaptain(any());
+        verify(player).tell(ActionCancelled.INSTANCE);
+    }
+
+    @Test
+    void getOff_shouldOnlyLeaveTheHelm_whenThePlayerIsTheCaptain() {
+        when(ship.isInDock()).thenReturn(true);
+        when(ship.setCaptain(null)).thenReturn(true);
+
+        use(AirshipAction.GET_OFF);
+
+        verify(ship).setCaptain(null);
+        verify(player).broadcastUserInfo();
+        verify(ship, never()).oustPlayer(any());
+    }
+
+    @Test
+    void getOff_shouldPutAPassengerAshore_inADockOnly() {
+        when(ship.isCaptain(player)).thenReturn(false);
+
+        use(AirshipAction.GET_OFF);
+        verify(ship, never()).oustPlayer(any());
+
+        when(ship.isInDock()).thenReturn(true);
+        use(AirshipAction.GET_OFF);
+        verify(ship).oustPlayer(player);
+    }
+
+    @ParameterizedTest
+    @EnumSource(AirshipAction.class)
+    void action_shouldLeaveATransformedPlayerOnlyTheWayOff(AirshipAction action) {
+        when(player.isTransformed()).thenReturn(true);
+        when(ship.isInDock()).thenReturn(true);
+        when(ship.isCaptain(player)).thenReturn(false);
+
+        use(action);
+
+        verify(player, action == AirshipAction.GET_OFF ? never() : times(1)).tell(ActionCancelled.INSTANCE);
+    }
+
+    private void steer(Steering steering) {
+        WorldLoopExtension.runInPass(() -> new SteerAirshipHandler().handle(player, new SteerAirship(steering)));
+    }
+
+    private void use(AirshipAction action) {
+        WorldLoopExtension.runInPass(() -> new UseAirshipActionHandler().handle(player, new UseAirshipAction(action)));
+    }
+}

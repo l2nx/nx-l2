@@ -22,40 +22,28 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.holders.creature.VehiclePathPoint;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.vehicle.view.AirshipDestinationsShown;
 import app.l2nx.network.codec.PacketWriter;
 
 public class ExAirShipTeleportList extends ServerPacket {
-    private final int dockId;
-    private final VehiclePathPoint[][] teleports;
-    private final int[] fuelConsumption;
+    private final AirshipDestinationsShown event;
 
-    public ExAirShipTeleportList(int dockId, VehiclePathPoint[][] teleports, int[] fuelConsumption) {
-        this.dockId = dockId;
-        this.teleports = teleports;
-        this.fuelConsumption = fuelConsumption;
+    public ExAirShipTeleportList(AirshipDestinationsShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_AIRSHIP_TELEPORT_LIST.writeId(this, buffer);
-        buffer.writeInt(dockId);
-        if (teleports != null) {
-            buffer.writeInt(teleports.length);
-            VehiclePathPoint[] path;
-            VehiclePathPoint dst;
-            for (int i = 0; i < teleports.length; i++) {
-                buffer.writeInt(i - 1);
-                buffer.writeInt(fuelConsumption[i]);
-                path = teleports[i];
-                dst = path[path.length - 1];
-                buffer.writeInt(dst.getX());
-                buffer.writeInt(dst.getY());
-                buffer.writeInt(dst.getZ());
-            }
-        } else {
-            buffer.writeInt(0);
+        buffer.writeInt(event.dock());
+        buffer.writeInt(event.destinations().size());
+        for (AirshipDestinationsShown.Destination destination : event.destinations()) {
+            buffer.writeInt(destination.number());
+            buffer.writeInt(destination.fuel());
+            buffer.writeInt(destination.x());
+            buffer.writeInt(destination.y());
+            buffer.writeInt(destination.z());
         }
     }
 }
