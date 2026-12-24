@@ -95,6 +95,9 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
     // Keys and components in turn, read and written by ComponentKey only; null while there is none.
     Object[] components;
 
+    /** Those of the keys in {@link #components}. */
+    long componentMarks;
+
     public WorldObject(int objectId) {
         setInstanceType(InstanceType.WorldObject);
         this.objectId = objectId;

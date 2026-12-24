@@ -20,6 +20,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class ComponentKeyTest {
+    // Of one type, so of one mark: each has to answer for itself all the same.
     private static final ComponentKey<String> NAME = ComponentKey.of(String.class);
     private static final ComponentKey<String> OTHER_NAME = ComponentKey.of(String.class);
     private static final ComponentKey<Integer> COUNT = ComponentKey.of(Integer.class);
@@ -88,6 +89,28 @@ class ComponentKeyTest {
                 NAME.detach(object);
 
                 assertThat(components()).containsExactly(null, "other", 7);
+            });
+        }
+
+        @Test
+        void detach_shouldChangeNothing_onAnObjectWithoutComponents() {
+            WorldLoopExtension.runInPass(() -> {
+                NAME.detach(object);
+
+                assertThat(components()).containsOnlyNulls();
+            });
+        }
+
+        @Test
+        void detach_shouldLetTheKeyBeAttachedAgain() {
+            WorldLoopExtension.runInPass(() -> {
+                COUNT.attach(object, 7);
+                NAME.attach(object, "first");
+                NAME.detach(object);
+
+                NAME.attach(object, "second");
+
+                assertThat(components()).containsExactly("second", null, 7);
             });
         }
 
