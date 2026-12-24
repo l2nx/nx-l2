@@ -32,7 +32,6 @@ import lombok.Builder;
  * @param mediumWeight cost of a step next to an obstructed or steep cell
  * @param highWeight cost of a step onto an obstructed or steep cell
  * @param diagonalWeight cost of a diagonal step on open ground
- * @param advancedDiagonalStrategy whether the search steps diagonally
  * @param maxPostfilterPasses most straightening passes over a found path, 0 for none
  */
 @Builder(toBuilder = true)
@@ -43,7 +42,6 @@ public record ClassicGeoSettings(
         float mediumWeight,
         float highWeight,
         float diagonalWeight,
-        boolean advancedDiagonalStrategy,
         int maxPostfilterPasses) {
     public ClassicGeoSettings {
         pathBufferSizes = List.copyOf(pathBufferSizes);

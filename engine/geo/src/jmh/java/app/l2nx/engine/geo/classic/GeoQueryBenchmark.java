@@ -71,7 +71,6 @@ public class GeoQueryBenchmark {
                         .mediumWeight(2)
                         .highWeight(3)
                         .diagonalWeight(0.707f)
-                        .advancedDiagonalStrategy(true)
                         .maxPostfilterPasses(3)
                         .build());
         search = engine.pathSearch();
