@@ -37,7 +37,6 @@ import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadGameTask;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.olympiad.view.OlympiadBattleLeft;
 import app.l2nx.highfive.olympiad.view.OlympiadParticipantShown;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -196,32 +195,24 @@ public class OlympiadStadiumZone extends ZoneRespawn {
         }
 
         final boolean battleStarted = olympiadTask.isBattleStarted();
-        final MessageShownBuilder sm = battleStarted
-                ? MessageShown.builder(MessageKey.YOU_HAVE_ENTERED_A_COMBAT_ZONE)
-                : MessageShown.builder(MessageKey.YOU_HAVE_LEFT_A_COMBAT_ZONE);
+        final MessageShown message = MessageShown.of(
+                battleStarted ? MessageKey.YOU_HAVE_ENTERED_A_COMBAT_ZONE : MessageKey.YOU_HAVE_LEFT_A_COMBAT_ZONE);
         final int instanceId = getInstanceId();
-        try (Snapshot<Creature> inside = ScratchBuffers.empty()) {
+        try (Snapshot<Creature> inside = ScratchBuffers.empty();
+                Snapshot<Player> players = ScratchBuffers.empty()) {
             collectCharactersInside(inside);
+            inside.removeIf(creature -> creature.getInstanceId() != instanceId);
             for (Creature creature : inside) {
-                if (creature.getInstanceId() != instanceId) {
-                    continue;
+                creature.setInsideZone(ZoneId.PVP, battleStarted);
+                if (creature instanceof Player player) {
+                    players.add(player);
                 }
-
-                if (battleStarted) {
-                    creature.setInsideZone(ZoneId.PVP, true);
-                    if (creature.isPlayer()) {
-                        creature.tell(sm.build());
-                    }
-                } else {
-                    creature.setInsideZone(ZoneId.PVP, false);
-                    if (creature.isPlayer()) {
-                        creature.tell(sm.build());
-                        creature.tell(OlympiadBattleLeft.INSTANCE);
-                    }
-                }
-
-                creature.broadcastInfo();
             }
+            Replication.tell(players, message);
+            if (!battleStarted) {
+                Replication.tell(players, OlympiadBattleLeft.INSTANCE);
+            }
+            inside.forEach(Creature::broadcastInfo);
         }
     }
 
