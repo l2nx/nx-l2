@@ -13,8 +13,9 @@ import io.micrometer.core.instrument.Clock;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.stereotype.Component;
 
+// Public for the scenes that are measured, which play on a loop of their own.
 @Component
-class ReplicationWorldSystem implements WorldSystem {
+public class ReplicationWorldSystem implements WorldSystem {
     private final ReplicationProperties properties;
     private final CrowdProperties crowd;
     private final ViewProperties view;
