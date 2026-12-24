@@ -134,6 +134,7 @@ import app.l2nx.highfive.entity.zone.type.ResidenceZone;
 import app.l2nx.highfive.entity.zone.type.SiegableHallZone;
 import app.l2nx.highfive.entity.zone.type.SiegeZone;
 import app.l2nx.highfive.fishing.Angling;
+import app.l2nx.highfive.gracia.GraciaSeeds;
 import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.handler.VoicedCommandHandler;
 import app.l2nx.highfive.html.DialogAction.ScriptEvent;
@@ -9997,10 +9998,11 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 ScriptLoader scripts,
                 ServerValues serverValues,
                 ServerPeriods serverPeriods,
+                GraciaSeeds graciaSeeds,
                 TextFiles texts,
                 LoginWarmUp loginWarmUp) {
             return new WorldLoader(
-                    serverExit, meterRegistry, scripts, serverValues, serverPeriods, texts, loginWarmUp) {
+                    serverExit, meterRegistry, scripts, serverValues, serverPeriods, graciaSeeds, texts, loginWarmUp) {
                 @Override
                 public void load() {
                     super.load();
