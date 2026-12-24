@@ -26,6 +26,7 @@ import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Postures;
 import app.l2nx.highfive.entity.actor.transform.Transformations;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.html.HtmlDialog;
@@ -38,6 +39,7 @@ import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.message.Radar;
 import app.l2nx.highfive.message.TextKey;
 import app.l2nx.highfive.message.view.ServerTextShown;
+import app.l2nx.highfive.movement.Seats;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.shape.Shapes;
@@ -353,8 +355,8 @@ public class Race extends Event {
             Transformations.end(player);
         }
 
-        if (player.isSitting()) {
-            player.standUp();
+        if (Seats.isSitting(player)) {
+            Postures.standUp(player);
         }
 
         player.getEffectList().stopSkillEffects(SkillFinishType.REMOVED, AbnormalType.SPEED_UP);

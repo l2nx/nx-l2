@@ -52,6 +52,7 @@ import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
+import app.l2nx.highfive.movement.Seats;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.warehouse.ItemAmount;
 import java.util.Arrays;
@@ -289,7 +290,7 @@ public final class Augmentations {
         if (Angling.isFishing(player)) {
             return MessageKey.YOU_CANNOT_AUGMENT_ITEMS_WHILE_FISHING;
         }
-        if (player.isSitting()) {
+        if (Seats.isSitting(player)) {
             return MessageKey.YOU_CANNOT_AUGMENT_ITEMS_WHILE_SITTING_DOWN;
         }
         return CursedHolders.isHolder(player) || EnchantWindows.isEnchanting(player)

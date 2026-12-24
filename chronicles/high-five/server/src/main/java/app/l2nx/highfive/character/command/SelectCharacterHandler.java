@@ -43,6 +43,7 @@ import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Postures;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.PunishmentManager;
@@ -257,7 +258,7 @@ class SelectCharacterHandler implements ContextCommandHandler<GameClient, Select
 
     private void selected(GameClient client, Player cha) {
         cha.setRunning();
-        cha.standUp();
+        Postures.standUp(cha);
         LoadPenalty.refresh(cha);
         GradePenalty.refresh(cha);
         CharInfoTable.getInstance().addName(cha);

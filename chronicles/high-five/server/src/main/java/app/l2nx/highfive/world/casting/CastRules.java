@@ -50,6 +50,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.movement.Seats;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.siege.Gates;
@@ -118,7 +119,7 @@ public final class CastRules {
             player.abortCast();
             return refuse(player);
         }
-        if (player.isSitting()) {
+        if (Seats.isSitting(player)) {
             return refuse(player, MessageKey.YOU_CANNOT_MOVE_WHILE_SITTING);
         }
         if (skill.isToggle() && player.isAffectedBySkill(skill.getId())) {

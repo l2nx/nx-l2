@@ -28,6 +28,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.movement.Breath;
+import app.l2nx.highfive.movement.Seats;
 import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.shape.Shapes;
 
@@ -48,7 +49,7 @@ public class ConditionPlayerCanTransform extends Condition {
         final Player player = effector.controller();
         if ((player == null) || player.isAlikeDead() || CursedHolders.isHolder(player)) {
             canTransform = false;
-        } else if (player.isSitting()) {
+        } else if (Seats.isSitting(player)) {
             player.tell(MessageKey.YOU_CANNOT_TRANSFORM_WHILE_SITTING);
             canTransform = false;
         } else if (Shapes.isTransformed(player) || Shapes.isInStance(player)) {

@@ -27,6 +27,7 @@ import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Postures;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.zone.ZoneId;
@@ -125,7 +126,7 @@ public class SellBuffsManager implements IXmlReader {
     }
 
     public void startSellBuffs(Player player, String title) {
-        player.sitDown();
+        Postures.sitDown(player);
         PrivateStores.open(player, PrivateStoreType.PACKAGE_SELL);
         BuffSales.open(player);
         StoreLists.sellListOf(player).setTitle(title);

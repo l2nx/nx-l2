@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.exchange.Exchanges;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.minigame.BlockChecker;
+import app.l2nx.highfive.movement.Seats;
 import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.trade.PrivateStores;
 import app.l2nx.highfive.util.PacketLimit;
@@ -56,7 +57,7 @@ public class SummonItems extends ItemSkillsTemplate {
             return false;
         }
 
-        if (player.isSitting()) {
+        if (Seats.isSitting(player)) {
             player.tell(MessageKey.YOU_CANNOT_MOVE_WHILE_SITTING);
             return false;
         }

@@ -118,8 +118,6 @@ import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.entity.actor.status.PlayerStatus;
 import app.l2nx.highfive.entity.actor.tasks.player.InventoryEnableTask;
-import app.l2nx.highfive.entity.actor.tasks.player.SitDownTask;
-import app.l2nx.highfive.entity.actor.tasks.player.StandUpTask;
 import app.l2nx.highfive.entity.actor.tasks.player.TeleportWatchdogTask;
 import app.l2nx.highfive.entity.actor.templates.PlayerTemplate;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -179,7 +177,6 @@ import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogin;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLogout;
-import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerSit;
 import app.l2nx.highfive.mechanics.olympiad.Hero;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadGameManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
@@ -210,11 +207,9 @@ import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.movement.Breath;
 import app.l2nx.highfive.movement.Falls;
 import app.l2nx.highfive.movement.LastPlace;
-import app.l2nx.highfive.movement.Posture;
-import app.l2nx.highfive.movement.SitAnimation;
+import app.l2nx.highfive.movement.Seats;
 import app.l2nx.highfive.movement.SummonArrival;
 import app.l2nx.highfive.movement.view.PositionCorrected;
-import app.l2nx.highfive.movement.view.PostureChanged;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.npcservice.NpcServices;
@@ -354,8 +349,6 @@ public class Player extends Playable {
     private long offlineStartTime = 0;
 
     private final Int2ObjectLinkedOpenHashMap<PremiumItem> premiumItemList = new Int2ObjectLinkedOpenHashMap<>();
-
-    private boolean sitting;
 
     private final Location lastLocation = new Location(0, 0, 0);
 
@@ -538,11 +531,6 @@ public class Player extends Playable {
     public boolean hasPremiumItems() {
         WorldPartition.assertOwner();
         return !premiumItemList.isEmpty();
-    }
-
-    public boolean isSitting() {
-        WorldPartition.assertOwner();
-        return sitting;
     }
 
     public Location getLastLocation() {
@@ -1032,67 +1020,6 @@ public class Player extends Playable {
         return 0;
     }
 
-    public void setSitting(boolean value) {
-        WorldPartition.assertOwner();
-        if (value) {
-            if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_SIT, this)) {
-                EventDispatcher.getInstance().notifyEventAsync(new OnPlayerSit(this), this);
-            }
-        }
-
-        sitting = value;
-    }
-
-    public void sitDown() {
-        WorldPartition.assertOwner();
-        sitDown(true);
-    }
-
-    public void sitDown(boolean checkCast) {
-        WorldPartition.assertOwner();
-        if (SitAnimation.deferWhileRunning(this, true)) {
-            return;
-        }
-
-        if (checkCast && isCastingNow()) {
-            tell(ServerText.CANNOT_SIT_WHILE_CASTING);
-            return;
-        }
-
-        if (sitting || isAttackDisabled() || isOutOfControl() || isImmobilized()) {
-            return;
-        }
-
-        breakAttack();
-        setSitting(true);
-        SitAnimation.begin(this, true);
-        getAI().setIntentionRest();
-        Replication.emit(this, PostureChanged.of(this, Posture.SITS));
-
-        // 2500 ms: the sit animation must finish first.
-        WorldPartition.loop().schedule(new SitDownTask(this), 2500, TimeUnit.MILLISECONDS);
-    }
-
-    public void standUp() {
-        WorldPartition.assertOwner();
-        // Asked before the animation is: nobody walks away with an open store.
-        if (PrivateStores.isOpen(this) || SitAnimation.deferWhileRunning(this, false)) {
-            return;
-        }
-
-        if (sitting && !isAlikeDead()) {
-            SitAnimation.begin(this, false);
-            if (getEffectList().isAffected(EffectFlag.RELAXING)) {
-                stopEffects(EffectType.RELAXING);
-            }
-
-            Replication.emit(this, PostureChanged.of(this, Posture.STANDS));
-
-            // 2500 ms: the stand animation must finish first.
-            WorldPartition.loop().schedule(new StandUpTask(this), 2500, TimeUnit.MILLISECONDS);
-        }
-    }
-
     public long getAdena() {
         WorldPartition.assertOwner();
         return inventory.getAdena();
@@ -1284,7 +1211,7 @@ public class Player extends Playable {
     @Override
     public int getMinShopDistance() {
         WorldPartition.assertOwner();
-        return sitting ? PrivateStoreRangeConfig.SHOP_MIN_RANGE_FROM_PLAYER : 0;
+        return Seats.isSitting(this) ? PrivateStoreRangeConfig.SHOP_MIN_RANGE_FROM_PLAYER : 0;
     }
 
     @Override
@@ -2413,8 +2340,8 @@ public class Player extends Playable {
         }
 
         OlympiadMatches.take(this, id);
-        if (sitting) {
-            standUp();
+        if (Seats.isSitting(this)) {
+            Postures.standUp(this);
         }
 
         if (!observerMode) {
@@ -2585,7 +2512,7 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         super.doRevive();
         // Who dies while sitting cannot stand up before.
-        standUp();
+        Postures.standUp(this);
 
         DecayTaskManager.getInstance().cancel(this);
 

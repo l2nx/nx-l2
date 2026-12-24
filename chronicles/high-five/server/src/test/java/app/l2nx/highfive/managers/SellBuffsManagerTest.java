@@ -20,6 +20,7 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Postures;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
@@ -58,6 +59,7 @@ class SellBuffsManagerTest {
     void showPagesThatHoldOnlyTheList() {
         final HtmCache pages = mock(HtmCache.class);
         when(pages.getHtm(any(), any())).thenReturn("%list%");
+        statics.add(mockStatic(Postures.class));
         final MockedStatic<HtmCache> cache = mockStatic(HtmCache.class);
         statics.add(cache);
         cache.when(HtmCache::getInstance).thenReturn(pages);

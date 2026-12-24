@@ -19,6 +19,7 @@ import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Postures;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.item.EtcItem;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -75,6 +76,7 @@ class OpenStoreTest {
     private boolean fighting;
     private final StoreOpener opener = new StoreOpener(List.of(_ -> fighting));
     private MockedStatic<AttackStanceTaskManager> stances;
+    private MockedStatic<Postures> postures;
     private long maxAdena;
 
     @BeforeEach
@@ -83,6 +85,7 @@ class OpenStoreTest {
         maxAdena = PlayerConfig.MAX_ADENA;
         PlayerConfig.MAX_ADENA = 1_000_000;
         stances = mockStatic(AttackStanceTaskManager.class);
+        postures = mockStatic(Postures.class);
         stances.when(AttackStanceTaskManager::getInstance).thenReturn(mock(AttackStanceTaskManager.class));
         when(limits.admits(PacketLimit.TRANSACTION)).thenReturn(true);
         when(limits.admits(PacketLimit.INVENTORY)).thenReturn(true);
@@ -101,6 +104,7 @@ class OpenStoreTest {
     void tearDown() {
         WorldLoopExtension.runInPass(HeldItems::forgetTheItems);
         stances.close();
+        postures.close();
         items.close();
         PlayerConfig.MAX_ADENA = maxAdena;
     }

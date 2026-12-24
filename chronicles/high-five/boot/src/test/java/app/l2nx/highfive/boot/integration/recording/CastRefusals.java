@@ -29,6 +29,7 @@ import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.movement.Seats;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.replication.RelationUpdates;
@@ -134,7 +135,7 @@ public final class CastRefusals {
                         hero(fight).getLocation(),
                         false)));
         CIRCUMSTANCES.put("observing", of(hero -> ReflectionTestUtils.setField(hero, "observerMode", true)));
-        CIRCUMSTANCES.put("sitting", of(hero -> hero.setSitting(true)));
+        CIRCUMSTANCES.put("sitting", of(hero -> Seats.take(hero)));
         CIRCUMSTANCES.put("moving silently", of(hero -> skill(SILENT_MOVE).applyEffects(hero, hero)));
         CIRCUMSTANCES.put("feigning death", of(hero -> hero.vitals().setPlayingDead(true)));
         CIRCUMSTANCES.put("without a point", of(hero -> PressedSkills.aimAt(hero, null)));

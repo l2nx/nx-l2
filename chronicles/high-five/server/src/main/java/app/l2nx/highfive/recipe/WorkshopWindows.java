@@ -6,8 +6,10 @@ package app.l2nx.highfive.recipe;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Postures;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.item.recipe.RecipeList;
+import app.l2nx.highfive.movement.Seats;
 import app.l2nx.highfive.recipe.view.WorkshopCraftShown;
 import app.l2nx.highfive.recipe.view.WorkshopEditorShown;
 import app.l2nx.highfive.recipe.view.WorkshopShown;
@@ -31,8 +33,8 @@ public final class WorkshopWindows {
             PrivateStores.close(owner);
             owner.broadcastUserInfo();
         }
-        if (owner.isSitting()) {
-            owner.standUp();
+        if (Seats.isSitting(owner)) {
+            Postures.standUp(owner);
         }
         final boolean showsDwarven = dwarven && (RecipeBooks.dwarvenCraftLevelOf(owner) > 0);
         Workshops.dropOffersNotShown(owner, dwarven);

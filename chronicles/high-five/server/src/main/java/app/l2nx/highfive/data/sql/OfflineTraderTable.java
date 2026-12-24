@@ -37,6 +37,7 @@ import app.l2nx.highfive.config.custom.DualboxCheckConfig;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.entity.PlayerLifecycles;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Postures;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
@@ -178,7 +179,7 @@ public class OfflineTraderTable {
                         }
                     }
 
-                    player.sitDown();
+                    Postures.sitDown(player);
                     if (OfflineTradeConfig.OFFLINE_SET_NAME_COLOR) {
                         player.getAppearance().setNameColor(OfflineTradeConfig.OFFLINE_NAME_COLOR);
                     }
