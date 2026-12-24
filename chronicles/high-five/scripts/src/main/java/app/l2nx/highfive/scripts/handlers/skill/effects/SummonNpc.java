@@ -102,7 +102,6 @@ public class SummonNpc extends AbstractEffect {
                 decoy.setInstanceId(player.getInstanceId());
                 decoy.setSummoner(player);
                 decoy.spawnMe(player.getX(), player.getY(), player.getZ());
-                player.setDecoy(decoy);
                 break;
             }
             case "EffectPoint": { // The script NpcBuffers lets it work.
