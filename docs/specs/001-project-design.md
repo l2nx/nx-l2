@@ -529,7 +529,7 @@ Every stage ends with a server that builds and a client that logs in and plays. 
 | 5   | L2NX built in ([#13](https://github.com/l2nx/nx-l2/issues/13))                  | latest adapter, commands and events work                                                                                                |
 | 6   | Public test server                                                              | public access, adapter e2e in CI                                                                                                        |
 | 7   | Geo SPI + open `nx-physics`                                                     | two implementations, movement on navmesh                                                                                                |
-| 8   | HF multi-protocol                                                               | the game is played with the 557 client; built along with E8 and E10 ([spec 008 §8](008-network.md#target-client-p557)) |
+| 8   | HF multi-protocol                                                               | the game is played with the 557 client; built along with E8 and E10 ([spec 008 §8](008-network.md#two-clients-p557-and-p267)) |
 | 9   | Essence + shared core extraction ([#2](https://github.com/l2nx/nx-l2/issues/2)) | second chronicle; `engine/` grows by real overlap                                                                                       |
 | 10  | Interlude ([#3](https://github.com/l2nx/nx-l2/issues/3))                        | third chronicle                                                                                                                         |
 
