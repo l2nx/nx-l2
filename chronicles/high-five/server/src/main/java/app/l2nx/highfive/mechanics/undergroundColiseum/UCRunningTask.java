@@ -58,6 +58,7 @@ public class UCRunningTask implements Runnable {
                 other.setParty(otherWaiting.getParty());
                 other.setRegisterTime(otherWaiting.getRegisterMillis());
                 arena.removeWaiting(otherWaiting);
+                winnerTeam.stayForNextMatch();
                 arena.prepareStart();
                 return;
             }

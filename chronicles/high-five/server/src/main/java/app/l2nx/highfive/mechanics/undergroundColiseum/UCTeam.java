@@ -162,6 +162,11 @@ public class UCTeam {
         }
 
         final UCTeam otherTeam = getOtherTeam();
+        // Decided already: the end of the match runs after this pass.
+        if ((status != NOT_DECIDED) || (otherTeam.getStatus() != NOT_DECIDED)) {
+            return;
+        }
+
         otherTeam.increaseKillCount();
         UndergroundColiseum.countDeath(player);
         UndergroundColiseum.countKill(killer);
@@ -173,6 +178,11 @@ public class UCTeam {
         }
 
         if (tower == null) {
+            // During the countdown there is no tower yet, and nobody has lost a match by dying somewhere else.
+            if (!UndergroundColiseum.isFighting(player)) {
+                return;
+            }
+
             boolean flag = true;
             try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                 getParty().collectMembers(members);
@@ -244,6 +254,13 @@ public class UCTeam {
         party = null;
         lastParty = null;
         consecutiveWins = 0;
+        setStatus(NOT_DECIDED);
+        killCount = 0;
+    }
+
+    /** For the winner, who meets the next team: that match begins as open as the first one. */
+    public void stayForNextMatch() {
+        WorldPartition.assertOwner();
         setStatus(NOT_DECIDED);
         killCount = 0;
     }
