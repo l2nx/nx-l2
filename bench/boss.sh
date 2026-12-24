@@ -7,7 +7,7 @@ export L2NX_LOAD_HARNESS_CPUSET=${L2NX_LOAD_HARNESS_CPUSET:-3} L2NX_LOAD_HARNESS
 export L2NX_GEODATA_DIR=${L2NX_GEODATA_DIR:-/tmp/geodata} L2NX_LOAD_GAME_SERVER_OPTS=
 mkdir -p "$L2NX_GEODATA_DIR" build/load; chmod 777 build/load
 C="docker compose -f compose.yaml -f docker/compose.boss.yaml -f docker/compose.measure.yaml --profile load"
-OLD=94ce20572a NEW=75e3ab2b53
+OLD=${OLD:-94ce20572a} NEW=${NEW:-75e3ab2b53}
 build() { # letter commit
   git worktree add -f /tmp/$1 $2 > /dev/null 2>&1; python3 bench/patch.py /tmp/$1
   (cd /tmp/$1 && timeout 1200 ./gradlew :chronicles:high-five:boot:installDist $3 -x test > /tmp/build-$1.log 2>&1) || { echo "FORM build $1 FAILED"; grep -E "error:|went wrong" -A5 /tmp/build-$1.log | head -20 | sed 's/^/FORM /'; exit 1; }
