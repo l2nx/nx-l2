@@ -7,6 +7,7 @@ package app.l2nx.load.protocol.p267.game;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.load.bot.intent.AcceptInvitation;
+import app.l2nx.load.bot.intent.AcceptRaise;
 import app.l2nx.load.bot.intent.AdminCommand;
 import app.l2nx.load.bot.intent.AdminTeleport;
 import app.l2nx.load.bot.intent.Attack;
@@ -33,6 +34,7 @@ import app.l2nx.load.bot.observation.ObjectGone;
 import app.l2nx.load.bot.observation.ObjectMoved;
 import app.l2nx.load.bot.observation.ObjectSeen;
 import app.l2nx.load.bot.observation.Observation;
+import app.l2nx.load.bot.observation.RaiseOffered;
 import app.l2nx.load.bot.observation.Revived;
 import app.l2nx.load.bot.observation.RunSpeedChanged;
 import app.l2nx.load.bot.observation.StatusChanged;
@@ -564,6 +566,54 @@ class GameExchangeTest {
         }
 
         @Test
+        void useSkill_shouldSelectSomebodyElseFirst_andCastOnceTheServerHas() {
+            inWorld();
+
+            exchange.send(new UseSkill(1218, OTHER));
+            assertThat(sentHex()).startsWith("1f" + d(OTHER));
+            deliver(SMyTargetSelected.builder().objectId(OTHER).build());
+            assertThat(sentHex()).startsWith("39" + d(1218));
+            advance(GameWorld.CLICK_GAP.toMillis() * 2);
+            assertThat(outboundOtherThanValidation()).as("no blow follows").isEmpty();
+
+            exchange.send(new UseSkill(1218, OTHER));
+            assertThat(sentHex()).as("selected already").startsWith("39" + d(1218));
+        }
+
+        @Test
+        void raise_shouldBeOffered_andAcceptedWithTheNumberOfTheQuestion() {
+            inWorld();
+            deliver(die(SELF));
+
+            deliverRaw(out -> out.writeByte(0xF3)
+                    .writeIntLE(1510)
+                    .writeIntLE(1)
+                    .writeIntLE(1)
+                    .writeIntLE(50)
+                    .writeIntLE(0)
+                    .writeIntLE(99));
+            assertThat(listener.events()).endsWith("observed " + new RaiseOffered());
+
+            exchange.send(new AcceptRaise());
+            assertThat(sentHex()).isEqualTo("c6" + d(1510) + d(1) + d(99));
+            deliver(new SRevive(SELF));
+            assertThat(listener.events()).endsWith("ack ACCEPT_RAISE");
+        }
+
+        @Test
+        void question_shouldBeNoOfferOfARaise_whenItIsAboutSomethingElse() {
+            inWorld();
+
+            deliverRaw(out -> out.writeByte(0xF3)
+                    .writeIntLE(1842)
+                    .writeIntLE(0)
+                    .writeIntLE(0)
+                    .writeIntLE(99));
+
+            assertThat(listener.events()).noneMatch(("observed " + new RaiseOffered())::equals);
+        }
+
+        @Test
         void etcStatusUpdate_shouldReportTheWeightPenalty() {
             inWorld();
 
@@ -961,7 +1011,8 @@ class GameExchangeTest {
                 Arguments.of(new MoveTo(position(1_500, 2_500, -300)), "0f" + destination + origin + d(1)),
                 Arguments.of(new Say("hello"), "49" + s("hello") + d(0)),
                 Arguments.of(new UseSkill(190), "39" + d(190) + d(0) + "00"),
-                Arguments.of(new ReviveAtRestartPoint(), "7d" + d(0)),
+                Arguments.of(new ReviveAtRestartPoint(ReviveAtRestartPoint.Point.TOWN), "7d" + d(0)),
+                Arguments.of(new ReviveAtRestartPoint(ReviveAtRestartPoint.Point.HEADQUARTERS), "7d" + d(4)),
                 Arguments.of(new AdminCommand("set_level 75"), "74" + s("set_level 75")),
                 Arguments.of(new AdminTeleport(position(5, 6, -7)), "74" + s("move_to 5 6 -7")));
     }

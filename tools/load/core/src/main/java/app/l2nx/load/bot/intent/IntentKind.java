@@ -16,6 +16,7 @@ public enum IntentKind {
     USE_SKILL,
     REVIVE_AT_RESTART_POINT,
     RESURRECT_IN_PLACE,
+    ACCEPT_RAISE,
     USE_ITEM,
     INVITE,
     ACCEPT_INVITATION,
