@@ -19,29 +19,31 @@
  */
 package app.l2nx.highfive.scripts.quests.Q10293_SevenSignsForbiddenBookOfTheElmoreAdenKingdom;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.playerclass.PlayerClasses;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q10292_SevenSignsGirlOfDoubt.Q10292_SevenSignsGirlOfDoubt;
+import java.util.function.Consumer;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Seven Signs, Forbidden Book of the Elmore-Aden Kingdom (10293)
  * @author Adry_85
  */
-public class Q10293_SevenSignsForbiddenBookOfTheElmoreAdenKingdom extends Quest {
+@RequiredArgsConstructor
+public final class Q10293_SevenSignsForbiddenBookOfTheElmoreAdenKingdom implements Script {
     // NPCs
-    private static final int SOPHIA1 = 32596;
+    private static final int SOPHIA_AT_THE_ENTRANCE = 32596;
     private static final int ELCADIA = 32784;
-    private static final int ELCADIA_INSTANCE = 32785;
-    private static final int PILE_OF_BOOKS1 = 32809;
-    private static final int PILE_OF_BOOKS2 = 32810;
-    private static final int PILE_OF_BOOKS3 = 32811;
-    private static final int PILE_OF_BOOKS4 = 32812;
-    private static final int PILE_OF_BOOKS5 = 32813;
-    private static final int SOPHIA2 = 32861;
-    private static final int SOPHIA3 = 32863;
+    private static final int ELCADIA_IN_THE_LIBRARY = 32785;
+    private static final int SOLINAS_BOOK = 32809;
+    private static final int[] OTHER_BOOKS = {32810, 32811, 32812, 32813};
+    private static final int SOPHIA_IN_THE_LIBRARY = 32861;
+    private static final int SOPHIA_UNDERGROUND = 32863;
 
     // Item
     private static final int SOLINAS_BIOGRAPHY = 17213;
@@ -49,293 +51,151 @@ public class Q10293_SevenSignsForbiddenBookOfTheElmoreAdenKingdom extends Quest 
     // Misc
     private static final int MIN_LEVEL = 81;
 
-    public Q10293_SevenSignsForbiddenBookOfTheElmoreAdenKingdom() {
-        super(10293);
-        addFirstTalkId(SOPHIA3);
-        addStartNpc(ELCADIA);
-        addTalkId(
-                ELCADIA,
-                ELCADIA_INSTANCE,
-                SOPHIA1,
-                SOPHIA2,
-                SOPHIA3,
-                PILE_OF_BOOKS1,
-                PILE_OF_BOOKS2,
-                PILE_OF_BOOKS3,
-                PILE_OF_BOOKS4,
-                PILE_OF_BOOKS5);
-        registerQuestItems(SOLINAS_BIOGRAPHY);
-    }
+    private static final int GO_TO_THE_LIBRARY = 1;
+    private static final int TELL_ELCADIA_OF_THE_SEARCH = 2;
+    private static final int ASK_ABOUT_SOLINA = 3;
+    private static final int TELL_ELCADIA_IT_IS_FORBIDDEN = 4;
+    private static final int SAY_THE_PASSWORD = 5;
+    private static final int SEARCH_UNDERGROUND = 6;
+    private static final int BRING_THE_BOOK = 7;
+    private static final int RETURN_TO_THE_TENT = 8;
+    private static final int[] REST_OF_THE_SEARCH = {
+        TELL_ELCADIA_OF_THE_SEARCH,
+        ASK_ABOUT_SOLINA,
+        TELL_ELCADIA_IT_IS_FORBIDDEN,
+        SAY_THE_PASSWORD,
+        SEARCH_UNDERGROUND,
+        BRING_THE_BOOK
+    };
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 10293).items(SOLINAS_BIOGRAPHY);
 
-        String htmltext = null;
-        switch (event) {
-            case "32784-03.htm":
-            case "32784-05.html":
-            case "32861-13.html":
-            case "32863-02.html":
-            case "32863-03.html": {
-                htmltext = event;
-                break;
-            }
-            case "32784-04.html": {
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "32784-07.html":
-            case "32784-08.html": {
-                if (qs.isCond(8)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "REWARD": {
-                if (!qs.isCond(8)) {
-                    return null;
-                }
+        registerTent(quest);
+        registerElcadiaInTheLibrary(quest);
+        registerSophia(quest);
+        registerBooks(quest);
 
-                if (PlayerClasses.of(player).isSubclassInPlay()) {
-                    htmltext = "32784-10.html";
-                } else {
-                    addExpAndSp(player, 15000000, 1500000);
-                    qs.exitQuest(false, true);
-                    htmltext = "32784-09.html";
-                }
-                break;
-            }
-            case "32785-02.html": {
-                if (qs.isCond(1)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32785-07.html": {
-                if (qs.isCond(4)) {
-                    qs.setCond(5, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32596-03.html":
-            case "32596-04.html": {
-                if ((qs.getCond() >= 1) && (qs.getCond() < 8)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32861-02.html":
-            case "32861-03.html": {
-                if (qs.isCond(1)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32861-04.html": {
-                if (qs.isCond(1)) {
-                    qs.setCond(2, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32861-07.html": {
-                if (qs.isCond(3)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32861-08.html": {
-                if (qs.isCond(3)) {
-                    qs.setCond(4, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32861-11.html": {
-                if (qs.isCond(5)) {
-                    qs.setCond(6, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32809-02.html": {
-                if (qs.isCond(6)) {
-                    qs.setCond(7, true);
-                    giveItems(player, SOLINAS_BIOGRAPHY, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32810-02.html":
-            case "32811-02.html":
-            case "32812-02.html":
-            case "32813-02.html": {
-                if (qs.isCond(6)) {
-                    htmltext = event;
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+        on.npc(SOPHIA_UNDERGROUND)
+                .firstTalk(talk -> talk.open(
+                        quests.of(talk.player(), Q10293_SevenSignsForbiddenBookOfTheElmoreAdenKingdom.class)
+                                        .isAtStep(GO_TO_THE_LIBRARY, REST_OF_THE_SEARCH)
+                                ? "32863-01.html"
+                                : "32863-04.html"))
+                .pages("32863-02.html", "32863-03.html");
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext;
-        if ((qs.getCond() >= 1) && (qs.getCond() < 8)) {
-            htmltext = "32863-01.html";
-        } else {
-            htmltext = "32863-04.html";
-        }
+    private void registerTent(QuestRegistration quest) {
+        quest.start(ELCADIA)
+                .requires(
+                        player -> (player.getLevel() >= MIN_LEVEL)
+                                && quests.of(player, Q10292_SevenSignsGirlOfDoubt.class)
+                                        .isCompleted(),
+                        "32784-11.htm")
+                .offer("32784-01.htm")
+                .pages("32784-03.htm", "32784-05.html")
+                .accept("32784-04.html");
+        quest.talkAfterwards(ELCADIA).open("32784-02.html");
 
-        return htmltext;
+        quest.talk(ELCADIA).atStep(GO_TO_THE_LIBRARY).open("32784-06.html");
+        quest.talk(ELCADIA).atStep(RETURN_TO_THE_TENT).open("32784-07.html");
+        quest.link(ELCADIA, "32784-08.html").atStep(RETURN_TO_THE_TENT).open();
+        quest.link(ELCADIA, "REWARD").atStep(RETURN_TO_THE_TENT).run(this::reward);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case ELCADIA: {
-                if (qs.isCompleted()) {
-                    htmltext = "32784-02.html";
-                } else if (qs.isCreated()) {
-                    qs = player.getQuestState(Q10292_SevenSignsGirlOfDoubt.class.getSimpleName());
-                    htmltext = ((player.getLevel() >= MIN_LEVEL) && (qs != null) && qs.isCompleted())
-                            ? "32784-01.htm"
-                            : "32784-11.htm";
-                } else if (qs.isStarted()) {
-                    if (qs.isCond(1)) {
-                        htmltext = "32784-06.html";
-                    } else if (qs.isCond(8)) {
-                        htmltext = "32784-07.html";
-                    }
-                }
-                break;
-            }
-            case ELCADIA_INSTANCE: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        htmltext = "32785-01.html";
-                        break;
-                    }
-                    case 2: {
-                        htmltext = "32785-04.html";
-                        qs.setCond(3, true);
-                        break;
-                    }
-                    case 3: {
-                        htmltext = "32785-05.html";
-                        break;
-                    }
-                    case 4: {
-                        htmltext = "32785-06.html";
-                        break;
-                    }
-                    case 5: {
-                        htmltext = "32785-08.html";
-                        break;
-                    }
-                    case 6: {
-                        htmltext = "32785-09.html";
-                        break;
-                    }
-                    case 7: {
-                        qs.setCond(8, true);
-                        htmltext = "32785-11.html";
-                        break;
-                    }
-                    case 8: {
-                        htmltext = "32785-12.html";
-                        break;
-                    }
-                }
-                break;
-            }
-            case SOPHIA1: {
-                if (qs.isStarted()) {
-                    if ((qs.getCond() >= 1) && (qs.getCond() < 8)) {
-                        htmltext = "32596-01.html";
-                    } else {
-                        htmltext = "32596-05.html";
-                    }
-                }
-                break;
-            }
-            case SOPHIA2: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        htmltext = "32861-01.html";
-                        break;
-                    }
-                    case 2: {
-                        htmltext = "32861-05.html";
-                        break;
-                    }
-                    case 3: {
-                        htmltext = "32861-06.html";
-                        break;
-                    }
-                    case 4: {
-                        htmltext = "32861-09.html";
-                        break;
-                    }
-                    case 5: {
-                        htmltext = "32861-10.html";
-                        break;
-                    }
-                    case 6:
-                    case 7: {
-                        htmltext = "32861-12.html";
-                        break;
-                    }
-                    case 8: {
-                        htmltext = "32861-14.html";
-                        break;
-                    }
-                }
-                break;
-            }
-            case PILE_OF_BOOKS1: {
-                if (qs.isCond(6)) {
-                    htmltext = "32809-01.html";
-                }
-                break;
-            }
-            case PILE_OF_BOOKS2: {
-                if (qs.isCond(6)) {
-                    htmltext = "32810-01.html";
-                }
-                break;
-            }
-            case PILE_OF_BOOKS3: {
-                if (qs.isCond(6)) {
-                    htmltext = "32811-01.html";
-                }
-                break;
-            }
-            case PILE_OF_BOOKS4: {
-                if (qs.isCond(6)) {
-                    htmltext = "32812-01.html";
-                }
-                break;
-            }
-            case PILE_OF_BOOKS5: {
-                if (qs.isCond(6)) {
-                    htmltext = "32813-01.html";
-                }
-                break;
-            }
+    private void registerElcadiaInTheLibrary(QuestRegistration quest) {
+        quest.talk(ELCADIA_IN_THE_LIBRARY).atStep(GO_TO_THE_LIBRARY).open("32785-01.html");
+        quest.link(ELCADIA_IN_THE_LIBRARY, "32785-02.html")
+                .atStep(GO_TO_THE_LIBRARY)
+                .open();
+        quest.talk(ELCADIA_IN_THE_LIBRARY).atStep(TELL_ELCADIA_OF_THE_SEARCH).run(talk -> {
+            talk.progress().advanceTo(ASK_ABOUT_SOLINA);
+            talk.open("32785-04.html");
+        });
+        quest.talk(ELCADIA_IN_THE_LIBRARY).atStep(ASK_ABOUT_SOLINA).open("32785-05.html");
+        quest.talk(ELCADIA_IN_THE_LIBRARY).atStep(TELL_ELCADIA_IT_IS_FORBIDDEN).open("32785-06.html");
+        quest.link(ELCADIA_IN_THE_LIBRARY, "32785-07.html")
+                .atStep(TELL_ELCADIA_IT_IS_FORBIDDEN)
+                .run(advanceAndOpen(SAY_THE_PASSWORD, "32785-07.html"));
+        quest.talk(ELCADIA_IN_THE_LIBRARY).atStep(SAY_THE_PASSWORD).open("32785-08.html");
+        quest.talk(ELCADIA_IN_THE_LIBRARY).atStep(SEARCH_UNDERGROUND).open("32785-09.html");
+        quest.talk(ELCADIA_IN_THE_LIBRARY).atStep(BRING_THE_BOOK).run(talk -> {
+            talk.progress().advanceTo(RETURN_TO_THE_TENT);
+            talk.open("32785-11.html");
+        });
+        quest.talk(ELCADIA_IN_THE_LIBRARY).atStep(RETURN_TO_THE_TENT).open("32785-12.html");
+    }
+
+    private void registerSophia(QuestRegistration quest) {
+        quest.talk(SOPHIA_AT_THE_ENTRANCE)
+                .atStep(GO_TO_THE_LIBRARY, REST_OF_THE_SEARCH)
+                .open("32596-01.html");
+        quest.link(SOPHIA_AT_THE_ENTRANCE, "32596-03.html", "32596-04.html")
+                .atStep(GO_TO_THE_LIBRARY, REST_OF_THE_SEARCH)
+                .open();
+        quest.talk(SOPHIA_AT_THE_ENTRANCE).atStep(RETURN_TO_THE_TENT).open("32596-05.html");
+
+        quest.talk(SOPHIA_IN_THE_LIBRARY).atStep(GO_TO_THE_LIBRARY).open("32861-01.html");
+        quest.link(SOPHIA_IN_THE_LIBRARY, "32861-02.html", "32861-03.html")
+                .atStep(GO_TO_THE_LIBRARY)
+                .open();
+        quest.link(SOPHIA_IN_THE_LIBRARY, "32861-04.html")
+                .atStep(GO_TO_THE_LIBRARY)
+                .run(advanceAndOpen(TELL_ELCADIA_OF_THE_SEARCH, "32861-04.html"));
+        quest.talk(SOPHIA_IN_THE_LIBRARY).atStep(TELL_ELCADIA_OF_THE_SEARCH).open("32861-05.html");
+        quest.talk(SOPHIA_IN_THE_LIBRARY).atStep(ASK_ABOUT_SOLINA).open("32861-06.html");
+        quest.link(SOPHIA_IN_THE_LIBRARY, "32861-07.html")
+                .atStep(ASK_ABOUT_SOLINA)
+                .open();
+        quest.link(SOPHIA_IN_THE_LIBRARY, "32861-08.html")
+                .atStep(ASK_ABOUT_SOLINA)
+                .run(advanceAndOpen(TELL_ELCADIA_IT_IS_FORBIDDEN, "32861-08.html"));
+        quest.talk(SOPHIA_IN_THE_LIBRARY).atStep(TELL_ELCADIA_IT_IS_FORBIDDEN).open("32861-09.html");
+        quest.talk(SOPHIA_IN_THE_LIBRARY).atStep(SAY_THE_PASSWORD).open("32861-10.html");
+        quest.link(SOPHIA_IN_THE_LIBRARY, "32861-11.html")
+                .atStep(SAY_THE_PASSWORD)
+                .run(advanceAndOpen(SEARCH_UNDERGROUND, "32861-11.html"));
+        quest.talk(SOPHIA_IN_THE_LIBRARY)
+                .atStep(SEARCH_UNDERGROUND, BRING_THE_BOOK)
+                .open("32861-12.html");
+        quest.link(SOPHIA_IN_THE_LIBRARY, "32861-13.html")
+                .atStep(SEARCH_UNDERGROUND, BRING_THE_BOOK)
+                .open();
+        quest.talk(SOPHIA_IN_THE_LIBRARY).atStep(RETURN_TO_THE_TENT).open("32861-14.html");
+    }
+
+    private void registerBooks(QuestRegistration quest) {
+        quest.talk(SOLINAS_BOOK).atStep(SEARCH_UNDERGROUND).open("32809-01.html");
+        quest.link(SOLINAS_BOOK, "32809-02.html").atStep(SEARCH_UNDERGROUND).run(click -> {
+            items.give(click.player(), SOLINAS_BIOGRAPHY, 1);
+            click.progress().advanceTo(BRING_THE_BOOK);
+            click.open("32809-02.html");
+        });
+        for (int book : OTHER_BOOKS) {
+            quest.talk(book).atStep(SEARCH_UNDERGROUND).open(book + "-01.html");
+            quest.link(book, book + "-02.html").atStep(SEARCH_UNDERGROUND).open();
+        }
+    }
+
+    private static Consumer<QuestClick> advanceAndOpen(int step, String page) {
+        return click -> {
+            click.progress().advanceTo(step);
+            click.open(page);
+        };
+    }
+
+    private void reward(QuestClick click) {
+        if (PlayerClasses.of(click.player()).isSubclassInPlay()) {
+            click.open("32784-10.html");
+            return;
         }
 
-        return htmltext;
+        quests.rewardExperience(click.player(), 15_000_000, 1_500_000);
+        click.progress().finish();
+        click.open("32784-09.html");
     }
 }

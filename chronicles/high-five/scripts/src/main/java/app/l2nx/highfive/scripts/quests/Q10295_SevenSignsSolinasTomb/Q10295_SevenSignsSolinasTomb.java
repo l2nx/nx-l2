@@ -19,19 +19,28 @@
  */
 package app.l2nx.highfive.scripts.quests.Q10295_SevenSignsSolinasTomb;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.playerclass.PlayerClasses;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q10294_SevenSignsToTheMonasteryOfSilence.Q10294_SevenSignsToTheMonasteryOfSilence;
+import java.util.List;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Seven Signs, Solina's Tomb (10295)
  * @author Adry_85
  * @since 2.6.0.0
  */
-public class Q10295_SevenSignsSolinasTomb extends Quest {
+@RequiredArgsConstructor
+public final class Q10295_SevenSignsSolinasTomb implements Script {
     // NPCs
     private static final int ELCADIA = 32787;
     private static final int ERISS_EVIL_THOUGHTS = 32792;
@@ -40,419 +49,261 @@ public class Q10295_SevenSignsSolinasTomb extends Quest {
     private static final int ERIS = 32795;
     private static final int ANAIS = 32796;
     private static final int JUDE_VAN_ETINA = 32797;
-    private static final int TELEPORT_CONTROL_DEVICE_1 = 32837;
-    private static final int POWERFUL_DEVICE_1 = 32838;
-    private static final int POWERFUL_DEVICE_2 = 32839;
-    private static final int POWERFUL_DEVICE_3 = 32840;
-    private static final int POWERFUL_DEVICE_4 = 32841;
-    private static final int TELEPORT_CONTROL_DEVICE_2 = 32842;
+    private static final int DEVICE_TO_THE_CASKET_ROOM = 32837;
+    private static final int DEVICE_TO_THE_RESTING_PLACE = 32842;
     private static final int TOMB_OF_THE_SAINTESS = 32843;
-    private static final int TELEPORT_CONTROL_DEVICE_3 = 32844;
-    private static final int ALTAR_OF_HALLOWS_1 = 32857;
-    private static final int ALTAR_OF_HALLOWS_2 = 32858;
-    private static final int ALTAR_OF_HALLOWS_3 = 32859;
-    private static final int ALTAR_OF_HALLOWS_4 = 32860;
-
-    // Items
-    private static final int SCROLL_OF_ABSTINENCE = 17228;
-    private static final int SHIELD_OF_SACRIFICE = 17229;
-    private static final int SWORD_OF_HOLY_SPIRIT = 17230;
-    private static final int STAFF_OF_BLESSING = 17231;
+    private static final int DEVICE_TO_THE_OFFICE = 32844;
 
     // Misc
     private static final int MIN_LEVEL = 81;
 
-    public Q10295_SevenSignsSolinasTomb() {
-        super(10295);
-        addStartNpc(ERISS_EVIL_THOUGHTS);
-        addTalkId(
-                ERISS_EVIL_THOUGHTS,
-                SOLINAS_EVIL_THOUGHTS,
-                SOLINA,
-                ERIS,
-                ANAIS,
-                JUDE_VAN_ETINA,
-                TELEPORT_CONTROL_DEVICE_1,
-                POWERFUL_DEVICE_1,
-                POWERFUL_DEVICE_2,
-                POWERFUL_DEVICE_3,
-                POWERFUL_DEVICE_4,
-                TELEPORT_CONTROL_DEVICE_2,
-                TOMB_OF_THE_SAINTESS,
-                TELEPORT_CONTROL_DEVICE_3,
-                ALTAR_OF_HALLOWS_1,
-                ALTAR_OF_HALLOWS_2,
-                ALTAR_OF_HALLOWS_3,
-                ALTAR_OF_HALLOWS_4,
-                ELCADIA);
-        registerQuestItems(SCROLL_OF_ABSTINENCE, SHIELD_OF_SACRIFICE, SWORD_OF_HOLY_SPIRIT, STAFF_OF_BLESSING);
+    private static final int DEFEAT_THE_GUARDIANS = 1;
+    private static final int LISTEN_TO_SOLINA = 2;
+    private static final int RETURN_TO_ERIS = 3;
+
+    /** 1 once the guardians of the seal are dead: only then the way to the casket room is open. */
+    private static final QuestCounter SEAL_BROKEN = QuestCounter.named("sealBroken");
+    /** 1 once the guardians of the tomb are dead as well. */
+    private static final QuestCounter TOMB_OPENED = QuestCounter.named("tombOpened");
+    /** 1 once Solina has begun her story. */
+    private static final QuestCounter STORY_BEGUN = QuestCounter.named("storyBegun");
+
+    private static final List<Relic> RELICS = List.of(
+            // Scroll of Abstinence
+            Relic.builder().item(17228).altar(32859).device(32838).build(),
+            // Shield of Sacrifice
+            Relic.builder().item(17229).altar(32860).device(32839).build(),
+            // Sword of Holy Spirit
+            Relic.builder().item(17230).altar(32858).device(32840).build(),
+            // Staff of Blessing
+            Relic.builder().item(17231).altar(32857).device(32841).build());
+
+    private final Quests quests;
+    private final Items items;
+
+    /** Lies on an altar and belongs into a Powerful Device, which calls one of the guardians of the seal. */
+    @Builder(toBuilder = true)
+    private record Relic(int item, int altar, int device) {}
+
+    /** For the script of the monastery, which counts the dead guardians and has no instance of this one. */
+    public static void breakTheSeal(Player player) {
+        final QuestProgress progress = progressOf(player);
+        if (isAtTheSeal(progress)) {
+            progress.set(SEAL_BROKEN, 1);
+        }
+    }
+
+    /** As {@link #breakTheSeal}, for the guardians of the tomb. */
+    public static void openTheTomb(Player player) {
+        final QuestProgress progress = progressOf(player);
+        if (isAtTheTomb(progress)) {
+            progress.set(TOMB_OPENED, 1);
+        }
+    }
+
+    public static boolean isAtTheSeal(Player player) {
+        return isAtTheSeal(progressOf(player));
+    }
+
+    private static QuestProgress progressOf(Player player) {
+        return new Quests().of(player, Q10295_SevenSignsSolinasTomb.class);
+    }
+
+    private static boolean isAtTheSeal(QuestProgress progress) {
+        return progress.isAtStep(DEFEAT_THE_GUARDIANS) && (progress.get(SEAL_BROKEN) == 0);
+    }
+
+    private static boolean isAtTheTomb(QuestProgress progress) {
+        return progress.isAtStep(DEFEAT_THE_GUARDIANS)
+                && (progress.get(SEAL_BROKEN) == 1)
+                && (progress.get(TOMB_OPENED) == 0);
+    }
+
+    private static boolean hasPassedTheTomb(QuestProgress progress) {
+        return !isAtTheSeal(progress) && !isAtTheTomb(progress);
     }
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 10295)
+                .items(RELICS.stream().mapToInt(Relic::item).toArray());
 
-        String htmltext = null;
-        switch (event) {
-            case "32792-02.htm":
-            case "32792-04.htm":
-            case "32792-05.htm":
-            case "32792-06.htm":
-            case "32793-06.html": {
-                htmltext = event;
-                break;
-            }
-            case "32792-03.htm": {
-                qs.startQuest();
-                qs.setMemoState(1);
-                htmltext = event;
-                break;
-            }
-            case "32793-02.html":
-            case "32793-03.html": {
-                if (qs.isMemoState(3)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32793-04.html": {
-                if (qs.isMemoState(3)) {
-                    qs.setMemoState(4);
-                    qs.setCond(2, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32793-05.html":
-            case "32794-02.html": {
-                if (qs.isMemoState(4)) {
-                    qs.setMemoState(5);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32793-07.html": {
-                if (qs.isMemoState(5)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32793-08.html": {
-                if (qs.isMemoState(5)) {
-                    qs.setMemoState(6);
-                    qs.setCond(3, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32837-02.html": {
-                if (qs.getMemoState() > 1) {
-                    takeItems(
-                            player,
-                            -1,
-                            SCROLL_OF_ABSTINENCE,
-                            SHIELD_OF_SACRIFICE,
-                            SWORD_OF_HOLY_SPIRIT,
-                            STAFF_OF_BLESSING);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32838-02.html": {
-                if (qs.isMemoState(1)) {
-                    if (hasQuestItems(player, SCROLL_OF_ABSTINENCE)) {
-                        htmltext = event;
-                    } else {
-                        htmltext = "32838-03.html";
-                    }
-                }
-                break;
-            }
-            case "32839-02.html": {
-                if (qs.isMemoState(1)) {
-                    if (hasQuestItems(player, SHIELD_OF_SACRIFICE)) {
-                        htmltext = event;
-                    } else {
-                        htmltext = "32839-03.html";
-                    }
-                }
-                break;
-            }
-            case "32840-02.html": {
-                if (qs.isMemoState(1)) {
-                    if (hasQuestItems(player, SWORD_OF_HOLY_SPIRIT)) {
-                        htmltext = event;
-                    } else {
-                        htmltext = "32840-03.html";
-                    }
-                }
-                break;
-            }
-            case "32841-02.html": {
-                if (qs.isMemoState(1)) {
-                    if (hasQuestItems(player, STAFF_OF_BLESSING)) {
-                        htmltext = event;
-                    } else {
-                        htmltext = "32841-03.html";
-                    }
-                }
-                break;
-            }
-            case "32857-02.html": {
-                if (qs.isMemoState(1)) {
-                    if (hasQuestItems(player, STAFF_OF_BLESSING)) {
-                        htmltext = event;
-                    } else {
-                        giveItems(player, STAFF_OF_BLESSING, 1);
-                        htmltext = "32857-03.html";
-                    }
-                }
-                break;
-            }
-            case "32858-02.html": {
-                if (qs.isMemoState(1)) {
-                    if (hasQuestItems(player, SWORD_OF_HOLY_SPIRIT)) {
-                        htmltext = event;
-                    } else {
-                        giveItems(player, SWORD_OF_HOLY_SPIRIT, 1);
-                        htmltext = "32858-03.html";
-                    }
-                }
-                break;
-            }
-            case "32859-02.html": {
-                if (qs.isMemoState(1)) {
-                    if (hasQuestItems(player, SCROLL_OF_ABSTINENCE)) {
-                        htmltext = event;
-                    } else {
-                        giveItems(player, SCROLL_OF_ABSTINENCE, 1);
-                        htmltext = "32859-03.html";
-                    }
-                }
-                break;
-            }
-            case "32860-02.html": {
-                if (qs.isMemoState(1)) {
-                    if (hasQuestItems(player, SHIELD_OF_SACRIFICE)) {
-                        htmltext = event;
-                    } else {
-                        giveItems(player, SHIELD_OF_SACRIFICE, 1);
-                        htmltext = "32860-03.html";
-                    }
-                }
-                break;
-            }
-        }
+        registerEris(quest);
+        RELICS.forEach(relic -> registerRelic(quest, relic));
+        registerWays(quest);
+        registerSolina(quest);
 
-        return htmltext;
+        registerPhantom(quest, ERIS, "32795-01.html", "32795-02.html");
+        registerPhantom(quest, ANAIS, "32796-01.html", "32796-02.html");
+        registerPhantom(quest, JUDE_VAN_ETINA, "32797-01.html", "32797-02.html");
+        registerPhantom(quest, SOLINA, "32794-01.html", "32794-03.html");
+        quest.link(SOLINA, "32794-02.html").atStep(LISTEN_TO_SOLINA).run(click -> {
+            if (click.progress().get(STORY_BEGUN) == 0) {
+                click.progress().set(STORY_BEGUN, 1);
+                click.open("32794-02.html");
+            }
+        });
+
+        quest.talk(ELCADIA)
+                .atStep(DEFEAT_THE_GUARDIANS)
+                .run(talk -> talk.open(pageOnTheWay(talk, "32787-02.html", "32787-03.html", "32787-04.html")));
+        registerPhantom(quest, ELCADIA, "32787-05.html", "32787-06.html");
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCompleted()) {
-            if (npc.getId() == ERISS_EVIL_THOUGHTS) {
-                htmltext = "32792-07.html";
+    private void registerEris(QuestRegistration quest) {
+        quest.start(ERISS_EVIL_THOUGHTS)
+                .onlyFor(player -> (player.getLevel() >= MIN_LEVEL)
+                        && quests.of(player, Q10294_SevenSignsToTheMonasteryOfSilence.class)
+                                .isCompleted())
+                .offer("32792-01.htm")
+                .pages("32792-02.htm", "32792-04.htm", "32792-05.htm", "32792-06.htm")
+                .accept("32792-03.htm");
+        quest.talkAfterwards(ERISS_EVIL_THOUGHTS).open("32792-07.html");
+
+        quest.talk(ERISS_EVIL_THOUGHTS)
+                .atStep(DEFEAT_THE_GUARDIANS)
+                .run(talk -> talk.open(pageOnTheWay(talk, "32792-12.html", "32792-08.html", "32792-09.html")));
+        quest.talk(ERISS_EVIL_THOUGHTS).atStep(LISTEN_TO_SOLINA).open("32792-09.html");
+        quest.talk(ERISS_EVIL_THOUGHTS).atStep(RETURN_TO_ERIS).run(this::reward);
+    }
+
+    private static String pageOnTheWay(QuestTalk talk, String atTheSeal, String atTheTomb, String past) {
+        if (isAtTheSeal(talk.progress())) {
+            return atTheSeal;
+        }
+        return isAtTheTomb(talk.progress()) ? atTheTomb : past;
+    }
+
+    private void registerRelic(QuestRegistration quest, Relic relic) {
+        final int altar = relic.altar();
+        openAtTheSeal(quest, altar, altar + "-01.html");
+        quest.link(altar, altar + "-02.html").atStep(DEFEAT_THE_GUARDIANS).run(click -> {
+            if (!isAtTheSeal(click.progress())) {
+                return;
             }
-        } else if (qs.isCreated()) {
-            final QuestState st1 = player.getQuestState(Q10294_SevenSignsToTheMonasteryOfSilence.class.getSimpleName());
-            if ((player.getLevel() >= MIN_LEVEL) && (st1 != null) && (st1.isCompleted())) {
-                htmltext = "32792-01.htm";
+            if (items.has(click.player(), relic.item())) {
+                click.open(altar + "-02.html");
+            } else {
+                items.give(click.player(), relic.item(), 1);
+                click.open(altar + "-03.html");
             }
-        } else if (qs.isStarted()) {
-            switch (npc.getId()) {
-                case ERISS_EVIL_THOUGHTS: {
-                    final int memoState = qs.getMemoState();
-                    if (memoState == 1) {
-                        htmltext = "32792-12.html";
-                    } else if (memoState == 2) {
-                        htmltext = "32792-08.html";
-                    } else if ((memoState > 2) && (memoState < 6)) {
-                        htmltext = "32792-09.html";
-                    } else if (memoState == 6) {
-                        if (PlayerClasses.of(player).isSubclassInPlay()) {
-                            htmltext = "32792-10.html";
-                        } else {
-                            addExpAndSp(player, 125000000, 12500000);
-                            qs.exitQuest(false, true);
-                            htmltext = "32792-11.html";
-                        }
-                    }
-                    break;
-                }
-                case SOLINAS_EVIL_THOUGHTS: {
-                    switch (qs.getMemoState()) {
-                        case 3: {
-                            htmltext = "32793-01.html";
-                            break;
-                        }
-                        case 4: {
-                            htmltext = "32793-09.html";
-                            break;
-                        }
-                        case 5: {
-                            htmltext = "32793-10.html";
-                            break;
-                        }
-                        case 6: {
-                            htmltext = "32793-11.html";
-                            break;
-                        }
-                    }
-                    break;
-                }
-                case SOLINA: {
-                    if (qs.isMemoState(4)) {
-                        htmltext = "32794-01.html";
-                    } else if (qs.isMemoState(5)) {
-                        htmltext = "32794-03.html";
-                    }
-                    break;
-                }
-                case ERIS: {
-                    if (qs.isMemoState(4)) {
-                        htmltext = "32795-01.html";
-                    } else if (qs.isMemoState(5)) {
-                        htmltext = "32795-02.html";
-                    }
-                    break;
-                }
-                case ANAIS: {
-                    if (qs.isMemoState(4)) {
-                        htmltext = "32796-01.html";
-                    } else if (qs.isMemoState(5)) {
-                        htmltext = "32796-02.html";
-                    }
-                    break;
-                }
-                case JUDE_VAN_ETINA: {
-                    if (qs.isMemoState(4)) {
-                        htmltext = "32797-01.html";
-                    } else if (qs.isMemoState(5)) {
-                        htmltext = "32797-02.html";
-                    }
-                    break;
-                }
-                case TELEPORT_CONTROL_DEVICE_1: {
-                    if (qs.getMemoState() > 1) {
-                        takeItems(
-                                player,
-                                -1,
-                                SCROLL_OF_ABSTINENCE,
-                                SHIELD_OF_SACRIFICE,
-                                SWORD_OF_HOLY_SPIRIT,
-                                STAFF_OF_BLESSING);
-                        htmltext = "32837-01.html";
-                    } else if (qs.isMemoState(1)) {
-                        htmltext = "32837-03.html";
-                    }
-                    break;
-                }
-                case POWERFUL_DEVICE_1: {
-                    if (qs.isMemoState(1)) {
-                        htmltext = "32838-01.html";
-                    }
-                    break;
-                }
-                case POWERFUL_DEVICE_2: {
-                    if (qs.isMemoState(1)) {
-                        htmltext = "32839-01.html";
-                    }
-                    break;
-                }
-                case POWERFUL_DEVICE_3: {
-                    if (qs.isMemoState(1)) {
-                        htmltext = "32840-01.html";
-                    }
-                    break;
-                }
-                case POWERFUL_DEVICE_4: {
-                    if (qs.isMemoState(1)) {
-                        htmltext = "32841-01.html";
-                    }
-                    break;
-                }
-                case TELEPORT_CONTROL_DEVICE_2: {
-                    if (qs.getMemoState() > 2) {
-                        htmltext = "32842-01.html";
-                    }
-                    break;
-                }
-                case TOMB_OF_THE_SAINTESS: {
-                    if (qs.isMemoState(2)) {
-                        htmltext = "32843-01.html";
-                    } else if (qs.getMemoState() > 2) {
-                        htmltext = "32843-02.html";
-                    }
-                    break;
-                }
-                case TELEPORT_CONTROL_DEVICE_3: {
-                    if (qs.getMemoState() > 2) {
-                        htmltext = "32844-01.html";
-                    }
-                    break;
-                }
-                case ALTAR_OF_HALLOWS_1: {
-                    if (qs.isMemoState(1)) {
-                        htmltext = "32857-01.html";
-                    }
-                    break;
-                }
-                case ALTAR_OF_HALLOWS_2: {
-                    if (qs.isMemoState(1)) {
-                        htmltext = "32858-01.html";
-                    }
-                    break;
-                }
-                case ALTAR_OF_HALLOWS_3: {
-                    if (qs.isMemoState(1)) {
-                        htmltext = "32859-01.html";
-                    }
-                    break;
-                }
-                case ALTAR_OF_HALLOWS_4: {
-                    if (qs.isMemoState(1)) {
-                        htmltext = "32860-01.html";
-                    }
-                    break;
-                }
-                case ELCADIA: {
-                    final int memoState = qs.getMemoState();
-                    if (memoState < 1) {
-                        htmltext = "32787-01.html";
-                    } else {
-                        switch (memoState) {
-                            case 1: {
-                                htmltext = "32787-02.html";
-                                break;
-                            }
-                            case 2: {
-                                htmltext = "32787-03.html";
-                                break;
-                            }
-                            case 3: {
-                                htmltext = "32787-04.html";
-                                break;
-                            }
-                            case 4: {
-                                htmltext = "32787-05.html";
-                                break;
-                            }
-                            case 5: {
-                                htmltext = "32787-06.html";
-                                break;
-                            }
-                        }
-                    }
-                    break;
-                }
+        });
+
+        final int device = relic.device();
+        openAtTheSeal(quest, device, device + "-01.html");
+        quest.link(device, device + "-02.html").atStep(DEFEAT_THE_GUARDIANS).run(click -> {
+            if (isAtTheSeal(click.progress())) {
+                click.open(device + (items.has(click.player(), relic.item()) ? "-02.html" : "-03.html"));
             }
+        });
+    }
+
+    private static void openAtTheSeal(QuestRegistration quest, int npcId, String page) {
+        quest.talk(npcId).atStep(DEFEAT_THE_GUARDIANS).run(talk -> openIf(isAtTheSeal(talk.progress()), talk, page));
+    }
+
+    private void registerWays(QuestRegistration quest) {
+        quest.talk(DEVICE_TO_THE_CASKET_ROOM).atAnyStep().run(talk -> {
+            if (isAtTheSeal(talk.progress())) {
+                talk.open("32837-03.html");
+            } else {
+                takeTheRelics(talk.player());
+                talk.open("32837-01.html");
+            }
+        });
+        quest.link(DEVICE_TO_THE_CASKET_ROOM, "32837-02.html").atAnyStep().run(click -> {
+            if (!isAtTheSeal(click.progress())) {
+                takeTheRelics(click.player());
+                click.open("32837-02.html");
+            }
+        });
+
+        quest.talk(TOMB_OF_THE_SAINTESS).atAnyStep().run(talk -> {
+            final boolean closed = isAtTheTomb(talk.progress());
+            openIf(!isAtTheSeal(talk.progress()), talk, closed ? "32843-01.html" : "32843-02.html");
+        });
+        quest.talk(DEVICE_TO_THE_RESTING_PLACE)
+                .atAnyStep()
+                .run(talk -> openIf(hasPassedTheTomb(talk.progress()), talk, "32842-01.html"));
+        quest.talk(DEVICE_TO_THE_OFFICE)
+                .atAnyStep()
+                .run(talk -> openIf(hasPassedTheTomb(talk.progress()), talk, "32844-01.html"));
+    }
+
+    private void registerSolina(QuestRegistration quest) {
+        quest.talk(SOLINAS_EVIL_THOUGHTS)
+                .atStep(DEFEAT_THE_GUARDIANS)
+                .run(talk -> openIf(hasPassedTheTomb(talk.progress()), talk, "32793-01.html"));
+        for (String page : List.of("32793-02.html", "32793-03.html")) {
+            quest.link(SOLINAS_EVIL_THOUGHTS, page).atStep(DEFEAT_THE_GUARDIANS).run(click -> {
+                if (hasPassedTheTomb(click.progress())) {
+                    click.open(page);
+                }
+            });
+        }
+        quest.link(SOLINAS_EVIL_THOUGHTS, "32793-04.html")
+                .atStep(DEFEAT_THE_GUARDIANS)
+                .run(click -> {
+                    if (hasPassedTheTomb(click.progress())) {
+                        click.progress().advanceTo(LISTEN_TO_SOLINA);
+                        click.open("32793-04.html");
+                    }
+                });
+
+        registerPhantom(quest, SOLINAS_EVIL_THOUGHTS, "32793-09.html", "32793-10.html");
+        quest.link(SOLINAS_EVIL_THOUGHTS, "32793-05.html")
+                .atStep(LISTEN_TO_SOLINA)
+                .run(click -> {
+                    if (click.progress().get(STORY_BEGUN) == 0) {
+                        click.progress().set(STORY_BEGUN, 1);
+                        click.open("32793-05.html");
+                    }
+                });
+        for (String page : List.of("32793-06.html", "32793-07.html")) {
+            quest.link(SOLINAS_EVIL_THOUGHTS, page).atStep(LISTEN_TO_SOLINA).run(click -> {
+                if (click.progress().get(STORY_BEGUN) == 1) {
+                    click.open(page);
+                }
+            });
+        }
+        quest.link(SOLINAS_EVIL_THOUGHTS, "32793-08.html")
+                .atStep(LISTEN_TO_SOLINA)
+                .run(click -> {
+                    if (click.progress().get(STORY_BEGUN) == 1) {
+                        click.progress().advanceTo(RETURN_TO_ERIS);
+                        click.open("32793-08.html");
+                    }
+                });
+        quest.talk(SOLINAS_EVIL_THOUGHTS).atStep(RETURN_TO_ERIS).open("32793-11.html");
+    }
+
+    /** While Solina tells her story each of them has one page before she begins and one after it. */
+    private static void registerPhantom(QuestRegistration quest, int npcId, String before, String after) {
+        quest.talk(npcId)
+                .atStep(LISTEN_TO_SOLINA)
+                .run(talk -> talk.open(talk.progress().get(STORY_BEGUN) == 0 ? before : after));
+    }
+
+    private static void openIf(boolean condition, QuestTalk talk, String page) {
+        if (condition) {
+            talk.open(page);
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void takeTheRelics(Player player) {
+        RELICS.forEach(relic -> items.takeAll(player, relic.item()));
+    }
+
+    private void reward(QuestTalk talk) {
+        if (PlayerClasses.of(talk.player()).isSubclassInPlay()) {
+            talk.open("32792-10.html");
+            return;
         }
 
-        return htmltext;
+        quests.rewardExperience(talk.player(), 125_000_000, 12_500_000);
+        talk.progress().finish();
+        talk.open("32792-11.html");
     }
 }

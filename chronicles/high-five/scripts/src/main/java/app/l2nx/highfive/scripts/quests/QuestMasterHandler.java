@@ -36,10 +36,6 @@ import app.l2nx.highfive.scripts.quests.Q00001_LettersOfLove.Q00001_LettersOfLov
 import app.l2nx.highfive.scripts.quests.Q00002_WhatWomenWant.Q00002_WhatWomenWant;
 import app.l2nx.highfive.scripts.quests.Q00004_LongLiveThePaagrioLord.Q00004_LongLiveThePaagrioLord;
 import app.l2nx.highfive.scripts.quests.Q00005_MinersFavor.Q00005_MinersFavor;
-import app.l2nx.highfive.scripts.quests.Q00022_TragedyInVonHellmannForest.Q00022_TragedyInVonHellmannForest;
-import app.l2nx.highfive.scripts.quests.Q00023_LidiasHeart.Q00023_LidiasHeart;
-import app.l2nx.highfive.scripts.quests.Q00024_InhabitantsOfTheForestOfTheDead.Q00024_InhabitantsOfTheForestOfTheDead;
-import app.l2nx.highfive.scripts.quests.Q00025_HidingBehindTheTruth.Q00025_HidingBehindTheTruth;
 import app.l2nx.highfive.scripts.quests.Q00060_GoodWorksReward.Q00060_GoodWorksReward;
 import app.l2nx.highfive.scripts.quests.Q00063_PathOfTheWarder.Q00063_PathOfTheWarder;
 import app.l2nx.highfive.scripts.quests.Q00064_CertifiedBerserker.Q00064_CertifiedBerserker;
@@ -65,13 +61,6 @@ import app.l2nx.highfive.scripts.quests.Q00132_MatrasCuriosity.Q00132_MatrasCuri
 import app.l2nx.highfive.scripts.quests.Q00134_TempleMissionary.Q00134_TempleMissionary;
 import app.l2nx.highfive.scripts.quests.Q00135_TempleExecutor.Q00135_TempleExecutor;
 import app.l2nx.highfive.scripts.quests.Q00136_MoreThanMeetsTheEye.Q00136_MoreThanMeetsTheEye;
-import app.l2nx.highfive.scripts.quests.Q00137_TempleChampionPart1.Q00137_TempleChampionPart1;
-import app.l2nx.highfive.scripts.quests.Q00138_TempleChampionPart2.Q00138_TempleChampionPart2;
-import app.l2nx.highfive.scripts.quests.Q00139_ShadowFoxPart1.Q00139_ShadowFoxPart1;
-import app.l2nx.highfive.scripts.quests.Q00140_ShadowFoxPart2.Q00140_ShadowFoxPart2;
-import app.l2nx.highfive.scripts.quests.Q00141_ShadowFoxPart3.Q00141_ShadowFoxPart3;
-import app.l2nx.highfive.scripts.quests.Q00142_FallenAngelRequestOfDawn.Q00142_FallenAngelRequestOfDawn;
-import app.l2nx.highfive.scripts.quests.Q00143_FallenAngelRequestOfDusk.Q00143_FallenAngelRequestOfDusk;
 import app.l2nx.highfive.scripts.quests.Q00144_PailakaInjuredDragon.Q00144_PailakaInjuredDragon;
 import app.l2nx.highfive.scripts.quests.Q00147_PathtoBecominganEliteMercenary.Q00147_PathtoBecominganEliteMercenary;
 import app.l2nx.highfive.scripts.quests.Q00148_PathtoBecominganExaltedMercenary.Q00148_PathtoBecominganExaltedMercenary;
@@ -83,12 +72,6 @@ import app.l2nx.highfive.scripts.quests.Q00171_ActsOfEvil.Q00171_ActsOfEvil;
 import app.l2nx.highfive.scripts.quests.Q00174_SupplyCheck.Q00174_SupplyCheck;
 import app.l2nx.highfive.scripts.quests.Q00175_TheWayOfTheWarrior.Q00175_TheWayOfTheWarrior;
 import app.l2nx.highfive.scripts.quests.Q00176_StepsForHonor.Q00176_StepsForHonor;
-import app.l2nx.highfive.scripts.quests.Q00192_SevenSignsSeriesOfDoubt.Q00192_SevenSignsSeriesOfDoubt;
-import app.l2nx.highfive.scripts.quests.Q00193_SevenSignsDyingMessage.Q00193_SevenSignsDyingMessage;
-import app.l2nx.highfive.scripts.quests.Q00195_SevenSignsSecretRitualOfThePriests.Q00195_SevenSignsSecretRitualOfThePriests;
-import app.l2nx.highfive.scripts.quests.Q00196_SevenSignsSealOfTheEmperor.Q00196_SevenSignsSealOfTheEmperor;
-import app.l2nx.highfive.scripts.quests.Q00197_SevenSignsTheSacredBookOfSeal.Q00197_SevenSignsTheSacredBookOfSeal;
-import app.l2nx.highfive.scripts.quests.Q00198_SevenSignsEmbryo.Q00198_SevenSignsEmbryo;
 import app.l2nx.highfive.scripts.quests.Q00211_TrialOfTheChallenger.Q00211_TrialOfTheChallenger;
 import app.l2nx.highfive.scripts.quests.Q00212_TrialOfDuty.Q00212_TrialOfDuty;
 import app.l2nx.highfive.scripts.quests.Q00217_TestimonyOfTrust.Q00217_TestimonyOfTrust;
@@ -103,10 +86,6 @@ import app.l2nx.highfive.scripts.quests.Q00227_TestOfTheReformer.Q00227_TestOfTh
 import app.l2nx.highfive.scripts.quests.Q00229_TestOfWitchcraft.Q00229_TestOfWitchcraft;
 import app.l2nx.highfive.scripts.quests.Q00231_TestOfTheMaestro.Q00231_TestOfTheMaestro;
 import app.l2nx.highfive.scripts.quests.Q00232_TestOfTheLord.Q00232_TestOfTheLord;
-import app.l2nx.highfive.scripts.quests.Q00234_FatesWhisper.Q00234_FatesWhisper;
-import app.l2nx.highfive.scripts.quests.Q00236_SeedsOfChaos.Q00236_SeedsOfChaos;
-import app.l2nx.highfive.scripts.quests.Q00242_PossessorOfAPreciousSoul2.Q00242_PossessorOfAPreciousSoul2;
-import app.l2nx.highfive.scripts.quests.Q00246_PossessorOfAPreciousSoul3.Q00246_PossessorOfAPreciousSoul3;
 import app.l2nx.highfive.scripts.quests.Q00250_WatchWhatYouEat.Q00250_WatchWhatYouEat;
 import app.l2nx.highfive.scripts.quests.Q00254_LegendaryTales.Q00254_LegendaryTales;
 import app.l2nx.highfive.scripts.quests.Q00255_Tutorial.Q00255_Tutorial;
@@ -195,8 +174,6 @@ import app.l2nx.highfive.scripts.quests.Q00716_PathToBecomingALordRune.Q00716_Pa
 import app.l2nx.highfive.scripts.quests.Q00726_LightWithinTheDarkness.Q00726_LightWithinTheDarkness;
 import app.l2nx.highfive.scripts.quests.Q00727_HopeWithinTheDarkness.Q00727_HopeWithinTheDarkness;
 import app.l2nx.highfive.scripts.quests.Q00905_RefinedDragonBlood.Q00905_RefinedDragonBlood;
-import app.l2nx.highfive.scripts.quests.Q00998_FallenAngelSelect.Q00998_FallenAngelSelect;
-import app.l2nx.highfive.scripts.quests.Q10272_LightFragment.Q10272_LightFragment;
 import app.l2nx.highfive.scripts.quests.Q10273_GoodDayToFly.Q10273_GoodDayToFly;
 import app.l2nx.highfive.scripts.quests.Q10274_CollectingInTheAir.Q10274_CollectingInTheAir;
 import app.l2nx.highfive.scripts.quests.Q10283_RequestOfIceMerchant.Q10283_RequestOfIceMerchant;
@@ -205,11 +182,6 @@ import app.l2nx.highfive.scripts.quests.Q10285_MeetingSirra.Q10285_MeetingSirra;
 import app.l2nx.highfive.scripts.quests.Q10286_ReunionWithSirra.Q10286_ReunionWithSirra;
 import app.l2nx.highfive.scripts.quests.Q10287_StoryOfThoseLeft.Q10287_StoryOfThoseLeft;
 import app.l2nx.highfive.scripts.quests.Q10288_SecretMission.Q10288_SecretMission;
-import app.l2nx.highfive.scripts.quests.Q10292_SevenSignsGirlOfDoubt.Q10292_SevenSignsGirlOfDoubt;
-import app.l2nx.highfive.scripts.quests.Q10293_SevenSignsForbiddenBookOfTheElmoreAdenKingdom.Q10293_SevenSignsForbiddenBookOfTheElmoreAdenKingdom;
-import app.l2nx.highfive.scripts.quests.Q10294_SevenSignsToTheMonasteryOfSilence.Q10294_SevenSignsToTheMonasteryOfSilence;
-import app.l2nx.highfive.scripts.quests.Q10295_SevenSignsSolinasTomb.Q10295_SevenSignsSolinasTomb;
-import app.l2nx.highfive.scripts.quests.Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal.Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal;
 
 /**
  * @author NosBit, Mobius
@@ -221,10 +193,6 @@ public class QuestMasterHandler {
         Q00002_WhatWomenWant.class,
         Q00004_LongLiveThePaagrioLord.class,
         Q00005_MinersFavor.class,
-        Q00022_TragedyInVonHellmannForest.class,
-        Q00023_LidiasHeart.class,
-        Q00024_InhabitantsOfTheForestOfTheDead.class,
-        Q00025_HidingBehindTheTruth.class,
         Q00057_NewbieShots.class,
         Q00060_GoodWorksReward.class,
         Q00063_PathOfTheWarder.class,
@@ -251,13 +219,6 @@ public class QuestMasterHandler {
         Q00134_TempleMissionary.class,
         Q00135_TempleExecutor.class,
         Q00136_MoreThanMeetsTheEye.class,
-        Q00137_TempleChampionPart1.class,
-        Q00138_TempleChampionPart2.class,
-        Q00139_ShadowFoxPart1.class,
-        Q00140_ShadowFoxPart2.class,
-        Q00141_ShadowFoxPart3.class,
-        Q00142_FallenAngelRequestOfDawn.class,
-        Q00143_FallenAngelRequestOfDusk.class,
         Q00144_PailakaInjuredDragon.class,
         Q00147_PathtoBecominganEliteMercenary.class,
         Q00148_PathtoBecominganExaltedMercenary.class,
@@ -269,12 +230,6 @@ public class QuestMasterHandler {
         Q00174_SupplyCheck.class,
         Q00175_TheWayOfTheWarrior.class,
         Q00176_StepsForHonor.class,
-        Q00192_SevenSignsSeriesOfDoubt.class,
-        Q00193_SevenSignsDyingMessage.class,
-        Q00195_SevenSignsSecretRitualOfThePriests.class,
-        Q00196_SevenSignsSealOfTheEmperor.class,
-        Q00197_SevenSignsTheSacredBookOfSeal.class,
-        Q00198_SevenSignsEmbryo.class,
         Q00201_HumanFighterTutorial.class,
         Q00202_HumanMageTutorial.class,
         Q00203_ElfTutorial.class,
@@ -298,10 +253,6 @@ public class QuestMasterHandler {
         Q00229_TestOfWitchcraft.class,
         Q00231_TestOfTheMaestro.class,
         Q00232_TestOfTheLord.class,
-        Q00234_FatesWhisper.class,
-        Q00236_SeedsOfChaos.class,
-        Q00242_PossessorOfAPreciousSoul2.class,
-        Q00246_PossessorOfAPreciousSoul3.class,
         Q00250_WatchWhatYouEat.class,
         Q00254_LegendaryTales.class,
         Q00255_Tutorial.class,
@@ -390,8 +341,6 @@ public class QuestMasterHandler {
         Q00726_LightWithinTheDarkness.class,
         Q00727_HopeWithinTheDarkness.class,
         Q00905_RefinedDragonBlood.class,
-        Q00998_FallenAngelSelect.class,
-        Q10272_LightFragment.class,
         Q10273_GoodDayToFly.class,
         Q10274_CollectingInTheAir.class,
         Q10283_RequestOfIceMerchant.class,
@@ -400,11 +349,6 @@ public class QuestMasterHandler {
         Q10286_ReunionWithSirra.class,
         Q10287_StoryOfThoseLeft.class,
         Q10288_SecretMission.class,
-        Q10292_SevenSignsGirlOfDoubt.class,
-        Q10293_SevenSignsForbiddenBookOfTheElmoreAdenKingdom.class,
-        Q10294_SevenSignsToTheMonasteryOfSilence.class,
-        Q10295_SevenSignsSolinasTomb.class,
-        Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal.class,
     };
 
     public static void main(String[] args) throws ReflectiveOperationException {

@@ -21,7 +21,6 @@ import app.l2nx.highfive.script.Scene;
 import app.l2nx.highfive.script.Scenes;
 import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.world.casting.Casting;
-import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -68,7 +67,7 @@ class Q00194_SevenSignsMammonsContractTest {
     @Test
     void athebaldt_shouldShowTheMovie() {
         final Scene scene = mock(Scene.class);
-        when(scenes.forPlayers(List.of(player))).thenReturn(scene);
+        when(scenes.forPlayer(player)).thenReturn(scene);
         play.startQuest(player, NAME, LISTEN_TO_ATHEBALDT);
 
         play.click(player, SIR_GUSTAV_ATHEBALDT, "showmovie");

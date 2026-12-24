@@ -3195,8 +3195,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 fight.act(() -> {
                     final Player hero = fight.player("hero", PlayerClass.WARRIOR, 0);
                     hero.setInvul(true);
-                    start("Q10295_SevenSignsSolinasTomb", hero).setMemoState(1);
-                    start("Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal", hero).setMemoState(2);
+                    start("Q10295_SevenSignsSolinasTomb", hero).setCond(1);
+                    start("Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal", hero).setCond(2);
                     RELICS.keySet().forEach(relic -> fight.give(hero, relic, 1));
                     run[0] = enter(hero);
                 });
@@ -3212,7 +3212,9 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     does(fight, run[0], "USE_SCROLL");
                     fight.require("a guardian for each relic", () -> alive(run[0], GUARDIANS_OF_SOLINA) == 4);
                     kill(fight, run[0], GUARDIANS_OF_SOLINA);
-                    fight.require("the quest goes on", () -> memo(fight, "Q10295_SevenSignsSolinasTomb") == 2);
+                    fight.require(
+                            "the quest goes on",
+                            () -> counter(fight, "Q10295_SevenSignsSolinasTomb", "sealBroken") == 1);
 
                     does(fight, run[0], "CASKET_ROOM");
                     does(fight, run[0], "TOMB_GUARDIAN_SPAWN");
@@ -3220,7 +3222,9 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     fight.require("the tomb is not", () -> !isOpen(run[0], DOOR_OF_THE_TOMB));
                     kill(fight, run[0], GUARDIANS_OF_THE_TOMB);
                     fight.require("now it is", () -> isOpen(run[0], DOOR_OF_THE_TOMB));
-                    fight.require("the quest is done here", () -> memo(fight, "Q10295_SevenSignsSolinasTomb") == 3);
+                    fight.require(
+                            "the quest is done here",
+                            () -> counter(fight, "Q10295_SevenSignsSolinasTomb", "tombOpened") == 1);
 
                     does(fight, run[0], "START_MOVIE_Q10296");
                     fight.play(Duration.ofSeconds(61));
@@ -3229,7 +3233,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     kill(fight, run[0], ETIS);
                     fight.require(
                             "his death counts",
-                            () -> memo(fight, "Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal") == 3);
+                            () -> counter(fight, "Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal", "etisDefeated") == 1);
                     fight.play(Duration.ofSeconds(65));
                     fight.require(
                             "Elcadia is back with the player",
@@ -3259,8 +3263,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
             return state;
         }
 
-        private static int memo(RecordedFight fight, String quest) {
-            return hero(fight).getQuestState(quest).getMemoState();
+        private static int counter(RecordedFight fight, String quest, String name) {
+            return hero(fight).getQuestState(quest).getInt(name);
         }
 
         private static void does(RecordedFight fight, InstanceWorld run, String event) {
