@@ -20,7 +20,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.PlayerWorldEntry;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.html.DialogAction.ScriptEvent;
+import app.l2nx.highfive.html.DialogAction.FollowScriptLink;
 import app.l2nx.highfive.html.DialogLinks;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.network.GameClient;
@@ -284,7 +284,7 @@ class HighFiveApplicationTest extends HighFiveServerTest {
         /** Scripts of the new API only: what the old ones answer is known nowhere. */
         @Test
         void everyLinkOfAScript_shouldHaveAHandler() throws Exception {
-            final List<ScriptEvent> links = new ArrayList<>();
+            final List<FollowScriptLink> links = new ArrayList<>();
             try (Stream<Path> pages = Files.walk(Path.of("data"))) {
                 for (Path page : pages.filter(file -> file.toString().matches(".*\\.html?"))
                         .toList()) {
@@ -292,13 +292,13 @@ class HighFiveApplicationTest extends HighFiveServerTest {
                             .matcher(Files.readString(page))
                             .results()
                             .map(link -> DialogLinks.parse(link.group(1).trim()))
-                            .filter(ScriptEvent.class::isInstance)
-                            .map(ScriptEvent.class::cast)
+                            .filter(FollowScriptLink.class::isInstance)
+                            .map(FollowScriptLink.class::cast)
                             .forEach(links::add);
                 }
             }
 
-            final CompletableFuture<List<ScriptEvent>> dead = new CompletableFuture<>();
+            final CompletableFuture<List<FollowScriptLink>> dead = new CompletableFuture<>();
             WorldPartition.loop()
                     .execute(() -> dead.complete(links.stream()
                             .filter(link -> scripts.owns(link.script())
