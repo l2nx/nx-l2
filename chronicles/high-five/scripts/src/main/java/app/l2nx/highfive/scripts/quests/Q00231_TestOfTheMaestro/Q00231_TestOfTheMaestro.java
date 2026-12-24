@@ -19,22 +19,34 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00231_TestOfTheMaestro;
 
-import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Timers;
 import app.l2nx.highfive.scripts.quests.SecondClassDiamonds;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Test Of The Maestro (231)
  * @author ivantotov
  */
-public class Q00231_TestOfTheMaestro extends Quest {
+@RequiredArgsConstructor
+public final class Q00231_TestOfTheMaestro implements Script {
     // NPCs
     private static final int IRON_GATES_LOCKIRIN = 30531;
     private static final int GOLDEN_WHEELS_SPIRON = 30532;
@@ -80,360 +92,380 @@ public class Q00231_TestOfTheMaestro extends Quest {
     // Misc
     private static final int MIN_LEVEL = 39;
 
-    public Q00231_TestOfTheMaestro() {
-        super(231);
-        addStartNpc(IRON_GATES_LOCKIRIN);
-        addTalkId(
-                IRON_GATES_LOCKIRIN,
-                GOLDEN_WHEELS_SPIRON,
-                SILVER_SCALES_BALANKI,
-                BRONZE_KEYS_KEEF,
-                GRAY_PILLAR_MEMBER_FILAUR,
-                BLACK_ANVILS_ARIN,
-                MASTER_TOMA,
-                CHIEF_CROTO,
-                JAILER_DUBABAH,
-                RESEARCHER_LORAIN);
-        addKillId(KING_BUGBEAR, GIANT_MIST_LEECH, STINGER_WASP, MARSH_SPIDER, EVIL_EYE_LORD);
-        registerQuestItems(
-                RECOMMENDATION_OF_BALANKI,
-                RECOMMENDATION_OF_FILAUR,
-                RECOMMENDATION_OF_ARIN,
-                LETTER_OF_SOLDER_DERACHMENT,
-                PAINT_OF_KAMURU,
-                NECKLACE_OF_KAMUTU,
-                PAINT_OF_TELEPORT_DEVICE,
-                TELEPORT_DEVICE,
-                ARCHITECTURE_OF_CRUMA,
-                REPORT_OF_CRUMA,
-                INGREDIENTS_OF_ANTIDOTE,
-                STINGER_WASP_NEEDLE,
-                MARSH_SPIDERS_WEB,
-                BLOOD_OF_LEECH,
-                BROKEN_TELEPORT_DEVICE);
-    }
+    private static final int GET_THE_RECOMMENDATIONS = 1;
+    private static final int RETURN = 2;
+
+    /** The errand for one of the elders: only one at a time, 0 between them. */
+    private static final QuestCounter ERRAND = QuestCounter.named("errand");
+
+    private static final int NO_ERRAND = 0;
+    // For Balanki
+    private static final int PERSUADE_CROTO = 1;
+    private static final int FIND_KAMURU = 2;
+    private static final int BRING_THE_PROMISE = 3;
+    // For Arin
+    private static final int MEET_TOMA = 4;
+    private static final int RETURN_TO_TOMA = 5;
+    private static final int BRING_THE_DEVICES = 6;
+    // For Filaur
+    private static final int MEET_LORAIN = 7;
+    private static final int GATHER_FOR_THE_ANTIDOTE = 8;
+    private static final int BRING_THE_REPORT = 9;
+
+    /** 1 once the elder has written the recommendation. */
+    private static final QuestCounter BALANKI_RECOMMENDS = QuestCounter.named("balankiRecommends");
+
+    private static final QuestCounter ARIN_RECOMMENDS = QuestCounter.named("arinRecommends");
+    private static final QuestCounter FILAUR_RECOMMENDS = QuestCounter.named("filaurRecommends");
+
+    private static final int DEVICES = 5;
+    private static final int INGREDIENTS = 10;
+
+    private static final Location LANDING_PLACE = new Location(140352, -194133, -3146);
+    private static final Location AMBUSH = new Location(140395, -194147, -3146);
+    private static final int KING_BUGBEARS = 3;
+    private static final Duration UNTIL_THE_AMBUSH = Duration.ofSeconds(5);
+    private static final Duration STAY_OF_THE_BUGBEARS = Duration.ofSeconds(200);
+
+    private final Quests quests;
+    private final Items items;
+    private final Timers timers;
+    private final Spawns spawns;
+    private final NpcAi ai;
+    private final Movements movements;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 231)
+                .items(
+                        RECOMMENDATION_OF_BALANKI,
+                        RECOMMENDATION_OF_FILAUR,
+                        RECOMMENDATION_OF_ARIN,
+                        LETTER_OF_SOLDER_DERACHMENT,
+                        PAINT_OF_KAMURU,
+                        NECKLACE_OF_KAMUTU,
+                        PAINT_OF_TELEPORT_DEVICE,
+                        TELEPORT_DEVICE,
+                        ARCHITECTURE_OF_CRUMA,
+                        REPORT_OF_CRUMA,
+                        INGREDIENTS_OF_ANTIDOTE,
+                        STINGER_WASP_NEEDLE,
+                        MARSH_SPIDERS_WEB,
+                        BLOOD_OF_LEECH,
+                        BROKEN_TELEPORT_DEVICE);
 
-        String htmltext = null;
-        switch (event) {
-            case "ACCEPT": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    qs.setMemoState(1);
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                    if (SecondClassDiamonds.areDueTo(player)) {
-                        giveItems(player, DIMENSIONAL_DIAMOND, 23);
-                        SecondClassDiamonds.given(player);
-                        htmltext = "30531-04a.htm";
-                    } else {
-                        htmltext = "30531-04.htm";
-                    }
-                }
-                break;
-            }
-            case "30533-02.html": {
-                qs.setMemoState(2);
-                htmltext = event;
-                break;
-            }
-            case "30556-02.html":
-            case "30556-03.html":
-            case "30556-04.html": {
-                htmltext = event;
-                break;
-            }
-            case "TELEPORT": {
-                if (hasQuestItems(player, PAINT_OF_TELEPORT_DEVICE)) {
-                    giveItems(player, BROKEN_TELEPORT_DEVICE, 1);
-                    takeItems(player, PAINT_OF_TELEPORT_DEVICE, 1);
-                    player.teleToLocation(140352, -194133, -3146);
-                    startQuestTimer("SPAWN_KING_BUGBEAR", 5000, npc, player);
-                    htmltext = "30556-05.html";
-                }
-                break;
-            }
-            case "30671-02.html": {
-                if (!qs.isMemoState(2)
-                        || hasAtLeastOneQuestItem(
-                                player, PAINT_OF_KAMURU, NECKLACE_OF_KAMUTU, LETTER_OF_SOLDER_DERACHMENT)) {
-                    return null;
-                }
+        quest.start(IRON_GATES_LOCKIRIN)
+                .requires(player -> player.getPlayerClass() == PlayerClass.ARTISAN, "30531-02.html")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30531-01.html")
+                .offer("30531-03.htm")
+                .accept("ACCEPT", this::begin);
+        quest.talk(IRON_GATES_LOCKIRIN).atAnyStep().run(this::judge);
+        quest.talk(GOLDEN_WHEELS_SPIRON).atAnyStep().open("30532-01.html");
+        quest.talk(BRONZE_KEYS_KEEF).atAnyStep().open("30534-01.html");
 
-                giveItems(player, PAINT_OF_KAMURU, 1);
-                htmltext = event;
-                break;
-            }
-            case "30673-04.html": {
-                if (hasQuestItems(player, INGREDIENTS_OF_ANTIDOTE)
-                        && (getQuestItemsCount(player, STINGER_WASP_NEEDLE) >= 10)
-                        && (getQuestItemsCount(player, MARSH_SPIDERS_WEB) >= 10)
-                        && (getQuestItemsCount(player, BLOOD_OF_LEECH) >= 10)) {
-                    giveItems(player, REPORT_OF_CRUMA, 1);
-                    takeItems(player, STINGER_WASP_NEEDLE, -1);
-                    takeItems(player, MARSH_SPIDERS_WEB, -1);
-                    takeItems(player, BLOOD_OF_LEECH, -1);
-                    takeItems(player, INGREDIENTS_OF_ANTIDOTE, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "SPAWN_KING_BUGBEAR": {
-                addAttackDesire(addSpawn(KING_BUGBEAR, 140395, -194147, -3146, 0, false, 200000, false), player);
-                addAttackDesire(addSpawn(KING_BUGBEAR, 140395, -194147, -3146, 0, false, 200000, false), player);
-                addAttackDesire(addSpawn(KING_BUGBEAR, 140395, -194147, -3146, 0, false, 200000, false), player);
-                break;
-            }
-        }
-
-        return htmltext;
+        registerTheErrandForBalanki(quest);
+        registerTheErrandForArin(quest);
+        registerTheErrandForFilaur(quest);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null)
-                && qs.isStarted()
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
-            switch (npc.getId()) {
-                case GIANT_MIST_LEECH: {
-                    if (qs.isMemoState(4)
-                            && hasQuestItems(killer, INGREDIENTS_OF_ANTIDOTE)
-                            && (getQuestItemsCount(killer, BLOOD_OF_LEECH) < 10)) {
-                        collectItems(killer, BLOOD_OF_LEECH, 1);
-                        if (getQuestItemsCount(killer, BLOOD_OF_LEECH) >= 10) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case STINGER_WASP: {
-                    if (qs.isMemoState(4)
-                            && hasQuestItems(killer, INGREDIENTS_OF_ANTIDOTE)
-                            && (getQuestItemsCount(killer, STINGER_WASP_NEEDLE) < 10)) {
-                        collectItems(killer, STINGER_WASP_NEEDLE, 1);
-                        if (getQuestItemsCount(killer, STINGER_WASP_NEEDLE) >= 10) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case MARSH_SPIDER: {
-                    if (qs.isMemoState(4)
-                            && hasQuestItems(killer, INGREDIENTS_OF_ANTIDOTE)
-                            && (getQuestItemsCount(killer, MARSH_SPIDERS_WEB) < 10)) {
-                        collectItems(killer, MARSH_SPIDERS_WEB, 1);
-                        if (getQuestItemsCount(killer, MARSH_SPIDERS_WEB) >= 10) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case EVIL_EYE_LORD: {
-                    if (qs.isMemoState(2)
-                            && hasQuestItems(killer, PAINT_OF_KAMURU)
-                            && !hasQuestItems(killer, NECKLACE_OF_KAMUTU)) {
-                        giveItems(killer, NECKLACE_OF_KAMUTU, 1);
-                        playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                    }
-                    break;
-                }
-            }
+    private void registerTheErrandForBalanki(QuestRegistration quest) {
+        quest.talk(SILVER_SCALES_BALANKI).atAnyStep().run(this::talkToBalanki);
+        quest.link(SILVER_SCALES_BALANKI, "30533-02.html").atAnyStep().run(this::promiseToHireTheOrcs);
+        quest.talk(CHIEF_CROTO).atAnyStep().run(this::talkToCroto);
+        quest.link(CHIEF_CROTO, "30671-02.html").atAnyStep().run(this::promiseToFindKamuru);
+        quest.talk(JAILER_DUBABAH).atAnyStep().run(talk -> openDuring(FIND_KAMURU, talk, "30672-01.html"));
+        quest.kill(EVIL_EYE_LORD).atAnyStep().byKiller().run(this::findTheNecklace);
+        giveAgainDuring(quest, BRING_THE_PROMISE, CHIEF_CROTO, LETTER_OF_SOLDER_DERACHMENT);
+        giveAgainOnce(quest, BALANKI_RECOMMENDS, SILVER_SCALES_BALANKI, RECOMMENDATION_OF_BALANKI);
+    }
+
+    private void registerTheErrandForArin(QuestRegistration quest) {
+        quest.talk(BLACK_ANVILS_ARIN).atAnyStep().run(this::talkToArin);
+        quest.talk(MASTER_TOMA).atAnyStep().run(this::talkToToma);
+        quest.link(MASTER_TOMA, "30556-02.html", "30556-03.html", "30556-04.html")
+                .atAnyStep()
+                .open();
+        quest.link(MASTER_TOMA, "TELEPORT").atAnyStep().run(this::pressTheButton);
+        giveAgainDuring(quest, MEET_TOMA, BLACK_ANVILS_ARIN, PAINT_OF_TELEPORT_DEVICE);
+        giveAgainOnce(quest, ARIN_RECOMMENDS, BLACK_ANVILS_ARIN, RECOMMENDATION_OF_ARIN);
+    }
+
+    private void registerTheErrandForFilaur(QuestRegistration quest) {
+        quest.talk(GRAY_PILLAR_MEMBER_FILAUR).atAnyStep().run(this::talkToFilaur);
+        quest.talk(RESEARCHER_LORAIN).atAnyStep().run(this::talkToLorain);
+        quest.link(RESEARCHER_LORAIN, "30673-04.html").atAnyStep().run(this::askForTheReport);
+        quest.kill(GIANT_MIST_LEECH).atAnyStep().byKiller().run(kill -> gather(kill, BLOOD_OF_LEECH));
+        quest.kill(STINGER_WASP).atAnyStep().byKiller().run(kill -> gather(kill, STINGER_WASP_NEEDLE));
+        quest.kill(MARSH_SPIDER).atAnyStep().byKiller().run(kill -> gather(kill, MARSH_SPIDERS_WEB));
+        giveAgainDuring(quest, MEET_LORAIN, GRAY_PILLAR_MEMBER_FILAUR, ARCHITECTURE_OF_CRUMA);
+        giveAgainDuring(quest, BRING_THE_REPORT, RESEARCHER_LORAIN, REPORT_OF_CRUMA);
+        giveAgainOnce(quest, FILAUR_RECOMMENDS, GRAY_PILLAR_MEMBER_FILAUR, RECOMMENDATION_OF_FILAUR);
+    }
+
+    private void giveAgainDuring(QuestRegistration quest, int errand, int npcId, int itemId) {
+        quest.giveAgain(items, npcId, itemId, progress -> isDoing(progress, errand), GET_THE_RECOMMENDATIONS);
+    }
+
+    private void giveAgainOnce(QuestRegistration quest, QuestCounter recommended, int npcId, int itemId) {
+        quest.giveAgain(
+                items, npcId, itemId, progress -> progress.get(recommended) > 0, GET_THE_RECOMMENDATIONS, RETURN);
+    }
+
+    private void begin(QuestClick click) {
+        final Player player = click.player();
+        quests.playMilestone(player);
+        if (SecondClassDiamonds.areDueTo(player)) {
+            items.give(player, DIMENSIONAL_DIAMOND, 23);
+            SecondClassDiamonds.given(player);
+            click.open("30531-04a.htm");
+        } else {
+            click.open("30531-04.htm");
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        final int memoState = qs.getMemoState();
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            if (npc.getId() == IRON_GATES_LOCKIRIN) {
-                if (player.getPlayerClass() == PlayerClass.ARTISAN) {
-                    if (player.getLevel() >= MIN_LEVEL) {
-                        htmltext = "30531-03.htm";
-                    } else {
-                        htmltext = "30531-01.html";
-                    }
+    private void judge(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.hasAll(player, RECOMMENDATION_OF_BALANKI, RECOMMENDATION_OF_FILAUR, RECOMMENDATION_OF_ARIN)) {
+            talk.open("30531-05.html");
+            return;
+        }
+
+        items.rewardAdena(player, 372_154);
+        items.give(player, MARK_OF_MAESTRO, 1);
+        quests.rewardExperience(player, 2_085_244, 141_240);
+        talk.progress().finish();
+        quests.celebrate(player);
+        talk.open("30531-06.html");
+    }
+
+    private void talkToBalanki(QuestTalk talk) {
+        final QuestProgress progress = talk.progress();
+        if (progress.get(BALANKI_RECOMMENDS) > 0) {
+            talk.open("30533-05.html");
+            return;
+        }
+
+        switch (progress.get(ERRAND)) {
+            case NO_ERRAND -> talk.open("30533-01.html");
+            case PERSUADE_CROTO, FIND_KAMURU -> talk.open("30533-03.html");
+            case BRING_THE_PROMISE -> {
+                if (items.take(talk.player(), LETTER_OF_SOLDER_DERACHMENT, 1)) {
+                    recommend(talk, RECOMMENDATION_OF_BALANKI, BALANKI_RECOMMENDS);
+                    talk.open("30533-04.html");
                 } else {
-                    htmltext = "30531-02.html";
+                    talk.open("30533-03.html");
                 }
             }
-        } else if (qs.isStarted()) {
-            switch (npc.getId()) {
-                case IRON_GATES_LOCKIRIN: {
-                    if ((memoState >= 1)
-                            && !hasQuestItems(
-                                    player,
-                                    RECOMMENDATION_OF_BALANKI,
-                                    RECOMMENDATION_OF_FILAUR,
-                                    RECOMMENDATION_OF_ARIN)) {
-                        htmltext = "30531-05.html";
-                    } else if (hasQuestItems(
-                            player, RECOMMENDATION_OF_BALANKI, RECOMMENDATION_OF_FILAUR, RECOMMENDATION_OF_ARIN)) {
-                        giveAdena(player, 372154, true);
-                        giveItems(player, MARK_OF_MAESTRO, 1);
-                        addExpAndSp(player, 2085244, 141240);
-                        qs.exitQuest(false, true);
-                        player.tell(GestureShown.of(player, 3));
-                        htmltext = "30531-06.html";
-                    }
-                    break;
-                }
-                case GOLDEN_WHEELS_SPIRON: {
-                    htmltext = "30532-01.html";
-                    break;
-                }
-                case SILVER_SCALES_BALANKI: {
-                    if ((memoState == 1) && !hasQuestItems(player, RECOMMENDATION_OF_BALANKI)) {
-                        htmltext = "30533-01.html";
-                    } else if (memoState == 2) {
-                        if (!hasQuestItems(player, LETTER_OF_SOLDER_DERACHMENT)) {
-                            htmltext = "30533-03.html";
-                        } else {
-                            giveItems(player, RECOMMENDATION_OF_BALANKI, 1);
-                            takeItems(player, LETTER_OF_SOLDER_DERACHMENT, 1);
-                            qs.setMemoState(1);
-                            if (hasQuestItems(player, RECOMMENDATION_OF_ARIN, RECOMMENDATION_OF_FILAUR)) {
-                                qs.setCond(2, true);
-                            }
+            default -> talk.openNothingHere();
+        }
+    }
 
-                            htmltext = "30533-04.html";
-                        }
-                    } else if (hasQuestItems(player, RECOMMENDATION_OF_BALANKI)) {
-                        htmltext = "30533-05.html";
-                    }
-                    break;
-                }
-                case BRONZE_KEYS_KEEF: {
-                    htmltext = "30534-01.html";
-                    break;
-                }
-                case GRAY_PILLAR_MEMBER_FILAUR: {
-                    if ((memoState == 1) && !hasQuestItems(player, RECOMMENDATION_OF_FILAUR)) {
-                        giveItems(player, ARCHITECTURE_OF_CRUMA, 1);
-                        qs.setMemoState(4);
-                        htmltext = "30535-01.html";
-                    } else if (memoState == 4) {
-                        if (hasQuestItems(player, ARCHITECTURE_OF_CRUMA) && !hasQuestItems(player, REPORT_OF_CRUMA)) {
-                            htmltext = "30535-02.html";
-                        } else if (hasQuestItems(player, REPORT_OF_CRUMA)
-                                && !hasQuestItems(player, ARCHITECTURE_OF_CRUMA)) {
-                            giveItems(player, RECOMMENDATION_OF_FILAUR, 1);
-                            takeItems(player, REPORT_OF_CRUMA, 1);
-                            qs.setMemoState(1);
-                            if (hasQuestItems(player, RECOMMENDATION_OF_BALANKI, RECOMMENDATION_OF_ARIN)) {
-                                qs.setCond(2, true);
-                            }
+    private void promiseToHireTheOrcs(QuestClick click) {
+        final QuestProgress progress = click.progress();
+        if (isDoing(progress, NO_ERRAND) && (progress.get(BALANKI_RECOMMENDS) == 0)) {
+            progress.set(ERRAND, PERSUADE_CROTO);
+            click.open("30533-02.html");
+        } else {
+            click.openNothingHere();
+        }
+    }
 
-                            htmltext = "30535-03.html";
-                        }
-                    } else if (hasQuestItems(player, RECOMMENDATION_OF_FILAUR)) {
-                        htmltext = "30535-04.html";
-                    }
-                    break;
-                }
-                case BLACK_ANVILS_ARIN: {
-                    if ((memoState == 1) && !hasQuestItems(player, RECOMMENDATION_OF_ARIN)) {
-                        giveItems(player, PAINT_OF_TELEPORT_DEVICE, 1);
-                        qs.setMemoState(3);
-                        htmltext = "30536-01.html";
-                    } else if (memoState == 3) {
-                        if (hasQuestItems(player, PAINT_OF_TELEPORT_DEVICE)
-                                && !hasQuestItems(player, TELEPORT_DEVICE)) {
-                            htmltext = "30536-02.html";
-                        } else if (getQuestItemsCount(player, TELEPORT_DEVICE) >= 5) {
-                            giveItems(player, RECOMMENDATION_OF_ARIN, 1);
-                            takeItems(player, TELEPORT_DEVICE, -1);
-                            qs.setMemoState(1);
-                            if (hasQuestItems(player, RECOMMENDATION_OF_BALANKI, RECOMMENDATION_OF_FILAUR)) {
-                                qs.setCond(2, true);
-                            }
+    private void talkToCroto(QuestTalk talk) {
+        switch (talk.progress().get(ERRAND)) {
+            case PERSUADE_CROTO -> talk.open("30671-01.html");
+            case FIND_KAMURU -> bringTheNecklace(talk);
+            case BRING_THE_PROMISE -> talk.open("30671-05.html");
+            default -> talk.openNothingHere();
+        }
+    }
 
-                            htmltext = "30536-03.html";
-                        }
-                    } else if (hasQuestItems(player, RECOMMENDATION_OF_ARIN)) {
-                        htmltext = "30536-04.html";
-                    }
-                    break;
-                }
-                case MASTER_TOMA: {
-                    if (memoState == 3) {
-                        if (hasQuestItems(player, PAINT_OF_TELEPORT_DEVICE)) {
-                            htmltext = "30556-01.html";
-                        } else if (hasQuestItems(player, BROKEN_TELEPORT_DEVICE)) {
-                            giveItems(player, TELEPORT_DEVICE, 5);
-                            takeItems(player, BROKEN_TELEPORT_DEVICE, 1);
-                            htmltext = "30556-06.html";
-                        } else if (getQuestItemsCount(player, TELEPORT_DEVICE) == 5) {
-                            htmltext = "30556-07.html";
-                        }
-                    }
-                    break;
-                }
-                case CHIEF_CROTO: {
-                    if ((memoState == 2)
-                            && !hasAtLeastOneQuestItem(
-                                    player, PAINT_OF_KAMURU, NECKLACE_OF_KAMUTU, LETTER_OF_SOLDER_DERACHMENT)) {
-                        htmltext = "30671-01.html";
-                    } else if (hasQuestItems(player, PAINT_OF_KAMURU) && !hasQuestItems(player, NECKLACE_OF_KAMUTU)) {
-                        htmltext = "30671-03.html";
-                    } else if (hasQuestItems(player, NECKLACE_OF_KAMUTU)) {
-                        giveItems(player, LETTER_OF_SOLDER_DERACHMENT, 1);
-                        takeItems(player, NECKLACE_OF_KAMUTU, 1);
-                        takeItems(player, PAINT_OF_KAMURU, 1);
-                        htmltext = "30671-04.html";
-                    } else if (hasQuestItems(player, LETTER_OF_SOLDER_DERACHMENT)) {
-                        htmltext = "30671-05.html";
-                    }
-                    break;
-                }
-                case JAILER_DUBABAH: {
-                    if (hasQuestItems(player, PAINT_OF_KAMURU)) {
-                        htmltext = "30672-01.html";
-                    }
-                    break;
-                }
-                case RESEARCHER_LORAIN: {
-                    if (memoState == 4) {
-                        if (hasQuestItems(player, ARCHITECTURE_OF_CRUMA)
-                                && !hasAtLeastOneQuestItem(player, INGREDIENTS_OF_ANTIDOTE, REPORT_OF_CRUMA)) {
-                            giveItems(player, INGREDIENTS_OF_ANTIDOTE, 1);
-                            takeItems(player, ARCHITECTURE_OF_CRUMA, 1);
-                            htmltext = "30673-01.html";
-                        } else if (hasQuestItems(player, INGREDIENTS_OF_ANTIDOTE)
-                                && !hasQuestItems(player, REPORT_OF_CRUMA)) {
-                            if ((getQuestItemsCount(player, STINGER_WASP_NEEDLE) >= 10)
-                                    && (getQuestItemsCount(player, MARSH_SPIDERS_WEB) >= 10)
-                                    && (getQuestItemsCount(player, BLOOD_OF_LEECH) >= 10)) {
-                                htmltext = "30673-03.html";
-                            } else {
-                                htmltext = "30673-02.html";
-                            }
-                        } else if (hasQuestItems(player, REPORT_OF_CRUMA)) {
-                            htmltext = "30673-05.html";
-                        }
-                    }
-                    break;
-                }
-            }
-        } else if (qs.isCompleted()) {
-            if (npc.getId() == IRON_GATES_LOCKIRIN) {
-                htmltext = getAlreadyCompletedMsg(player);
-            }
+    private void promiseToFindKamuru(QuestClick click) {
+        if (!isDoing(click.progress(), PERSUADE_CROTO)) {
+            click.openNothingHere();
+            return;
         }
 
-        return htmltext;
+        items.give(click.player(), PAINT_OF_KAMURU, 1);
+        click.progress().set(ERRAND, FIND_KAMURU);
+        click.open("30671-02.html");
+    }
+
+    private void findTheNecklace(QuestKill kill) {
+        final Player player = kill.player();
+        if (isDoing(kill.progress(), FIND_KAMURU) && !items.has(player, NECKLACE_OF_KAMUTU)) {
+            items.give(player, NECKLACE_OF_KAMUTU, 1);
+            quests.playMilestone(player);
+        }
+    }
+
+    private void bringTheNecklace(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.take(player, NECKLACE_OF_KAMUTU, 1)) {
+            talk.open("30671-03.html");
+            return;
+        }
+
+        items.takeAll(player, PAINT_OF_KAMURU);
+        items.give(player, LETTER_OF_SOLDER_DERACHMENT, 1);
+        talk.progress().set(ERRAND, BRING_THE_PROMISE);
+        talk.open("30671-04.html");
+    }
+
+    private void talkToArin(QuestTalk talk) {
+        final Player player = talk.player();
+        final QuestProgress progress = talk.progress();
+        if (progress.get(ARIN_RECOMMENDS) > 0) {
+            talk.open("30536-04.html");
+            return;
+        }
+
+        switch (progress.get(ERRAND)) {
+            case NO_ERRAND -> {
+                items.give(player, PAINT_OF_TELEPORT_DEVICE, 1);
+                progress.set(ERRAND, MEET_TOMA);
+                talk.open("30536-01.html");
+            }
+            case MEET_TOMA, RETURN_TO_TOMA -> talk.open("30536-02.html");
+            case BRING_THE_DEVICES -> {
+                items.takeAll(player, TELEPORT_DEVICE);
+                recommend(talk, RECOMMENDATION_OF_ARIN, ARIN_RECOMMENDS);
+                talk.open("30536-03.html");
+            }
+            default -> talk.openNothingHere();
+        }
+    }
+
+    private void talkToToma(QuestTalk talk) {
+        switch (talk.progress().get(ERRAND)) {
+            case MEET_TOMA -> talk.open("30556-01.html");
+            case RETURN_TO_TOMA -> {
+                items.takeAll(talk.player(), BROKEN_TELEPORT_DEVICE);
+                items.give(talk.player(), TELEPORT_DEVICE, DEVICES);
+                talk.progress().set(ERRAND, BRING_THE_DEVICES);
+                talk.open("30556-06.html");
+            }
+            case BRING_THE_DEVICES -> talk.open("30556-07.html");
+            default -> talk.openNothingHere();
+        }
+    }
+
+    private void pressTheButton(QuestClick click) {
+        final Player player = click.player();
+        if (!isDoing(click.progress(), MEET_TOMA) || !items.take(player, PAINT_OF_TELEPORT_DEVICE, 1)) {
+            click.openNothingHere();
+            return;
+        }
+
+        items.give(player, BROKEN_TELEPORT_DEVICE, 1);
+        click.progress().set(ERRAND, RETURN_TO_TOMA);
+        movements.teleport(player, LANDING_PLACE);
+        timers.with(player).after(UNTIL_THE_AMBUSH, () -> ambush(player));
+        click.open("30556-05.html");
+    }
+
+    private void ambush(Player player) {
+        for (int i = 0; i < KING_BUGBEARS; i++) {
+            final Npc bugbear = spawns.spawn(KING_BUGBEAR, AMBUSH);
+            ai.attack(bugbear, player);
+            timers.with(bugbear).after(STAY_OF_THE_BUGBEARS, () -> {
+                if (!bugbear.isDead()) {
+                    spawns.despawn(bugbear);
+                }
+            });
+        }
+    }
+
+    private void talkToFilaur(QuestTalk talk) {
+        final Player player = talk.player();
+        final QuestProgress progress = talk.progress();
+        if (progress.get(FILAUR_RECOMMENDS) > 0) {
+            talk.open("30535-04.html");
+            return;
+        }
+
+        switch (progress.get(ERRAND)) {
+            case NO_ERRAND -> {
+                items.give(player, ARCHITECTURE_OF_CRUMA, 1);
+                progress.set(ERRAND, MEET_LORAIN);
+                talk.open("30535-01.html");
+            }
+            case MEET_LORAIN, GATHER_FOR_THE_ANTIDOTE -> talk.open("30535-02.html");
+            case BRING_THE_REPORT -> {
+                if (items.take(player, REPORT_OF_CRUMA, 1)) {
+                    recommend(talk, RECOMMENDATION_OF_FILAUR, FILAUR_RECOMMENDS);
+                    talk.open("30535-03.html");
+                } else {
+                    talk.open("30535-02.html");
+                }
+            }
+            default -> talk.openNothingHere();
+        }
+    }
+
+    private void talkToLorain(QuestTalk talk) {
+        final Player player = talk.player();
+        switch (talk.progress().get(ERRAND)) {
+            case MEET_LORAIN -> {
+                if (items.take(player, ARCHITECTURE_OF_CRUMA, 1)) {
+                    items.give(player, INGREDIENTS_OF_ANTIDOTE, 1);
+                    talk.progress().set(ERRAND, GATHER_FOR_THE_ANTIDOTE);
+                    talk.open("30673-01.html");
+                } else {
+                    talk.openNothingHere();
+                }
+            }
+            case GATHER_FOR_THE_ANTIDOTE -> talk.open(hasTheIngredients(player) ? "30673-03.html" : "30673-02.html");
+            case BRING_THE_REPORT -> talk.open("30673-05.html");
+            default -> talk.openNothingHere();
+        }
+    }
+
+    private void gather(QuestKill kill, int ingredient) {
+        if (isDoing(kill.progress(), GATHER_FOR_THE_ANTIDOTE)) {
+            items.collect(kill.player(), kill.npc(), ingredient, 1, INGREDIENTS);
+        }
+    }
+
+    private void askForTheReport(QuestClick click) {
+        final Player player = click.player();
+        if (!isDoing(click.progress(), GATHER_FOR_THE_ANTIDOTE) || !hasTheIngredients(player)) {
+            click.openNothingHere();
+            return;
+        }
+
+        items.takeAll(player, STINGER_WASP_NEEDLE, MARSH_SPIDERS_WEB, BLOOD_OF_LEECH, INGREDIENTS_OF_ANTIDOTE);
+        items.give(player, REPORT_OF_CRUMA, 1);
+        click.progress().set(ERRAND, BRING_THE_REPORT);
+        click.open("30673-04.html");
+    }
+
+    private void recommend(QuestTalk talk, int recommendation, QuestCounter recommended) {
+        final QuestProgress progress = talk.progress();
+        items.give(talk.player(), recommendation, 1);
+        progress.set(recommended, 1);
+        progress.set(ERRAND, NO_ERRAND);
+        if ((progress.get(BALANKI_RECOMMENDS) > 0)
+                && (progress.get(ARIN_RECOMMENDS) > 0)
+                && (progress.get(FILAUR_RECOMMENDS) > 0)) {
+            progress.advanceTo(RETURN);
+        }
+    }
+
+    private boolean hasTheIngredients(Player player) {
+        return (items.count(player, STINGER_WASP_NEEDLE) >= INGREDIENTS)
+                && (items.count(player, MARSH_SPIDERS_WEB) >= INGREDIENTS)
+                && (items.count(player, BLOOD_OF_LEECH) >= INGREDIENTS);
+    }
+
+    private static void openDuring(int errand, QuestTalk talk, String page) {
+        if (isDoing(talk.progress(), errand)) {
+            talk.open(page);
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private static boolean isDoing(QuestProgress progress, int errand) {
+        return progress.get(ERRAND) == errand;
     }
 }

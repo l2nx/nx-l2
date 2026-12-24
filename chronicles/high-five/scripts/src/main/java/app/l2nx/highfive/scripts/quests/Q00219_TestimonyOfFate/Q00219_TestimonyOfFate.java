@@ -19,23 +19,32 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00219_TestimonyOfFate;
 
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.enums.CategoryType;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Timers;
 import app.l2nx.highfive.scripts.quests.SecondClassDiamonds;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import java.util.Arrays;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Testimony Of Fate (219)
  * @author ivantotov
  */
-public class Q00219_TestimonyOfFate extends Quest {
+@RequiredArgsConstructor
+public final class Q00219_TestimonyOfFate implements Script {
     // NPCs
     private static final int MAGISTER_ROA = 30114;
     private static final int WAREHOUSE_KEEPER_NORMAN = 30210;
@@ -64,8 +73,8 @@ public class Q00219_TestimonyOfFate extends Quest {
     private static final int ALDERS_SKULL2 = 3185;
     private static final int ALDERS_RECEIPT = 3186;
     private static final int REVELATIONS_MANUSCRIPT = 3187;
-    private static final int KAIRAS_RECOMMENDATION = 3189;
     private static final int KAIRAS_INSTRUCTIONS = 3188;
+    private static final int KAIRAS_RECOMMENDATION = 3189;
     private static final int PALUS_CHARM = 3190;
     private static final int THIFIELLS_LETTER = 3191;
     private static final int ARKENIAS_NOTE = 3192;
@@ -79,6 +88,11 @@ public class Q00219_TestimonyOfFate extends Quest {
     private static final int BLACK_WILLOW_LEAF = 3200;
     private static final int BLIGHT_TREANT_SAP = 3201;
     private static final int ARKENIAS_LETTER = 3202;
+    private static final int[] MATERIALS = {
+        MEDUSAS_ICHOR, MARSH_SPIDER_FLUIDS, DEAD_SEEKER_DUNG, TYRANTS_BLOOD, NIGHTSHADE_ROOT
+    };
+    private static final int[] SKULLS = {GRANDISS_SKULL, KARUL_BUGBEAR_SKULL, BREKA_OVERLORD_SKULL, LETO_OVERLORD_SKULL
+    };
 
     // Reward
     private static final int MARK_OF_FATE = 3172;
@@ -105,565 +119,513 @@ public class Q00219_TestimonyOfFate extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 37;
+    private static final int LEVEL_FOR_THE_INITIATION = 38;
+    private static final int NEEDED_OF_A_MATERIAL = 10;
+    private static final Location PLACE_OF_THE_SPIRIT = new Location(78977, 149036, -3597);
+    private static final Duration STAY_OF_THE_SPIRIT = Duration.ofSeconds(200);
 
-    public Q00219_TestimonyOfFate() {
-        super(219);
-        addStartNpc(MAGISTER_KAIRA);
-        addTalkId(
-                MAGISTER_KAIRA,
-                MAGISTER_ROA,
-                WAREHOUSE_KEEPER_NORMAN,
-                TETRARCH_THIFIELL,
-                ARKENIA,
-                MASTER_IXIA,
-                ALDERS_SPIRIT,
-                BROTHER_METHEUS,
-                BLOODY_PIXY,
-                BLIGHT_TREANT);
-        addKillId(
-                HANGMAN_TREE,
+    private static final int MEET_METHEUS = 1;
+    private static final int FIND_THE_REMAINS = 2;
+    private static final int BRING_THE_REMAINS = 3;
+    private static final int LOOK_FOR_AN_EXPERT = 4;
+    private static final int MEET_IXIA = 5;
+    private static final int HUNT_FOR_THE_MATERIALS = 6;
+    private static final int BRING_THE_MATERIALS = 7;
+    private static final int BRING_THE_BELLADONNA = 8;
+    private static final int RETURN_TO_KAIRA = 9;
+    private static final int MEET_THE_SPIRIT = 10;
+    private static final int MEET_ROA = 11;
+    private static final int GO_TO_THE_WAREHOUSE = 12;
+    private static final int BRING_THE_MANUSCRIPT = 13;
+    private static final int GAIN_EXPERIENCE = 14;
+    private static final int MEET_THIFIELL = 15;
+    private static final int MEET_ARKENIA = 16;
+    private static final int MAKE_THE_INK = 17;
+    private static final int RETURN_TO_THIFIELL = 18;
+
+    private final Quests quests;
+    private final Items items;
+    private final Spawns spawns;
+    private final Timers timers;
+
+    @Override
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 219)
+                .items(
+                        KAIRAS_LETTER,
+                        METHEUSS_FUNERAL_JAR,
+                        KASANDRAS_REMAINS,
+                        HERBALISM_TEXTBOOK,
+                        IXIAS_LIST,
+                        MEDUSAS_ICHOR,
+                        MARSH_SPIDER_FLUIDS,
+                        DEAD_SEEKER_DUNG,
+                        TYRANTS_BLOOD,
+                        NIGHTSHADE_ROOT,
+                        BELLADONNA,
+                        ALDERS_SKULL1,
+                        ALDERS_SKULL2,
+                        ALDERS_RECEIPT,
+                        REVELATIONS_MANUSCRIPT,
+                        KAIRAS_INSTRUCTIONS,
+                        KAIRAS_RECOMMENDATION,
+                        PALUS_CHARM,
+                        THIFIELLS_LETTER,
+                        ARKENIAS_NOTE,
+                        PIXY_GARNET,
+                        GRANDISS_SKULL,
+                        KARUL_BUGBEAR_SKULL,
+                        BREKA_OVERLORD_SKULL,
+                        LETO_OVERLORD_SKULL,
+                        RED_FAIRY_DUST,
+                        TIMIRIRAN_SEED,
+                        BLACK_WILLOW_LEAF,
+                        BLIGHT_TREANT_SAP,
+                        ARKENIAS_LETTER);
+
+        registerKaira(quest);
+        registerMetheus(quest);
+        registerIxia(quest);
+        registerTheManuscript(quest);
+        registerTheInitiation(quest);
+        registerTheInk(quest);
+    }
+
+    private void registerKaira(QuestRegistration quest) {
+        quest.start(MAGISTER_KAIRA)
+                .requires(player -> player.getRace() == Race.DARK_ELF, "30476-01.html")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30476-02.html")
+                .requires(player -> player.isInCategory(CategoryType.DELF_2ND_GROUP), "30476-01a.html")
+                .offer("30476-03.htm")
+                .pages("30476-04.htm")
+                .accept("ACCEPT", this::begin);
+        quest.talk(MAGISTER_KAIRA).atStep(MEET_METHEUS).open("30476-06.html");
+        quest.giveAgain(items, MAGISTER_KAIRA, KAIRAS_LETTER, MEET_METHEUS);
+        quest.talk(MAGISTER_KAIRA).atStep(FIND_THE_REMAINS, BRING_THE_REMAINS).open("30476-07.html");
+        quest.talk(MAGISTER_KAIRA).atStep(LOOK_FOR_AN_EXPERT).run(talk -> sendToIxia(talk, "30476-08.html"));
+        quest.talk(MAGISTER_KAIRA)
+                .atStep(MEET_IXIA, HUNT_FOR_THE_MATERIALS, BRING_THE_MATERIALS)
+                .open("30476-08.html");
+        quest.talk(MAGISTER_KAIRA).atStep(RETURN_TO_KAIRA).run(this::callTheSpirit);
+        quest.talk(MAGISTER_KAIRA).atStep(MEET_THE_SPIRIT).run(talk -> sendToRoa(talk, "30476-10.html"));
+        quest.talk(MAGISTER_KAIRA).atStep(MEET_ROA, GO_TO_THE_WAREHOUSE).open("30476-10.html");
+        quest.giveAgain(items, MAGISTER_KAIRA, ALDERS_SKULL2, MEET_THE_SPIRIT, MEET_ROA);
+        quest.talk(MAGISTER_KAIRA).atStep(BRING_THE_MANUSCRIPT).open("30476-11.html");
+        quest.link(MAGISTER_KAIRA, "30476-12.html").atStep(BRING_THE_MANUSCRIPT).run(this::bringTheManuscript);
+        quest.talk(MAGISTER_KAIRA).atStep(GAIN_EXPERIENCE).run(this::askForExperience);
+        quest.talk(MAGISTER_KAIRA).atStep(MEET_THIFIELL).open("30476-16.html");
+        quest.giveAgain(items, MAGISTER_KAIRA, KAIRAS_RECOMMENDATION, MEET_THIFIELL);
+        quest.talk(MAGISTER_KAIRA)
+                .atStep(MEET_ARKENIA, MAKE_THE_INK, RETURN_TO_THIFIELL)
+                .open("30476-17.html");
+
+        quest.talk(ALDERS_SPIRIT).atStep(MEET_THE_SPIRIT).run(talk -> sendToRoa(talk, "30613-01.html"));
+        quest.talk(ALDERS_SPIRIT).atStep(MEET_ROA).open("30613-01.html");
+    }
+
+    private void registerMetheus(QuestRegistration quest) {
+        quest.talk(BROTHER_METHEUS).atStep(MEET_METHEUS).run(this::takeTheJar);
+        quest.talk(BROTHER_METHEUS).atStep(FIND_THE_REMAINS).open("30614-02.html");
+        quest.talk(BROTHER_METHEUS).atStep(BRING_THE_REMAINS).run(this::bringTheRemains);
+        quest.talk(BROTHER_METHEUS).atStep(LOOK_FOR_AN_EXPERT).run(talk -> sendToIxia(talk, "30614-04.html"));
+        quest.talk(BROTHER_METHEUS)
+                .atStep(MEET_IXIA, HUNT_FOR_THE_MATERIALS, BRING_THE_MATERIALS)
+                .open("30614-04.html");
+        quest.giveAgain(items, BROTHER_METHEUS, HERBALISM_TEXTBOOK, LOOK_FOR_AN_EXPERT, MEET_IXIA);
+        quest.talk(BROTHER_METHEUS).atStep(BRING_THE_BELLADONNA).run(this::bringTheBelladonna);
+        quest.giveAgain(items, BROTHER_METHEUS, ALDERS_SKULL1, RETURN_TO_KAIRA);
+        quest.talk(BROTHER_METHEUS)
+                .atStep(
+                        RETURN_TO_KAIRA,
+                        MEET_THE_SPIRIT,
+                        MEET_ROA,
+                        GO_TO_THE_WAREHOUSE,
+                        BRING_THE_MANUSCRIPT,
+                        GAIN_EXPERIENCE,
+                        MEET_THIFIELL)
+                .open("30614-06.html");
+
+        quest.kill(HANGMAN_TREE)
+                .atStep(FIND_THE_REMAINS, BRING_THE_REMAINS)
+                .byKiller()
+                .run(this::findTheRemains);
+    }
+
+    private void registerIxia(QuestRegistration quest) {
+        quest.talk(MASTER_IXIA).atStep(LOOK_FOR_AN_EXPERT, MEET_IXIA).run(this::askForTheBelladonna);
+        quest.talk(MASTER_IXIA)
+                .atStep(HUNT_FOR_THE_MATERIALS, BRING_THE_MATERIALS)
+                .run(this::bringTheMaterials);
+        quest.link(MASTER_IXIA, "30463-02a.html")
+                .atStep(HUNT_FOR_THE_MATERIALS, BRING_THE_MATERIALS)
+                .open();
+        quest.talk(MASTER_IXIA).atStep(BRING_THE_BELLADONNA).open("30463-04.html");
+        quest.giveAgain(items, MASTER_IXIA, BELLADONNA, BRING_THE_BELLADONNA);
+        quest.talk(MASTER_IXIA)
+                .atStep(
+                        RETURN_TO_KAIRA,
+                        MEET_THE_SPIRIT,
+                        MEET_ROA,
+                        GO_TO_THE_WAREHOUSE,
+                        BRING_THE_MANUSCRIPT,
+                        GAIN_EXPERIENCE,
+                        MEET_THIFIELL)
+                .open("30463-05.html");
+
+        registerAMaterial(quest, MEDUSAS_ICHOR, MEDUSA);
+        registerAMaterial(quest, MARSH_SPIDER_FLUIDS, MARSH_SPIDER);
+        registerAMaterial(quest, DEAD_SEEKER_DUNG, DEAD_SEEKER);
+        registerAMaterial(quest, TYRANTS_BLOOD, TYRANT, TYRANT_KINGPIN);
+        registerAMaterial(
+                quest,
+                NIGHTSHADE_ROOT,
                 MARSH_STAKATO,
-                MEDUSA,
-                TYRANT,
-                TYRANT_KINGPIN,
-                DEAD_SEEKER,
                 MARSH_STAKATO_WORKER,
                 MARSH_STAKATO_SOLDIER,
-                MARSH_SPIDER,
-                MARSH_STAKATO_DRONE,
-                BREKA_ORC_OVERLORD,
-                GRANDIS,
-                LETO_LIZARDMAN_OVERLORD,
-                KARUL_BUGBEAR,
-                BLACK_WILLOW_LURKER);
-        registerQuestItems(
-                KAIRAS_LETTER,
-                METHEUSS_FUNERAL_JAR,
-                KASANDRAS_REMAINS,
-                HERBALISM_TEXTBOOK,
-                IXIAS_LIST,
-                MEDUSAS_ICHOR,
-                MARSH_SPIDER_FLUIDS,
-                DEAD_SEEKER_DUNG,
-                TYRANTS_BLOOD,
-                NIGHTSHADE_ROOT,
-                BELLADONNA,
-                ALDERS_SKULL1,
-                ALDERS_SKULL2,
-                ALDERS_RECEIPT,
-                REVELATIONS_MANUSCRIPT,
-                KAIRAS_RECOMMENDATION,
-                KAIRAS_INSTRUCTIONS,
-                PALUS_CHARM,
-                THIFIELLS_LETTER,
-                ARKENIAS_NOTE,
-                PIXY_GARNET,
-                GRANDISS_SKULL,
-                KARUL_BUGBEAR_SKULL,
-                BREKA_OVERLORD_SKULL,
-                LETO_OVERLORD_SKULL,
-                RED_FAIRY_DUST,
-                TIMIRIRAN_SEED,
-                BLACK_WILLOW_LEAF,
-                BLIGHT_TREANT_SAP,
-                ARKENIAS_LETTER);
+                MARSH_STAKATO_DRONE);
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = null;
-        switch (event) {
-            case "ACCEPT": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                    giveItems(player, KAIRAS_LETTER, 1);
-                    if (SecondClassDiamonds.areDueTo(player)) {
-                        giveItems(player, DIMENSIONAL_DIAMOND, 98);
-                        SecondClassDiamonds.given(player);
-                        htmltext = "30476-05a.htm";
-                    } else {
-                        htmltext = "30476-05.htm";
-                    }
-                }
-                break;
-            }
-            case "30476-04.htm":
-            case "30476-13.html":
-            case "30476-14.html":
-            case "30114-02.html":
-            case "30114-03.html":
-            case "30463-02a.html": {
-                htmltext = event;
-                break;
-            }
-            case "30476-12.html": {
-                if (hasQuestItems(player, REVELATIONS_MANUSCRIPT)) {
-                    takeItems(player, REVELATIONS_MANUSCRIPT, 1);
-                    giveItems(player, KAIRAS_RECOMMENDATION, 1);
-                    qs.setCond(15, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30114-04.html": {
-                if (hasQuestItems(player, ALDERS_SKULL2)) {
-                    takeItems(player, ALDERS_SKULL2, 1);
-                    giveItems(player, ALDERS_RECEIPT, 1);
-                    qs.setCond(12, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30419-02.html": {
-                if (hasQuestItems(player, THIFIELLS_LETTER)) {
-                    takeItems(player, THIFIELLS_LETTER, 1);
-                    giveItems(player, ARKENIAS_NOTE, 1);
-                    qs.setCond(17, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30419-05.html": {
-                if (hasQuestItems(player, ARKENIAS_NOTE, RED_FAIRY_DUST, BLIGHT_TREANT_SAP)) {
-                    takeItems(player, ARKENIAS_NOTE, 1);
-                    takeItems(player, RED_FAIRY_DUST, 1);
-                    takeItems(player, BLIGHT_TREANT_SAP, 1);
-                    giveItems(player, ARKENIAS_LETTER, 1);
-                    qs.setCond(18, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31845-02.html": {
-                if (hasQuestItems(player, PALUS_CHARM, ARKENIAS_NOTE)
-                        && !hasAtLeastOneQuestItem(player, RED_FAIRY_DUST, PIXY_GARNET)) {
-                    giveItems(player, PIXY_GARNET, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31850-02.html": {
-                if (hasQuestItems(player, PALUS_CHARM, ARKENIAS_NOTE)
-                        && !hasAtLeastOneQuestItem(player, BLIGHT_TREANT_SAP, TIMIRIRAN_SEED)) {
-                    giveItems(player, TIMIRIRAN_SEED, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    private void registerAMaterial(QuestRegistration quest, int material, int... prey) {
+        quest.kill(prey)
+                .atStep(HUNT_FOR_THE_MATERIALS, BRING_THE_MATERIALS)
+                .byKiller()
+                .run(kill -> collectAMaterial(kill, material));
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null)
-                && qs.isStarted()
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
-            switch (npc.getId()) {
-                case HANGMAN_TREE: {
-                    if (hasQuestItems(killer, METHEUSS_FUNERAL_JAR) && !hasQuestItems(killer, KASANDRAS_REMAINS)) {
-                        takeItems(killer, METHEUSS_FUNERAL_JAR, 1);
-                        giveItems(killer, KASANDRAS_REMAINS, 1);
-                        qs.setCond(3, true);
-                    }
-                    break;
-                }
-                case MARSH_STAKATO:
-                case MARSH_STAKATO_WORKER:
-                case MARSH_STAKATO_SOLDIER:
-                case MARSH_STAKATO_DRONE: {
-                    if (hasQuestItems(killer, IXIAS_LIST) && (getQuestItemsCount(killer, NIGHTSHADE_ROOT) < 10)) {
-                        collectItems(killer, NIGHTSHADE_ROOT, 1);
-                        if (getQuestItemsCount(killer, NIGHTSHADE_ROOT) >= 10) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                            if ((getQuestItemsCount(killer, MEDUSAS_ICHOR) >= 10)
-                                    && (getQuestItemsCount(killer, MARSH_SPIDER_FLUIDS) >= 10)
-                                    && (getQuestItemsCount(killer, DEAD_SEEKER_DUNG) >= 10)
-                                    && (getQuestItemsCount(killer, TYRANTS_BLOOD) >= 10)) {
-                                qs.setCond(7);
-                            }
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case MEDUSA: {
-                    if (hasQuestItems(killer, IXIAS_LIST) && (getQuestItemsCount(killer, MEDUSAS_ICHOR) < 10)) {
-                        collectItems(killer, MEDUSAS_ICHOR, 1);
-                        if (getQuestItemsCount(killer, MEDUSAS_ICHOR) >= 10) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                            if ((getQuestItemsCount(killer, MARSH_SPIDER_FLUIDS) >= 10)
-                                    && (getQuestItemsCount(killer, DEAD_SEEKER_DUNG) >= 10)
-                                    && (getQuestItemsCount(killer, TYRANTS_BLOOD) >= 10)
-                                    && (getQuestItemsCount(killer, NIGHTSHADE_ROOT) >= 10)) {
-                                qs.setCond(7);
-                            }
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case TYRANT:
-                case TYRANT_KINGPIN: {
-                    if (hasQuestItems(killer, IXIAS_LIST) && (getQuestItemsCount(killer, TYRANTS_BLOOD) < 10)) {
-                        collectItems(killer, TYRANTS_BLOOD, 1);
-                        if (getQuestItemsCount(killer, TYRANTS_BLOOD) >= 10) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                            if ((getQuestItemsCount(killer, MEDUSAS_ICHOR) >= 10)
-                                    && (getQuestItemsCount(killer, MARSH_SPIDER_FLUIDS) >= 10)
-                                    && (getQuestItemsCount(killer, DEAD_SEEKER_DUNG) >= 10)
-                                    && (getQuestItemsCount(killer, NIGHTSHADE_ROOT) >= 10)) {
-                                qs.setCond(7);
-                            }
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case DEAD_SEEKER: {
-                    if (hasQuestItems(killer, IXIAS_LIST) && (getQuestItemsCount(killer, DEAD_SEEKER_DUNG) < 10)) {
-                        collectItems(killer, DEAD_SEEKER_DUNG, 1);
-                        if (getQuestItemsCount(killer, DEAD_SEEKER_DUNG) >= 10) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                            if ((getQuestItemsCount(killer, MEDUSAS_ICHOR) >= 10)
-                                    && (getQuestItemsCount(killer, MARSH_SPIDER_FLUIDS) >= 10)
-                                    && (getQuestItemsCount(killer, TYRANTS_BLOOD) >= 10)
-                                    && (getQuestItemsCount(killer, NIGHTSHADE_ROOT) >= 10)) {
-                                qs.setCond(7);
-                            }
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case MARSH_SPIDER: {
-                    if (hasQuestItems(killer, IXIAS_LIST) && (getQuestItemsCount(killer, MARSH_SPIDER_FLUIDS) < 10)) {
-                        collectItems(killer, MARSH_SPIDER_FLUIDS, 1);
-                        if (getQuestItemsCount(killer, MARSH_SPIDER_FLUIDS) >= 10) {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                            if ((getQuestItemsCount(killer, MEDUSAS_ICHOR) >= 10)
-                                    && (getQuestItemsCount(killer, DEAD_SEEKER_DUNG) >= 10)
-                                    && (getQuestItemsCount(killer, TYRANTS_BLOOD) >= 10)
-                                    && (getQuestItemsCount(killer, NIGHTSHADE_ROOT) >= 10)) {
-                                qs.setCond(7);
-                            }
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                    break;
-                }
-                case BREKA_ORC_OVERLORD: {
-                    if (hasQuestItems(killer, PALUS_CHARM, ARKENIAS_NOTE, PIXY_GARNET)
-                            && !hasQuestItems(killer, RED_FAIRY_DUST, BREKA_OVERLORD_SKULL)
-                            && !hasQuestItems(killer, BREKA_OVERLORD_SKULL)) {
-                        giveItems(killer, BREKA_OVERLORD_SKULL, 1);
-                        playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                    }
-                    break;
-                }
-                case GRANDIS: {
-                    if (hasQuestItems(killer, PALUS_CHARM, ARKENIAS_NOTE, PIXY_GARNET)
-                            && !hasQuestItems(killer, RED_FAIRY_DUST, GRANDISS_SKULL)
-                            && !hasQuestItems(killer, GRANDISS_SKULL)) {
-                        giveItems(killer, GRANDISS_SKULL, 1);
-                        playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                    }
-                    break;
-                }
-                case LETO_LIZARDMAN_OVERLORD: {
-                    if (hasQuestItems(killer, PALUS_CHARM, ARKENIAS_NOTE, PIXY_GARNET)
-                            && !hasQuestItems(killer, RED_FAIRY_DUST, LETO_OVERLORD_SKULL)
-                            && !hasQuestItems(killer, LETO_OVERLORD_SKULL)) {
-                        giveItems(killer, LETO_OVERLORD_SKULL, 1);
-                        playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                    }
-                    break;
-                }
-                case KARUL_BUGBEAR: {
-                    if (hasQuestItems(killer, PALUS_CHARM, ARKENIAS_NOTE, PIXY_GARNET)
-                            && !hasQuestItems(killer, RED_FAIRY_DUST, KARUL_BUGBEAR_SKULL)
-                            && !hasQuestItems(killer, KARUL_BUGBEAR_SKULL)) {
-                        giveItems(killer, KARUL_BUGBEAR_SKULL, 1);
-                        playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                    }
-                    break;
-                }
-                case BLACK_WILLOW_LURKER: {
-                    if (hasQuestItems(killer, PALUS_CHARM, ARKENIAS_NOTE, TIMIRIRAN_SEED)
-                            && !hasQuestItems(killer, BLIGHT_TREANT_SAP, BLACK_WILLOW_LEAF)) {
-                        giveItems(killer, BLACK_WILLOW_LEAF, 1);
-                        playSound(killer, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                    }
-                    break;
-                }
+    private void registerTheManuscript(QuestRegistration quest) {
+        quest.talk(MAGISTER_ROA).atStep(MEET_THE_SPIRIT, MEET_ROA).open("30114-01.html");
+        quest.link(MAGISTER_ROA, "30114-02.html", "30114-03.html")
+                .atStep(MEET_THE_SPIRIT, MEET_ROA)
+                .open();
+        quest.link(MAGISTER_ROA, "30114-04.html")
+                .atStep(MEET_THE_SPIRIT, MEET_ROA)
+                .run(this::sayTheWords);
+        quest.talk(MAGISTER_ROA).atStep(GO_TO_THE_WAREHOUSE).open("30114-05.html");
+        quest.giveAgain(items, MAGISTER_ROA, ALDERS_RECEIPT, GO_TO_THE_WAREHOUSE);
+        quest.talk(MAGISTER_ROA)
+                .atStep(BRING_THE_MANUSCRIPT, GAIN_EXPERIENCE, MEET_THIFIELL)
+                .open("30114-06.html");
+
+        quest.talk(WAREHOUSE_KEEPER_NORMAN).atStep(GO_TO_THE_WAREHOUSE).run(this::fetchTheManuscript);
+        quest.talk(WAREHOUSE_KEEPER_NORMAN).atStep(BRING_THE_MANUSCRIPT).open("30210-02.html");
+        quest.giveAgain(items, WAREHOUSE_KEEPER_NORMAN, REVELATIONS_MANUSCRIPT, BRING_THE_MANUSCRIPT);
+    }
+
+    private void registerTheInitiation(QuestRegistration quest) {
+        quest.talk(TETRARCH_THIFIELL).atStep(MEET_THIFIELL).run(this::showTheRecommendation);
+        quest.talk(TETRARCH_THIFIELL).atStep(MEET_ARKENIA).open("30358-02.html");
+        quest.giveAgain(items, TETRARCH_THIFIELL, THIFIELLS_LETTER, MEET_ARKENIA);
+        quest.talk(TETRARCH_THIFIELL).atStep(MAKE_THE_INK).open("30358-03.html");
+        quest.talk(TETRARCH_THIFIELL).atStep(RETURN_TO_THIFIELL).run(this::reward);
+
+        quest.talk(ARKENIA).atStep(MEET_ARKENIA).open("30419-01.html");
+        quest.link(ARKENIA, "30419-02.html").atStep(MEET_ARKENIA).run(this::askForTheInk);
+        quest.talk(ARKENIA)
+                .atStep(MAKE_THE_INK)
+                .run(talk -> talk.open(hasTheInk(talk.player()) ? "30419-04.html" : "30419-03.html"));
+        quest.link(ARKENIA, "30419-05.html").atStep(MAKE_THE_INK).run(this::beInitiated);
+        quest.talk(ARKENIA).atStep(RETURN_TO_THIFIELL).open("30419-06.html");
+        quest.giveAgain(items, ARKENIA, ARKENIAS_LETTER, RETURN_TO_THIFIELL);
+    }
+
+    /** Both halves of the ink are found in any order; what the player holds tells how far each of them is. */
+    private void registerTheInk(QuestRegistration quest) {
+        quest.talk(BLOODY_PIXY).atStep(MAKE_THE_INK).run(this::bringTheSkulls);
+        quest.link(BLOODY_PIXY, "31845-02.html").atStep(MAKE_THE_INK).run(this::askForTheDust);
+        registerAProof(quest, GRANDIS, PIXY_GARNET, GRANDISS_SKULL);
+        registerAProof(quest, KARUL_BUGBEAR, PIXY_GARNET, KARUL_BUGBEAR_SKULL);
+        registerAProof(quest, BREKA_ORC_OVERLORD, PIXY_GARNET, BREKA_OVERLORD_SKULL);
+        registerAProof(quest, LETO_LIZARDMAN_OVERLORD, PIXY_GARNET, LETO_OVERLORD_SKULL);
+
+        quest.talk(BLIGHT_TREANT).atStep(MAKE_THE_INK).run(this::bringTheLeaf);
+        quest.link(BLIGHT_TREANT, "31850-02.html").atStep(MAKE_THE_INK).run(this::askForTheSap);
+        registerAProof(quest, BLACK_WILLOW_LURKER, TIMIRIRAN_SEED, BLACK_WILLOW_LEAF);
+    }
+
+    /** @param pledge what the player holds since they were asked for the proof */
+    private void registerAProof(QuestRegistration quest, int monster, int pledge, int proof) {
+        quest.kill(monster).atStep(MAKE_THE_INK).byKiller().run(kill -> {
+            final Player player = kill.player();
+            if (items.has(player, pledge) && !items.has(player, proof)) {
+                items.give(player, proof, 1);
+                quests.playMilestone(player);
             }
+        });
+    }
+
+    private void begin(QuestClick click) {
+        final Player player = click.player();
+        quests.playMilestone(player);
+        items.give(player, KAIRAS_LETTER, 1);
+        if (SecondClassDiamonds.areDueTo(player)) {
+            SecondClassDiamonds.given(player);
+            items.give(player, DIMENSIONAL_DIAMOND, 98);
+            click.open("30476-05a.htm");
+        } else {
+            click.open("30476-05.htm");
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            if (npc.getId() == MAGISTER_KAIRA) {
-                if (player.getRace() == Race.DARK_ELF) {
-                    if ((player.getLevel() >= MIN_LEVEL) && player.isInCategory(CategoryType.DELF_2ND_GROUP)) {
-                        htmltext = "30476-03.htm";
-                    } else if (player.getLevel() >= MIN_LEVEL) {
-                        htmltext = "30476-01a.html";
-                    } else {
-                        htmltext = "30476-02.html";
-                    }
-                } else {
-                    htmltext = "30476-01.html";
-                }
-            }
-        } else if (qs.isStarted()) {
-            switch (npc.getId()) {
-                case MAGISTER_KAIRA: {
-                    if (hasQuestItems(player, KAIRAS_LETTER)) {
-                        htmltext = "30476-06.html";
-                    } else if (hasAtLeastOneQuestItem(player, METHEUSS_FUNERAL_JAR, KASANDRAS_REMAINS)) {
-                        htmltext = "30476-07.html";
-                    } else if (hasAtLeastOneQuestItem(player, HERBALISM_TEXTBOOK, IXIAS_LIST)) {
-                        qs.setCond(5, true);
-                        htmltext = "30476-08.html";
-                    } else if (hasQuestItems(player, ALDERS_SKULL1)) {
-                        takeItems(player, ALDERS_SKULL1, 1);
-                        giveItems(player, ALDERS_SKULL2, 1);
-                        addSpawn(ALDERS_SPIRIT, 78977, 149036, -3597, 0, false, 200000, false);
-                        qs.setCond(10, true);
-                        htmltext = "30476-09.html";
-                    } else if (hasAtLeastOneQuestItem(player, ALDERS_SKULL2, ALDERS_RECEIPT)) {
-                        qs.setCond(11, true);
-                        htmltext = "30476-10.html";
-                    } else if (hasQuestItems(player, REVELATIONS_MANUSCRIPT)) {
-                        htmltext = "30476-11.html";
-                    } else if (hasQuestItems(player, KAIRAS_INSTRUCTIONS)) {
-                        giveItems(player, KAIRAS_RECOMMENDATION, 1);
-                        takeItems(player, KAIRAS_INSTRUCTIONS, 1);
-                        qs.setCond(15, true);
-                        htmltext = "30476-15.html";
-                    } else if (hasQuestItems(player, KAIRAS_RECOMMENDATION)) {
-                        htmltext = "30476-16.html";
-                    } else if (hasQuestItems(player, PALUS_CHARM)) {
-                        htmltext = "30476-17.html";
-                    }
-                    break;
-                }
-                case BROTHER_METHEUS: {
-                    if (hasQuestItems(player, KAIRAS_LETTER)) {
-                        takeItems(player, KAIRAS_LETTER, 1);
-                        giveItems(player, METHEUSS_FUNERAL_JAR, 1);
-                        qs.setCond(2, true);
-                        htmltext = "30614-01.html";
-                    } else if (hasQuestItems(player, METHEUSS_FUNERAL_JAR)
-                            && !hasQuestItems(player, KASANDRAS_REMAINS)) {
-                        htmltext = "30614-02.html";
-                    } else if (hasQuestItems(player, KASANDRAS_REMAINS)
-                            && !hasQuestItems(player, METHEUSS_FUNERAL_JAR)) {
-                        takeItems(player, KASANDRAS_REMAINS, 1);
-                        giveItems(player, HERBALISM_TEXTBOOK, 1);
-                        qs.setCond(4, true);
-                        htmltext = "30614-03.html";
-                    } else if (hasAtLeastOneQuestItem(player, HERBALISM_TEXTBOOK, IXIAS_LIST)) {
-                        qs.setCond(5, true);
-                        htmltext = "30614-04.html";
-                    } else if (hasQuestItems(player, BELLADONNA)) {
-                        takeItems(player, BELLADONNA, 1);
-                        giveItems(player, ALDERS_SKULL1, 1);
-                        qs.setCond(9, true);
-                        htmltext = "30614-05.html";
-                    } else if (hasAtLeastOneQuestItem(
-                            player,
-                            ALDERS_SKULL1,
-                            ALDERS_SKULL2,
-                            ALDERS_RECEIPT,
-                            REVELATIONS_MANUSCRIPT,
-                            KAIRAS_INSTRUCTIONS,
-                            KAIRAS_RECOMMENDATION)) {
-                        htmltext = "30614-06.html";
-                    }
-                    break;
-                }
-                case MASTER_IXIA: {
-                    if (hasQuestItems(player, HERBALISM_TEXTBOOK)) {
-                        takeItems(player, HERBALISM_TEXTBOOK, 1);
-                        giveItems(player, IXIAS_LIST, 1);
-                        qs.setCond(6, true);
-                        htmltext = "30463-01.html";
-                    } else if (hasQuestItems(player, IXIAS_LIST)) {
-                        if ((getQuestItemsCount(player, MEDUSAS_ICHOR) >= 10)
-                                && (getQuestItemsCount(player, MARSH_SPIDER_FLUIDS) >= 10)
-                                && (getQuestItemsCount(player, DEAD_SEEKER_DUNG) >= 10)
-                                && (getQuestItemsCount(player, TYRANTS_BLOOD) >= 10)
-                                && (getQuestItemsCount(player, NIGHTSHADE_ROOT) >= 10)) {
-                            takeItems(player, IXIAS_LIST, 1);
-                            takeItems(player, MEDUSAS_ICHOR, -1);
-                            takeItems(player, MARSH_SPIDER_FLUIDS, -1);
-                            takeItems(player, DEAD_SEEKER_DUNG, -1);
-                            takeItems(player, TYRANTS_BLOOD, -1);
-                            takeItems(player, NIGHTSHADE_ROOT, -1);
-                            giveItems(player, BELLADONNA, 1);
-                            qs.setCond(8, true);
-                            htmltext = "30463-03.html";
-                        } else {
-                            htmltext = "30463-02.html";
-                        }
-                    } else if (hasQuestItems(player, BELLADONNA)) {
-                        htmltext = "30463-04.html";
-                    } else if (hasAtLeastOneQuestItem(
-                            player,
-                            ALDERS_SKULL1,
-                            ALDERS_SKULL2,
-                            ALDERS_RECEIPT,
-                            REVELATIONS_MANUSCRIPT,
-                            KAIRAS_INSTRUCTIONS,
-                            KAIRAS_RECOMMENDATION)) {
-                        htmltext = "30463-05.html";
-                    }
-                    break;
-                }
-                case MAGISTER_ROA: {
-                    if (hasQuestItems(player, ALDERS_SKULL2)) {
-                        htmltext = "30114-01.html";
-                    } else if (hasQuestItems(player, ALDERS_RECEIPT)) {
-                        htmltext = "30114-05.html";
-                    } else if (hasAtLeastOneQuestItem(
-                            player, REVELATIONS_MANUSCRIPT, KAIRAS_INSTRUCTIONS, KAIRAS_RECOMMENDATION)) {
-                        htmltext = "30114-06.html";
-                    }
-                    break;
-                }
-                case WAREHOUSE_KEEPER_NORMAN: {
-                    if (hasQuestItems(player, ALDERS_RECEIPT)) {
-                        takeItems(player, ALDERS_RECEIPT, 1);
-                        giveItems(player, REVELATIONS_MANUSCRIPT, 1);
-                        qs.setCond(13, true);
-                        htmltext = "30210-01.html";
-                    } else if (hasQuestItems(player, REVELATIONS_MANUSCRIPT)) {
-                        htmltext = "30210-02.html";
-                    }
-                    break;
-                }
-                case TETRARCH_THIFIELL: {
-                    if (hasQuestItems(player, KAIRAS_RECOMMENDATION)) {
-                        takeItems(player, KAIRAS_RECOMMENDATION, 1);
-                        giveItems(player, PALUS_CHARM, 1);
-                        giveItems(player, THIFIELLS_LETTER, 1);
-                        qs.setCond(16, true);
-                        htmltext = "30358-01.html";
-                    } else if (hasQuestItems(player, PALUS_CHARM)) {
-                        if (hasQuestItems(player, THIFIELLS_LETTER)) {
-                            htmltext = "30358-02.html";
-                        } else if (hasQuestItems(player, ARKENIAS_NOTE)) {
-                            htmltext = "30358-03.html";
-                        } else if (hasQuestItems(player, ARKENIAS_LETTER)) {
-                            giveAdena(player, 247708, true);
-                            giveItems(player, MARK_OF_FATE, 1);
-                            addExpAndSp(player, 1365470, 91124);
-                            qs.exitQuest(false, true);
-                            player.tell(GestureShown.of(player, 3));
-                            htmltext = "30358-04.html";
-                        }
-                    }
-                    break;
-                }
-                case ARKENIA: {
-                    if (hasQuestItems(player, PALUS_CHARM)) {
-                        if (hasQuestItems(player, THIFIELLS_LETTER)) {
-                            htmltext = "30419-01.html";
-                        } else if (hasQuestItems(player, ARKENIAS_NOTE)
-                                && !hasQuestItems(player, RED_FAIRY_DUST, BLIGHT_TREANT_SAP)) {
-                            htmltext = "30419-03.html";
-                        } else if (hasQuestItems(player, ARKENIAS_NOTE, RED_FAIRY_DUST, BLIGHT_TREANT_SAP)) {
-                            htmltext = "30419-04.html";
-                        } else if (hasQuestItems(player, ARKENIAS_LETTER)) {
-                            htmltext = "30419-06.html";
-                        }
-                    }
-                    break;
-                }
-                case ALDERS_SPIRIT: {
-                    if (hasAtLeastOneQuestItem(player, ALDERS_SKULL1, ALDERS_SKULL2)) {
-                        htmltext = "30613-01.html";
-                    }
-                    break;
-                }
-                case BLOODY_PIXY: {
-                    if (hasQuestItems(player, PALUS_CHARM, ARKENIAS_NOTE)) {
-                        if (!hasAtLeastOneQuestItem(player, RED_FAIRY_DUST, PIXY_GARNET)) {
-                            htmltext = "31845-01.html";
-                        } else if (!hasQuestItems(player, RED_FAIRY_DUST)
-                                && hasQuestItems(player, PIXY_GARNET)
-                                && !hasAtLeastOneQuestItem(
-                                        player,
-                                        GRANDISS_SKULL,
-                                        KARUL_BUGBEAR_SKULL,
-                                        BREKA_OVERLORD_SKULL,
-                                        LETO_OVERLORD_SKULL)) {
-                            htmltext = "31845-03.html";
-                        } else if (!hasQuestItems(player, RED_FAIRY_DUST)
-                                && hasQuestItems(
-                                        player,
-                                        PIXY_GARNET,
-                                        GRANDISS_SKULL,
-                                        KARUL_BUGBEAR_SKULL,
-                                        BREKA_OVERLORD_SKULL,
-                                        LETO_OVERLORD_SKULL)) {
-                            takeItems(player, PIXY_GARNET, 1);
-                            takeItems(player, GRANDISS_SKULL, 1);
-                            takeItems(player, KARUL_BUGBEAR_SKULL, 1);
-                            takeItems(player, BREKA_OVERLORD_SKULL, 1);
-                            takeItems(player, LETO_OVERLORD_SKULL, 1);
-                            giveItems(player, RED_FAIRY_DUST, 1);
-                            htmltext = "31845-04.html";
-                        } else if (!hasQuestItems(player, PIXY_GARNET)
-                                && hasQuestItems(player, PALUS_CHARM, ARKENIAS_NOTE, RED_FAIRY_DUST)) {
-                            htmltext = "31845-05.html";
-                        }
-                    }
-                    break;
-                }
-                case BLIGHT_TREANT: {
-                    if (hasQuestItems(player, PALUS_CHARM, ARKENIAS_NOTE)) {
-                        if (!hasAtLeastOneQuestItem(player, BLIGHT_TREANT_SAP, TIMIRIRAN_SEED)) {
-                            htmltext = "31850-01.html";
-                        } else if (hasQuestItems(player, TIMIRIRAN_SEED)
-                                && !hasAtLeastOneQuestItem(player, BLIGHT_TREANT_SAP, BLACK_WILLOW_LEAF)) {
-                            htmltext = "31850-03.html";
-                        } else if (hasQuestItems(player, TIMIRIRAN_SEED, BLACK_WILLOW_LEAF)
-                                && !hasQuestItems(player, BLIGHT_TREANT_SAP)) {
-                            takeItems(player, TIMIRIRAN_SEED, 1);
-                            takeItems(player, BLACK_WILLOW_LEAF, 1);
-                            giveItems(player, BLIGHT_TREANT_SAP, 1);
-                            htmltext = "31850-04.html";
-                        } else if (hasQuestItems(player, BLIGHT_TREANT_SAP) && !hasQuestItems(player, TIMIRIRAN_SEED)) {
-                            htmltext = "31850-05.html";
-                        }
-                    }
-                    break;
-                }
-            }
-        } else if (qs.isCompleted()) {
-            if (npc.getId() == MAGISTER_KAIRA) {
-                htmltext = getAlreadyCompletedMsg(player);
-            }
+    private void takeTheJar(QuestTalk talk) {
+        if (!items.take(talk.player(), KAIRAS_LETTER, 1)) {
+            talk.openNothingHere();
+            return;
         }
 
-        return htmltext;
+        items.give(talk.player(), METHEUSS_FUNERAL_JAR, 1);
+        talk.progress().advanceTo(FIND_THE_REMAINS);
+        talk.open("30614-01.html");
+    }
+
+    private void findTheRemains(QuestKill kill) {
+        final Player player = kill.player();
+        if (!items.has(player, KASANDRAS_REMAINS)) {
+            items.takeAll(player, METHEUSS_FUNERAL_JAR);
+            items.give(player, KASANDRAS_REMAINS, 1);
+            kill.progress().advanceTo(BRING_THE_REMAINS);
+        }
+    }
+
+    private void bringTheRemains(QuestTalk talk) {
+        if (!items.take(talk.player(), KASANDRAS_REMAINS, 1)) {
+            talk.openNothingHere();
+            return;
+        }
+
+        items.give(talk.player(), HERBALISM_TEXTBOOK, 1);
+        talk.progress().advanceTo(LOOK_FOR_AN_EXPERT);
+        talk.open("30614-03.html");
+    }
+
+    private static void sendToIxia(QuestTalk talk, String page) {
+        talk.progress().advanceTo(MEET_IXIA);
+        talk.open(page);
+    }
+
+    private void askForTheBelladonna(QuestTalk talk) {
+        if (!items.take(talk.player(), HERBALISM_TEXTBOOK, 1)) {
+            talk.openNothingHere();
+            return;
+        }
+
+        items.give(talk.player(), IXIAS_LIST, 1);
+        talk.progress().advanceTo(HUNT_FOR_THE_MATERIALS);
+        talk.open("30463-01.html");
+    }
+
+    private void collectAMaterial(QuestKill kill, int material) {
+        final Player player = kill.player();
+        if (items.collect(player, kill.npc(), material, 1, NEEDED_OF_A_MATERIAL) && hasTheMaterials(player)) {
+            kill.progress().advanceQuietlyTo(BRING_THE_MATERIALS);
+        }
+    }
+
+    private void bringTheMaterials(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!hasTheMaterials(player)) {
+            talk.open("30463-02.html");
+            return;
+        }
+
+        items.takeAll(player, IXIAS_LIST);
+        items.takeAll(player, MATERIALS);
+        items.give(player, BELLADONNA, 1);
+        talk.progress().advanceTo(BRING_THE_BELLADONNA);
+        talk.open("30463-03.html");
+    }
+
+    private boolean hasTheMaterials(Player player) {
+        return Arrays.stream(MATERIALS).allMatch(material -> items.count(player, material) >= NEEDED_OF_A_MATERIAL);
+    }
+
+    private void bringTheBelladonna(QuestTalk talk) {
+        if (!items.take(talk.player(), BELLADONNA, 1)) {
+            talk.openNothingHere();
+            return;
+        }
+
+        items.give(talk.player(), ALDERS_SKULL1, 1);
+        talk.progress().advanceTo(RETURN_TO_KAIRA);
+        talk.open("30614-05.html");
+    }
+
+    private void callTheSpirit(QuestTalk talk) {
+        if (!items.take(talk.player(), ALDERS_SKULL1, 1)) {
+            talk.openNothingHere();
+            return;
+        }
+
+        items.give(talk.player(), ALDERS_SKULL2, 1);
+        final Npc spirit = spawns.spawn(ALDERS_SPIRIT, PLACE_OF_THE_SPIRIT);
+        timers.with(spirit).after(STAY_OF_THE_SPIRIT, () -> spawns.despawn(spirit));
+        talk.progress().advanceTo(MEET_THE_SPIRIT);
+        talk.open("30476-09.html");
+    }
+
+    /** The spirit and Kaira tell the same, for who comes too late to meet him. */
+    private static void sendToRoa(QuestTalk talk, String page) {
+        talk.progress().advanceTo(MEET_ROA);
+        talk.open(page);
+    }
+
+    private void sayTheWords(QuestClick click) {
+        if (!items.take(click.player(), ALDERS_SKULL2, 1)) {
+            click.openNothingHere();
+            return;
+        }
+
+        items.give(click.player(), ALDERS_RECEIPT, 1);
+        click.progress().advanceTo(GO_TO_THE_WAREHOUSE);
+        click.open("30114-04.html");
+    }
+
+    private void fetchTheManuscript(QuestTalk talk) {
+        if (!items.take(talk.player(), ALDERS_RECEIPT, 1)) {
+            talk.openNothingHere();
+            return;
+        }
+
+        items.give(talk.player(), REVELATIONS_MANUSCRIPT, 1);
+        talk.progress().advanceTo(BRING_THE_MANUSCRIPT);
+        talk.open("30210-01.html");
+    }
+
+    private void bringTheManuscript(QuestClick click) {
+        if (!items.take(click.player(), REVELATIONS_MANUSCRIPT, 1)) {
+            click.openNothingHere();
+            return;
+        }
+
+        if (click.player().getLevel() < LEVEL_FOR_THE_INITIATION) {
+            items.give(click.player(), KAIRAS_INSTRUCTIONS, 1);
+            click.progress().advanceTo(GAIN_EXPERIENCE);
+            click.open("30476-13.html");
+            return;
+        }
+
+        items.give(click.player(), KAIRAS_RECOMMENDATION, 1);
+        click.progress().advanceTo(MEET_THIFIELL);
+        click.open("30476-12.html");
+    }
+
+    private void askForExperience(QuestTalk talk) {
+        if (talk.player().getLevel() < LEVEL_FOR_THE_INITIATION) {
+            talk.open("30476-14.html");
+            return;
+        }
+
+        items.takeAll(talk.player(), KAIRAS_INSTRUCTIONS);
+        items.give(talk.player(), KAIRAS_RECOMMENDATION, 1);
+        talk.progress().advanceTo(MEET_THIFIELL);
+        talk.open("30476-15.html");
+    }
+
+    private void showTheRecommendation(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.take(player, KAIRAS_RECOMMENDATION, 1)) {
+            talk.openNothingHere();
+            return;
+        }
+
+        items.give(player, PALUS_CHARM, 1);
+        items.give(player, THIFIELLS_LETTER, 1);
+        talk.progress().advanceTo(MEET_ARKENIA);
+        talk.open("30358-01.html");
+    }
+
+    private void askForTheInk(QuestClick click) {
+        if (!items.take(click.player(), THIFIELLS_LETTER, 1)) {
+            click.openNothingHere();
+            return;
+        }
+
+        items.give(click.player(), ARKENIAS_NOTE, 1);
+        click.progress().advanceTo(MAKE_THE_INK);
+        click.open("30419-02.html");
+    }
+
+    private boolean hasTheInk(Player player) {
+        return items.hasAll(player, RED_FAIRY_DUST, BLIGHT_TREANT_SAP);
+    }
+
+    private void beInitiated(QuestClick click) {
+        final Player player = click.player();
+        if (!hasTheInk(player)) {
+            click.openNothingHere();
+            return;
+        }
+
+        items.takeAll(player, ARKENIAS_NOTE, RED_FAIRY_DUST, BLIGHT_TREANT_SAP);
+        items.give(player, ARKENIAS_LETTER, 1);
+        click.progress().advanceTo(RETURN_TO_THIFIELL);
+        click.open("30419-05.html");
+    }
+
+    private void askForTheDust(QuestClick click) {
+        final Player player = click.player();
+        if (items.has(player, RED_FAIRY_DUST) || items.has(player, PIXY_GARNET)) {
+            click.openNothingHere();
+            return;
+        }
+
+        items.give(player, PIXY_GARNET, 1);
+        click.open("31845-02.html");
+    }
+
+    private void bringTheSkulls(QuestTalk talk) {
+        final Player player = talk.player();
+        if (items.has(player, RED_FAIRY_DUST)) {
+            talk.open("31845-05.html");
+        } else if (!items.has(player, PIXY_GARNET)) {
+            talk.open("31845-01.html");
+        } else if (!items.hasAll(player, SKULLS)) {
+            talk.open("31845-03.html");
+        } else {
+            items.takeAll(player, PIXY_GARNET);
+            items.takeAll(player, SKULLS);
+            items.give(player, RED_FAIRY_DUST, 1);
+            talk.open("31845-04.html");
+        }
+    }
+
+    private void askForTheSap(QuestClick click) {
+        final Player player = click.player();
+        if (items.has(player, BLIGHT_TREANT_SAP) || items.has(player, TIMIRIRAN_SEED)) {
+            click.openNothingHere();
+            return;
+        }
+
+        items.give(player, TIMIRIRAN_SEED, 1);
+        click.open("31850-02.html");
+    }
+
+    private void bringTheLeaf(QuestTalk talk) {
+        final Player player = talk.player();
+        if (items.has(player, BLIGHT_TREANT_SAP)) {
+            talk.open("31850-05.html");
+        } else if (!items.has(player, TIMIRIRAN_SEED)) {
+            talk.open("31850-01.html");
+        } else if (!items.has(player, BLACK_WILLOW_LEAF)) {
+            talk.open("31850-03.html");
+        } else {
+            items.takeAll(player, TIMIRIRAN_SEED, BLACK_WILLOW_LEAF);
+            items.give(player, BLIGHT_TREANT_SAP, 1);
+            talk.open("31850-04.html");
+        }
+    }
+
+    private void reward(QuestTalk talk) {
+        final Player player = talk.player();
+        if (!items.has(player, ARKENIAS_LETTER)) {
+            talk.openNothingHere();
+            return;
+        }
+
+        items.rewardAdena(player, 247_708);
+        items.give(player, MARK_OF_FATE, 1);
+        quests.rewardExperience(player, 1_365_470, 91_124);
+        talk.progress().finish();
+        quests.celebrate(player);
+        talk.open("30358-04.html");
     }
 }

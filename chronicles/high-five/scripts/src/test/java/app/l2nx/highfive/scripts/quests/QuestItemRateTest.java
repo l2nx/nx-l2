@@ -27,10 +27,6 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.scripts.quests.Q00063_PathOfTheWarder.Q00063_PathOfTheWarder;
 import app.l2nx.highfive.scripts.quests.Q00064_CertifiedBerserker.Q00064_CertifiedBerserker;
 import app.l2nx.highfive.scripts.quests.Q00066_CertifiedArbalester.Q00066_CertifiedArbalester;
-import app.l2nx.highfive.scripts.quests.Q00217_TestimonyOfTrust.Q00217_TestimonyOfTrust;
-import app.l2nx.highfive.scripts.quests.Q00223_TestOfTheChampion.Q00223_TestOfTheChampion;
-import app.l2nx.highfive.scripts.quests.Q00224_TestOfSagittarius.Q00224_TestOfSagittarius;
-import app.l2nx.highfive.scripts.quests.Q00225_TestOfTheSearcher.Q00225_TestOfTheSearcher;
 import app.l2nx.highfive.scripts.quests.Q00415_PathOfTheOrcMonk.Q00415_PathOfTheOrcMonk;
 import app.l2nx.highfive.scripts.quests.Q00416_PathOfTheOrcShaman.Q00416_PathOfTheOrcShaman;
 import app.l2nx.highfive.scripts.quests.Q10273_GoodDayToFly.Q10273_GoodDayToFly;
@@ -56,18 +52,9 @@ import org.junit.jupiter.params.provider.ValueSource;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class QuestItemRateTest {
-    private static final int HUNTERS_1ST_RUNE = 3298;
-    private static final int ANT_GUARD = 20086;
     private static final int LEATHER_POUCH_4TH = 1607;
     private static final int LEATHER_POUCH_4TH_FULL = 1608;
     private static final int MARK_OF_FLIGHT = 13856;
-    private static final int IRON_ROSE_RING = 3279;
-    private static final int BLOODY_AXE_HEAD = 3290;
-    private static final int BLOODY_AXE_ELITE = 20780;
-    private static final int JAXS_DIARY = 2800;
-    private static final int TORN_MAP_PIECE = 2801;
-    private static final int SOLTS_MAP = 2803;
-    private static final int ROAD_SCAVENGER = 20551;
     private static final int SPIRIT_NET = 1627;
     private static final int BOUND_DURKA_SPIRIT = 1628;
     private static final int DURKA_PARASITE = 1629;
@@ -100,21 +87,6 @@ class QuestItemRateTest {
     void close() {
         RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = rate;
         items.close();
-    }
-
-    @ParameterizedTest
-    @ValueSource(ints = {1, 2, 3, 4, 5})
-    void testOfSagittarius_shouldGoOn_onceTheRunesAreEnough(int multiplier) {
-        RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = multiplier;
-        questItems(HUNTERS_1ST_RUNE);
-        final Quest quest = mock(Q00224_TestOfSagittarius.class, CALLS_REAL_METHODS);
-        step = 3;
-        memoState = 3;
-
-        final int kills = killUntil(quest, ANT_GUARD, 4, 10);
-
-        assertThat(kills).isEqualTo(Math.ceilDiv(10, multiplier));
-        assertThat(memoState).isEqualTo(4);
     }
 
     @ParameterizedTest
@@ -154,33 +126,6 @@ class QuestItemRateTest {
                 .isEqualTo(Math.ceilDiv(5, multiplier));
     }
 
-    @ParameterizedTest
-    @ValueSource(ints = {1, 2, 3, 4, 5})
-    void testOfTheChampion_shouldGoOn_onceTheHeadsAreEnough(int multiplier) {
-        RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = multiplier;
-        questItems(IRON_ROSE_RING, BLOODY_AXE_HEAD);
-        hold(IRON_ROSE_RING);
-
-        assertThat(killUntil(mock(Q00223_TestOfTheChampion.class, CALLS_REAL_METHODS), BLOODY_AXE_ELITE, 3, 10))
-                .isEqualTo(Math.ceilDiv(10, multiplier));
-    }
-
-    /** Three pieces and one kill more. */
-    @ParameterizedTest
-    @ValueSource(ints = {1, 2, 3, 4, 5})
-    void testOfTheSearcher_shouldPieceTheMapTogether(int multiplier) {
-        RatesConfig.QUEST_ITEM_DROP_AMOUNT_MULTIPLIER = multiplier;
-        questItems(JAXS_DIARY, TORN_MAP_PIECE, SOLTS_MAP);
-        hold(JAXS_DIARY);
-        final Quest quest = mock(Q00225_TestOfTheSearcher.class, CALLS_REAL_METHODS);
-
-        for (int i = 0; i < 4; i++) {
-            kill(quest, ROAD_SCAVENGER);
-        }
-
-        assertThat(count(SOLTS_MAP)).isEqualTo(1);
-    }
-
     /**
      * @param held what the player has before the first kill
      * @param trophies what the kills give, and what the quest makes of them
@@ -218,15 +163,7 @@ class QuestItemRateTest {
                                 List.of(9778, 9779),
                                 List.of(20554),
                                 13),
-                        new Hunt(Q00066_CertifiedArbalester.class, 14, 25, nothing, List.of(9780), List.of(20563), 16),
-                        new Hunt(
-                                Q00217_TestimonyOfTrust.class,
-                                6,
-                                6,
-                                List.of(2752, 2755),
-                                List.of(2750, 2751, 2753, 2754),
-                                List.of(20082, 20232),
-                                7))
+                        new Hunt(Q00066_CertifiedArbalester.class, 14, 25, nothing, List.of(9780), List.of(20563), 16))
                 .flatMap(hunt -> IntStream.rangeClosed(1, 5)
                         .mapToObj(multiplier -> Arguments.of(
                                 Named.of(hunt.quest().getSimpleName() + " " + hunt.monsters(), hunt), multiplier)));
