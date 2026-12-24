@@ -126,6 +126,7 @@ final class CurseScenes {
             case 1 -> {
                 holder.leave();
                 holder.stopped().get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
+                await("the holder is stored out of the game", this::isStoredOutOfTheGame);
                 master.endCurse();
                 awaitFree();
                 enterHolder();
@@ -172,6 +173,13 @@ final class CurseScenes {
 
     private boolean isStoredCursed() throws SQLException {
         return count("SELECT count(*) FROM game.cursed_weapons WHERE item_template_id = " + CurseLaws.WEAPON) == 1;
+    }
+
+    /** Before it the login server may take the account for one in the game. */
+    private boolean isStoredOutOfTheGame() throws SQLException {
+        return count("SELECT count(*) FROM game.characters WHERE name = '%s' AND online_status = 'OFFLINE'"
+                        .formatted(HOLDER))
+                == 1;
     }
 
     private void awaitFree() throws Exception {
