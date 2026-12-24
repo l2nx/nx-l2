@@ -67,6 +67,7 @@ import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.data.xml.TransformData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Door;
@@ -84,6 +85,7 @@ import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
@@ -91,6 +93,7 @@ import app.l2nx.highfive.entity.item.enums.ShotType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.LiveItems;
 import app.l2nx.highfive.entity.spawns.Spawn;
+import app.l2nx.highfive.entity.zone.type.BossZone;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.html.DialogAction.ScriptEvent;
 import app.l2nx.highfive.html.DialogLinks;
@@ -107,6 +110,7 @@ import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.SeedOfInfinityManager;
 import app.l2nx.highfive.managers.WalkingManager;
+import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
@@ -688,6 +692,216 @@ class HighFiveApplicationTest extends BootSmokeTest {
         private static boolean isUnhurt(RecordedFight fight) {
             final Player hero = fight.creature("hero");
             return hero.getCurrentHp() == hero.getMaxHp();
+        }
+    }
+
+    /** #631: the whole run, from the alarm to the cube that leads out. */
+    @Nested
+    @Order(3)
+    class RunOfTheLastImperialTomb {
+        private static final int GUIDE = 32_011;
+        private static final int CUBE = 29_061;
+        private static final int ALARM = 18_328;
+        private static final int CHOIR_PLAYER = 18_339;
+        private static final int FRINTEZZA = 29_045;
+        private static final int FIRST_SCARLET = 29_046;
+        private static final int SECOND_SCARLET = 29_047;
+        private static final int DOOR_OF_THE_FIRST_ROOM = 17_130_051;
+        private static final int DOOR_OF_THE_FIRST_ROUTE = 17_130_042;
+        private static final int DOOR_OF_THE_SECOND_ROOM = 17_130_061;
+        private static final int DOOR_OF_THE_SECOND_ROUTE = 17_130_045;
+        private static final int OUTSIDE = 0;
+
+        @Test
+        void frintezza_shouldDieWithTheSecondScarlet_andLetThePlayersOut() {
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final InstanceWorld[] run = new InstanceWorld[1];
+                fight.act(() -> {
+                    final Player hero = fight.player("hero", PlayerClass.WARRIOR, 0);
+                    hero.setAccessLevel(100);
+                    ScriptManager.getInstance()
+                            .getScript("LastImperialTomb")
+                            .onTalk(new Npc(NpcData.getInstance().getTemplate(GUIDE)), hero);
+                    hero.onTeleported();
+                    hero.setAccessLevel(0);
+                    hero.setInvul(true);
+                    run[0] = InstanceManager.getInstance().getWorld(hero);
+                });
+                try {
+                    fight.require("the first room is closed", () -> !isOpen(run[0], DOOR_OF_THE_FIRST_ROOM));
+                    kill(fight, run[0], ALARM);
+                    fight.require("the alarm opens the first room", () -> isOpen(run[0], DOOR_OF_THE_FIRST_ROOM));
+                    fight.require("the way on is closed", () -> !isOpen(run[0], DOOR_OF_THE_FIRST_ROUTE));
+                    kill(fight, run[0], 18_329, 18_330, 18_331, 18_332, 18_333);
+                    fight.require("the first route is open", () -> isOpen(run[0], DOOR_OF_THE_FIRST_ROUTE));
+                    fight.require("the choir is closed", () -> !isOpen(run[0], DOOR_OF_THE_SECOND_ROOM));
+                    kill(fight, run[0], CHOIR_PLAYER);
+                    fight.require("the choir comes out", () -> isOpen(run[0], DOOR_OF_THE_SECOND_ROOM));
+                    fight.require("the second route is closed", () -> !isOpen(run[0], DOOR_OF_THE_SECOND_ROUTE));
+                    kill(fight, run[0], 18_334, 18_335, 18_336, 18_337, 18_338);
+                    fight.require("the second route is open", () -> isOpen(run[0], DOOR_OF_THE_SECOND_ROUTE));
+
+                    fight.play(Duration.ofMinutes(9));
+                    fight.require("Frintezza waits ten minutes", () -> alive(run[0], FRINTEZZA) == 0);
+                    fight.play(Duration.ofMinutes(1).plusSeconds(20));
+                    fight.require("the doors shut before the fight", () -> !isOpen(run[0], DOOR_OF_THE_SECOND_ROUTE));
+                    fight.playUntil(() -> alive(run[0], FIRST_SCARLET) == 1);
+                    fight.playUntil(() -> !only(run[0], FIRST_SCARLET).isInvul());
+                    fight.require(
+                            "the player may move again", () -> !hero(fight).isImmobilized());
+                    fight.require(
+                            "Frintezza cannot be hurt",
+                            () -> only(run[0], FRINTEZZA).isInvul());
+                    fight.require("four portraits hang there", () -> alive(run[0], 29_048, 29_049) == 4);
+                    fight.play(Duration.ofSeconds(25));
+                    fight.require("demons come out of the portraits", () -> alive(run[0], 29_050, 29_051) > 0);
+
+                    fight.act(() -> hurtTo(run[0], fight, 0.79));
+                    fight.play(Duration.ofSeconds(10));
+                    fight.act(() -> hurtTo(run[0], fight, 0.19));
+                    fight.playUntil(() -> alive(run[0], SECOND_SCARLET) == 1);
+                    fight.playUntil(() -> !only(run[0], SECOND_SCARLET).isInvul());
+                    fight.require("the first Scarlet is gone", () -> alive(run[0], FIRST_SCARLET) == 0);
+                    fight.require(
+                            "the player may move in the second fight",
+                            () -> !hero(fight).isImmobilized());
+
+                    kill(fight, run[0], SECOND_SCARLET);
+                    fight.playUntil(() -> alive(run[0], FRINTEZZA) == 0);
+                    fight.playUntil(() -> isOpen(run[0], DOOR_OF_THE_SECOND_ROUTE));
+                    fight.require("the doors open again", () -> isOpen(run[0], DOOR_OF_THE_FIRST_ROOM));
+                    fight.require("no demon is left", () -> alive(run[0], 29_050, 29_051) == 0);
+                    fight.require("the player may go", () -> !hero(fight).isImmobilized());
+                    fight.act(() -> {
+                        ScriptManager.getInstance()
+                                .getScript("LastImperialTomb")
+                                .onTalk(only(run[0], CUBE), hero(fight));
+                        hero(fight).onTeleported();
+                    });
+                    fight.require("the cube leads out", () -> hero(fight).getInstanceId() == OUTSIDE);
+                } finally {
+                    fight.act(() -> InstanceManager.getInstance().destroyInstance(run[0].getInstanceId()));
+                }
+            }));
+        }
+
+        private static Player hero(RecordedFight fight) {
+            return fight.creature("hero");
+        }
+
+        private static boolean isOpen(InstanceWorld run, int door) {
+            return run.getDoor(door).isOpen();
+        }
+
+        private static int alive(InstanceWorld run, int... ids) {
+            return run.getAliveNpcs(ids).size();
+        }
+
+        private static Npc only(InstanceWorld run, int id) {
+            return run.getAliveNpcs(id).getFirst();
+        }
+
+        private static void kill(RecordedFight fight, InstanceWorld run, int... ids) {
+            fight.act(() ->
+                    run.getAliveNpcs(ids).forEach(npc -> npc.reduceCurrentHp(npc.getMaxHp() + 1, hero(fight), null)));
+            // A script hears of a kill some seconds later.
+            fight.play(Duration.ofSeconds(8));
+        }
+
+        private static void hurtTo(InstanceWorld run, RecordedFight fight, double part) {
+            final Npc scarlet = only(run, FIRST_SCARLET);
+            scarlet.reduceCurrentHp(scarlet.getCurrentHp() - (scarlet.getMaxHp() * part), hero(fight), null);
+        }
+    }
+
+    @Nested
+    @Order(3)
+    class DeathOfValakas {
+        private static final int VALAKAS = 29_028;
+        private static final int CUBE = 31_759;
+        private static final int LAIR_ZONE = 12_010;
+        private static final Location LAIR = new Location(212_852, -114_842, -1_632);
+        private static final int ASLEEP = 0;
+        private static final int FIGHTING = 2;
+
+        @ParameterizedTest
+        @ValueSource(ints = 3)
+        void valakas_shouldLeaveTheCubesThatLeadOut_howeverSoonHeDies(int secondsOfTheFight) {
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final Npc[] valakas = new Npc[1];
+                fight.act(() -> {
+                    final Player hero = fight.player("hero", PlayerClass.WARRIOR, 0);
+                    script().cancelAllQuestTimers();
+                    GrandBossManager.getInstance().setStatus(VALAKAS, ASLEEP);
+                    ZoneManager.getInstance()
+                            .getZoneById(LAIR_ZONE, BossZone.class)
+                            .allowPlayerEntry(hero, 30);
+                    hero.setInvul(true);
+                    hero.teleToLocation(LAIR.getX() + 300, LAIR.getY(), LAIR.getZ());
+                    hero.onTeleported();
+                    valakas[0] = Quest.addSpawn(VALAKAS, LAIR);
+                    script().notifyEvent("VALAKAS_START_ENCOUNTER", valakas[0], null);
+                });
+                try {
+                    fight.playUntil(() -> GrandBossManager.getInstance().getStatus(VALAKAS) == FIGHTING);
+                    fight.play(Duration.ofSeconds(secondsOfTheFight));
+                    fight.act(() -> {
+                        final Player hero = fight.creature("hero");
+                        System.out.println(
+                                "MEASURE casts " + valakas[0].isCastingNow() + " hero at " + hero.getLocation());
+                        valakas[0].reduceCurrentHp(valakas[0].getMaxHp() + 1, hero, null);
+                    });
+                    fight.require("Valakas is dead", valakas[0]::isDead);
+                    for (int second = 1; second <= 19; second++) {
+                        fight.play(Duration.ofSeconds(1));
+                        final int now = second;
+                        fight.act(() -> System.out.println("MEASURE after " + now + " s: timers "
+                                + script().getQuestTimers()
+                                + ", cubes " + cubes(World.getVisibleObjects()) + ", seen "
+                                + cubes(World.getVisibleObjects(fight.creature("hero"), Npc.class)) + ", he is at "
+                                + valakas[0].getLocation()
+                                + " decayed " + valakas[0].isDecayed()
+                                + " hero " + fight.creature("hero").getLocation()
+                                + " region " + ((Player) fight.creature("hero")).getWorldRegion()
+                                + " sees npcs "
+                                + World.getVisibleObjects(fight.creature("hero"), Npc.class)
+                                        .size()
+                                + " valakas sees "
+                                + World.getVisibleObjects(valakas[0], Npc.class).stream()
+                                        .map(o -> o.getId() + "@" + o.getX() + "," + o.getY())
+                                        .toList()
+                                + " cube "
+                                + World.getVisibleObjects().stream()
+                                        .filter(DeathOfValakas::isCube)
+                                        .map(o -> o.getLocation() + " spawned " + o.isSpawned() + " region "
+                                                + o.getWorldRegion())
+                                        .findFirst()));
+                    }
+                    fight.require("the cubes are there", () -> cubes(World.getVisibleObjects()) == 15);
+                } finally {
+                    fight.act(() -> {
+                        script().cancelAllQuestTimers();
+                        World.getVisibleObjects().stream()
+                                .filter(DeathOfValakas::isCube)
+                                .toList()
+                                .forEach(cube -> ((Npc) cube).deleteMe());
+                        valakas[0].deleteMe();
+                        GrandBossManager.getInstance().setStatus(VALAKAS, ASLEEP);
+                    });
+                }
+            }));
+        }
+
+        private static Quest script() {
+            return ScriptManager.getInstance().getScript("Valakas");
+        }
+
+        private static long cubes(Collection<? extends WorldObject> objects) {
+            return objects.stream().filter(DeathOfValakas::isCube).count();
+        }
+
+        private static boolean isCube(WorldObject object) {
+            return (object instanceof Npc npc) && (npc.getId() == CUBE);
         }
     }
 
