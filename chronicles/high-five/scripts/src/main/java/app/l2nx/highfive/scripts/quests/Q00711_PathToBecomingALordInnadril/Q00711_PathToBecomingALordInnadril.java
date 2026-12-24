@@ -67,11 +67,7 @@ public class Q00711_PathToBecomingALordInnadril extends Quest {
         String htmltext = event;
         final QuestState qs = player.getQuestState(getName());
         final Castle castle = CastleManager.getInstance().getCastleById(INNADRIL_CASTLE);
-        if (castle.getOwner() == null) {
-            return "Castle has no lord.";
-        }
-
-        final Player castleOwner = castle.getOwner().getLeaderPlayer();
+        final Player castleOwner = castle.getOwner().getLeader().getPlayer();
         switch (event) {
             case "35316-03.html": {
                 qs.startQuest();
@@ -138,7 +134,7 @@ public class Q00711_PathToBecomingALordInnadril extends Quest {
 
         final QuestState qs = getQuestState(talker, true);
         String htmltext = getNoQuestMsg(talker);
-        final Player castleOwner = castle.getOwner().getLeaderPlayer();
+        final Player castleOwner = castle.getOwner().getLeader().getPlayer();
 
         switch (npc.getId()) {
             case NEURATH: {
@@ -218,8 +214,9 @@ public class Q00711_PathToBecomingALordInnadril extends Quest {
     private boolean isLordAvailable(int cond, QuestState qs) {
         final Castle castle = CastleManager.getInstance().getCastleById(INNADRIL_CASTLE);
         final Clan owner = castle.getOwner();
-        final Player castleOwner = owner == null ? null : owner.getLeaderPlayer();
-        return (castleOwner != null)
+        final Player castleOwner = castle.getOwner().getLeader().getPlayer();
+        return (owner != null)
+                && (castleOwner != null)
                 && (castleOwner != qs.getPlayer())
                 && (owner == qs.getPlayer().getClan())
                 && (castleOwner.getQuestState(getName()) != null)

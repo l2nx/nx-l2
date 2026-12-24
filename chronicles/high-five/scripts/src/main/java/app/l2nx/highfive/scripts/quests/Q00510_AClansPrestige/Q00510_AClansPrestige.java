@@ -84,7 +84,7 @@ public class Q00510_AClansPrestige extends Quest {
         if (player.isClanLeader()) {
             qs = getQuestState(player, false);
         } else {
-            final Player pleader = clan.getLeaderPlayer();
+            final Player pleader = clan.getLeader().getPlayer();
             if ((pleader != null) && player.isInsideRadius3D(pleader, PlayerConfig.ALT_PARTY_RANGE)) {
                 qs = getQuestState(pleader, false);
             }

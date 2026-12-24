@@ -232,7 +232,7 @@ public class CastleCourtMagician extends Script {
             case "clanTeleport": {
                 final Clan clan = player.getClan();
                 if (player.getClanId() == npc.getCastle().getOwnerId()) {
-                    final Player clanLeader = clan.getLeaderPlayer();
+                    final Player clanLeader = clan.getLeader().getPlayer();
                     if ((clanLeader != null) && clanLeader.isAffectedBySkill(CLAN_GATE)) {
                         if (CallPc.checkSummonTargetStatus(
                                 player,

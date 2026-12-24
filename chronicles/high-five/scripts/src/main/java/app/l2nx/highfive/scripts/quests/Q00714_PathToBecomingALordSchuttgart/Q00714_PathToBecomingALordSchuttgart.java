@@ -94,7 +94,7 @@ public class Q00714_PathToBecomingALordSchuttgart extends Quest {
                 break;
             }
             case "35555-08.html": {
-                if (castle.getOwner().getLeaderPlayer() != null) {
+                if (castle.getOwner().getLeader().getPlayer() != null) {
                     npc.say(
                             ChatType.NPC_SHOUT,
                             NpcStringId
@@ -132,7 +132,7 @@ public class Q00714_PathToBecomingALordSchuttgart extends Quest {
 
         final QuestState qs = getQuestState(player, true);
         String htmltext = getNoQuestMsg(player);
-        final Player castleOwner = castle.getOwner().getLeaderPlayer();
+        final Player castleOwner = castle.getOwner().getLeader().getPlayer();
 
         switch (npc.getId()) {
             case AUGUST: {

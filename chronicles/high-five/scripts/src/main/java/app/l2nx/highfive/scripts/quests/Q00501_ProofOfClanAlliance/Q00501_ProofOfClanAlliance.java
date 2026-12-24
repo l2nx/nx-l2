@@ -443,7 +443,7 @@ public class Q00501_ProofOfClanAlliance extends Quest {
     private static QuestState getLeaderQuestState(Player player, String quest) {
         final Clan clan = player.getClan();
         if (clan != null) {
-            final Player leader = clan.getLeaderPlayer();
+            final Player leader = clan.getLeader().getPlayer();
             if (leader != null) {
                 return leader.getQuestState(quest);
             }

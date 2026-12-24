@@ -115,7 +115,7 @@ public class Q00509_AClansFame extends Quest {
         if (player.isClanLeader()) {
             qs = player.getQuestState(getName());
         } else {
-            final Player pleader = clan.getLeaderPlayer();
+            final Player pleader = clan.getLeader().getPlayer();
             if ((pleader != null) && player.isInsideRadius3D(pleader, PlayerConfig.ALT_PARTY_RANGE)) {
                 qs = pleader.getQuestState(getName());
             }
