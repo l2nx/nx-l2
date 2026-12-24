@@ -103,6 +103,19 @@ final class GameMaster extends GameClient {
         command("setcastle " + castle, characterObjectId);
     }
 
+    void beginFortSiege(int fort) {
+        command("startfortsiege " + fort, objectId());
+    }
+
+    /** To the clan of the character: in a siege that is its victory. */
+    void giveFort(int fort, int characterObjectId) {
+        command("setfort " + fort, characterObjectId);
+    }
+
+    void sendOutOfTheHallSiege(int hall, String clan) {
+        command("chsiege_removeAttacker " + hall + " " + clan, objectId());
+    }
+
     /** Whether the object has left the world this client sees. */
     boolean isGone(int objectId) {
         return gone.contains(objectId);
