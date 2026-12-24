@@ -48,11 +48,11 @@ import app.l2nx.highfive.block.Silence;
 import app.l2nx.highfive.character.BreakAdvice;
 import app.l2nx.highfive.character.ExperienceSwitch;
 import app.l2nx.highfive.character.LeaveRefusal;
+import app.l2nx.highfive.character.OfflinePlays;
 import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.character.SavedVitals;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.character.view.TitleChanged;
-import app.l2nx.highfive.character.view.WorldLeft;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.clan.ClanMemberships;
@@ -69,11 +69,8 @@ import app.l2nx.highfive.combat.view.StatusIconsShown;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.AutoPlayConfig;
-import app.l2nx.highfive.config.custom.AutoPotionsConfig;
-import app.l2nx.highfive.config.custom.DualboxCheckConfig;
 import app.l2nx.highfive.config.custom.ExperienceCommandConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
-import app.l2nx.highfive.config.custom.OfflinePlayConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.config.custom.PrivateStoreRangeConfig;
 import app.l2nx.highfive.cursedweapon.CursedHolders;
@@ -153,7 +150,6 @@ import app.l2nx.highfive.item.KeptPetItems;
 import app.l2nx.highfive.item.PlayerFreight;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.item.PlayerWarehouse;
-import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.managers.DimensionalRiftManager;
@@ -197,7 +193,6 @@ import app.l2nx.highfive.message.Movies;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.movement.Breath;
 import app.l2nx.highfive.movement.LastPlace;
@@ -235,9 +230,6 @@ import app.l2nx.highfive.repository.character.model.CharacterPremiumItem;
 import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
 import app.l2nx.highfive.repository.character.model.CharacterTransmog;
 import app.l2nx.highfive.repository.character.model.OnlineStatus;
-import app.l2nx.highfive.repository.offline.model.CharacterOfflinePlayPartyMember;
-import app.l2nx.highfive.repository.offline.model.CharacterOfflinePlaySetting;
-import app.l2nx.highfive.repository.offline.model.OfflinePlayEntryType;
 import app.l2nx.highfive.repository.pet.model.CharacterSummon;
 import app.l2nx.highfive.repository.pet.model.CharacterSummonSkillSave;
 import app.l2nx.highfive.repository.social.model.CharacterContact;
@@ -260,7 +252,6 @@ import app.l2nx.highfive.skill.Souls;
 import app.l2nx.highfive.subclass.Subclasses;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.taskmanagers.AutoPlayTaskManager;
-import app.l2nx.highfive.taskmanagers.AutoPotionTaskManager;
 import app.l2nx.highfive.taskmanagers.AutoUseTaskManager;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.teleport.ArrivalProtection;
@@ -318,8 +309,6 @@ public class Player extends Playable {
     private String lang = null;
 
     private boolean online = false;
-
-    private boolean offlinePlay = false;
 
     private boolean enteredWorld = false;
     // The game time the player left the world at for its logout; 0 while in the world or once its memory is dropped.
@@ -463,16 +452,6 @@ public class Player extends Playable {
     public boolean isOnline() {
         WorldPartition.assertOwner();
         return online;
-    }
-
-    public boolean isOfflinePlay() {
-        WorldPartition.assertOwner();
-        return offlinePlay;
-    }
-
-    public void setOfflinePlay(boolean offlinePlay) {
-        WorldPartition.assertOwner();
-        this.offlinePlay = offlinePlay;
     }
 
     public PlayerAppearance getAppearance() {
@@ -709,8 +688,6 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         this.servitorShare = servitorShare;
     }
-
-    private boolean autoPlaying;
 
     private final List<TimerHolder<?>> timerHolders = new ArrayList<>();
 
@@ -1871,51 +1848,6 @@ public class Player extends Playable {
         return rows;
     }
 
-    /** @return the automatic play to restore after a restart: present while the character plays offline */
-    public List<CharacterOfflinePlaySetting> offlinePlaySettingRows() {
-        WorldPartition.assertOwner();
-        if (!OfflinePlayConfig.RESTORE_AUTO_PLAY_OFFLINERS || !offlinePlay || !autoPlaying) {
-            return List.of();
-        }
-        final List<CharacterOfflinePlaySetting> rows = new ArrayList<>();
-        rows.add(offlinePlaySetting(OfflinePlayEntryType.PLAYING, null));
-        AutoShots.of(this)
-                .forEach((int itemId) -> rows.add(offlinePlaySetting(OfflinePlayEntryType.ACTIVE_SOULSHOT, itemId)));
-        if (AutoPotionsConfig.AUTO_POTIONS_ENABLED
-                && AutoPotionTaskManager.getInstance().hasPlayer(this)) {
-            rows.add(offlinePlaySetting(OfflinePlayEntryType.CUSTOM_AUTO_POTION_SYSTEM, null));
-        }
-        return rows;
-    }
-
-    private CharacterOfflinePlaySetting offlinePlaySetting(OfflinePlayEntryType entryType, Integer targetId) {
-        return new CharacterOfflinePlaySetting(CharacterOfflinePlaySetting.Key.builder()
-                .characterId(characterId)
-                .entryType(entryType)
-                .targetId(targetId)
-                .build());
-    }
-
-    /** @return the group to restore after a restart: present while both this member and its leader play automatically */
-    public Optional<CharacterOfflinePlayPartyMember> offlinePlayPartyMemberRow() {
-        WorldPartition.assertOwner();
-        if (!OfflinePlayConfig.RESTORE_AUTO_PLAY_OFFLINERS || !AutoPlayConfig.ENABLE_AUTO_ASSIST || !autoPlaying) {
-            return Optional.empty();
-        }
-        if ((party == null) || party.isLeader(this)) {
-            return Optional.empty();
-        }
-        final Player leader = party.getLeader();
-        if (!leader.isAutoPlaying()) {
-            return Optional.empty();
-        }
-        return Optional.of(CharacterOfflinePlayPartyMember.builder()
-                .characterId(characterId)
-                .leaderCharacterId(leader.getCharacterId())
-                .distributionType(party.getDistributionType())
-                .build());
-    }
-
     public void forgetStoredServitors() {
         WorldPartition.assertOwner();
         storedServitors.clear();
@@ -2019,57 +1951,6 @@ public class Player extends Playable {
         }
 
         return 0;
-    }
-
-    public void startOfflinePlay() {
-        WorldPartition.assertOwner();
-        if (hasPremiumStatus()
-                && (DualboxCheckConfig.DUALBOX_CHECK_MAX_OFFLINEPLAY_PREMIUM_PER_IP > 0)
-                && !AntiFeedManager.getInstance()
-                        .tryAddPlayer(
-                                AntiFeedManager.OFFLINE_PLAY,
-                                this,
-                                DualboxCheckConfig.DUALBOX_CHECK_MAX_OFFLINEPLAY_PREMIUM_PER_IP)) {
-            String limit = String.valueOf(AntiFeedManager.getInstance()
-                    .getLimit(this, DualboxCheckConfig.DUALBOX_CHECK_MAX_OFFLINEPLAY_PER_IP));
-            tell(ServerTextShown.builder(ServerText.OFFLINE_PLAYERS_PER_IP)
-                    .text(limit)
-                    .build());
-            return;
-        } else if ((DualboxCheckConfig.DUALBOX_CHECK_MAX_OFFLINEPLAY_PER_IP > 0)
-                && !AntiFeedManager.getInstance()
-                        .tryAddPlayer(
-                                AntiFeedManager.OFFLINE_PLAY,
-                                this,
-                                DualboxCheckConfig.DUALBOX_CHECK_MAX_OFFLINEPLAY_PER_IP)) {
-            String limit = String.valueOf(AntiFeedManager.getInstance()
-                    .getLimit(this, DualboxCheckConfig.DUALBOX_CHECK_MAX_OFFLINEPLAY_PER_IP));
-            tell(ServerTextShown.builder(ServerText.OFFLINE_PLAYERS_PER_IP)
-                    .text(limit)
-                    .build());
-            return;
-        }
-
-        AntiFeedManager.getInstance().removeClient(AntiFeedManager.GAME_ID, client);
-
-        tell(WorldLeft.INSTANCE);
-
-        if (OfflinePlayConfig.OFFLINE_PLAY_SET_NAME_COLOR) {
-            getAppearance().setNameColor(OfflinePlayConfig.OFFLINE_PLAY_NAME_COLOR);
-        }
-
-        if (!OfflinePlayConfig.OFFLINE_PLAY_ABNORMAL_EFFECTS.isEmpty()) {
-            startAbnormalVisualEffect(
-                    true,
-                    OfflinePlayConfig.OFFLINE_PLAY_ABNORMAL_EFFECTS.get(
-                            ClockBridge.random().nextInt(OfflinePlayConfig.OFFLINE_PLAY_ABNORMAL_EFFECTS.size())));
-        }
-
-        broadcastUserInfo();
-
-        offlinePlay = true;
-        client.setDetached(true);
-        clientView.close();
     }
 
     public void setEnteredWorld() {
@@ -2636,7 +2517,7 @@ public class Player extends Playable {
         });
         PlayerLifecycles.guarded("attack, cast and move", this, () -> {
             online = false;
-            offlinePlay = false;
+            OfflinePlays.end(this);
             abortAttack();
             abortCast();
             stopMove(null);
@@ -3249,15 +3130,5 @@ public class Player extends Playable {
         }
 
         return val;
-    }
-
-    public void setAutoPlaying(boolean value) {
-        WorldPartition.assertOwner();
-        autoPlaying = value;
-    }
-
-    public boolean isAutoPlaying() {
-        WorldPartition.assertOwner();
-        return autoPlaying;
     }
 }

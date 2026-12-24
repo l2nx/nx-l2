@@ -27,6 +27,7 @@
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.highfive.admin.ValueDeed;
+import app.l2nx.highfive.autoplay.AutoPlayers;
 import app.l2nx.highfive.character.CharacterService;
 import app.l2nx.highfive.character.PlayTimes;
 import app.l2nx.highfive.combat.Health;
@@ -946,7 +947,7 @@ public class AdminEditChar implements IAdminCommandHandler {
         adminReply.replace(
                 "%autoplay%",
                 AutoPlayConfig.ENABLE_AUTO_PLAY
-                        ? "<br1>AutoPlay: " + (player.isAutoPlaying() ? "Enabled" : "Disabled")
+                        ? "<br1>AutoPlay: " + (AutoPlayers.isPlaying(player) ? "Enabled" : "Disabled")
                         : "");
         adminReply.replace(
                 "%inst%",

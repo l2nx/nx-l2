@@ -23,6 +23,8 @@
 package app.l2nx.highfive.scripts.handlers.chat.commands.voiced;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
+import app.l2nx.highfive.autoplay.AutoPlayers;
+import app.l2nx.highfive.character.OfflinePlays;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.view.ScreenTextShown;
@@ -93,7 +95,7 @@ public class OfflinePlay implements IVoicedCommandHandler {
             return false;
         }
 
-        if (!player.isAutoPlaying()) {
+        if (!AutoPlayers.isPlaying(player)) {
             player.tell(ScreenTextShown.of(ServerText.AUTO_PLAY_NEEDED_TO_EXIT, Duration.ofSeconds(5)));
             player.tell(ServerText.AUTO_PLAY_NEEDED_TO_EXIT);
             player.tell(ActionCancelled.INSTANCE);
@@ -124,7 +126,7 @@ public class OfflinePlay implements IVoicedCommandHandler {
         if (OlympiadManager.getInstance().isRegistered(player)) {
             OlympiadManager.getInstance().unRegisterNoble(player);
         }
-        player.startOfflinePlay();
+        OfflinePlays.leave(player);
     }
 
     @Override

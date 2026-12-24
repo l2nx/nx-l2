@@ -242,7 +242,7 @@ public class CharacterService {
         }
         if (OfflinePlayConfig.OFFLINE_PLAY_DISCONNECT_SAME_ACCOUNT) {
             final Player player = World.getPlayer(objectId);
-            if ((player != null) && player.isOfflinePlay()) {
+            if ((player != null) && OfflinePlays.isOn(player)) {
                 Disconnection.of(player).storeAndDelete();
             }
         }
