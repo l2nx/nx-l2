@@ -25,8 +25,8 @@ package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Hude;
 
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.hellbound.Hellbound;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.HellboundEngine;
 import app.l2nx.highfive.shop.Multisells;
 
 /**
@@ -34,6 +34,8 @@ import app.l2nx.highfive.shop.Multisells;
  * @author DS
  */
 public class Hude extends Script {
+    private static final Hellbound HELLBOUND = new Hellbound();
+
     // NPCs
     private static final int HUDE = 32298;
 
@@ -57,7 +59,7 @@ public class Hude extends Script {
     public String onEvent(String event, Npc npc, Player player) {
         switch (event) {
             case "scertif": {
-                if ((HellboundEngine.getInstance().getLevel() > 3)
+                if ((HELLBOUND.level() > 3)
                         && hasQuestItems(player, BASIC_CERT)
                         && (getQuestItemsCount(player, MARK_OF_BETRAYAL) >= 30)
                         && (getQuestItemsCount(player, STINGER) >= 60)) {
@@ -71,7 +73,7 @@ public class Hude extends Script {
                 return "32298-04b.htm";
             }
             case "pcertif": {
-                if ((HellboundEngine.getInstance().getLevel() > 6)
+                if ((HELLBOUND.level() > 6)
                         && hasQuestItems(player, STANDART_CERT)
                         && (getQuestItemsCount(player, LIFE_FORCE) >= 56)
                         && (getQuestItemsCount(player, CONTAINED_LIFE_FORCE) >= 14)) {

@@ -21,29 +21,31 @@ package app.l2nx.highfive.scripts.handlers.chat.commands.voiced;
 
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IVoicedCommandHandler;
+import app.l2nx.highfive.hellbound.Hellbound;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.scripts.ScriptText;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.HellboundEngine;
 
 /**
  * Hellbound voiced command.
  * @author DS
  */
-public class Hellbound implements IVoicedCommandHandler {
+public class HellboundStatus implements IVoicedCommandHandler {
+    private static final Hellbound HELLBOUND = new Hellbound();
+
     private static final String[] VOICED_COMMANDS = {"hellbound"};
 
     @Override
     public boolean onCommand(String command, Player activeChar, String params) {
-        if (HellboundEngine.getInstance().isLocked()) {
+        if (HELLBOUND.isLocked()) {
             activeChar.tell(ScriptText.HELLBOUND_LOCKED);
             return true;
         }
 
-        final int maxTrust = HellboundEngine.getInstance().getMaxTrust();
+        final int maxTrust = HELLBOUND.mostTrust();
         final ServerTextShown.ServerTextShownBuilder text = ServerTextShown.builder(
                         maxTrust > 0 ? ScriptText.HELLBOUND_LEVEL_OF : ScriptText.HELLBOUND_LEVEL)
-                .number(HellboundEngine.getInstance().getLevel())
-                .number(HellboundEngine.getInstance().getTrust());
+                .number(HELLBOUND.level())
+                .number(HELLBOUND.trust());
         if (maxTrust > 0) {
             text.number(maxTrust);
         }

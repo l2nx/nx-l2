@@ -21,14 +21,16 @@ package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Kief;
 
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.hellbound.Hellbound;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.HellboundEngine;
 
 /**
  * Kief AI.
  * @author DS
  */
 public class Kief extends Script {
+    private static final Hellbound HELLBOUND = new Hellbound();
+
     // NPCs
     private static final int KIEF = 32354;
 
@@ -55,12 +57,11 @@ public class Kief extends Script {
                 break;
             }
             case "Badges": {
-                switch (HellboundEngine.getInstance().getLevel()) {
+                switch (HELLBOUND.level()) {
                     case 2:
                     case 3: {
                         if (hasQuestItems(player, DARION_BADGE)) {
-                            HellboundEngine.getInstance()
-                                    .updateTrust((int) getQuestItemsCount(player, DARION_BADGE) * 10, true);
+                            HELLBOUND.addTrust(getQuestItemsCount(player, DARION_BADGE) * 10);
                             takeItems(player, DARION_BADGE, -1);
                             return "32354-10.htm";
                         }
@@ -74,7 +75,7 @@ public class Kief extends Script {
                 break;
             }
             case "Bottle": {
-                if (HellboundEngine.getInstance().getLevel() >= 7) {
+                if (HELLBOUND.level() >= 7) {
                     if (getQuestItemsCount(player, STINGER) >= 20) {
                         takeItems(player, STINGER, 20);
                         giveItems(player, BOTTLE, 1);
@@ -86,10 +87,9 @@ public class Kief extends Script {
                 break;
             }
             case "dlf": {
-                if (HellboundEngine.getInstance().getLevel() == 7) {
+                if (HELLBOUND.level() == 7) {
                     if (hasQuestItems(player, DIM_LIFE_FORCE)) {
-                        HellboundEngine.getInstance()
-                                .updateTrust((int) getQuestItemsCount(player, DIM_LIFE_FORCE) * 20, true);
+                        HELLBOUND.addTrust(getQuestItemsCount(player, DIM_LIFE_FORCE) * 20);
                         takeItems(player, DIM_LIFE_FORCE, -1);
                         htmltext = "32354-11a.htm";
                     } else {
@@ -99,10 +99,9 @@ public class Kief extends Script {
                 break;
             }
             case "lf": {
-                if (HellboundEngine.getInstance().getLevel() == 7) {
+                if (HELLBOUND.level() == 7) {
                     if (hasQuestItems(player, LIFE_FORCE)) {
-                        HellboundEngine.getInstance()
-                                .updateTrust((int) getQuestItemsCount(player, LIFE_FORCE) * 80, true);
+                        HELLBOUND.addTrust(getQuestItemsCount(player, LIFE_FORCE) * 80);
                         takeItems(player, LIFE_FORCE, -1);
                         htmltext = "32354-11c.htm";
                     } else {
@@ -112,10 +111,9 @@ public class Kief extends Script {
                 break;
             }
             case "clf": {
-                if (HellboundEngine.getInstance().getLevel() == 7) {
+                if (HELLBOUND.level() == 7) {
                     if (hasQuestItems(player, CONTAINED_LIFE_FORCE)) {
-                        HellboundEngine.getInstance()
-                                .updateTrust((int) getQuestItemsCount(player, CONTAINED_LIFE_FORCE) * 200, true);
+                        HELLBOUND.addTrust(getQuestItemsCount(player, CONTAINED_LIFE_FORCE) * 200);
                         takeItems(player, CONTAINED_LIFE_FORCE, -1);
                         htmltext = "32354-11e.htm";
                     } else {
@@ -131,7 +129,7 @@ public class Kief extends Script {
 
     @Override
     public String onFirstTalk(Npc npc, Player player) {
-        switch (HellboundEngine.getInstance().getLevel()) {
+        switch (HELLBOUND.level()) {
             case 1: {
                 return "32354-01.htm";
             }
