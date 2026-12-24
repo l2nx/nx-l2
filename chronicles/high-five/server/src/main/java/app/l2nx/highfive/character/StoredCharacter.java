@@ -52,7 +52,6 @@ public record StoredCharacter(
         List<UUID> friends,
         List<UUID> blocked,
         Map<UUID, String> contacts,
-        Map<String, String> variables,
         Map<String, String> accountVariables,
         int rebirthCount,
         List<Integer> rebirthSkillIds,

@@ -28,7 +28,6 @@ import app.l2nx.highfive.repository.character.CharacterSkillRepository;
 import app.l2nx.highfive.repository.character.CharacterSkillSaveRepository;
 import app.l2nx.highfive.repository.character.CharacterSubclassRepository;
 import app.l2nx.highfive.repository.character.CharacterTransmogRepository;
-import app.l2nx.highfive.repository.character.CharacterVariableRepository;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.CharacterItemReuse;
 import app.l2nx.highfive.repository.character.model.CharacterPremium;
@@ -39,7 +38,6 @@ import app.l2nx.highfive.repository.character.model.CharacterSkill;
 import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
 import app.l2nx.highfive.repository.character.model.CharacterSubclass;
 import app.l2nx.highfive.repository.character.model.CharacterTransmog;
-import app.l2nx.highfive.repository.character.model.CharacterVariable;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.repository.offline.CharacterOfflinePlayPartyMemberRepository;
 import app.l2nx.highfive.repository.offline.CharacterOfflinePlaySettingRepository;
@@ -83,7 +81,6 @@ public class CharacterParts {
     private final CharacterSkillRepository skills;
     private final CharacterSkillSaveRepository skillSaves;
     private final List<PlayerTable<?, ?>> tables;
-    private final CharacterVariableRepository variables;
     private final CharacterContactRepository contacts;
     private final CharacterRelationRepository relations;
     private final CharacterPremiumItemRepository premiumItems;
@@ -137,15 +134,6 @@ public class CharacterParts {
                                 skillSaves::findAllByCharacterIds,
                                 row -> row.id().characterId(),
                                 CharacterSkillSave::id)),
-                part(
-                        "character_variables",
-                        variableRows(characterId, stored.variables()),
-                        player::variableRows,
-                        CharacterRows.of(
-                                characterId,
-                                variables::findAllByCharacterIds,
-                                row -> row.id().characterId(),
-                                CharacterVariable::id)),
                 part(
                         "character_contacts",
                         stored.contacts().keySet().stream()
@@ -306,15 +294,6 @@ public class CharacterParts {
                 .player(player)
                 .parts(parts)
                 .build();
-    }
-
-    private static List<CharacterVariable> variableRows(UUID characterId, Map<String, String> variables) {
-        return variables.entrySet().stream()
-                .map(variable -> CharacterVariable.builder()
-                        .id(new CharacterVariable.Key(characterId, variable.getKey()))
-                        .content(variable.getValue())
-                        .build())
-                .toList();
     }
 
     private static List<CharacterRelation> relationRows(UUID characterId, StoredCharacter stored) {
