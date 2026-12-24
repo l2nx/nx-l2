@@ -49,6 +49,9 @@ three to four minutes for a long one (23,000). One run per quest would pay the t
 **A run that did not record every quest it was asked for is red** and names them; the others are recorded all the same. Never hide its exit code in a script or
 a CI step: a comparison with half a record finds nothing.
 
+The file of the script keeps its header. A new file for what several scripts share takes the license and the copyright line of
+those scripts, GPLv3 when one of them has it, and adds the L2NX line ([spec 001](../specs/001-project-design.md)).
+
 ## 2. Old and new
 
 | Old | New |
