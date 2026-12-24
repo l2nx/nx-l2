@@ -75,6 +75,10 @@ public class TerritoryManagers extends Script {
         final int itemId = 13757 + (npcId - 36490);
         final int territoryId = 81 + (npcId - 36490);
         switch (event) {
+            case "36490-03.html": {
+                htmltext = event;
+                break;
+            }
             case "36490-04.html": {
                 final HtmlDialog html = new HtmlDialog(npc.getObjectId());
                 html.setFile(player, "data/scripts/ai/others/TerritoryManagers/36490-04.html");
