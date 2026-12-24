@@ -1562,15 +1562,6 @@ public class Npc extends Creature {
         }
     }
 
-    public Npc getSummonedNpc(int objectId) {
-        WorldPartition.assertOwner();
-        if (summonedNpcs != null) {
-            return summonedNpcs.get(objectId);
-        }
-
-        return null;
-    }
-
     public int getSummonedNpcCount() {
         WorldPartition.assertOwner();
         return summonedNpcs != null ? summonedNpcs.size() : 0;

@@ -679,23 +679,6 @@ public class Duel {
         }
     }
 
-    public Player getWinner() {
-        WorldPartition.assertOwner();
-        if (!finished || (playerA == null) || (playerB == null)) {
-            return null;
-        }
-
-        if (Duels.isWinner(playerA)) {
-            return playerA;
-        }
-
-        if (Duels.isWinner(playerB)) {
-            return playerB;
-        }
-
-        return null;
-    }
-
     public Player getLooser() {
         WorldPartition.assertOwner();
         if (!finished || (playerA == null) || (playerB == null)) {

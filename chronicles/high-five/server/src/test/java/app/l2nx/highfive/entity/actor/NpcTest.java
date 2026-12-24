@@ -26,7 +26,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -66,21 +65,6 @@ class NpcTest {
 
     @Nested
     class SummonedNpcs {
-        @Test
-        void addSummonedNpc_shouldBeFoundByObjectId() {
-            final AtomicReference<Npc> actual = new AtomicReference<>();
-            final AtomicReference<Npc> expected = new AtomicReference<>();
-
-            WorldLoopExtension.runInPass(() -> {
-                final Npc summoner = new Npc(TestAttackable.template());
-                expected.set(new Npc(TestAttackable.template()));
-                summoner.addSummonedNpc(expected.get());
-                actual.set(summoner.getSummonedNpc(expected.get().getObjectId()));
-            });
-
-            assertThat(actual.get()).isSameAs(expected.get());
-        }
-
         @Test
         void getSummonedNpcCount_shouldFollowAddRemoveAndReset() {
             final List<Integer> actual = new ArrayList<>();
