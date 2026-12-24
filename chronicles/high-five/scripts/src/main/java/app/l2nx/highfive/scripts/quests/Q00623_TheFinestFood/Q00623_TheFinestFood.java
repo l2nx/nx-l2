@@ -106,7 +106,7 @@ public final class Q00623_TheFinestFood implements Script {
         } else if (roll < 340) {
             items.rewardAdena(click.player(), 25000);
             items.reward(click.player(), DRAGON_NECKLACE, 1);
-        } else if (roll < 940) {
+        } else {
             items.rewardAdena(click.player(), 73000);
             quests.rewardExperience(click.player(), 230000, 18200);
         }
