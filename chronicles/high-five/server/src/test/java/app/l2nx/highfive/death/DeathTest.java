@@ -41,6 +41,7 @@ import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.movement.Breath;
 import app.l2nx.highfive.movement.Perils;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.pet.Agathions;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.skill.Cubics;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
@@ -275,9 +276,9 @@ class DeathTest {
             final SkillChannelized channel = mock(SkillChannelized.class);
             when(dead.isChannelized()).thenReturn(true);
             when(dead.getSkillChannelized()).thenReturn(channel);
-            when(dead.getAgathionId()).thenReturn(16_032);
             WorldLoopExtension.runInPass(() -> {
                 Cubics.summon(dead, mock(Cubic.class));
+                Agathions.call(dead, 16_032);
                 Perils.holdBreath(dead);
             });
 
@@ -292,7 +293,8 @@ class DeathTest {
                     .isEmpty();
             assertThat(WorldLoopExtension.<Boolean>callInPass(() -> Breath.isHeld(dead)))
                     .isFalse();
-            verify(dead).setAgathionId(0);
+            assertThat(WorldLoopExtension.<Integer>callInPass(() -> Agathions.of(dead)))
+                    .isZero();
             verify(channel).abortChannelization();
         }
 

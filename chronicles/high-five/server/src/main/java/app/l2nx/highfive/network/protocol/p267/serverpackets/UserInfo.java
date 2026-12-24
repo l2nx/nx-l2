@@ -47,6 +47,7 @@ import app.l2nx.highfive.message.Radar;
 import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.p267.P267Looks;
+import app.l2nx.highfive.pet.Agathions;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.pvp.Kills;
 import app.l2nx.highfive.pvp.PvpFlag;
@@ -247,7 +248,7 @@ public class UserInfo extends ServerPacket {
         buffer.writeShort(player.getDefenseElementValue(Elementals.EARTH));
         buffer.writeShort(player.getDefenseElementValue(Elementals.HOLY));
         buffer.writeShort(player.getDefenseElementValue(Elementals.DARK));
-        buffer.writeInt(player.getAgathionId());
+        buffer.writeInt(Agathions.of(player));
 
         // T2 Starts
         buffer.writeInt(Fame.of(player));
