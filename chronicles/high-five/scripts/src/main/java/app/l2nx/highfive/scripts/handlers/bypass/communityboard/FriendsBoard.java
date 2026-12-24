@@ -101,11 +101,11 @@ public class FriendsBoard implements IWriteBoardHandler {
         return true;
     }
 
-    /** The block form of the ignore list: {@code arg1} is the name the player typed. */
+    /** "Write Block _ _ name name name": the client sends no form with a field in one of the first two places. */
     @Override
     public boolean writeCommunityBoardCommand(
             Player player, String arg1, String arg2, String arg3, String arg4, String arg5) {
-        Blocks.getInstance().block(player, arg1);
+        Blocks.getInstance().block(player, arg3);
         showBlocked(player, null);
         return true;
     }
