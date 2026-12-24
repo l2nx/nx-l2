@@ -31,13 +31,13 @@ class DialogLinksTest {
                 Arguments.of("Script Q00001_LettersOfLove", new TalkToScript("Q00001_LettersOfLove")),
                 Arguments.of(
                         "npc_7_Script Q00001_LettersOfLove 30048-06.html",
-                        DialogAction.ScriptEvent.builder()
+                        DialogAction.FollowScriptLink.builder()
                                 .script("Q00001_LettersOfLove")
                                 .event("30048-06.html")
                                 .build()),
                 Arguments.of(
                         "Script Kamaloka  enter 3",
-                        DialogAction.ScriptEvent.builder()
+                        DialogAction.FollowScriptLink.builder()
                                 .script("Kamaloka")
                                 .event("enter 3")
                                 .build()),

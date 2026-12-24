@@ -5,7 +5,7 @@
 package app.l2nx.highfive.boot.integration.recording;
 
 import app.l2nx.highfive.cache.HtmCache;
-import app.l2nx.highfive.html.DialogAction.ScriptEvent;
+import app.l2nx.highfive.html.DialogAction.FollowScriptLink;
 import app.l2nx.highfive.html.DialogLinks;
 import app.l2nx.highfive.html.HtmlActionScope;
 import app.l2nx.highfive.html.HtmlDialog;
@@ -81,7 +81,7 @@ final class QuestPages {
         while (link.find()) {
             // What the player types into an input has no end.
             if ((link.group(1).indexOf(HtmlDialog.VAR_PARAM_START_CHAR) < 0)
-                    && (DialogLinks.parse(link.group(1)) instanceof ScriptEvent event)
+                    && (DialogLinks.parse(link.group(1)) instanceof FollowScriptLink event)
                     && event.script().equals(questName)) {
                 events.add(event.event());
             }

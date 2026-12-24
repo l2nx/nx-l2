@@ -203,6 +203,19 @@ public final class NpcHooks {
                 (OnNpcMoveRouteFinished route) -> handler.accept(route.npc()));
     }
 
+    /** Another NPC near it has told this, see {@link ScriptEvents#send}. */
+    @SuppressWarnings("unchecked")
+    public <E extends ScriptEvent> NpcHooks hears(Class<E> type, Consumer<Heard<E>> handler) {
+        for (int npcId : npcIds) {
+            on.hear(npcId, type, heard -> {
+                if (scope.test(heard.npc())) {
+                    handler.accept((Heard<E>) heard);
+                }
+            });
+        }
+        return this;
+    }
+
     private <E extends IBaseEvent> NpcHooks listen(
             String hook, EventType type, Function<E, ? extends Npc> npcOf, Consumer<E> handler) {
         final Consumer<E> inScope = event -> {
