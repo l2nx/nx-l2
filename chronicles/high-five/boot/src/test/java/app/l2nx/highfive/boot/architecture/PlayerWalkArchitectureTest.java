@@ -78,8 +78,7 @@ class PlayerWalkArchitectureTest {
                     "scripts.handlers.chat.commands.admin.AdminKick",
                     "scripts.handlers.chat.commands.admin.AdminOnline",
                     "scripts.handlers.chat.commands.admin.AdminPcCafePoints",
-                    "scripts.handlers.chat.commands.admin.AdminServerInfo",
-                    "scripts.handlers.chat.commands.admin.AdminSpawn"),
+                    "scripts.handlers.chat.commands.admin.AdminServerInfo"),
             Reason.OPTION,
             Set.of(
                     "entity.actor.PlayerWorldEntry",
