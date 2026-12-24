@@ -31,7 +31,6 @@ import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.config.NpcConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.config.custom.ChampionMonstersConfig;
@@ -422,10 +421,7 @@ public class Attackable extends Npc {
             final Monster mob = asMonster();
             final Monster leader = mob.getLeader();
             if ((leader != null) && leader.hasMinions()) {
-                final int respawnTime = NpcConfig.MINIONS_RESPAWN_TIME.containsKey(getId())
-                        ? NpcConfig.MINIONS_RESPAWN_TIME.get(getId()) * 1000
-                        : -1;
-                leader.getMinionList().onMinionDie(mob, respawnTime);
+                leader.getMinionList().onMinionDie(mob);
             }
 
             if (mob.hasMinions()) {

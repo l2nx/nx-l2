@@ -75,8 +75,9 @@ public class NpcConfig {
     public static double RAID_MATTACK_MULTIPLIER;
     public static float RAID_MIN_RESPAWN_MULTIPLIER;
     public static float RAID_MAX_RESPAWN_MULTIPLIER;
-    public static double RAID_MINION_RESPAWN_TIMER;
+    /** By the number of the minion, in seconds, in place of the time in the NPC data. */
     public static Map<Integer, Integer> MINIONS_RESPAWN_TIME;
+
     public static boolean FORCE_DELETE_MINIONS;
     public static boolean RAID_DISABLE_CURSE;
     public static int RAID_CHAOS_TIME;
@@ -164,8 +165,6 @@ public class NpcConfig {
         RAID_MATTACK_MULTIPLIER = config.getDouble("RaidMAttackMultiplier", 100) / 100;
         RAID_MIN_RESPAWN_MULTIPLIER = config.getFloat("RaidMinRespawnMultiplier", 1.0f);
         RAID_MAX_RESPAWN_MULTIPLIER = config.getFloat("RaidMaxRespawnMultiplier", 1.0f);
-        RAID_MINION_RESPAWN_TIMER = config.getInt("RaidMinionRespawnTime", 300000);
-
         MINIONS_RESPAWN_TIME = config.getById("CustomMinionsRespawnTime", Integer::valueOf);
 
         FORCE_DELETE_MINIONS = config.getBoolean("ForceDeleteMinions", false);
