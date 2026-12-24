@@ -69,11 +69,12 @@ final class ChannelRoomMappers implements P557Table {
                 .map(row -> SExListMpccWaiting.Room.builder()
                         .id(row.room().id())
                         .title(row.room().title())
-                        .leaderName(row.leaderName())
+                        .region(row.room().region())
                         .minLevel(row.room().minLevel())
                         .maxLevel(row.room().maxLevel())
                         .memberCount(row.memberCount())
                         .maxMembers(row.room().maxMembers())
+                        .leaderName(row.leaderName())
                         .build())
                 .toList();
     }
