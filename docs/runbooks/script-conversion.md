@@ -24,7 +24,7 @@ The same in every rewritten hunt, on purpose. A comparison of the records shows 
 | a raid of more than nine | all in one pass | player by player, settled at the death |
 | the number | in some quests by the rate of quest rewards | by the rate of quest items |
 | the limit | could be passed with a rate above 1 | never passed; who has it already moves on without a roll |
-| a champion | in some quests without effect | raises chance and count |
+| a champion | in some quests without effect | raises chance and count; of several trophies by one roll only the count |
 | a full bag | in some quests nothing, and no word | the trophy is given, and the player reads that the bag is full |
 | the last trophy | often two sounds | `quest_middle`, once; of several kinds the last one of them all, where the old script did so |
 | a completed quest | an empty answer in some quests | the NPC of the start says that it is completed |
