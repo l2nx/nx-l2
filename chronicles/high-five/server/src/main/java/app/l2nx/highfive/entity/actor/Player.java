@@ -2680,6 +2680,10 @@ public class Player extends Playable {
         Replication.emit(this, MountChanged.of(this));
         setMountObjectID(0);
         storePetFood(petId);
+        if (taskRentPet != null) {
+            taskRentPet.cancel(false);
+            taskRentPet = null;
+        }
 
         broadcastUserInfo();
 
@@ -3974,10 +3978,7 @@ public class Player extends Playable {
                 teleToLocation(TeleportWhereType.TOWN);
             }
 
-            if (dismount()) {
-                taskRentPet.cancel(true);
-                taskRentPet = null;
-            }
+            dismount();
         }
     }
 
