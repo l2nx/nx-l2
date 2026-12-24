@@ -3,4 +3,7 @@
 	<activityTime val="45" />
 	<allowSummon val="false" />
 	<emptyDestroyTime val="5" />
+	<reenter additionStyle="NONE">
+		<reset hour="6" minute="30" />
+	</reenter>
 </instance>

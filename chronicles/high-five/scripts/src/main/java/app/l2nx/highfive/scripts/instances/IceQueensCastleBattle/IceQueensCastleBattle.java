@@ -59,6 +59,8 @@ import app.l2nx.highfive.network.enums.Movie;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExChangeClientEffectInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSendUIEvent;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.OnEventTrigger;
+import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.scripts.quests.Q10286_ReunionWithSirra.Q10286_ReunionWithSirra;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.util.LocationUtil;
@@ -66,6 +68,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Ice Queen's Castle (Normal Battle) instance zone.
@@ -160,6 +163,7 @@ public class IceQueensCastleBattle extends InstanceScript {
     private static final int MIN_PLAYERS = 10;
     private static final int MIN_LEVEL = 82;
     private static final int GLAKIAS_KILL_TIMER = 6; // Harcore Glakias Kill Timer in minutes
+    private static final int LENGTH_OF_THE_INTRUSION = 27000;
     private static final int TEMPLATE_ID_EASY = 139; // Ice Queen's Castle
     private static final int TEMPLATE_ID_HARD = 144; // Ice Queen's Castle (Epic)
     private static final int DOOR_ID = 23140101;
@@ -181,15 +185,13 @@ public class IceQueensCastleBattle extends InstanceScript {
                 BREATH,
                 KNIGHT_EASY,
                 KNIGHT_HARD);
-        addKillId(
-                GLAKIAS_EASY,
-                GLAKIAS_HARD,
+        addDeathId(Reentries::lockRunOf, FREYA_STAND_EASY, FREYA_STAND_HARD);
+        addDeathId(
+                freya -> WorldPartition.loop()
+                        .schedule(() -> freyaDied(freya), freya.asAttackable().getOnKillDelay(), TimeUnit.MILLISECONDS),
                 FREYA_STAND_EASY,
-                FREYA_STAND_HARD,
-                KNIGHT_EASY,
-                KNIGHT_HARD,
-                GLACIER,
-                BREATH);
+                FREYA_STAND_HARD);
+        addKillId(GLAKIAS_EASY, GLAKIAS_HARD, KNIGHT_EASY, KNIGHT_HARD, GLACIER, BREATH);
         addSpellFinishedId(GLACIER, BREATH);
     }
 
@@ -437,10 +439,6 @@ public class IceQueensCastleBattle extends InstanceScript {
                         break;
                     }
                     case "SPAWN_SUPPORT": {
-                        for (Player players : params.getList("playersInside", Player.class)) {
-                            players.setInvul(false);
-                        }
-
                         freya.setInvul(false);
                         freya.disableCoreAI(false);
                         manageScreenMsg(world, NpcStringId.BEGIN_STAGE_4);
@@ -852,13 +850,21 @@ public class IceQueensCastleBattle extends InstanceScript {
                         world.setParameter("isSupportActive", true);
                         freya.setInvul(true);
                         freya.disableCoreAI(true);
-                        for (Player players : params.getList("playersInside", Player.class)) {
+                        final List<Player> spectators = params.getList("playersInside", Player.class);
+                        for (Player players : spectators) {
                             players.setInvul(true);
                             players.abortAttack();
                         }
 
+                        // On the loop, not with a timer of the controller: the run may end before the movie does.
+                        WorldPartition.loop()
+                                .schedule(
+                                        () -> spectators.forEach(player -> player.setInvul(false)),
+                                        LENGTH_OF_THE_INTRUSION,
+                                        TimeUnit.MILLISECONDS);
+
                         manageMovie(world, Movie.SC_BOSS_KEGOR_INTRUSION);
-                        startQuestTimer("SPAWN_SUPPORT", 27000, controller, null);
+                        startQuestTimer("SPAWN_SUPPORT", LENGTH_OF_THE_INTRUSION, controller, null);
                     }
 
                     if ((attacker.getMountType() == MountType.STRIDER)
@@ -1069,21 +1075,6 @@ public class IceQueensCastleBattle extends InstanceScript {
                     startQuestTimer("STAGE_3_MOVIE", 60000, controller, null);
                     break;
                 }
-                case FREYA_STAND_EASY:
-                case FREYA_STAND_HARD: {
-                    world.setParameter("isSupportActive", false);
-                    manageMovie(world, Movie.SC_BOSS_FREYA_ENDING_A);
-                    manageDespawnMinions(world);
-                    DecayTaskManager.getInstance().cancel(npc);
-                    cancelQuestTimer("ATTACK_FREYA", world.getNpc(SUPP_JINIA), null);
-                    cancelQuestTimer("ATTACK_FREYA", world.getNpc(SUPP_KEGOR), null);
-                    cancelQuestTimer("GIVE_SUPPORT", controller, null);
-                    cancelQuestTimer("CAST_BLIZZARD", controller, null);
-                    cancelQuestTimer("FREYA_BUFF", controller, null);
-                    startQuestTimer("FINISH_STAGE", 16000, controller, null);
-                    startQuestTimer("FINISH_WORLD", 300000, controller, null);
-                    break;
-                }
                 case KNIGHT_EASY:
                 case KNIGHT_HARD: {
                     final Npc spawnedBy = npc.getVariables().getObject("SPAWNED_NPC", Npc.class);
@@ -1278,6 +1269,27 @@ public class IceQueensCastleBattle extends InstanceScript {
                 players.tell(ScreenLineShown.of(stringId, Duration.ofSeconds(6)));
             }
         }
+    }
+
+    /** Jinia and Kegor fight her too: the last hit may be theirs. */
+    private void freyaDied(Npc freya) {
+        final InstanceWorld world = InstanceManager.getInstance().getWorld(freya);
+        if (world == null) {
+            return;
+        }
+
+        final Npc controller = world.getParameters().getObject("controller", Npc.class);
+        world.setParameter("isSupportActive", false);
+        manageMovie(world, Movie.SC_BOSS_FREYA_ENDING_A);
+        manageDespawnMinions(world);
+        DecayTaskManager.getInstance().cancel(freya);
+        cancelQuestTimer("ATTACK_FREYA", world.getNpc(SUPP_JINIA), null);
+        cancelQuestTimer("ATTACK_FREYA", world.getNpc(SUPP_KEGOR), null);
+        cancelQuestTimer("GIVE_SUPPORT", controller, null);
+        cancelQuestTimer("CAST_BLIZZARD", controller, null);
+        cancelQuestTimer("FREYA_BUFF", controller, null);
+        startQuestTimer("FINISH_STAGE", 16000, controller, null);
+        startQuestTimer("FINISH_WORLD", 300000, controller, null);
     }
 
     private void manageMovie(InstanceWorld world, Movie movie) {

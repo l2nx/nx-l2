@@ -25,13 +25,17 @@ import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceReenterType;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.managers.InstanceManager;
+import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.mechanics.script.InstanceScript;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.reflection.model.ReentryLocks;
+import app.l2nx.highfive.reflection.repository.CharacterInstanceTimeRepository;
+import app.l2nx.highfive.reflection.repository.ReentryTable;
 import java.time.DayOfWeek;
 import java.time.Instant;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -62,6 +66,7 @@ class MountedTroopTest {
     private final Npc edric = mock(Npc.class);
     private MockedStatic<InstanceManager> managers;
     private MockedStatic<World> world;
+    private MockedStatic<PlayerPersistenceManager> persistences;
 
     private Player member(int handle) {
         final Player player = mock(Player.class);
@@ -94,6 +99,16 @@ class MountedTroopTest {
         when(manager.getInstance(anyInt())).thenReturn(instance);
         managers = mockStatic(InstanceManager.class);
         managers.when(InstanceManager::getInstance).thenReturn(manager);
+        new Reentries(mock(ReentryTable.class), mock(CharacterInstanceTimeRepository.class));
+        final PlayerPersistenceManager persistence = mock(PlayerPersistenceManager.class);
+        doAnswer(call -> {
+                    call.<Consumer<Player>>getArgument(1).accept(World.getPlayer(call.<Integer>getArgument(0)));
+                    return null;
+                })
+                .when(persistence)
+                .applyToCharacter(anyInt(), any(), any());
+        persistences = mockStatic(PlayerPersistenceManager.class);
+        persistences.when(PlayerPersistenceManager::getInstance).thenReturn(persistence);
         world = mockStatic(World.class);
         world.when(() -> World.getPlayer(1)).thenReturn(leader);
         world.when(() -> World.getPlayer(2)).thenReturn(member);
@@ -101,6 +116,7 @@ class MountedTroopTest {
 
     @AfterEach
     void closeStatics() {
+        persistences.close();
         world.close();
         managers.close();
     }

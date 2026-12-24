@@ -56,12 +56,12 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.enums.Movie;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.LocationUtil;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -217,6 +217,7 @@ public class SeedOfDestruction extends Script {
     // NPCs
     private static final int ALENOS = 32526;
     private static final int TELEPORT = 32601;
+    private static final int WON = 9;
     private static final int OBELISK = 18776;
     private static final int POWERFUL_DEVICE = 18777;
     private static final int THRONE_POWERFUL_DEVICE = 18778;
@@ -887,12 +888,6 @@ public class SeedOfDestruction extends Script {
     };
     // @formatter:on
 
-    // Initialization at 6:30 am on Wednesday and Saturday
-    private static final int RESET_HOUR = 6;
-    private static final int RESET_MIN = 30;
-    private static final int RESET_DAY_1 = 4;
-    private static final int RESET_DAY_2 = 7;
-
     protected class teleCoord {
         int instanceId;
         int x;
@@ -915,6 +910,7 @@ public class SeedOfDestruction extends Script {
         addKillId(THRONE_POWERFUL_DEVICE);
         addAttackId(TIAT);
         addKillId(TIAT);
+        addDeathId(Reentries::lockRunOf, TIAT);
         addKillId(SPAWN_DEVICE);
         addKillId(NAEZD);
 
@@ -1036,7 +1032,6 @@ public class SeedOfDestruction extends Script {
         final Party party = player.getParty();
         if (party == null) {
             player.tell(ScriptText.WELCOME_TO_SEED_OF_DESTRUCTION);
-            InstanceManager.getInstance().setInstanceTime(player, INSTANCE_ID, (ClockBridge.wallMillis()));
             teleportplayer(player, teleto, (SODWorld) world);
             if (InstanceManager.getInstance().getInstance(instanceId).isRemoveBuffEnabled()) {
                 removeBuffs(player);
@@ -1048,8 +1043,6 @@ public class SeedOfDestruction extends Script {
                 party.getCommandChannel().collectMembers(members);
                 for (Player channelMember : members) {
                     player.tell(ScriptText.WELCOME_TO_SEED_OF_DESTRUCTION);
-                    InstanceManager.getInstance()
-                            .setInstanceTime(channelMember, INSTANCE_ID, (ClockBridge.wallMillis()));
                     teleportplayer(channelMember, teleto, (SODWorld) world);
                     if (InstanceManager.getInstance().getInstance(instanceId).isRemoveBuffEnabled()) {
                         removeBuffs(channelMember);
@@ -1063,7 +1056,6 @@ public class SeedOfDestruction extends Script {
                 party.collectMembers(members);
                 for (Player partyMember : members) {
                     player.tell(ScriptText.WELCOME_TO_SEED_OF_DESTRUCTION);
-                    InstanceManager.getInstance().setInstanceTime(partyMember, INSTANCE_ID, (ClockBridge.wallMillis()));
                     teleportplayer(partyMember, teleto, (SODWorld) world);
                     if (InstanceManager.getInstance().getInstance(instanceId).isRemoveBuffEnabled()) {
                         removeBuffs(partyMember);
@@ -1230,32 +1222,6 @@ public class SeedOfDestruction extends Script {
         }
     }
 
-    protected void setInstanceTimeRestrictions(SODWorld world) {
-        final Calendar reenter = ClockBridge.calendar();
-        reenter.set(Calendar.MINUTE, RESET_MIN);
-        reenter.set(Calendar.HOUR_OF_DAY, RESET_HOUR);
-
-        // if time is >= RESET_HOUR - roll to the next day
-        if (reenter.getTimeInMillis() <= ClockBridge.wallMillis()) {
-            reenter.add(Calendar.DAY_OF_MONTH, 1);
-        }
-
-        if (reenter.get(Calendar.DAY_OF_WEEK) <= RESET_DAY_1) {
-            while (reenter.get(Calendar.DAY_OF_WEEK) != RESET_DAY_1) {
-                reenter.add(Calendar.DAY_OF_MONTH, 1);
-            }
-        } else {
-            while (reenter.get(Calendar.DAY_OF_WEEK) != RESET_DAY_2) {
-                reenter.add(Calendar.DAY_OF_MONTH, 1);
-            }
-        }
-
-        final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOU_FEEL_REFRESHED_EVERYTHING_APPEARS_CLEAR);
-        sm.text(InstanceManager.getInstance().getInstanceIdName(INSTANCE_ID));
-
-        // set instance reenter time for all allowed players
-    }
-
     private void tell(SODWorld world, ScreenLineShown line) {
         for (Player player : world.getAllowed()) {
             if (player != null) {
@@ -1310,6 +1276,8 @@ public class SeedOfDestruction extends Script {
                             .getInstance(world.getInstanceId())
                             .getNpcs()
                             .forEach(Npc::deleteMe);
+                    // Where she stood: all others have gone, and with them the one of the square.
+                    addSpawn(TELEPORT, -250400, 207271, -11961, 16285, false, 0, false, world.getInstanceId());
                     break;
                 }
                 case "Spawn": {
@@ -1377,7 +1345,7 @@ public class SeedOfDestruction extends Script {
                 }
             } else if (world.getStatus() >= 7) {
                 if (npc.getId() == TIAT) {
-                    world.incStatus();
+                    world.setStatus(WON);
                     SeedOfDestructionManager.getInstance().increaseSoDTiatKilled();
                     for (Npc mob : InstanceManager.getInstance()
                             .getInstance(world.getInstanceId())
@@ -1444,6 +1412,11 @@ public class SeedOfDestruction extends Script {
             final InstanceWorld tmpworld = InstanceManager.getInstance().getWorld(npc);
             if (tmpworld instanceof SODWorld) {
                 final SODWorld world = (SODWorld) tmpworld;
+                if (world.getStatus() == WON) {
+                    world.ejectPlayer(player);
+                    return "";
+                }
+
                 final teleCoord tele = new teleCoord();
                 tele.x = -245802;
                 tele.y = 220528;
@@ -1470,11 +1443,11 @@ public class SeedOfDestruction extends Script {
                     return "32601-1.htm";
                 }
 
-                if ((world.getStatus() > 2) && (world.getStatus() < 9)) {
+                if ((world.getStatus() > 2) && (world.getStatus() < WON)) {
                     return "32601-2.htm";
                 }
 
-                if (world.getStatus() == 9) {
+                if (world.getStatus() == WON) {
                     return "32601-3.htm";
                 }
             }

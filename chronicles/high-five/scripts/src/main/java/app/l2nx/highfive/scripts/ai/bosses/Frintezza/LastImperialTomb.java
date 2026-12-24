@@ -54,6 +54,7 @@ import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Earthquake;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.view.CastCancelled;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
@@ -165,6 +166,7 @@ public class LastImperialTomb extends InstanceScript {
         addKillId(MONSTERS_FIRST_ROOM);
         addKillId(MONSTERS_SECOND_ROOM);
         addKillId(SCARLET2);
+        addDeathId(Reentries::lockRunOf, SCARLET2);
         addKillId(PORTRAITS);
         addKillId(DEMONS);
         addSpawnId(HALL_ALARM, DUMMY, DUMMY2);

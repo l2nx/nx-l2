@@ -60,11 +60,11 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.enums.Movie;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.LocationUtil;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ScheduledFuture;
@@ -79,7 +79,6 @@ public class HeartInfinityAttack extends Script {
         private List<Npc> startroom = new ArrayList<>();
         private List<Npc> deadTumors = new ArrayList<>();
         private Npc ekimus;
-        private Npc deadTumor;
         private List<Npc> hounds = new ArrayList<>(2);
         private int tumorCount = 0;
         private boolean bossAttacked = false;
@@ -151,16 +150,6 @@ public class HeartInfinityAttack extends Script {
         public void setEkimus(Npc ekimus) {
             WorldPartition.assertOwner();
             this.ekimus = ekimus;
-        }
-
-        public Npc getDeadTumor() {
-            WorldPartition.assertOwner();
-            return deadTumor;
-        }
-
-        public void setDeadTumor(Npc deadTumor) {
-            WorldPartition.assertOwner();
-            this.deadTumor = deadTumor;
         }
 
         public List<Npc> getHounds() {
@@ -262,7 +251,6 @@ public class HeartInfinityAttack extends Script {
     private static final String qn = "HeartInfinityAttack";
 
     private static final int INSTANCEID = 121;
-    private static final int INSTANCEPENALTY = 24;
 
     private static final int ABYSSGAZE = 32539;
     private static final int ALIVETUMOR = 18708;
@@ -613,6 +601,12 @@ public class HeartInfinityAttack extends Script {
         if (tmpworld instanceof HIAWorld) {
             final HIAWorld world = (HIAWorld) tmpworld;
 
+            // Before anything is taken: the page stays open after its reader has left the party.
+            final Party party = player.getParty();
+            if ((party == null) || (party.getLeader() != player)) {
+                return null;
+            }
+
             if (event.startsWith("warpechmus")) {
                 tell(
                         world,
@@ -620,7 +614,7 @@ public class HeartInfinityAttack extends Script {
                                 NpcStringId.S1_S_PARTY_HAS_MOVED_TO_A_DIFFERENT_LOCATION_THROUGH_THE_CRACK_IN_THE_TUMOR,
                                 Duration.ofSeconds(8)));
                 try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                    player.getParty().collectMembers(members);
+                    party.collectMembers(members);
                     for (Player partyMember : members) {
                         if (partyMember.isInsideRadius3D(player, 800)) {
                             partyMember.teleToLocation(-179548, 209584, -15504, true);
@@ -636,7 +630,7 @@ public class HeartInfinityAttack extends Script {
 
                 notifyEkimusRoomEntrance(world);
                 try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                    player.getParty().collectMembers(members);
+                    party.collectMembers(members);
                     for (Player partyMember : members) {
                         if (partyMember.isInsideRadius3D(player, 400)) {
                             partyMember.teleToLocation(-179548, 209584, -15504, true);
@@ -659,7 +653,7 @@ public class HeartInfinityAttack extends Script {
                                             .S1_S_PARTY_HAS_MOVED_TO_A_DIFFERENT_LOCATION_THROUGH_THE_CRACK_IN_THE_TUMOR,
                                     Duration.ofSeconds(8)));
                     try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                        player.getParty().collectMembers(members);
+                        party.collectMembers(members);
                         for (Player partyMember : members) {
                             if (partyMember.isInsideRadius3D(player, 500)) {
                                 partyMember.teleToLocation(loc, true);
@@ -711,20 +705,7 @@ public class HeartInfinityAttack extends Script {
             final HIAWorld world = (HIAWorld) tmpworld;
             if (!world.isBossAttacked()) {
                 world.setBossAttacked(true);
-                final Calendar reenter = ClockBridge.calendar();
-                reenter.add(Calendar.HOUR, INSTANCEPENALTY);
-
-                final MessageShownBuilder sm = MessageShown.builder(MessageKey.INSTANCE_ZONE_RESTRICTED);
-                sm.instance(INSTANCEID);
-
-                for (Player player : tmpworld.getAllowed()) {
-                    if (player != null) {
-                        InstanceManager.getInstance().setInstanceTime(player, INSTANCEID, reenter.getTimeInMillis());
-                        if (player.isOnline()) {
-                            player.tell(sm.build());
-                        }
-                    }
-                }
+                Reentries.lockAll(world);
             }
 
             // A hit reaches the script one pass later, when the conquest may be over.
@@ -776,16 +757,13 @@ public class HeartInfinityAttack extends Script {
                 world.addTumorCount(-1);
                 npc.dropItem(player, 13797, getRandom(2, 5));
                 npc.deleteMe();
-                world.setDeadTumor(addSpawn(DEADTUMOR, loc, world.getInstanceId()));
-                world.addDeadTumors(world.getDeadTumor());
+                final Npc deadTumor = addSpawn(DEADTUMOR, loc, world.getInstanceId());
+                world.addDeadTumors(deadTumor);
                 WorldPartition.loop()
                         .schedule(
-                                new TumorRevival(world.getDeadTumor(), world),
-                                world.getTumorRespawnTime(),
-                                TimeUnit.MILLISECONDS);
+                                new TumorRevival(deadTumor, world), world.getTumorRespawnTime(), TimeUnit.MILLISECONDS);
                 WorldPartition.loop()
-                        .schedule(
-                                new RegenerationCoffinSpawn(world.getDeadTumor(), world), 20000, TimeUnit.MILLISECONDS);
+                        .schedule(new RegenerationCoffinSpawn(deadTumor, world), 20000, TimeUnit.MILLISECONDS);
                 if (world.getTumorCount() < 1) {
                     world.setHoundBlocked(true);
                     // Out of Ekimus' control the hounds stand helpless but stay mortal.
@@ -830,7 +808,7 @@ public class HeartInfinityAttack extends Script {
         private final HIAWorld world;
 
         public TumorRevival(Npc deadTumor, HIAWorld world) {
-            this.deadTumor = world.getDeadTumor();
+            this.deadTumor = deadTumor;
             this.world = world;
         }
 
@@ -910,7 +888,7 @@ public class HeartInfinityAttack extends Script {
         private final HIAWorld world;
 
         public RegenerationCoffinSpawn(Npc deadTumor, HIAWorld world) {
-            this.deadTumor = world.getDeadTumor();
+            this.deadTumor = deadTumor;
             this.world = world;
         }
 

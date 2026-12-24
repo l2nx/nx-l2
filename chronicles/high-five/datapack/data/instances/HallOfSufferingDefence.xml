@@ -5,4 +5,7 @@
 	<emptyDestroyTime val="300" />
 	<showTimer val="true" />
 	<exitPoint x="-183292" y="206063" z="-12888" />
+	<reenter additionStyle="NONE">
+		<reset hour="6" minute="30" />
+	</reenter>
 </instance>

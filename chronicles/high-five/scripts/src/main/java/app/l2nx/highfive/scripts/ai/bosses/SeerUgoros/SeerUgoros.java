@@ -70,6 +70,8 @@ public class SeerUgoros extends Script {
     private static final Location ENTER_LOCATION = new Location(95984, 85692, -3720);
     private static final Location EXIT_LOCATION = new Location(94763, 83562, -3425);
 
+    private static final int SIZE_OF_THE_ROOM = 2000;
+
     // State
     private static final byte ALIVE = 0;
     private static final byte FIGHTING = 1;
@@ -164,10 +166,10 @@ public class SeerUgoros extends Script {
                 break;
             }
             case "ugoros_expel": {
-                if (attacker != null) {
-                    attacker.teleToLocation(EXIT_LOCATION);
-                    attacker = null;
-                }
+                // Also who has come back into the room by a new login: that is not the attacker any more.
+                World.forEachVisibleObjectInRange(
+                        npc, Player.class, SIZE_OF_THE_ROOM, guest -> guest.teleToLocation(EXIT_LOCATION));
+                attacker = null;
                 break;
             }
             case "teleportInside": {
@@ -253,9 +255,9 @@ public class SeerUgoros extends Script {
         broadcastInRegion(ugoros, NpcStringId.AH_HOW_COULD_I_LOSE_OH_BLACK_ABYSS_RECEIVE_ME);
         ugoros = null;
 
-        addSpawn(BATRACOS, BATRACOS_SPAWN_LOCATION, false, 60000);
+        final Npc batracos = addSpawn(BATRACOS, BATRACOS_SPAWN_LOCATION, false, 60000);
 
-        startQuestTimer("ugoros_expel", 50000, null, null);
+        startQuestTimer("ugoros_expel", 50000, batracos, null);
         startQuestTimer("ugoros_respawn", 60000, null, null);
 
         final QuestState qs = killer.getQuestState(Q00288_HandleWithCare.class.getSimpleName());

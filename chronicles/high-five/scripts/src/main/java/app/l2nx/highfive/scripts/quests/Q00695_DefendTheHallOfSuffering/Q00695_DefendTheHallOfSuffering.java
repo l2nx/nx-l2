@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -22,26 +26,16 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00695_DefendTheHallOfSuffering;
 
-import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.instancezone.Instance;
-import app.l2nx.highfive.entity.instancezone.InstanceWorld;
-import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.SeedOfInfinityManager;
-import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import java.util.Calendar;
+import app.l2nx.highfive.scripts.quests.HallOfSufferingQuest;
 
-public class Q00695_DefendTheHallOfSuffering extends Quest {
+public class Q00695_DefendTheHallOfSuffering extends HallOfSufferingQuest {
     private static final int TEPIOS = 32603;
     private static final int TEPIOS2 = 32530;
-    private static final int SOE = 736;
     private static final int TEMPLATE_ID = 116;
 
     public Q00695_DefendTheHallOfSuffering() {
@@ -91,111 +85,7 @@ public class Q00695_DefendTheHallOfSuffering extends Quest {
                         break;
                     }
                     case TEPIOS2: {
-                        final InstanceWorld world =
-                                InstanceManager.getInstance().getPlayerWorld(player);
-                        if ((world != null) && (world.getTemplateId() == TEMPLATE_ID)) {
-                            final int tag = world.getParameters().getInt("tag", -1);
-                            if (tag == -1) {
-                                htmltext = "32530-11.html";
-                            } else if ((player.getParty() != null)
-                                    && (player.getParty().getLeaderObjectId() == player.getObjectId())) {
-                                try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                                    player.getParty().collectMembers(members);
-                                    for (Player member : members) {
-                                        final QuestState qs1 = member.getQuestState(getName());
-                                        if (qs1 != null) {
-                                            if (tag == 13777) {
-                                                giveItems(member, 13777, 1);
-                                                giveItems(member, SOE, 1);
-                                                qs1.unset("cond");
-                                                qs1.exitQuest(true);
-                                                playSound(member, "ItemSound.quest_finish");
-                                                htmltext = "32530-00.html";
-                                                finishInstance(player);
-                                            } else if (tag == 13778) {
-                                                giveItems(member, 13778, 1);
-                                                giveItems(member, SOE, 1);
-                                                qs1.unset("cond");
-                                                qs1.exitQuest(true);
-                                                playSound(member, "ItemSound.quest_finish");
-                                                htmltext = "32530-01.html";
-                                                finishInstance(player);
-                                            } else if (tag == 13779) {
-                                                giveItems(member, 13779, 1);
-                                                giveItems(member, SOE, 1);
-                                                qs1.unset("cond");
-                                                qs1.exitQuest(true);
-                                                playSound(member, "ItemSound.quest_finish");
-                                                htmltext = "32530-02.html";
-                                                finishInstance(player);
-                                            } else if (tag == 13780) {
-                                                giveItems(member, 13780, 1);
-                                                giveItems(member, SOE, 1);
-                                                qs1.unset("cond");
-                                                qs1.exitQuest(true);
-                                                playSound(member, "ItemSound.quest_finish");
-                                                htmltext = "32530-03.html";
-                                                finishInstance(player);
-                                            } else if (tag == 13781) {
-                                                giveItems(member, 13781, 1);
-                                                giveItems(member, SOE, 1);
-                                                qs1.unset("cond");
-                                                qs1.exitQuest(true);
-                                                playSound(member, "ItemSound.quest_finish");
-                                                htmltext = "32530-04.html";
-                                                finishInstance(player);
-                                            } else if (tag == 13782) {
-                                                giveItems(member, 13782, 1);
-                                                giveItems(member, SOE, 1);
-                                                qs1.unset("cond");
-                                                qs1.exitQuest(true);
-                                                playSound(member, "ItemSound.quest_finish");
-                                                htmltext = "32530-05.html";
-                                                finishInstance(player);
-                                            } else if (tag == 13783) {
-                                                giveItems(member, 13783, 1);
-                                                giveItems(member, SOE, 1);
-                                                qs1.unset("cond");
-                                                qs1.exitQuest(true);
-                                                playSound(member, "ItemSound.quest_finish");
-                                                htmltext = "32530-06.html";
-                                                finishInstance(player);
-                                            } else if (tag == 13784) {
-                                                giveItems(member, 13784, 1);
-                                                giveItems(member, SOE, 1);
-                                                qs1.unset("cond");
-                                                qs1.exitQuest(true);
-                                                playSound(member, "ItemSound.quest_finish");
-                                                htmltext = "32530-07.html";
-                                                finishInstance(player);
-                                            } else if (tag == 13785) {
-                                                giveItems(member, 13785, 1);
-                                                giveItems(member, SOE, 1);
-                                                qs1.unset("cond");
-                                                qs1.exitQuest(true);
-                                                playSound(member, "ItemSound.quest_finish");
-                                                htmltext = "32530-08.html";
-                                                finishInstance(player);
-                                            } else if (tag == 13786) {
-                                                giveItems(member, 13786, 1);
-                                                giveItems(member, SOE, 1);
-                                                qs1.unset("cond");
-                                                qs1.exitQuest(true);
-                                                playSound(member, "ItemSound.quest_finish");
-                                                htmltext = "32530-09.html";
-                                                finishInstance(player);
-                                            } else {
-                                                htmltext = "32530-11.html";
-                                            }
-                                        }
-                                    }
-                                }
-                            } else {
-                                return "32530-10.html";
-                            }
-                        } else {
-                            htmltext = "32530-11.html";
-                        }
+                        htmltext = talkAtTheEnd(npc, player, TEMPLATE_ID);
                         break;
                     }
                 }
@@ -204,32 +94,5 @@ public class Q00695_DefendTheHallOfSuffering extends Quest {
         }
 
         return htmltext;
-    }
-
-    private void finishInstance(Player player) {
-        final InstanceWorld world = InstanceManager.getInstance().getPlayerWorld(player);
-        final Calendar reenter = ClockBridge.calendar();
-        reenter.set(Calendar.MINUTE, 30);
-        if (reenter.get(Calendar.HOUR_OF_DAY) >= 6) {
-            reenter.add(Calendar.DATE, 1);
-        }
-
-        reenter.set(Calendar.HOUR_OF_DAY, 6);
-
-        final MessageShownBuilder sm = MessageShown.builder(MessageKey.INSTANCE_ZONE_RESTRICTED);
-        sm.instance(TEMPLATE_ID);
-
-        for (Player plr : world.getAllowed()) {
-            if (plr != null) {
-                InstanceManager.getInstance().setInstanceTime(plr, TEMPLATE_ID, reenter.getTimeInMillis());
-                if (plr.isOnline()) {
-                    plr.tell(sm.build());
-                }
-            }
-        }
-
-        final Instance inst = InstanceManager.getInstance().getInstance(world.getInstanceId());
-        inst.setDuration(5 * 60000);
-        inst.setEmptyDestroyTime(0);
     }
 }

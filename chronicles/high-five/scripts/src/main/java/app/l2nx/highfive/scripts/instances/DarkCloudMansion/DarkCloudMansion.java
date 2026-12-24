@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: MIT
+ */
+/*
  * SPDX-License-Identifier: MIT
  *
  * Copyright (c) 2013 L2jMobius
@@ -58,6 +62,17 @@ public class DarkCloudMansion extends InstanceScript {
     // Mobs
     private static int[] CCG = {18369, 18370}; // Chromatic Crystal Golem
     private static int[] BM = {22272, 22273, 22274}; // Beleth's Minions
+
+    /** Which of them, x, y. */
+    private static final int[][] THIRD_ROOM = {
+        {1, 148765, 180450},
+        {2, 148865, 180190},
+        {1, 148995, 180190},
+        {0, 149090, 180450},
+        {1, 148995, 180705},
+        {2, 148865, 180705}
+    };
+
     private static int[] HG = {22264, 22264}; // [22318,22319] #Hall Guards
     private static int[] BS = {18371, 18372, 18373, 18374, 18375, 18376, 18377}; // Beleth's Samples
     private static int[] TOKILL = {
@@ -458,46 +473,22 @@ public class DarkCloudMansion extends InstanceScript {
         world.setStatus(5);
     }
 
+    /** An entry of its own for each: the room is clear when all six are dead. */
+    private void spawnBelethSamples(InstanceWorld world, DMCRoom room) {
+        for (int[] place : THIRD_ROOM) {
+            final DMCNpc sample = new DMCNpc();
+            sample.npc = addSpawn(BM[place[0]], place[1], place[2], -6117, 0, false, 0, false, world.getInstanceId());
+            if (noRndWalk) {
+                sample.npc.setRandomWalking(false);
+            }
+
+            room.npcList.add(sample);
+        }
+    }
+
     protected void runThirdRoom(InstanceWorld world) {
         final DMCRoom thirdRoom = new DMCRoom();
-        final DMCNpc thisNpc = new DMCNpc();
-        thisNpc.dead = false;
-        thisNpc.npc = addSpawn(BM[1], 148765, 180450, -6117, 0, false, 0, false, world.getInstanceId());
-        if (noRndWalk) {
-            thisNpc.npc.setRandomWalking(false);
-        }
-
-        thirdRoom.npcList.add(thisNpc);
-        thisNpc.npc = addSpawn(BM[2], 148865, 180190, -6117, 0, false, 0, false, world.getInstanceId());
-        if (noRndWalk) {
-            thisNpc.npc.setRandomWalking(false);
-        }
-
-        thirdRoom.npcList.add(thisNpc);
-        thisNpc.npc = addSpawn(BM[1], 148995, 180190, -6117, 0, false, 0, false, world.getInstanceId());
-        if (noRndWalk) {
-            thisNpc.npc.setRandomWalking(false);
-        }
-
-        thirdRoom.npcList.add(thisNpc);
-        thisNpc.npc = addSpawn(BM[0], 149090, 180450, -6117, 0, false, 0, false, world.getInstanceId());
-        if (noRndWalk) {
-            thisNpc.npc.setRandomWalking(false);
-        }
-
-        thirdRoom.npcList.add(thisNpc);
-        thisNpc.npc = addSpawn(BM[1], 148995, 180705, -6117, 0, false, 0, false, world.getInstanceId());
-        if (noRndWalk) {
-            thisNpc.npc.setRandomWalking(false);
-        }
-
-        thirdRoom.npcList.add(thisNpc);
-        thisNpc.npc = addSpawn(BM[2], 148865, 180705, -6117, 0, false, 0, false, world.getInstanceId());
-        if (noRndWalk) {
-            thisNpc.npc.setRandomWalking(false);
-        }
-
-        thirdRoom.npcList.add(thisNpc);
+        spawnBelethSamples(world, thirdRoom);
         world.setParameter("ThirdRoom", thirdRoom);
         world.setStatus(6);
         world.openDoor(D4);
@@ -506,44 +497,7 @@ public class DarkCloudMansion extends InstanceScript {
     protected void runThirdRoom2(InstanceWorld world) {
         addSpawn(SOAdventure, 148910, 178397, -6117, 16383, false, 0, false, world.getInstanceId());
         final DMCRoom thirdRoom = new DMCRoom();
-        final DMCNpc thisNpc = new DMCNpc();
-        thisNpc.dead = false;
-        thisNpc.npc = addSpawn(BM[1], 148765, 180450, -6117, 0, false, 0, false, world.getInstanceId());
-        if (noRndWalk) {
-            thisNpc.npc.setRandomWalking(false);
-        }
-
-        thirdRoom.npcList.add(thisNpc);
-        thisNpc.npc = addSpawn(BM[2], 148865, 180190, -6117, 0, false, 0, false, world.getInstanceId());
-        if (noRndWalk) {
-            thisNpc.npc.setRandomWalking(false);
-        }
-
-        thirdRoom.npcList.add(thisNpc);
-        thisNpc.npc = addSpawn(BM[1], 148995, 180190, -6117, 0, false, 0, false, world.getInstanceId());
-        if (noRndWalk) {
-            thisNpc.npc.setRandomWalking(false);
-        }
-
-        thirdRoom.npcList.add(thisNpc);
-        thisNpc.npc = addSpawn(BM[0], 149090, 180450, -6117, 0, false, 0, false, world.getInstanceId());
-        if (noRndWalk) {
-            thisNpc.npc.setRandomWalking(false);
-        }
-
-        thirdRoom.npcList.add(thisNpc);
-        thisNpc.npc = addSpawn(BM[1], 148995, 180705, -6117, 0, false, 0, false, world.getInstanceId());
-        if (noRndWalk) {
-            thisNpc.npc.setRandomWalking(false);
-        }
-
-        thirdRoom.npcList.add(thisNpc);
-        thisNpc.npc = addSpawn(BM[2], 148865, 180705, -6117, 0, false, 0, false, world.getInstanceId());
-        if (noRndWalk) {
-            thisNpc.npc.setRandomWalking(false);
-        }
-
-        thirdRoom.npcList.add(thisNpc);
+        spawnBelethSamples(world, thirdRoom);
         world.setParameter("ThirdRoom2", thirdRoom);
         world.setStatus(8);
     }

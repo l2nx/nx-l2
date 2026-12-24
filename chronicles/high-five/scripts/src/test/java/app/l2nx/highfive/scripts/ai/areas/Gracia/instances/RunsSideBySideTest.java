@@ -10,12 +10,15 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.RETURNS_DEFAULTS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.ai.AttackableAI;
@@ -29,10 +32,12 @@ import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Monster;
+import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.entity.zone.ZoneType;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.SeedOfDestructionManager;
 import app.l2nx.highfive.managers.SeedOfInfinityManager;
@@ -40,6 +45,7 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfErosionAttack.HallOfErosionAttack;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfSufferingAttack.HallOfSufferingAttack;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfSufferingDefence.HallOfSufferingDefence;
@@ -61,6 +67,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
@@ -74,6 +81,7 @@ class RunsSideBySideTest {
     private static final int WAGONS_TO_FAIL = 20;
     private static final int TIAT = 29163;
     private static final int THRONE_ZONE = 25253;
+    private static final int MOVING_DEVICE = 32601;
     private static final Duration TUMORS_REVIVE = Duration.ofSeconds(201);
 
     // A loop per test: a run leaves its timers scheduled.
@@ -88,6 +96,8 @@ class RunsSideBySideTest {
     private final Map<Integer, Player> players = new HashMap<>();
     private final List<Spawned> spawned = new ArrayList<>();
     private final List<MockedStatic<?>> statics = new ArrayList<>();
+    private MockedStatic<Reentries> reentries;
+    private MockedStatic<Items> payment;
 
     @BeforeEach
     void stubTheWorld() {
@@ -105,6 +115,8 @@ class RunsSideBySideTest {
                 })
                 .when(manager)
                 .addWorld(any());
+        when(manager.getPlayerWorld(any()))
+                .thenAnswer(call -> runs.get(call.<Player>getArgument(0).getInstanceId()));
         when(manager.getWorld(any(Npc.class)))
                 .thenAnswer(call -> runs.get(call.<Npc>getArgument(0).getInstanceId()));
         when(manager.getWorld(any(Player.class)))
@@ -112,6 +124,8 @@ class RunsSideBySideTest {
         final MockedStatic<InstanceManager> instances = mockStatic(InstanceManager.class);
         instances.when(InstanceManager::getInstance).thenReturn(manager);
         statics.add(instances);
+        reentries = mockStatic(Reentries.class);
+        statics.add(reentries);
 
         final MockedStatic<World> world = mockStatic(World.class);
         world.when(() -> World.getPlayer(anyInt())).thenAnswer(call -> players.get(call.<Integer>getArgument(0)));
@@ -121,6 +135,8 @@ class RunsSideBySideTest {
         skills.when(SkillData::getInstance).thenReturn(mock(SkillData.class));
         statics.add(skills);
         statics.add(mockStatic(Doors.class));
+        payment = mockStatic(Items.class);
+        statics.add(payment);
         statics.add(mockStatic(SeedOfInfinityManager.class));
         final SeedOfDestructionManager open = mock(SeedOfDestructionManager.class);
         when(open.getSoDState()).thenReturn(1);
@@ -294,6 +310,116 @@ class RunsSideBySideTest {
         return running;
     }
 
+    @Test
+    void heartOfInfinityDefence_shouldBeWonByWhoIsStillInside_whenItHeldForItsTime() {
+        final Quest heart = script(HeartInfinityDefence.class);
+        final Player defender = enter(heart, 32539);
+        final Player whoLeft = mock(Player.class);
+        when(whoLeft.getObjectId()).thenReturn(2);
+        final QuestState ofWhoLeft = startedQuest();
+        when(whoLeft.getQuestState(anyString())).thenReturn(ofWhoLeft);
+        players.put(2, whoLeft);
+        WorldLoopExtension.runInPass(() -> runs.get(1).addAllowed(whoLeft));
+
+        for (int minute = 0; minute < 31; minute++) {
+            LOOP.passAfter(Duration.ofMinutes(1));
+        }
+
+        verify(defender.getQuestState("Q00698_BlockTheLordsEscape")).set("defenceDone", 1);
+        verify(whoLeft.getQuestState("Q00698_BlockTheLordsEscape"), never()).set(anyString(), anyInt());
+    }
+
+    @Test
+    void heartOfInfinityDefence_shouldBeLost_whenEkimusGotHisCoffins() {
+        final Quest heart = script(HeartInfinityDefence.class);
+        final Player defender = enter(heart, 32539);
+        LOOP.passAfter(Duration.ofSeconds(21));
+
+        WorldLoopExtension.runInPass(() -> {
+            for (int wagon = 0; wagon < WAGONS_TO_FAIL; wagon++) {
+                heart.onEnterZone(spawn(SOUL_WAGON, 1), mock(ZoneType.class));
+            }
+        });
+        LOOP.passAfter(Duration.ofMinutes(31));
+
+        verify(defender.getQuestState("Q00698_BlockTheLordsEscape"), never()).set(anyString(), anyInt());
+    }
+
+    @Test
+    void heartOfInfinityDefence_shouldForbidAnotherRunFromItsBeginning() {
+        final Quest heart = script(HeartInfinityDefence.class);
+
+        enter(heart, 32539);
+
+        reentries.verify(() -> Reentries.lockAll(runs.get(1)));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"warpechmus", "reenterechmus", "warp"})
+    void heartOfInfinityDefence_shouldTakeNothing_whenTheReaderOfThePageHasLeftTheParty(String link) {
+        final Quest heart = script(HeartInfinityDefence.class);
+        final Player player = enter(heart, 32539);
+        LOOP.passAfter(Duration.ofSeconds(21));
+
+        WorldLoopExtension.runInPass(() -> heart.onEvent(link, mock(Npc.class), player));
+
+        payment.verifyNoInteractions();
+    }
+
+    @Test
+    void hallOfErosionAttack_shouldNotLeadToATumorThatHasRevived() {
+        final Quest hall = script(HallOfErosionAttack.class);
+        final Player player = enter(hall, 32537);
+        leadAParty(player);
+        final Npc tumor = first(LIVING_TUMOR, 1);
+        WorldLoopExtension.runInPass(() -> {
+            runs.get(1).setParameter("tag", 1);
+            hall.onKill(tumor, player, false);
+            hall.onEvent("warp", mock(Npc.class), player);
+        });
+        payment.verify(() -> Items.charge(any(), eq(player), anyInt(), anyLong(), any()));
+        payment.clearInvocations();
+
+        LOOP.passAfter(TUMORS_REVIVE);
+        WorldLoopExtension.runInPass(() -> {
+            runs.get(1).setParameter("tag", 1);
+            hall.onEvent("warp", mock(Npc.class), player);
+        });
+
+        payment.verifyNoInteractions();
+    }
+
+    @Test
+    void seedOfDestruction_shouldLetTheWinnersOut_whenTiatIsDead() {
+        final Quest seed = script(SeedOfDestruction.class);
+        final Player player = enter(seed, 32526);
+        final Npc tiat = spawn(TIAT, 1);
+        WorldLoopExtension.runInPass(() -> {
+            runs.get(1).setStatus(8);
+            seed.onKill(tiat, player, false);
+            seed.onEvent("KillTiatPart1", tiat, null);
+        });
+        final Npc device = first(MOVING_DEVICE, 1);
+
+        final String page = WorldLoopExtension.callInPass(() -> seed.onFirstTalk(device, player));
+        WorldLoopExtension.runInPass(() -> seed.onTalk(device, player));
+
+        assertThat(page).isEqualTo("32601-3.htm");
+        verify(manager.getInstance(1)).eject(player);
+    }
+
+    private static void leadAParty(Player player) {
+        final Party party = mock(Party.class);
+        when(party.getLeader()).thenReturn(player);
+        when(player.getParty()).thenReturn(party);
+    }
+
+    private static QuestState startedQuest() {
+        final QuestState quest = mock(QuestState.class);
+        when(quest.isCond(1)).thenReturn(true);
+        return quest;
+    }
+
     private Quest script(Class<? extends Quest> type) {
         final Quest script = mock(type, CALLS_REAL_METHODS);
         doAnswer(call -> spawn(call.getArgument(0), call.getArgument(2)))
@@ -301,6 +427,7 @@ class RunsSideBySideTest {
                 .addSpawn(anyInt(), any(Location.class), anyInt());
         doNothing().when(script).startQuestTimer(anyString(), anyLong(), any(), any());
         doNothing().when(script).startQuestTimer(anyString(), anyLong(), any(), any(), anyBoolean());
+        doNothing().when(script).cancelQuestTimer(anyString(), any(), any());
         return script;
     }
 
@@ -314,7 +441,8 @@ class RunsSideBySideTest {
         when(player.asPlayer()).thenReturn(player);
         when(player.getObjectId()).thenReturn(number);
         when(player.getInstanceId()).thenReturn(number);
-        when(player.getQuestState(anyString())).thenReturn(mock(QuestState.class));
+        final QuestState quest = startedQuest();
+        when(player.getQuestState(anyString())).thenReturn(quest);
         players.put(number, player);
         final Npc npc = mock(Npc.class);
         when(npc.getId()).thenReturn(npcId);

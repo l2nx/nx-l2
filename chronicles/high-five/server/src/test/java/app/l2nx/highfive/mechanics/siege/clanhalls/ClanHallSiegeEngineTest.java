@@ -12,6 +12,7 @@ import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -46,6 +47,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
@@ -188,8 +190,30 @@ class ClanHallSiegeEngineTest {
         }
     }
 
+    @Nested
+    class Winner {
+        @ParameterizedTest(name = "a clan that owns hall {0}: {1}")
+        @CsvSource({"0, true", "35, true", "22, false"})
+        void endSiege_shouldGiveTheHall_onlyToAClanWithoutAnother(int owned, boolean gets) {
+            final Clan clan = mock(Clan.class);
+            when(clan.getName()).thenReturn("Winners");
+            when(clan.getHideoutId()).thenReturn(owned);
+            when(hall.getId()).thenReturn(HALL_ID);
+            when(hall.getSiegeZone()).thenReturn(mock(SiegeZone.class));
+            when(hall.getSiegeDate()).thenReturn(Calendar.getInstance());
+            final Engine engine = WorldLoopExtension.callInPass(Engine::new);
+            engine.winner = clan;
+            engine.missionAccomplished = true;
+
+            WorldLoopExtension.runInPass(engine::endSiege);
+
+            verify(hall, times(gets ? 1 : 0)).setOwner(clan);
+        }
+    }
+
     static class Engine extends ClanHallSiegeEngine {
         int prepared;
+        Clan winner;
 
         Engine() {
             super(HALL_ID);
@@ -202,7 +226,7 @@ class ClanHallSiegeEngineTest {
 
         @Override
         public Clan getWinner() {
-            return null;
+            return winner;
         }
     }
 }

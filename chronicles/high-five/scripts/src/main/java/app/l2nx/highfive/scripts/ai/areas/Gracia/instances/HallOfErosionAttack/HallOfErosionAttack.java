@@ -53,13 +53,12 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.scripts.ai.areas.Gracia.instances.DailyReentry;
+import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.scripts.quests.Q00696_ConquerTheHallOfErosion.Q00696_ConquerTheHallOfErosion;
 import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.LocationUtil;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -73,7 +72,6 @@ public class HallOfErosionAttack extends Script {
         private List<Npc> deadTumors = new ArrayList<>();
         private int tumorCount = 0;
         private Npc cohemenes = null;
-        private Npc deadTumor;
         private boolean bossAttacked = false;
         private long startTime = 0;
         private boolean ended;
@@ -109,6 +107,11 @@ public class HallOfErosionAttack extends Script {
             deadTumors.add(element);
         }
 
+        public void removeDeadTumors(Npc element) {
+            WorldPartition.assertOwner();
+            deadTumors.remove(element);
+        }
+
         public Npc getDeadTumorsAt(int index) {
             WorldPartition.assertOwner();
             return deadTumors.get(index);
@@ -134,16 +137,6 @@ public class HallOfErosionAttack extends Script {
             this.cohemenes = cohemenes;
         }
 
-        public Npc getDeadTumor() {
-            WorldPartition.assertOwner();
-            return deadTumor;
-        }
-
-        public void setDeadTumor(Npc deadTumor) {
-            WorldPartition.assertOwner();
-            this.deadTumor = deadTumor;
-        }
-
         public boolean isBossAttacked() {
             WorldPartition.assertOwner();
             return bossAttacked;
@@ -166,7 +159,6 @@ public class HallOfErosionAttack extends Script {
     }
 
     private static final int INSTANCEID = 119;
-    private static final int INSTANCEPENALTY = 24;
     private static final int MOUTHOFEKIMUS = 32537;
     private static final int TUMOR_ALIVE = 18708;
     private static final int TUMOR_DEAD = 32535;
@@ -472,13 +464,8 @@ public class HallOfErosionAttack extends Script {
                     return null;
                 }
 
-                Npc victim = null;
-                victim = world.getDeadTumor();
-                if (victim != null) {
-                    world.addDeadTumors(victim);
-                }
-
-                if (!Items.charge(ItemProcessType.FEE, player, 13797, 1, player)) {
+                // The page of a dead tumor stays open after it has revived, with no other tumor dead.
+                if ((world.getDeadTumorsCount() == 0) || !Items.charge(ItemProcessType.FEE, player, 13797, 1, player)) {
                     return null;
                 }
 
@@ -538,18 +525,7 @@ public class HallOfErosionAttack extends Script {
             final HEAWorld world = (HEAWorld) tmpworld;
             if (!world.isBossAttacked()) {
                 world.setBossAttacked(true);
-                final Calendar reenter = ClockBridge.calendar();
-                reenter.add(Calendar.HOUR, INSTANCEPENALTY);
-
-                final MessageShownBuilder sm = MessageShown.builder(MessageKey.INSTANCE_ZONE_RESTRICTED);
-                sm.instance(INSTANCEID);
-
-                for (Player player : tmpworld.getAllowed()) {
-                    if ((player != null) && player.isOnline()) {
-                        InstanceManager.getInstance().setInstanceTime(player, INSTANCEID, reenter.getTimeInMillis());
-                        player.tell(sm.build());
-                    }
-                }
+                Reentries.lockAll(world);
             }
         }
     }
@@ -596,16 +572,12 @@ public class HallOfErosionAttack extends Script {
                 world.addTumorCount(-1);
                 npc.dropItem(player, 13797, getRandom(2, 5));
                 npc.deleteMe();
-                world.setDeadTumor(addSpawn(TUMOR_DEAD, loc, world.getInstanceId()));
-                world.addDeadTumors(world.getDeadTumor());
+                final Npc deadTumor = addSpawn(TUMOR_DEAD, loc, world.getInstanceId());
+                world.addDeadTumors(deadTumor);
                 WorldPartition.loop()
-                        .schedule(
-                                new TumorRevival(world.getDeadTumor(), world),
-                                world.tumorRespawnTime,
-                                TimeUnit.MILLISECONDS);
+                        .schedule(new TumorRevival(deadTumor, world), world.tumorRespawnTime, TimeUnit.MILLISECONDS);
                 WorldPartition.loop()
-                        .schedule(
-                                new RegenerationCoffinSpawn(world.getDeadTumor(), world), 20000, TimeUnit.MILLISECONDS);
+                        .schedule(new RegenerationCoffinSpawn(deadTumor, world), 20000, TimeUnit.MILLISECONDS);
                 if (world.getTumorCount() >= 1) {
                     tell(
                             world,
@@ -668,7 +640,7 @@ public class HallOfErosionAttack extends Script {
 
     private void finishInstance(InstanceWorld world) {
         if (world instanceof HEAWorld) {
-            DailyReentry.restrict(world, INSTANCEID);
+            Reentries.lockAll(world);
 
             final Instance inst = InstanceManager.getInstance().getInstance(world.getInstanceId());
             inst.setDuration(5 * 60000);
@@ -681,7 +653,7 @@ public class HallOfErosionAttack extends Script {
         private final HEAWorld world;
 
         public TumorRevival(Npc deadTumor, HEAWorld world) {
-            this.deadTumor = world.getDeadTumor();
+            this.deadTumor = deadTumor;
             this.world = world;
         }
 
@@ -693,6 +665,7 @@ public class HallOfErosionAttack extends Script {
 
             final Npc tumor = addSpawn(TUMOR_ALIVE, deadTumor.getLocation(), world.getInstanceId());
             world.addNpcList(tumor);
+            world.removeDeadTumors(deadTumor);
             deadTumor.deleteMe();
             final int tag = world.getParameters().getInt("tag", -1);
             world.setParameter("tag", tag - 1);
@@ -704,7 +677,7 @@ public class HallOfErosionAttack extends Script {
         private final HEAWorld world;
 
         public RegenerationCoffinSpawn(Npc deadTumor, HEAWorld world) {
-            this.deadTumor = world.getDeadTumor();
+            this.deadTumor = deadTumor;
             this.world = world;
         }
 

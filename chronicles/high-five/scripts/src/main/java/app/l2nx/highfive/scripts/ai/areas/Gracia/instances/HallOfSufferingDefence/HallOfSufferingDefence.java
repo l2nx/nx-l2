@@ -48,9 +48,9 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSendUIEvent;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.scripts.quests.Q00695_DefendTheHallOfSuffering.Q00695_DefendTheHallOfSuffering;
 import app.l2nx.highfive.util.LocationUtil;
-import java.util.Calendar;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -186,8 +186,6 @@ public class HallOfSufferingDefence extends Script {
     private static final int BOSS_INVUL_TIME = 30000;
     private static final int BOSS_MINION_SPAWN_TIME = 60000;
     private static final int BOSS_RESSURECT_TIME = 20000;
-
-    private static final int INSTANCEPENALTY = 24;
 
     public HallOfSufferingDefence() {
         addStartNpc(MOUTHOFEKIMUS);
@@ -519,21 +517,7 @@ public class HallOfSufferingDefence extends Script {
             final HSDWorld world = (HSDWorld) tmpworld;
             if (!world.isBossesAttacked()) {
                 world.setBossesAttacked(true);
-                final Calendar reenter = ClockBridge.calendar();
-                reenter.add(Calendar.HOUR, INSTANCEPENALTY);
-
-                final MessageShownBuilder sm = MessageShown.builder(MessageKey.INSTANCE_ZONE_RESTRICTED);
-                sm.instance(INSTANCEID);
-
-                // set instance reenter time for all allowed players
-                for (Player player : tmpworld.getAllowed()) {
-                    if (player != null) {
-                        InstanceManager.getInstance().setInstanceTime(player, INSTANCEID, reenter.getTimeInMillis());
-                        if (player.isOnline()) {
-                            player.tell(sm.build());
-                        }
-                    }
-                }
+                Reentries.lockAll(world);
 
                 startQuestTimer("spawnBossGuards", BOSS_MINION_SPAWN_TIME, npc, null);
                 startQuestTimer("isTwinSeparated", 10000, npc, null);

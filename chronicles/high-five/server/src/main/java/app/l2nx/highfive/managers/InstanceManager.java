@@ -117,11 +117,6 @@ public class InstanceManager implements IXmlReader {
         return Reentries.locksOf(player);
     }
 
-    public void setInstanceTime(Player player, int id, long time) {
-        WorldPartition.assertOwner();
-        Reentries.lock(player, id, time);
-    }
-
     public void deleteInstanceTime(Player player, int id) {
         WorldPartition.assertOwner();
         Reentries.unlock(player, id);

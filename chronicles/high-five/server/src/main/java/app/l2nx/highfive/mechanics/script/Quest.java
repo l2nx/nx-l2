@@ -79,6 +79,7 @@ import app.l2nx.highfive.mechanics.events.annotations.Ranges;
 import app.l2nx.highfive.mechanics.events.annotations.RegisterEvent;
 import app.l2nx.highfive.mechanics.events.annotations.RegisterType;
 import app.l2nx.highfive.mechanics.events.holders.IBaseEvent;
+import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureSee;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureZoneEnter;
 import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureZoneExit;
@@ -998,6 +999,18 @@ public class Quest implements IEventTimerEvent<String>, IEventTimerCancel<String
      */
     public void addKillId(int... npcIds) {
         setAttackableKillId(kill -> onKill(kill.target(), kill.attacker(), kill.summon()), npcIds);
+    }
+
+    /**
+     * With the death itself, before its reward, whoever killed the NPC. {@link #onKill} comes seconds later, when a
+     * player may have the reward in the database already, and does not hear of a kill by another NPC.
+     */
+    protected void addDeathId(Consumer<Npc> handler, int... npcIds) {
+        registerConsumer(
+                (OnCreatureDeath death) -> handler.accept((Npc) death.target()),
+                EventType.ON_CREATURE_DEATH,
+                ListenerRegisterType.NPC,
+                npcIds);
     }
 
     /**
