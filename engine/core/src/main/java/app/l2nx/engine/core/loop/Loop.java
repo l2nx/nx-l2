@@ -79,6 +79,8 @@ public class Loop {
     private final EngineProperties settings;
     private final long passMinMillis;
     private final long passBudgetNanos;
+    private final long passLineNanos;
+    private final long keptAfterTimersNanos;
     private final long deadlineBudgetNanos;
     private final long inputBudgetNanos;
     private final Inbox<Message> inbox = new Inbox<>();
@@ -147,6 +149,8 @@ public class Loop {
         this.random = RandomGeneratorFactory.of(RANDOM_ALGORITHM).create(seed);
         this.passMinMillis = settings.passMin().toMillis();
         this.passBudgetNanos = settings.passBudget().toNanos();
+        this.passLineNanos = settings.passLine().toNanos();
+        this.keptAfterTimersNanos = settings.keptAfterTimers().toNanos();
         this.deadlineBudgetNanos = settings.deadlineBudget().toNanos();
         this.inputBudgetNanos = settings.inputBudget().toNanos();
         this.metrics = new LoopMetrics(registry, name, inbox, this::runningPassStartNanos);
@@ -345,10 +349,10 @@ public class Loop {
         return hasQueuedWork() ? Long.MIN_VALUE : nextDeadlineAt();
     }
 
-    /** Of the budget of the running pass, below zero once it is spent: what may wait for the next pass asks here. */
+    /** To the line of the running pass, below zero behind it: what may wait for the next pass asks here. */
     public long passNanosLeft() {
         checkOwner();
-        return passBudgetNanos - (metrics.monotonicTime() - runningPassStartNanos);
+        return passLineNanos - (metrics.monotonicTime() - runningPassStartNanos);
     }
 
     /** Whether timers were late in the last pass: work that can wait should ask for less. */
@@ -674,7 +678,11 @@ public class Loop {
 
     private boolean isDeadlineBudgetSpent(TimerEntry fired) {
         ended(fired);
-        return timerNanos + itemStart - timerRunStart >= deadlineBudgetNanos;
+        return !haveTimersTime(timerNanos + itemStart - timerRunStart, itemStart);
+    }
+
+    private boolean haveTimersTime(long spentNanos, long now) {
+        return spentNanos < deadlineBudgetNanos && now - runningPassStartNanos < passLineNanos - keptAfterTimersNanos;
     }
 
     private void ended(Object item) {
@@ -733,7 +741,7 @@ public class Loop {
         }
         passInput++;
         // Game timers due before this input arrived fire ahead of it, unless the deadline budget is spent.
-        if (simulate && timerNanos < deadlineBudgetNanos) {
+        if (simulate && haveTimersTime(timerNanos, itemStart)) {
             final long arrival = now + Math.floorDiv(turn.arrival() - start, NANOS_PER_MILLI);
             fireTimers(gameTimers, Math.min(arrival, now), now);
         }

@@ -327,7 +327,8 @@ public final class MassWork {
             intervalUntil = now + (loop.isBehind() ? BUSY_INTERVAL : INTERVAL).toMillis();
             spentNanos = 0;
         }
-        return spentNanos < SHARE.toNanos();
+        // The first piece of an interval always, or a long fight would leave whoever goes home waiting for its end.
+        return spentNanos == 0 || (spentNanos < SHARE.toNanos() && loop.passNanosLeft() > 0);
     }
 
     private void runWaiting() {

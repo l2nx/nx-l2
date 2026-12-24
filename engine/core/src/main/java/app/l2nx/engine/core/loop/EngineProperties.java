@@ -14,6 +14,9 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param passMin minimum distance from a pass to the next one run for queued input, which joins that pass; a due
  *     timer or periodic system runs on time and takes the queued input along
  * @param passBudget a pass longer than this is counted and logged with its phase breakdown
+ * @param passLine what can wait for the next pass begins nothing more once a pass has run this long, so that all together stay
+ *     well below the pass budget however many of them have work
+ * @param keptAfterTimers of the pass line, for what comes after the timers of a pass
  * @param triggerDepth generations of same-pass work drained in the side-effect phase
  * @param packetsPerPass items one ready input source gives per pass
  * @param deadlineBudget timers fired in one pass may take this long together; the rest waits for the next pass, so a
@@ -27,6 +30,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 public record EngineProperties(
         @DefaultValue("5ms") Duration passMin,
         @DefaultValue("50ms") Duration passBudget,
+        @DefaultValue("50ms") Duration passLine,
+        @DefaultValue("0ms") Duration keptAfterTimers,
         @DefaultValue("8") int triggerDepth,
         @DefaultValue("16") int packetsPerPass,
         @DefaultValue("25ms") Duration deadlineBudget,
@@ -36,6 +41,7 @@ public record EngineProperties(
     public EngineProperties {
         Durations.requireWholeMillis("l2nx.engine.pass-min", passMin);
         Durations.requireWholeMillis("l2nx.engine.pass-budget", passBudget);
+        Durations.requireWholeMillis("l2nx.engine.pass-line", passLine);
         requirePositive("trigger-depth", triggerDepth);
         requirePositive("packets-per-pass", packetsPerPass);
         Durations.requireWholeMillis("l2nx.engine.deadline-budget", deadlineBudget);
