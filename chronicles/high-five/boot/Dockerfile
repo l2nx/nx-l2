@@ -26,6 +26,10 @@ USER l2nx
 # published port reaches it. Nothing is published by default.
 ENV SERVER_ADDRESS=0.0.0.0
 
+# malloc takes 64 MB from the kernel at a time. In the small steps of glibc a compiler thread of the JVM often waits for the
+# kernel, under a lock the world loop needs, while somebody reads /proc/<pid>/smaps of the server (#568).
+ENV GLIBC_TUNABLES=glibc.malloc.top_pad=67108864
+
 VOLUME ["/opt/game-server/data/geodata"]
 
 # 7777 game clients (GameserverPort in config/Server.ini), 8777 Actuator (server.port).
