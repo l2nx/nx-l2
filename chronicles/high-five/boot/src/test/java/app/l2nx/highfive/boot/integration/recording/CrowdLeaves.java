@@ -37,7 +37,6 @@ import app.l2nx.engine.core.loop.Loop;
 import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.ReplicationLane;
-import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.replication.system.ViewFilling;
 import app.l2nx.highfive.replication.system.ViewProperties;
 import java.lang.reflect.Field;
@@ -129,9 +128,7 @@ public final class CrowdLeaves {
             final long[] crowds = new long[1];
             fight.act(() -> crowds[0] = scene.all.stream().filter(player -> player.crowd() != null).count());
             System.out.println("ACCEPT " + tag + " crowds " + crowds[0] + " of " + scene.all.size());
-            for (int round = 1; round <= 3; round++) {
-                System.out.println("ACCEPT " + tag + " looks of all, round " + round + ": " + scene.time(
-                        ReplicationLane.VIEWERS, () -> scene.all.forEach(player -> Replication.markChanged(player, StateChange.APPEARANCE))));
+            for (int round = 1; round <= 10; round++) {
                 System.out.println("ACCEPT " + tag + " a siege begins, round " + round + ": " + scene.time(
                         ReplicationLane.RELATIONS, () -> RelationUpdates.changed(scene.all)));
             }
