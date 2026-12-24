@@ -44,8 +44,8 @@ import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SetSummonRemainTime;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.pet.view.ServitorTimeShown;
 import java.util.Map.Entry;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -321,7 +321,7 @@ public class Servitor extends Summon implements Runnable {
             }
         }
 
-        sendPacket(new SetSummonRemainTime(lifeTime, lifeTimeRemaining));
+        tell(new ServitorTimeShown(lifeTime, lifeTimeRemaining));
         updateEffectIcons();
     }
 

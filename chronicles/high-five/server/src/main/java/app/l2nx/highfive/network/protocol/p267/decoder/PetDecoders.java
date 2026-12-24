@@ -6,10 +6,12 @@ package app.l2nx.highfive.network.protocol.p267.decoder;
 
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.pet.command.GiveToPet;
+import app.l2nx.highfive.pet.command.NamePet;
 import app.l2nx.highfive.pet.command.SendPetToPickUp;
 import app.l2nx.highfive.pet.command.TakeFromPet;
 import app.l2nx.highfive.pet.command.UsePetItem;
 import app.l2nx.protocol.codec.Bodies;
+import app.l2nx.protocol.codec.Wire;
 import io.netty.buffer.ByteBuf;
 
 public final class PetDecoders {
@@ -29,5 +31,9 @@ public final class PetDecoders {
 
     public static Object pickUp(ByteBuf frame, GameConnection connection) {
         return Bodies.parse("RequestPetGetItem", frame, in -> new SendPetToPickUp(in.readIntLE()));
+    }
+
+    public static Object name(ByteBuf frame, GameConnection connection) {
+        return Bodies.parse("RequestChangePetName", frame, in -> new NamePet(Wire.readString(in)));
     }
 }
