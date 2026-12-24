@@ -2,14 +2,12 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.security;
+package app.l2nx.highfive.login;
 
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
-import app.l2nx.highfive.login.LoginCommand;
-import app.l2nx.highfive.login.LoginService;
+import app.l2nx.highfive.login.SecondaryPasswords.SecondaryPasswordCheck.Status;
+import app.l2nx.highfive.login.repository.SecondaryPasswordRepository;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.account.AccountVariableRepository;
-import app.l2nx.highfive.security.SecondaryPasswords.SecondaryPasswordCheck.Status;
 import app.l2nx.password.PasswordAutoConfiguration;
 import app.l2nx.password.PasswordHashRefusedException;
 import app.l2nx.password.PasswordHashing;
@@ -31,16 +29,11 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Slf4j
 @Component
 public final class SecondaryPasswords {
-    /** Its variables are read and written in the database only: account variables never load them. */
-    public static final String VARIABLE_PREFIX = "secauth_";
-
-    private static final String HASH = VARIABLE_PREFIX + "pwd";
-    private static final String ATTEMPTS = VARIABLE_PREFIX + "wte";
     private static final SecondaryPasswordCheck UNAVAILABLE = new SecondaryPasswordCheck(Status.UNAVAILABLE, 0);
 
     private static SecondaryPasswords instance;
 
-    private final AccountVariableRepository variables;
+    private final SecondaryPasswordRepository passwords;
     private final PasswordHashing hashing;
     private final PasswordEncoder encoder;
     private final LoginService login;
@@ -49,22 +42,22 @@ public final class SecondaryPasswords {
 
     @Autowired
     public SecondaryPasswords(
-            AccountVariableRepository variables,
+            SecondaryPasswordRepository passwords,
             PasswordHashing hashing,
             LoginService login,
             BackgroundQueries queries,
             TransactionTemplate transactions) {
-        this(variables, hashing, PasswordAutoConfiguration.argon2id(), login, queries, transactions);
+        this(passwords, hashing, PasswordAutoConfiguration.argon2id(), login, queries, transactions);
     }
 
     public SecondaryPasswords(
-            AccountVariableRepository variables,
+            SecondaryPasswordRepository passwords,
             PasswordHashing hashing,
             PasswordEncoder encoder,
             LoginService login,
             BackgroundQueries queries,
             TransactionTemplate transactions) {
-        this.variables = variables;
+        this.passwords = passwords;
         this.hashing = hashing;
         this.encoder = encoder;
         this.login = login;
@@ -75,7 +68,7 @@ public final class SecondaryPasswords {
 
     /** Reads the database: only for the session lane that accepts a login, before the world loop drains the session. */
     public boolean exists(UUID accountId) {
-        return variables.findContent(accountId, HASH).isPresent();
+        return passwords.findHash(accountId).isPresent();
     }
 
     /** @param stored {@code false} when the account has a password already or nothing could be stored */
@@ -83,7 +76,7 @@ public final class SecondaryPasswords {
         submit(
                 accountId,
                 () -> {
-                    variables.insert(accountId, HASH, encoder.encode(password));
+                    passwords.insert(accountId, encoder.encode(password));
                     return true;
                 },
                 false,
@@ -106,7 +99,7 @@ public final class SecondaryPasswords {
                 () -> {
                     final SecondaryPasswordCheck check = checkStored(accountId, oldPassword, maxAttempts);
                     if (check.status() == Status.ACCEPTED) {
-                        variables.upsert(accountId, HASH, encoder.encode(newPassword));
+                        passwords.replaceHash(accountId, encoder.encode(newPassword));
                     }
                     return check;
                 },
@@ -123,7 +116,7 @@ public final class SecondaryPasswords {
         queries.runUntilCommitted(
                 "Ban of account " + accountId + " for its secondary password",
                 () -> transactions.execute(status -> {
-                    variables.upsert(accountId, ATTEMPTS, "0");
+                    passwords.forgetAttempts(accountId);
                     return login.storeCommand(ban);
                 }),
                 WorldPartition::offer,
@@ -131,17 +124,17 @@ public final class SecondaryPasswords {
     }
 
     private SecondaryPasswordCheck checkStored(UUID accountId, String password, int maxAttempts) {
-        final String hash = variables.findContent(accountId, HASH).orElse(null);
+        final String hash = passwords.findHash(accountId).orElse(null);
         if (hash == null) {
             return UNAVAILABLE;
         }
         // Counted and committed before the check: a connection cut before the answer gives no free attempt.
-        final int attempt = variables.increment(accountId, ATTEMPTS);
+        final int attempt = passwords.countAttempt(accountId);
         if (attempt > maxAttempts) {
             return new SecondaryPasswordCheck(Status.EXHAUSTED, attempt);
         }
         if (matches(accountId, password, hash)) {
-            variables.upsert(accountId, ATTEMPTS, "0");
+            passwords.forgetAttempts(accountId);
             return new SecondaryPasswordCheck(Status.ACCEPTED, attempt - 1);
         }
         return new SecondaryPasswordCheck(attempt == maxAttempts ? Status.EXHAUSTED : Status.WRONG, attempt);

@@ -20,7 +20,6 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.EntityIds;
-import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.Session;
 import app.l2nx.engine.core.session.outbound.RecordingPort;
@@ -29,6 +28,8 @@ import app.l2nx.highfive.data.xml.SecondaryAuthData;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.login.LoginCommand;
 import app.l2nx.highfive.login.LoginService;
+import app.l2nx.highfive.login.SecondaryPasswords;
+import app.l2nx.highfive.login.repository.SecondaryPasswordRepository;
 import app.l2nx.highfive.login.view.SecondaryPasswordAsked;
 import app.l2nx.highfive.login.view.SecondaryPasswordAsked.Need;
 import app.l2nx.highfive.login.view.SecondaryPasswordChecked;
@@ -37,16 +38,14 @@ import app.l2nx.highfive.login.view.SecondaryPasswordSet;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.JdbcOnLoopProbe;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.repository.account.AccountVariableRepository;
 import app.l2nx.highfive.security.SecondaryPasswordAuth;
-import app.l2nx.highfive.security.SecondaryPasswords;
 import app.l2nx.password.PasswordHashRefusedException;
 import app.l2nx.password.PasswordHashing;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.atomic.AtomicInteger;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -59,6 +58,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.InOrder;
 import org.mockito.MockedStatic;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
@@ -84,8 +84,8 @@ class SecondaryPasswordWritesTest extends RepositoryTest {
 
     private final JdbcOnLoopProbe probe = new JdbcOnLoopProbe();
     private final DataSource dataSource = probe.wrap(DATA_SOURCE);
-    private final SpringDataJdbc data = SpringDataJdbc.over(dataSource);
-    private final AccountVariableRepository variables = data.repository(AccountVariableRepository.class);
+    private final SecondaryPasswordRepository passwords =
+            new SecondaryPasswordRepository(JdbcClient.create(dataSource));
     private final Deque<Runnable> executor = new ArrayDeque<>();
     private final PasswordEncoder encoder = spy(ARGON2);
     private final UUID accountId = EntityIds.next();
@@ -123,7 +123,7 @@ class SecondaryPasswordWritesTest extends RepositoryTest {
     void setUp() {
         doAnswer(hash -> executor.add(hash.getArgument(0))).when(hashing).execute(any());
         new SecondaryPasswords(
-                variables,
+                passwords,
                 hashing,
                 encoder,
                 login,
@@ -159,8 +159,8 @@ class SecondaryPasswordWritesTest extends RepositoryTest {
             assertThat(client.port.events()).containsExactly(new SecondaryPasswordSet(true));
             assertThat(WorldLoopExtension.callInPass(client.auth::passwordExist))
                     .isTrue();
-            assertThat(variable("secauth_pwd")).startsWith("{argon2}");
-            assertThat(ARGON2.matches(PASSWORD, variable("secauth_pwd"))).isTrue();
+            assertThat(storedHash()).startsWith("{argon2}");
+            assertThat(ARGON2.matches(PASSWORD, storedHash())).isTrue();
             WorldLoopExtension.assertNoJdbcOnTheLoop(probe);
         }
 
@@ -173,7 +173,7 @@ class SecondaryPasswordWritesTest extends RepositoryTest {
 
             verify(client.session).release();
             assertThat(client.port.events()).containsExactly(new SecondaryPasswordAsked(Need.CREATE));
-            assertThat(ARGON2.matches(WRONG_PASSWORD, variable("secauth_pwd"))).isTrue();
+            assertThat(ARGON2.matches(WRONG_PASSWORD, storedHash())).isTrue();
         }
     }
 
@@ -197,15 +197,15 @@ class SecondaryPasswordWritesTest extends RepositoryTest {
 
             verify(client.session, times(2)).release();
             assertThat(client.isAuthed()).isTrue();
-            assertThat(variable("secauth_wte")).isEqualTo("0");
+            assertThat(storedAttempts()).isZero();
             WorldLoopExtension.assertNoJdbcOnTheLoop(probe);
         }
 
         @Test
         void checkPassword_shouldCountTheAttemptBeforeTheCheck_soACutConnectionGivesNoFreeOne() {
-            final AtomicReference<String> counted = new AtomicReference<>();
+            final AtomicInteger counted = new AtomicInteger();
             doAnswer(check -> {
-                        counted.set(variable("secauth_wte"));
+                        counted.set(storedAttempts());
                         throw new IllegalStateException("The server dies during the check");
                     })
                     .when(encoder)
@@ -214,8 +214,8 @@ class SecondaryPasswordWritesTest extends RepositoryTest {
             client.check(WRONG_PASSWORD);
             WorldLoopExtension.settle(executor);
 
-            assertThat(counted).as("stored when the check began").hasValue("1");
-            assertThat(variable("secauth_wte")).isEqualTo("1");
+            assertThat(counted).as("stored when the check began").hasValue(1);
+            assertThat(storedAttempts()).isOne();
             verify(client.session).release();
         }
 
@@ -231,7 +231,7 @@ class SecondaryPasswordWritesTest extends RepositoryTest {
             verify(login).sendCommand(BAN);
             assertThat(second.port.events()).doesNotContain(new SecondaryPasswordChecked(Result.BANNED, MAX_ATTEMPTS));
             verify(client.port).emitAndClose(new SecondaryPasswordChecked(Result.BANNED, MAX_ATTEMPTS));
-            assertThat(variable("secauth_wte")).as("forgotten with the ban").isEqualTo("0");
+            assertThat(storedAttempts()).as("forgotten with the ban").isZero();
         }
 
         @Test
@@ -249,7 +249,7 @@ class SecondaryPasswordWritesTest extends RepositoryTest {
             verify(client.session, times(MAX_ATTEMPTS)).release();
             verify(login).sendCommand(BAN);
             assertThat(client.isAuthed()).isFalse();
-            assertThat(variable("secauth_wte")).isEqualTo("0");
+            assertThat(storedAttempts()).isZero();
         }
 
         @Test
@@ -262,15 +262,15 @@ class SecondaryPasswordWritesTest extends RepositoryTest {
             }
 
             verify(login).storeCommand(BAN);
-            assertThat(variable("secauth_wte")).isEqualTo(Integer.toString(MAX_ATTEMPTS));
+            assertThat(storedAttempts()).isEqualTo(MAX_ATTEMPTS);
             verify(login, never()).sendCommand(any());
         }
 
         @Test
         void checkPassword_shouldRefuseTheRightPassword_whenTheBanOfTheLastAttemptWasNotIssued() {
-            JDBC.sql("INSERT INTO account_variables (account_id, name, content) VALUES (?, 'secauth_wte', ?)")
+            JDBC.sql("UPDATE account_secondary_passwords SET wrong_attempts = ? WHERE account_id = ?")
+                    .param(MAX_ATTEMPTS)
                     .param(accountId)
-                    .param(Integer.toString(MAX_ATTEMPTS))
                     .update();
 
             client.check(PASSWORD);
@@ -288,14 +288,14 @@ class SecondaryPasswordWritesTest extends RepositoryTest {
             client.check(PASSWORD);
             WorldLoopExtension.settle(executor);
 
-            assertThat(variables.findContent(accountId, "secauth_wte")).isEmpty();
+            assertThat(storedAttempts()).isZero();
             verify(client.session).release();
             assertThat(client.port.events()).containsExactly(new SecondaryPasswordAsked(Need.ENTER));
         }
 
         @Test
         void checkPassword_shouldRefuse_whenTheStoredHashIsSha1() {
-            JDBC.sql("UPDATE account_variables SET content = ? WHERE account_id = ? AND name = 'secauth_pwd'")
+            JDBC.sql("UPDATE account_secondary_passwords SET password_hash = ? WHERE account_id = ?")
                     .param("2jmj7l5rSw0yVb/vlWAYkK/YBwk=")
                     .param(accountId)
                     .update();
@@ -304,7 +304,7 @@ class SecondaryPasswordWritesTest extends RepositoryTest {
             WorldLoopExtension.settle(executor);
 
             assertThat(client.isAuthed()).isFalse();
-            assertThat(variable("secauth_wte")).isEqualTo("1");
+            assertThat(storedAttempts()).isOne();
         }
     }
 
@@ -324,8 +324,8 @@ class SecondaryPasswordWritesTest extends RepositoryTest {
             order.verify(client.session).hold();
             order.verify(client.session).release();
             assertThat(client.port.events()).containsExactly(new SecondaryPasswordSet(true));
-            assertThat(ARGON2.matches(WRONG_PASSWORD, variable("secauth_pwd"))).isTrue();
-            assertThat(variable("secauth_wte")).isEqualTo("0");
+            assertThat(ARGON2.matches(WRONG_PASSWORD, storedHash())).isTrue();
+            assertThat(storedAttempts()).isZero();
             WorldLoopExtension.assertNoJdbcOnTheLoop(probe);
         }
 
@@ -334,8 +334,8 @@ class SecondaryPasswordWritesTest extends RepositoryTest {
             change("975310");
 
             assertThat(client.port.events()).containsExactly(new SecondaryPasswordChecked(Result.WRONG, 1));
-            assertThat(ARGON2.matches(PASSWORD, variable("secauth_pwd"))).isTrue();
-            assertThat(variable("secauth_wte")).isEqualTo("1");
+            assertThat(ARGON2.matches(PASSWORD, storedHash())).isTrue();
+            assertThat(storedAttempts()).isOne();
         }
 
         private void change(String oldPassword) {
@@ -345,17 +345,20 @@ class SecondaryPasswordWritesTest extends RepositoryTest {
     }
 
     private void store(String password) {
-        JDBC.sql("INSERT INTO account_variables (account_id, name, content) VALUES (?, 'secauth_pwd', ?)")
+        JDBC.sql("INSERT INTO account_secondary_passwords (account_id, password_hash) VALUES (?, ?)")
                 .param(accountId)
                 .param(ARGON2.encode(password))
                 .update();
     }
 
-    private String variable(String name) {
-        return JDBC.sql("SELECT content FROM account_variables WHERE account_id = ? AND name = ?")
+    private String storedHash() {
+        return passwords.findHash(accountId).orElseThrow();
+    }
+
+    private int storedAttempts() {
+        return JDBC.sql("SELECT wrong_attempts FROM account_secondary_passwords WHERE account_id = ?")
                 .param(accountId)
-                .param(name)
-                .query(String.class)
+                .query(Integer.class)
                 .single();
     }
 }
