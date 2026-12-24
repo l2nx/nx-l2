@@ -75,12 +75,12 @@ Sub-features: add · delete · show · size limit 100.
 | Chronicle | Present | Builds (evidence)          | Difference                                                                                                                            |
 | --------- | ------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | Interlude | no      | mobius-il, acis, l2jfrozen | Mobius IL has a `ContactList` holder referenced by `Player` but no packets (dead code)                                                |
-| High Five | yes     | nx-l2, l2j-server, sunrise | baseline (`nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/holders/player/ContactList.java` limit 100) |
+| High Five | yes     | nx-l2, l2j-server, sunrise | baseline (`nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mail/ContactList.java` limit 100) |
 | Essence   | yes     | mobius-ess                 | same packets                                                                                                                          |
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/holders/player/ContactList.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mail/command/{AddMailContactHandler,RemoveMailContactHandler,ShowMailContactsHandler}.java`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mail/ContactList.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/mail/command/{AddMailContactHandler,RemoveMailContactHandler,ShowMailContactsHandler}.java`
 - `ContactList` and the packets `RequestExAddContactToContactList`, `RequestExDeleteContactFromContactList`,
   `RequestExShowContactList` under `mobius-ess:java/org/l2jmobius/gameserver`
 
