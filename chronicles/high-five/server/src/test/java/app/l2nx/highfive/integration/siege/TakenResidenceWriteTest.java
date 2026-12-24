@@ -159,7 +159,6 @@ class TakenResidenceWriteTest extends RepositoryTest {
                                 .ownedSince(ClockBridgeExtension.WALL_START.minusSeconds(3_600))
                                 .build())
                         .functions(List.of())
-                        .doorUpgrades(List.of())
                         .build()));
 
         WorldLoopExtension.runInPass(() -> fort.setOwner(clans.getClan(registry.handleOf(winnerId)), true));

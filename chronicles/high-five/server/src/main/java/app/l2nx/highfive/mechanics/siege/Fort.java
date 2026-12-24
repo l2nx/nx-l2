@@ -70,13 +70,10 @@ import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.MusicPlayed;
 import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.residence.model.FortDoorUpgrade;
 import app.l2nx.highfive.repository.residence.model.FortFunctionRow;
 import app.l2nx.highfive.repository.residence.model.FortState;
 import app.l2nx.highfive.siege.SiegeSides;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
-import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
-import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
@@ -94,7 +91,6 @@ public class Fort extends AbstractResidence {
     private final UUID persistentId;
 
     // Read again by every door reset: the doors exist only once the world activates.
-    private final Int2ObjectMap<FortDoorUpgrade> doorUpgrades = new Int2ObjectLinkedOpenHashMap<>();
 
     // Load order of the doors, which reset in it.
     private final List<Door> doors = new ObjectArrayList<>();
@@ -174,7 +170,6 @@ public class Fort extends AbstractResidence {
         super(fortId);
         persistentId = AggregateIds.named(FortAggregate.TYPE, fortId);
         restore(stored.state());
-        stored.doorUpgrades().forEach(upgrade -> doorUpgrades.put(upgrade.doorId(), upgrade));
         loadFlagPoles();
         if (ownerClan != null) {
             setVisibleFlag(true);
@@ -306,11 +301,6 @@ public class Fort extends AbstractResidence {
         }
     }
 
-    public void removeUpgrade() {
-        WorldPartition.assertOwner();
-        removeDoorUpgrade();
-    }
-
     public boolean setOwner(Clan clan, boolean updateClansReputation) {
         WorldPartition.assertOwner();
         if (clan == null) {
@@ -430,27 +420,6 @@ public class Fort extends AbstractResidence {
                 door.rebuild(door.getMaxHp());
                 Health.setHp(door, door.getMaxHp());
             }
-        }
-
-        for (FortDoorUpgrade upgrade : List.copyOf(doorUpgrades.values())) {
-            upgradeDoor(upgrade.doorId(), upgrade.hp(), upgrade.pDef(), upgrade.mDef());
-        }
-    }
-
-    public void upgradeDoor(int doorId, int hp, int pDef, int mDef) {
-        WorldPartition.assertOwner();
-        final Door door = getDoor(doorId);
-        if (door != null) {
-            Health.setHp(door, door.getMaxHp() + hp);
-            doorUpgrades.put(
-                    doorId,
-                    FortDoorUpgrade.builder()
-                            .doorId(doorId)
-                            .fortId(getResidenceId())
-                            .hp(hp)
-                            .pDef(pDef)
-                            .mDef(mDef)
-                            .build());
         }
     }
 
@@ -583,10 +552,6 @@ public class Fort extends AbstractResidence {
         if (flagPole == null) {
             throw new NullPointerException("Can't find flagpole for Fort " + this);
         }
-    }
-
-    private void removeDoorUpgrade() {
-        doorUpgrades.clear();
     }
 
     /** A new owner, or none, starts without a castle contract. */
@@ -920,10 +885,5 @@ public class Fort extends AbstractResidence {
                 .rateMs(fortFunction.getRate())
                 .endsAt(Instant.ofEpochMilli(fortFunction.getEndTime()))
                 .build());
-    }
-
-    public List<FortDoorUpgrade> doorUpgradeRows() {
-        WorldPartition.assertOwner();
-        return List.copyOf(doorUpgrades.values());
     }
 }
