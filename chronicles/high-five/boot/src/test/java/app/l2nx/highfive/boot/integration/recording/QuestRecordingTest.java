@@ -11,6 +11,7 @@ import app.l2nx.boot.integration.BootSmokeTest;
 import app.l2nx.highfive.WorldLoader;
 import app.l2nx.highfive.boot.integration.recording.QuestRecorder.QuestRecord;
 import app.l2nx.highfive.config.ServerConfig;
+import app.l2nx.highfive.gracia.GraciaSeeds;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.network.LoginWarmUp;
 import app.l2nx.highfive.network.protocol.text.TextFiles;
@@ -213,10 +214,11 @@ class QuestRecordingTest extends BootSmokeTest {
                 ScriptLoader scripts,
                 ServerValues serverValues,
                 ServerPeriods serverPeriods,
+                GraciaSeeds graciaSeeds,
                 TextFiles texts,
                 LoginWarmUp loginWarmUp) {
             return new WorldLoader(
-                    serverExit, meterRegistry, scripts, serverValues, serverPeriods, texts, loginWarmUp) {
+                    serverExit, meterRegistry, scripts, serverValues, serverPeriods, graciaSeeds, texts, loginWarmUp) {
                 @Override
                 public void load() {
                     super.load();
