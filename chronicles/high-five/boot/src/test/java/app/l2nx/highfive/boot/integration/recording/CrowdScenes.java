@@ -195,6 +195,8 @@ public final class CrowdScenes {
                 }
                 case "banish" -> scene.banish();
                 case "hellbound" -> scene.hellbound();
+                case "ends" -> scene.ends();
+                case "land" -> scene.land();
                 default -> throw new IllegalArgumentException(name);
             }
             System.out.println("SCENE " + name + " END");
@@ -591,6 +593,45 @@ public final class CrowdScenes {
                 targets[1] = (System.nanoTime() - start) / 1_000;
             });
             say("its targets alone, " + wave, targets[0] + " chosen in us " + targets[1]);
+        }
+    }
+
+    /** Which part of the pass is the landing itself, the rest is the first portion of the hits and what the viewers are told. */
+    private void land() {
+        final Monster boss = boss();
+        final Skill skill = SkillData.getInstance().getSkill(CURSE_AROUND, 1);
+        for (int wave = 1; wave <= 6; wave++) {
+            final long[] parts = new long[2];
+            strike("a curse lands, wave " + wave, skill, () -> {
+                final long start = System.nanoTime();
+                final List<WorldObject> targets = skill.getTargetList(boss, false);
+                parts[0] = (System.nanoTime() - start) / 1_000;
+                Hits.hit(boss, skill, targets);
+                parts[1] = (System.nanoTime() - start) / 1_000 - parts[0];
+            }, 6_000);
+            say("parts of wave " + wave, "us of the choice " + parts[0] + ", of the landing with the portion that runs at once " + parts[1]);
+        }
+    }
+
+    /** What has begun for all at one moment ends for all at one moment. */
+    private void ends() {
+        final Monster boss = boss();
+        final Skill skill = SkillData.getInstance().getSkill(CURSE_AROUND, 1);
+        for (int round = 1; round <= 4; round++) {
+            fight.act(() -> all.forEach(player -> {
+                AttackStanceTaskManager.getInstance().addAttackStanceTask(player);
+                player.getAI().setAutoAttacking(true);
+            }));
+            settle(310);
+            final BooleanSupplier over = () -> all.stream().noneMatch(AttackStanceTaskManager.getInstance()::hasAttackStanceTask);
+            final long stances = all.stream().filter(AttackStanceTaskManager.getInstance()::hasAttackStanceTask).count();
+            say("round " + round + ", a fight of all ends, stances " + stances, play(() -> AttackStanceTaskManager.getInstance().run(), null, () -> false, 1_000) + ", over " + over.getAsBoolean());
+            fight.act(() -> all.forEach(player -> skill.applyEffects(boss, player, false, 40)));
+            settle(780);
+            final long under = all.stream().filter(player -> player.isAffectedBySkill(skill.getId())).count();
+            final String faded = play(() -> {}, null, () -> false, 3_000);
+            say("round " + round + ", a debuff ends on all, under it " + under, faded + ", still under it " + all.stream().filter(player -> player.isAffectedBySkill(skill.getId())).count());
+            peace();
         }
     }
 
