@@ -16,6 +16,7 @@ import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.outbound.Broadcast;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.engine.geo.GeoEngine;
 import app.l2nx.engine.geo.classic.geodata.Geodata;
 import app.l2nx.highfive.character.view.OwnStateShown;
 import app.l2nx.highfive.combat.Health;
@@ -70,14 +71,10 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -86,6 +83,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.springframework.context.ApplicationContext;
 import org.springframework.core.ResolvableType;
+import org.springframework.test.util.ReflectionTestUtils;
 
 /**
  * A fight on the booted server, and every byte its players get, in order. A line is the time since the start in
@@ -96,7 +94,6 @@ import org.springframework.core.ResolvableType;
  * on the loop of the server. Who has to reach somebody starts beside it, or the scene is one of {@link #stageAlive}.
  */
 public final class RecordedFight {
-    private static final int[][] BESIDE = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
 
     private static final int LEVEL = 40;
     /** Of the same level, with nothing but its claws. */
@@ -123,7 +120,7 @@ public final class RecordedFight {
     private long playedMillis;
     private boolean recording;
     private final List<Supplier<List<? extends Creature>>> walkers = new ArrayList<>();
-    private final Map<Integer, Location> stood = new HashMap<>();
+    private final Map<Integer, Footing> stood = new HashMap<>();
     /** {@code null} in a scene where only what it has placed thinks. */
     private LivingWorld living;
     /** {@code null} while it is also that of the scene. */
@@ -553,59 +550,46 @@ public final class RecordedFight {
     private void followTheWalkers() {
         for (Supplier<List<? extends Creature>> who : walkers) {
             for (Creature walker : who.get()) {
-                final Location now = new Location(walker);
-                final Location before = stood.get(walker.getObjectId());
-                final Location open = (before == null) || (before.getInstanceId() != now.getInstanceId())
-                        ? now
-                        : openPlaceAt(now, before);
-                if (open == null) {
+                final Footing now = Footing.of(walker);
+                final Footing before = stood.put(walker.getObjectId(), now);
+                if ((before != null) && (before.instanceId == now.instanceId) && !now.isOneStepFrom(before)) {
                     throw new AssertionError("%s walked through a wall from %s to %s after %d ms"
                             .formatted(walker, before, now, playedMillis));
                 }
-                stood.put(walker.getObjectId(), open);
             }
         }
     }
 
     /**
-     * The server checks a way from cell to cell, but walks beside their middle, so it may cut a corner by one cell. The
-     * place it is measured from stays on this side of a wall, and the next step beyond is too far from it.
+     * Where a walker stands exactly. The whole numbers of its place lie beside its way, and a line between them may lead
+     * past the other side of a corner.
      *
-     * @return where it could have walked to, at most one cell from where it is; {@code null} when a wall stands between
+     * @param way it is on, {@code null} while it stands: each begins at whole numbers, also one ordered on the way
      */
-    private static Location openPlaceAt(Location now, Location before) {
-        if (isOpen(before, now)) {
-            return now;
+    private record Footing(Creature.MoveData way, double x, double y, int z, int instanceId) {
+        static Footing of(Creature walker) {
+            final Creature.MoveData way = (Creature.MoveData) ReflectionTestUtils.getField(walker, "move");
+            final boolean onItsWay = (way != null) && (way.moveTimestamp != 0);
+            return new Footing(
+                    way,
+                    onItsWay ? way.xAccurate : walker.getX(),
+                    onItsWay ? way.yAccurate : walker.getY(),
+                    walker.getZ(),
+                    walker.getInstanceId());
         }
-        final int steps = cellsBetween(before, now) + 2;
-        final List<Location> places = new ArrayList<>(List.of(before));
-        final Set<Long> seen = new HashSet<>();
-        for (int step = 0, from = 0; step < steps; step++) {
-            final int to = places.size();
-            for (Location place : List.copyOf(places.subList(from, to))) {
-                for (int[] beside : BESIDE) {
-                    final int x = place.getX() + (beside[0] * Geodata.CELL_SIZE);
-                    final int y = place.getY() + (beside[1] * Geodata.CELL_SIZE);
-                    final Location next =
-                            new Location(x, y, Geo.height(x, y, place.getZ()), now.getHeading(), now.getInstanceId());
-                    if (isOpen(place, next) && seen.add(((long) x << 32) | (y & 0xFFFF_FFFFL))) {
-                        places.add(next);
-                    }
-                }
-            }
-            from = to;
+
+        boolean isOneStepFrom(Footing before) {
+            final boolean sameWay = (way == before.way)
+                    || ((before.way != null) && (x == before.way.xDestination) && (y == before.way.yDestination));
+            return Geo.groundAfterStep(
+                            sameWay ? before.x : Math.floor(before.x),
+                            sameWay ? before.y : Math.floor(before.y),
+                            before.z,
+                            x,
+                            y,
+                            instanceId)
+                    != GeoEngine.NO_WAY;
         }
-        final Location nearest = Collections.min(places, Comparator.comparingInt(place -> cellsBetween(place, now)));
-        return cellsBetween(nearest, now) <= 1 ? nearest : null;
-    }
-
-    private static boolean isOpen(Location from, Location to) {
-        return Geo.canMove(
-                from.getX(), from.getY(), from.getZ(), to.getX(), to.getY(), to.getZ(), from.getInstanceId());
-    }
-
-    private static int cellsBetween(Location a, Location b) {
-        return Math.ceilDiv(Math.max(Math.abs(a.getX() - b.getX()), Math.abs(a.getY() - b.getY())), Geodata.CELL_SIZE);
     }
 
     /** One pass after that time, without what the server drives each second. */
