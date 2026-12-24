@@ -194,8 +194,8 @@ import app.l2nx.highfive.mechanics.olympiad.OlympiadGameManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.mechanics.punishment.PunishmentAffect;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
+import app.l2nx.highfive.mechanics.script.PlayerTimers;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.QuestTimer;
 import app.l2nx.highfive.mechanics.script.timers.TimerHolder;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
@@ -987,7 +987,6 @@ public class Player extends Playable {
 
     private boolean autoPlaying;
 
-    private final List<QuestTimer> questTimers = new ArrayList<>();
     private final List<TimerHolder<?>> timerHolders = new ArrayList<>();
 
     /** A new character in memory only: {@link #characterRow()} is inserted before it is used. */
@@ -4406,20 +4405,14 @@ public class Player extends Playable {
             taskWarnUserTakeBreak = null;
         }
 
-        // A cancelled timer may unregister itself, so the walks run over copies.
-        try (Snapshot<QuestTimer> timers = ScratchBuffers.snapshot(questTimers)) {
-            for (QuestTimer timer : timers) {
-                timer.cancelTask();
-            }
-        }
-
-        questTimers.clear();
+        PlayerTimers.stopAll(this);
 
         if (skillListTask != null) {
             skillListTask.cancel(false);
             skillListTask = null;
         }
 
+        // A cancelled timer may unregister itself, so the walk runs over a copy.
         try (Snapshot<TimerHolder<?>> timers = ScratchBuffers.snapshot(timerHolders)) {
             for (TimerHolder<?> timer : timers) {
                 timer.cancelTimer();
@@ -4427,16 +4420,6 @@ public class Player extends Playable {
         }
 
         timerHolders.clear();
-    }
-
-    public void addQuestTimer(QuestTimer questTimer) {
-        WorldPartition.assertOwner();
-        questTimers.add(questTimer);
-    }
-
-    public void removeQuestTimer(QuestTimer questTimer) {
-        WorldPartition.assertOwner();
-        questTimers.remove(questTimer);
     }
 
     public void addTimerHolder(TimerHolder<?> timer) {
