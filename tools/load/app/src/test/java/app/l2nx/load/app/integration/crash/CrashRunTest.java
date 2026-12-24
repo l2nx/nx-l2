@@ -289,6 +289,11 @@ class CrashRunTest {
     private ShopScenes shops;
     /** Turns of {@link DeathScenes} that came to their end, each with a death. */
     private int wholeDeaths;
+    /** Not in every round. */
+    private boolean premiumGiven;
+
+    /** The most points of the PC cafe anybody had. */
+    private long cafePoints;
 
     private SkillPrices classPrices;
     private ClassTrees classTrees;
@@ -345,6 +350,22 @@ class CrashRunTest {
                         "KarmaRateDropEquip", "100",
                         "KarmaRateDropEquipWeapon", "100"));
         servers.addNpcs(LootScenes.MONSTER_FILE, LootScenes.MONSTER_DATA);
+        // Who has premium gets points for each second, and nothing else more than the others.
+        servers.configureGame(
+                "Custom/PremiumSystem.ini",
+                Map.ofEntries(
+                        Map.entry("EnablePremiumSystem", "True"),
+                        Map.entry("PcCafeEnabled", "True"),
+                        Map.entry("PcCafeRewardTime", String.valueOf(CafeLaws.PERIOD_SECONDS * 1_000)),
+                        Map.entry("AcquisitionPointsRetailLikePoints", String.valueOf(CafeLaws.POINTS)),
+                        Map.entry("DoublingAcquisitionPoints", "False"),
+                        Map.entry("PremiumRateXp", "1"),
+                        Map.entry("PremiumRateSp", "1"),
+                        Map.entry("PremiumRateDropAmount", "1"),
+                        Map.entry("PremiumRateSpoilAmount", "1"),
+                        Map.entry("PremiumRateDropChanceByItemId", "57,1"),
+                        Map.entry("PremiumRateDropAmountByItemId", "57,1")));
+        servers.askNothingBefore("premium_add1");
         servers.configureGame("Custom/OfflineTrade.ini", Map.of("RestoreOffliners", "True"));
         servers.configureGame(
                 "Player.ini",
@@ -554,6 +575,10 @@ class CrashRunTest {
         awaitNoItemLeftBehind(connection);
         assertFreightShown(connection, loop, rounds);
         final ItemLaws laws = assertItemLaws(connection);
+        log.info("The most points of the PC cafe anybody had are {}", cafePoints);
+        assertThat(!premiumGiven || cafePoints > 0)
+                .as("points of the PC cafe for the premium")
+                .isTrue();
         assertThat(laws.feesWithoutALine())
                 .as("warehouse fees nothing was put in for")
                 .isLessThanOrEqualTo(MAX_FEES_WITHOUT_A_LINE);
@@ -998,6 +1023,7 @@ class CrashRunTest {
         quester.enter(protocol(servers.loginPort(), servers.serverId()))
                 .get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
         loop.submit(quester::play).sync();
+        givePremiumAgainAndAgain(loop, bots.getFirst());
         // None in the round with late commits: they would go on while its last saves are waited for.
         final SubclassClient changing = round.visitors() ? enterChanging(connection, loop) : null;
         final EnchantClient enchanting = round.visitors() ? enterEnchanting(connection, loop) : null;
@@ -2008,6 +2034,20 @@ class CrashRunTest {
             final HeldItem held = bot.bag().get(weapon.objectId());
             return held != null && !held.equipped();
         });
+    }
+
+    /** Each time lengthens the premium and must not add to the points for a period. */
+    private void givePremiumAgainAndAgain(EventLoop loop, CrashBot bot) throws Exception {
+        final GameMaster gameMaster = new GameMaster(loop);
+        gameMaster
+                .enter(protocol(servers.loginPort(), servers.serverId()))
+                .get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
+        for (int i = 0; i < 3; i++) {
+            gameMaster.givePremium(bot.account());
+        }
+        premiumGiven = true;
+        TimeUnit.MILLISECONDS.sleep(SETTLE.toMillis());
+        leave(gameMaster);
     }
 
     /** @return the template of a weapon in the bag of the bot, enchanted to what the database refuses */
@@ -3093,6 +3133,7 @@ class CrashRunTest {
         final EnchantLaws enchants = new EnchantLaws(EnchantClient.NAME);
         final HennaLaws hennas = new HennaLaws(EnchantClient.NAME);
         final SmithLaws forging = new SmithLaws(SmithClient.NAME);
+        final CafeLaws cafe = new CafeLaws();
         commits.forEach(commit -> {
             dying.accept(commit);
             war.accept(commit);
@@ -3101,6 +3142,7 @@ class CrashRunTest {
             learning.accept(commit);
             classes.accept(commit);
             enchants.accept(commit);
+            cafe.accept(commit);
         });
         log.info("{} commits checked, {} items removed by starts", laws.checked(), laws.removedByStarts());
         assertThat(laws.violation()).as("the item laws").isEmpty();
@@ -3133,6 +3175,8 @@ class CrashRunTest {
                 .as("points have moved between the clans at war")
                 .isTrue();
         log.info("{} commits have moved points between the clans at war", war.moves());
+        assertThat(cafe.violation()).as("the points of the PC cafe").isEmpty();
+        cafePoints = cafe.most();
         assertThat(forging.hasBegun())
                 .as("the laws of the smith know the beginning")
                 .isTrue();

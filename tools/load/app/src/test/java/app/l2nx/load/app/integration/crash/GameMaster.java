@@ -55,6 +55,10 @@ final class GameMaster extends GameClient {
         command("setew " + level, characterObjectId);
     }
 
+    void givePremium(String character) {
+        command("premium_add1 " + character, objectId());
+    }
+
     /** Whether the object has left the world this client sees. */
     boolean isGone(int objectId) {
         return gone.contains(objectId);
