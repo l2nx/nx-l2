@@ -28,6 +28,8 @@ package app.l2nx.highfive.managers;
 
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
+import app.l2nx.highfive.entity.ComponentKey;
+import app.l2nx.highfive.entity.PlayerLifecycle;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.message.MessageKey;
@@ -35,31 +37,44 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPCCafePointInfo;
 import app.l2nx.highfive.partition.WorldPartition;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import org.springframework.stereotype.Component;
 
-public class PcCafePointsManager {
-    public void run(Player player) {
-        // PC-points only premium accounts.
+@Component
+public class PcCafePointsManager implements PlayerLifecycle {
+    private static final ComponentKey<PcCafeTime> PC_CAFE_TIME = ComponentKey.of(PcCafeTime.class);
+
+    /** Whoever gets a premium status later gets the points from the next period on. */
+    @Override
+    public void entered(Player player) {
         if (!PremiumSystemConfig.PC_CAFE_ENABLED
                 || !PremiumSystemConfig.PC_CAFE_RETAIL_LIKE
-                || (!player.hasEnteredWorld())) {
+                || player.isInOfflineMode()) {
             return;
         }
 
-        WorldPartition.loop()
-                .scheduleAtFixedRate(
-                        () -> giveRetailPcCafePont(player),
-                        PremiumSystemConfig.PC_CAFE_REWARD_TIME,
-                        PremiumSystemConfig.PC_CAFE_REWARD_TIME,
-                        TimeUnit.MILLISECONDS);
+        PC_CAFE_TIME.attach(
+                player,
+                new PcCafeTime(WorldPartition.loop()
+                        .scheduleAtFixedRate(
+                                () -> giveForTime(player),
+                                PremiumSystemConfig.PC_CAFE_REWARD_TIME,
+                                PremiumSystemConfig.PC_CAFE_REWARD_TIME,
+                                TimeUnit.MILLISECONDS)));
     }
 
-    public void giveRetailPcCafePont(Player player) {
-        if (!PremiumSystemConfig.PC_CAFE_ENABLED
-                || !PremiumSystemConfig.PC_CAFE_RETAIL_LIKE
-                || (player.isOnlineInt() == 0)
-                || (!player.hasPremiumStatus() && PremiumSystemConfig.PC_CAFE_ONLY_PREMIUM)
-                || player.isInOfflineMode()) {
+    @Override
+    public void leaving(Player player) {
+        final PcCafeTime time = PC_CAFE_TIME.get(player);
+        if (time != null) {
+            time.task().cancel(false);
+            PC_CAFE_TIME.detach(player);
+        }
+    }
+
+    private static void giveForTime(Player player) {
+        if ((!player.hasPremiumStatus() && PremiumSystemConfig.PC_CAFE_ONLY_PREMIUM) || player.isInOfflineMode()) {
             return;
         }
 
@@ -96,7 +111,7 @@ public class PcCafePointsManager {
         player.sendPacket(new ExPCCafePointInfo(player.getPcCafePoints(), points, 1));
     }
 
-    public void givePcCafePoint(Player player, double exp) {
+    public static void givePcCafePoint(Player player, double exp) {
         if (PremiumSystemConfig.PC_CAFE_RETAIL_LIKE
                 || !PremiumSystemConfig.PC_CAFE_ENABLED
                 || player.isInsideZone(ZoneId.PEACE)
@@ -163,15 +178,5 @@ public class PcCafePointsManager {
         player.sendPacket(new ExPCCafePointInfo(player.getPcCafePoints(), (int) change, 0));
     }
 
-    /**
-     * Gets the single instance of {@code PcCafePointsManager}.
-     * @return single instance of {@code PcCafePointsManager}
-     */
-    public static PcCafePointsManager getInstance() {
-        return SingletonHolder.INSTANCE;
-    }
-
-    private static class SingletonHolder {
-        protected static final PcCafePointsManager INSTANCE = new PcCafePointsManager();
-    }
+    private record PcCafeTime(ScheduledFuture<?> task) {}
 }

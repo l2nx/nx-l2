@@ -78,6 +78,6 @@ public class Quests {
         player.addExpAndSp(
                 (long) player.calcStat(Stat.EXPSP_RATE, ratedExp * RatesConfig.RATE_QUEST_REWARD_XP, null, null),
                 (int) player.calcStat(Stat.EXPSP_RATE, ratedSp * RatesConfig.RATE_QUEST_REWARD_SP, null, null));
-        PcCafePointsManager.getInstance().givePcCafePoint(player, (long) (ratedExp * RatesConfig.RATE_QUEST_REWARD_XP));
+        PcCafePointsManager.givePcCafePoint(player, (long) (ratedExp * RatesConfig.RATE_QUEST_REWARD_XP));
     }
 }
