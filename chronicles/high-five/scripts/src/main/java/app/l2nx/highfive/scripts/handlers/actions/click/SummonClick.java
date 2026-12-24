@@ -32,6 +32,7 @@ import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerSummonTalk;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.movement.TalkPause;
 import app.l2nx.highfive.pet.view.SummonWindowShown;
 import app.l2nx.highfive.world.combat.Hostility;
 
@@ -46,7 +47,7 @@ public class SummonClick implements IActionClickHandler {
 
         if ((player == target.asSummon().getOwner()) && (player.getTarget() == target)) {
             player.tell(new SummonWindowShown(target.isPet()));
-            player.updateNotMoveUntil();
+            TalkPause.begin(player);
             player.getPort().emit(ActionCancelled.INSTANCE);
 
             // Notify to scripts
@@ -63,7 +64,7 @@ public class SummonClick implements IActionClickHandler {
                 // This Action Failed packet avoids player getting stuck when clicking three or more times.
                 player.getPort().emit(ActionCancelled.INSTANCE);
                 if (target.asSummon().isInsideRadius2D(player, 150)) {
-                    player.updateNotMoveUntil();
+                    TalkPause.begin(player);
                 }
 
                 // else if (Geo.canMove(player, target))
