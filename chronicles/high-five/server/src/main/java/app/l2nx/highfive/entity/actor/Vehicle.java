@@ -21,7 +21,7 @@ package app.l2nx.highfive.entity.actor;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
-import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.engine.geo.GeoPoint;
 import app.l2nx.highfive.data.xml.MapRegionData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -38,17 +38,15 @@ import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.movement.Movement;
 import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
-import app.l2nx.highfive.util.LocationUtil;
-import app.l2nx.highfive.vehicle.VehiclePathPoint;
+import app.l2nx.highfive.vehicle.Voyage;
+import app.l2nx.highfive.vehicle.Voyages;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectArraySet;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
 import java.util.Collection;
-import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 
@@ -70,10 +68,7 @@ public abstract class Vehicle extends Creature {
 
     private Runnable engine = null;
 
-    protected VehiclePathPoint[] currentPath = null;
-    protected int runState = 0;
-    private ScheduledFuture<?> monitorTask = null;
-    private final Location monitorLocation = new Location(this);
+    private final Voyage voyage = new Voyage();
 
     public Vehicle(CreatureTemplate template) {
         super(template);
@@ -108,7 +103,7 @@ public abstract class Vehicle extends Creature {
 
     public boolean canBeControlled() {
         WorldPartition.assertOwner();
-        return engine == null;
+        return (engine == null) && !voyage.followsAWay();
     }
 
     public void registerEngine(Runnable r) {
@@ -138,110 +133,33 @@ public abstract class Vehicle extends Creature {
         engine = null;
     }
 
-    public void executePath(VehiclePathPoint[] path) {
+    public Voyage voyage() {
         WorldPartition.assertOwner();
-        runState = 0;
-        currentPath = path;
-        if ((currentPath != null) && (currentPath.length > 0)) {
-            final VehiclePathPoint point = currentPath[0];
-            if (point.getMoveSpeed() > 0) {
-                getStat().setMoveSpeed(point.getMoveSpeed());
-            }
-
-            if (point.getRotationSpeed() > 0) {
-                getStat().setRotationSpeed(point.getRotationSpeed());
-            }
-
-            getAI().setIntentionMoveTo(new Location(point.getX(), point.getY(), point.getZ()));
-            return;
-        }
-
-        getAI().setIntentionActive();
+        return voyage;
     }
 
     @Override
-    public boolean moveToNextRoutePoint() {
+    public boolean isMoving() {
         WorldPartition.assertOwner();
-        move = null;
-        if (currentPath != null) {
-            runState++;
-            if (runState < currentPath.length) {
-                final VehiclePathPoint point = currentPath[runState];
-                if (!isMovementDisabled()) {
-                    if (point.getMoveSpeed() == 0) {
-                        point.setHeading(point.getRotationSpeed());
-                        teleToLocation(point, false);
-                        if (monitorTask != null) {
-                            monitorTask.cancel(true);
-                            monitorTask = null;
-                        }
+        return voyage.isUnderWay();
+    }
 
-                        currentPath = null;
-                    } else {
-                        if (point.getMoveSpeed() > 0) {
-                            getStat().setMoveSpeed(point.getMoveSpeed());
-                        }
+    @Override
+    public int getXdestination() {
+        WorldPartition.assertOwner();
+        return voyage.isUnderWay() ? voyage.destination().x() : getX();
+    }
 
-                        if (point.getRotationSpeed() > 0) {
-                            getStat().setRotationSpeed(point.getRotationSpeed());
-                        }
+    @Override
+    public int getYdestination() {
+        WorldPartition.assertOwner();
+        return voyage.isUnderWay() ? voyage.destination().y() : getY();
+    }
 
-                        final MoveData m = new MoveData();
-                        m.disregardingGeodata = false;
-                        m.onGeodataPathIndex = -1;
-                        m.xDestination = point.getX();
-                        m.yDestination = point.getY();
-                        m.zDestination = point.getZ();
-                        m.heading = 0;
-
-                        final double dx = point.getX() - getX();
-                        final double dy = point.getY() - getY();
-                        final double distance = Math.sqrt((dx * dx) + (dy * dy));
-                        if (distance > 1) {
-                            setHeading(LocationUtil.calculateHeadingFrom(getX(), getY(), point.getX(), point.getY()));
-                        }
-
-                        m.moveStartTime = ClockBridge.gameMillis();
-                        move = m;
-                        Movement.register(this);
-
-                        if (monitorTask == null) {
-                            monitorTask = WorldPartition.loop()
-                                    .scheduleAtFixedRate(
-                                            () -> {
-                                                if (!isInDock() && (calculateDistance3D(monitorLocation) == 0)) {
-                                                    if (currentPath != null) {
-                                                        if (runState < currentPath.length) {
-                                                            runState = Math.max(0, runState - 1);
-                                                            moveToNextRoutePoint();
-                                                        } else {
-                                                            broadcastInfo();
-                                                        }
-                                                    }
-                                                } else {
-                                                    monitorLocation.setXYZ(this);
-                                                }
-                                            },
-                                            1000,
-                                            1000,
-                                            TimeUnit.MILLISECONDS);
-                        }
-
-                        return true;
-                    }
-                }
-            } else {
-                if (monitorTask != null) {
-                    monitorTask.cancel(true);
-                    monitorTask = null;
-                }
-
-                currentPath = null;
-            }
-        }
-
-        runEngine(10);
-        return false;
+    @Override
+    public int getZdestination() {
+        WorldPartition.assertOwner();
+        return voyage.isUnderWay() ? voyage.destination().z() : getZ();
     }
 
     @Override
@@ -391,32 +309,30 @@ public abstract class Vehicle extends Creature {
         }
     }
 
-    @Override
-    public boolean updatePosition() {
+    /**
+     * A step of its voyage, with everybody on board.
+     *
+     * @param point whether it has come to a point of its way, where the zones are asked at once
+     */
+    public void carryTo(GeoPoint place, boolean point) {
         WorldPartition.assertOwner();
-        final boolean result = super.updatePosition();
+        setXYZ(place.x(), place.y(), place.z());
         try (ScratchBuffers.Snapshot<Player> aboard = ScratchBuffers.snapshot(passengers)) {
             for (Player player : aboard) {
-                if ((player != null) && (player.getVehicle() == this)) {
+                if (player.getVehicle() == this) {
                     player.setXYZ(getX(), getY(), getZ());
                     player.revalidateZone(false);
                 }
             }
         }
-
-        return result;
+        revalidateZone(point);
     }
 
     @Override
     public void teleToLocation(ILocational loc, boolean allowRandomOffset) {
         WorldPartition.assertOwner();
-        if (isMoving()) {
-            stopMove(null);
-        }
-
+        Voyages.stop(this);
         setTeleporting(true);
-
-        getAI().setIntentionActive();
 
         try (ScratchBuffers.Snapshot<Player> aboard = ScratchBuffers.snapshot(passengers)) {
             for (Player player : aboard) {
@@ -440,12 +356,7 @@ public abstract class Vehicle extends Creature {
     @Override
     public void stopMove(Location loc) {
         WorldPartition.assertOwner();
-        move = null;
-        if (loc != null) {
-            setXYZ(loc);
-            setHeading(loc.getHeading());
-            revalidateZone(true);
-        }
+        Voyages.stop(this);
     }
 
     @Override
@@ -453,13 +364,7 @@ public abstract class Vehicle extends Creature {
         WorldPartition.assertOwner();
         stopEngine();
 
-        try {
-            if (isMoving()) {
-                stopMove(null);
-            }
-        } catch (Exception e) {
-            log.error("Failed stopMove().", e);
-        }
+        Voyages.stop(this);
 
         try {
             oustPlayers();

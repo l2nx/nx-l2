@@ -25,6 +25,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.SoundPlayedAt;
 import app.l2nx.highfive.vehicle.BoatManager;
 import app.l2nx.highfive.vehicle.VehiclePathPoint;
+import app.l2nx.highfive.vehicle.Voyages;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -97,7 +98,7 @@ public class BoatRunePrimeval extends Script implements Runnable {
                                     MessageKey.THE_FERRY_IS_NOW_DEPARTING_RUNE_HARBOR_FOR_PRIMEVAL_ISLE);
                     BoatManager.getInstance().tell(RUNE_DOCK[0], PRIMEVAL_DOCK, runeSound);
                     boat.payForRide(8925, 1, 34513, -38009, -3640);
-                    boat.executePath(RUNE_TO_PRIMEVAL);
+                    Voyages.follow(boat, RUNE_TO_PRIMEVAL);
                     break;
                 }
                 case 1: {
@@ -119,7 +120,7 @@ public class BoatRunePrimeval extends Script implements Runnable {
                                     MessageKey.THE_FERRY_IS_NOW_DEPARTING_PRIMEVAL_ISLE_FOR_RUNE_HARBOR);
                     BoatManager.getInstance().tell(PRIMEVAL_DOCK, RUNE_DOCK[0], primevalSound);
                     boat.payForRide(8924, 1, 10447, -24982, -3664);
-                    boat.executePath(PRIMEVAL_TO_RUNE);
+                    Voyages.follow(boat, PRIMEVAL_TO_RUNE);
                     break;
                 }
                 case 3: {
@@ -141,7 +142,7 @@ public class BoatRunePrimeval extends Script implements Runnable {
                         return;
                     }
 
-                    boat.executePath(RUNE_DOCK);
+                    Voyages.follow(boat, RUNE_DOCK);
                     break;
                 }
                 case 4: {

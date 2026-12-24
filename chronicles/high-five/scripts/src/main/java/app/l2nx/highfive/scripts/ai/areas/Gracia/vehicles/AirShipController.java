@@ -46,6 +46,7 @@ import app.l2nx.highfive.network.enums.Movie;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.vehicle.AirShipManager;
 import app.l2nx.highfive.vehicle.VehiclePathPoint;
+import app.l2nx.highfive.vehicle.Voyages;
 import java.util.List;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -67,7 +68,7 @@ public abstract class AirShipController extends Script {
         public void run() {
             if ((dockedShip != null) && dockedShip.isInDock() && !dockedShip.isMoving()) {
                 if (departPath != null) {
-                    dockedShip.executePath(departPath);
+                    Voyages.follow(dockedShip, departPath);
                 } else {
                     dockedShip.deleteMe();
                 }
@@ -159,7 +160,7 @@ public abstract class AirShipController extends Script {
                     .getNewAirShip(shipSpawnX, shipSpawnY, shipSpawnZ, shipHeading, ownerId);
             if (ship != null) {
                 if (arrivalPath != null) {
-                    ship.executePath(arrivalPath);
+                    Voyages.follow(ship, arrivalPath);
                 }
 
                 npc.say(

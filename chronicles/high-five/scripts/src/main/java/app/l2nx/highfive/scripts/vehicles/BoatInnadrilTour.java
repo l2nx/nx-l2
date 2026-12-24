@@ -25,6 +25,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.SoundPlayedAt;
 import app.l2nx.highfive.vehicle.BoatManager;
 import app.l2nx.highfive.vehicle.VehiclePathPoint;
+import app.l2nx.highfive.vehicle.Voyages;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -112,7 +113,7 @@ public class BoatInnadrilTour extends Script implements Runnable {
                     BoatManager.getInstance().announce(DOCK, DOCK, MessageKey.THE_INNADRIL_PLEASURE_BOAT_IS_LEAVING);
                     BoatManager.getInstance().tell(DOCK, DOCK, innadrilSound);
                     boat.payForRide(0, 1, 107092, 219098, -3952);
-                    boat.executePath(TOUR);
+                    Voyages.follow(boat, TOUR);
                     boat.runEngine(650000);
                     break;
                 }
