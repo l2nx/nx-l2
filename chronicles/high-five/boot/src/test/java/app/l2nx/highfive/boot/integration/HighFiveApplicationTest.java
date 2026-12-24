@@ -212,6 +212,7 @@ import app.l2nx.highfive.network.protocol.p557.P557Adapter;
 import app.l2nx.highfive.network.protocol.text.TextFiles;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.period.ServerPeriods;
 import app.l2nx.highfive.raidboss.BossStatus;
 import app.l2nx.highfive.reload.Reload;
 import app.l2nx.highfive.reload.Reloads;
@@ -9995,9 +9996,11 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 MeterRegistry meterRegistry,
                 ScriptLoader scripts,
                 ServerValues serverValues,
+                ServerPeriods serverPeriods,
                 TextFiles texts,
                 LoginWarmUp loginWarmUp) {
-            return new WorldLoader(serverExit, meterRegistry, scripts, serverValues, texts, loginWarmUp) {
+            return new WorldLoader(
+                    serverExit, meterRegistry, scripts, serverValues, serverPeriods, texts, loginWarmUp) {
                 @Override
                 public void load() {
                     super.load();

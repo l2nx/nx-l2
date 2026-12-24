@@ -44,6 +44,9 @@ import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.period.Period;
+import app.l2nx.highfive.period.PeriodKind;
+import app.l2nx.highfive.period.ServerPeriods;
 import app.l2nx.highfive.repository.world.FishingChampionshipRepository;
 import app.l2nx.highfive.repository.world.model.FishingChampionshipEntry;
 import java.util.ArrayList;
@@ -67,7 +70,6 @@ import org.springframework.stereotype.Component;
 @SingleWriter
 public class FishingChampionshipManager implements CharacterRowHolder {
     private static final UUID AGGREGATE_ID = AggregateIds.named(FishingChampionshipAggregate.TYPE);
-    private static final String END_VARIABLE = "fishChampionshipEnd";
 
     // Not volatile: the bean exists before the world loop starts, and the loop's inbox hand-off publishes it.
     private static FishingChampionshipManager instance;
@@ -84,6 +86,7 @@ public class FishingChampionshipManager implements CharacterRowHolder {
 
     private final FishingChampionshipRepository championshipRepository;
     private final JdbcAggregateOperations template;
+    private final ServerPeriods periods;
 
     protected long enddate = 0;
     protected final List<String> playersName = new ArrayList<>();
@@ -96,9 +99,12 @@ public class FishingChampionshipManager implements CharacterRowHolder {
     protected boolean needRefresh = true;
 
     public FishingChampionshipManager(
-            FishingChampionshipRepository championshipRepository, JdbcAggregateOperations template) {
+            FishingChampionshipRepository championshipRepository,
+            JdbcAggregateOperations template,
+            ServerPeriods periods) {
         this.championshipRepository = championshipRepository;
         this.template = template;
+        this.periods = periods;
         instance = this;
     }
 
@@ -131,7 +137,7 @@ public class FishingChampionshipManager implements CharacterRowHolder {
     /** The rows read are the first saved-rows of the aggregate. */
     @StartupPass
     private void restoreData() {
-        enddate = GlobalVariablesManager.getInstance().getLong(END_VARIABLE, 0);
+        enddate = periods.of(PeriodKind.FISHING_CHAMPIONSHIP).endsAt();
 
         final List<FishingChampionshipEntry> stored = championshipRepository.findAll();
         for (FishingChampionshipEntry entry : stored) {
@@ -472,7 +478,7 @@ public class FishingChampionshipManager implements CharacterRowHolder {
 
             refreshWinResult();
             setEndOfChamp();
-            GlobalVariablesManager.getInstance().set(END_VARIABLE, enddate);
+            periods.set(PeriodKind.FISHING_CHAMPIONSHIP, new Period(0, enddate));
 
             log.info("FishingChampionshipManager : new event period start.");
             WorldPartition.loop()

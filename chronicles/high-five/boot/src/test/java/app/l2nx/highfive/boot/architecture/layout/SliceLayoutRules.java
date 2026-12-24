@@ -64,6 +64,7 @@ public final class SliceLayoutRules {
             "matching",
             "question",
             "recipe",
+            "period",
             "pet",
             "request",
             "teleport",
