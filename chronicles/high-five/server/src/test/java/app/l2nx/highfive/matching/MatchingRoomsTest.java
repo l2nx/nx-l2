@@ -5,6 +5,8 @@
 package app.l2nx.highfive.matching;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.verify;
 
 import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
@@ -21,6 +23,7 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.party.PartyJoined;
 import app.l2nx.highfive.party.PartyLeaderChanged;
 import app.l2nx.highfive.party.PartyLeft;
+import app.l2nx.highfive.trade.OfflineTradeStarted;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -366,5 +369,24 @@ class MatchingRoomsTest {
             assertThat(membersOf(room)).containsExactly(alice, bob);
             assertThat(players.told(alice)).isEqualTo(before);
         }
+    }
+
+    @Test
+    void offlineTrade_shouldTakeThePlayerOutOfItsRoom_andOffTheListOfSeekers() {
+        final MatchingRoom room = room(alice, bob);
+        WorldLoopExtension.runInPass(() -> seekers.add(carol));
+        clearInvocations(bob);
+
+        WorldLoopExtension.runInPass(() -> {
+            rooms.on(new OfflineTradeStarted(bob));
+            seekers.on(new OfflineTradeStarted(carol));
+        });
+
+        assertThat(membersOf(room)).containsExactly(alice);
+        // Those around it see that it looks for a party no more.
+        verify(bob).broadcastUserInfo();
+        assertThat(WorldLoopExtension.callInPass(
+                        () -> seekers.page(1, _ -> true).rows()))
+                .isEmpty();
     }
 }
