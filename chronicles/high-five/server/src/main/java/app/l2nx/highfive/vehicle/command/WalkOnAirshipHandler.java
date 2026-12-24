@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.item.type.WeaponType;
+import app.l2nx.highfive.movement.Seats;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.util.PacketLimit;
@@ -58,7 +59,7 @@ class WalkOnAirshipHandler implements ContextCommandHandler<Player, WalkOnAirshi
         }
 
         if (isShooting(player)
-                || player.isSitting()
+                || Seats.isSitting(player)
                 || player.isMovementDisabled()
                 || !Vehicle.isOnAirship(player)
                 || (Vehicle.of(player).getObjectId() != command.airshipHandle())

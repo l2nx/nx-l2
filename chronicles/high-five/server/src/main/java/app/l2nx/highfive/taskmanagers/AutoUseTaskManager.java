@@ -44,6 +44,7 @@ import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
+import app.l2nx.highfive.movement.Seats;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.pvp.PvpFlag;
@@ -97,7 +98,7 @@ public class AutoUseTaskManager {
                         continue;
                     }
 
-                    if (player.isSitting()
+                    if (Seats.isSitting(player)
                             || player.isStunned()
                             || player.isSleeping()
                             || player.isParalyzed()

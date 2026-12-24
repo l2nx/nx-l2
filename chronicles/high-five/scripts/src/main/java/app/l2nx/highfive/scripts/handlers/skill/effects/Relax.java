@@ -23,11 +23,13 @@
 package app.l2nx.highfive.scripts.handlers.skill.effects;
 
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Postures;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.EffectFlag;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.movement.Seats;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -58,7 +60,7 @@ public class Relax extends AbstractEffect {
             return false;
         }
 
-        if (effected.isPlayer() && !effected.asPlayer().isSitting()) {
+        if (effected.isPlayer() && !Seats.isSitting(effected.asPlayer())) {
             return false;
         }
 
@@ -81,7 +83,7 @@ public class Relax extends AbstractEffect {
     @Override
     public void onStart(Creature effector, Creature effected, Skill skill) {
         if (effected.isPlayer()) {
-            effected.asPlayer().sitDown(false);
+            Postures.sitDown(effected.asPlayer(), false);
         } else {
             effected.getAI().setIntentionRest();
         }
