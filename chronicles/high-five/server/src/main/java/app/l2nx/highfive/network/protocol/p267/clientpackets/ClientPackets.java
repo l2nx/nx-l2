@@ -52,9 +52,6 @@ public enum ClientPackets {
     REQUEST_PLEDGE_EXTENDED_INFO(0x66, null),
     REQUEST_RECORD_INFO(0x6E, RequestRecordInfo::new),
     REQUEST_GM_COMMAND(0x7E, RequestGMCommand::new),
-    REQUEST_PETITION(0x89, RequestPetition::new),
-    REQUEST_PETITION_CANCEL(0x8A, RequestPetitionCancel::new),
-    REQUEST_GM_LIST(0x8B, RequestGmList::new),
     SEND_TIME_CHECK_PACKET(0xA0, null),
     REQUEST_SIEGE_INFO(0xAA, RequestSiegeInfo::new),
     REQUEST_SIEGE_ATTACKER_LIST(0xAB, RequestSiegeAttackerList::new),
@@ -69,7 +66,6 @@ public enum ClientPackets {
     REQUEST_EVALUATE(0xC2, null),
     REQUEST_BUY_SEED(0xC5, RequestBuySeed::new),
     REQUEST_SSQ_STATUS(0xC8, RequestSSQStatus::new),
-    REQUEST_PETITION_FEEDBACK(0xC9, RequestPetitionFeedback::new),
     GAME_GUARD_REPLY(0xCB, GameGuardReply::new),
     REQUEST_BUY_PROCURE(0xCF, null);
 
