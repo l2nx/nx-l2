@@ -156,6 +156,7 @@ import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
 import app.l2nx.highfive.network.LoginWarmUp;
 import app.l2nx.highfive.network.protocol.text.TextFiles;
 import app.l2nx.highfive.script.ScriptLoader;
+import app.l2nx.highfive.script.ServerValues;
 import app.l2nx.highfive.scripting.ScriptEngine;
 import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import app.l2nx.highfive.taskmanagers.ItemLifeTimeTaskManager;
@@ -182,6 +183,7 @@ public class WorldLoader {
     private final ServerExit serverExit;
     private final MeterRegistry meterRegistry;
     private final ScriptLoader scripts;
+    private final ServerValues serverValues;
     private final TextFiles texts;
     private final LoginWarmUp loginWarmUp;
 
@@ -207,6 +209,7 @@ public class WorldLoader {
         MapRegionData.getInstance();
         AnnouncementsTable.getInstance().load();
         GlobalVariablesManager.getInstance().restoreMe();
+        serverValues.load();
 
         printSection("Data");
         texts.load();

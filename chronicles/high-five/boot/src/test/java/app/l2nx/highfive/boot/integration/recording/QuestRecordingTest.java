@@ -17,6 +17,7 @@ import app.l2nx.highfive.network.protocol.text.TextFiles;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.script.ScriptLoader;
 import app.l2nx.highfive.script.Scripts;
+import app.l2nx.highfive.script.ServerValues;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -209,9 +210,10 @@ class QuestRecordingTest extends BootSmokeTest {
                 ServerExit serverExit,
                 MeterRegistry meterRegistry,
                 ScriptLoader scripts,
+                ServerValues serverValues,
                 TextFiles texts,
                 LoginWarmUp loginWarmUp) {
-            return new WorldLoader(serverExit, meterRegistry, scripts, texts, loginWarmUp) {
+            return new WorldLoader(serverExit, meterRegistry, scripts, serverValues, texts, loginWarmUp) {
                 @Override
                 public void load() {
                     super.load();

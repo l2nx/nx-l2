@@ -33,7 +33,6 @@ import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.managers.CastleManager;
-import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.events.holders.OnDayNightChange;
@@ -44,6 +43,8 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.script.CalledNpc;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.ScriptPlay;
+import app.l2nx.highfive.script.ServerValues;
+import app.l2nx.highfive.script.repository.ServerScriptValueRepository;
 import app.l2nx.highfive.scripts.ai.areas.ForestOfTheDead.EilhalderVonHellmann;
 import app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.Nemo.Nemo;
 import app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.Zones.AnomicFoundry.AnomicFoundry;
@@ -73,6 +74,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 
 /**
  * Whatever becomes of a player, a fight or a run, the script is ready for the next one. The constructors register the scripts
@@ -231,10 +233,8 @@ class ReadyForTheNextTest {
 
     @Test
     void venom_shouldComeBack_whenTheSiegeAfterHisDeathIsOver() {
-        final GlobalVariablesManager stored = mock(GlobalVariablesManager.class);
-        final MockedStatic<GlobalVariablesManager> variables = mockStatic(GlobalVariablesManager.class);
-        variables.when(GlobalVariablesManager::getInstance).thenReturn(stored);
-        statics.add(variables);
+        // Binds itself: his death is remembered, though nothing is stored.
+        new ServerValues(mock(ServerScriptValueRepository.class), mock(JdbcAggregateOperations.class));
         final MockedStatic<CastleManager> castles = mockStatic(CastleManager.class);
         castles.when(CastleManager::getInstance).thenReturn(mock(CastleManager.class, RETURNS_DEEP_STUBS));
         statics.add(castles);

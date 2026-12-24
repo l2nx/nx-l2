@@ -35,7 +35,6 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.GrandBoss;
-import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.mechanics.events.EventType;
 import app.l2nx.highfive.mechanics.events.ListenerRegisterType;
@@ -46,6 +45,7 @@ import app.l2nx.highfive.mechanics.events.holders.actor.creature.OnCreatureDeath
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.view.SoundPlayedAt;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.script.ServerValue;
 import app.l2nx.highfive.util.StatSet;
 import java.time.Instant;
 import lombok.extern.slf4j.Slf4j;
@@ -62,6 +62,7 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 public class Core extends Script {
+    private static final ServerValue ATTACKED = ServerValue.named("Core", "attacked");
 
     // NPC identifiers.
     private static final int CORE_NPC_ID = 29006;
@@ -118,8 +119,7 @@ public class Core extends Script {
                 spawnBoss(core);
             }
         } else {
-            final boolean attacked = GlobalVariablesManager.getInstance().getBoolean("Core_Attacked", false);
-            if (attacked) {
+            if (ATTACKED.get() == 1) {
                 firstAttacked = true;
             }
 
@@ -139,7 +139,7 @@ public class Core extends Script {
 
     private static void setAttacked(boolean attacked) {
         firstAttacked = attacked;
-        GlobalVariablesManager.getInstance().set("Core_Attacked", attacked);
+        ATTACKED.set(attacked ? 1 : 0);
     }
 
     /**

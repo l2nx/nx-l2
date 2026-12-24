@@ -44,7 +44,6 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.managers.FortManager;
-import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
@@ -53,11 +52,15 @@ import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.script.ServerValue;
 import app.l2nx.highfive.util.LocationUtil;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ArrayUtils;
 
@@ -107,18 +110,11 @@ public class Q00727_HopeWithinTheDarkness extends Quest {
         }
 
         public long getReEnterTime() {
-            long reEnterTime = 0;
-            if (GlobalVariablesManager.getInstance().hasVariable("CastlePailaka " + wardenId)) {
-                reEnterTime = GlobalVariablesManager.getInstance().getLong("CastlePailaka " + wardenId);
-            } else {
-                GlobalVariablesManager.getInstance().set("CastlePailaka " + wardenId, 0);
-            }
-
-            return reEnterTime;
+            return AGAIN_AT.get(wardenId).get();
         }
 
         public void setReEnterTime(long time) {
-            GlobalVariablesManager.getInstance().set("CastlePailaka " + wardenId, time);
+            AGAIN_AT.get(wardenId).set(time);
         }
     }
 
@@ -173,6 +169,13 @@ public class Q00727_HopeWithinTheDarkness extends Quest {
     private static final long WAVE_SPAWN_DELAY = 480000; // Spawn next wave's bosses (8 min)
     private static final long PRIVATE_SPAWN_DELAY = 180000; // Spawn monsters (3 min after boss had been spawned)
     private static final Location PLAYER_SPAWN_POINT = new Location(48163, -12195, -9140);
+    /** By warden, when the dungeon of its castle opens again. */
+    private static final Map<Integer, ServerValue> AGAIN_AT = IntStream.rangeClosed(36_403, 36_411)
+            .boxed()
+            .collect(Collectors.toMap(
+                    Function.identity(),
+                    warden -> ServerValue.named("Q00727_HopeWithinTheDarkness", "againAt" + warden)));
+
     private static final Map<Integer, CastleDungeon> CASTLE_DUNGEONS = new HashMap<>();
 
     static {

@@ -69,6 +69,7 @@ class HeldConstraintsTest extends RepositoryTest {
             "punishments",
             "raid_boss_states",
             "rainbow_springs_attackers",
+            "server_script_values",
             "seven_signs_festival_scores",
             "seven_signs_participants",
             "seven_signs_status",
