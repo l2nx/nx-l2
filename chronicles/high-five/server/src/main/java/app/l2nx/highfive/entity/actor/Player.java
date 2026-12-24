@@ -3555,6 +3555,7 @@ public class Player extends Playable {
         mountType = type;
         mountNpcId = npcId;
         mountLevel = npcLevel;
+        leveldata = null;
     }
 
     @Override
