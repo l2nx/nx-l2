@@ -686,6 +686,9 @@ public class Loop {
         itemStart = now;
     }
 
+    /** Temporary: of the last pass. */
+    public long messagesNanos;
+
     private void runInbox(long now, long start, boolean simulate) {
         // Only what is queued now, so producers cannot keep the pass in this phase.
         final int limit = inbox.size();
@@ -709,6 +712,7 @@ public class Loop {
         }
         turns.begin();
         final long inputStart = metrics.monotonicTime();
+        messagesNanos = inputStart - start;
         InputTurns.Turn turn;
         while ((turn = turns.poll()) != null) {
             try {

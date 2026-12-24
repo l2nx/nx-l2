@@ -17,7 +17,7 @@ esac
 BAD=0
 for PART in "$@"; do
 export STORM_SECONDS=12 SCENE=storm PASS_FORM=$PART
-git checkout -q $GITHUB_SHA -- $V $F; [ $PART = new ] || { undo_view; undo_time; }
+git checkout -q $GITHUB_SHA -- $V $F; [ $PART != old ] || { undo_view; undo_time; }
 echo "FORM == $PART $(grep -c moreThanAsked $V)"
 timeout 900 ./gradlew :chronicles:high-five:boot:measureFights --tests '*HighFiveApplicationTest$CrowdSpeed' > /tmp/t.log 2>&1
 grep -E "^ *SCENE |error:|^BUILD|FAILED|OutOfMemory|IllegalState" /tmp/t.log | cut -c1-700 | sed "s/^ */FORM /"

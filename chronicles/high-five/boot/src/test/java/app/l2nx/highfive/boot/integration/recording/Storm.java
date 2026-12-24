@@ -119,7 +119,11 @@ final class Storm {
         }
 
         void click(Loop loop) {
-            waiting.add(new long[] {System.nanoTime(), at});
+            send(loop, 0);
+        }
+
+        void send(Loop loop, long press) {
+            waiting.add(new long[] {System.nanoTime(), at, press});
             if (trySignal()) {
                 loop.signal(this);
             }
@@ -128,7 +132,7 @@ final class Storm {
         @Override
         public InputItem poll() {
             final long[] sent = waiting.poll();
-            return sent == null ? null : new Click(this, sent[1]);
+            return sent == null ? null : sent[2] == 0 ? new Click(this, sent[1]) : new Press(this);
         }
 
         @Override
@@ -153,6 +157,31 @@ final class Storm {
             signalled = false;
         }
     }
+
+    /** A skill is pressed, also while the one before it is still cast. */
+    private final class Press implements InputItem {
+        private final Clicks of;
+
+        private Press(Clicks of) {
+            this.of = of;
+        }
+
+        @Override
+        public Object item() {
+            return "press";
+        }
+
+        @Override
+        public void execute(Loop loop) {
+            if (of.player.isOnline()) {
+                of.player.vitals().setMp(10_000, 10_000);
+                pressed[of.player.useMagic(strike, true, false) ? 0 : 1]++;
+            }
+        }
+    }
+
+    private final Skill strike = SkillData.getInstance().getSkill(1_177, 1);
+    private final long[] pressed = new long[2];
 
     private final class Click implements InputItem {
         private final Clicks of;
@@ -208,12 +237,19 @@ final class Storm {
         final Skill curse = SkillData.getInstance().getSkill(4_109, 1);
         ReflectionTestUtils.setField(curse, "abnormalTime", CURSE_EVERY / 1_000);
         final List<Clicks> walkers = new ArrayList<>();
+        final List<Clicks> casters = new ArrayList<>();
+        ReflectionTestUtils.setField(strike, "hitTime", 600);
+        ReflectionTestUtils.setField(strike, "reuseDelay", 200);
+        ReflectionTestUtils.setField(strike, "castRange", 1_500);
         fight.live();
         fight.act(() -> {
             for (int i = 0; i < all.size(); i++) {
                 final Player player = all.get(i);
                 if (i % 2 == 0) {
                     walkers.add(new Clicks(player, places.get(i)));
+                } else if (System.getenv("PASS_FORM").startsWith("cast")) {
+                    player.setTarget(boss);
+                    casters.add(new Clicks(player, places.get(i)));
                 } else {
                     player.setRunning();
                     player.getAI().setIntentionAttack(boss);
@@ -260,6 +296,9 @@ final class Storm {
         long took = 0;
         int asleep = 0;
         long nextCurse = 1_000;
+        long nextTold = 5_000;
+        int caster = 0;
+        final List<long[]> messageTimes = new ArrayList<>();
         boolean left = false;
         int walker = 0;
         while (at < SECONDS * 1_000L) {
@@ -267,6 +306,16 @@ final class Storm {
             at += step;
             while (walker < walkers.size() * (at / (double) WALK_EVERY)) {
                 walkers.get(walker++ % walkers.size()).click(loop);
+            }
+            // Each presses about three times a second.
+            while (!casters.isEmpty() && caster < casters.size() * (at / 333.0)) {
+                casters.get(caster++ % casters.size()).send(loop, 1);
+            }
+            final boolean told = at >= nextTold;
+            if (told) {
+                // As when a siege begins.
+                nextTold += 1_000;
+                loop.execute(() -> app.l2nx.highfive.replication.RelationUpdates.changed(all));
             }
             if (at >= nextCurse) {
                 nextCurse += CURSE_EVERY;
@@ -291,6 +340,7 @@ final class Storm {
             fight.skip(Duration.ofMillis(step));
             inPass = false;
             took = System.nanoTime() - passBegan;
+            messageTimes.add(new long[] {loop.messagesNanos / 1_000, at, told ? 1 : 0});
             final long onCpu = threads.getCurrentThreadCpuTime() - cpu;
             if (took > 20_000_000 && onCpu < took / 2) {
                 asleep++;
@@ -316,6 +366,8 @@ final class Storm {
         say(form, "done: timers " + (long) (sum("timer") - timersBefore) + ", input " + (long) (sum("input") - inputBefore) + ", pieces " + Arrays.toString(MassWork.DONE) + ", their longest wait ms " + Arrays.toString(MassWork.WAITED));
         say(form, "timers late us: " + timers.all() + ", by ten seconds" + timers.parts());
         say(form, "input waits us: " + input.all() + ", by ten seconds" + input.parts());
+        messageTimes.sort((a, b) -> Long.compare(b[0], a[0]));
+        say(form, "messages of a pass, the longest: " + messageTimes.stream().limit(12).map(one -> one[0] + " us at " + one[1] + (one[2] == 1 ? " told" : "")).toList() + ", over 1 ms " + messageTimes.stream().filter(one -> one[0] > 1_000).count() + ", messages in all " + (long) sum("message") + ", pressed and taken " + pressed[0] + ", refused " + pressed[1]);
         say(form, "messages alone, worst pass: " + worstInbox[0] + " us, " + worstInbox[1] + " messages, at " + worstInbox[2]);
     }
 
