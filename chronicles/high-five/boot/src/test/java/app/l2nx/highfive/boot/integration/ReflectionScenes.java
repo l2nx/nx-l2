@@ -1,0 +1,2805 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.boot.integration;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import app.l2nx.highfive.boot.integration.recording.RecordedFight;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.data.xml.DoorData;
+import app.l2nx.highfive.data.xml.NpcData;
+import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.World;
+import app.l2nx.highfive.entity.actor.Attackable;
+import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Door;
+import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.entity.actor.instance.Monster;
+import app.l2nx.highfive.entity.actor.instance.Trap;
+import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.entity.groups.PartyDistributionType;
+import app.l2nx.highfive.entity.instancezone.Instance;
+import app.l2nx.highfive.entity.instancezone.InstanceWorld;
+import app.l2nx.highfive.entity.item.instance.GroundItem;
+import app.l2nx.highfive.entity.zone.ZoneType;
+import app.l2nx.highfive.interfaces.ILocational;
+import app.l2nx.highfive.loot.GroundItems;
+import app.l2nx.highfive.managers.DimensionalRiftManager;
+import app.l2nx.highfive.managers.InstanceManager;
+import app.l2nx.highfive.managers.ScriptManager;
+import app.l2nx.highfive.managers.ZoneManager;
+import app.l2nx.highfive.mechanics.script.Quest;
+import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.mechanics.sevensigns.DimensionalRift;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.function.BiConsumer;
+import java.util.function.Supplier;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Order;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.test.util.ReflectionTestUtils;
+
+/** Runs through an instance of its own. */
+abstract class ReflectionScenes extends HighFiveServerTest {
+    /** The Tower of Naia: its lock and its rooms, and the challenge of the spores under it, which ends with Epidos. */
+    @Nested
+    @Order(3)
+    class ChallengesOfTheTowerOfNaia {
+        private static final int LOCK = 18_491;
+        private static final int CONTROLLER = 18_492;
+        private static final int FIRST_MANAGER = 18_494;
+        private static final int ENTRANCE_OF_THE_ROOM = 18_250_001;
+        private static final int EXIT_OF_THE_ROOM = 18_250_002;
+        private static final Set<Integer> MONSTERS_OF_THE_ROOM = Set.of(22_393, 22_394);
+        private static final int ELPY = 25_604;
+        private static final int BASIC_SPORE = 25_613;
+        private static final int SPORE_OF_FIRE = 25_605;
+        private static final Set<Integer> SPORES_OF_THE_ELEMENTS = Set.of(SPORE_OF_FIRE, 25_606, 25_607, 25_608);
+        private static final int EPIDOS_OF_FIRE = 25_610;
+        private static final int CUBE = 32_376;
+        private static final int DOOR_OF_THE_CORE = 18_250_025;
+        private static final int POISON_OF_THE_CORE = 200_100;
+        private static final Location BEFORE_THE_ROOM = new Location(-47_271, 246_098, -9_120);
+        private static final Location IN_THE_ROOM = new Location(-46_200, 246_100, -9_120);
+        private static final Location OUTSIDE = new Location(16_110, 243_841, 11_616);
+        private static final Location IN_THE_CORE = new Location(-45_474, 247_450, -13_994);
+        private static final Duration UNTIL_A_DEATH_IS_TOLD = Duration.ofSeconds(8);
+
+        @Test
+        void party_shouldBreakTheLock_andClearARoom_beforeItsTimeIsOver() {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                fight.act(() -> {
+                    final Party party = new Party(player(fight, "hero"), PartyDistributionType.FINDERS_KEEPERS);
+                    hero(fight).setParty(party);
+                    player(fight, "mate").joinParty(party);
+                    player(fight, "stranger");
+                    bring(fight, World.getNpc(CONTROLLER).getLocation(), "hero", "mate");
+                    ask(fight, CONTROLLER, "teleport", "hero");
+                });
+                try {
+                    fight.require(
+                            "the lock keeps the party out",
+                            () -> isAt(fight, World.getNpc(CONTROLLER), "hero", "mate"));
+                    fight.act(() -> {
+                        final Npc lock = World.getNpc(LOCK);
+                        lock.reduceCurrentHp(lock.getMaxHp() * 0.95, hero(fight), null);
+                    });
+                    fight.play(Duration.ofSeconds(1));
+                    fight.act(() -> ask(fight, CONTROLLER, "teleport", "hero"));
+                    fight.require("a broken one lets all of it in", () -> isAt(fight, BEFORE_THE_ROOM, "hero", "mate"));
+                    fight.require("and is gone", () -> World.getNpc(LOCK) == null);
+
+                    fight.act(() -> {
+                        bring(fight, IN_THE_ROOM, "hero", "mate", "stranger");
+                        ask(fight, FIRST_MANAGER, "go", "stranger");
+                    });
+                    fight.require(
+                            "the machine obeys only a party",
+                            () -> ofTheRoom(fight).isEmpty());
+                    fight.act(() -> ask(fight, FIRST_MANAGER, "go", "hero"));
+                    fight.require("who is not of it is put out", () -> isAt(fight, OUTSIDE, "stranger"));
+                    fight.require(
+                            "both doors are closed", () -> !isOpen(ENTRANCE_OF_THE_ROOM) && !isOpen(EXIT_OF_THE_ROOM));
+                    fight.require(
+                            "six monsters keep the room", () -> ofTheRoom(fight).size() == 6);
+                    fight.act(() -> strikeDown(fight, ofTheRoom(fight)));
+                    fight.play(UNTIL_A_DEATH_IS_TOLD);
+                    fight.require("with the last of them the way on is open", () -> isOpen(EXIT_OF_THE_ROOM));
+
+                    fight.play(Duration.ofMinutes(5));
+                    fight.act(() -> arrive(fight, "hero", "mate"));
+                    fight.require(
+                            "five minutes later who is still there is put out",
+                            () -> isAt(fight, OUTSIDE, "hero", "mate"));
+                    fight.require(
+                            "and the room waits for the next party",
+                            () -> isOpen(ENTRANCE_OF_THE_ROOM) && !isOpen(EXIT_OF_THE_ROOM));
+                    fight.act(() -> {
+                        bring(fight, IN_THE_ROOM, "hero", "mate");
+                        ask(fight, FIRST_MANAGER, "go", "hero");
+                    });
+                    fight.require("which finds it full", () -> ofTheRoom(fight).size() == 6);
+                    fight.play(Duration.ofMinutes(15));
+                    fight.require("the lock is there again", () -> World.getNpc(LOCK) != null);
+                } finally {
+                    fight.act(() -> forget(hero(fight)));
+                }
+            }));
+        }
+
+        @Test
+        void hero_shouldCallEpidos_andFindTheElpyAgainAnotherDay() {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                fight.act(() -> {
+                    player(fight, "hero");
+                    bring(fight, IN_THE_CORE, "hero");
+                });
+                try {
+                    fight.require("the way to the core is open", () -> isOpen(DOOR_OF_THE_CORE));
+                    fight.act(() -> strikeDown(fight, around(fight, ELPY)));
+                    fight.play(UNTIL_A_DEATH_IS_TOLD);
+                    fight.require("the death of the elpy closes it", () -> !isOpen(DOOR_OF_THE_CORE));
+                    fight.require("fills the core with poison", () -> isPoisoned());
+                    fight.require(
+                            "and with spores", () -> around(fight, BASIC_SPORE).size() == 10);
+                    fight.act(() -> strikeDown(fight, around(fight, BASIC_SPORE)));
+
+                    fight.play(UNTIL_A_DEATH_IS_TOLD);
+
+                    // Fire alone: a spore of water, left alone, turns into fire after a minute.
+                    // A death may bring wind or earth instead: there is more fire than chance can take away.
+                    fight.act(() -> {
+                        for (int i = 0; i < 20; i++) {
+                            Quest.addSpawn(SPORE_OF_FIRE, IN_THE_CORE);
+                        }
+                    });
+                    final boolean[] here = new boolean[1];
+                    for (int second = 0; (second < 1_800) && !here[0]; second++) {
+                        fight.play(Duration.ofSeconds(1));
+                        fight.act(() -> {
+                            strikeDown(fight, around(fight, SPORE_OF_FIRE));
+                            here[0] = !around(fight, EPIDOS_OF_FIRE).isEmpty();
+                        });
+                    }
+                    fight.require("the spores have become Epidos", () -> here[0]);
+                    fight.require(
+                            "all of them",
+                            () -> near(fight, 3_000, SPORES_OF_THE_ELEMENTS).isEmpty());
+                    fight.require("the poison is gone", () -> !isPoisoned());
+                    fight.act(() -> strikeDown(fight, around(fight, EPIDOS_OF_FIRE)));
+                    fight.play(UNTIL_A_DEATH_IS_TOLD);
+                    fight.require(
+                            "his death leaves the cube",
+                            () -> around(fight, CUBE).size() == 1);
+                    fight.require("and no elpy yet", () -> around(fight, ELPY).isEmpty());
+
+                    fight.skip(Duration.ofHours(60));
+                    fight.require(
+                            "she comes back, in two days and a half at the latest",
+                            () -> around(fight, ELPY).size() == 1);
+                    fight.require("and the way is open", () -> isOpen(DOOR_OF_THE_CORE));
+                    fight.act(() -> strikeDown(fight, around(fight, ELPY)));
+                    fight.play(UNTIL_A_DEATH_IS_TOLD);
+                    fight.require(
+                            "for the next challenge",
+                            () -> around(fight, BASIC_SPORE).size() == 10);
+                } finally {
+                    fight.act(() -> {
+                        for (int left : List.of(BASIC_SPORE, CUBE)) {
+                            around(fight, left).forEach(Npc::deleteMe);
+                        }
+                        forget(hero(fight));
+                    });
+                    fight.skip(Duration.ofHours(60));
+                }
+            }));
+        }
+
+        private static Player player(RecordedFight fight, String name) {
+            final Player player = fight.player(name, PlayerClass.WARLORD, 85, 0);
+            player.setInvul(true);
+            // Without it Hellbound, with the tower on it, sends a player away.
+            ScriptManager.getInstance()
+                    .getScript("Q00130_PathToHellbound")
+                    .newQuestState(player)
+                    .setState(State.COMPLETED);
+            return player;
+        }
+
+        private static void bring(RecordedFight fight, Location place, String... names) {
+            for (String name : names) {
+                fight.<Player>creature(name).teleToLocation(place, 0, 0);
+            }
+            arrive(fight, names);
+        }
+
+        private static void arrive(RecordedFight fight, String... names) {
+            for (String name : names) {
+                fight.<Player>creature(name).onTeleported();
+            }
+        }
+
+        private static void ask(RecordedFight fight, int npc, String event, String name) {
+            ScriptManager.getInstance()
+                    .getScript("TowerOfNaia")
+                    .onEvent(event, World.getNpc(npc), fight.creature(name));
+            for (String each : List.of("hero", "mate", "stranger")) {
+                arrive(fight, each);
+            }
+        }
+
+        private static boolean isAt(RecordedFight fight, ILocational place, String... names) {
+            return Stream.of(names)
+                    .allMatch(name -> fight.<Player>creature(name).isInsideRadius3D(place, 300));
+        }
+
+        private static List<Npc> ofTheRoom(RecordedFight fight) {
+            return near(fight, 1_500, MONSTERS_OF_THE_ROOM);
+        }
+
+        private static List<Npc> around(RecordedFight fight, int id) {
+            return near(fight, 3_000, Set.of(id));
+        }
+
+        private static List<Npc> near(RecordedFight fight, int range, Set<Integer> ids) {
+            return World.getVisibleObjectsInRange(hero(fight), Npc.class, range).stream()
+                    .filter(npc -> !npc.isDead() && ids.contains(npc.getId()))
+                    .filter(npc -> Math.abs(npc.getZ() - hero(fight).getZ()) < 400)
+                    .toList();
+        }
+
+        private static void strikeDown(RecordedFight fight, List<Npc> npcs) {
+            npcs.forEach(npc -> npc.reduceCurrentHp(npc.getMaxHp() + 1, hero(fight), null));
+        }
+
+        private static boolean isOpen(int door) {
+            return DoorData.getInstance().getDoor(door).isOpen();
+        }
+
+        private static boolean isPoisoned() {
+            return ZoneManager.getInstance().getZoneById(POISON_OF_THE_CORE).isEnabled();
+        }
+    }
+
+    /** Freya, all four stages, with a player who has logged in again on the way. */
+    @Nested
+    @Order(3)
+    class FightWithFreya {
+        private static final int SIRRA = 32_762;
+        private static final int DOOR = 23_140_101;
+        private static final int FREYA_ON_THE_THRONE = 29_177;
+        private static final int FREYA_AT_HER_SPELL = 29_178;
+        private static final int JINIA_IN_THE_FIGHT = 18_850;
+        private static final int KEGOR = 18_851;
+        private static final String QUEST = "Q10286_ReunionWithSirra";
+
+        /** The hard one has a boss of its own, no part of the quest, and six minutes for Glakias. */
+        private enum Mode {
+            EASY("enterEasy", 139, 29_179, 18_855, 25_699),
+            HARD("enterHardcore", 144, 29_180, 18_856, 25_700);
+
+            private final String entry;
+            private final int template;
+            private final int freya;
+            private final int knight;
+            private final int glakias;
+
+            Mode(String entry, int template, int freya, int knight, int glakias) {
+                this.entry = entry;
+                this.template = template;
+                this.freya = freya;
+                this.knight = knight;
+                this.glakias = glakias;
+            }
+        }
+
+        /** #682: the script has known only the players of the first entry. */
+        @ParameterizedTest
+        @EnumSource
+        void freya_shouldFightThroughFourStages_andNotForgetWhoHasLoggedInAgain(Mode mode) {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final InstanceWorld[] run = new InstanceWorld[1];
+                fight.act(() -> {
+                    enter(fight, mode);
+                    run[0] = InstanceManager.getInstance().getWorld(hero(fight));
+                });
+                try {
+                    fight.require("both are in", () -> run[0].getAllowed().size() == 2);
+                    fight.act(() -> {
+                        final Location place = mate(fight).getLocation();
+                        fight.reenter("mate", StatScenario::saved);
+                        mate(fight).teleToLocation(place, run[0].getInstanceId(), 0);
+                        mate(fight).onTeleported();
+                        for (Player player : List.of(hero(fight), mate(fight))) {
+                            player.setInvul(true);
+                            final QuestState quest =
+                                    ScriptManager.getInstance().getScript(QUEST).newQuestState(player);
+                            quest.setState(State.STARTED);
+                            quest.setCond(5);
+                        }
+                        script().onEvent("openDoor", run[0].getNpc(SIRRA), hero(fight));
+                    });
+                    fight.require("the door is open", () -> run[0].getDoor(DOOR).isOpen());
+                    fight.require(
+                            "the quest of the first goes on", () -> cond(hero(fight)) == (mode == Mode.EASY ? 6 : 5));
+                    fight.require("so does that of the other", () -> cond(mate(fight)) == (mode == Mode.EASY ? 6 : 5));
+
+                    fight.play(Duration.ofSeconds(62));
+                    fight.require(
+                            "the door is shut", () -> !run[0].getDoor(DOOR).isOpen());
+                    fight.play(Duration.ofSeconds(60));
+                    fight.require("Freya sits on her throne", () -> alive(run[0], FREYA_ON_THE_THRONE) == 1);
+                    fight.require("her knights are there", () -> alive(run[0], mode.knight) > 0);
+                    strike(fight, run[0], FREYA_ON_THE_THRONE, 1);
+                    fight.play(Duration.ofSeconds(2));
+                    fight.require("she leaves the throne", () -> alive(run[0], FREYA_ON_THE_THRONE) == 0);
+                    fight.require("and her knights fall", () -> alive(run[0], mode.knight) == 0);
+
+                    fight.play(Duration.ofSeconds(90));
+                    fight.require("she is at her spell", () -> alive(run[0], FREYA_AT_HER_SPELL) == 1);
+                    fight.require("ten knights and one", () -> alive(run[0], mode.knight) == 11);
+                    strike(fight, run[0], mode.knight, 1);
+                    fight.play(Duration.ofSeconds(15));
+                    fight.require("Glakias comes", () -> alive(run[0], mode.glakias) == 1);
+                    strike(fight, run[0], mode.glakias, 1);
+                    fight.play(Duration.ofSeconds(95));
+                    fight.require("she comes down herself", () -> alive(run[0], mode.freya) == 1);
+                    fight.require("and is no longer at her spell", () -> alive(run[0], FREYA_AT_HER_SPELL) == 0);
+
+                    fight.act(() -> List.of(hero(fight), mate(fight)).forEach(player -> player.setInvul(false)));
+                    strike(fight, run[0], mode.freya, 0.81);
+                    fight.play(Duration.ofSeconds(1));
+                    fight.require(
+                            "both are safe during the film",
+                            () -> hero(fight).isInvul() && mate(fight).isInvul());
+                    fight.play(Duration.ofSeconds(27));
+                    fight.require(
+                            "and no longer",
+                            () -> !hero(fight).isInvul() && !mate(fight).isInvul());
+                    fight.act(() -> List.of(hero(fight), mate(fight)).forEach(player -> player.setInvul(true)));
+                    fight.require("Jinia has come", () -> alive(run[0], JINIA_IN_THE_FIGHT) == 1);
+                    fight.require("and Kegor", () -> alive(run[0], KEGOR) == 1);
+
+                    strike(fight, run[0], mode.freya, 1);
+                    fight.play(Duration.ofSeconds(25));
+                    fight.require("Jinia goes", () -> alive(run[0], JINIA_IN_THE_FIGHT) == 0);
+                    fight.require("Kegor waits for a word", () -> alive(run[0], KEGOR) == 1);
+                    fight.act(() -> script().onEvent("killFreya", run[0].getNpc(KEGOR), hero(fight)));
+                    fight.require("the quest is done here", () -> cond(hero(fight)) == (mode == Mode.EASY ? 7 : 5));
+                    fight.require(
+                            "this run is taken",
+                            () -> List.of(hero(fight), mate(fight)).stream()
+                                    .allMatch(player ->
+                                            InstanceManager.getInstance().getInstanceTime(player, mode.template)
+                                                    > ClockBridge.wallMillis()));
+                } finally {
+                    fight.act(() -> {
+                        InstanceManager.getInstance().destroyInstance(run[0].getInstanceId());
+                        for (Player player : List.of(hero(fight), mate(fight))) {
+                            InstanceManager.getInstance().deleteInstanceTime(player, mode.template);
+                            forget(player);
+                        }
+                    });
+                }
+            }));
+        }
+
+        @Test
+        void hardFreya_shouldWin_whenGlakiasLivesForSixMinutes() {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final Mode mode = Mode.HARD;
+                final InstanceWorld[] run = new InstanceWorld[1];
+                fight.act(() -> {
+                    enter(fight, mode);
+                    run[0] = InstanceManager.getInstance().getWorld(hero(fight));
+                    List.of(hero(fight), mate(fight)).forEach(player -> player.setInvul(true));
+                    script().onEvent("openDoor", run[0].getNpc(SIRRA), hero(fight));
+                });
+                try {
+                    fight.play(Duration.ofSeconds(122));
+                    strike(fight, run[0], FREYA_ON_THE_THRONE, 1);
+                    fight.play(Duration.ofSeconds(92));
+                    strike(fight, run[0], mode.knight, 1);
+                    fight.play(Duration.ofSeconds(15));
+                    fight.require("Glakias comes", () -> alive(run[0], mode.glakias) == 1);
+
+                    fight.play(Duration.ofMinutes(6).plusSeconds(22));
+                    fight.require("Freya never comes down", () -> alive(run[0], mode.freya) == 0);
+                    fight.play(Duration.ofMillis(GeneralConfig.INSTANCE_FINISH_TIME)
+                            .plusSeconds(1));
+                    fight.act(() -> List.of(hero(fight), mate(fight)).forEach(Player::onTeleported));
+                    fight.require(
+                            "the run is closed",
+                            () -> InstanceManager.getInstance().getInstance(run[0].getInstanceId()) == null);
+                    fight.require(
+                            "both are out",
+                            () -> (hero(fight).getInstanceId() == 0)
+                                    && (mate(fight).getInstanceId() == 0));
+                } finally {
+                    fight.act(() -> {
+                        InstanceManager.getInstance().destroyInstance(run[0].getInstanceId());
+                        List.of(hero(fight), mate(fight)).forEach(HighFiveServerTest::forget);
+                    });
+                }
+            }));
+        }
+
+        private static void enter(RecordedFight fight, Mode mode) {
+            final Player hero = fight.player("hero", PlayerClass.WARRIOR, 0);
+            final Player mate = fight.player("mate", PlayerClass.WARRIOR, 100);
+            final Party party = new Party(hero, PartyDistributionType.FINDERS_KEEPERS);
+            hero.setParty(party);
+            mate.joinParty(party);
+            hero.setAccessLevel(100);
+            script().onEvent(mode.entry, null, hero);
+            hero.setAccessLevel(0);
+            hero.onTeleported();
+            mate.onTeleported();
+        }
+
+        private static Player mate(RecordedFight fight) {
+            return fight.creature("mate");
+        }
+
+        private static int cond(Player player) {
+            return player.getQuestState(QUEST).getCond();
+        }
+
+        private static long alive(InstanceWorld run, int id) {
+            return run.getAliveNpcs(id).stream().filter(Npc::isSpawned).count();
+        }
+
+        private static void strike(RecordedFight fight, InstanceWorld run, int id, double part) {
+            fight.act(() -> run.getAliveNpcs(id).stream()
+                    .filter(Npc::isSpawned)
+                    .forEach(npc -> npc.reduceCurrentHp((npc.getMaxHp() * part) + 1, hero(fight), null)));
+            fight.play(Duration.ofSeconds(8));
+        }
+
+        private static Quest script() {
+            return ScriptManager.getInstance().getScript("IceQueensCastleBattle");
+        }
+    }
+
+    /** Seer Ugoros receives one guest at a time, who has a pass for him. */
+    @Nested
+    @Order(3)
+    class GuestsOfUgoros {
+        private static final int UGOROS = 18_863;
+        private static final int BATRACOS = 32_740;
+        private static final int ABYSS_WEED = 18_867;
+        private static final int PASS = 15_496;
+        private static final int HIGH_GRADE_SCALE = 15_497;
+        private static final int MIDDLE_GRADE_SCALE = 15_498;
+        private static final String QUEST = "Q00288_HandleWithCare";
+        private static final Location HIS_ROOM = new Location(96_804, 85_604, -3_720);
+        private static final Location AT_THE_DOOR = new Location(94_763, 83_562, -3_425);
+
+        /** He eats the weed when nobody keeps him from it, and then his scales are worth less. */
+        @ParameterizedTest(name = "the guest strikes the weed: {0}")
+        @ValueSource(booleans = {true, false})
+        void guest_shouldBringBackAScale_andTheNextOneFindHimAgain(boolean strikesTheWeed) {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                fight.act(() -> {
+                    // His timers of before run on the loop of the server, which waits, and keep new ones from starting.
+                    final Quest script = ScriptManager.getInstance().getScript("SeerUgoros");
+                    script.cancelQuestTimers("ugoros_respawn");
+                    script.cancelQuestTimers("ugoros_shout");
+                    script.onEvent(seer() == null ? "ugoros_respawn" : "ugoros_shout", null, null);
+                    // The server may have brought him before, and he walks about by its clock.
+                    seer().teleToLocation(HIS_ROOM);
+                    for (String name : List.of("hero", "next")) {
+                        final Player guest = fight.player(name, PlayerClass.WARLORD, 82, 0);
+                        guest.setInvul(true);
+                        bring(guest, AT_THE_DOOR);
+                        final QuestState quest =
+                                ScriptManager.getInstance().getScript(QUEST).newQuestState(guest);
+                        quest.setState(State.STARTED);
+                        quest.setCond(1);
+                    }
+                    ask(hero(fight), "teleportInside");
+                });
+                try {
+                    fight.require("without a pass nobody gets in", () -> !isInHisRoom(hero(fight)));
+                    fight.act(() -> {
+                        fight.give(hero(fight), PASS, 1);
+                        assertThat(ask(hero(fight), "teleportInside"))
+                                .as("what Batracos answers")
+                                .isNull();
+                    });
+                    fight.require("with one he does", () -> isInHisRoom(hero(fight)));
+                    fight.require("and the pass is gone", () -> count(hero(fight), PASS) == 0);
+                    fight.act(() -> {
+                        fight.give(next(fight), PASS, 1);
+                        ask(next(fight), "teleportInside");
+                    });
+                    fight.require("the next one waits", () -> !isInHisRoom(next(fight)));
+                    fight.require("and keeps the pass", () -> count(next(fight), PASS) == 1);
+
+                    fight.act(() -> seer().reduceCurrentHp(seer().getMaxHp() / 2.0, hero(fight), null));
+                    final double[] health = new double[1];
+                    fight.act(() -> health[0] = seer().getCurrentHp());
+                    final boolean[] gone = new boolean[1];
+                    for (int step = 0; (step < 240) && !gone[0]; step++) {
+                        fight.play(Duration.ofMillis(250));
+                        fight.act(() -> gone[0] = hasGoneForTheWeed());
+                    }
+                    fight.require("he goes for the abyss weed", this::hasGoneForTheWeed);
+                    if (strikesTheWeed) {
+                        fight.act(() -> ((Creature) seer().getTarget()).reduceCurrentHp(1, hero(fight), null));
+                        // Not longer: he goes for the next weed at once, and may eat that one.
+                        fight.play(Duration.ofMillis(200));
+                    } else {
+                        fight.act(() -> ((Creature) seer().getTarget()).doDie(seer()));
+                        fight.play(Duration.ofSeconds(4));
+                        fight.require("it makes him stronger", () -> seer().getCurrentHp() > health[0]);
+                    }
+                    fight.act(() -> seer().doDie(hero(fight)));
+                    fight.play(Duration.ofSeconds(8));
+                    fight.require(
+                            "the scale tells whether he has eaten",
+                            () -> (count(hero(fight), HIGH_GRADE_SCALE) == (strikesTheWeed ? 1 : 0))
+                                    && (count(hero(fight), MIDDLE_GRADE_SCALE) == (strikesTheWeed ? 0 : 1)));
+
+                    fight.play(Duration.ofSeconds(50));
+                    fight.act(() -> hero(fight).onTeleported());
+                    fight.require("the guest is shown out", () -> hero(fight).isInsideRadius2D(AT_THE_DOOR, 300));
+                    fight.play(Duration.ofSeconds(12));
+                    fight.require("he is there again", () -> seer() != null);
+                    fight.act(() -> ask(next(fight), "teleportInside"));
+                    fight.require("for the next one", () -> isInHisRoom(next(fight)));
+                    fight.act(() -> ask(next(fight), "teleport_back"));
+                    fight.require("who may go at once", () -> next(fight).isInsideRadius2D(AT_THE_DOOR, 300));
+                    fight.play(Duration.ofSeconds(4));
+                } finally {
+                    fight.act(() -> List.of(hero(fight), next(fight)).forEach(HighFiveServerTest::forget));
+                }
+            }));
+        }
+
+        private static void bring(Player player, Location place) {
+            player.teleToLocation(place, 0, 0);
+            player.onTeleported();
+        }
+
+        /** @return the page, {@code null} when he lets the player in */
+        private static String ask(Player player, String event) {
+            final String page =
+                    ScriptManager.getInstance().getScript("SeerUgoros").onEvent(event, World.getNpc(BATRACOS), player);
+            player.onTeleported();
+            return page;
+        }
+
+        private static Player next(RecordedFight fight) {
+            return fight.creature("next");
+        }
+
+        /** {@code null} while he is dead. */
+        private static Npc seer() {
+            final Npc seer = World.getNpc(UGOROS);
+            return (seer == null) || seer.isDead() ? null : seer;
+        }
+
+        private boolean hasGoneForTheWeed() {
+            return (seer().getTarget() instanceof Npc weed) && (weed.getId() == ABYSS_WEED) && !weed.isDead();
+        }
+
+        private static boolean isInHisRoom(Player player) {
+            return player.isInsideRadius2D(HIS_ROOM, 1_500);
+        }
+
+        private static long count(Player player, int item) {
+            return player.getInventory().getInventoryItemCount(item, -1);
+        }
+    }
+
+    /** Whoever returns to a village has left the rift; before, the next jump pulled it back in and its party held it. */
+    @Nested
+    class LeavingTheDimensionalRift {
+        private static final byte RECRUITS = 1;
+        private static final byte FIRST_ROOM = 1;
+        private static final Location GIRAN = new Location(83_400, 147_943, -3_404);
+        private static final int JUMP_SECONDS = 10;
+        private static final String LEAVE_PARTY = "44";
+
+        @Test
+        void jump_shouldLeaveWhereItIs_whoHasLeft() {
+            stage(3, (fight, members) -> {
+                final Player gone = members.getFirst();
+                teleport(fight, gone);
+
+                jump(fight, members);
+
+                fight.act(() -> {
+                    assertThat(gone.isInsideRadius2D(GIRAN, 500))
+                            .as("who has left")
+                            .isTrue();
+                    assertThat(members.get(1).isInsideRadius2D(GIRAN, 500)).isFalse();
+                    assertThat(gone.getParty().isInDimensionalRift())
+                            .as("the others go on")
+                            .isTrue();
+                });
+            });
+        }
+
+        @Test
+        void jump_shouldLeaveWhereItIs_whoIsStillOnItsWayToTheVillage() {
+            stage(3, (fight, members) -> {
+                final Player gone = members.getFirst();
+                fight.act(() -> gone.teleToLocation(GIRAN));
+
+                jump(fight, members);
+
+                fight.act(() -> assertThat(gone.isInsideRadius2D(GIRAN, 500)).isTrue());
+            });
+        }
+
+        @Test
+        void jump_shouldTakeAlong_whoStillLoadsTheRoomBefore() {
+            stage(3, (fight, members) -> {
+                final Player slow = members.getLast();
+                playAJump(fight);
+                arrive(fight, members.subList(0, 2));
+
+                jump(fight, members);
+
+                fight.act(() -> {
+                    final DimensionalRift rift = slow.getParty().getDimensionalRift();
+                    assertThat(members)
+                            .allMatch(member -> member.isInsideRadius2D(rift.getRoomCoord(rift.getCurrentRoom()), 300));
+                });
+            });
+        }
+
+        @Test
+        void leaveParty_shouldBeAllowed_onlyToWhoHasLeftTheRift() {
+            stage(4, (fight, members) -> {
+                // Not the leader, with whom the party ends.
+                teleport(fight, members.getLast());
+
+                fight.send("member3", LEAVE_PARTY);
+                fight.send("member1", LEAVE_PARTY);
+                fight.play(Duration.ofSeconds(1));
+
+                fight.act(() ->
+                        assertThat(members).extracting(Player::isInParty).containsExactly(true, true, true, false));
+            });
+        }
+
+        @Test
+        void rift_shouldEnd_whenTooFewAreLeftInside() {
+            stage(2, (fight, members) -> {
+                teleport(fight, members.getFirst());
+
+                fight.act(() -> {
+                    final Player last = members.getLast();
+                    assertThat(last.getParty().isInDimensionalRift()).isFalse();
+                    assertThat(DimensionalRiftManager.getInstance()
+                                    .checkIfInPeaceZone(last.getX(), last.getY(), last.getZ()))
+                            .as("in the waiting room")
+                            .isTrue();
+                });
+            });
+        }
+
+        private void stage(int count, BiConsumer<RecordedFight, List<Player>> scene) {
+            final int shortest = GeneralConfig.RIFT_AUTO_JUMPS_TIME_MIN;
+            final int longest = GeneralConfig.RIFT_AUTO_JUMPS_TIME_MAX;
+            final int spawnDelay = GeneralConfig.RIFT_SPAWN_DELAY;
+            onLoop(() -> RecordedFight.stage(context, StatScenario::player, 7, fight -> {
+                final List<Player> members = new ArrayList<>();
+                try {
+                    GeneralConfig.RIFT_AUTO_JUMPS_TIME_MIN = JUMP_SECONDS;
+                    GeneralConfig.RIFT_AUTO_JUMPS_TIME_MAX = JUMP_SECONDS;
+                    GeneralConfig.RIFT_SPAWN_DELAY = (int) Duration.ofHours(1).toMillis();
+                    fight.act(() -> {
+                        for (int i = 0; i < count; i++) {
+                            members.add(fight.player("member" + i, PlayerClass.WARRIOR, 1 + 40 * i));
+                        }
+                        final Party party = new Party(members.getFirst(), PartyDistributionType.FINDERS_KEEPERS);
+                        members.getFirst().setParty(party);
+                        members.stream().skip(1).forEach(member -> member.joinParty(party));
+                        new DimensionalRift(party, RECRUITS, FIRST_ROOM);
+                    });
+                    arrive(fight, members);
+
+                    scene.accept(fight, members);
+                } finally {
+                    fight.act(() -> members.stream()
+                            .map(Player::getParty)
+                            .filter(party -> party != null && party.isInDimensionalRift())
+                            .findFirst()
+                            .ifPresent(party -> party.getDimensionalRift().killRift()));
+                    GeneralConfig.RIFT_AUTO_JUMPS_TIME_MIN = shortest;
+                    GeneralConfig.RIFT_AUTO_JUMPS_TIME_MAX = longest;
+                    GeneralConfig.RIFT_SPAWN_DELAY = spawnDelay;
+                }
+            }));
+        }
+
+        private static void teleport(RecordedFight fight, Player member) {
+            fight.act(() -> member.teleToLocation(GIRAN));
+            arrive(fight, List.of(member));
+        }
+
+        /** The room of a boss holds them half as long again. */
+        private static void playAJump(RecordedFight fight) {
+            fight.play(Duration.ofSeconds(JUMP_SECONDS + JUMP_SECONDS / 2 + 1));
+        }
+
+        private static void jump(RecordedFight fight, List<Player> members) {
+            playAJump(fight);
+            arrive(fight, members);
+        }
+
+        /** The client says so when it has loaded the place. */
+        private static void arrive(RecordedFight fight, List<Player> members) {
+            fight.act(() -> members.stream().filter(Player::isTeleporting).forEach(Player::onTeleported));
+        }
+    }
+
+    /** Pailaka with the injured dragon, once in the life of a character: from the shaman to the reward. */
+    @Nested
+    @Order(3)
+    class RescueOfTheInjuredDragon {
+        private static final int TEMPLATE = 45;
+        private static final int SHAMAN = 32_499;
+        private static final int SUPPORTER_AT_THE_ENTRANCE = 32_502;
+        private static final int OFFICER = 32_509;
+        private static final int SUPPORTER_WITH_THE_REWARD = 32_512;
+        private static final int LATANA = 18_660;
+        private static final int SPEAR = 13_052;
+        private static final int ENHANCED_SPEAR = 13_053;
+        private static final int COMPLETE_SPEAR = 13_054;
+        private static final int FIRST_UPGRADE = 13_056;
+        private static final int SECOND_UPGRADE = 13_057;
+        private static final int SHIRT = 13_296;
+        /** Recruits, footmen, warriors, officers, elite guards and their commanders: they carry the first upgrade. */
+        private static final int[] FIRST_WALLS = {18_635, 18_636, 18_642, 18_646, 18_653, 18_654};
+        /** Great magi, generals, head guards, the guards of the prophet and himself: the second one. */
+        private static final int[] LAST_WALLS = {18_649, 18_650, 18_655, 18_657, 18_659};
+        /** Behind the first wall, and where a player lands who walks past it. */
+        private static final Location BEHIND_THE_FIRST_WALL = new Location(121_600, -45_700, -2_908);
+
+        private static final Location BEFORE_THE_FIRST_WALL = new Location(123_167, -45_743, -3_023);
+
+        @Test
+        void player_shouldGrowTheSpear_defeatLatana_andBeRewardedOnce() {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final InstanceWorld[] run = new InstanceWorld[1];
+                fight.act(() -> {
+                    final Player hero = fight.player("hero", PlayerClass.WARLORD, 75, 0);
+                    hero.setInvul(true);
+                    bring(hero, World.getNpc(SHAMAN).getLocation(), 0);
+                    quest().newQuestState(hero);
+                    quest().onEvent("start", World.getNpc(SHAMAN), hero);
+                    quest().onEvent("3", World.getNpc(SHAMAN), hero);
+                    hero.onTeleported();
+                    run[0] = InstanceManager.getInstance().getWorld(hero);
+                });
+                try {
+                    fight.require("he is in a Pailaka of his own", () -> run[0].getTemplateId() == TEMPLATE);
+                    fight.act(() -> quest().onEvent("2", run[0].getNpc(SUPPORTER_AT_THE_ENTRANCE), hero(fight)));
+                    fight.require("the supporter gives him the spear", () -> count(fight, SPEAR) == 1);
+
+                    fight.act(() -> walkPastTheFirstWall(hero(fight), run[0].getInstanceId()));
+                    fight.play(Duration.ofSeconds(1));
+                    fight.act(() -> hero(fight).onTeleported());
+                    fight.require(
+                            "nobody walks past a wall that stands",
+                            () -> hero(fight).isInsideRadius2D(BEFORE_THE_FIRST_WALL, 300));
+
+                    strikeDown(fight, run[0], FIRST_WALLS);
+                    fight.require("the walls have brought the first upgrade", () -> count(fight, FIRST_UPGRADE) == 1);
+                    fight.act(() -> walkPastTheFirstWall(hero(fight), run[0].getInstanceId()));
+                    fight.play(Duration.ofSeconds(1));
+                    fight.require(
+                            "past a fallen one he may go",
+                            () -> hero(fight).isInsideRadius2D(BEHIND_THE_FIRST_WALL, 300));
+                    fight.act(() -> quest().onEvent("1", run[0].getNpc(OFFICER), hero(fight)));
+                    fight.require(
+                            "the officer enhances the spear",
+                            () -> (count(fight, ENHANCED_SPEAR) == 1) && (count(fight, SPEAR) == 0));
+                    strikeDown(fight, run[0], LAST_WALLS);
+                    fight.require("the last walls have brought the second", () -> count(fight, SECOND_UPGRADE) == 1);
+                    fight.act(() -> quest().onEvent("1", run[0].getNpc(OFFICER), hero(fight)));
+                    fight.require("the spear is complete", () -> count(fight, COMPLETE_SPEAR) == 1);
+
+                    fight.act(() -> bring(hero(fight), new Location(105_600, -41_800, -1_800), run[0].getInstanceId()));
+                    fight.play(Duration.ofSeconds(45));
+                    fight.require(
+                            "after the film Latana fights",
+                            () -> !((Attackable) run[0].getNpc(LATANA)).isCoreAIDisabled());
+                    fight.require(
+                            "with him",
+                            () -> hero(fight) == run[0].getNpc(LATANA).getTarget());
+                    strikeDown(fight, run[0], LATANA);
+                    fight.require(
+                            "with her defeat somebody comes with the reward",
+                            () -> alive(run[0], SUPPORTER_WITH_THE_REWARD) == 1);
+                    fight.act(() -> {
+                        quest().onEvent("1", run[0].getNpc(SUPPORTER_WITH_THE_REWARD), hero(fight));
+                        quest().onEvent("1", run[0].getNpc(SUPPORTER_WITH_THE_REWARD), hero(fight));
+                    });
+                    fight.require("he is rewarded once", () -> count(fight, SHIRT) == 1);
+                    fight.require("and the spear stays there", () -> count(fight, COMPLETE_SPEAR) == 0);
+                    fight.play(Duration.ofMillis(GeneralConfig.INSTANCE_FINISH_TIME)
+                            .plusSeconds(1));
+                    fight.act(() -> hero(fight).onTeleported());
+                    fight.require(
+                            "the run is closed",
+                            () -> InstanceManager.getInstance().getInstance(run[0].getInstanceId()) == null);
+                    fight.require(
+                            "he is with the shaman again",
+                            () -> (hero(fight).getInstanceId() == 0)
+                                    && hero(fight).isInsideRadius2D(World.getNpc(SHAMAN), 300));
+                    fight.act(() -> {
+                        quest().onEvent("start", World.getNpc(SHAMAN), hero(fight));
+                        quest().onEvent("3", World.getNpc(SHAMAN), hero(fight));
+                    });
+                    fight.require(
+                            "who has done it does not enter again",
+                            () -> hero(fight).getInstanceId() == 0);
+                } finally {
+                    fight.act(() -> {
+                        InstanceManager.getInstance().destroyInstance(run[0].getInstanceId());
+                        forget(hero(fight));
+                    });
+                }
+            }));
+        }
+
+        private static void bring(Player player, Location place, int instance) {
+            player.teleToLocation(place, instance, 0);
+            player.onTeleported();
+        }
+
+        /** On foot: who is still loading a place enters no zone. */
+        private static void walkPastTheFirstWall(Player player, int instance) {
+            bring(player, BEFORE_THE_FIRST_WALL, instance);
+            player.setXYZ(BEHIND_THE_FIRST_WALL);
+            player.revalidateZone(true);
+        }
+
+        private static long count(RecordedFight fight, int item) {
+            return hero(fight).getInventory().getInventoryItemCount(item, -1);
+        }
+
+        private static long alive(InstanceWorld run, int id) {
+            return run.getAliveNpcs(id).stream().filter(Npc::isSpawned).count();
+        }
+
+        private static void strikeDown(RecordedFight fight, InstanceWorld run, int... ids) {
+            fight.act(() -> run.getAliveNpcs(ids).stream()
+                    .filter(Npc::isSpawned)
+                    .forEach(npc -> npc.reduceCurrentHp(npc.getMaxHp() + 1, hero(fight), null)));
+            fight.play(Duration.ofSeconds(8));
+        }
+
+        private static Quest quest() {
+            return ScriptManager.getInstance().getScript("Q00144_PailakaInjuredDragon");
+        }
+    }
+
+    /** The Labyrinth of the Abyss for level 39: its three rooms weaken the boss, and one run a day is allowed. */
+    @Nested
+    @Order(3)
+    class RunOfALabyrinth {
+        private static final int CAPTAIN = 30_332;
+        private static final String LEVEL_39 = "5";
+        private static final int TEMPLATE = 74;
+        /** The shaman looks like the others; with it their coming back ends. */
+        private static final int FIRST_ROOM = 22_489;
+
+        private static final int SECOND_ROOM = 22_490;
+        private static final int SMALL_BOSS = 25_617;
+        private static final int BOSS = 29_132;
+        private static final int TELEPORTER = 32_496;
+        /** What each room takes from the boss. */
+        private static final int DEFENCE_GONE = 5_699;
+
+        private static final int MAGIC_DEFENCE_GONE = 5_700;
+        private static final int ATTACK_GONE = 5_701;
+
+        @Test
+        void party_shouldWeakenTheBossRoomByRoom_andBeRefusedOnTheSameDay() {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final InstanceWorld[] run = new InstanceWorld[1];
+                fight.act(() -> {
+                    final Player hero = fight.player("hero", PlayerClass.WARRIOR, 0);
+                    final Player mate = fight.player("mate", PlayerClass.WARRIOR, 100);
+                    final Party party = new Party(hero, PartyDistributionType.FINDERS_KEEPERS);
+                    hero.setParty(party);
+                    mate.joinParty(party);
+                    for (Player player : List.of(hero, mate)) {
+                        player.setInvul(true);
+                        player.teleToLocation(captain().getLocation());
+                        player.onTeleported();
+                    }
+                    enter(fight);
+                    run[0] = InstanceManager.getInstance().getWorld(hero);
+                });
+                try {
+                    fight.require("both are in", () -> mate(fight).getInstanceId() == run[0].getInstanceId());
+                    fight.require("in the labyrinth", () -> run[0].getTemplateId() == TEMPLATE);
+                    final long[] ofTheFirstRoom = new long[1];
+                    fight.act(() -> ofTheFirstRoom[0] = alive(run[0], FIRST_ROOM));
+                    strikeDown(fight, run[0], FIRST_ROOM);
+                    fight.require("the first room weakens the boss", () -> isUnder(run[0], DEFENCE_GONE));
+                    fight.play(Duration.ofSeconds(40));
+                    fight.require(
+                            "with the shaman gone nobody comes back",
+                            () -> (ofTheFirstRoom[0] > 1) && (alive(run[0], FIRST_ROOM) == 0));
+
+                    strikeDown(fight, run[0], SECOND_ROOM);
+                    fight.require("the second room weakens him too", () -> isUnder(run[0], MAGIC_DEFENCE_GONE));
+                    fight.require("the run is not taken yet", () -> !isTaken(hero(fight)));
+                    strikeDown(fight, run[0], SMALL_BOSS);
+                    fight.require("so does the small boss", () -> isUnder(run[0], ATTACK_GONE));
+                    fight.require(
+                            "his death takes the run of the day from both",
+                            () -> isTaken(hero(fight)) && isTaken(mate(fight)));
+                    strikeDown(fight, run[0], BOSS);
+                    fight.require("the boss is dead", () -> alive(run[0], BOSS) == 0);
+
+                    fight.act(() -> {
+                        script().onTalk(run[0].getNpc(TELEPORTER), hero(fight));
+                        hero(fight).onTeleported();
+                        mate(fight).onTeleported();
+                    });
+                    fight.require(
+                            "both are with the captain again",
+                            () -> Stream.of(hero(fight), mate(fight))
+                                    .allMatch(player ->
+                                            (player.getInstanceId() == 0) && player.isInsideRadius2D(captain(), 300)));
+                    fight.play(Duration.ofMinutes(6));
+                    fight.require(
+                            "the run is closed",
+                            () -> InstanceManager.getInstance().getInstance(run[0].getInstanceId()) == null);
+                    fight.act(() -> enter(fight));
+                    fight.require("no second one on this day", () -> hero(fight).getInstanceId() == 0);
+                } finally {
+                    fight.act(() -> {
+                        InstanceManager.getInstance().destroyInstance(run[0].getInstanceId());
+                        for (Player player : List.of(hero(fight), mate(fight))) {
+                            InstanceManager.getInstance().deleteInstanceTime(player, TEMPLATE);
+                            forget(player);
+                        }
+                    });
+                }
+            }));
+        }
+
+        private static void enter(RecordedFight fight) {
+            script().onEvent(LEVEL_39, captain(), hero(fight));
+            hero(fight).onTeleported();
+            mate(fight).onTeleported();
+        }
+
+        private static Player mate(RecordedFight fight) {
+            return fight.creature("mate");
+        }
+
+        private static Npc captain() {
+            return World.getNpc(CAPTAIN);
+        }
+
+        private static boolean isTaken(Player player) {
+            return InstanceManager.getInstance().getInstanceTime(player, TEMPLATE) > ClockBridge.wallMillis();
+        }
+
+        private static boolean isUnder(InstanceWorld run, int skill) {
+            return run.getNpc(BOSS).isAffectedBySkill(skill);
+        }
+
+        private static long alive(InstanceWorld run, int id) {
+            return run.getAliveNpcs(id).stream().filter(Npc::isSpawned).count();
+        }
+
+        private static void strikeDown(RecordedFight fight, InstanceWorld run, int id) {
+            fight.act(() -> run.getAliveNpcs(id).stream()
+                    .filter(Npc::isSpawned)
+                    .forEach(npc -> npc.reduceCurrentHp(npc.getMaxHp() + 1, hero(fight), null)));
+            fight.play(Duration.ofSeconds(8));
+        }
+
+        private static Quest script() {
+            return ScriptManager.getInstance().getScript("Kamaloka");
+        }
+    }
+
+    /** Nornil's Garden: the bridges and gates that its guardians hold, their keys, and the three words at the end. */
+    @Nested
+    @Order(3)
+    class RunOfNornilsGarden {
+        private static final int TEMPLATE = 11;
+        private static final int GUARD_OUTSIDE = 32_330;
+        private static final int WAY_OUT = 32_258;
+        private static final int FIRST_GUARD = 18_362;
+        private static final int GUARD_OF_RODENPICULA = 18_357;
+        private static final Location OUTSIDE = new Location(-74_058, 52_040, -3_680);
+        /** Guardian, its key, the skill of the key, the gate of the key. */
+        private static final List<List<Integer>> KEYS = List.of(
+                List.of(18_352, 9_703, 2_343, 16_200_002),
+                List.of(18_353, 9_704, 2_344, 16_200_005),
+                List.of(18_354, 9_705, 2_345, 16_200_009),
+                List.of(18_355, 9_706, 2_346, 16_200_003),
+                List.of(18_356, 9_707, 2_347, 16_200_007),
+                List.of(GUARD_OF_RODENPICULA, 9_708, 2_348, 16_200_008),
+                List.of(18_360, 9_710, 2_350, 16_200_006),
+                List.of(18_361, 9_711, 2_351, 16_200_011),
+                List.of(25_528, 9_712, 2_352, 16_200_012));
+
+        private static final Map<Integer, Integer> BRIDGES =
+                Map.of(18_356, 16_200_024, GUARD_OF_RODENPICULA, 16_200_025, 18_359, 16_200_023);
+        private static final Map<Location, Integer> GATES_THAT_OPEN_THEMSELVES = Map.of(
+                new Location(-109_700, 76_290, -12_625), 16_200_001,
+                new Location(-107_400, 80_650, -12_915), 16_200_004,
+                new Location(-110_850, 84_100, -12_975), 16_200_013);
+        /** Gate, its door, how many letters its word has. */
+        private static final List<List<Integer>> WORDS =
+                List.of(List.of(32_260, 16_200_014, 3), List.of(32_261, 16_200_015, 3), List.of(32_262, 16_200_016, 4));
+
+        @Test
+        void party_shouldOpenEveryGate_andComeAgain() {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final InstanceWorld[] run = new InstanceWorld[1];
+                fight.act(() -> {
+                    final Player hero = player(fight, "hero", PlayerClass.MALE_SOLDIER);
+                    final Party party = new Party(hero, PartyDistributionType.FINDERS_KEEPERS);
+                    hero.setParty(party);
+                    player(fight, "mate", PlayerClass.FIGHTER).joinParty(party);
+                    assertThat(ask(fight)).as("without the quest of a kamael").isEqualTo("32330-08.html");
+                    ScriptManager.getInstance()
+                            .getScript("Q00179_IntoTheLargeCavern")
+                            .newQuestState(hero)
+                            .startQuest();
+                    assertThat(ask(fight)).isNull();
+                    run[0] = InstanceManager.getInstance().getWorld(hero);
+                });
+                try {
+                    fight.require(
+                            "both are in",
+                            () -> run[0].getTemplateId() == TEMPLATE
+                                    && mate(fight).getInstanceId() == run[0].getInstanceId());
+                    final int[] guards = new int[1];
+                    fight.act(() -> {
+                        guards[0] = run[0].getAliveNpcs().size();
+                        run[0].getAliveNpcs(FIRST_GUARD).stream()
+                                .filter(guard -> guard.isInsideRadius2D(new Location(-109_702, 74_696, -12_528), 200))
+                                .findFirst()
+                                .orElseThrow()
+                                .reduceCurrentHp(1, hero(fight), null);
+                    });
+                    fight.play(Duration.ofSeconds(2));
+                    fight.require(
+                            "the first guard calls four others",
+                            () -> run[0].getAliveNpcs().size() == guards[0] + 4);
+
+                    GATES_THAT_OPEN_THEMSELVES.forEach((place, gate) -> {
+                        fight.require("the gate is closed", () -> !isOpen(run[0], gate));
+                        fight.act(() -> walkTo(hero(fight), run[0], place));
+                        fight.play(Duration.ofSeconds(1));
+                        fight.require("gate " + gate + " opens before who comes", () -> isOpen(run[0], gate));
+                    });
+                    BRIDGES.forEach((guard, bridge) -> {
+                        fight.require("the bridge is up", () -> !isOpen(run[0], bridge));
+                        strikeDown(fight, run[0], guard);
+                        fight.require("its guard has kept bridge " + bridge, () -> isOpen(run[0], bridge));
+                    });
+                    for (List<Integer> key : KEYS) {
+                        if (!BRIDGES.containsKey(key.getFirst())) {
+                            strikeDown(fight, run[0], key.getFirst());
+                        }
+                        fight.require("key " + key.get(1) + " lies there", () -> hasDropped(run[0], key.get(1)));
+                        fight.require("its gate is closed", () -> !isOpen(run[0], key.getLast()));
+                        fight.act(() -> unlock(fight, run[0], key.get(1), key.get(2), key.getLast()));
+                        fight.play(Duration.ofSeconds(9));
+                        fight.require("the key opens gate " + key.getLast(), () -> isOpen(run[0], key.getLast()));
+                        fight.require("and is used up", () -> count(hero(fight), key.get(1)) == 0);
+                    }
+                    for (List<Integer> word : WORDS) {
+                        final int door = word.get(1);
+                        fight.act(() -> say(fight, run[0], word.getFirst(), word.getLast() - 1));
+                        fight.require("a wrong word opens nothing", () -> !isOpen(run[0], door));
+                        fight.act(() -> say(fight, run[0], word.getFirst(), word.getLast()));
+                        fight.require("the right one opens door " + door, () -> isOpen(run[0], door));
+                    }
+
+                    fight.act(() -> {
+                        for (Player player : List.of(hero(fight), mate(fight))) {
+                            script().onEvent("exit", run[0].getNpc(WAY_OUT), player);
+                            player.onTeleported();
+                        }
+                    });
+                    fight.require("both are out", () -> isOutside(hero(fight)) && isOutside(mate(fight)));
+                    fight.play(Duration.ofMinutes(5).plusSeconds(5));
+                    fight.require(
+                            "the empty garden is closed",
+                            () -> InstanceManager.getInstance().getInstance(run[0].getInstanceId()) == null);
+                    final InstanceWorld first = run[0];
+                    fight.act(() -> {
+                        assertThat(ask(fight)).isNull();
+                        run[0] = InstanceManager.getInstance().getWorld(hero(fight));
+                    });
+                    fight.require(
+                            "they may come again, to closed gates",
+                            () -> (run[0].getInstanceId() != first.getInstanceId())
+                                    && KEYS.stream().noneMatch(key -> isOpen(run[0], key.getLast())));
+                } finally {
+                    fight.act(() -> {
+                        if (run[0] != null) {
+                            InstanceManager.getInstance().destroyInstance(run[0].getInstanceId());
+                        }
+                        List.of(hero(fight), mate(fight)).forEach(HighFiveServerTest::forget);
+                    });
+                }
+            }));
+        }
+
+        private static Player player(RecordedFight fight, String name, PlayerClass playerClass) {
+            final Player player = fight.player(name, playerClass, 18, 0);
+            player.setInvul(true);
+            return player;
+        }
+
+        private static Player mate(RecordedFight fight) {
+            return fight.creature("mate");
+        }
+
+        private static String ask(RecordedFight fight) {
+            final Npc guard = World.getNpc(GUARD_OUTSIDE);
+            for (Player player : List.of(hero(fight), mate(fight))) {
+                player.teleToLocation(guard.getLocation(), 0, 0);
+                player.onTeleported();
+            }
+            script().onFirstTalk(guard, hero(fight));
+            final String page = script().onEvent("enter_instance", guard, hero(fight));
+            hero(fight).onTeleported();
+            mate(fight).onTeleported();
+            return page;
+        }
+
+        /** The letters of the pages, from the first one to the last. */
+        private static void say(RecordedFight fight, InstanceWorld run, int gate, int letters) {
+            final Npc npc = run.getNpc(gate);
+            assertThat(script().onTalk(npc, hero(fight))).isEqualTo(gate + "-01.html");
+            script().onEvent(gate + "-02.html", npc, hero(fight));
+            for (int letter = 1; letter <= letters; letter++) {
+                assertThat(script().onEvent(String.valueOf(letter), npc, hero(fight)))
+                        .isEqualTo(gate + "-0" + (letter + 2) + ".html");
+            }
+            script().onEvent("check", npc, hero(fight));
+        }
+
+        private static void unlock(RecordedFight fight, InstanceWorld run, int key, int skill, int gate) {
+            final Door door = run.getDoor(gate);
+            final Player hero = hero(fight);
+            hero.teleToLocation(door.getLocation(), run.getInstanceId(), 0);
+            hero.onTeleported();
+            fight.give(hero, key, 1);
+            hero.setTarget(door);
+            hero.doCast(SkillData.getInstance().getSkill(skill, 1));
+        }
+
+        /** On foot: who is still loading a place enters no zone. */
+        private static void walkTo(Player player, InstanceWorld run, Location place) {
+            player.teleToLocation(
+                    new Location(place.getX(), place.getY() + 1_000, place.getZ()), run.getInstanceId(), 0);
+            player.onTeleported();
+            player.setXYZ(place);
+            player.revalidateZone(true);
+        }
+
+        private static void strikeDown(RecordedFight fight, InstanceWorld run, int guard) {
+            fight.act(() -> run.getAliveNpcs(guard).forEach(npc -> npc.doDie(hero(fight))));
+            fight.play(Duration.ofSeconds(8));
+        }
+
+        private static boolean hasDropped(InstanceWorld run, int item) {
+            return World.getVisibleObjects().stream()
+                    .anyMatch(object -> (object instanceof GroundItem dropped)
+                            && (dropped.getId() == item)
+                            && (dropped.getInstanceId() == run.getInstanceId()));
+        }
+
+        private static boolean isOutside(Player player) {
+            return (player.getInstanceId() == 0) && player.isInsideRadius2D(OUTSIDE, 300);
+        }
+
+        private static boolean isOpen(InstanceWorld run, int door) {
+            return run.getDoor(door).isOpen();
+        }
+
+        private static long count(Player player, int item) {
+            return player.getInventory().getInventoryItemCount(item, -1);
+        }
+
+        private static Quest script() {
+            return ScriptManager.getInstance().getScript("NornilsGarden");
+        }
+    }
+
+    /** Rim Kamaloka of level 40, from the pathfinder to the reward and back to him. */
+    @Nested
+    @Order(3)
+    class RunOfRimKamaloka {
+        private static final int PATHFINDER = 32_484;
+        private static final int REWARDER = 32_485;
+        private static final String LEVEL_40 = "3";
+        private static final int TEMPLATE = 49;
+        private static final int KANABION = 22_461;
+        private static final int DOPPLER = 22_462;
+        private static final int ESSENCE = 13_002;
+
+        @Test
+        void player_shouldBeRewardedOnce_andWaitForTheNextDay() {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final InstanceWorld[] run = new InstanceWorld[1];
+                fight.act(() -> {
+                    final Player hero = fight.player("hero", PlayerClass.WARRIOR, 0);
+                    hero.setInvul(true);
+                    hero.teleToLocation(World.getNpc(PATHFINDER).getLocation());
+                    hero.onTeleported();
+                    ask(hero, World.getNpc(PATHFINDER), LEVEL_40);
+                    run[0] = InstanceManager.getInstance().getWorld(hero);
+                });
+                try {
+                    fight.require("he is in his own run", () -> run[0].getTemplateId() == TEMPLATE);
+                    fight.play(Duration.ofSeconds(2));
+                    fight.require("four Kanabions are there", () -> alive(run[0], KANABION) == 4);
+                    fight.require("he may still leave and come back", () -> !isLocked(fight));
+                    for (int second = 2; second < 1_190; second += 6) {
+                        fight.act(() -> run[0].getAliveNpcs(Monster.class).stream()
+                                .filter(Monster::isSpawned)
+                                .forEach(npc -> npc.reduceCurrentHp(npc.getMaxHp() + 1, hero(fight), null)));
+                        fight.play(Duration.ofSeconds(6));
+                    }
+                    fight.require("the run is taken", () -> isLocked(fight));
+                    fight.require("nobody rewards him before the end", () -> alive(run[0], REWARDER) == 0);
+                    fight.play(Duration.ofSeconds(20));
+                    fight.require(
+                            "the monsters are gone",
+                            () -> run[0].getAliveNpcs(Monster.class).isEmpty());
+                    fight.act(() -> {
+                        ask(hero(fight), run[0].getNpc(REWARDER), "Reward");
+                        ask(hero(fight), run[0].getNpc(REWARDER), "Reward");
+                    });
+                    fight.require("he is rewarded once", () -> essences(fight) == 5);
+
+                    fight.act(() -> ask(hero(fight), run[0].getNpc(REWARDER), "Exit"));
+                    fight.require(
+                            "he is back with the pathfinder",
+                            () -> (hero(fight).getInstanceId() == 0)
+                                    && hero(fight).isInsideRadius2D(World.getNpc(PATHFINDER), 200));
+                    fight.act(() -> InstanceManager.getInstance().destroyInstance(run[0].getInstanceId()));
+                    fight.act(() -> ask(hero(fight), World.getNpc(PATHFINDER), LEVEL_40));
+                    fight.require("no second run on this day", () -> hero(fight).getInstanceId() == 0);
+                } finally {
+                    fight.act(() -> {
+                        InstanceManager.getInstance().destroyInstance(run[0].getInstanceId());
+                        InstanceManager.getInstance().deleteInstanceTime(hero(fight), TEMPLATE);
+                    });
+                }
+            }));
+        }
+
+        /** #681: five times in a hundred, so many of them are struck. */
+        @Test
+        void strongFirstBlow_shouldCallADoppler() {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final InstanceWorld[] run = new InstanceWorld[1];
+                final boolean[] called = new boolean[1];
+                fight.act(() -> {
+                    final Player hero = fight.player("hero", PlayerClass.WARRIOR, 0);
+                    hero.setInvul(true);
+                    ask(hero, World.getNpc(PATHFINDER), LEVEL_40);
+                    run[0] = InstanceManager.getInstance().getWorld(hero);
+                });
+                try {
+                    for (int round = 0; (round < 30) && !called[0]; round++) {
+                        fight.play(Duration.ofSeconds(2));
+                        fight.act(() -> run[0].getAliveNpcs(KANABION).stream()
+                                .filter(Npc::isSpawned)
+                                .forEach(npc -> npc.reduceCurrentHp(npc.getMaxHp() / 2.0, hero(fight), null)));
+                        fight.play(Duration.ofSeconds(1));
+                        fight.act(() -> {
+                            called[0] = alive(run[0], DOPPLER) > 0;
+                            // Nobody gets the credit, so their deaths call nobody.
+                            run[0].getAliveNpcs(KANABION).forEach(npc -> npc.doDie(null));
+                        });
+                        fight.play(Duration.ofSeconds(35));
+                    }
+                    fight.require("a Doppler has come", () -> called[0]);
+                } finally {
+                    fight.act(() -> {
+                        InstanceManager.getInstance().destroyInstance(run[0].getInstanceId());
+                        InstanceManager.getInstance().deleteInstanceTime(hero(fight), TEMPLATE);
+                    });
+                }
+            }));
+        }
+
+        private static void ask(Player player, Npc npc, String event) {
+            ScriptManager.getInstance().getScript("RimKamaloka").onEvent(event, npc, player);
+            player.onTeleported();
+        }
+
+        private static int alive(InstanceWorld run, int id) {
+            return run.getAliveNpcs(id).size();
+        }
+
+        private static boolean isLocked(RecordedFight fight) {
+            return InstanceManager.getInstance().getInstanceTime(hero(fight), TEMPLATE) > ClockBridge.wallMillis();
+        }
+
+        private static long essences(RecordedFight fight) {
+            return hero(fight).getInventory().getInventoryItemCount(ESSENCE, -1);
+        }
+    }
+
+    /** The Crystal Caverns by the way of the Emerald Square, from the Oracle Guide to Darnel and Baylor and back to it. */
+    @Nested
+    @Order(3)
+    class RunOfTheCrystalCaverns {
+        private static final int TEMPLATE = 10;
+        private static final int GUIDE_AT_THE_ENTRANCE = 32_281;
+        private static final int GUIDE_BEHIND_A_BOSS = 32_280;
+        private static final int GUIDE_BEHIND_BAYLOR = 32_279;
+        private static final int CONTAMINATED_CRYSTAL = 9_690;
+        private static final int SECRET_KEY = 9_694;
+        private static final int BLUE_CRYSTAL = 9_695;
+        private static final int RED_CRYSTAL = 9_696;
+        private static final int CLEAR_CRYSTAL = 9_697;
+        private static final int LOHAN = 22_275;
+        private static final int PROVO = 22_277;
+        private static final int TOURMALINE = 22_292;
+        private static final int TEROD = 22_301;
+        private static final int DOLPH = 22_299;
+        private static final int DARNEL = 25_531;
+        private static final int BAYLOR = 29_099;
+        private static final int ALARM = 18_474;
+        private static final int DETECT_TRAP = 470;
+        private static final int DEFUSE_TRAP = 471;
+        private static final int TEARS = 25_534;
+        private static final int GOLEM = 32_328;
+        private static final int CRYSTAL_FRAGMENT = 9_693;
+        private static final int SCALE_OF_A_DRAGON = 2_369;
+        private static final int KECHI = 25_532;
+        private static final int HENCHMAN = 25_533;
+        private static final int RED_CORAL = 9_692;
+        private static final int HEAL = 1_011;
+        private static final int FALSE_ORACLE = 32_274;
+        private static final int FIRST_ORACLE = 32_275;
+        private static final List<Location> BEHIND_THE_ORACLES = List.of(
+                new Location(147_529, 152_587, -12_169),
+                new Location(150_194, 152_610, -12_169),
+                new Location(149_743, 149_986, -12_141));
+        private static final int LEVEL = 82;
+        /** The secret rooms behind a door each; the first is behind the trap. */
+        private static final List<Location> SECRET_ROOMS = List.of(
+                new Location(144_213, 142_492, -11_850),
+                new Location(147_442, 143_729, -12_200),
+                new Location(149_477, 143_528, -12_075));
+
+        private static final int FIRST_SECRET_DOOR = 24_220_002;
+        private static final Location DOOR_OF_THE_STEAM = new Location(144_653, 152_606, -12_126);
+        private static final Location DEEP_IN_THE_STEAM = new Location(146_795, 152_641, -12_165);
+
+        @Test
+        void party_shouldReachDarnelAndBaylor_andWaitForTheNextDay() {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final InstanceWorld[] run = new InstanceWorld[1];
+                fight.act(() -> {
+                    gather(fight);
+                    run[0] = enter(fight);
+                });
+                try {
+                    fight.require("both are in the caverns", () -> areInside(fight, run[0]));
+                    fight.require(
+                            "the run is taken with the entry", () -> isTaken(hero(fight)) && isTaken(mate(fight)));
+
+                    fight.act(
+                            () -> script().onEvent("EmeraldSteam", run[0].getNpc(GUIDE_AT_THE_ENTRANCE), hero(fight)));
+                    fight.require("the way to the gatekeepers is open", () -> isOpen(run[0], 24_220_021));
+                    fight.require(
+                            "two guards stand beside each of them",
+                            () -> (alive(run[0], 22_276) == 2) && (alive(run[0], 22_278) == 2));
+                    strikeDown(fight, run[0], LOHAN);
+                    fight.require("with Lohan's death the other way is closed", () -> alive(run[0], PROVO) == 0);
+                    clear(fight, run[0]);
+                    for (int guard : new int[] {TOURMALINE, TEROD, TOURMALINE, DOLPH}) {
+                        fight.require("one guard after the other", () -> alive(run[0], guard) == 1);
+                        strikeDown(fight, run[0], guard);
+                    }
+
+                    fight.act(() -> {
+                        bring(hero(fight), new Location(143_680, 142_608, -11_886), run[0].getInstanceId());
+                        final Trap trap = Objects.requireNonNull(
+                                World.getNearestVisibleObjectInRange(hero(fight), Trap.class, 300, _ -> true));
+                        SkillData.getInstance().getSkill(DETECT_TRAP, 7).applyEffects(hero(fight), trap);
+                        SkillData.getInstance().getSkill(DEFUSE_TRAP, 7).applyEffects(hero(fight), trap);
+                    });
+                    fight.play(Duration.ofSeconds(1));
+                    fight.require("the trap held the first secret room shut", () -> isOpen(run[0], 24_220_001));
+                    clear(fight, run[0]);
+
+                    fight.act(() -> fight.give(hero(fight), SECRET_KEY, SECRET_ROOMS.size()));
+                    for (int room = 0; room < SECRET_ROOMS.size(); room++) {
+                        final int door = FIRST_SECRET_DOOR + room;
+                        final Location place = SECRET_ROOMS.get(room);
+                        fight.act(() -> bring(hero(fight), place, run[0].getInstanceId()));
+                        fight.play(Duration.ofSeconds(1));
+                        fight.require("the key opens the room", () -> isOpen(run[0], door));
+                        if (room == (SECRET_ROOMS.size() - 1)) {
+                            fight.act(
+                                    () -> monsters(run[0]).stream().skip(1).forEach(monster -> strike(fight, monster)));
+                            fight.play(Duration.ofSeconds(8));
+                            fight.require(
+                                    "Darnel waits for the last of them",
+                                    () -> (alive(run[0], DARNEL) == 0)
+                                            && !monsters(run[0]).isEmpty());
+                        }
+                        clear(fight, run[0]);
+                    }
+                    fight.require("the keys are used up", () -> count(hero(fight), SECRET_KEY) == 0);
+                    fight.require("Darnel is here", () -> alive(run[0], DARNEL) == 1);
+                    fight.require(
+                            "and the way to him open", () -> isOpen(run[0], 24_220_005) && isOpen(run[0], 24_220_006));
+                    strikeDown(fight, run[0], DARNEL);
+                    fight.require(
+                            "each has a blue crystal for the contaminated one",
+                            () -> both(fight).stream()
+                                    .allMatch(player -> (count(player, BLUE_CRYSTAL) == 1)
+                                            && (count(player, CONTAMINATED_CRYSTAL) == 0)));
+
+                    fight.act(() -> {
+                        both(fight)
+                                .forEach(player ->
+                                        bring(player, new Location(152_761, 145_950, -12_588), run[0].getInstanceId()));
+                        script().onTalk(run[0].getNpc(GUIDE_BEHIND_A_BOSS), hero(fight));
+                        arrive(fight);
+                    });
+                    fight.require(
+                            "nobody comes to Baylor with one crystal",
+                            () -> !hero(fight).isParalyzed());
+                    fight.act(() -> {
+                        both(fight).forEach(player -> {
+                            fight.give(player, RED_CRYSTAL, 1);
+                            fight.give(player, CLEAR_CRYSTAL, 1);
+                        });
+                        script().onTalk(run[0].getNpc(GUIDE_BEHIND_A_BOSS), hero(fight));
+                        arrive(fight);
+                    });
+                    fight.require(
+                            "with all three both stand in his ring and cannot move",
+                            () -> both(fight).stream()
+                                    .allMatch(player -> player.isParalyzed()
+                                            && player.isInsideRadius2D(new Location(153_571, 142_075, -12_737), 200)));
+                    fight.play(Duration.ofSeconds(62));
+                    fight.require("he has come", () -> alive(run[0], BAYLOR) == 1);
+                    fight.require(
+                            "and they may fight", () -> both(fight).stream().noneMatch(Player::isParalyzed));
+                    fight.act(() -> run[0].getNpc(BAYLOR)
+                            .reduceCurrentHp(run[0].getNpc(BAYLOR).getMaxHp() / 10.0, hero(fight), null));
+                    fight.play(Duration.ofSeconds(45));
+                    fight.require("an alarm goes off in the fight", () -> alive(run[0], ALARM) == 1);
+                    strikeDown(fight, run[0], ALARM);
+                    strikeDown(fight, run[0], BAYLOR);
+                    fight.require("he is dead", () -> alive(run[0], BAYLOR) == 0);
+                    fight.require("and somebody leads out", () -> alive(run[0], GUIDE_BEHIND_BAYLOR) == 1);
+                    fight.act(() -> script().onEvent("TeleportOut", run[0].getNpc(GUIDE_BEHIND_BAYLOR), hero(fight)));
+                    fight.play(Duration.ofMinutes(5));
+                    fight.act(() -> arrive(fight));
+                    fight.require("five minutes later the run is closed", () -> isClosed(run[0]));
+                    fight.require(
+                            "and both are at the entrance",
+                            () -> both(fight).stream()
+                                    .allMatch(player -> (player.getInstanceId() == 0)
+                                            && player.isInsideRadius2D(World.getNpc(GUIDE_AT_THE_ENTRANCE), 1_000)));
+
+                    fight.act(() -> {
+                        both(fight).forEach(player -> {
+                            fight.give(player, CONTAMINATED_CRYSTAL, 1);
+                            bringToTheEntrance(player);
+                        });
+                        enter(fight);
+                    });
+                    fight.require("no second run on this day", () -> hero(fight).getInstanceId() == 0);
+                    fight.act(() -> {
+                        both(fight)
+                                .forEach(player -> InstanceManager.getInstance().deleteInstanceTime(player, TEMPLATE));
+                        run[0] = enter(fight);
+                    });
+                    fight.require("one on the next", () -> areInside(fight, run[0]));
+                    fight.require(
+                            "from its beginning",
+                            () -> !isOpen(run[0], 24_220_021) && (alive(run[0], GUIDE_AT_THE_ENTRANCE) == 1));
+                } finally {
+                    fight.act(() -> {
+                        InstanceManager.getInstance().destroyInstance(run[0].getInstanceId());
+                        both(fight).forEach(player -> {
+                            InstanceManager.getInstance().deleteInstanceTime(player, TEMPLATE);
+                            forget(player);
+                        });
+                    });
+                }
+            }));
+        }
+
+        /** Through the NPC, as a player does. */
+        @Test
+        void steamRoom_shouldBeginAgain_eachTimeItsFiveMinutesAreOver() {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final InstanceWorld[] run = new InstanceWorld[1];
+                fight.act(() -> {
+                    gather(fight);
+                    run[0] = enter(fight);
+                });
+                try {
+                    fight.act(
+                            () -> script().onEvent("EmeraldSteam", run[0].getNpc(GUIDE_AT_THE_ENTRANCE), hero(fight)));
+                    strikeDown(fight, run[0], PROVO);
+                    fight.require("Provo's death fills the corridor of steam", () -> steamed(run[0]) == 6);
+                    for (int time = 0; time < 2; time++) {
+                        fight.act(() -> {
+                            both(fight).forEach(player -> bring(player, DEEP_IN_THE_STEAM, run[0].getInstanceId()));
+                            strike(fight, run[0].getAliveNpcs(22_418).getFirst());
+                        });
+                        fight.play(Duration.ofMinutes(4));
+                        fight.require("one of them is dead", () -> steamed(run[0]) == 5);
+                        fight.play(Duration.ofMinutes(1));
+                        fight.act(() -> arrive(fight));
+                        fight.require(
+                                "after five minutes the party begins from the door",
+                                () -> both(fight).stream()
+                                        .allMatch(player -> player.isInsideRadius2D(DOOR_OF_THE_STEAM, 300)));
+                        fight.require("with all of them again", () -> steamed(run[0]) == 6);
+                    }
+                } finally {
+                    fight.act(() -> {
+                        InstanceManager.getInstance().destroyInstance(run[0].getInstanceId());
+                        both(fight)
+                                .forEach(player -> InstanceManager.getInstance().deleteInstanceTime(player, TEMPLATE));
+                    });
+                }
+            }));
+        }
+
+        /** Two golems that eat their way to a door each, and Tears, who has to be cured of her invulnerability. */
+        @Test
+        void party_shouldFeedTheGolems_andSlayTears_byTheWayOfTheCoralGarden() {
+            inTheCaverns((fight, run) -> {
+                fight.act(() -> script().onEvent("CoralGarden", run.getNpc(GUIDE_AT_THE_ENTRANCE), hero(fight)));
+                fight.require(
+                        "the way to the garden is open", () -> isOpen(run, 24_220_024) && isOpen(run, 24_220_025));
+                clear(fight, run);
+                fight.require("Tears waits behind a door", () -> (alive(run, TEARS) == 1) && !isOpen(run, 24_220_026));
+                fight.require("two golems stand in the empty garden", () -> alive(run, GOLEM) == 2);
+
+                final List<Npc> golems = new ArrayList<>();
+                fight.act(() -> run.getAliveNpcs(GOLEM).stream()
+                        .sorted(Comparator.comparingInt(Npc::getX))
+                        .forEach(golems::add));
+                feed(fight, golems.getFirst(), 139_494);
+                fight.require("one golem at its place opens nothing", () -> !isOpen(run, 24_220_026));
+                feed(fight, golems.getLast(), 142_999);
+                fight.require("two do", () -> isOpen(run, 24_220_026));
+
+                final Npc tears = ask(fight, () -> run.getNpc(TEARS));
+                fight.act(() -> {
+                    both(fight).forEach(player -> bring(player, tears.getLocation(), run.getInstanceId()));
+                    tears.reduceCurrentHp(tears.getMaxHp() * 0.95, hero(fight), null);
+                });
+                fight.play(Duration.ofSeconds(1));
+                fight.require("near her death nothing harms her", tears::isInvul);
+                for (int time = 0; (time < 20) && ask(fight, tears::isInvul); time++) {
+                    fight.act(() -> both(fight).forEach(player -> see(tears, player, SCALE_OF_A_DRAGON)));
+                    fight.play(Duration.ofSeconds(4));
+                }
+                fight.require("until everybody uses a dragon's scale at once", () -> !tears.isInvul());
+                strikeDown(fight, run, TEARS);
+                requireTheCrystal(fight, run, CLEAR_CRYSTAL);
+            });
+        }
+
+        /** It goes to the nearest fragment within 300, and to the next one from there. */
+        private static void feed(RecordedFight fight, Npc golem, int to) {
+            for (int time = 0; (time < 8) && ask(fight, () -> Math.abs(golem.getX() - to) > 90); time++) {
+                fight.act(() -> {
+                    final int step = Math.clamp((long) to - golem.getX(), -250, 250);
+                    GroundItems.dropAt(
+                            golem, hero(fight), CRYSTAL_FRAGMENT, 1, golem.getX() + step, golem.getY(), golem.getZ());
+                });
+                fight.play(Duration.ofSeconds(20));
+            }
+            fight.require("the golem has come to its place", () -> Math.abs(golem.getX() - to) <= 90);
+        }
+
+        private static <T> T ask(RecordedFight fight, Supplier<T> question) {
+            final List<T> answer = new ArrayList<>(1);
+            fight.act(() -> answer.add(question.get()));
+            return answer.getFirst();
+        }
+
+        private static void see(Npc npc, Player caster, int skill) {
+            script().onSkillSee(npc, caster, SkillData.getInstance().getSkill(skill, 1), List.of(npc), false);
+        }
+
+        private static void requireTheCrystal(RecordedFight fight, InstanceWorld run, int crystal) {
+            fight.require(
+                    "each has the crystal of this way for the contaminated one",
+                    () -> both(fight).stream()
+                            .allMatch(player ->
+                                    (count(player, crystal) == 1) && (count(player, CONTAMINATED_CRYSTAL) == 0)));
+            fight.require("a guide stands there", () -> alive(run, GUIDE_BEHIND_A_BOSS) == 1);
+        }
+
+        private void inTheCaverns(BiConsumer<RecordedFight, InstanceWorld> way) {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final InstanceWorld[] run = new InstanceWorld[1];
+                fight.act(() -> {
+                    gather(fight);
+                    run[0] = enter(fight);
+                });
+                try {
+                    way.accept(fight, run[0]);
+                } finally {
+                    fight.act(() -> {
+                        InstanceManager.getInstance().destroyInstance(run[0].getInstanceId());
+                        both(fight).forEach(player -> {
+                            InstanceManager.getInstance().deleteInstanceTime(player, TEMPLATE);
+                            forget(player);
+                        });
+                    });
+                }
+            }));
+        }
+
+        /** Three corridors, an Oracle at the end of each, and Kechi behind the last. */
+        @Test
+        void party_shouldSlayKechi_byTheWayOfTheSteamCorridor() {
+            inTheCaverns((fight, run) -> {
+                fight.act(() -> script().onEvent("EmeraldSteam", run.getNpc(GUIDE_AT_THE_ENTRANCE), hero(fight)));
+                strikeDown(fight, run, PROVO);
+                clear(fight, run);
+                for (int corridor = 0; corridor < BEHIND_THE_ORACLES.size(); corridor++) {
+                    final int number = FIRST_ORACLE + corridor;
+                    final Npc oracle = ask(fight, () -> run.getNpc(number));
+                    final Location behind = BEHIND_THE_ORACLES.get(corridor);
+                    fight.require("the corridor is empty", () -> monsters(run).isEmpty());
+                    fight.act(() -> {
+                        both(fight).forEach(player -> bring(player, oracle.getLocation(), run.getInstanceId()));
+                        for (int time = 0; (time < 200) && (alive(run, FALSE_ORACLE) > 0); time++) {
+                            see(oracle, hero(fight), HEAL);
+                        }
+                        script().onTalk(oracle, hero(fight));
+                        arrive(fight);
+                    });
+                    fight.require("healed the true one stays alone", () -> alive(run, FALSE_ORACLE) == 0);
+                    fight.require(
+                            "without coral nobody goes on and nothing begins",
+                            () -> monsters(run).isEmpty() && !hero(fight).isInsideRadius2D(behind, 300));
+                    fight.act(() -> {
+                        both(fight).forEach(player -> fight.give(player, RED_CORAL, 1));
+                        script().onTalk(oracle, hero(fight));
+                        arrive(fight);
+                    });
+                    fight.require(
+                            "for coral both stand in the next corridor",
+                            () -> both(fight).stream()
+                                    .allMatch(player ->
+                                            player.isInsideRadius2D(behind, 300) && (count(player, RED_CORAL) == 0)));
+                    fight.require("with its monsters", () -> !monsters(run).isEmpty());
+                    if (corridor < (BEHIND_THE_ORACLES.size() - 1)) {
+                        clear(fight, run);
+                    }
+                }
+                fight.act(() -> monsters(run).forEach(monster -> strike(fight, monster)));
+                fight.play(Duration.ofSeconds(8));
+
+                fight.require("Kechi is here", () -> alive(run, KECHI) == 1);
+                fight.require("and the way to it open", () -> isOpen(run, 24_220_023) && isOpen(run, 24_220_061));
+                fight.act(() -> {
+                    final Npc kechi = run.getNpc(KECHI);
+                    both(fight).forEach(player -> bring(player, kechi.getLocation(), run.getInstanceId()));
+                    kechi.reduceCurrentHp(1, hero(fight), null);
+                });
+                fight.play(Duration.ofSeconds(5));
+                fight.require(
+                        "the fight begins behind shut doors",
+                        () -> !isOpen(run, 24_220_023) && !isOpen(run, 24_220_061));
+                fight.play(Duration.ofMinutes(1));
+                fight.require("nine henchmen come", () -> alive(run, HENCHMAN) == 9);
+                strikeDown(fight, run, KECHI);
+                requireTheCrystal(fight, run, RED_CRYSTAL);
+                fight.play(Duration.ofMinutes(3));
+                fight.require("and no more of them after its death", () -> alive(run, HENCHMAN) == 9);
+            });
+        }
+
+        private static long steamed(InstanceWorld run) {
+            return alive(run, 22_305) + alive(run, 22_418);
+        }
+
+        /** Before the entrance, each with a crystal. */
+        private static void gather(RecordedFight fight) {
+            final Player hero = fight.player("hero", PlayerClass.WARLORD, LEVEL, 0);
+            final Party party = new Party(hero, PartyDistributionType.FINDERS_KEEPERS);
+            hero.setParty(party);
+            fight.player("mate", PlayerClass.WARLORD, LEVEL, 100).joinParty(party);
+            both(fight).forEach(player -> {
+                player.setInvul(true);
+                fight.give(player, CONTAMINATED_CRYSTAL, 1);
+                bringToTheEntrance(player);
+            });
+        }
+
+        private static InstanceWorld enter(RecordedFight fight) {
+            script().onTalk(World.getNpc(GUIDE_AT_THE_ENTRANCE), hero(fight));
+            arrive(fight);
+            return InstanceManager.getInstance().getWorld(hero(fight));
+        }
+
+        private static void bringToTheEntrance(Player player) {
+            bring(player, World.getNpc(GUIDE_AT_THE_ENTRANCE).getLocation(), 0);
+        }
+
+        private static void bring(Player player, Location place, int instance) {
+            player.teleToLocation(place, instance, 0);
+            player.onTeleported();
+        }
+
+        /** The clients have loaded the new place. */
+        private static void arrive(RecordedFight fight) {
+            both(fight).forEach(Player::onTeleported);
+        }
+
+        private static List<Player> both(RecordedFight fight) {
+            return List.of(hero(fight), mate(fight));
+        }
+
+        private static Player mate(RecordedFight fight) {
+            return fight.creature("mate");
+        }
+
+        private static boolean areInside(RecordedFight fight, InstanceWorld run) {
+            return (run != null)
+                    && both(fight).stream().allMatch(player -> player.getInstanceId() == run.getInstanceId());
+        }
+
+        private static boolean isTaken(Player player) {
+            return InstanceManager.getInstance().getInstanceTime(player, TEMPLATE) > ClockBridge.wallMillis();
+        }
+
+        private static boolean isOpen(InstanceWorld run, int door) {
+            return run.getDoor(door).isOpen();
+        }
+
+        private static boolean isClosed(InstanceWorld run) {
+            return InstanceManager.getInstance().getInstance(run.getInstanceId()) == null;
+        }
+
+        private static long count(Player player, int item) {
+            return player.getInventory().getInventoryItemCount(item, -1);
+        }
+
+        private static long alive(InstanceWorld run, int id) {
+            return run.getAliveNpcs(id).stream().filter(Npc::isSpawned).count();
+        }
+
+        private static List<Monster> monsters(InstanceWorld run) {
+            return run.getAliveNpcs(Monster.class).stream()
+                    .filter(Monster::isSpawned)
+                    .toList();
+        }
+
+        /** Every monster of the run, until none has been left; a boss that comes with the last of them stays. */
+        private static void clear(RecordedFight fight, InstanceWorld run) {
+            fight.act(() -> monsters(run).forEach(monster -> strike(fight, monster)));
+            fight.play(Duration.ofSeconds(8));
+        }
+
+        private static void strikeDown(RecordedFight fight, InstanceWorld run, int id) {
+            fight.act(() -> run.getAliveNpcs(id).stream().filter(Npc::isSpawned).forEach(npc -> strike(fight, npc)));
+            fight.play(Duration.ofSeconds(8));
+        }
+
+        private static void strike(RecordedFight fight, Npc npc) {
+            npc.setInvul(false);
+            npc.reduceCurrentHp(npc.getMaxHp() + 1, hero(fight), null);
+        }
+
+        private static Quest script() {
+            return ScriptManager.getInstance().getScript("CrystalCaverns");
+        }
+    }
+
+    /** The Dark Cloud Mansion: seven rooms, each opened by the one before it, and a crystal for both who have come. */
+    @Nested
+    @Order(3)
+    class RunOfTheDarkCloudMansion {
+        private static final int TEMPLATE = 9;
+        private static final int YIYEN = 32_282;
+        private static final int SYMBOL_OF_TRUTH = 32_291;
+        private static final int MONOLITH = 32_324;
+        private static final int SHADOW_COLUMN = 22_402;
+        private static final int GOLEMS = 18_369;
+        private static final int CRYSTAL = 9_690;
+        private static final int DOOR_OF_THE_START = 24_230_001;
+        private static final int DOOR_OF_THE_FIRST_ROOM = 24_230_002;
+        private static final int DOOR_OF_THE_SECOND_ROOM = 24_230_005;
+        private static final int DOOR_OF_THE_THIRD_ROOM = 24_230_003;
+        private static final int DOOR_OF_THE_FOURTH_ROOM = 24_230_004;
+        private static final int DOOR_OF_THE_FIFTH_ROOM = 24_230_006;
+        private static final int FIRST_WALL = 24_230_007;
+        private static final int ROWS_OF_COLUMNS = 7;
+        private static final Location OUTSIDE = new Location(139_968, 150_367, -3_111);
+        private static final Duration UNTIL_A_DEATH_IS_TOLD = Duration.ofSeconds(8);
+
+        @Test
+        void pair_shouldPassEveryRoom_andHaveACrystalEach() {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final InstanceWorld[] run = new InstanceWorld[1];
+                fight.act(() -> {
+                    final Party party = new Party(player(fight, "hero"), PartyDistributionType.FINDERS_KEEPERS);
+                    hero(fight).setParty(party);
+                    player(fight, "mate").joinParty(party);
+                    run[0] = enter(fight);
+                });
+                try {
+                    fight.require(
+                            "both are in",
+                            () -> run[0].getTemplateId() == TEMPLATE
+                                    && mate(fight).getInstanceId() == run[0].getInstanceId());
+                    fight.require("before a closed door", () -> !isOpen(run[0], DOOR_OF_THE_START));
+
+                    clear(fight, run[0]);
+                    fight.require("the hall comes after the start", () -> isOpen(run[0], DOOR_OF_THE_START));
+                    clear(fight, run[0]);
+                    fight.require("then the first room", () -> isOpen(run[0], DOOR_OF_THE_FIRST_ROOM));
+                    clear(fight, run[0]);
+                    fight.require(
+                            "the hall is full again", () -> !monsters(run[0]).isEmpty());
+                    clear(fight, run[0]);
+                    fight.require("then the second room", () -> isOpen(run[0], DOOR_OF_THE_SECOND_ROOM));
+
+                    touchTheMonoliths(fight, run[0]);
+                    fight.require(
+                            "the stones touched in their order go",
+                            () -> run[0].getAliveNpcs(MONOLITH).stream().noneMatch(Npc::isSpawned));
+                    clear(fight, run[0]);
+                    fight.require("then the third room", () -> isOpen(run[0], DOOR_OF_THE_THIRD_ROOM));
+                    clear(fight, run[0]);
+                    fight.require("then the fourth room", () -> isOpen(run[0], DOOR_OF_THE_FOURTH_ROOM));
+
+                    breakTheColumns(fight, run[0]);
+                    fight.require(
+                            "behind the last wall somebody waits",
+                            () -> !samples(run[0], "ThirdRoom2").isEmpty());
+                    clear(fight, run[0]);
+                    fight.require("then the fifth room", () -> isOpen(run[0], DOOR_OF_THE_FIFTH_ROOM));
+
+                    fight.act(() -> scratch(fight, sample(run[0], 0)));
+                    fight.play(Duration.ofSeconds(5));
+                    fight.require(
+                            "a false Beleth is left alone with who struck him",
+                            () -> samples(run[0], "FifthRoom").size() == 1);
+                    clear(fight, run[0]);
+                    fight.play(Duration.ofSeconds(7));
+                    fight.require(
+                            "after his death all seven stand again",
+                            () -> samples(run[0], "FifthRoom").size() == 7);
+                    for (int found = 0; found < 3; found++) {
+                        fight.act(() -> scratch(fight, sample(run[0], 1)));
+                        fight.play(Duration.ofSeconds(2));
+                    }
+                    fight.require(
+                            "the three true ones end it",
+                            () -> !run[0].getAliveNpcs(SYMBOL_OF_TRUTH).isEmpty());
+
+                    fight.act(() -> {
+                        final Npc symbol = run[0].getNpc(SYMBOL_OF_TRUTH);
+                        for (Player player : List.of(hero(fight), hero(fight), mate(fight))) {
+                            script().onFirstTalk(symbol, player);
+                        }
+                    });
+                    fight.require("each has one crystal", () -> (count(hero(fight)) == 1) && (count(mate(fight)) == 1));
+                    fight.act(() -> leave(run[0], hero(fight)));
+                    fight.require("who is ready goes", () -> isOutside(hero(fight)));
+                    fight.require("without the other", () -> mate(fight).getInstanceId() == run[0].getInstanceId());
+                    fight.act(() -> leave(run[0], mate(fight)));
+                    fight.require(
+                            "the last one closes the mansion",
+                            () -> isOutside(mate(fight))
+                                    && InstanceManager.getInstance().getInstance(run[0].getInstanceId()) == null);
+
+                    final InstanceWorld first = run[0];
+                    fight.act(() -> run[0] = enter(fight));
+                    fight.require(
+                            "both may come again at once",
+                            () -> (run[0].getInstanceId() != first.getInstanceId())
+                                    && !isOpen(run[0], DOOR_OF_THE_START));
+                } finally {
+                    fight.act(() -> InstanceManager.getInstance().destroyInstance(run[0].getInstanceId()));
+                }
+            }));
+        }
+
+        /** Nobody knows their order: who errs has a golem to kill, and tries another one. */
+        private static void touchTheMonoliths(RecordedFight fight, InstanceWorld run) {
+            fight.act(() -> {
+                final List<Npc> stones = List.copyOf(run.getAliveNpcs(MONOLITH));
+                assertThat(stones).hasSize(6);
+                script().onFirstTalk(stones.getFirst(), hero(fight));
+                for (int round = 0; round < stones.size(); round++) {
+                    stones.stream().filter(Npc::isSpawned).forEach(stone -> script().onFirstTalk(stone, hero(fight)));
+                }
+            });
+            fight.require(
+                    "a wrong stone calls a golem",
+                    () -> !run.getAliveNpcs(GOLEMS, GOLEMS + 1).isEmpty());
+        }
+
+        private static void breakTheColumns(RecordedFight fight, InstanceWorld run) {
+            for (int row = 0; row < ROWS_OF_COLUMNS; row++) {
+                final int wall = FIRST_WALL + row;
+                final int[] y = {179_280 - (125 * row)};
+                fight.require("a wall stands behind each row", () -> !isOpen(run, wall));
+                fight.act(() -> run.getAliveNpcs(SHADOW_COLUMN).stream()
+                        .filter(column -> column.getSpawn().getY() == y[0])
+                        .filter(column -> !column.isInvul())
+                        .findFirst()
+                        .orElseThrow()
+                        .doDie(hero(fight)));
+                fight.play(UNTIL_A_DEATH_IS_TOLD);
+                fight.require("and falls with a true column of it", () -> isOpen(run, wall));
+            }
+        }
+
+        private static Player player(RecordedFight fight, String name) {
+            final Player player = fight.player(name, PlayerClass.WARLORD, 80, 0);
+            player.setInvul(true);
+            return player;
+        }
+
+        private static Player mate(RecordedFight fight) {
+            return fight.creature("mate");
+        }
+
+        private static InstanceWorld enter(RecordedFight fight) {
+            final Npc yiyen = World.getNpc(YIYEN);
+            for (Player player : List.of(hero(fight), mate(fight))) {
+                player.teleToLocation(yiyen.getLocation(), 0, 0);
+                player.onTeleported();
+            }
+            script().onTalk(yiyen, hero(fight));
+            hero(fight).onTeleported();
+            mate(fight).onTeleported();
+            return InstanceManager.getInstance().getWorld(hero(fight));
+        }
+
+        private static void leave(InstanceWorld run, Player player) {
+            script().onTalk(run.getNpc(SYMBOL_OF_TRUTH), player);
+            player.onTeleported();
+        }
+
+        private static boolean isOutside(Player player) {
+            return (player.getInstanceId() == 0) && player.isInsideRadius2D(OUTSIDE, 300);
+        }
+
+        private static List<Npc> monsters(InstanceWorld run) {
+            return run.getAliveNpcs().stream()
+                    .filter(npc -> npc.isSpawned() && npc.isMonster() && (npc.getId() != SHADOW_COLUMN))
+                    .toList();
+        }
+
+        private static void clear(RecordedFight fight, InstanceWorld run) {
+            fight.act(() -> monsters(run).forEach(monster -> monster.doDie(hero(fight))));
+            fight.play(UNTIL_A_DEATH_IS_TOLD);
+        }
+
+        private static void scratch(RecordedFight fight, Npc sample) {
+            sample.reduceCurrentHp(1, hero(fight), null);
+        }
+
+        /** @param status 1 for a true one that nobody has struck, 0 for a false one */
+        private static Npc sample(InstanceWorld run, int status) {
+            return entries(run, "FifthRoom")
+                    .filter(entry -> (int) ReflectionTestUtils.getField(entry, "status") == status)
+                    .filter(entry -> (int) ReflectionTestUtils.getField(entry, "count") == 0)
+                    .map(entry -> (Npc) ReflectionTestUtils.getField(entry, "npc"))
+                    .findFirst()
+                    .orElseThrow();
+        }
+
+        private static List<Npc> samples(InstanceWorld run, String room) {
+            return entries(run, room)
+                    .map(entry -> (Npc) ReflectionTestUtils.getField(entry, "npc"))
+                    .filter(npc -> npc.isSpawned() && !npc.isDead())
+                    .toList();
+        }
+
+        private static Stream<?> entries(InstanceWorld run, String room) {
+            return ((List<?>)
+                            ReflectionTestUtils.getField(run.getParameters().getObject(room, Object.class), "npcList"))
+                    .stream();
+        }
+
+        private static boolean isOpen(InstanceWorld run, int door) {
+            return run.getDoor(door).isOpen();
+        }
+
+        private static long count(Player player) {
+            return player.getInventory().getInventoryItemCount(CRYSTAL, -1);
+        }
+
+        private static Quest script() {
+            return ScriptManager.getInstance().getScript("DarkCloudMansion");
+        }
+    }
+
+    /** The Monastery of Silence: both tombs, Etis van Etina, the way out and in again. */
+    @Nested
+    @Order(3)
+    class RunOfTheMonasteryOfSilence {
+        private static final int ODD_GLOBE = 32_815;
+        private static final int ERIS = 32_792;
+        private static final int ELCADIA = 32_787;
+        private static final int ETIS = 18_949;
+        private static final int[] GUARDIANS_OF_SOLINA = {18_952, 18_953, 18_954, 18_955};
+        private static final int[] GUARDIANS_OF_THE_TOMB = {18_956, 18_957, 18_958, 18_959};
+        private static final int A_DOOR_OF_THE_ROOMS = 21_100_001;
+        private static final int[] DOORS_BEFORE_THE_TOMB = {21_100_101, 21_100_102, 21_100_103, 21_100_104};
+        private static final int DOOR_OF_THE_TOMB = 21_100_018;
+        /** Scroll, shield, sword and staff, each with what is done with it. */
+        private static final Map<Integer, String> RELICS =
+                Map.of(17_228, "USE_SCROLL", 17_229, "USE_SHIELD", 17_230, "USE_SWORD", 17_231, "USE_STAFF");
+
+        @Test
+        void player_shouldPassBothTombs_andLeaveWithElcadiaAfterTheDeathOfEtis() {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final InstanceWorld[] run = new InstanceWorld[1];
+                fight.act(() -> {
+                    final Player hero = fight.player("hero", PlayerClass.WARRIOR, 0);
+                    hero.setInvul(true);
+                    start("Q10295_SevenSignsSolinasTomb", hero).setMemoState(1);
+                    start("Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal", hero).setMemoState(2);
+                    RELICS.keySet().forEach(relic -> fight.give(hero, relic, 1));
+                    run[0] = enter(hero);
+                });
+                try {
+                    fight.play(Duration.ofSeconds(2));
+                    fight.require("Elcadia comes along", () -> alive(run[0], ELCADIA) == 1);
+                    fight.require("the rooms are open", () -> isOpen(run[0], A_DOOR_OF_THE_ROOMS));
+                    fight.require("the way to the tomb is shut", () -> !isOpen(run[0], DOORS_BEFORE_THE_TOMB));
+
+                    does(fight, run[0], "ENTER_Q10295");
+                    RELICS.values().forEach(use -> does(fight, run[0], use));
+                    // Without a relic nothing comes.
+                    does(fight, run[0], "USE_SCROLL");
+                    fight.require("a guardian for each relic", () -> alive(run[0], GUARDIANS_OF_SOLINA) == 4);
+                    kill(fight, run[0], GUARDIANS_OF_SOLINA);
+                    fight.require("the quest goes on", () -> memo(fight, "Q10295_SevenSignsSolinasTomb") == 2);
+
+                    does(fight, run[0], "CASKET_ROOM");
+                    does(fight, run[0], "TOMB_GUARDIAN_SPAWN");
+                    fight.require("the way to the tomb is open", () -> isOpen(run[0], DOORS_BEFORE_THE_TOMB));
+                    fight.require("the tomb is not", () -> !isOpen(run[0], DOOR_OF_THE_TOMB));
+                    kill(fight, run[0], GUARDIANS_OF_THE_TOMB);
+                    fight.require("now it is", () -> isOpen(run[0], DOOR_OF_THE_TOMB));
+                    fight.require("the quest is done here", () -> memo(fight, "Q10295_SevenSignsSolinasTomb") == 3);
+
+                    does(fight, run[0], "START_MOVIE_Q10296");
+                    fight.play(Duration.ofSeconds(61));
+                    fight.act(() -> hero(fight).onTeleported());
+                    fight.require("Etis waits after the film", () -> alive(run[0], ETIS) == 1);
+                    kill(fight, run[0], ETIS);
+                    fight.require(
+                            "his death counts",
+                            () -> memo(fight, "Q10296_SevenSignsOneWhoSeeksThePowerOfTheSeal") == 3);
+                    fight.play(Duration.ofSeconds(65));
+                    fight.require(
+                            "Elcadia is back with the player",
+                            () -> run[0].getAliveNpcs(ELCADIA).getFirst().isInsideRadius2D(hero(fight), 300));
+
+                    does(fight, run[0], "EXIT");
+                    fight.require("the player is out", () -> hero(fight).getInstanceId() == 0);
+                    fight.require("Elcadia is not left behind", () -> alive(run[0], ELCADIA) == 0);
+                    fight.act(() -> enter(hero(fight)));
+                    fight.require("Elcadia comes along again", () -> alive(run[0], ELCADIA) == 1);
+                } finally {
+                    fight.act(() -> InstanceManager.getInstance().destroyInstance(run[0].getInstanceId()));
+                }
+            }));
+        }
+
+        private static InstanceWorld enter(Player player) {
+            script().onTalk(new Npc(NpcData.getInstance().getTemplate(ODD_GLOBE)), player);
+            player.onTeleported();
+            return InstanceManager.getInstance().getWorld(player);
+        }
+
+        private static QuestState start(String quest, Player player) {
+            final QuestState state =
+                    ScriptManager.getInstance().getScript(quest).newQuestState(player);
+            state.setState(State.STARTED);
+            return state;
+        }
+
+        private static int memo(RecordedFight fight, String quest) {
+            return hero(fight).getQuestState(quest).getMemoState();
+        }
+
+        private static void does(RecordedFight fight, InstanceWorld run, String event) {
+            fight.act(() -> {
+                script().onEvent(event, run.getNpc(ERIS), hero(fight));
+                hero(fight).onTeleported();
+            });
+        }
+
+        private static void kill(RecordedFight fight, InstanceWorld run, int... ids) {
+            fight.act(() ->
+                    run.getAliveNpcs(ids).forEach(npc -> npc.reduceCurrentHp(npc.getMaxHp() + 1, hero(fight), null)));
+            fight.play(Duration.ofSeconds(8));
+        }
+
+        /** The list of an instance keeps whom a script has taken away. */
+        private static long alive(InstanceWorld run, int... ids) {
+            return run.getAliveNpcs(ids).stream().filter(Npc::isSpawned).count();
+        }
+
+        private static boolean isOpen(InstanceWorld run, int... doors) {
+            return IntStream.of(doors).allMatch(door -> run.getDoor(door).isOpen());
+        }
+
+        private static Quest script() {
+            return ScriptManager.getInstance().getScript("SSQMonasteryOfSilence");
+        }
+    }
+
+    /** The Chambers of Delusion: the rooms change under a party until it goes, or until the raid of a great one is over. */
+    @Nested
+    @Order(3)
+    class RunsOfTheChambersOfDelusion {
+        private static final int EAST = 127;
+        private static final int GUARDIAN_OF_THE_EAST = 32_658;
+        private static final int AENKINEL_OF_THE_EAST = 25_690;
+        private static final int GREAT = 131;
+        private static final int GUARDIAN_OF_THE_GREAT_SEAL = 32_662;
+        private static final int AENKINEL_OF_THE_GREAT_SEAL = 25_694;
+        private static final int MARK_OF_DELUSION = 15_311;
+        private static final int LEVEL = 82;
+        private static final List<String> PARTY = List.of("leader", "mate", "quitter");
+        /** Eight to ten minutes, with the earthquake before it. */
+        private static final Duration UNTIL_THE_NEXT_ROOM = Duration.ofSeconds(601);
+
+        private static final Duration UNTIL_ITS_DEATH_IS_TOLD = Duration.ofSeconds(8);
+
+        @Test
+        void party_shouldGoFromRoomToRoom_andComeAgainAtOnce() {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final InstanceWorld[] run = {gather(fight, GUARDIAN_OF_THE_EAST)};
+                try {
+                    fight.require("the party is in the chamber", () -> run[0].getTemplateId() == EAST);
+                    fight.require("in one room of it", () -> areTogether(fight, PARTY));
+                    fight.require(
+                            "the leader alone has the mark",
+                            () -> (marks(fight, "leader") == 1) && marks(fight, "mate") == 0);
+
+                    final Location[] room = new Location[1];
+                    fight.act(() -> {
+                        room[0] = leader(fight).getLocation();
+                        ask(fight, run[0], "leader", "next_room");
+                    });
+                    fight.require("the leader takes them to another room", () -> isAnother(fight, room[0]));
+                    fight.require("all of them", () -> areTogether(fight, PARTY));
+                    fight.require("for the mark", () -> marks(fight, "leader") == 0);
+                    fight.act(() -> {
+                        room[0] = leader(fight).getLocation();
+                        ask(fight, run[0], "leader", "next_room");
+                    });
+                    fight.require("without one nobody goes", () -> !isAnother(fight, room[0]));
+
+                    fight.play(UNTIL_THE_NEXT_ROOM);
+                    arrive(fight);
+                    fight.require("the rooms change by themselves", () -> isAnother(fight, room[0]));
+                    fight.require("for all of them", () -> areTogether(fight, PARTY));
+
+                    fight.act(() -> quitter(fight).leaveParty());
+                    fight.play(Duration.ofSeconds(61));
+                    arrive(fight);
+                    fight.require(
+                            "who leaves the party is put out, where it came from",
+                            () -> isWith(quitter(fight), GUARDIAN_OF_THE_EAST));
+                    fight.require("the others stay", () -> isInside(fight, run[0], "leader", "mate"));
+
+                    fight.act(
+                            () -> run[0].getAliveNpcs(AENKINEL_OF_THE_EAST).forEach(boss -> boss.doDie(leader(fight))));
+                    fight.play(UNTIL_ITS_DEATH_IS_TOLD);
+                    fight.require(
+                            "his death leaves the boxes", () -> !boxes(run[0]).isEmpty());
+                    fight.act(() -> room[0] = leader(fight).getLocation());
+                    fight.play(Duration.ofSeconds(61));
+                    arrive(fight);
+                    fight.require("a minute after it the room changes", () -> isAnother(fight, room[0]));
+                    fight.play(Duration.ofSeconds(10));
+                    fight.require(
+                            "and he comes back",
+                            () -> !run[0].getAliveNpcs(AENKINEL_OF_THE_EAST).isEmpty());
+
+                    fight.act(() -> ask(fight, run[0], "leader", "go_out"));
+                    fight.require(
+                            "the leader takes them out",
+                            () -> isWith(leader(fight), GUARDIAN_OF_THE_EAST)
+                                    && isWith(mate(fight), GUARDIAN_OF_THE_EAST));
+                    fight.play(Duration.ofSeconds(61));
+                    fight.require("and closes the chamber behind them", () -> isClosed(run[0]));
+
+                    final InstanceWorld first = run[0];
+                    fight.act(() -> run[0] = enter(fight, GUARDIAN_OF_THE_EAST));
+                    fight.require(
+                            "they may come again at once, into a new one",
+                            () -> isInside(fight, run[0], "leader", "mate")
+                                    && (run[0].getInstanceId() != first.getInstanceId()));
+                    fight.require("with a new mark", () -> marks(fight, "leader") == 1);
+                } finally {
+                    leaveNothing(fight, run[0], EAST);
+                }
+            }));
+        }
+
+        @Test
+        void party_shouldMeetTheRaidAtTheEnd_andWaitForTheNextDay() {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final InstanceWorld[] run = {gather(fight, GUARDIAN_OF_THE_GREAT_SEAL)};
+                try {
+                    fight.require("the party is in the great chamber", () -> run[0].getTemplateId() == GREAT);
+                    fight.play(Duration.ofMinutes(60));
+                    arrive(fight);
+                    fight.require(
+                            "in the last minutes it stands before the raid",
+                            () -> areTogether(fight, PARTY)
+                                    && run[0].getAliveNpcs(AENKINEL_OF_THE_GREAT_SEAL).stream()
+                                            .anyMatch(boss -> boss.isInsideRadius2D(leader(fight), 1_000)));
+                    fight.require("and has got more time for it", () -> isInside(fight, run[0], "leader", "mate"));
+
+                    final Location[] room = new Location[1];
+                    fight.act(() -> room[0] = leader(fight).getLocation());
+                    fight.play(UNTIL_THE_NEXT_ROOM);
+                    arrive(fight);
+                    fight.require("nobody is taken from that room", () -> !isAnother(fight, room[0]));
+
+                    fight.act(() ->
+                            run[0].getAliveNpcs(AENKINEL_OF_THE_GREAT_SEAL).forEach(boss -> boss.doDie(leader(fight))));
+                    fight.play(UNTIL_ITS_DEATH_IS_TOLD);
+                    fight.require(
+                            "his death leaves the boxes", () -> !boxes(run[0]).isEmpty());
+                    fight.require(
+                            "and takes the run of the day from everybody",
+                            () -> PARTY.stream().allMatch(name -> isTaken(fight.creature(name))));
+                    fight.play(Duration.ofMinutes(5).plusSeconds(1));
+                    arrive(fight);
+                    fight.require("five minutes later the chamber is closed", () -> isClosed(run[0]));
+                    fight.require(
+                            "and all are outside",
+                            () -> PARTY.stream()
+                                    .allMatch(name -> fight.creature(name).getInstanceId() == 0));
+
+                    fight.act(() -> {
+                        PARTY.forEach(name -> bring(fight.creature(name), GUARDIAN_OF_THE_GREAT_SEAL));
+                        enter(fight, GUARDIAN_OF_THE_GREAT_SEAL);
+                    });
+                    fight.require(
+                            "no second run on this day", () -> leader(fight).getInstanceId() == 0);
+
+                    fight.act(() -> {
+                        PARTY.forEach(
+                                name -> InstanceManager.getInstance().deleteInstanceTime(fight.creature(name), GREAT));
+                        run[0] = enter(fight, GUARDIAN_OF_THE_GREAT_SEAL);
+                    });
+                    fight.require(
+                            "one on the next, with its raid",
+                            () -> isInside(fight, run[0], "leader", "mate", "quitter")
+                                    && !run[0].getAliveNpcs(AENKINEL_OF_THE_GREAT_SEAL)
+                                            .isEmpty());
+                } finally {
+                    leaveNothing(fight, run[0], GREAT);
+                }
+            }));
+        }
+
+        private static InstanceWorld gather(RecordedFight fight, int guardian) {
+            final InstanceWorld[] run = new InstanceWorld[1];
+            fight.act(() -> {
+                final Player leader = fight.player("leader", PlayerClass.WARLORD, LEVEL, 0);
+                final Party party = new Party(leader, PartyDistributionType.FINDERS_KEEPERS);
+                leader.setParty(party);
+                fight.player("mate", PlayerClass.WARLORD, LEVEL, 100).joinParty(party);
+                fight.player("quitter", PlayerClass.WARLORD, LEVEL, 200).joinParty(party);
+                for (String name : PARTY) {
+                    fight.<Player>creature(name).setInvul(true);
+                    bring(fight.creature(name), guardian);
+                }
+                run[0] = enter(fight, guardian);
+            });
+            return run[0];
+        }
+
+        private static void bring(Player player, int guardian) {
+            player.teleToLocation(World.getNpc(guardian).getLocation());
+            player.onTeleported();
+        }
+
+        /** Through the NPC, as a player does. */
+        private static InstanceWorld enter(RecordedFight fight, int guardian) {
+            final Npc npc = World.getNpc(guardian);
+            chamberOf(guardian).onTalk(npc, leader(fight));
+            PARTY.forEach(name -> fight.<Player>creature(name).onTeleported());
+            return InstanceManager.getInstance().getWorld(leader(fight));
+        }
+
+        private static void ask(RecordedFight fight, InstanceWorld run, String who, String event) {
+            final Player player = fight.creature(who);
+            final Npc manager = run.getAliveNpcs().stream()
+                    .filter(npc -> npc.getName().equals("Delusion Manager"))
+                    .min(Comparator.comparingDouble(player::calculateDistance2D))
+                    .orElseThrow();
+            chamberOf(run.getTemplateId() == EAST ? GUARDIAN_OF_THE_EAST : GUARDIAN_OF_THE_GREAT_SEAL)
+                    .onEvent(event, manager, player);
+            PARTY.forEach(name -> fight.<Player>creature(name).onTeleported());
+        }
+
+        /** The clients have loaded the new place. */
+        private static void arrive(RecordedFight fight) {
+            fight.act(() -> PARTY.forEach(name -> fight.<Player>creature(name).onTeleported()));
+        }
+
+        private static Quest chamberOf(int guardian) {
+            return ScriptManager.getInstance()
+                    .getScript(guardian == GUARDIAN_OF_THE_EAST ? "ChamberOfDelusionEast" : "ChamberOfDelusionSquare");
+        }
+
+        private static Player leader(RecordedFight fight) {
+            return fight.creature("leader");
+        }
+
+        private static Player mate(RecordedFight fight) {
+            return fight.creature("mate");
+        }
+
+        private static Player quitter(RecordedFight fight) {
+            return fight.creature("quitter");
+        }
+
+        private static boolean areTogether(RecordedFight fight, List<String> names) {
+            return names.stream()
+                    .allMatch(name -> fight.<Player>creature(name).isInsideRadius2D(leader(fight), 300)
+                            && (fight.creature(name).getInstanceId()
+                                    == leader(fight).getInstanceId()));
+        }
+
+        /** The rooms lie 850 and more from one another. */
+        private static boolean isAnother(RecordedFight fight, Location room) {
+            return !leader(fight).isInsideRadius2D(room, 500);
+        }
+
+        private static boolean isInside(RecordedFight fight, InstanceWorld run, String... names) {
+            return Stream.of(names).allMatch(name -> fight.creature(name).getInstanceId() == run.getInstanceId());
+        }
+
+        private static boolean isWith(Player player, int guardian) {
+            return (player.getInstanceId() == 0) && player.isInsideRadius2D(World.getNpc(guardian), 300);
+        }
+
+        private static List<Npc> boxes(InstanceWorld run) {
+            return run.getAliveNpcs().stream()
+                    .filter(npc -> (npc.getId() == 18_838) || (npc.getId() == 18_820))
+                    .toList();
+        }
+
+        private static long marks(RecordedFight fight, String name) {
+            return fight.<Player>creature(name).getInventory().getInventoryItemCount(MARK_OF_DELUSION, -1);
+        }
+
+        private static boolean isTaken(Player player) {
+            return InstanceManager.getInstance().getInstanceTime(player, GREAT) > ClockBridge.wallMillis();
+        }
+
+        private static boolean isClosed(InstanceWorld run) {
+            return InstanceManager.getInstance().getInstance(run.getInstanceId()) == null;
+        }
+
+        private static void leaveNothing(RecordedFight fight, InstanceWorld run, int template) {
+            fight.act(() -> {
+                InstanceManager.getInstance().destroyInstance(run.getInstanceId());
+                for (String name : PARTY) {
+                    InstanceManager.getInstance().deleteInstanceTime(fight.creature(name), template);
+                    forget(fight.creature(name));
+                }
+            });
+        }
+    }
+
+    /** The Conquerors' Sepulcher from the statue to the goblet, and the same party again an hour later. */
+    @Nested
+    @Order(3)
+    class RunsOfTheFourSepulchers {
+        private static final int STATUE = 31_921;
+        private static final int SEPULCHER = 200_221;
+        private static final int[] GATEKEEPERS = {31_925, 31_926, 31_927, 31_928, 31_929};
+        private static final int[] GATES = {25_150_012, 25_150_013, 25_150_014, 25_150_015, 25_150_016};
+        private static final int MYSTERIOUS_CHEST = 31_468;
+        private static final int KEY_CHEST = 31_467;
+        private static final int TELEPORTER = 31_452;
+        private static final int REWARD_CHEST = 18_256;
+        private static final int CONQUEROR = 25_346;
+        private static final int ENTRANCE_PASS = 7_075;
+        private static final int USED_PASS = 7_261;
+        private static final int CHAPEL_KEY = 7_260;
+        private static final int GOBLET = 7_256;
+        private static final List<String> PARTY = List.of("hero", "second", "third", "fourth");
+
+        @Test
+        void party_shouldWinAGoblet_andFindTheSepulcherFromItsBeginning_anHourLater() {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                fight.act(() -> {
+                    final Quest goblets = ScriptManager.getInstance().getScript("Q00620_FourGoblets");
+                    Party party = null;
+                    for (String name : PARTY) {
+                        final Player member = fight.player(name, PlayerClass.WARRIOR, 0);
+                        member.setInvul(true);
+                        goblets.newQuestState(member).setState(State.STARTED);
+                        fight.give(member, ENTRANCE_PASS, 2);
+                        if (party == null) {
+                            party = new Party(member, PartyDistributionType.FINDERS_KEEPERS);
+                            member.setParty(party);
+                        } else {
+                            member.joinParty(party);
+                        }
+                    }
+                    gather(fight);
+                });
+                try {
+                    fight.act(() -> talk(fight, statue(), "ENTER"));
+                    fight.require(
+                            "nobody enters before the hour", () -> !sepulcher().hasPlayersInside());
+
+                    fight.play(Duration.ofMinutes(56));
+                    fight.act(() -> talk(fight, statue(), "ENTER"));
+                    fight.require("the party is in", () -> membersInside(fight) == PARTY.size());
+                    fight.require("a pass is taken from each", () -> held(fight, ENTRANCE_PASS) == PARTY.size());
+                    fight.require("a used one is given to each", () -> held(fight, USED_PASS) == PARTY.size());
+                    fight.play(Duration.ofMinutes(4).plusSeconds(5));
+                    for (int room = 0; room < GATES.length; room++) {
+                        clearTheRoom(fight);
+                        passTheGate(fight, room);
+                    }
+                    fight.playUntil(() -> !inside(CONQUEROR).isEmpty());
+                    fight.act(() -> strikeDown(fight, inside(CONQUEROR)));
+                    fight.play(Duration.ofSeconds(10));
+                    fight.require("the goblet is with who is near", () -> held(fight, GOBLET) >= 1);
+                    fight.require(
+                            "the way out is there", () -> inside(TELEPORTER).size() == 1);
+                    fight.require(
+                            "so are the chests", () -> !inside(REWARD_CHEST).isEmpty());
+
+                    fight.play(Duration.ofMinutes(50));
+                    fight.require(
+                            "the time is over for everybody", () -> !sepulcher().hasPlayersInside());
+                    fight.act(() -> gather(fight));
+                    waitForTheHour(fight);
+                    fight.act(() -> talk(fight, statue(), "ENTER"));
+                    fight.require("the party is in again", () -> membersInside(fight) == PARTY.size());
+                    fight.require(
+                            "nothing of the first run is left",
+                            () -> inside(REWARD_CHEST, TELEPORTER).isEmpty());
+                    fight.require(
+                            "every gate is shut", () -> IntStream.of(GATES).noneMatch(gate -> isOpen(gate)));
+                    fight.play(Duration.ofMinutes(5));
+                    clearTheRoom(fight);
+                    passTheGate(fight, 0);
+                } finally {
+                    fight.act(() -> {
+                        script().cancelAllQuestTimers();
+                        inside(MYSTERIOUS_CHEST, KEY_CHEST, TELEPORTER).forEach(Npc::deleteMe);
+                        monsters().forEach(Npc::deleteMe);
+                        PARTY.forEach(name -> forget(fight.creature(name)));
+                    });
+                }
+            }));
+        }
+
+        /** Until there is a key: a monster that comes later is struck down too, and a petrified one once it can be. */
+        private static void clearTheRoom(RecordedFight fight) {
+            fight.require(
+                    "a chest calls the monsters", () -> inside(MYSTERIOUS_CHEST).size() == 1);
+            fight.act(() -> script().onFirstTalk(inside(MYSTERIOUS_CHEST).getFirst(), hero(fight)));
+            fight.require("they have come", () -> !monsters().isEmpty());
+            final boolean[] key = new boolean[1];
+            for (int step = 0; (step < 100) && !key[0]; step++) {
+                fight.act(() -> strikeDown(fight, monsters()));
+                fight.play(Duration.ofSeconds(6));
+                fight.act(() -> key[0] = !inside(KEY_CHEST).isEmpty());
+            }
+            fight.require("there is a key", () -> inside(KEY_CHEST).size() == 1);
+            fight.act(() -> script().onFirstTalk(inside(KEY_CHEST).getFirst(), hero(fight)));
+            fight.require("the hero has it", () -> held(fight, CHAPEL_KEY) == 1);
+        }
+
+        private static void passTheGate(RecordedFight fight, int room) {
+            fight.require("the gate %d is shut".formatted(room + 1), () -> !isOpen(GATES[room]));
+            fight.act(() -> talk(fight, inside(GATEKEEPERS[room]).getFirst(), "OPEN_GATE"));
+            fight.require("the gate %d opens".formatted(room + 1), () -> isOpen(GATES[room]));
+            fight.play(Duration.ofSeconds(16));
+            fight.require("and shuts behind them", () -> !isOpen(GATES[room]));
+        }
+
+        private static void waitForTheHour(RecordedFight fight) {
+            final int[] minute = new int[1];
+            for (int waited = 0; waited < 60; waited++) {
+                fight.act(() -> minute[0] = (int) (ClockBridge.wallMillis() / 60_000 % 60));
+                if (minute[0] >= 55) {
+                    return;
+                }
+                fight.play(Duration.ofMinutes(1));
+            }
+        }
+
+        private static void gather(RecordedFight fight) {
+            for (String name : PARTY) {
+                final Player member = fight.creature(name);
+                member.teleToLocation(181_000, -85_595, -7_200);
+                member.onTeleported();
+            }
+        }
+
+        private static void talk(RecordedFight fight, Npc npc, String event) {
+            script().onEvent(event, npc, hero(fight));
+            for (String name : PARTY) {
+                ((Player) fight.creature(name)).onTeleported();
+            }
+        }
+
+        private static void strikeDown(RecordedFight fight, List<Npc> npcs) {
+            npcs.forEach(npc -> npc.reduceCurrentHp(npc.getMaxHp() + 1, hero(fight), null));
+        }
+
+        private static Npc statue() {
+            return World.getNpc(STATUE);
+        }
+
+        private static List<Npc> monsters() {
+            return sepulcher().getCharactersInside().stream()
+                    .filter(Monster.class::isInstance)
+                    .map(Npc.class::cast)
+                    .filter(npc -> !npc.isDead())
+                    .toList();
+        }
+
+        private static List<Npc> inside(int... ids) {
+            return sepulcher().getCharactersInside().stream()
+                    .filter(Npc.class::isInstance)
+                    .map(Npc.class::cast)
+                    .filter(npc -> !npc.isDead() && IntStream.of(ids).anyMatch(id -> id == npc.getId()))
+                    .toList();
+        }
+
+        private static long membersInside(RecordedFight fight) {
+            return PARTY.stream()
+                    .filter(name -> sepulcher().isCharacterInZone(fight.creature(name)))
+                    .count();
+        }
+
+        private static long held(RecordedFight fight, int item) {
+            return PARTY.stream()
+                    .mapToLong(name ->
+                            ((Player) fight.creature(name)).getInventory().getInventoryItemCount(item, -1))
+                    .sum();
+        }
+
+        private static boolean isOpen(int door) {
+            return DoorData.getInstance().getDoor(door).isOpen();
+        }
+
+        private static ZoneType sepulcher() {
+            return ZoneManager.getInstance().getZoneById(SEPULCHER);
+        }
+
+        private static Quest script() {
+            return ScriptManager.getInstance().getScript("FourSepulchers");
+        }
+    }
+
+    /** Tully's Workshop: its doors, the seventh floor and what Tully leaves behind him. */
+    @Nested
+    @Order(3)
+    class TullysWorkshop {
+        private static final int DOORMAN = 18_445;
+        private static final int[] HIS_DOORS = {19_260_001, 19_260_002};
+        private static final int[] FOLLOWERS = {25_600, 25_601, 25_602};
+        private static final int CUBE = 32_467;
+        private static final Location SEVENTH_FLOOR = new Location(-12_501, 281_397, -11_936);
+        private static final int EIGHTH_FLOOR = -10_492;
+        private static final int TULLY = 25_544;
+        private static final Location HIS_ROOM = new Location(-12_557, 273_901, -9_000);
+        private static final int[] DOORS_OF_HIS_ROOM = {19_260_051, 19_260_052};
+        private static final int CONTRAPTION = 32_371;
+        private static final int TOMBSTONE = 32_344;
+        private static final int[] MEDALS = {10_427, 10_428, 10_429, 10_430, 10_431};
+
+        @Test
+        void doorman_shouldOpenItsDoors_andShutThemTwoMinutesLater() {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                fight.act(() -> {
+                    final Player hero = fight.player("hero", PlayerClass.WARRIOR, 0);
+                    script().onEvent("open", World.getNpc(DOORMAN), hero);
+                });
+                fight.require("the doors are open", () -> areOpen(HIS_DOORS));
+                fight.play(Duration.ofSeconds(125));
+                fight.require(
+                        "the doors are shut", () -> IntStream.of(HIS_DOORS).noneMatch(door -> areOpen(door)));
+            }));
+        }
+
+        @Test
+        void seventhFloor_shouldLetThePlayersOut_onceItsMastersAreDead() {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                fight.act(() -> {
+                    moveTo(fight.player("hero", PlayerClass.WARRIOR, 0), SEVENTH_FLOOR);
+                    hero(fight).setInvul(true);
+                });
+                try {
+                    fight.require(
+                            "three masters are there",
+                            () -> seen(fight, FOLLOWERS).size() == 3);
+                    fight.act(() -> seen(fight, FOLLOWERS)
+                            .forEach(npc -> npc.reduceCurrentHp(npc.getMaxHp() + 1, hero(fight), null)));
+                    fight.play(Duration.ofSeconds(70));
+                    fight.require(
+                            "the cube is on their floor",
+                            () -> seen(fight, CUBE).size() == 1);
+                    fight.act(() ->
+                            moveTo(hero(fight), seen(fight, CUBE).getFirst().getLocation()));
+                    fight.play(Duration.ofMinutes(10));
+                    fight.act(() -> hero(fight).onTeleported());
+                    fight.require(
+                            "it takes whoever stands near it to the eighth",
+                            () -> hero(fight).getZ() > EIGHTH_FLOOR - 100);
+                    fight.play(Duration.ofMinutes(2).plusSeconds(5));
+                    fight.act(() -> moveTo(hero(fight), SEVENTH_FLOOR));
+                    fight.require(
+                            "the masters are back", () -> seen(fight, FOLLOWERS).size() == 3);
+                } finally {
+                    fight.act(() -> forget(hero(fight)));
+                }
+            }));
+        }
+
+        @Test
+        void tully_shouldLeaveFiveMedals_whichOpenTheWayOut() {
+            onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final List<String> names = List.of("hero", "second", "third", "fourth", "fifth");
+                fight.act(() -> {
+                    Party party = null;
+                    for (String name : names) {
+                        final Player member = fight.player(name, PlayerClass.WARRIOR, 0);
+                        member.setInvul(true);
+                        moveTo(member, HIS_ROOM);
+                        if (party == null) {
+                            party = new Party(member, PartyDistributionType.FINDERS_KEEPERS);
+                            member.setParty(party);
+                        } else {
+                            member.joinParty(party);
+                        }
+                    }
+                    final Npc tully = Quest.addSpawn(TULLY, HIS_ROOM);
+                    tully.reduceCurrentHp(tully.getMaxHp() + 1, hero(fight), null);
+                });
+                try {
+                    fight.play(Duration.ofSeconds(10));
+                    fight.require("his room is open", () -> areOpen(DOORS_OF_HIS_ROOM));
+                    // They fight the golems first, and the detonator gives them ten minutes.
+                    fight.play(Duration.ofMinutes(2));
+                    fight.require(
+                            "five contraptions wait",
+                            () -> seen(fight, CONTRAPTION).size() == MEDALS.length);
+                    fight.act(() -> {
+                        final List<Npc> contraptions = seen(fight, CONTRAPTION);
+                        for (int i = 0; i < names.size(); i++) {
+                            script().onEvent("take_reward", contraptions.get(i), fight.creature(names.get(i)));
+                        }
+                    });
+                    fight.require(
+                            "each of the five has its own medal",
+                            () -> IntStream.of(MEDALS)
+                                    .allMatch(medal -> names.stream()
+                                                    .mapToLong(name -> ((Player) fight.creature(name))
+                                                            .getInventory()
+                                                            .getInventoryItemCount(medal, -1))
+                                                    .sum()
+                                            == 1));
+                    fight.act(() -> {
+                        final Npc tombstone = seen(fight, TOMBSTONE).getFirst();
+                        names.forEach(name -> moveTo(fight.creature(name), tombstone.getLocation()));
+                        script().onTalk(tombstone, hero(fight));
+                        names.forEach(name -> ((Player) fight.creature(name)).onTeleported());
+                    });
+                    fight.require(
+                            "they are out",
+                            () -> names.stream()
+                                    .allMatch(name ->
+                                            ((Player) fight.creature(name)).isInsideRadius2D(26_612, 248_567, 0, 200)));
+                } finally {
+                    fight.act(() -> names.forEach(name -> forget(fight.creature(name))));
+                }
+            }));
+        }
+
+        private static void moveTo(Player player, Location place) {
+            player.teleToLocation(place);
+            player.onTeleported();
+        }
+
+        private static boolean areOpen(int... doors) {
+            return IntStream.of(doors)
+                    .allMatch(door -> DoorData.getInstance().getDoor(door).isOpen());
+        }
+
+        /** On the floor of the hero: a player sees through the ceilings, and each floor has a cube of its own. */
+        private static List<Npc> seen(RecordedFight fight, int... ids) {
+            return World.getVisibleObjects(hero(fight), Npc.class).stream()
+                    .filter(npc -> !npc.isDead()
+                            && (Math.abs(npc.getZ() - hero(fight).getZ()) < 700)
+                            && IntStream.of(ids).anyMatch(id -> id == npc.getId()))
+                    .toList();
+        }
+
+        private static Quest script() {
+            return ScriptManager.getInstance().getScript("TullyWorkshop");
+        }
+    }
+
+    @Nested
+    @Order(3)
+    class WandersInAnInstance {
+        /** The monsters of the Mithril Mine may wander by their own data and walk no round: only the template forbids it. */
+        @ParameterizedTest(name = "template {0}: somebody wanders {2}")
+        @CsvSource({"138, general, false", "43, general, true"})
+        void monsters_shouldWanderOnlyWhereTheTemplateLetsThem(int template, String group, boolean wander) {
+            final List<Boolean> wandering = onLoop(() -> {
+                final Instance instance = InstanceManager.getInstance().createDynamicInstance(template);
+                try {
+                    return instance.spawnGroup(group).stream()
+                            .filter(Npc::isMonster)
+                            .map(Npc::isRandomWalkingEnabled)
+                            .toList();
+                } finally {
+                    InstanceManager.getInstance().destroyInstance(instance.getId());
+                }
+            });
+
+            assertThat(wandering).as("a check of the check").isNotEmpty();
+            assertThat(wandering.contains(true)).isEqualTo(wander);
+        }
+    }
+}
