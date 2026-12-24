@@ -190,6 +190,7 @@ final class HallScenes {
                 highest.put(hall, bidder);
             }
         }
+        assertThat(sales(SOLD)).as("sales that still go on when all have bid").isEqualTo(SOLD.size());
         winners = highest;
     }
 
