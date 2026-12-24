@@ -19,13 +19,13 @@
  */
 package app.l2nx.highfive.scripts.vehicles;
 
-import app.l2nx.highfive.entity.actor.holders.creature.VehiclePathPoint;
 import app.l2nx.highfive.entity.actor.instance.Boat;
-import app.l2nx.highfive.managers.BoatManager;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.SoundPlayedAt;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.vehicle.BoatManager;
+import app.l2nx.highfive.vehicle.VehiclePathPoint;
 import lombok.extern.slf4j.Slf4j;
 
 /**
