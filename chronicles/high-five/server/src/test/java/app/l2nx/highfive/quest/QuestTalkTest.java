@@ -74,6 +74,18 @@ class QuestTalkTest {
     }
 
     @Test
+    void talk_shouldStartTheQuest_whenNobodyIsAsked() {
+        try (ScriptPlay play = new ScriptPlay(new Command())) {
+            final Player player = play.player();
+
+            play.talk(player, GIVER);
+            play.talk(player, GIVER);
+
+            assertThat(play.pagesOf(player)).containsExactly("begun.htm", "go.htm");
+        }
+    }
+
+    @Test
     void talk_shouldOfferTheQuestAgain_whenItIsRepeatable() {
         try (ScriptPlay play = new ScriptPlay(new RepeatableErrand())) {
             final Player player = play.player();
@@ -128,6 +140,15 @@ class QuestTalkTest {
             final QuestRegistration quest = new Quests().define(on, 1);
             quest.start(GIVER).offer("offer.htm").accept("start.htm");
             quest.talk(HELPER).atStep(1).run(talk -> talk.progress().finishRepeatable());
+        }
+    }
+
+    private static final class Command implements Script {
+        @Override
+        public void register(ScriptRegistration on) {
+            final QuestRegistration quest = new Quests().define(on, 1);
+            quest.start(GIVER).startAtOnce("begun.htm");
+            quest.talk(GIVER).atStep(1).open("go.htm");
         }
     }
 

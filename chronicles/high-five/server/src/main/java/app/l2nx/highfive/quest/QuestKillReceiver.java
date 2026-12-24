@@ -4,7 +4,9 @@
  */
 package app.l2nx.highfive.quest;
 
+import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.groups.AbstractPlayerGroup;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.script.Kill;
 import app.l2nx.highfive.script.ScriptRegistration;
@@ -42,23 +44,38 @@ public final class QuestKillReceiver {
         });
     }
 
+    /** Of the party only; for a boss see {@link #byEveryRaidMember}. */
     public QuestKillAnswer byEveryMember() {
-        return creditedTo(this::membersAtStep);
+        return creditedTo(kill -> atStep(kill.player().getParty(), kill, PlayerConfig.ALT_PARTY_RANGE));
+    }
+
+    /** Of the command channel of the killer, else of the party. */
+    public QuestKillAnswer byEveryRaidMember() {
+        return byEveryRaidMember(PlayerConfig.ALT_PARTY_RANGE);
+    }
+
+    /** @param reach how far a member may stand from the monster */
+    public QuestKillAnswer byEveryRaidMember(int reach) {
+        return creditedTo(kill -> {
+            final Party party = kill.player().getParty();
+            return atStep(
+                    (party != null) && party.isInCommandChannel() ? party.getCommandChannel() : party, kill, reach);
+        });
     }
 
     private QuestKillAnswer creditedTo(Function<Kill, List<Player>> credited) {
         return new QuestKillAnswer(quest, on, npcIds, credited, finished);
     }
 
-    private List<Player> membersAtStep(Kill kill) {
+    /** @param group {@code null} for a player alone */
+    private List<Player> atStep(AbstractPlayerGroup group, Kill kill, int reach) {
         final List<Player> members = new ArrayList<>();
-        final Party party = kill.player().getParty();
-        if (party == null) {
+        if (group == null) {
             members.add(kill.player());
         } else {
-            party.collectMembers(members);
+            group.collectMembers(members);
         }
-        members.removeIf(member -> !isAtStep(member) || !PartyDraw.isInReach(member, kill.player(), kill.npc()));
+        members.removeIf(member -> !isAtStep(member) || !PartyDraw.isInReach(member, kill.player(), kill.npc(), reach));
         return members;
     }
 
