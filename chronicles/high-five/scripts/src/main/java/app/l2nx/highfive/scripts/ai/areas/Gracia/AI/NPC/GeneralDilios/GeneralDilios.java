@@ -19,78 +19,74 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Gracia.AI.NPC.GeneralDilios;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.spawns.Spawn;
-import app.l2nx.highfive.mechanics.script.Script;
-import java.util.LinkedHashSet;
-import java.util.Set;
+import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.Neighbours;
+import java.time.Duration;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Dilios AI
+ * General Dilios drills his guards at the Keucereus Alliance Base: six salutes, one a minute, then a call to the adventurers.
+ *
  * @author JIV, Sephiroth, Apocalipce
  */
-public class GeneralDilios extends Script {
-    private static final int GENERAL_ID = 32549;
-    private static final int GUARD_ID = 32619;
+@RequiredArgsConstructor
+public final class GeneralDilios implements Script {
+    private static final int GENERAL = 32549;
+    private static final int GUARD = 32619;
+    private static final int PARADE_GROUND = 900;
+    private static final int SALUTE = 4;
+    private static final int SALUTES_BEFORE_A_CALL = 6;
 
-    private Npc general = null;
-    private final Set<Spawn> guards = new LinkedHashSet<>();
+    private static final Duration BETWEEN_TWO_ORDERS = Duration.ofMinutes(1);
+    private static final Duration UNTIL_THE_SALUTE = Duration.ofMillis(3_400);
+    private static final Duration BETWEEN_TWO_STABS = Duration.ofMillis(1_500);
+    private static final int STABS = 3;
 
-    private static final NpcStringId[] DILIOS_TEXT = {
-        NpcStringId
-                .MESSENGER_INFORM_THE_PATRONS_OF_THE_KEUCEREUS_ALLIANCE_BASE_WE_RE_GATHERING_BRAVE_ADVENTURERS_TO_ATTACK_TIAT_S_MOUNTED_TROOP_THAT_S_ROOTED_IN_THE_SEED_OF_DESTRUCTION,
-        // NpcStringId.MESSENGER_INFORM_THE_PATRONS_OF_THE_KEUCEREUS_ALLIANCE_BASE_THE_SEED_OF_DESTRUCTION_IS_CURRENTLY_SECURED_UNDER_THE_FLAG_OF_THE_KEUCEREUS_ALLIANCE,
-        // NpcStringId.MESSENGER_INFORM_THE_PATRONS_OF_THE_KEUCEREUS_ALLIANCE_BASE_TIATS_MOUNTED_TROOP_IS_CURRENTLY_TRYING_TO_RETAKE_SEED_OF_DESTRUCTION_COMMIT_ALL_THE_AVAILABLE_REINFORCEMENTS_INTO_SEED_OF_DESTRUCTION,
-        NpcStringId
-                .MESSENGER_INFORM_THE_BROTHERS_IN_KUCEREUS_CLAN_OUTPOST_BRAVE_ADVENTURERS_WHO_HAVE_CHALLENGED_THE_SEED_OF_INFINITY_ARE_CURRENTLY_INFILTRATING_THE_HALL_OF_EROSION_THROUGH_THE_DEFENSIVELY_WEAK_HALL_OF_SUFFERING,
-        // NpcStringId.MESSENGER_INFORM_THE_BROTHERS_IN_KUCEREUS_CLAN_OUTPOST_SWEEPING_THE_SEED_OF_INFINITY_IS_CURRENTLY_COMPLETE_TO_THE_HEART_OF_THE_SEED_EKIMUS_IS_BEING_DIRECTLY_ATTACKED_AND_THE_UNDEAD_REMAINING_IN_THE_HALL_OF_SUFFERING_ARE_BEING_ERADICATED,
-        NpcStringId
-                .MESSENGER_INFORM_THE_PATRONS_OF_THE_KEUCEREUS_ALLIANCE_BASE_THE_SEED_OF_INFINITY_IS_CURRENTLY_SECURED_UNDER_THE_FLAG_OF_THE_KEUCEREUS_ALLIANCE
-        // NpcStringId.MESSENGER_INFORM_THE_PATRONS_OF_THE_KEUCEREUS_ALLIANCE_BASE_THE_RESURRECTED_UNDEAD_IN_THE_SEED_OF_INFINITY_ARE_POURING_INTO_THE_HALL_OF_SUFFERING_AND_THE_HALL_OF_EROSION
-        // NpcStringId.MESSENGER_INFORM_THE_BROTHERS_IN_KUCEREUS_CLAN_OUTPOST_EKIMUS_IS_ABOUT_TO_BE_REVIVED_BY_THE_RESURRECTED_UNDEAD_IN_SEED_OF_INFINITY_SEND_ALL_REINFORCEMENTS_TO_THE_HEART_AND_THE_HALL_OF_SUFFERING
-    };
+    private static final List<NpcStringId> CALLS = List.of(
+            NpcStringId
+                    .MESSENGER_INFORM_THE_PATRONS_OF_THE_KEUCEREUS_ALLIANCE_BASE_WE_RE_GATHERING_BRAVE_ADVENTURERS_TO_ATTACK_TIAT_S_MOUNTED_TROOP_THAT_S_ROOTED_IN_THE_SEED_OF_DESTRUCTION,
+            NpcStringId
+                    .MESSENGER_INFORM_THE_BROTHERS_IN_KUCEREUS_CLAN_OUTPOST_BRAVE_ADVENTURERS_WHO_HAVE_CHALLENGED_THE_SEED_OF_INFINITY_ARE_CURRENTLY_INFILTRATING_THE_HALL_OF_EROSION_THROUGH_THE_DEFENSIVELY_WEAK_HALL_OF_SUFFERING,
+            NpcStringId
+                    .MESSENGER_INFORM_THE_PATRONS_OF_THE_KEUCEREUS_ALLIANCE_BASE_THE_SEED_OF_INFINITY_IS_CURRENTLY_SECURED_UNDER_THE_FLAG_OF_THE_KEUCEREUS_ALLIANCE);
 
-    public GeneralDilios() {
-        addSpawnId(GENERAL_ID, GUARD_ID);
-    }
+    private final Speech speech;
+    private final Timers timers;
+    private final Neighbours neighbours;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (event.startsWith("command_")) {
-            int value = Integer.parseInt(event.substring(8));
-            if (value < 6) {
-                general.say(ChatType.NPC_GENERAL, NpcStringId.STABBING_THREE_TIMES);
-                startQuestTimer("guard_animation_0", 3400, null, null);
+    public void register(ScriptRegistration on) {
+        on.npc(GENERAL).spawn(general -> giveAnOrderLater(general, 0));
+    }
+
+    private void giveAnOrderLater(Npc general, int given) {
+        timers.with(general).after(BETWEEN_TWO_ORDERS, () -> {
+            if (given < SALUTES_BEFORE_A_CALL) {
+                speech.say(general, NpcStringId.STABBING_THREE_TIMES);
+                timers.with(general).after(UNTIL_THE_SALUTE, () -> stab(general, STABS));
+                giveAnOrderLater(general, given + 1);
             } else {
-                value = -1;
-                general.say(ChatType.NPC_SHOUT, getRandomEntry(DILIOS_TEXT));
+                speech.shout(general, CALLS.get(ClockBridge.random().nextInt(CALLS.size())));
+                giveAnOrderLater(general, 0);
             }
-
-            startQuestTimer("command_" + (value + 1), 60000, null, null);
-        } else if (event.startsWith("guard_animation_")) {
-            final int value = Integer.parseInt(event.substring(16));
-            for (Spawn guard : guards) {
-                guard.getLastSpawn().broadcastSocialAction(4);
-            }
-
-            if (value < 2) {
-                startQuestTimer("guard_animation_" + (value + 1), 1500, null, null);
-            }
-        }
-
-        return super.onEvent(event, npc, player);
+        });
     }
 
-    @Override
-    public void onSpawn(Npc npc) {
-        if (npc.getId() == GENERAL_ID) {
-            startQuestTimer("command_0", 60000, null, null);
-            general = npc;
-        } else if (npc.getId() == GUARD_ID) {
-            guards.add(npc.getSpawn());
+    private void stab(Npc general, int times) {
+        neighbours
+                .of(general, PARADE_GROUND, GUARD)
+                .forEach(guard -> Replication.emit(guard, GestureShown.of(guard, SALUTE)));
+        if (times > 1) {
+            timers.with(general).after(BETWEEN_TWO_STABS, () -> stab(general, times - 1));
         }
     }
 }

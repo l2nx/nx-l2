@@ -19,92 +19,81 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Bernarde;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.hellbound.Hellbound;
 import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.item.Items.Exchanged;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Talk;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Bernarde AI.
+ * Bernarde, a native of Hellbound, trusts whoever looks like one: holy water for badges, and the treasure of the natives back.
+ *
  * @author DS
  */
-public class Bernarde extends Script {
-    private static final Hellbound HELLBOUND = new Hellbound();
-
-    // NPCs
+@RequiredArgsConstructor
+public final class Bernarde implements Script {
     private static final int BERNARDE = 32300;
-
-    // Misc
-    private static final int NATIVE_TRANSFORM = 101;
-
-    // Items
+    private static final int LOOKS_OF_A_NATIVE = 101;
     private static final int HOLY_WATER = 9673;
-    private static final int DARION_BADGE = 9674;
-    private static final int TREASURE = 9684;
+    private static final int DARIONS_BADGE = 9674;
+    private static final int PRICE = 5;
+    private static final int NATIVE_TREASURE = 9684;
+    private static final int TRUST_FOR_A_TREASURE = 1_000;
 
-    private static final Items ITEMS = new Items();
-
-    public Bernarde() {
-        addFirstTalkId(BERNARDE);
-        addStartNpc(BERNARDE);
-        addTalkId(BERNARDE);
-    }
+    private final Items items;
+    private final Hellbound hellbound;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        switch (event) {
-            case "HolyWater": {
-                if (HELLBOUND.level() != 2) {
-                    return "32300-02c.htm";
-                }
+    public void register(ScriptRegistration on) {
+        on.npc(BERNARDE)
+                .firstTalk(this::greet)
+                .pages("32300-02a.htm")
+                .link("HolyWater", this::sellHolyWater)
+                .link("Treasure", this::takeTheTreasure)
+                .link("rumors", click -> click.open("32300-" + hellbound.level() + "r.htm"));
+    }
 
-                return switch (ITEMS.exchange(player, Items.item(DARION_BADGE, 5), Items.item(HOLY_WATER, 1))) {
-                    case DONE -> "32300-02b.htm";
-                    case NOT_ENOUGH -> "32300-02c.htm";
-                    case REFUSED -> null;
-                };
-            }
-            case "Treasure": {
-                if ((HELLBOUND.level() == 3) && hasQuestItems(player, TREASURE)) {
-                    HELLBOUND.addTrust(getQuestItemsCount(player, TREASURE) * 1000);
-                    takeItems(player, TREASURE, -1);
-                    return "32300-02d.htm";
-                }
-
-                return "32300-02e.htm";
-            }
-            case "rumors": {
-                return "32300-" + HELLBOUND.level() + "r.htm";
-            }
+    private void greet(Talk talk) {
+        final int level = hellbound.level();
+        if (!looksLikeANative(talk.player())) {
+            talk.open(level < 2 ? "32300-01.htm" : "32300-03.htm");
+            return;
         }
-
-        return event;
+        talk.open(
+                switch (level) {
+                    case 0, 1 -> "32300-01a.htm";
+                    case 2 -> "32300-02.htm";
+                    case 3 -> "32300-01c.htm";
+                    case 4 -> "32300-01d.htm";
+                    default -> "32300-01f.htm";
+                });
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        switch (HELLBOUND.level()) {
-            case 0:
-            case 1: {
-                return isTransformed(player) ? "32300-01a.htm" : "32300-01.htm";
-            }
-            case 2: {
-                return isTransformed(player) ? "32300-02.htm" : "32300-03.htm";
-            }
-            case 3: {
-                return isTransformed(player) ? "32300-01c.htm" : "32300-03.htm";
-            }
-            case 4: {
-                return isTransformed(player) ? "32300-01d.htm" : "32300-03.htm";
-            }
-            default: {
-                return isTransformed(player) ? "32300-01f.htm" : "32300-03.htm";
-            }
+    private static boolean looksLikeANative(Player player) {
+        return player.isTransformed() && (player.getTransformation().getId() == LOOKS_OF_A_NATIVE);
+    }
+
+    private void sellHolyWater(Click click) {
+        final Exchanged outcome = hellbound.level() == 2
+                ? items.exchange(click.player(), Items.item(DARIONS_BADGE, PRICE), Items.item(HOLY_WATER, 1))
+                : Exchanged.NOT_ENOUGH;
+        if (outcome != Exchanged.REFUSED) {
+            click.open(outcome.isDone() ? "32300-02b.htm" : "32300-02c.htm");
         }
     }
 
-    private static boolean isTransformed(Player player) {
-        return player.isTransformed() && (player.getTransformation().getId() == NATIVE_TRANSFORM);
+    private void takeTheTreasure(Click click) {
+        final long treasures = items.count(click.player(), NATIVE_TREASURE);
+        if ((hellbound.level() != 3) || (treasures == 0)) {
+            click.open("32300-02e.htm");
+            return;
+        }
+        items.takeAll(click.player(), NATIVE_TREASURE);
+        hellbound.addTrust(treasures * TRUST_FOR_A_TREASURE);
+        click.open("32300-02d.htm");
     }
 }

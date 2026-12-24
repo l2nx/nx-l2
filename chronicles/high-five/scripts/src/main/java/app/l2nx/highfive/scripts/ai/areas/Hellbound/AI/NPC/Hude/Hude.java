@@ -23,100 +23,103 @@
  */
 package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Hude;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.hellbound.Hellbound;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.item.Items.Exchanged;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Talk;
 import app.l2nx.highfive.shop.Multisells;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Hude AI.
+ * Hude of the caravan changes a certificate for the next one and trades with whoever has it.
+ *
  * @author DS
  */
-public class Hude extends Script {
-    private static final Hellbound HELLBOUND = new Hellbound();
-
-    // NPCs
+@RequiredArgsConstructor
+public final class Hude implements Script {
     private static final int HUDE = 32298;
-
-    // Items
-    private static final int BASIC_CERT = 9850;
-    private static final int STANDART_CERT = 9851;
-    private static final int PREMIUM_CERT = 9852;
+    private static final int BASIC_CERTIFICATE = 9850;
+    private static final int STANDARD_CERTIFICATE = 9851;
+    private static final int PREMIUM_CERTIFICATE = 9852;
     private static final int MARK_OF_BETRAYAL = 9676;
     private static final int LIFE_FORCE = 9681;
     private static final int CONTAINED_LIFE_FORCE = 9682;
-    private static final int MAP = 9994;
-    private static final int STINGER = 10012;
+    private static final int SCORPION_POISON_STINGER = 10012;
+    private static final int MAP_OF_HELLBOUND = 9994;
 
-    public Hude() {
-        addFirstTalkId(HUDE);
-        addStartNpc(HUDE);
-        addTalkId(HUDE);
-    }
+    private static final int MIN_LEVEL_FOR_STANDARD = 4;
+    private static final List<ItemHolder> PRICE_OF_STANDARD = List.of(
+            Items.item(MARK_OF_BETRAYAL, 30),
+            Items.item(SCORPION_POISON_STINGER, 60),
+            Items.item(BASIC_CERTIFICATE, 1));
+    private static final int MIN_LEVEL_FOR_PREMIUM = 7;
+    private static final List<ItemHolder> PRICE_OF_PREMIUM = List.of(
+            Items.item(LIFE_FORCE, 56), Items.item(CONTAINED_LIFE_FORCE, 14), Items.item(STANDARD_CERTIFICATE, 1));
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        switch (event) {
-            case "scertif": {
-                if ((HELLBOUND.level() > 3)
-                        && hasQuestItems(player, BASIC_CERT)
-                        && (getQuestItemsCount(player, MARK_OF_BETRAYAL) >= 30)
-                        && (getQuestItemsCount(player, STINGER) >= 60)) {
-                    takeItems(player, MARK_OF_BETRAYAL, 30);
-                    takeItems(player, STINGER, 60);
-                    takeItems(player, BASIC_CERT, 1);
-                    giveItems(player, STANDART_CERT, 1);
-                    return "32298-04a.htm";
-                }
+    private static final int GOODS_FOR_STANDARD = 322980001;
+    private static final int GOODS_FOR_PREMIUM = 322980002;
 
-                return "32298-04b.htm";
-            }
-            case "pcertif": {
-                if ((HELLBOUND.level() > 6)
-                        && hasQuestItems(player, STANDART_CERT)
-                        && (getQuestItemsCount(player, LIFE_FORCE) >= 56)
-                        && (getQuestItemsCount(player, CONTAINED_LIFE_FORCE) >= 14)) {
-                    takeItems(player, LIFE_FORCE, 56);
-                    takeItems(player, CONTAINED_LIFE_FORCE, 14);
-                    takeItems(player, STANDART_CERT, 1);
-                    giveItems(player, PREMIUM_CERT, 1);
-                    giveItems(player, MAP, 1);
-                    return "32298-06a.htm";
-                }
-
-                return "32298-06b.htm";
-            }
-            case "multisell1": {
-                if (hasQuestItems(player, STANDART_CERT) || hasQuestItems(player, PREMIUM_CERT)) {
-                    Multisells.getInstance().open(npc, player, 322980001);
-                }
-                break;
-            }
-            case "multisell2": {
-                if (hasQuestItems(player, PREMIUM_CERT)) {
-                    Multisells.getInstance().open(npc, player, 322980002);
-                }
-                break;
-            }
-        }
-
-        return super.onEvent(event, npc, player);
-    }
+    private final Items items;
+    private final Multisells multisells;
+    private final Hellbound hellbound;
 
     @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        String htmltext = null;
-        if (!hasAtLeastOneQuestItem(player, BASIC_CERT, STANDART_CERT, PREMIUM_CERT)) {
-            htmltext = "32298-01.htm";
-        } else if (hasQuestItems(player, BASIC_CERT) && !hasAtLeastOneQuestItem(player, STANDART_CERT, PREMIUM_CERT)) {
-            htmltext = "32298-03.htm";
-        } else if (hasQuestItems(player, STANDART_CERT) && !hasQuestItems(player, PREMIUM_CERT)) {
-            htmltext = "32298-05.htm";
-        } else if (hasQuestItems(player, PREMIUM_CERT)) {
-            htmltext = "32298-07.htm";
-        }
+    public void register(ScriptRegistration on) {
+        on.npc(HUDE)
+                .firstTalk(this::greet)
+                .link("scertif", this::certifyStandard)
+                .link("pcertif", this::certifyPremium)
+                .link("multisell1", this::sellForStandard)
+                .link("multisell2", this::sellForPremium);
+    }
 
-        return htmltext;
+    private void greet(Talk talk) {
+        final Player player = talk.player();
+        if (items.has(player, PREMIUM_CERTIFICATE)) {
+            talk.open("32298-07.htm");
+        } else if (items.has(player, STANDARD_CERTIFICATE)) {
+            talk.open("32298-05.htm");
+        } else {
+            talk.open(items.has(player, BASIC_CERTIFICATE) ? "32298-03.htm" : "32298-01.htm");
+        }
+    }
+
+    private void certifyStandard(Click click) {
+        final Exchanged outcome = hellbound.level() < MIN_LEVEL_FOR_STANDARD
+                ? Exchanged.NOT_ENOUGH
+                : items.exchange(click.player(), PRICE_OF_STANDARD, List.of(Items.item(STANDARD_CERTIFICATE, 1)));
+        if (outcome != Exchanged.REFUSED) {
+            click.open(outcome.isDone() ? "32298-04a.htm" : "32298-04b.htm");
+        }
+    }
+
+    private void certifyPremium(Click click) {
+        final Exchanged outcome = hellbound.level() < MIN_LEVEL_FOR_PREMIUM
+                ? Exchanged.NOT_ENOUGH
+                : items.exchange(
+                        click.player(),
+                        PRICE_OF_PREMIUM,
+                        List.of(Items.item(PREMIUM_CERTIFICATE, 1), Items.item(MAP_OF_HELLBOUND, 1)));
+        if (outcome != Exchanged.REFUSED) {
+            click.open(outcome.isDone() ? "32298-06a.htm" : "32298-06b.htm");
+        }
+    }
+
+    private void sellForStandard(Click click) {
+        if (items.has(click.player(), STANDARD_CERTIFICATE) || items.has(click.player(), PREMIUM_CERTIFICATE)) {
+            multisells.open(click.npc(), click.player(), GOODS_FOR_STANDARD);
+        }
+    }
+
+    private void sellForPremium(Click click) {
+        if (items.has(click.player(), PREMIUM_CERTIFICATE)) {
+            multisells.open(click.npc(), click.player(), GOODS_FOR_PREMIUM);
+        }
     }
 }
