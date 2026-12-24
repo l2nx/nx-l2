@@ -19,17 +19,20 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00651_RunawayYouth;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.homeward.HomewardCourse;
+import app.l2nx.highfive.scripts.quests.homeward.HomewardErrand;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Runaway Youth (651)
  * @author malyelfik
  */
-public class Q00651_RunawayYouth extends Quest {
+@RequiredArgsConstructor
+public final class Q00651_RunawayYouth implements Script {
     // NPCs
     private static final int BATIDAE = 31989;
     private static final int IVAN = 32014;
@@ -39,65 +42,29 @@ public class Q00651_RunawayYouth extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 26;
+    private static final int ADENA = 2883;
 
-    public Q00651_RunawayYouth() {
-        super(651);
-        addStartNpc(IVAN);
-        addTalkId(BATIDAE, IVAN);
-    }
+    private final HomewardCourse course;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = null;
-        if (event.equals("32014-03.html")) {
-            htmltext = event;
-        } else if (event.equals("32014-04.htm")) {
-            if (!hasQuestItems(player, SOE)) {
-                return "32014-05.htm";
-            }
-
-            qs.startQuest();
-            takeItems(player, SOE, 1);
-            npc.deleteMe();
-            htmltext = event;
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        course.register(
+                on,
+                HomewardErrand.builder()
+                        .questId(651)
+                        .traveller(IVAN)
+                        .family(BATIDAE)
+                        .minLevel(MIN_LEVEL)
+                        .need(Items.item(SOE, 1))
+                        .startedPage("32014-02.html")
+                        .acceptedPage(() -> "32014-04.htm")
+                        .reward(this::pay)
+                        .build());
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case IVAN: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        htmltext = (player.getLevel() >= MIN_LEVEL) ? "32014-01.htm" : "32014-01a.htm";
-                        break;
-                    }
-                    case State.STARTED: {
-                        htmltext = "32014-02.html";
-                        break;
-                    }
-                }
-                break;
-            }
-            case BATIDAE: {
-                if (qs.isStarted()) {
-                    giveAdena(player, 2883, true);
-                    qs.exitQuest(true, true);
-                    htmltext = "31989-01.html";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    private String pay(Player player) {
+        items.rewardAdena(player, ADENA);
+        return "31989-01.html";
     }
 }

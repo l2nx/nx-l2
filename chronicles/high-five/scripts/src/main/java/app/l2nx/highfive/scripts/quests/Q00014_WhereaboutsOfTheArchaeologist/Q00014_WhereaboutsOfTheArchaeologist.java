@@ -22,18 +22,19 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00014_WhereaboutsOfTheArchaeologist;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.delivery.Delivery;
+import app.l2nx.highfive.scripts.quests.delivery.DeliveryCourse;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Whereabouts of the Archaeologist (14)<br>
  * Original Jython script by disKret.
  * @author nonom
  */
-public class Q00014_WhereaboutsOfTheArchaeologist extends Quest {
+@RequiredArgsConstructor
+public final class Q00014_WhereaboutsOfTheArchaeologist implements Script {
     // NPCs
     private static final int LIESEL = 31263;
     private static final int GHOST_OF_ADVENTURER = 31538;
@@ -41,80 +42,20 @@ public class Q00014_WhereaboutsOfTheArchaeologist extends Quest {
     // Item
     private static final int LETTER = 7253;
 
-    public Q00014_WhereaboutsOfTheArchaeologist() {
-        super(14);
-        addStartNpc(LIESEL);
-        addTalkId(LIESEL, GHOST_OF_ADVENTURER);
-        registerQuestItems(LETTER);
-    }
+    private final DeliveryCourse course;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = event;
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return htmltext;
-        }
-
-        switch (event) {
-            case "31263-02.html": {
-                if (!qs.isCreated()) {
-                    return null;
-                }
-
-                qs.startQuest();
-                giveItems(player, LETTER, 1);
-                break;
-            }
-            case "31538-01.html": {
-                if (qs.isCond(1) && hasQuestItems(player, LETTER)) {
-                    giveAdena(player, 136928, true);
-                    addExpAndSp(player, 325881, 32524);
-                    qs.exitQuest(false, true);
-                } else {
-                    htmltext = "31538-02.html";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        final int npcId = npc.getId();
-
-        switch (qs.getState()) {
-            case State.COMPLETED: {
-                htmltext = getAlreadyCompletedMsg(player);
-                break;
-            }
-            case State.CREATED: {
-                if (npcId == LIESEL) {
-                    htmltext = (player.getLevel() < 74) ? "31263-01.html" : "31263-00.htm";
-                }
-                break;
-            }
-            case State.STARTED: {
-                if (qs.isCond(1)) {
-                    switch (npcId) {
-                        case LIESEL: {
-                            htmltext = "31263-02.html";
-                            break;
-                        }
-                        case GHOST_OF_ADVENTURER: {
-                            htmltext = "31538-00.html";
-                            break;
-                        }
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        course.register(
+                on,
+                Delivery.builder()
+                        .questId(14)
+                        .sender(LIESEL)
+                        .receiver(GHOST_OF_ADVENTURER)
+                        .item(LETTER)
+                        .adena(136928)
+                        .exp(325881)
+                        .sp(32524)
+                        .build());
     }
 }

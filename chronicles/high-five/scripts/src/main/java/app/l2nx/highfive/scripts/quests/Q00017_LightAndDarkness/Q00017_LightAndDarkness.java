@@ -22,120 +22,100 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00017_LightAndDarkness;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q00015_SweetWhispers.Q00015_SweetWhispers;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Light And Darkness (17)<br>
  * Original jython script by disKret, Skeleton & DrLecter.
  * @author nonom
  */
-public class Q00017_LightAndDarkness extends Quest {
+@RequiredArgsConstructor
+public final class Q00017_LightAndDarkness implements Script {
     // NPCs
     private static final int HIERARCH = 31517;
-    private static final int SAINT_ALTAR_1 = 31508;
-    private static final int SAINT_ALTAR_2 = 31509;
-    private static final int SAINT_ALTAR_3 = 31510;
-    private static final int SAINT_ALTAR_4 = 31511;
+    // In the order in which the blood is sprinkled: the first at the first step.
+    private static final int[] SAINT_ALTARS = {31508, 31509, 31510, 31511};
 
     // Item
     private static final int BLOOD_OF_SAINT = 7168;
 
-    public Q00017_LightAndDarkness() {
-        super(17);
-        addStartNpc(HIERARCH);
-        addTalkId(HIERARCH, SAINT_ALTAR_1, SAINT_ALTAR_2, SAINT_ALTAR_3, SAINT_ALTAR_4);
-        registerQuestItems(BLOOD_OF_SAINT);
-    }
+    // Misc
+    private static final int MIN_LEVEL = 61;
+
+    private static final int FIRST_ALTAR = 1;
+    private static final int RETURN = 5;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = event;
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return htmltext;
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 17).items(BLOOD_OF_SAINT);
+
+        quest.start(HIERARCH)
+                .requires(
+                        player -> quests.of(player, Q00015_SweetWhispers.class).isCompleted(), "31517-06.html")
+                .offer("31517-00.htm")
+                .requires(click -> click.player().getLevel() >= MIN_LEVEL, "31517-02a.html")
+                .pages("31517-01.htm")
+                .accept("31517-02.html", this::handOverTheBlood);
+        quest.talk(HIERARCH).atStep(RETURN).run(this::reward);
+
+        for (int i = 0; i < SAINT_ALTARS.length; i++) {
+            final int step = FIRST_ALTAR + i;
+            final int altarsLeft = SAINT_ALTARS.length - i;
+            quest.talk(HIERARCH).atStep(step).run(talk -> showProgress(talk, altarsLeft));
+            registerAltar(quest, SAINT_ALTARS[i], step);
         }
-
-        switch (event) {
-            case "31517-02.html": {
-                if (!qs.isCreated()) {
-                    return null;
-                }
-
-                if (player.getLevel() >= 61) {
-                    qs.startQuest();
-                    giveItems(player, BLOOD_OF_SAINT, 4);
-                } else {
-                    htmltext = "31517-02a.html";
-                }
-                break;
-            }
-            case "31508-02.html":
-            case "31509-02.html":
-            case "31510-02.html":
-            case "31511-02.html": {
-                final int cond = qs.getCond();
-                final int npcId = Integer.parseInt(event.replace("-02.html", ""));
-                if ((cond == (npcId - 31507)) && hasQuestItems(player, BLOOD_OF_SAINT)) {
-                    htmltext = npcId + "-01.html";
-                    takeItems(player, BLOOD_OF_SAINT, 1);
-                    qs.setCond(cond + 1, true);
-                }
-                break;
-            }
-        }
-
-        return htmltext;
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.COMPLETED: {
-                htmltext = getAlreadyCompletedMsg(player);
-                break;
-            }
-            case State.CREATED: {
-                final QuestState qs2 = player.getQuestState(Q00015_SweetWhispers.class.getSimpleName());
-                htmltext = ((qs2 != null) && qs2.isCompleted()) ? "31517-00.htm" : "31517-06.html";
-                break;
-            }
-            case State.STARTED: {
-                final long blood = getQuestItemsCount(player, BLOOD_OF_SAINT);
-                final int npcId = npc.getId();
-                switch (npcId) {
-                    case HIERARCH: {
-                        if (qs.getCond() < 5) {
-                            htmltext = (blood >= 5) ? "31517-05.html" : "31517-04.html";
-                        } else {
-                            addExpAndSp(player, 697040, 54887);
-                            qs.exitQuest(false, true);
-                            htmltext = "31517-03.html";
-                        }
-                        break;
-                    }
-                    case SAINT_ALTAR_1:
-                    case SAINT_ALTAR_2:
-                    case SAINT_ALTAR_3:
-                    case SAINT_ALTAR_4: {
-                        if ((npcId - 31507) == qs.getCond()) {
-                            htmltext = npcId + ((blood > 0) ? "-00.html" : "-02.html");
-                        } else if (qs.getCond() > (npcId - 31507)) {
-                            htmltext = npcId + "-03.html";
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
+    private void registerAltar(QuestRegistration quest, int altar, int step) {
+        quest.talk(altar)
+                .atStep(step)
+                .run(talk -> talk.open(altar + (items.has(talk.player(), BLOOD_OF_SAINT) ? "-00.html" : "-02.html")));
+        for (int later = step + 1; later <= RETURN; later++) {
+            quest.talk(altar).atStep(later).open(altar + "-03.html");
+        }
+        quest.link(altar, altar + "-02.html").atStep(step).run(click -> sprinkle(click, altar, step + 1));
+    }
+
+    private void handOverTheBlood(QuestClick click) {
+        items.give(click.player(), BLOOD_OF_SAINT, SAINT_ALTARS.length);
+        click.open("31517-02.html");
+    }
+
+    private void sprinkle(QuestClick click, int altar, int nextStep) {
+        if (!items.take(click.player(), BLOOD_OF_SAINT, 1)) {
+            click.open(altar + "-02.html");
+            return;
         }
 
-        return htmltext;
+        click.progress().advanceTo(nextStep);
+        click.open(altar + "-01.html");
+    }
+
+    private void showProgress(QuestTalk talk, int altarsLeft) {
+        if (items.count(talk.player(), BLOOD_OF_SAINT) >= altarsLeft) {
+            talk.open("31517-04.html");
+            return;
+        }
+
+        // He casts out who has lost the blood. They may ask for the task again.
+        talk.progress().drop();
+        talk.open("31517-05.html");
+    }
+
+    private void reward(QuestTalk talk) {
+        quests.rewardExperience(talk.player(), 697040, 54887);
+        talk.progress().finish();
+        talk.open("31517-03.html");
     }
 }

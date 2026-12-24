@@ -22,18 +22,22 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00018_MeetingWithTheGoldenRam;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Meeting With The Golden Ram (18)<br>
  * Original jython script by disKret.
  * @author nonom
  */
-public class Q00018_MeetingWithTheGoldenRam extends Quest {
+@RequiredArgsConstructor
+public final class Q00018_MeetingWithTheGoldenRam implements Script {
     // NPCs
     private static final int DONAL = 31314;
     private static final int DAISY = 31315;
@@ -42,81 +46,53 @@ public class Q00018_MeetingWithTheGoldenRam extends Quest {
     // Item
     private static final int BOX = 7245;
 
-    public Q00018_MeetingWithTheGoldenRam() {
-        super(18);
-        addStartNpc(DONAL);
-        addTalkId(DONAL, DAISY, ABERCROMBIE);
-        registerQuestItems(BOX);
-    }
+    // Misc
+    private static final int MIN_LEVEL = 66;
+
+    private static final int RECEIVE_THE_CARGO = 1;
+    private static final int GO_TO_THE_SWAMP = 2;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = event;
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return htmltext;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 18).items(BOX);
 
-        switch (event) {
-            case "31314-03.html": {
-                if (player.getLevel() >= 66) {
-                    qs.startQuest();
-                } else {
-                    htmltext = "31314-02.html";
-                }
-                break;
-            }
-            case "31315-02.html": {
-                if (!qs.isCond(1)) {
-                    return null;
-                }
+        quest.start(DONAL)
+                .offer("31314-01.htm")
+                .requires(click -> click.player().getLevel() >= MIN_LEVEL, "31314-02.html")
+                .accept("31314-03.html");
+        quest.talk(DONAL).atStep(RECEIVE_THE_CARGO, GO_TO_THE_SWAMP).open("31314-04.html");
 
-                qs.setCond(2, true);
-                giveItems(player, BOX, 1);
-                break;
-            }
-            case "31555-02.html": {
-                if (hasQuestItems(player, BOX)) {
-                    giveAdena(player, 40000, true);
-                    addExpAndSp(player, 126668, 11731);
-                    qs.exitQuest(false, true);
-                }
-                break;
-            }
-        }
+        quest.talk(DAISY).atStep(RECEIVE_THE_CARGO).open("31315-01.html");
+        quest.talk(DAISY).atStep(GO_TO_THE_SWAMP).open("31315-03.html");
+        quest.link(DAISY, "31315-02.html").atStep(RECEIVE_THE_CARGO).run(this::handOverTheBox);
 
-        return htmltext;
+        quest.talk(ABERCROMBIE).atStep(GO_TO_THE_SWAMP).run(this::receive);
+        quest.link(ABERCROMBIE, "31555-02.html").atStep(GO_TO_THE_SWAMP).run(this::reward);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        final int npcId = npc.getId();
+    private void handOverTheBox(QuestClick click) {
+        click.progress().advanceTo(GO_TO_THE_SWAMP);
+        items.give(click.player(), BOX, 1);
+        click.open("31315-02.html");
+    }
 
-        switch (qs.getState()) {
-            case State.COMPLETED: {
-                htmltext = getAlreadyCompletedMsg(player);
-                break;
-            }
-            case State.CREATED: {
-                if (npcId == DONAL) {
-                    htmltext = "31314-01.htm";
-                }
-                break;
-            }
-            case State.STARTED: {
-                if (npcId == DONAL) {
-                    htmltext = "31314-04.html";
-                } else if (npcId == DAISY) {
-                    htmltext = (qs.getCond() < 2) ? "31315-01.html" : "31315-03.html";
-                } else if ((npcId == ABERCROMBIE) && qs.isCond(2) && hasQuestItems(player, BOX)) {
-                    htmltext = "31555-01.html";
-                }
-                break;
-            }
+    private void receive(QuestTalk talk) {
+        if (items.has(talk.player(), BOX)) {
+            talk.open("31555-01.html");
+        } else {
+            talk.openNothingHere();
         }
+    }
 
-        return htmltext;
+    private void reward(QuestClick click) {
+        if (items.has(click.player(), BOX)) {
+            items.rewardAdena(click.player(), 40000);
+            quests.rewardExperience(click.player(), 126668, 11731);
+            click.progress().finish();
+        }
+        click.open("31555-02.html");
     }
 }

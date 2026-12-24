@@ -19,84 +19,36 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00121_PavelTheGiant;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.errand.Errand;
+import app.l2nx.highfive.scripts.quests.errand.ErrandCourse;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Pavel the Giants (121)<br>
  * Original Jython script by Ethernaly.
  * @author malyelfik
  */
-public class Q00121_PavelTheGiant extends Quest {
+@RequiredArgsConstructor
+public final class Q00121_PavelTheGiant implements Script {
     // NPCs
     private static final int NEWYEAR = 31961;
     private static final int YUMI = 32041;
 
-    public Q00121_PavelTheGiant() {
-        super(121);
-        addStartNpc(NEWYEAR);
-        addTalkId(NEWYEAR, YUMI);
-    }
+    private final ErrandCourse course;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return getNoQuestMsg(player);
-        }
-
-        switch (event) {
-            case "31961-02.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "32041-02.html": {
-                if (!qs.isStarted()) {
-                    return null;
-                }
-
-                addExpAndSp(player, 346320, 26069);
-                qs.exitQuest(false, true);
-                break;
-            }
-        }
-
-        return event;
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case NEWYEAR: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        htmltext = (player.getLevel() >= 70) ? "31961-01.htm" : "31961-00.htm";
-                        break;
-                    }
-                    case State.STARTED: {
-                        htmltext = "31961-03.html";
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = getAlreadyCompletedMsg(player);
-                        break;
-                    }
-                }
-                break;
-            }
-            case YUMI: {
-                if (qs.isStarted()) {
-                    htmltext = "32041-01.html";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        course.register(
+                on,
+                Errand.builder()
+                        .questId(121)
+                        .sender(NEWYEAR)
+                        .receiver(YUMI)
+                        .minLevel(70)
+                        .exp(346320)
+                        .sp(26069)
+                        .build());
     }
 }
