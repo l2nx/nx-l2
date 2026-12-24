@@ -833,6 +833,15 @@ class HighFiveApplicationTest extends BootSmokeTest {
             assertThat(actual.body()).containsPattern("executor_pool_max_threads\\{[^}]*name=\"l2nx-game-packets\"");
         }
 
+        @ParameterizedTest(name = "{0}")
+        @ValueSource(strings = {"hikaricp_connections_active", "hikaricp_connections_acquire_seconds_bucket"})
+        void prometheus_shouldExposeThePoolOfTheDatabase(String meter) throws Exception {
+            final HttpResponse<String> actual = get("/actuator/prometheus");
+
+            assertThat(actual.statusCode()).isEqualTo(200);
+            assertThat(actual.body()).containsPattern("(?m)^" + meter + "\\{[^}]*pool=\"");
+        }
+
         @Test
         void prometheus_shouldExposePlayersOnline() throws Exception {
             final HttpResponse<String> actual = get("/actuator/prometheus");
