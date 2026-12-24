@@ -340,7 +340,12 @@ public final class ClientView {
         objects.clear();
         relations.clear();
         trim();
-        MassWork.leaveLists(this);
+        if (toLeave.isEmpty()) {
+            // It stands in no list and has no number to be taken out of one by.
+            end();
+        } else {
+            MassWork.leaveLists(this);
+        }
     }
 
     /** For {@link MassWork}: views that were closed right after each other. */
