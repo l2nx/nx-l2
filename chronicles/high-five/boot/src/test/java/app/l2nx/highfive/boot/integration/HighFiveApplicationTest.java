@@ -1982,7 +1982,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
                         fight.play(Duration.ofSeconds(1));
                         fight.require("the key opens the room", () -> isOpen(run[0], door));
                         if (room == (SECRET_ROOMS.size() - 1)) {
-                            fight.act(() -> strike(fight, monsters(run[0]).getFirst()));
+                            fight.act(
+                                    () -> monsters(run[0]).stream().skip(1).forEach(monster -> strike(fight, monster)));
                             fight.play(Duration.ofSeconds(8));
                             fight.require(
                                     "Darnel waits for the last of them",
@@ -2424,35 +2425,43 @@ class HighFiveApplicationTest extends BootSmokeTest {
     @Nested
     @Order(3)
     class FightWithFreya {
-        private static final int TEMPLATE = 139;
         private static final int SIRRA = 32_762;
         private static final int DOOR = 23_140_101;
         private static final int FREYA_ON_THE_THRONE = 29_177;
         private static final int FREYA_AT_HER_SPELL = 29_178;
-        private static final int FREYA = 29_179;
-        private static final int KNIGHT = 18_855;
-        private static final int GLAKIAS = 25_699;
         private static final int JINIA_IN_THE_FIGHT = 18_850;
         private static final int KEGOR = 18_851;
         private static final String QUEST = "Q10286_ReunionWithSirra";
 
+        /** The hard one has a boss of its own, no part of the quest, and six minutes for Glakias. */
+        private enum Mode {
+            EASY("enterEasy", 139, 29_179, 18_855, 25_699),
+            HARD("enterHardcore", 144, 29_180, 18_856, 25_700);
+
+            private final String entry;
+            private final int template;
+            private final int freya;
+            private final int knight;
+            private final int glakias;
+
+            Mode(String entry, int template, int freya, int knight, int glakias) {
+                this.entry = entry;
+                this.template = template;
+                this.freya = freya;
+                this.knight = knight;
+                this.glakias = glakias;
+            }
+        }
+
         /** #682: the script has known only the players of the first entry. */
-        @Test
-        void freya_shouldFightThroughFourStages_andNotForgetWhoHasLoggedInAgain() {
+        @ParameterizedTest
+        @EnumSource
+        void freya_shouldFightThroughFourStages_andNotForgetWhoHasLoggedInAgain(Mode mode) {
             StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
                 final InstanceWorld[] run = new InstanceWorld[1];
                 fight.act(() -> {
-                    final Player hero = fight.player("hero", PlayerClass.WARRIOR, 0);
-                    final Player mate = fight.player("mate", PlayerClass.WARRIOR, 100);
-                    final Party party = new Party(hero, PartyDistributionType.FINDERS_KEEPERS);
-                    hero.setParty(party);
-                    mate.joinParty(party);
-                    hero.setAccessLevel(100);
-                    script().onEvent("enterEasy", null, hero);
-                    hero.setAccessLevel(0);
-                    hero.onTeleported();
-                    mate.onTeleported();
-                    run[0] = InstanceManager.getInstance().getWorld(hero);
+                    enter(fight, mode);
+                    run[0] = InstanceManager.getInstance().getWorld(hero(fight));
                 });
                 try {
                     fight.require("both are in", () -> run[0].getAllowed().size() == 2);
@@ -2471,33 +2480,34 @@ class HighFiveApplicationTest extends BootSmokeTest {
                         script().onEvent("openDoor", run[0].getNpc(SIRRA), hero(fight));
                     });
                     fight.require("the door is open", () -> run[0].getDoor(DOOR).isOpen());
-                    fight.require("the quest of the first goes on", () -> cond(hero(fight)) == 6);
-                    fight.require("so does that of the other", () -> cond(mate(fight)) == 6);
+                    fight.require(
+                            "the quest of the first goes on", () -> cond(hero(fight)) == (mode == Mode.EASY ? 6 : 5));
+                    fight.require("so does that of the other", () -> cond(mate(fight)) == (mode == Mode.EASY ? 6 : 5));
 
                     fight.play(Duration.ofSeconds(62));
                     fight.require(
                             "the door is shut", () -> !run[0].getDoor(DOOR).isOpen());
                     fight.play(Duration.ofSeconds(60));
                     fight.require("Freya sits on her throne", () -> alive(run[0], FREYA_ON_THE_THRONE) == 1);
-                    fight.require("her knights are there", () -> alive(run[0], KNIGHT) > 0);
+                    fight.require("her knights are there", () -> alive(run[0], mode.knight) > 0);
                     strike(fight, run[0], FREYA_ON_THE_THRONE, 1);
                     fight.play(Duration.ofSeconds(2));
                     fight.require("she leaves the throne", () -> alive(run[0], FREYA_ON_THE_THRONE) == 0);
-                    fight.require("and her knights fall", () -> alive(run[0], KNIGHT) == 0);
+                    fight.require("and her knights fall", () -> alive(run[0], mode.knight) == 0);
 
                     fight.play(Duration.ofSeconds(90));
                     fight.require("she is at her spell", () -> alive(run[0], FREYA_AT_HER_SPELL) == 1);
-                    fight.require("ten knights and one", () -> alive(run[0], KNIGHT) == 11);
-                    strike(fight, run[0], KNIGHT, 1);
+                    fight.require("ten knights and one", () -> alive(run[0], mode.knight) == 11);
+                    strike(fight, run[0], mode.knight, 1);
                     fight.play(Duration.ofSeconds(15));
-                    fight.require("Glakias comes", () -> alive(run[0], GLAKIAS) == 1);
-                    strike(fight, run[0], GLAKIAS, 1);
+                    fight.require("Glakias comes", () -> alive(run[0], mode.glakias) == 1);
+                    strike(fight, run[0], mode.glakias, 1);
                     fight.play(Duration.ofSeconds(95));
-                    fight.require("she comes down herself", () -> alive(run[0], FREYA) == 1);
+                    fight.require("she comes down herself", () -> alive(run[0], mode.freya) == 1);
                     fight.require("and is no longer at her spell", () -> alive(run[0], FREYA_AT_HER_SPELL) == 0);
 
                     fight.act(() -> List.of(hero(fight), mate(fight)).forEach(player -> player.setInvul(false)));
-                    strike(fight, run[0], FREYA, 0.81);
+                    strike(fight, run[0], mode.freya, 0.81);
                     fight.play(Duration.ofSeconds(1));
                     fight.require(
                             "both are safe during the film",
@@ -2510,28 +2520,81 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     fight.require("Jinia has come", () -> alive(run[0], JINIA_IN_THE_FIGHT) == 1);
                     fight.require("and Kegor", () -> alive(run[0], KEGOR) == 1);
 
-                    strike(fight, run[0], FREYA, 1);
+                    strike(fight, run[0], mode.freya, 1);
                     fight.play(Duration.ofSeconds(25));
                     fight.require("Jinia goes", () -> alive(run[0], JINIA_IN_THE_FIGHT) == 0);
                     fight.require("Kegor waits for a word", () -> alive(run[0], KEGOR) == 1);
                     fight.act(() -> script().onEvent("killFreya", run[0].getNpc(KEGOR), hero(fight)));
-                    fight.require("the quest is done here", () -> cond(hero(fight)) == 7);
+                    fight.require("the quest is done here", () -> cond(hero(fight)) == (mode == Mode.EASY ? 7 : 5));
                     fight.require(
                             "this run is taken",
                             () -> List.of(hero(fight), mate(fight)).stream()
                                     .allMatch(player ->
-                                            InstanceManager.getInstance().getInstanceTime(player, TEMPLATE)
+                                            InstanceManager.getInstance().getInstanceTime(player, mode.template)
                                                     > ClockBridge.wallMillis()));
                 } finally {
                     fight.act(() -> {
                         InstanceManager.getInstance().destroyInstance(run[0].getInstanceId());
                         for (Player player : List.of(hero(fight), mate(fight))) {
-                            InstanceManager.getInstance().deleteInstanceTime(player, TEMPLATE);
+                            InstanceManager.getInstance().deleteInstanceTime(player, mode.template);
                             forget(player);
                         }
                     });
                 }
             }));
+        }
+
+        @Test
+        void hardFreya_shouldWin_whenGlakiasLivesForSixMinutes() {
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final Mode mode = Mode.HARD;
+                final InstanceWorld[] run = new InstanceWorld[1];
+                fight.act(() -> {
+                    enter(fight, mode);
+                    run[0] = InstanceManager.getInstance().getWorld(hero(fight));
+                    List.of(hero(fight), mate(fight)).forEach(player -> player.setInvul(true));
+                    script().onEvent("openDoor", run[0].getNpc(SIRRA), hero(fight));
+                });
+                try {
+                    fight.play(Duration.ofSeconds(122));
+                    strike(fight, run[0], FREYA_ON_THE_THRONE, 1);
+                    fight.play(Duration.ofSeconds(92));
+                    strike(fight, run[0], mode.knight, 1);
+                    fight.play(Duration.ofSeconds(15));
+                    fight.require("Glakias comes", () -> alive(run[0], mode.glakias) == 1);
+
+                    fight.play(Duration.ofMinutes(6).plusSeconds(22));
+                    fight.require("Freya never comes down", () -> alive(run[0], mode.freya) == 0);
+                    fight.play(Duration.ofMillis(GeneralConfig.INSTANCE_FINISH_TIME)
+                            .plusSeconds(1));
+                    fight.act(() -> List.of(hero(fight), mate(fight)).forEach(Player::onTeleported));
+                    fight.require(
+                            "the run is closed",
+                            () -> InstanceManager.getInstance().getInstance(run[0].getInstanceId()) == null);
+                    fight.require(
+                            "both are out",
+                            () -> (hero(fight).getInstanceId() == 0)
+                                    && (mate(fight).getInstanceId() == 0));
+                } finally {
+                    fight.act(() -> {
+                        InstanceManager.getInstance().destroyInstance(run[0].getInstanceId());
+                        List.of(hero(fight), mate(fight)).forEach(HighFiveApplicationTest::forget);
+                    });
+                }
+            }));
+        }
+
+        private static void enter(RecordedFight fight, Mode mode) {
+            final Player hero = fight.player("hero", PlayerClass.WARRIOR, 0);
+            final Player mate = fight.player("mate", PlayerClass.WARRIOR, 100);
+            final Party party = new Party(hero, PartyDistributionType.FINDERS_KEEPERS);
+            hero.setParty(party);
+            mate.joinParty(party);
+            hero.setAccessLevel(100);
+            script().onEvent(mode.entry, null, hero);
+            hero.setAccessLevel(0);
+            hero.onTeleported();
+            mate.onTeleported();
         }
 
         private static Player mate(RecordedFight fight) {
