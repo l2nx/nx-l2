@@ -19,6 +19,7 @@ public final class P557Frames {
             List.of(),
             List.of(
                     new CharacterMappers(),
+                    new DuelMappers(),
                     new HtmlMappers(),
                     new MessageMappers(mock(MessageShownMapper.class)),
                     new ShopMappers(new P557Items(Weapons.ONE)),

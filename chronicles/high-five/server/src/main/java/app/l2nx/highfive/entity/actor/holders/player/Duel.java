@@ -29,6 +29,10 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.duel.Duels;
+import app.l2nx.highfive.duel.view.DuelEnded;
+import app.l2nx.highfive.duel.view.DuelReady;
+import app.l2nx.highfive.duel.view.DuelStarted;
+import app.l2nx.highfive.duel.view.OpponentShown;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Door;
@@ -51,11 +55,6 @@ import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.MusicPlayed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExDuelEnd;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExDuelReady;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExDuelStart;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExDuelUpdateUserInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
@@ -467,7 +466,7 @@ public class Duel {
                     Duels.begin(temp, id);
                     temp.setTeam(Team.BLUE);
                     temp.broadcastUserInfo();
-                    broadcastToTeam2(new ExDuelUpdateUserInfo(temp));
+                    broadcastToTeam2(OpponentShown.of(temp));
                 }
             }
 
@@ -477,14 +476,14 @@ public class Duel {
                     Duels.begin(temp, id);
                     temp.setTeam(Team.RED);
                     temp.broadcastUserInfo();
-                    broadcastToTeam1(new ExDuelUpdateUserInfo(temp));
+                    broadcastToTeam1(OpponentShown.of(temp));
                 }
             }
 
-            broadcastToTeam1(ExDuelReady.PARTY_DUEL);
-            broadcastToTeam2(ExDuelReady.PARTY_DUEL);
-            broadcastToTeam1(ExDuelStart.PARTY_DUEL);
-            broadcastToTeam2(ExDuelStart.PARTY_DUEL);
+            broadcastToTeam1(new DuelReady(true));
+            broadcastToTeam2(new DuelReady(true));
+            broadcastToTeam1(new DuelStarted(true));
+            broadcastToTeam2(new DuelStarted(true));
 
             for (Door door : InstanceManager.getInstance()
                     .getInstance(getDueldInstanceId())
@@ -499,13 +498,13 @@ public class Duel {
             Duels.begin(playerB, id);
             playerB.setTeam(Team.RED);
 
-            broadcastToTeam1(ExDuelReady.PLAYER_DUEL);
-            broadcastToTeam2(ExDuelReady.PLAYER_DUEL);
-            broadcastToTeam1(ExDuelStart.PLAYER_DUEL);
-            broadcastToTeam2(ExDuelStart.PLAYER_DUEL);
+            broadcastToTeam1(new DuelReady(false));
+            broadcastToTeam2(new DuelReady(false));
+            broadcastToTeam1(new DuelStarted(false));
+            broadcastToTeam2(new DuelStarted(false));
 
-            broadcastToTeam1(new ExDuelUpdateUserInfo(playerB));
-            broadcastToTeam2(new ExDuelUpdateUserInfo(playerA));
+            broadcastToTeam1(OpponentShown.of(playerB));
+            broadcastToTeam2(OpponentShown.of(playerA));
             playerA.broadcastUserInfo();
             playerB.broadcastUserInfo();
         }
@@ -651,22 +650,6 @@ public class Duel {
         }
     }
 
-    public void broadcastToTeam1(ServerPacket packet) {
-        WorldPartition.assertOwner();
-        if (playerA == null) {
-            return;
-        }
-
-        if (partyDuel && (playerA.getParty() != null)) {
-            try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                playerA.getParty().collectMembers(members);
-                packet.sendToAll(members);
-            }
-        } else {
-            playerA.sendPacket(packet);
-        }
-    }
-
     public void broadcastToTeam2(ViewEvent event) {
         WorldPartition.assertOwner();
         if (playerB == null) {
@@ -677,22 +660,6 @@ public class Duel {
             playerB.getParty().tell(event);
         } else {
             playerB.tell(event);
-        }
-    }
-
-    public void broadcastToTeam2(ServerPacket packet) {
-        WorldPartition.assertOwner();
-        if (playerB == null) {
-            return;
-        }
-
-        if (partyDuel && (playerB.getParty() != null)) {
-            try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                playerB.getParty().collectMembers(members);
-                packet.sendToAll(members);
-            }
-        } else {
-            playerB.sendPacket(packet);
         }
     }
 
@@ -827,7 +794,7 @@ public class Duel {
             }
         }
 
-        final ExDuelEnd duelEnd = partyDuel ? ExDuelEnd.PARTY_DUEL : ExDuelEnd.PLAYER_DUEL;
+        final DuelEnded duelEnd = new DuelEnded(partyDuel);
         broadcastToTeam1(duelEnd);
         broadcastToTeam2(duelEnd);
 
