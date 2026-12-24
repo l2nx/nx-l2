@@ -19,6 +19,12 @@ public class Parties {
         return party == null ? List.of(player) : party.getMembers();
     }
 
+    /** A player alone leads themselves. */
+    public boolean leadsParty(Player player) {
+        final Party party = player.getParty();
+        return (party == null) || party.isLeader(player);
+    }
+
     /** The largest group of the player: the command channel, else the party, else the player alone. */
     public List<Player> raidOf(Player player) {
         final AbstractPlayerGroup raid = largestGroupOf(player);
