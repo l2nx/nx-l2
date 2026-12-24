@@ -92,10 +92,12 @@ public final class Q00038_DragonFangs implements Script {
         quest.talk(GUARD_LUIS).atStep(COLLECT_FEATHERS).open("30386-05.html");
         quest.talk(GUARD_LUIS).atStep(RETURN_TO_LUIS).run(this::reportToLuis);
         quest.talk(GUARD_LUIS).atStep(SHOW_THE_TOOTH).open("30386-08.html");
+        quest.giveAgain(items, GUARD_LUIS, TOTEM_TOOTH_1ST, SHOW_THE_TOOTH);
         quest.link(GUARD_LUIS, "30386-06.html").atStep(RETURN_TO_LUIS).run(this::handOverFeathers);
 
         quest.talk(IRIS).atStep(SHOW_THE_TOOTH).open("30034-01.html");
         quest.talk(IRIS).atStep(ASK_ROHMER).open("30034-04.html");
+        quest.giveAgain(items, IRIS, LETTER_1ST, ASK_ROHMER);
         quest.talk(IRIS).atStep(BRING_BACK_THE_REFERENCE).open("30034-05.html");
         quest.talk(IRIS).atStep(COLLECT_TEETH).open("30034-09.html");
         quest.talk(IRIS).atStep(RETURN_THE_TEETH).run(this::reportToIris);
@@ -105,15 +107,16 @@ public final class Q00038_DragonFangs implements Script {
 
         quest.talk(MAGISTER_ROHMER).atStep(ASK_ROHMER).open("30344-01.html");
         quest.talk(MAGISTER_ROHMER).atStep(BRING_BACK_THE_REFERENCE).open("30344-04.html");
+        quest.giveAgain(items, MAGISTER_ROHMER, LETTER_2ND, BRING_BACK_THE_REFERENCE);
         quest.link(MAGISTER_ROHMER, "30344-02.html").atStep(ASK_ROHMER).run(this::receiveTheReference);
 
         quest.kill(LIZARDMAN_SUB_LEADER, LIZARDMAN_SENTINEL)
-                .atStep(COLLECT_FEATHERS)
-                .byRandomMember()
+                .atStep(COLLECT_FEATHERS, RETURN_TO_LUIS)
+                .byRandomMember(player -> items.count(player, FEATHER) < FEATHERS)
                 .run(this::collectFeather);
         quest.kill(LIZARDMAN_LEADER, LIZARDMAN_SHAMAN)
-                .atStep(COLLECT_TEETH)
-                .byRandomMember()
+                .atStep(COLLECT_TEETH, RETURN_THE_TEETH)
+                .byRandomMember(player -> items.count(player, TOTEM_TOOTH_2ND) < TEETH)
                 .run(this::collectTooth);
     }
 
@@ -121,7 +124,7 @@ public final class Q00038_DragonFangs implements Script {
         if (items.count(talk.player(), FEATHER) >= FEATHERS) {
             talk.open("30386-04.html");
         } else {
-            talk.openNothingHere();
+            talk.open("30386-05.html");
         }
     }
 
@@ -176,7 +179,7 @@ public final class Q00038_DragonFangs implements Script {
         if (items.count(talk.player(), TOTEM_TOOTH_2ND) >= TEETH) {
             talk.open("30034-08.html");
         } else {
-            talk.openNothingHere();
+            talk.open("30034-09.html");
         }
     }
 

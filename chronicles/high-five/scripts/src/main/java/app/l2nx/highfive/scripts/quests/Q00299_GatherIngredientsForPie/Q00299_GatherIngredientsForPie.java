@@ -93,8 +93,10 @@ public final class Q00299_GatherIngredientsForPie implements Script {
         quest.talk(EMILLY).atStep(DELIVER_THE_FRUIT_BASKET).open("30620-13.html");
         quest.talk(LARS).atStep(FETCH_THE_SPICES).open("30063-01.html");
         quest.talk(LARS).atStep(DELIVER_THE_SPICES).open("30063-03.html");
+        quest.giveAgain(items, LARS, AVELLAN_SPICE, DELIVER_THE_SPICES);
         quest.talk(BRIGHT).atStep(FETCH_THE_FRUIT_BASKET).open("30466-01.html");
         quest.talk(BRIGHT).atStep(DELIVER_THE_FRUIT_BASKET).open("30466-03.html");
+        quest.giveAgain(items, BRIGHT, FRUIT_BASKET, DELIVER_THE_FRUIT_BASKET);
 
         quest.link(LARS, "30063-02.html").atStep(FETCH_THE_SPICES).run(click -> {
             items.give(click.player(), AVELLAN_SPICE, 1);
@@ -110,8 +112,10 @@ public final class Q00299_GatherIngredientsForPie implements Script {
         quest.link(EMILLY, "30620-10.html").atStep(DELIVER_THE_SPICES).run(this::takeSpice);
         quest.link(EMILLY, "30620-14.html").atStep(DELIVER_THE_FRUIT_BASKET).run(this::reward);
 
-        CHANCES_OF_A_POUCH.forEach((monster, chance) ->
-                quest.kill(monster).atStep(COLLECTING_HONEY).byRandomMember().run(kill -> collect(kill, chance)));
+        CHANCES_OF_A_POUCH.forEach((monster, chance) -> quest.kill(monster)
+                .atStep(COLLECTING_HONEY, HONEY_COLLECTED)
+                .byRandomMember(player -> items.count(player, HONEY_POUCH) < POUCHES)
+                .run(kill -> collect(kill, chance)));
     }
 
     private void collect(QuestKill kill, double chance) {
