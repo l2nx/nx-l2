@@ -21,9 +21,8 @@
  * WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
  * IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package app.l2nx.highfive.mechanics.skill;
+package app.l2nx.highfive.skill;
 
-import app.l2nx.highfive.clan.ClanSkillGrants;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.FreeMountsConfig;
 import app.l2nx.highfive.config.custom.RebirthConfig;
@@ -31,15 +30,15 @@ import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.RebirthManager;
+import app.l2nx.highfive.mechanics.skill.CommonSkill;
+import app.l2nx.highfive.mechanics.skill.LearnedSkills;
+import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.shortcut.Shortcuts;
-import app.l2nx.highfive.skill.SkillList;
-import app.l2nx.highfive.skill.SkillSource;
-import app.l2nx.highfive.skill.Skills;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -82,24 +81,6 @@ public final class ClassSkills {
 
         player.checkItemRestriction();
         SkillList.showSoon(player);
-    }
-
-    /** What depends on the class in play beside the learned skills. */
-    public static void regiveTemporary(Player player) {
-        if (player.isHero()) {
-            player.setHero(true);
-        }
-
-        if (player.getClan() != null) {
-            // The change of a class ends what is held back below zero reputation too.
-            ClanSkillGrants.give(player);
-        }
-
-        if (RebirthConfig.REBIRTH_ALLOW_REBIRTH) {
-            RebirthManager.getInstance().grantRebirthSkills(player);
-        }
-
-        player.getInventory().wearAnew();
     }
 
     /** @return how many skills are new, higher levels of known ones not counted */

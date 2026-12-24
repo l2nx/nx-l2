@@ -23,10 +23,12 @@
  */
 package app.l2nx.highfive.subclass;
 
+import app.l2nx.highfive.clan.ClanSkillGrants;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.LostExp;
 import app.l2nx.highfive.combat.view.StatusIconsShown;
 import app.l2nx.highfive.config.PlayerConfig;
+import app.l2nx.highfive.config.custom.RebirthConfig;
 import app.l2nx.highfive.data.sql.SummonEffectTable;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
@@ -34,10 +36,10 @@ import app.l2nx.highfive.entity.PlayerLifecycles;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.inventory.view.StorageLimitsShown;
+import app.l2nx.highfive.managers.RebirthManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerProfessionCancel;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.skill.ClassSkills;
 import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.SkillSaves;
@@ -53,6 +55,7 @@ import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.repository.character.model.CharacterSubclass;
 import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.skill.Charges;
+import app.l2nx.highfive.skill.ClassSkills;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.Cubics;
 import app.l2nx.highfive.skill.SkillLearning;
@@ -243,6 +246,24 @@ public final class Subclasses {
         }
     }
 
+    /** What depends on the class in play beside the learned skills. */
+    public static void regiveTemporarySkills(Player player) {
+        if (player.isHero()) {
+            player.setHero(true);
+        }
+
+        if (player.getClan() != null) {
+            // The change of a class ends what is held back below zero reputation too.
+            ClanSkillGrants.give(player);
+        }
+
+        if (RebirthConfig.REBIRTH_ALLOW_REBIRTH) {
+            RebirthManager.getInstance().grantRebirthSkills(player);
+        }
+
+        player.getInventory().wearAnew();
+    }
+
     private static void enter(Player player, int classIndex, int classId) {
         ClassTransfers.become(player, classId);
         PlayerClasses.setIndex(player, classIndex);
@@ -262,7 +283,7 @@ public final class Subclasses {
 
         LearnedSkills.restore(player);
         ClassSkills.grant(player);
-        ClassSkills.regiveTemporary(player);
+        regiveTemporarySkills(player);
 
         player.restoreEffects();
 
