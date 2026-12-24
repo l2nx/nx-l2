@@ -10,6 +10,8 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
@@ -193,10 +195,7 @@ class StepsTest {
                     .flatMap(millis -> Stream.of(Arguments.of(millis, "orders"), Arguments.of(millis, "reports")));
         }
 
-        /** The straight line from the last step before a stop to the first after it leads through the house. */
-        @ParameterizedTest(name = "held up for {0} ms, {1}")
-        @MethodSource("late")
-        void aWayRoundTheHouse_shouldBeWalked_howeverManyStepsWaitTogether(int heldUp, String kind) {
+        private static List<GeoPoint> roundTheCorner() {
             final List<GeoPoint> way = new ArrayList<>();
             for (int y = 100 + STEP; y <= 210; y += STEP) {
                 way.add(new GeoPoint(990, y, 0));
@@ -205,6 +204,14 @@ class StepsTest {
             for (int x = 990 + STEP; x < 1_190; x += STEP) {
                 way.add(new GeoPoint(x, 210, 0));
             }
+            return way;
+        }
+
+        /** The straight line from the last step before a stop to the first after it leads through the house. */
+        @ParameterizedTest(name = "held up for {0} ms, {1}")
+        @MethodSource("late")
+        void aWayRoundTheHouse_shouldBeWalked_howeverManyStepsWaitTogether(int heldUp, String kind) {
+            final List<GeoPoint> way = roundTheCorner();
 
             walk(way, heldUp, kind);
 
@@ -224,6 +231,27 @@ class StepsTest {
 
             assertThat(place.x()).isLessThanOrEqualTo(1_000);
             assertThat(corrections()).isPositive();
+        }
+
+        /** Here a closed door fills the corner: the order that follows asks what stands between the last two places. */
+        @ParameterizedTest(name = "held up for {0} ms, {1}")
+        @MethodSource("late")
+        void aWayRoundAClosedDoor_shouldNotEndAtTheDoor_howeverManyStepsWaitTogether(int heldUp, String kind) {
+            when(geo.obstructed(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
+                    .thenAnswer(call -> {
+                        final GeoPoint to = new GeoPoint(call.getArgument(3), call.getArgument(4), 0);
+                        return !untilTheHouse(new GeoPoint(call.getArgument(0), call.getArgument(1), 0), to)
+                                .equals(to);
+                    });
+            final List<GeoPoint> way = roundTheCorner();
+
+            walk(way, heldUp, kind);
+            final GeoPoint end = way.getLast();
+            WorldLoopExtension.passAfter(Duration.ofMillis(STEP_MILLIS));
+            WorldLoopExtension.runInPass(() -> new MoveToHandler(places).handle(player, step(end.x(), end.y())));
+
+            assertThat(place).isEqualTo(end);
+            verify(player, never()).stopMove(any());
         }
 
         private void walk(List<GeoPoint> way, int heldUp, String kind) {
