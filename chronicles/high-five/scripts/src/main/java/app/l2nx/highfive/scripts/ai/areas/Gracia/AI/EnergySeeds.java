@@ -41,6 +41,7 @@ import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.zone.ZoneType;
+import app.l2nx.highfive.entity.zone.type.ScriptZone;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.SeedOfDestructionManager;
 import app.l2nx.highfive.managers.SeedOfInfinityManager;
@@ -289,6 +290,8 @@ public class EnergySeeds extends Script {
         addFirstTalkId(TEMPORARY_TELEPORTER);
         addEnterZoneId(SOD_ZONE);
         addEnterZoneId(SOI_ZONE);
+        sendOutAtEntry(SOD_ZONE, SOD_EXIT_POINT);
+        sendOutAtEntry(SOI_ZONE, SOI_EXIT_POINT);
         addSpawnsToList();
     }
 
@@ -422,6 +425,18 @@ public class EnergySeeds extends Script {
         }
     }
 
+    private void sendOutAtEntry(int zone, Location exit) {
+        ZoneManager.getInstance()
+                .getZoneById(zone, ScriptZone.class)
+                .setWayOutAtEntry(_ -> isClosed(zone) ? exit : null);
+    }
+
+    private boolean isClosed(int zone) {
+        return zone == SOD_ZONE
+                ? !isSeedActive(GraciaSeeds.DESTRUCTION)
+                : (SeedOfInfinityManager.getCurrentStage() != 3) && !SeedOfInfinityManager.isSeedOpen();
+    }
+
     @Override
     public void onEnterZone(Creature creature, ZoneType zone) {
         if (creature.getInstanceId() != 0) {
@@ -429,19 +444,8 @@ public class EnergySeeds extends Script {
         }
 
         if (creature.isPlayer()) {
-            switch (zone.getId()) {
-                case SOD_ZONE: {
-                    if (!isSeedActive(GraciaSeeds.DESTRUCTION) && !creature.isGM()) {
-                        creature.teleToLocation(SOD_EXIT_POINT);
-                    }
-                    break;
-                }
-                case SOI_ZONE: {
-                    if ((SeedOfInfinityManager.getCurrentStage() != 3) && !SeedOfInfinityManager.isSeedOpen()) {
-                        creature.teleToLocation(SOI_EXIT_POINT);
-                    }
-                    break;
-                }
+            if (!creature.isGM() && isClosed(zone.getId())) {
+                creature.teleToLocation(zone.getId() == SOD_ZONE ? SOD_EXIT_POINT : SOI_EXIT_POINT);
             }
         }
     }
