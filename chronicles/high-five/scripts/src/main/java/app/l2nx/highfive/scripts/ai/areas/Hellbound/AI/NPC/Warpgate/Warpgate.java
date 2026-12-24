@@ -31,6 +31,7 @@ import app.l2nx.highfive.hellbound.Hellbound;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.message.Radar;
+import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Click;
 import app.l2nx.highfive.script.Script;
@@ -83,7 +84,7 @@ public final class Warpgate implements Script {
         if (!(visit.creature() instanceof Player player)) {
             return;
         }
-        if (!mayEnter(player) && !player.isGM() && !player.isOnEvent()) {
+        if (!mayEnter(player) && !player.isGM() && !EventPlayers.isOn(player)) {
             sendBackSoon(player);
         } else if (!Radar.isMapAllowed(player) && items.has(player, MAP_OF_HELLBOUND)) {
             Radar.allowMap(player);

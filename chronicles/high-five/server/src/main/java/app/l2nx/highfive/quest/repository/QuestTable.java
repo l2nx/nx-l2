@@ -4,6 +4,8 @@
  */
 package app.l2nx.highfive.quest.repository;
 
+import static app.l2nx.highfive.repository.LegacyValues.textOrNull;
+
 import app.l2nx.highfive.entity.PlayerTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.QuestState;
@@ -38,8 +40,7 @@ public class QuestTable implements PlayerTable<CharacterQuestVariable.Key, Chara
         if (state.getSavedStateName() != null) {
             rows.add(row(characterId, quest, STATE, state.getSavedStateName()));
         }
-        state.getVariables()
-                .forEach((name, value) -> rows.add(row(characterId, quest, name, value.isEmpty() ? null : value)));
+        state.getVariables().forEach((name, value) -> rows.add(row(characterId, quest, name, textOrNull(value))));
     }
 
     private static CharacterQuestVariable row(UUID characterId, String quest, String name, String content) {

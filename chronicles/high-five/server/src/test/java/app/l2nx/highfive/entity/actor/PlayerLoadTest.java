@@ -993,9 +993,9 @@ class PlayerLoadTest {
 
             final Optional<OfflineTrade> actual = withSlices(List.of(workshops), () -> {
                 final Player player = Player.load(stored(null));
-                StoreLists.sellListOf(player).setTitle("");
-                StoreLists.buyListOf(player).setTitle("");
-                Workshops.setTitle(player, "");
+                StoreLists.sellListOf(player).setTitle(" ");
+                StoreLists.buyListOf(player).setTitle(" ");
+                Workshops.setTitle(player, " ");
                 PrivateStores.open(player, type);
                 player.setOfflineStartTime(STARTED_AT);
                 return OfflineStores.rowOf(player);

@@ -4,6 +4,8 @@
  */
 package app.l2nx.highfive.character;
 
+import static app.l2nx.highfive.repository.LegacyValues.textOrNull;
+
 import app.l2nx.highfive.data.sql.OfflineTraderTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
@@ -21,7 +23,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import org.apache.commons.lang3.StringUtils;
 
 /** What is saved of a store whose owner has left, so that it is open again after a restart. */
 public final class OfflineStores {
@@ -41,7 +42,7 @@ public final class OfflineStores {
                 .characterId(owner.getCharacterId())
                 .startedAt(Instant.ofEpochMilli(owner.getOfflineStartTime()))
                 .storeType(BuffSales.isOpen(owner) ? PrivateStoreType.SELL_BUFFS : PrivateStores.kindOf(owner))
-                .title(StringUtils.defaultIfEmpty(title, null))
+                .title(textOrNull(title))
                 .build());
     }
 

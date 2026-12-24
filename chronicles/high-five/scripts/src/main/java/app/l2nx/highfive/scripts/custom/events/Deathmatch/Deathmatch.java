@@ -68,6 +68,7 @@ import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.minigame.view.MatchPhase;
 import app.l2nx.highfive.minigame.view.MatchScoresShown;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
+import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.util.MapUtil;
@@ -175,7 +176,7 @@ public class Deathmatch extends Event {
                                             DualboxCheckConfig.DUALBOX_CHECK_MAX_L2EVENT_PARTICIPANTS_PER_IP)) {
                         PLAYER_LIST.add(player);
                         PLAYER_SCORES.put(player, 0);
-                        player.setRegisteredOnEvent(true);
+                        EventPlayers.register(player);
                         addLogoutListener(player);
                         htmltext = "registration-success.html";
                     } else {
@@ -187,7 +188,7 @@ public class Deathmatch extends Event {
                 break;
             }
             case "CancelParticipation": {
-                if (player.isOnEvent() || !PLAYER_LIST.contains(player)) {
+                if (EventPlayers.isOn(player) || !PLAYER_LIST.contains(player)) {
                     return null;
                 }
 
@@ -199,12 +200,12 @@ public class Deathmatch extends Event {
                 PLAYER_LIST.remove(player);
                 PLAYER_SCORES.remove(player);
                 removeListeners(player);
-                player.setRegisteredOnEvent(false);
+                EventPlayers.unregister(player);
                 htmltext = "registration-canceled.html";
                 break;
             }
             case "BuffHeal": {
-                if (player.isOnEvent() || player.isGM()) {
+                if (EventPlayers.isOn(player) || player.isGM()) {
                     if (player.isInCombat()) {
                         htmltext = "manager-combat.html";
                     } else {
@@ -245,7 +246,7 @@ public class Deathmatch extends Event {
                     announce(ScriptText.EVENT_LACKS_PARTICIPANTS, ScriptText.NAME_OF_DEATHMATCH);
                     for (Player participant : PLAYER_LIST) {
                         removeListeners(participant);
-                        participant.setRegisteredOnEvent(false);
+                        EventPlayers.unregister(participant);
                     }
 
                     EVENT_ACTIVE = false;
@@ -269,9 +270,7 @@ public class Deathmatch extends Event {
                 PLAYER_LIST.addAll(playerList);
 
                 for (Player participant : PLAYER_LIST) {
-                    participant.setOnEvent(true);
-                    participant.setOnSoloEvent(true);
-                    participant.setRegisteredOnEvent(false);
+                    EventPlayers.enterSolo(participant);
                     PVP_WORLD.addAllowed(participant);
                     participant.leaveParty();
                     RANDOM:
@@ -400,8 +399,7 @@ public class Deathmatch extends Event {
                 // Remove event listeners.
                 for (Player participant : PLAYER_LIST) {
                     removeListeners(participant);
-                    participant.setOnEvent(false);
-                    participant.setOnSoloEvent(false);
+                    EventPlayers.leave(participant);
                     participant.leaveParty();
                     PVP_WORLD.ejectPlayer(participant);
                 }
@@ -434,7 +432,7 @@ public class Deathmatch extends Event {
                 break;
             }
             case "ResurrectPlayer": {
-                if (player.isDead() && player.isOnEvent()) {
+                if (player.isDead() && EventPlayers.isOn(player)) {
                     player.setIsPendingRevive(true);
                     RANDOM:
                     switch (getRandom(1, 3)) {
@@ -495,8 +493,7 @@ public class Deathmatch extends Event {
                 PVP_WORLD.ejectPlayer(player);
                 PLAYER_LIST.remove(player);
                 PLAYER_SCORES.remove(player);
-                player.setOnEvent(false);
-                player.setOnSoloEvent(false);
+                EventPlayers.leave(player);
                 removeListeners(player);
                 player.tell(ScriptText.EVENT_KICKED_INACTIVE);
                 if (PVP_WORLD != null) {
@@ -546,7 +543,7 @@ public class Deathmatch extends Event {
     public void onExitZone(Creature creature, ZoneType zone) {
         if (creature.isPlayer()) {
             final Player player = creature.asPlayer();
-            if (player.isOnEvent()) {
+            if (EventPlayers.isOn(player)) {
                 cancelQuestTimer("KickPlayer" + player.getObjectId(), null, player);
                 cancelQuestTimer("KickPlayerWarning" + player.getObjectId(), null, player);
 
@@ -574,7 +571,7 @@ public class Deathmatch extends Event {
             return false;
         }
 
-        if (player.isRegisteredOnEvent() || BlockChecker.isPlaying(player)) {
+        if (EventPlayers.isRegistered(player) || BlockChecker.isPlaying(player)) {
             player.tell(ScriptText.EVENT_OTHER_REGISTERED);
             return false;
         }
@@ -778,9 +775,7 @@ public class Deathmatch extends Event {
         // Remove participants.
         for (Player participant : PLAYER_LIST) {
             removeListeners(participant);
-            participant.setRegisteredOnEvent(false);
-            participant.setOnEvent(false);
-            participant.setOnSoloEvent(false);
+            EventPlayers.leave(participant);
             participant.setInvul(false);
             participant.setImmobilized(false);
             Cooldowns.turnSkillsOn(participant);

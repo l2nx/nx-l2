@@ -5,9 +5,9 @@ CREATE COLLATION case_insensitive (provider = icu, locale = 'und-u-ks-level2', d
 
 CREATE TABLE accounts (
     id uuid PRIMARY KEY,
-    login text COLLATE case_insensitive NOT NULL UNIQUE CHECK (login <> ''),
+    login text COLLATE case_insensitive NOT NULL UNIQUE CHECK (btrim(login) <> ''),
     password text NOT NULL CHECK (password LIKE '{%}_%'),
-    email text CHECK (email <> ''),
+    email text CHECK (btrim(email) <> ''),
     created_at timestamptz NOT NULL DEFAULT now(),
     last_active_at timestamptz,
     access_level integer NOT NULL DEFAULT 0,
@@ -34,5 +34,5 @@ CREATE TABLE account_ip_rules (
 CREATE TABLE game_servers (
     server_id integer PRIMARY KEY,
     hex_id bytea NOT NULL UNIQUE CHECK (octet_length(hex_id) BETWEEN 1 AND 64),
-    chronicle text CHECK (chronicle <> '')
+    chronicle text CHECK (btrim(chronicle) <> '')
 );

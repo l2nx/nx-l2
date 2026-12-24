@@ -75,6 +75,7 @@ import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.minigame.view.MatchPhase;
 import app.l2nx.highfive.minigame.view.MatchScoresShown;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
+import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.skill.Cooldowns;
@@ -211,7 +212,7 @@ public class TvT extends Event {
                                             DualboxCheckConfig.DUALBOX_CHECK_MAX_L2EVENT_PARTICIPANTS_PER_IP)) {
                         PLAYER_LIST.add(player);
                         PLAYER_SCORES.put(player, 0);
-                        player.setRegisteredOnEvent(true);
+                        EventPlayers.register(player);
                         addLogoutListener(player);
                         htmltext = "registration-success.html";
                     } else {
@@ -223,7 +224,7 @@ public class TvT extends Event {
                 break;
             }
             case "CancelParticipation": {
-                if (player.isOnEvent() || !PLAYER_LIST.contains(player)) {
+                if (EventPlayers.isOn(player) || !PLAYER_LIST.contains(player)) {
                     return null;
                 }
 
@@ -235,12 +236,12 @@ public class TvT extends Event {
                 PLAYER_LIST.remove(player);
                 PLAYER_SCORES.remove(player);
                 removeListeners(player);
-                player.setRegisteredOnEvent(false);
+                EventPlayers.unregister(player);
                 htmltext = "registration-canceled.html";
                 break;
             }
             case "BuffHeal": {
-                if (player.isOnEvent() || player.isGM()) {
+                if (EventPlayers.isOn(player) || player.isGM()) {
                     if (player.isInCombat()) {
                         htmltext = "manager-combat.html";
                     } else {
@@ -286,7 +287,7 @@ public class TvT extends Event {
                     announce(ScriptText.EVENT_LACKS_PARTICIPANTS, ScriptText.NAME_OF_TVT);
                     for (Player participant : PLAYER_LIST) {
                         removeListeners(participant);
-                        participant.setRegisteredOnEvent(false);
+                        EventPlayers.unregister(participant);
                     }
 
                     // Set state INACTIVE
@@ -311,8 +312,7 @@ public class TvT extends Event {
                 PLAYER_LIST.addAll(playerList);
                 boolean team = getRandomBoolean(); // If teams are not even, randomize where extra player goes.
                 for (Player participant : PLAYER_LIST) {
-                    participant.setOnEvent(true);
-                    participant.setRegisteredOnEvent(false);
+                    EventPlayers.enter(participant);
                     if (team) {
                         BLUE_TEAM.add(participant);
                         PVP_WORLD.addAllowed(participant);
@@ -559,7 +559,7 @@ public class TvT extends Event {
                 for (Player participant : PLAYER_LIST) {
                     removeListeners(participant);
                     participant.setTeam(Team.NONE);
-                    participant.setOnEvent(false);
+                    EventPlayers.leave(participant);
                     participant.leaveParty();
                 }
 
@@ -587,7 +587,7 @@ public class TvT extends Event {
                 break;
             }
             case "ResurrectPlayer": {
-                if (player.isDead() && player.isOnEvent()) {
+                if (player.isDead() && EventPlayers.isOn(player)) {
                     if (BLUE_TEAM.contains(player)) {
                         player.setIsPendingRevive(true);
                         player.teleToLocation(BLUE_SPAWN_LOC, PVP_WORLD.getInstanceId(), 50);
@@ -652,7 +652,7 @@ public class TvT extends Event {
                 PLAYER_SCORES.remove(player);
                 BLUE_TEAM.remove(player);
                 RED_TEAM.remove(player);
-                player.setOnEvent(false);
+                EventPlayers.leave(player);
                 removeListeners(player);
                 player.tell(ScriptText.EVENT_KICKED_INACTIVE);
                 if (PVP_WORLD != null) {
@@ -712,7 +712,7 @@ public class TvT extends Event {
     public void onEnterZone(Creature creature, ZoneType zone) {
         if (creature.isPlayable()) {
             final Player player = creature.asPlayer();
-            if (player.isOnEvent()) {
+            if (EventPlayers.isOn(player)) {
                 // Kick enemy players.
                 if ((BLUE_PEACE_ZONE.equals(zone.getName())) && (creature.getTeam() == Team.RED)) {
                     creature.teleToLocation(RED_SPAWN_LOC, PVP_WORLD.getInstanceId(), 50);
@@ -742,7 +742,7 @@ public class TvT extends Event {
     public void onExitZone(Creature creature, ZoneType zone) {
         if (creature.isPlayer()) {
             final Player player = creature.asPlayer();
-            if (player.isOnEvent()) {
+            if (EventPlayers.isOn(player)) {
                 cancelQuestTimer("KickPlayer" + player.getObjectId(), null, player);
                 cancelQuestTimer("KickPlayerWarning" + player.getObjectId(), null, player);
 
@@ -770,7 +770,7 @@ public class TvT extends Event {
             return false;
         }
 
-        if (player.isRegisteredOnEvent() || BlockChecker.isPlaying(player)) {
+        if (EventPlayers.isRegistered(player) || BlockChecker.isPlaying(player)) {
             player.tell(ScriptText.EVENT_OTHER_REGISTERED);
             return false;
         }
@@ -1018,8 +1018,7 @@ public class TvT extends Event {
         for (Player participant : PLAYER_LIST) {
             removeListeners(participant);
             participant.setTeam(Team.NONE);
-            participant.setRegisteredOnEvent(false);
-            participant.setOnEvent(false);
+            EventPlayers.leave(participant);
             participant.setInvul(false);
             participant.setImmobilized(false);
             Cooldowns.turnSkillsOn(participant);

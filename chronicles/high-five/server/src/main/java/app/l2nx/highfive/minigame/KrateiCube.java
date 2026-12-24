@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.PlayerLifecycle;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.krateisCube.KrateiArena;
+import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.world.combat.CreatureDied;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
@@ -39,12 +40,12 @@ public class KrateiCube implements PlayerLifecycle {
 
     public static void enter(Player player, KrateiArena arena) {
         KRATEI_ENTRY.attach(player, new KrateiEntry(arena));
-        player.setRegisteredOnEvent(true);
+        EventPlayers.register(player);
     }
 
     public static void leave(Player player) {
         KRATEI_ENTRY.detach(player);
-        player.setRegisteredOnEvent(false);
+        EventPlayers.unregister(player);
     }
 
     /** @return {@code null} when the player is not registered */

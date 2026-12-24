@@ -5,6 +5,9 @@ build/
 .idea/
 *.iml
 
+# Passwords of this machine, made from .env.example
+/.env
+
 # Local geodata, not shipped (see docs/public/en/quick-start.md#geodata)
 /geodata/
 

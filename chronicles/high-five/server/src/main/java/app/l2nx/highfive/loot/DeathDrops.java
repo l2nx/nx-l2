@@ -36,6 +36,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.PlayerInventory;
+import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.pvp.Kills;
 import java.util.Arrays;
 import lombok.extern.slf4j.Slf4j;
@@ -52,7 +53,7 @@ public final class DeathDrops {
 
     /** Before the death takes the karma down and the equipment off. */
     public static void takeFrom(Player dead, Creature killer) {
-        if ((killer == null) || dead.isOnEvent() || (dead.isGM() && !PvpConfig.KARMA_DROP_GM)) {
+        if ((killer == null) || EventPlayers.isOn(dead) || (dead.isGM() && !PvpConfig.KARMA_DROP_GM)) {
             return;
         }
         final Player killingPlayer = killer.controller();

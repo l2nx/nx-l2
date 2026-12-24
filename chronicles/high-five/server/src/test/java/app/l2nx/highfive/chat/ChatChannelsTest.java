@@ -20,9 +20,11 @@ import app.l2nx.highfive.chat.view.ChatMessage;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.faction.FactionSides;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.repository.character.model.Faction;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
@@ -59,9 +61,9 @@ class ChatChannelsTest {
         FactionSystemConfig.FACTION_SPECIFIC_CHAT = true;
         when(speaker.getObjectId()).thenReturn(SPEAKER);
         for (Player good : List.of(speaker, friend, ignoring)) {
-            when(good.isGood()).thenReturn(true);
+            WorldLoopExtension.runInPass(() -> FactionSides.join(good, Faction.GOOD));
         }
-        when(opponent.isEvil()).thenReturn(true);
+        WorldLoopExtension.runInPass(() -> FactionSides.join(opponent, Faction.EVIL));
         WorldLoopExtension.runInPass(() -> BlockLists.restore(ignoring, List.of(SPEAKER)));
     }
 

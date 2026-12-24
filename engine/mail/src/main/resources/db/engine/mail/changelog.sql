@@ -7,11 +7,11 @@ CREATE TABLE mails (
     -- NULL: system mail, or the sender was deleted
     sender_id uuid REFERENCES characters (id) ON DELETE SET NULL,
     -- captured at send; NULL for system mail, the protocol shows its system sender
-    sender_name text CHECK (sender_name <> ''),
+    sender_name text CHECK (btrim(sender_name) <> ''),
     receiver_id uuid REFERENCES characters (id) ON DELETE SET NULL,
-    receiver_name text NOT NULL CHECK (receiver_name <> ''),
-    subject text NOT NULL CHECK (subject <> ''),
-    body text CHECK (body <> ''),
+    receiver_name text NOT NULL CHECK (btrim(receiver_name) <> ''),
+    subject text NOT NULL CHECK (btrim(subject) <> ''),
+    body text CHECK (btrim(body) <> ''),
     cod_adena bigint CHECK (cod_adena > 0),
     attachments text NOT NULL CHECK (attachments IN
         ('NONE', 'ATTACHED', 'RECEIVED', 'RETURNED', 'CANCELLED', 'EXPIRED', 'DESTROYED')),

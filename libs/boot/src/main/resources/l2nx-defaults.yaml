@@ -4,7 +4,6 @@
 spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/l2nx
-    password: l2nx
     hikari:
       pool-name: l2nx-db
       schema: ${l2nx.database.schema}
@@ -17,8 +16,8 @@ spring:
   liquibase:
     # The same user, set so Liquibase connects without the pool's socketTimeout, which would cut a long migration.
     user: ${spring.datasource.username}
-    password: ${spring.datasource.password}
-    change-log: classpath:db/liquibase-changelog.yaml
+    # Empty without a password: unresolved, the name of the setting itself would be sent as one.
+    password: ${spring.datasource.password:}
     default-schema: ${l2nx.database.schema}
     liquibase-schema: ${l2nx.database.schema}
 

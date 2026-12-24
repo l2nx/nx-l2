@@ -1068,12 +1068,6 @@ public abstract class Summon extends Playable {
     }
 
     @Override
-    public boolean isOnEvent() {
-        WorldPartition.assertOwner();
-        return (owner != null) && owner.isOnEvent();
-    }
-
-    @Override
     public String toString() {
         final StringBuilder sb = new StringBuilder();
         sb.append(super.toString());

@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.stats.Stat;
+import app.l2nx.highfive.playerevent.EventPlayers;
 
 /** The experience the last death has cost, and what comes back of it. */
 public final class LostExp {
@@ -78,7 +79,7 @@ public final class LostExp {
     }
 
     private static long costOfADeath(Player player, Creature killer, boolean atWar) {
-        if (player.isOnEvent()) {
+        if (EventPlayers.isOn(player)) {
             return 0;
         }
         final long ofTheLevel = expOfTheLevel(player);

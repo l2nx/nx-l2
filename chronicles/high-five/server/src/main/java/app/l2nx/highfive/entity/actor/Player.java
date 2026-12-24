@@ -49,6 +49,7 @@ import app.l2nx.highfive.character.BreakAdvice;
 import app.l2nx.highfive.character.ExperienceSwitch;
 import app.l2nx.highfive.character.LeaveRefusal;
 import app.l2nx.highfive.character.PlayTimes;
+import app.l2nx.highfive.character.SavedVitals;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.character.view.TitleChanged;
 import app.l2nx.highfive.character.view.WorldLeft;
@@ -141,6 +142,7 @@ import app.l2nx.highfive.entity.item.type.ActionType;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneRegion;
 import app.l2nx.highfive.entity.zone.type.BossZone;
+import app.l2nx.highfive.faction.FactionSides;
 import app.l2nx.highfive.fame.Fame;
 import app.l2nx.highfive.friend.FriendLists;
 import app.l2nx.highfive.geo.Geo;
@@ -229,6 +231,7 @@ import app.l2nx.highfive.penalty.LoadPenalty;
 import app.l2nx.highfive.pet.PetInventory;
 import app.l2nx.highfive.playerclass.Fists;
 import app.l2nx.highfive.playerclass.PlayerClasses;
+import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.pvp.Kills;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.quest.QuestLog;
@@ -243,7 +246,6 @@ import app.l2nx.highfive.repository.character.model.CharacterPremium;
 import app.l2nx.highfive.repository.character.model.CharacterPremiumItem;
 import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
 import app.l2nx.highfive.repository.character.model.CharacterTransmog;
-import app.l2nx.highfive.repository.character.model.Faction;
 import app.l2nx.highfive.repository.character.model.OnlineStatus;
 import app.l2nx.highfive.repository.offline.model.CharacterOfflinePlayPartyMember;
 import app.l2nx.highfive.repository.offline.model.CharacterOfflinePlaySetting;
@@ -384,10 +386,6 @@ public class Player extends Playable {
 
     private boolean premiumStatus = false;
 
-    private boolean good = false;
-
-    private boolean evil = false;
-
     private Summon summon = null;
     private Decoy decoy = null;
     private Trap trap = null;
@@ -430,19 +428,9 @@ public class Player extends Playable {
 
     protected boolean inventoryDisabled = false;
 
-    private boolean registeredOnEvent = false;
-
-    private boolean onSoloEvent = false;
-
-    private boolean onEvent = false;
-
     private int cursedWeaponEquippedId = 0;
 
     private boolean canRevive = true;
-
-    private double originalCp = .0;
-    private double originalHp = .0;
-    private double originalMp = .0;
 
     private Map<Stat, Double> servitorShare;
 
@@ -633,16 +621,6 @@ public class Player extends Playable {
         this.premiumStatus = premiumStatus;
     }
 
-    public boolean isGood() {
-        WorldPartition.assertOwner();
-        return good;
-    }
-
-    public boolean isEvil() {
-        WorldPartition.assertOwner();
-        return evil;
-    }
-
     public void setDecoy(Decoy decoy) {
         WorldPartition.assertOwner();
         this.decoy = decoy;
@@ -767,31 +745,6 @@ public class Player extends Playable {
     public boolean isInventoryDisabled() {
         WorldPartition.assertOwner();
         return inventoryDisabled;
-    }
-
-    public void setRegisteredOnEvent(boolean registeredOnEvent) {
-        WorldPartition.assertOwner();
-        this.registeredOnEvent = registeredOnEvent;
-    }
-
-    public boolean isOnSoloEvent() {
-        WorldPartition.assertOwner();
-        return onSoloEvent;
-    }
-
-    public void setOnSoloEvent(boolean onSoloEvent) {
-        WorldPartition.assertOwner();
-        this.onSoloEvent = onSoloEvent;
-    }
-
-    public boolean isOnEvent() {
-        WorldPartition.assertOwner();
-        return onEvent;
-    }
-
-    public void setOnEvent(boolean onEvent) {
-        WorldPartition.assertOwner();
-        this.onEvent = onEvent;
     }
 
     public int getCursedWeaponEquippedId() {
@@ -1794,14 +1747,6 @@ public class Player extends Playable {
     public CharacterEntity characterRow() {
         WorldPartition.assertOwner();
         final long savedAt = saveTime();
-        final Faction faction;
-        if (evil) {
-            faction = Faction.EVIL;
-        } else if (good) {
-            faction = Faction.GOOD;
-        } else {
-            faction = null;
-        }
 
         final ILocational place = ReturnPlace.toSave(this, observerMode ? lastLocation : Passengers.toSave(this));
         return CharacterEntity.builder()
@@ -1841,7 +1786,7 @@ public class Player extends Playable {
                 .newbie(newbie)
                 .noble(noble)
                 .inSevenSignsDungeon(SevenSignsDungeon.holds(this))
-                .faction(faction)
+                .faction(FactionSides.of(this))
                 .language(textOrNull(lang))
                 .vitalityPoints(Vitality.pointsOf(this))
                 .expGainOff(ExperienceSwitch.isOff(this))
@@ -1927,10 +1872,8 @@ public class Player extends Playable {
         player.setNewbie(character.newbie());
         player.setNoble(character.noble());
 
-        if (character.faction() == Faction.GOOD) {
-            player.setGood();
-        } else if (character.faction() == Faction.EVIL) {
-            player.setEvil();
+        if (character.faction() != null) {
+            FactionSides.join(player, character.faction());
         }
 
         player.setClanJoinExpiryTime(epochMillisOrZero(character.clanJoinPenaltyEndsAt()));
@@ -2019,7 +1962,7 @@ public class Player extends Playable {
         Health.setHp(player, currentHp);
         Health.setMp(player, currentMp);
 
-        player.setOriginalCpHpMp(currentCp, currentHp, currentMp);
+        SavedVitals.keep(player, currentCp, currentHp, currentMp);
         if (currentHp < 0.5) {
             player.vitals().setDead(true);
         }
@@ -2402,7 +2345,7 @@ public class Player extends Playable {
             return false;
         }
 
-        if (isRegisteredOnEvent()) {
+        if (EventPlayers.isRegistered(this)) {
             tell(ServerText.CANNOT_LEAVE_BOSS_ZONE);
             RefusalLog.note(this, LeaveRefusal.ON_EVENT, "leaving the world");
             return false;
@@ -2735,15 +2678,7 @@ public class Player extends Playable {
         }
 
         if (!isDead()) {
-            WorldPartition.loop()
-                    .schedule(
-                            () -> {
-                                Health.setHp(this, originalHp);
-                                Health.setMp(this, originalMp);
-                                Health.setCp(this, originalCp);
-                            },
-                            300,
-                            TimeUnit.MILLISECONDS);
+            SavedVitals.giveBackSoon(this);
         }
     }
 
@@ -3503,18 +3438,6 @@ public class Player extends Playable {
         return canRevive;
     }
 
-    public boolean isRegisteredOnEvent() {
-        WorldPartition.assertOwner();
-        return registeredOnEvent || onEvent;
-    }
-
-    public void setOriginalCpHpMp(double cp, double hp, double mp) {
-        WorldPartition.assertOwner();
-        originalCp = cp;
-        originalHp = hp;
-        originalMp = mp;
-    }
-
     /** Attached by the load from {@link LoadedGameAccounts}; a created character never loaded has none. */
     public AccountState getAccountState() {
         WorldPartition.assertOwner();
@@ -3546,18 +3469,6 @@ public class Player extends Playable {
     public boolean hasCharmOfCourage() {
         WorldPartition.assertOwner();
         return hasCharmOfCourage;
-    }
-
-    public void setGood() {
-        WorldPartition.assertOwner();
-        good = true;
-        evil = false;
-    }
-
-    public void setEvil() {
-        WorldPartition.assertOwner();
-        good = false;
-        evil = true;
     }
 
     public boolean isAtWarWith(Creature target) {

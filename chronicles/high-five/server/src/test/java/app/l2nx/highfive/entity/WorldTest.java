@@ -13,7 +13,9 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.faction.FactionSides;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.repository.character.model.Faction;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -241,9 +243,9 @@ class WorldTest {
         @Test
         void counters_shouldMatchTheFactionSets() {
             final Player good = player(0x7ffe_0331);
-            when(good.isGood()).thenReturn(true);
+            WorldLoopExtension.runInPass(() -> FactionSides.join(good, Faction.GOOD));
             final Player evil = player(0x7ffe_0332);
-            when(evil.isEvil()).thenReturn(true);
+            WorldLoopExtension.runInPass(() -> FactionSides.join(evil, Faction.EVIL));
             final AtomicReference<FactionCounts> counts = new AtomicReference<>();
 
             // Only the enabled faction system removes players from the faction sets; flipping it would race parallel

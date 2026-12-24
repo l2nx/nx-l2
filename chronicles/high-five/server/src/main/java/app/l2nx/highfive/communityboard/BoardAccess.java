@@ -33,6 +33,7 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.TextKey;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
+import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.trade.PrivateStores;
 
@@ -88,7 +89,7 @@ public final class BoardAccess {
                 || player.isInsideZone(ZoneId.PVP)
                 || (PvpFlag.of(player) > 0)
                 || player.isAlikeDead()
-                || player.isOnEvent()
+                || EventPlayers.isOn(player)
                 || PrivateStores.isOpen(player);
     }
 }

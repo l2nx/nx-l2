@@ -29,6 +29,7 @@ import app.l2nx.highfive.handler.ITargetTypeHandler;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
+import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.skill.Reach;
 import app.l2nx.highfive.world.casting.CastRules;
 import java.util.ArrayList;
@@ -114,9 +115,9 @@ public class PartyClan implements ITargetTypeHandler {
                 continue;
             }
 
-            if (player.isOnEvent()
-                    && !player.isOnSoloEvent()
-                    && obj.isOnEvent()
+            if (EventPlayers.isOn(player)
+                    && !EventPlayers.isSolo(player)
+                    && EventPlayers.isOn(obj)
                     && (player.getTeam() != obj.getTeam())) {
                 continue;
             }

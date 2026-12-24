@@ -28,6 +28,7 @@ import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
+import app.l2nx.highfive.faction.FactionSides;
 import app.l2nx.highfive.handler.IUserCommandHandler;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.Gauge;
@@ -35,6 +36,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.GaugeShown;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
+import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.sevensigns.SevenSignsDungeon;
@@ -50,7 +52,7 @@ public class Unstuck implements IUserCommandHandler {
 
     @Override
     public boolean onCommand(int id, Player player) {
-        if (player.isRegisteredOnEvent()) {
+        if (EventPlayers.isRegistered(player)) {
             player.tell(ActionCancelled.INSTANCE);
             return false;
         } else if (player.isJailed()) {
@@ -58,7 +60,9 @@ public class Unstuck implements IUserCommandHandler {
             return false;
         }
 
-        if (FactionSystemConfig.FACTION_SYSTEM_ENABLED && !player.isGood() && !player.isEvil()) {
+        if (FactionSystemConfig.FACTION_SYSTEM_ENABLED
+                && !FactionSides.isGood(player)
+                && !FactionSides.isEvil(player)) {
             player.tell(ScriptText.UNSTUCK_NEUTRAL);
             return false;
         }

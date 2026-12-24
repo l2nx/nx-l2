@@ -5,7 +5,6 @@
 package app.l2nx.highfive.minigame;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -15,6 +14,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCTeam;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.world.combat.CreatureDied;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -22,7 +22,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
-import org.mockito.InOrder;
 
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
@@ -52,19 +51,17 @@ class UndergroundColiseumTest {
         void leave_shouldForgetTheScoreAndTheRegistration() {
             WorldLoopExtension.runInPass(() -> {
                 UndergroundColiseum.enterPoint(player);
+                assertThat(EventPlayers.isRegistered(player)).isTrue();
                 UndergroundColiseum.countKill(player);
                 UndergroundColiseum.countDeath(player);
 
                 UndergroundColiseum.leave(player);
 
+                assertThat(EventPlayers.isRegistered(player)).isFalse();
                 assertThat(UndergroundColiseum.isFighting(player)).isFalse();
                 assertThat(UndergroundColiseum.killsOf(player)).isZero();
                 assertThat(UndergroundColiseum.deathsOf(player)).isZero();
             });
-
-            final InOrder order = inOrder(player);
-            order.verify(player).setRegisteredOnEvent(true);
-            order.verify(player).setRegisteredOnEvent(false);
         }
     }
 

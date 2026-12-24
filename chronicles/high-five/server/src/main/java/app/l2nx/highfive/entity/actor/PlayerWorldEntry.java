@@ -73,6 +73,7 @@ import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.residences.AuctionableHall;
+import app.l2nx.highfive.faction.FactionSides;
 import app.l2nx.highfive.friend.FriendLists;
 import app.l2nx.highfive.friend.Friendships;
 import app.l2nx.highfive.html.HtmlDialog;
@@ -368,7 +369,7 @@ public final class PlayerWorldEntry {
 
         if (FactionSystemConfig.FACTION_SYSTEM_ENABLED) {
             final PlayerAppearance appearance = player.getAppearance();
-            if (player.isGood()) {
+            if (FactionSides.isGood(player)) {
                 appearance.setNameColor(FactionSystemConfig.FACTION_GOOD_NAME_COLOR);
                 appearance.setTitleColor(FactionSystemConfig.FACTION_GOOD_NAME_COLOR);
                 player.tell(ServerTextShown.builder(ServerText.FACTION_WELCOME)
@@ -380,7 +381,7 @@ public final class PlayerWorldEntry {
                         .text(FactionSystemConfig.FACTION_GOOD_TEAM_NAME)
                         .build());
                 player.updateUserInfo(); // for seeing self name color
-            } else if (player.isEvil()) {
+            } else if (FactionSides.isEvil(player)) {
                 appearance.setNameColor(FactionSystemConfig.FACTION_EVIL_NAME_COLOR);
                 appearance.setTitleColor(FactionSystemConfig.FACTION_EVIL_NAME_COLOR);
                 player.tell(ServerTextShown.builder(ServerText.FACTION_WELCOME)

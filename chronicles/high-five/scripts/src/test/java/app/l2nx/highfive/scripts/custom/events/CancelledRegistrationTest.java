@@ -9,7 +9,6 @@ import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
@@ -19,6 +18,7 @@ import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.script.Event;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.scripts.custom.events.CaptureTheFlag.CtF;
 import app.l2nx.highfive.scripts.custom.events.Deathmatch.Deathmatch;
 import app.l2nx.highfive.scripts.custom.events.TeamVsTeam.TvT;
@@ -54,6 +54,7 @@ class CancelledRegistrationTest {
         final ZoneManager everyZone = mock(ZoneManager.class, RETURNS_DEEP_STUBS);
         zones = mockStatic(ZoneManager.class);
         zones.when(ZoneManager::getInstance).thenReturn(everyZone);
+        WorldLoopExtension.runInPass(() -> EventPlayers.register(player));
     }
 
     @AfterEach
@@ -69,7 +70,7 @@ class CancelledRegistrationTest {
         assertThat(cancel(type, Set.of())).isNull();
 
         verifyNoInteractions(addresses);
-        verify(player, never()).setRegisteredOnEvent(false);
+        assertThat(isRegistered()).isTrue();
     }
 
     @ParameterizedTest
@@ -78,7 +79,11 @@ class CancelledRegistrationTest {
         assertThat(cancel(type, Set.of(player))).isEqualTo("registration-canceled.html");
 
         verify(addresses).removePlayer(AntiFeedManager.L2EVENT_ID, player);
-        verify(player).setRegisteredOnEvent(false);
+        assertThat(isRegistered()).isFalse();
+    }
+
+    private boolean isRegistered() {
+        return WorldLoopExtension.callInPass(() -> EventPlayers.isRegistered(player));
     }
 
     @SuppressWarnings("unchecked")

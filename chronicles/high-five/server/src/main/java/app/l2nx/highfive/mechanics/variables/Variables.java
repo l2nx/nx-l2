@@ -4,6 +4,8 @@
  */
 package app.l2nx.highfive.mechanics.variables;
 
+import static app.l2nx.highfive.repository.LegacyValues.textOrNull;
+
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.StatSet;
@@ -164,7 +166,6 @@ public abstract class Variables {
 
     /** @return the stored form of the value; an empty value is stored as none */
     protected static String contentOf(Object value) {
-        final String content = String.valueOf(value);
-        return content.isEmpty() ? null : content;
+        return textOrNull(String.valueOf(value));
     }
 }

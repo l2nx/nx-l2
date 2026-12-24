@@ -163,6 +163,7 @@ import app.l2nx.highfive.entity.zone.type.NoRestartZone;
 import app.l2nx.highfive.entity.zone.type.ResidenceZone;
 import app.l2nx.highfive.entity.zone.type.SiegableHallZone;
 import app.l2nx.highfive.entity.zone.type.SiegeZone;
+import app.l2nx.highfive.faction.FactionSides;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.gracia.GraciaSeed;
 import app.l2nx.highfive.gracia.GraciaSeeds;
@@ -277,6 +278,7 @@ import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.SceneLoop;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.period.ServerPeriods;
+import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.pvp.Kills;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.raidboss.BossStatus;
@@ -287,6 +289,7 @@ import app.l2nx.highfive.replication.ReplicationLane;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.ClanPlace;
+import app.l2nx.highfive.repository.character.model.Faction;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
 import app.l2nx.highfive.script.CharacterValue;
 import app.l2nx.highfive.script.Lives;
@@ -11392,8 +11395,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 fight.act(() -> {
                     final Player hero = fight.creature("hero");
                     final SkillLearning learning = SkillLearning.getInstance();
-                    final Trainer auron = new Trainer(NpcData.getInstance().getTemplate(AURON));
-                    auron.spawnMe(hero.getX() + 20, hero.getY(), hero.getZ());
+                    final Trainer auron = fight.place(
+                            "auron", new Trainer(NpcData.getInstance().getTemplate(AURON)), 20);
 
                     Folk.showSkillList(hero, auron, PlayerClass.WARRIOR);
                     assertThat(learning.trainerOf(hero, SkillTreeKind.CLASS)).isSameAs(auron);
@@ -11413,6 +11416,92 @@ class HighFiveApplicationTest extends BootSmokeTest {
             });
 
             assertThat(lines).filteredOn(line -> line.contains(" hero gets 90")).hasSize(2);
+        }
+    }
+
+    /** What of a character comes back with the next login, and what keeps them from leaving. */
+    @Nested
+    @Order(3)
+    class ComingBack {
+        private void played(Consumer<RecordedFight> scene) {
+            StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                fight.act(() -> fight.player("hero", PlayerClass.WARRIOR, 1));
+                fight.play(Duration.ofSeconds(1));
+                scene.accept(fight);
+            }));
+        }
+
+        private static Faction storedFaction(RecordedFight fight) {
+            final Faction[] faction = new Faction[1];
+            fight.act(() ->
+                    faction[0] = fight.<Player>creature("hero").characterRow().faction());
+            return faction[0];
+        }
+
+        private static boolean mayLeave(RecordedFight fight) {
+            final boolean[] may = new boolean[1];
+            fight.act(() -> may[0] = fight.<Player>creature("hero").canLogout());
+            return may[0];
+        }
+
+        /** What is worn and the effects raise the maximums on the way in, and the values with them or not. */
+        @Test
+        void vitals_shouldBeThoseOfTheLogout_howeverTheyChangeOnTheWayIn() {
+            played(fight -> {
+                fight.act(() -> {
+                    final Player hero = fight.creature("hero");
+                    Health.setHp(hero, 500);
+                    Health.setMp(hero, 200);
+                    Health.setCp(hero, 100);
+                });
+                fight.act(() -> {
+                    fight.reenter("hero", StatScenario::saved);
+                    final Player hero = fight.creature("hero");
+                    Health.setHp(hero, 1);
+                    Health.setMp(hero, 1);
+                    Health.setCp(hero, 1);
+                    hero.onPlayerEnter();
+                });
+
+                fight.play(Duration.ofMillis(400));
+
+                fight.act(() -> {
+                    final Player hero = fight.creature("hero");
+                    assertThat(hero.getCurrentHp()).isBetween(499.0, 550.0);
+                    assertThat(hero.getCurrentMp()).isBetween(199.0, 230.0);
+                    assertThat(hero.getCurrentCp()).isBetween(99.0, 150.0);
+                });
+            });
+        }
+
+        @Test
+        void faction_shouldBeStoredAndComeBack() {
+            played(fight -> {
+                assertThat(storedFaction(fight)).isNull();
+
+                fight.act(() -> FactionSides.join(fight.creature("hero"), Faction.GOOD));
+                assertThat(storedFaction(fight)).isEqualTo(Faction.GOOD);
+
+                fight.act(() -> FactionSides.join(fight.creature("hero"), Faction.EVIL));
+                fight.act(() -> fight.reenter("hero", StatScenario::saved));
+                assertThat(storedFaction(fight)).isEqualTo(Faction.EVIL);
+            });
+        }
+
+        @Test
+        void eventPlayer_shouldStay_untilTheEventLetsThemGo() {
+            played(fight -> {
+                assertThat(mayLeave(fight)).isTrue();
+
+                fight.act(() -> EventPlayers.register(fight.creature("hero")));
+                assertThat(mayLeave(fight)).as("registered").isFalse();
+
+                fight.act(() -> EventPlayers.enter(fight.creature("hero")));
+                assertThat(mayLeave(fight)).as("on the event").isFalse();
+
+                fight.act(() -> EventPlayers.leave(fight.creature("hero")));
+                assertThat(mayLeave(fight)).isTrue();
+            });
         }
     }
 
@@ -11787,8 +11876,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 played(fight -> {
                     fight.act(() -> {
                         final Player hero = fight.creature("hero");
-                        final Trainer auron = new Trainer(NpcData.getInstance().getTemplate(AURON));
-                        auron.spawnMe(20, 1, 0);
+                        final Trainer auron = fight.place(
+                                "auron", new Trainer(NpcData.getInstance().getTemplate(AURON)), 20);
                         hero.setTarget(auron);
                         ActionClickHandler.getInstance()
                                 .getHandler(InstanceType.Npc)
@@ -14514,8 +14603,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
     }
 
     private static void storeWorldState() {
-        try (HikariDataSource dataSource =
-                PostgresDatabase.migratedSuperuserSchema("game", "db/liquibase-changelog.yaml")) {
+        try (HikariDataSource dataSource = PostgresDatabase.migratedSuperuserSchema("game", "db/game-changelog.yaml")) {
             final JdbcClient jdbc = JdbcClient.create(dataSource);
             jdbc.sql("""
                 INSERT INTO castle_states (castle_id, tax_percent, treasury, siege_at, registration_ends_at)

@@ -51,6 +51,7 @@ import app.l2nx.highfive.entity.actor.instance.Trap;
 import app.l2nx.highfive.entity.actor.instance.UCTower;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.faction.FactionSides;
 import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.mechanics.siege.Siegable;
@@ -59,6 +60,7 @@ import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.minigame.BlockChecker;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.siege.SiegeSides;
 
@@ -171,8 +173,8 @@ public final class Hostility {
                     && OlympiadMatches.hasBegun(target)
                     && (OlympiadMatches.idOf(controller) == OlympiadMatches.idOf(target));
         }
-        if (target.isOnEvent()) {
-            return target.isOnSoloEvent() || (target.getTeam() != attacker.getTeam());
+        if (EventPlayers.isOn(target)) {
+            return EventPlayers.isSolo(target) || (target.getTeam() != attacker.getTeam());
         }
         if (attacker.isPlayable()) {
             // After the olympiad and the event: opponents of a match may belong to one command channel.
@@ -224,8 +226,7 @@ public final class Hostility {
         if (inPvpZone) {
             return true;
         }
-        if (FactionSystemConfig.FACTION_SYSTEM_ENABLED
-                && ((target.isGood() && controller.isEvil()) || (target.isEvil() && controller.isGood()))) {
+        if (FactionSystemConfig.FACTION_SYSTEM_ENABLED && FactionSides.areOpposed(target, controller)) {
             return true;
         }
         return isFlaggedOrKiller(target);
@@ -416,8 +417,10 @@ public final class Hostility {
             return false;
         }
         final Player player = other.controller();
-        return (player.isGood() && guard.asNpc().getTemplate().isClan(FactionSystemConfig.FACTION_EVIL_TEAM_NAME))
-                || (player.isEvil() && guard.asNpc().getTemplate().isClan(FactionSystemConfig.FACTION_GOOD_TEAM_NAME));
+        return (FactionSides.isGood(player)
+                        && guard.asNpc().getTemplate().isClan(FactionSystemConfig.FACTION_EVIL_TEAM_NAME))
+                || (FactionSides.isEvil(player)
+                        && guard.asNpc().getTemplate().isClan(FactionSystemConfig.FACTION_GOOD_TEAM_NAME));
     }
 
     private static Disposition dispositionOf(Creature creature) {
