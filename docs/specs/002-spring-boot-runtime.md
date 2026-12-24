@@ -299,8 +299,16 @@ Left out on purpose: `heapdump` (gigabytes of memory with credentials in it; `jc
     otherwise pay in play for each part of it that is used for the first time;
   - so does its code cache (`-XX:InitialCodeCacheSize` equals `-XX:ReservedCodeCacheSize`, 240 MB): it would grow by 64 KB
     under a lock of the JVM, and the loop slept for 45 to 155 ms while another process read `smaps_rollup` of the server
-    ([#708](https://github.com/l2nx/nx-l2/issues/708)). Loading classes and starting threads still ask the kernel for
-    memory in the same way; no pass was seen to wait for that;
+    ([#708](https://github.com/l2nx/nx-l2/issues/708));
+  - `malloc` takes 64 MB from the kernel at a time (`GLIBC_TUNABLES`, `glibc.malloc.top_pad`), in the image and in the unit
+    of systemd, since the JVM has no flag for it. A compiler thread waited in `malloc` under the lock of the compile queue
+    while `smaps_rollup` was read ([#568](https://github.com/l2nx/nx-l2/issues/568)): 1,065 requests in a run of four
+    minutes, 11 with it, the resident memory the same. Rejected: one arena for all threads, 161 requests and one
+    lock for the compilers, the collector and the network;
+  - **not cured:** metaspace grows by 64 KB in play, mostly for the profiles of methods, and a new thread asks for its stack.
+    The loop was seen to wait up to 0.1 s for that while `smaps_rollup` was read. The JDK has no flag that takes
+    metaspace ahead, and an archive of classes (CDS) holds no profiles, so nobody may read `smaps` of the server
+    ([operations](../public/en/operations.md));
   - `--enable-native-access=ALL-UNNAMED`: Netty 4.2 does not use `Unsafe` on Java 25 and then prefers `malloc` and
     `free` called directly, which needs native access; without it Netty falls back to shared memory segments, whose
     release stops every thread for a handshake and, for unpooled buffers, waits for the collector. `ALL-UNNAMED`, since
