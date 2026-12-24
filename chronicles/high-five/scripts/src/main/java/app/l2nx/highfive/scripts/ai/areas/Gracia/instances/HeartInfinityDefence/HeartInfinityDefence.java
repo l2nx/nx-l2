@@ -69,6 +69,9 @@ import org.apache.commons.lang3.ArrayUtils;
 
 @Slf4j
 public class HeartInfinityDefence extends Script {
+    private static final String HALL = NpcStringId.HEART_OF_IMMORTALITY.getText();
+    private static final String SIDE = NpcStringId.DEFEND.getText();
+
     @SingleWriter
     private class HIDWorld extends InstanceWorld {
         public HIDWorld() {}
@@ -455,7 +458,9 @@ public class HeartInfinityDefence extends Script {
                             world.tell(ScreenLineShown.of(
                                     NpcStringId
                                             .YOU_CAN_HEAR_THE_UNDEAD_OF_EKIMUS_RUSHING_TOWARD_YOU_S1_S2_IT_HAS_NOW_BEGUN,
-                                    Duration.ofSeconds(8)));
+                                    Duration.ofSeconds(8),
+                                    HALL,
+                                    SIDE));
                             for (int[] spawn1 : ROOMS_MOBS) {
                                 for (int i1 = 0; i1 < spawn1[6]; i1++) {
                                     final Npc npc1 = addSpawn(
@@ -548,7 +553,8 @@ public class HeartInfinityDefence extends Script {
                                                     world.tell(ScreenLineShown.of(
                                                             NpcStringId
                                                                     .THE_TUMOR_INSIDE_S1_HAS_COMPLETELY_REVIVED_NEKIMUS_STARTED_TO_REGAIN_HIS_ENERGY_AND_IS_DESPERATELY_LOOKING_FOR_HIS_PREY,
-                                                            Duration.ofSeconds(8)));
+                                                            Duration.ofSeconds(8),
+                                                            HALL));
                                                 }
                                             },
                                             world.tumorRespawnTime,
@@ -604,7 +610,8 @@ public class HeartInfinityDefence extends Script {
             if (event.startsWith("warpechmus")) {
                 world.tell(ScreenLineShown.of(
                         NpcStringId.S1_S_PARTY_HAS_MOVED_TO_A_DIFFERENT_LOCATION_THROUGH_THE_CRACK_IN_THE_TUMOR,
-                        Duration.ofSeconds(8)));
+                        Duration.ofSeconds(8),
+                        player.getName()));
                 try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                     party.collectMembers(members);
                     for (Player partyMember : members) {
@@ -637,7 +644,8 @@ public class HeartInfinityDefence extends Script {
                 if (loc != null) {
                     world.tell(ScreenLineShown.of(
                             NpcStringId.S1_S_PARTY_HAS_MOVED_TO_A_DIFFERENT_LOCATION_THROUGH_THE_CRACK_IN_THE_TUMOR,
-                            Duration.ofSeconds(8)));
+                            Duration.ofSeconds(8),
+                            player.getName()));
                     try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                         party.collectMembers(members);
                         for (Player partyMember : members) {
@@ -707,7 +715,8 @@ public class HeartInfinityDefence extends Script {
                 world.tell(ScreenLineShown.of(
                         NpcStringId
                                 .THE_TUMOR_INSIDE_S1_HAS_BEEN_DESTROYED_NTHE_SPEED_THAT_EKIMUS_CALLS_OUT_HIS_PREY_HAS_SLOWED_DOWN,
-                        Duration.ofSeconds(8)));
+                        Duration.ofSeconds(8),
+                        HALL));
 
                 WorldPartition.loop()
                         .schedule(
@@ -725,7 +734,8 @@ public class HeartInfinityDefence extends Script {
                                     world.tell(ScreenLineShown.of(
                                             NpcStringId
                                                     .THE_TUMOR_INSIDE_S1_HAS_COMPLETELY_REVIVED_NEKIMUS_STARTED_TO_REGAIN_HIS_ENERGY_AND_IS_DESPERATELY_LOOKING_FOR_HIS_PREY,
-                                            Duration.ofSeconds(8)));
+                                            Duration.ofSeconds(8),
+                                            HALL));
                                 },
                                 world.tumorRespawnTime,
                                 TimeUnit.MILLISECONDS);
@@ -812,7 +822,7 @@ public class HeartInfinityDefence extends Script {
             world.getWagonSpawnTask().cancel(false);
         }
 
-        world.tell(ScreenLineShown.of(outcome, Duration.ofSeconds(8)));
+        world.tell(ScreenLineShown.of(outcome, Duration.ofSeconds(8), HALL, SIDE));
 
         world.end();
         final Instance inst = InstanceManager.getInstance().getInstance(world.getInstanceId());
