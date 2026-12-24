@@ -28,12 +28,13 @@ import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
 import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.managers.BoatManager;
-import app.l2nx.highfive.movement.view.WentAshore;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.VehicleDeparture;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.VehicleInfo;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.VehicleStarted;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.vehicle.VehicleKind;
+import app.l2nx.highfive.vehicle.view.VehicleSailed;
+import app.l2nx.highfive.vehicle.view.VehicleShown;
+import app.l2nx.highfive.vehicle.view.VehicleStopped;
+import app.l2nx.highfive.vehicle.view.WentAshore;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -67,7 +68,7 @@ public class Boat extends Vehicle {
         WorldPartition.assertOwner();
         final boolean result = super.moveToNextRoutePoint();
         if (result) {
-            broadcastPacket(new VehicleDeparture(this));
+            Replication.emit(this, VehicleSailed.of(this));
         }
 
         return result;
@@ -133,7 +134,14 @@ public class Boat extends Vehicle {
         if (player.isOnline()) {
             Replication.emit(
                     player,
-                    new WentAshore(player.getObjectId(), getObjectId(), player.getX(), player.getY(), player.getZ()));
+                    WentAshore.builder()
+                            .handle(player.getObjectId())
+                            .vehicleHandle(getObjectId())
+                            .kind(VehicleKind.BOAT)
+                            .x(player.getX())
+                            .y(player.getY())
+                            .z(player.getZ())
+                            .build());
         }
     }
 
@@ -188,13 +196,12 @@ public class Boat extends Vehicle {
         WorldPartition.assertOwner();
         super.stopMove(loc);
 
-        broadcastPacket(new VehicleStarted(this, 0));
-        broadcastPacket(new VehicleInfo(this));
+        Replication.emit(this, VehicleStopped.of(this));
     }
 
     @Override
     public void sendInfo(Player player) {
         WorldPartition.assertOwner();
-        player.sendPacket(new VehicleInfo(this));
+        player.tell(VehicleShown.of(this));
     }
 }

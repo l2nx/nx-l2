@@ -19,14 +19,12 @@
  */
 package app.l2nx.highfive.scripts.vehicles;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.entity.actor.holders.creature.VehiclePathPoint;
 import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.managers.BoatManager;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.SoundPlayedAt;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.CreatureSay;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -76,43 +74,7 @@ public class BoatInnadrilTour extends Script implements Runnable {
     private Boat boat;
     private int cycle = 0;
 
-    private final CreatureSay ARRIVED_AT_INNADRIL;
-    private final CreatureSay LEAVE_INNADRIL5;
-    private final CreatureSay LEAVE_INNADRIL1;
-    private final CreatureSay LEAVE_INNADRIL0;
-    private final CreatureSay LEAVING_INNADRIL;
-
-    private final CreatureSay ARRIVAL20;
-    private final CreatureSay ARRIVAL15;
-    private final CreatureSay ARRIVAL10;
-    private final CreatureSay ARRIVAL5;
-    private final CreatureSay ARRIVAL1;
-
     private SoundPlayedAt innadrilSound;
-
-    public BoatInnadrilTour() {
-
-        ARRIVED_AT_INNADRIL = new CreatureSay(
-                ChatType.BOAT, 801, MessageKey.THE_INNADRIL_PLEASURE_BOAT_HAS_ARRIVED_IT_WILL_ANCHOR_FOR_TEN_MINUTES);
-        LEAVE_INNADRIL5 =
-                new CreatureSay(ChatType.BOAT, 801, MessageKey.THE_INNADRIL_PLEASURE_BOAT_WILL_LEAVE_IN_FIVE_MINUTES);
-        LEAVE_INNADRIL1 =
-                new CreatureSay(ChatType.BOAT, 801, MessageKey.THE_INNADRIL_PLEASURE_BOAT_WILL_LEAVE_IN_ONE_MINUTE);
-        LEAVE_INNADRIL0 =
-                new CreatureSay(ChatType.BOAT, 801, MessageKey.THE_INNADRIL_PLEASURE_BOAT_WILL_BE_LEAVING_SOON);
-        LEAVING_INNADRIL = new CreatureSay(ChatType.BOAT, 801, MessageKey.THE_INNADRIL_PLEASURE_BOAT_IS_LEAVING);
-
-        ARRIVAL20 = new CreatureSay(
-                ChatType.BOAT, 801, MessageKey.THE_INNADRIL_PLEASURE_BOAT_WILL_ARRIVE_IN_APPROXIMATELY_20_MINUTES);
-        ARRIVAL15 = new CreatureSay(
-                ChatType.BOAT, 801, MessageKey.THE_INNADRIL_PLEASURE_BOAT_WILL_ARRIVE_IN_APPROXIMATELY_15_MINUTES);
-        ARRIVAL10 = new CreatureSay(
-                ChatType.BOAT, 801, MessageKey.THE_INNADRIL_PLEASURE_BOAT_WILL_ARRIVE_IN_APPROXIMATELY_10_MINUTES);
-        ARRIVAL5 = new CreatureSay(
-                ChatType.BOAT, 801, MessageKey.THE_INNADRIL_PLEASURE_BOAT_WILL_ARRIVE_IN_APPROXIMATELY_5_MINUTES);
-        ARRIVAL1 = new CreatureSay(
-                ChatType.BOAT, 801, MessageKey.THE_INNADRIL_PLEASURE_BOAT_WILL_ARRIVE_IN_APPROXIMATELY_1_MINUTE);
-    }
 
     @Override
     public void onActivate() {
@@ -129,22 +91,25 @@ public class BoatInnadrilTour extends Script implements Runnable {
         try {
             switch (cycle) {
                 case 0: {
-                    BoatManager.getInstance().broadcastPacket(DOCK, DOCK, LEAVE_INNADRIL5);
+                    BoatManager.getInstance()
+                            .announce(DOCK, DOCK, MessageKey.THE_INNADRIL_PLEASURE_BOAT_WILL_LEAVE_IN_FIVE_MINUTES);
                     boat.runEngine(240000);
                     break;
                 }
                 case 1: {
-                    BoatManager.getInstance().broadcastPacket(DOCK, DOCK, LEAVE_INNADRIL1);
+                    BoatManager.getInstance()
+                            .announce(DOCK, DOCK, MessageKey.THE_INNADRIL_PLEASURE_BOAT_WILL_LEAVE_IN_ONE_MINUTE);
                     boat.runEngine(40000);
                     break;
                 }
                 case 2: {
-                    BoatManager.getInstance().broadcastPacket(DOCK, DOCK, LEAVE_INNADRIL0);
+                    BoatManager.getInstance()
+                            .announce(DOCK, DOCK, MessageKey.THE_INNADRIL_PLEASURE_BOAT_WILL_BE_LEAVING_SOON);
                     boat.runEngine(20000);
                     break;
                 }
                 case 3: {
-                    BoatManager.getInstance().broadcastPackets(DOCK, DOCK, LEAVING_INNADRIL);
+                    BoatManager.getInstance().announce(DOCK, DOCK, MessageKey.THE_INNADRIL_PLEASURE_BOAT_IS_LEAVING);
                     BoatManager.getInstance().tell(DOCK, DOCK, innadrilSound);
                     boat.payForRide(0, 1, 107092, 219098, -3952);
                     boat.executePath(TOUR);
@@ -152,31 +117,55 @@ public class BoatInnadrilTour extends Script implements Runnable {
                     break;
                 }
                 case 4: {
-                    BoatManager.getInstance().broadcastPacket(DOCK, DOCK, ARRIVAL20);
+                    BoatManager.getInstance()
+                            .announce(
+                                    DOCK,
+                                    DOCK,
+                                    MessageKey.THE_INNADRIL_PLEASURE_BOAT_WILL_ARRIVE_IN_APPROXIMATELY_20_MINUTES);
                     boat.runEngine(300000);
                     break;
                 }
                 case 5: {
-                    BoatManager.getInstance().broadcastPacket(DOCK, DOCK, ARRIVAL15);
+                    BoatManager.getInstance()
+                            .announce(
+                                    DOCK,
+                                    DOCK,
+                                    MessageKey.THE_INNADRIL_PLEASURE_BOAT_WILL_ARRIVE_IN_APPROXIMATELY_15_MINUTES);
                     boat.runEngine(300000);
                     break;
                 }
                 case 6: {
-                    BoatManager.getInstance().broadcastPacket(DOCK, DOCK, ARRIVAL10);
+                    BoatManager.getInstance()
+                            .announce(
+                                    DOCK,
+                                    DOCK,
+                                    MessageKey.THE_INNADRIL_PLEASURE_BOAT_WILL_ARRIVE_IN_APPROXIMATELY_10_MINUTES);
                     boat.runEngine(300000);
                     break;
                 }
                 case 7: {
-                    BoatManager.getInstance().broadcastPacket(DOCK, DOCK, ARRIVAL5);
+                    BoatManager.getInstance()
+                            .announce(
+                                    DOCK,
+                                    DOCK,
+                                    MessageKey.THE_INNADRIL_PLEASURE_BOAT_WILL_ARRIVE_IN_APPROXIMATELY_5_MINUTES);
                     boat.runEngine(240000);
                     break;
                 }
                 case 8: {
-                    BoatManager.getInstance().broadcastPacket(DOCK, DOCK, ARRIVAL1);
+                    BoatManager.getInstance()
+                            .announce(
+                                    DOCK,
+                                    DOCK,
+                                    MessageKey.THE_INNADRIL_PLEASURE_BOAT_WILL_ARRIVE_IN_APPROXIMATELY_1_MINUTE);
                     break;
                 }
                 case 9: {
-                    BoatManager.getInstance().broadcastPackets(DOCK, DOCK, ARRIVED_AT_INNADRIL);
+                    BoatManager.getInstance()
+                            .announce(
+                                    DOCK,
+                                    DOCK,
+                                    MessageKey.THE_INNADRIL_PLEASURE_BOAT_HAS_ARRIVED_IT_WILL_ANCHOR_FOR_TEN_MINUTES);
                     BoatManager.getInstance().tell(DOCK, DOCK, innadrilSound);
                     boat.runEngine(300000);
                     break;

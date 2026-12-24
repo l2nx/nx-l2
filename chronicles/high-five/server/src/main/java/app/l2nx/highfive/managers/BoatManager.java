@@ -31,9 +31,10 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.creature.VehiclePathPoint;
 import app.l2nx.highfive.entity.actor.instance.Boat;
 import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
+import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.StatSet;
+import app.l2nx.highfive.vehicle.view.VoyageAnnounced;
 import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
@@ -128,20 +129,18 @@ public class BoatManager {
         return heldDocks.containsValue(h);
     }
 
-    public void broadcastPacket(VehiclePathPoint point1, VehiclePathPoint point2, ServerPacket packet) {
-        WorldPartition.assertOwner();
-        broadcastPacketsToPlayers(point1, point2, packet);
-    }
-
-    public void broadcastPackets(VehiclePathPoint point1, VehiclePathPoint point2, ServerPacket... packets) {
-        WorldPartition.assertOwner();
-        broadcastPacketsToPlayers(point1, point2, packets);
-    }
-
     /** Shows the event to everybody near one of the two places. */
     public void tell(VehiclePathPoint point1, VehiclePathPoint point2, ViewEvent event) {
         WorldPartition.assertOwner();
         Audience.emit(event, send -> forEachNear(point1, point2, player -> send.accept(player.getPort())));
+    }
+
+    /** Announces the lines to everybody near one of the two places. */
+    public void announce(VehiclePathPoint point1, VehiclePathPoint point2, MessageKey... lines) {
+        WorldPartition.assertOwner();
+        for (MessageKey line : lines) {
+            tell(point1, point2, new VoyageAnnounced(line));
+        }
     }
 
     private static void forEachNear(VehiclePathPoint point1, VehiclePathPoint point2, Consumer<Player> action) {
@@ -150,12 +149,6 @@ public class BoatManager {
                     || player.isInsideRadius2D(point2, GeneralConfig.BOAT_BROADCAST_RADIUS)) {
                 action.accept(player);
             }
-        }
-    }
-
-    private void broadcastPacketsToPlayers(VehiclePathPoint point1, VehiclePathPoint point2, ServerPacket... packets) {
-        for (ServerPacket packet : packets) {
-            packet.<Player>sendTo(send -> forEachNear(point1, point2, send));
         }
     }
 

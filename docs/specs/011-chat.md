@@ -8,9 +8,10 @@ What players, NPCs and the server say, who hears it, and how a GM listens in. Sl
 
 | Who speaks | Domain call | View event | High Five packet |
 | --- | --- | --- | --- |
-| a player | `ChatService.deliver` | `ChatMessage` | `CreatureSay` (`Say2`) |
-| the server | `ChatService.notice`, `World.broadcastToAllOnlinePlayers` | `ChatMessage` | `CreatureSay` |
+| a player | `ChatService.deliver` | `ChatMessage` | `SSay2` |
+| the server | `ChatService.notice`, `World.broadcastToAllOnlinePlayers` | `ChatMessage` | `SSay2` |
 | an NPC | `Npc.say`, `Npc.sayTo` | `NpcSpoke` | `SNpcSay` |
+| a harbour, about its ferry | `BoatManager.announce` | `VoyageAnnounced` | `SSay2`, the speaker is a system string of the client |
 
 - **D1. An NPC speaks through its facade.** `Npc.say(type, line)` reaches the players whose clients have the NPC,
   `sayInRange(range, type, line)` those of them in range, `sayTo(player, type, line)` one player. A script names what
@@ -59,8 +60,7 @@ Differences from the packets that were replaced, kept on purpose:
 
 ## 4. Out of scope
 
-- The calls of ferries and airships (`scripts/vehicles`): the client names the speaker by a system string. They move
-  with the `vehicle` slice, and `CreatureSay` goes with them.
+- The calls of ferries (`scripts/vehicles`) belong to the `vehicle` slice.
 
 ## 5. Channels
 
