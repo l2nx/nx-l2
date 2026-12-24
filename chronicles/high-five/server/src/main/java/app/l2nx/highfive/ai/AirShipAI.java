@@ -28,8 +28,8 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.AirShip;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.vehicle.Voyages;
 import app.l2nx.highfive.vehicle.view.VehicleSailed;
-import app.l2nx.highfive.vehicle.view.VehicleStopped;
 import java.util.Collection;
 
 /**
@@ -42,25 +42,12 @@ public class AirShipAI extends CreatureAI {
 
     @Override
     protected void moveTo(int x, int y, int z) {
-        if (actor.isMovementDisabled()) {
-            return;
-        }
-
-        actor.moveToLocation(x, y, z, 0);
-        Replication.emit(actor, VehicleSailed.of(getActor()));
+        Voyages.steer(getActor(), x, y, z);
     }
 
     @Override
     public void clientStopMoving(Location loc) {
-        if (actor.isMoving()) {
-            actor.stopMove(loc);
-            Replication.emit(actor, VehicleStopped.of(getActor()));
-            return;
-        }
-
-        if (loc != null) {
-            Replication.emit(actor, VehicleStopped.of(getActor()));
-        }
+        Voyages.stop(getActor());
     }
 
     @Override
