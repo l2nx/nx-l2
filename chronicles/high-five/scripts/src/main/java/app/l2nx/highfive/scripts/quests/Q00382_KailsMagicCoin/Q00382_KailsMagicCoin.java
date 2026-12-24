@@ -27,6 +27,7 @@ import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.Builder;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -65,6 +66,7 @@ public final class Q00382_KailsMagicCoin implements Script {
     private final Quests quests;
     private final Items items;
 
+    @Builder(toBuilder = true)
     private record Coin(int itemId, double chance) {}
 
     @Override
