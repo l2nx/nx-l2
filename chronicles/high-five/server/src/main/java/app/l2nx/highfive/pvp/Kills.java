@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.fame.Fame;
 import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.world.combat.Hostility;
@@ -61,6 +62,13 @@ public final class Kills {
 
     public static void setMurders(Player player, int murders) {
         set(player, won(player), murders);
+    }
+
+    /** One murder less for that much fame, of a player who has both. */
+    public static void buyOffMurder(Player player, int fame) {
+        Fame.set(player, Fame.of(player) - fame);
+        setMurders(player, murders(player) - 1);
+        player.updateUserInfo();
     }
 
     private static void set(Player player, int won, int murders) {

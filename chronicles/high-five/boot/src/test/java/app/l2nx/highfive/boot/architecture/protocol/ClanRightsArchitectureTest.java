@@ -6,11 +6,13 @@ package app.l2nx.highfive.boot.architecture.protocol;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.l2nx.highfive.clan.BloodAlliances;
 import app.l2nx.highfive.clan.ClanDissolution;
 import app.l2nx.highfive.clan.ClanFounding;
 import app.l2nx.highfive.clan.ClanGrowth;
 import app.l2nx.highfive.clan.ClanLeadership;
 import app.l2nx.highfive.clan.ClanRanks;
+import app.l2nx.highfive.clan.ClanReputation;
 import app.l2nx.highfive.clan.ClanSkillGrants;
 import app.l2nx.highfive.clan.ClanSkillTeaching;
 import app.l2nx.highfive.clan.ClanSkills;
@@ -61,6 +63,8 @@ class ClanRightsArchitectureTest {
             ClanGrowth.class,
             ClanLeadership.class,
             ClanRanks.class,
+            ClanReputation.class,
+            BloodAlliances.class,
             ClanSkills.class,
             ClanSkillGrants.class,
             ClanSkillTeaching.class,
