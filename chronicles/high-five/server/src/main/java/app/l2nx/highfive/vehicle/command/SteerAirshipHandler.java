@@ -7,7 +7,6 @@ package app.l2nx.highfive.vehicle.command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.action.view.ActionCancelled;
-import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.AirShip;
@@ -17,6 +16,7 @@ import app.l2nx.highfive.util.PacketLimit;
 import app.l2nx.highfive.vehicle.AirShipManager;
 import app.l2nx.highfive.vehicle.Steering;
 import app.l2nx.highfive.vehicle.VehiclePathPoint;
+import app.l2nx.highfive.vehicle.Voyages;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -52,10 +52,10 @@ class SteerAirshipHandler implements ContextCommandHandler<Player, SteerAirship>
         switch (steering) {
             case Steering.Course(int x, int y) -> {
                 if (x < World.GRACIA_MAX_X) {
-                    ship.getAI().setIntentionMoveTo(new Location(x, y, z));
+                    Voyages.steer(ship, x, y, z);
                 }
             }
-            case Steering.Stop() -> ship.getAI().setIntentionActive();
+            case Steering.Stop() -> Voyages.stop(ship);
             case Steering.Rise() -> {
                 if (z < World.GRACIA_MAX_Z) {
                     changeHeight(ship, Math.min(z + HEIGHT_STEP, World.GRACIA_MAX_Z));
@@ -71,7 +71,7 @@ class SteerAirshipHandler implements ContextCommandHandler<Player, SteerAirship>
     }
 
     private static void changeHeight(AirShip ship, int z) {
-        ship.getAI().setIntentionMoveTo(new Location(ship.getX(), ship.getY(), z));
+        Voyages.steer(ship, ship.getX(), ship.getY(), z);
     }
 
     private static void teleport(Player captain, AirShip ship, int number) {
@@ -94,6 +94,6 @@ class SteerAirshipHandler implements ContextCommandHandler<Player, SteerAirship>
         if (fuel > 0) {
             ship.setFuel(ship.getFuel() - fuel);
         }
-        ship.executePath(way);
+        Voyages.follow(ship, way);
     }
 }

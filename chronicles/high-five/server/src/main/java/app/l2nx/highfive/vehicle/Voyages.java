@@ -1,0 +1,121 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.vehicle;
+
+import app.l2nx.engine.geo.GeoPoint;
+import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.actor.Vehicle;
+import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.vehicle.view.BoatStarted;
+import app.l2nx.highfive.vehicle.view.VehicleSailed;
+import app.l2nx.highfive.vehicle.view.VehicleStopped;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * How ships sail: straight from point to point, over no ground and around no obstacle. The place follows from the game
+ * time. A pass that comes late puts the ship where it has to be by then, and still carries out every point in between, in
+ * order and once.
+ */
+public final class Voyages {
+    static final int STEP_MILLIS = 100;
+
+    /** What a timetable waits for after the end of a way. */
+    private static final int ENGINE_DELAY_MILLIS = 10;
+
+    private Voyages() {}
+
+    /** Sends the vehicle along the points, whatever it was doing. */
+    public static void follow(Vehicle vehicle, VehiclePathPoint... way) {
+        WorldPartition.assertOwner();
+        final Voyage voyage = vehicle.voyage();
+        if (vehicle.isBoat() && !voyage.isUnderWay()) {
+            Replication.emit(vehicle, new BoatStarted(vehicle.getObjectId()));
+        }
+        voyage.end();
+        voyage.follow(way);
+        goOn(vehicle, WorldPartition.loop().gameNow());
+    }
+
+    /** Sends the vehicle to one place, at the speed it has. */
+    public static void steer(Vehicle vehicle, int x, int y, int z) {
+        WorldPartition.assertOwner();
+        vehicle.voyage().end();
+        sail(vehicle, new GeoPoint(x, y, z), WorldPartition.loop().gameNow());
+    }
+
+    public static void stop(Vehicle vehicle) {
+        WorldPartition.assertOwner();
+        if (vehicle.voyage().isUnderWay()) {
+            vehicle.voyage().end();
+            Replication.emit(vehicle, VehicleStopped.of(vehicle));
+        }
+    }
+
+    private static void step(Vehicle vehicle) {
+        final Voyage voyage = vehicle.voyage();
+        final long now = WorldPartition.loop().gameNow();
+        keepSpeed(vehicle);
+        for (Leg leg = voyage.leg(); (leg != null) && (leg.endsAt() <= now); leg = voyage.leg()) {
+            vehicle.carryTo(leg.to(), true);
+            // A dock it has come into may have sent it on, or away.
+            if (voyage.leg() == leg) {
+                goOn(vehicle, leg.endsAt());
+            }
+        }
+        // A leg that begins now has its ship at its start already.
+        if (voyage.isUnderWay() && (voyage.leg().startedAt() < now)) {
+            voyage.stepped(now);
+            vehicle.carryTo(voyage.leg().at(now), false);
+        }
+    }
+
+    /** An airship without fuel crawls from where it is. */
+    private static void keepSpeed(Vehicle vehicle) {
+        final Voyage voyage = vehicle.voyage();
+        final double speed = vehicle.getStat().getMoveSpeed();
+        if (voyage.leg().speed() != speed) {
+            voyage.sail(Leg.of(placeOf(vehicle), voyage.leg().to(), speed, voyage.steppedAt()));
+        }
+    }
+
+    /** @param since when it came to the last point, which a late pass learns afterwards */
+    private static void goOn(Vehicle vehicle, long since) {
+        final VehiclePathPoint point = vehicle.voyage().nextPoint();
+        if ((point != null) && (point.getMoveSpeed() != 0)) {
+            vehicle.getStat().setMoveSpeed(point.getMoveSpeed());
+            vehicle.getStat().setRotationSpeed(point.getRotationSpeed());
+            sail(vehicle, new GeoPoint(point.getX(), point.getY(), point.getZ()), since);
+            return;
+        }
+
+        vehicle.voyage().end();
+        if (point != null) {
+            // Without a speed it is a teleport, and the other number the heading.
+            vehicle.teleToLocation(
+                    new Location(point.getX(), point.getY(), point.getZ(), point.getRotationSpeed()), false);
+        }
+        vehicle.runEngine(ENGINE_DELAY_MILLIS);
+    }
+
+    private static void sail(Vehicle vehicle, GeoPoint goal, long since) {
+        final Voyage voyage = vehicle.voyage();
+        final GeoPoint from = placeOf(vehicle);
+        if (Math.hypot((double) goal.x() - from.x(), (double) goal.y() - from.y()) > 1) {
+            vehicle.setHeading(LocationUtil.calculateHeadingFrom(from.x(), from.y(), goal.x(), goal.y()));
+        }
+        voyage.sail(Leg.of(from, goal, vehicle.getStat().getMoveSpeed(), since));
+        if (!voyage.isStepping()) {
+            voyage.step(WorldPartition.loop()
+                    .scheduleAtFixedRate(() -> step(vehicle), STEP_MILLIS, STEP_MILLIS, TimeUnit.MILLISECONDS));
+        }
+        Replication.emit(vehicle, VehicleSailed.of(vehicle));
+    }
+
+    private static GeoPoint placeOf(Vehicle vehicle) {
+        return new GeoPoint(vehicle.getX(), vehicle.getY(), vehicle.getZ());
+    }
+}
