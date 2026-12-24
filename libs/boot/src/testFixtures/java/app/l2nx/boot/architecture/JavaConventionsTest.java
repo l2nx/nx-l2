@@ -82,6 +82,29 @@ public abstract class JavaConventionsTest {
                 .check(classes);
     }
 
+    /** Else two equal objects are in one hash set. */
+    @Test
+    void equalsComesWithHashCode() {
+        classes().that(declare("equals", Object.class)).should(haveHashCode()).check(classes);
+    }
+
+    private static DescribedPredicate<JavaClass> declare(String method, Class<?>... parameters) {
+        return DescribedPredicate.describe(
+                "declare " + method,
+                type -> type.tryGetMethod(method, parameters).isPresent());
+    }
+
+    private static ArchCondition<JavaClass> haveHashCode() {
+        return new ArchCondition<>("declare hashCode") {
+            @Override
+            public void check(JavaClass type, ConditionEvents events) {
+                final boolean declared = type.tryGetMethod("hashCode").isPresent();
+                events.add(new SimpleConditionEvent(
+                        type, declared, type.getName() + (declared ? " declares" : " does not declare") + " hashCode"));
+            }
+        };
+    }
+
     private static DescribedPredicate<JavaClass> declareLombokBuilder() {
         return DescribedPredicate.describe(
                 "declare a Lombok builder",
