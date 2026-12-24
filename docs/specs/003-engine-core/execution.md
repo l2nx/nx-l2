@@ -371,6 +371,9 @@ since a read-only table needs none; managers as slice services in the same step,
   a collection ZGC mends each at its first read, some 50 ns (calculated), so a search through an array of players in
   each of 5,000 objects made one exit from a crowd of 2,500 up to 64 ms long. Numbers beside the references cost nothing
   of that kind.
+  - Rejected: one walk over a list of viewers for all who leave together, by the numbers of their views. For 32 who leave
+    500 lists of 2,500 it takes 8.2 to 8.4 ms, a search for each in its own group 5.6 to 6.3
+    ([#739](https://github.com/l2nx/nx-l2/issues/739)).
 - **A big map has its size from the start,** since a full one copies all its entries within a pass. Measured in CI on 4
   cores; the numbers of entries for 10,000 players are estimates:
 
