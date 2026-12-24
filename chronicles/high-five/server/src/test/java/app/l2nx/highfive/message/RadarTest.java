@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
@@ -43,6 +44,13 @@ class RadarTest {
         WorldLoopExtension.runInPass(() -> Radar.mark(player, 1, 2, 3));
 
         assertThat(shown).containsExactly(changed(Change.FLAGS_REMOVED, 1), changed(Change.ARROW_SHOWN, 1));
+    }
+
+    @Test
+    void allowMap_shouldLetThePlayerOpenIt() {
+        Radar.allowMap(player);
+
+        verify(player).setMinimapAllowed(true);
     }
 
     @Test
