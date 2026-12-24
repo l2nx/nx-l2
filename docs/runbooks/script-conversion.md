@@ -89,7 +89,7 @@ a CI step: a comparison with half a record finds nothing.
 | `GlobalVariablesManager` | `ServerValue.named("<Script>", "<value>")` |
 | a stored date with a timer to it | `dates.runAt(COMES_AT, instant, code)`, and in `whenLoaded` `dates.resume(COMES_AT, code)` |
 | fields and `static` fields of one fight | one object for the fight, made at its begin |
-| `InstanceManager.getWorld(npc)` and a check for `null` | `reflections.define(...)`; its handlers run only inside |
+| `InstanceManager.getWorld(npc)` and a check for `null` | `reflections.of(...)` in the constructor, `scope.npc(on, ..)` in `register`; its handlers run only inside |
 | `npc.say`, `teleToLocation`, `doCast`, `deleteMe`, `addSpawn` | `speech`, `movements`, `casting` or `ai`, `spawns` |
 | `sendPacket(SystemMessageId.X)`, `new SystemMessage(SystemMessageId.X)` with `addInt`, `addItemName` … | `player.tell(MessageKey.X)`, `MessageShown.builder(MessageKey.X)` with `number`, `item` … and `build()` |
 | `player.sendMessage("…")` for a player | a key with its text in every language file: `player.tell(ServerText.X)`, `ServerTextShown.builder(ServerText.X)` with parameters |

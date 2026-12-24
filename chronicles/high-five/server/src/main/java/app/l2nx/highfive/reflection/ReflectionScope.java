@@ -29,11 +29,11 @@ import lombok.RequiredArgsConstructor;
 /** @param <R> what the script keeps for one reflection */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public final class ReflectionScope<R> {
-    private final ScriptRegistration on;
     private final int templateId;
     private final ScriptState<R> states;
 
-    public NpcHooks npc(int... npcIds) {
+    /** The script hears of these NPCs only inside. */
+    public NpcHooks npc(ScriptRegistration on, int... npcIds) {
         return on.npcWhen(this::isInside, npcIds);
     }
 
@@ -64,6 +64,14 @@ public final class ReflectionScope<R> {
                 .toList();
     }
 
+    /**
+     * Those who were let in and have not left for good, in the order of their entry: who is outside for now is one of them, who is
+     * offline is not.
+     */
+    public List<Player> members(WorldObject inside) {
+        return InstanceManager.getInstance().getWorld(inside.getInstanceId()).getAllowed();
+    }
+
     public void openDoor(WorldObject inside, int doorId) {
         final Door door = reflectionOf(inside).getDoor(doorId);
         if (door == null) {
@@ -86,11 +94,16 @@ public final class ReflectionScope<R> {
 
     /** For good: the player may enter a new one. */
     public void leave(Player player, Location place) {
+        release(player);
+        player.teleToLocation(place, 0, 0);
+    }
+
+    /** No member any more, wherever the player is: it stays there and may enter a new one. */
+    public void release(Player player) {
         final InstanceWorld world = InstanceManager.getInstance().getPlayerWorld(player);
         if (world != null) {
             world.removeAllowed(player);
         }
-        player.teleToLocation(place, 0, 0);
     }
 
     /** The players inside are told how long they may stay; whoever is left then is put out. */
