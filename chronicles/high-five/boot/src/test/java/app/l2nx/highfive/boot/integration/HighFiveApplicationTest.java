@@ -7219,6 +7219,30 @@ class HighFiveApplicationTest extends BootSmokeTest {
             });
         }
 
+        /** Its rider dies and lives again: the mount is as hungry as it was, and one that eats nothing still does not. */
+        @ParameterizedTest(name = "eats: {0}")
+        @CsvSource({"true, 1500", "false, 0"})
+        void mount_shouldKeepItsHunger_throughTheDeathOfItsRider(boolean eats, int food) {
+            ride(fight -> {
+                fight.act(() -> {
+                    rider(fight).mount(STRIDER, 0, eats);
+                    if (eats) {
+                        rider(fight).setCurrentFeed(1_500);
+                    }
+                    rider(fight).doDie(null);
+                });
+                fight.play(Duration.ofSeconds(30));
+                fight.act(() -> {
+                    assertThat(isRiding(fight)).as("still on it").isTrue();
+                    rider(fight).doRevive();
+                    assertThat(rider(fight).getCurrentFeed()).isEqualTo(food);
+                });
+                fight.play(Duration.ofMillis(10_100));
+                // Four units a meal at this level.
+                fight.act(() -> assertThat(rider(fight).getCurrentFeed()).isEqualTo(eats ? food - 4 : 0));
+            });
+        }
+
         /** What keeps the rider from its strider, in the order it is told. */
         private static Map<Integer, Consumer<RecordedFight>> hindrances() {
             final Map<Integer, Consumer<RecordedFight>> hindrances = new LinkedHashMap<>();
