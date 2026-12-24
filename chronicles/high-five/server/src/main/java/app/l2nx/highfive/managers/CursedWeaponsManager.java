@@ -473,17 +473,6 @@ public class CursedWeaponsManager implements CharacterRowHolder, PickUpRule {
         }
     }
 
-    public int checkOwnsWeaponId(int ownerId) {
-        WorldPartition.assertOwner();
-        for (CursedWeapon cw : cursedWeapons.values()) {
-            if (cw.isActivated() && (ownerId == cw.getPlayerId())) {
-                return cw.getItemId();
-            }
-        }
-
-        return -1;
-    }
-
     /** Inside a move the weapons commit with the weapon's holder. */
     public void joinMove() {
         WorldPartition.assertOwner();
@@ -508,14 +497,6 @@ public class CursedWeaponsManager implements CharacterRowHolder, PickUpRule {
     public CursedWeapon getCursedWeapon(int itemId) {
         WorldPartition.assertOwner();
         return cursedWeapons.get(itemId);
-    }
-
-    public void givePassive(int itemId) {
-        WorldPartition.assertOwner();
-        try {
-            cursedWeapons.get(itemId).giveSkill();
-        } catch (Exception e) {
-        }
     }
 
     // TODO: remove getInstance when callers receive the bean through their constructor (#41).

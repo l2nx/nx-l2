@@ -35,26 +35,6 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class HtmlUtil {
     /**
-     * Generates an HTML representation of the CP (Combat Points) gauge. The gauge visually represents the current CP value relative to its maximum, displayed as either a percentage or a fraction.
-     * @param width the width of the gauge, which determines its horizontal size
-     * @param current the current CP value to display on the gauge
-     * @param max the maximum CP value, used to calculate the fill ratio
-     * @param displayAsPercentage if {@code true}, the gauge's text will show the CP as a percentage; if {@code false}, it will display the text as "current / max"
-     * @return a string containing the HTML representation of the CP gauge, ready for rendering in the user interface
-     */
-    public static String getCpGauge(int width, long current, long max, boolean displayAsPercentage) {
-        return getGauge(
-                width,
-                current,
-                max,
-                displayAsPercentage,
-                "L2UI_CT1.Gauges.Gauge_DF_Large_CP_bg_Center",
-                "L2UI_CT1.Gauges.Gauge_DF_Large_CP_Center",
-                17,
-                -13);
-    }
-
-    /**
      * Generates an HTML representation of the HP (Health Points) gauge. This gauge visually represents the current HP value in relation to its maximum capacity, with an option to display the value as a percentage or as a fraction.
      * @param width the width of the gauge, controlling its horizontal size in the UI
      * @param current the current HP value to be displayed on the gauge
@@ -75,46 +55,6 @@ public class HtmlUtil {
     }
 
     /**
-     * Generates an HTML representation of the HP (Health Points) warning gauge. This gauge visually represents the current HP in relation to its maximum, typically displayed in a way that highlights low or critical HP levels.
-     * @param width the width of the gauge, determining its horizontal size in the UI
-     * @param current the current HP value to display on the warning gauge
-     * @param max the maximum HP value, used to calculate the fill level
-     * @param displayAsPercentage if {@code true}, displays the HP value as a percentage in the center of the gauge; if {@code false}, displays the HP as "current / max"
-     * @return a string containing the HTML representation of the HP warning gauge, formatted and ready for rendering within the user interface
-     */
-    public static String getHpWarnGauge(int width, long current, long max, boolean displayAsPercentage) {
-        return getGauge(
-                width,
-                current,
-                max,
-                displayAsPercentage,
-                "L2UI_CT1.Gauges.Gauge_DF_Large_HPWarn_bg_Center",
-                "L2UI_CT1.Gauges.Gauge_DF_Large_HPWarn_Center",
-                17,
-                -13);
-    }
-
-    /**
-     * Generates an HTML representation of the HP (Health Points) fill gauge. This gauge visually represents the fill level of current HP relative to its maximum.
-     * @param width the width of the gauge, controlling its horizontal size in the UI
-     * @param current the current HP value to be displayed on the gauge
-     * @param max the maximum HP value, used to calculate the fill level
-     * @param displayAsPercentage if {@code true}, displays the HP value as a percentage in the center of the gauge; if {@code false}, displays the HP as "current / max"
-     * @return a string containing the HTML representation of the HP fill gauge, formatted and ready for rendering within the user interface
-     */
-    public static String getHpFillGauge(int width, long current, long max, boolean displayAsPercentage) {
-        return getGauge(
-                width,
-                current,
-                max,
-                displayAsPercentage,
-                "L2UI_CT1.Gauges.Gauge_DF_Large_HPFill_bg_Center",
-                "L2UI_CT1.Gauges.Gauge_DF_Large_HPFill_Center",
-                17,
-                -13);
-    }
-
-    /**
      * Generates an HTML representation of the MP (Mana Points) gauge. This gauge visually represents the current MP value relative to its maximum, with an option to display the value as either a percentage or a fraction.
      * @param width the width of the gauge, defining its horizontal size in the UI
      * @param current the current MP value to be displayed on the gauge
@@ -130,46 +70,6 @@ public class HtmlUtil {
                 displayAsPercentage,
                 "L2UI_CT1.Gauges.Gauge_DF_Large_MP_bg_Center",
                 "L2UI_CT1.Gauges.Gauge_DF_Large_MP_Center",
-                17,
-                -13);
-    }
-
-    /**
-     * Generates an HTML representation of the EXP (Experience Points) gauge. This gauge visually represents the current EXP level relative to its maximum, typically displayed as a percentage or fraction.
-     * @param width the width of the gauge, controlling its horizontal size in the UI
-     * @param current the current EXP value to display on the gauge
-     * @param max the maximum EXP value, used to calculate the fill level
-     * @param displayAsPercentage if {@code true}, displays the EXP value as a percentage in the center of the gauge; if {@code false}, displays the EXP as "current / max"
-     * @return a string containing the HTML representation of the EXP gauge, formatted and ready for rendering within the user interface
-     */
-    public static String getExpGauge(int width, long current, long max, boolean displayAsPercentage) {
-        return getGauge(
-                width,
-                current,
-                max,
-                displayAsPercentage,
-                "L2UI_CT1.Gauges.Gauge_DF_Large_EXP_bg_Center",
-                "L2UI_CT1.Gauges.Gauge_DF_Large_EXP_Center",
-                17,
-                -13);
-    }
-
-    /**
-     * Generates an HTML representation of the Food gauge. This gauge visually represents the current food level relative to its maximum, useful for monitoring food supply or status.
-     * @param width the width of the gauge, defining its horizontal size in the UI
-     * @param current the current food level to display on the gauge
-     * @param max the maximum food level, used to calculate the fill ratio
-     * @param displayAsPercentage if {@code true}, displays the food level as a percentage in the center of the gauge; if {@code false}, displays the food level as "current / max"
-     * @return a string containing the HTML representation of the food gauge, formatted and ready for rendering within the user interface
-     */
-    public static String getFoodGauge(int width, long current, long max, boolean displayAsPercentage) {
-        return getGauge(
-                width,
-                current,
-                max,
-                displayAsPercentage,
-                "L2UI_CT1.Gauges.Gauge_DF_Large_Food_Bg_Center",
-                "L2UI_CT1.Gauges.Gauge_DF_Large_Food_Center",
                 17,
                 -13);
     }

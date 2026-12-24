@@ -74,12 +74,6 @@ public class QuestState {
     private byte savedState = NO_SAVED_STATE;
 
     /**
-     * boolean flag letting QuestStateManager know to exit quest when cleaning up
-     */
-    @Getter
-    private boolean exitQuestOnCleanUp = false;
-
-    /**
      * Constructor of the QuestState. Creates the QuestState object and sets the player's progress of the quest to this QuestState.
      * @param quest the {@link Quest} object associated with the QuestState
      * @param player the owner of this {@link QuestState} object
@@ -513,13 +507,6 @@ public class QuestState {
      */
     public boolean isMemoStateEx(int slot, int memoStateEx) {
         return getMemoStateEx(slot) == memoStateEx;
-    }
-
-    /**
-     * @param isExitQuestOnCleanUp {@code true} if quest is to be exited on clean up by QuestStateManager, {@code false} otherwise
-     */
-    public void setIsExitQuestOnCleanUp(boolean isExitQuestOnCleanUp) {
-        exitQuestOnCleanUp = isExitQuestOnCleanUp;
     }
 
     /**

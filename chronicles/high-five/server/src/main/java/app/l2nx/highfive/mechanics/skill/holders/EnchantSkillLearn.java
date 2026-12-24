@@ -54,10 +54,6 @@ public class EnchantSkillLearn {
         return (level % 100) - 1;
     }
 
-    public static int getEnchantType(int level) {
-        return ((level - 1) / 100) - 1;
-    }
-
     public EnchantSkillGroup getFirstRouteGroup() {
         return EnchantSkillGroupsData.getInstance()
                 .getEnchantSkillGroupById(enchantRoutes.firstEntry().getValue());

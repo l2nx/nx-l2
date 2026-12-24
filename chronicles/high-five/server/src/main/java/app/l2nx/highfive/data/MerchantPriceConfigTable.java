@@ -188,13 +188,6 @@ public class MerchantPriceConfigTable {
         }
 
         /**
-         * @return Returns the baseTax / 100.0.
-         */
-        public double getBaseTaxRate() {
-            return baseTax / 100.0;
-        }
-
-        /**
          * @return Returns the castle.
          */
         public Castle getCastle() {
@@ -207,10 +200,6 @@ public class MerchantPriceConfigTable {
 
         public int getTotalTax() {
             return hasCastle() ? (castle.getTaxPercent() + baseTax) : baseTax;
-        }
-
-        public double getTotalTaxRate() {
-            return getTotalTax() / 100.0;
         }
 
         public void updateReferences() {

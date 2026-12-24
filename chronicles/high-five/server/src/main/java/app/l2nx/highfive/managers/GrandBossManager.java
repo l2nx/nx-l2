@@ -353,12 +353,6 @@ public class GrandBossManager implements CharacterRowHolder {
         return storedInfo.get(bossId);
     }
 
-    public void setStatSet(int bossId, StatSet info) {
-        WorldPartition.assertOwner();
-        storedInfo.put(bossId, info);
-        keepStatus(bossId);
-    }
-
     // A boss whose status never changed gets its row here.
     private void keepStatuses() {
         for (IntIterator bossIds = storedInfo.keySet().iterator(); bossIds.hasNext(); ) {

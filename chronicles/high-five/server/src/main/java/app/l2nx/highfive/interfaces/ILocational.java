@@ -85,18 +85,6 @@ public interface ILocational {
 
     /**
      * @param target
-     * @return {@code true} if this location is in one of the sides of the target location based on the game's concept of position.
-     */
-    default boolean isOnSideOf(ILocational target) {
-        if (target == null) {
-            return false;
-        }
-
-        return Position.SIDE == Position.getPosition(this, target);
-    }
-
-    /**
-     * @param target
      * @return {@code true} if this location is behind the target location based on the game's concept of position.
      */
     default boolean isBehind(ILocational target) {
