@@ -45,7 +45,7 @@ public class AccessRight {
      */
     public AccessRight(StatSet set) {
         command = "admin_" + set.getString("command");
-        description = set.getString("description", "");
+        description = set.getString("description", null);
         confirmDlg = set.getBoolean("confirmDlg", false);
         level = set.getInt("accessLevel", 100);
     }
