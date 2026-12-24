@@ -73,6 +73,7 @@ import app.l2nx.highfive.data.xml.MapRegionData;
 import app.l2nx.highfive.data.xml.MultisellData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.OptionData;
+import app.l2nx.highfive.data.xml.PetDataTable;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.data.xml.SpawnData;
@@ -96,6 +97,7 @@ import app.l2nx.highfive.entity.actor.instance.EffectPoint;
 import app.l2nx.highfive.entity.actor.instance.GrandBoss;
 import app.l2nx.highfive.entity.actor.instance.Merchant;
 import app.l2nx.highfive.entity.actor.instance.Monster;
+import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.actor.instance.RaidBoss;
 import app.l2nx.highfive.entity.actor.instance.Servitor;
 import app.l2nx.highfive.entity.actor.instance.SiegeFlag;
@@ -7094,6 +7096,201 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     rider.dismount();
                 });
             }));
+        }
+
+        private static final int STRIDER = 12_526;
+        private static final int COMBAT_FLAG = 9_819;
+        private static final int LURE = 6_519;
+        /** Of the numbers of a message the first is its id, all of four bytes with the lowest first. */
+        private static final Pattern MESSAGE = Pattern.compile(".* rider gets 62([0-9a-f]{8}).*");
+
+        /** In ten seconds of peace, at level 40. */
+        @ParameterizedTest(name = "after a ride on {0}")
+        @CsvSource({"0, 20", "12621, 20"})
+        void wyvern_shouldEatItsOwnShare_whateverWasRiddenBefore(int before, int eaten) {
+            final int[] food = new int[2];
+            ride(fight -> {
+                fight.act(() -> {
+                    final Player rider = fight.creature("rider");
+                    if (before != 0) {
+                        assertThat(rider.mount(before, 0, true)).isTrue();
+                        assertThat(rider.dismount()).isTrue();
+                    }
+                    assertThat(rider.mount(WYVERN, 0, true)).isTrue();
+                    food[0] = rider.getCurrentFeed();
+                });
+                fight.play(Duration.ofMillis(10_100));
+                fight.act(() -> food[1] = fight.<Player>creature("rider").getCurrentFeed());
+            });
+
+            assertThat(food[0] - food[1]).isEqualTo(eaten);
+        }
+
+        @Test
+        void mount_shouldThrowItsRider_whenTheFoodIsOut() {
+            assertThat(ride(fight -> {
+                        fight.act(() -> {
+                            final Player rider = fight.creature("rider");
+                            rider.mount(STRIDER, 0, true);
+                            rider.setCurrentFeed(5);
+                        });
+                        fight.play(Duration.ofMillis(10_100));
+                        fight.act(() ->
+                                assertThat(isRiding(fight)).as("one more meal").isTrue());
+                        fight.play(Duration.ofSeconds(10));
+                    }))
+                    .containsExactly(1_248);
+        }
+
+        @Test
+        void rent_shouldEndWithItsTime() {
+            ride(fight -> {
+                fight.act(() -> {
+                    final Player rider = fight.creature("rider");
+                    rider.mount(STRIDER, 0, false);
+                    rider.startRentPet(60);
+                });
+                fight.play(Duration.ofSeconds(59));
+                fight.act(() -> assertThat(isRiding(fight)).isTrue());
+                fight.play(Duration.ofSeconds(2));
+                fight.act(() -> {
+                    assertThat(isRiding(fight)).isFalse();
+                    assertThat(fight.<Player>creature("rider").isRentedPet()).isFalse();
+                });
+            });
+        }
+
+        @ParameterizedTest(name = "leaves in time: {0}")
+        @ValueSource(booleans = {true, false})
+        void wyvern_shouldBeTaken_whereNobodyMayLand(boolean leaves) {
+            ride(fight -> {
+                fight.act(() -> {
+                    final Player rider = fight.creature("rider");
+                    rider.mount(WYVERN, 0, false);
+                    rider.enteredNoLanding(5);
+                });
+                fight.play(Duration.ofSeconds(4));
+                fight.act(() -> {
+                    if (leaves) {
+                        fight.<Player>creature("rider").exitedNoLanding();
+                    }
+                    assertThat(isRiding(fight)).isTrue();
+                });
+                fight.play(Duration.ofSeconds(2));
+                fight.act(() -> assertThat(isRiding(fight)).isEqualTo(leaves));
+            });
+        }
+
+        @Test
+        void strider_shouldTakeItsHungerAlong_andBringItBack() {
+            ride(fight -> {
+                final Item[] collar = new Item[1];
+                fight.act(() -> {
+                    collar[0] = strider(fight);
+                    fight.<Pet>creature("strider").setCurrentFed(3_000);
+                    assertThat(fight.<Player>creature("rider").mountPlayer(fight.creature("strider")))
+                            .isTrue();
+                });
+                fight.play(Duration.ofMillis(10_100));
+                fight.act(() -> {
+                    final Player rider = fight.creature("rider");
+                    assertThat(rider.getCurrentFeed()).isBetween(2_950, 2_999);
+                    final int left = rider.getCurrentFeed();
+                    assertThat(rider.mountPlayer(null)).isTrue();
+                    assertThat(isRiding(fight)).isFalse();
+                    assertThat(collar[0].getPet().fed()).isEqualTo(left);
+                });
+            });
+        }
+
+        /** What keeps the rider from its strider, in the order it is told. */
+        private static Map<Integer, Consumer<RecordedFight>> hindrances() {
+            final Map<Integer, Consumer<RecordedFight>> hindrances = new LinkedHashMap<>();
+            hindrances.put(1_009, fight -> rider(fight).vitals().setDead(true));
+            hindrances.put(
+                    1_010, fight -> fight.<Pet>creature("strider").vitals().setDead(true));
+            // Its pet is in battle with it, so the message about the rider (1012) is never told.
+            hindrances.put(1_011, fight -> rider(fight).getAI().setAutoAttacking(true));
+            hindrances.put(1_013, fight -> rider(fight).setSitting(true));
+            hindrances.put(
+                    1_470,
+                    fight -> Angling.cast(
+                            rider(fight),
+                            fight.give(rider(fight), LURE, 1),
+                            rider(fight).getLocation(),
+                            false));
+            hindrances.put(1_983, fight -> fight.give(rider(fight), COMBAT_FLAG, 1));
+            hindrances.put(1_008, fight -> fight.<Pet>creature("strider").setCurrentFed(1));
+            hindrances.put(1_846, fight -> fight.<Pet>creature("strider").setXYZ(1_000, 1, 0));
+            return hindrances;
+        }
+
+        /** With each one also all those that come after it. */
+        @Test
+        void mountPlayer_shouldTellTheFirstReasonAgainstIt() {
+            final List<Integer> reasons = List.copyOf(hindrances().keySet());
+            final List<List<Integer>> told = new ArrayList<>();
+            for (int first = 0; first <= reasons.size(); first++) {
+                final List<Integer> present = reasons.subList(first, reasons.size());
+                final boolean[] rides = new boolean[1];
+                final int from = first;
+                final List<Integer> messages = ride(fight -> {
+                    fight.act(() -> strider(fight));
+                    fight.act(() ->
+                            present.forEach(reason -> hindrances().get(reason).accept(fight)));
+                    fight.record();
+                    fight.act(() -> rides[0] = rider(fight).mountPlayer(fight.creature("strider")));
+                });
+                assertThat(rides[0]).as("with " + present).isEqualTo(from == reasons.size());
+                // Those before it are of the hindrances themselves.
+                told.add(
+                        messages.stream().skip(Math.max(0, messages.size() - 1)).toList());
+            }
+
+            final List<List<Integer>> expected =
+                    new ArrayList<>(reasons.stream().map(List::of).toList());
+            expected.add(List.of());
+            assertThat(told).isEqualTo(expected);
+        }
+
+        /** The numbers of the messages the rider gets. */
+        private List<Integer> ride(Consumer<RecordedFight> scene) {
+            final List<Integer> messages = new ArrayList<>();
+            StatCalculation.onLoop(() -> {
+                RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                            fight.act(() -> fight.player("rider", PlayerClass.WARRIOR, 1));
+                            fight.record();
+                            scene.accept(fight);
+                        })
+                        .stream()
+                        .map(MESSAGE::matcher)
+                        .filter(Matcher::matches)
+                        .map(got -> Integer.reverseBytes(Integer.parseUnsignedInt(got.group(1), 16)))
+                        .forEach(messages::add);
+                return null;
+            });
+            return messages;
+        }
+
+        /** Beside its master. Returns what it is called with. */
+        private static Item strider(RecordedFight fight) {
+            final Player rider = rider(fight);
+            final Item collar = fight.give(rider, PetDataTable.getInstance().getPetItemsByNpc(STRIDER), 1);
+            final Pet strider = new Pet(NpcData.getInstance().getTemplate(STRIDER), rider, collar);
+            rider.setPet(strider);
+            World.addPet(rider.getObjectId(), strider);
+            fight.place("strider", strider, 40);
+            Health.fillHpMp(strider);
+            strider.setCurrentFed(strider.getMaxFed());
+            return collar;
+        }
+
+        private static Player rider(RecordedFight fight) {
+            return fight.creature("rider");
+        }
+
+        private static boolean isRiding(RecordedFight fight) {
+            return rider(fight).isMounted();
         }
     }
 
