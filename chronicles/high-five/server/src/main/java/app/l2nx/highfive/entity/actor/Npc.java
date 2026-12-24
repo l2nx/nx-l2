@@ -1021,7 +1021,7 @@ public class Npc extends Creature {
             final Player player = killer.controller();
             if (isScriptValue(0) && (getKarma() < 0)) {
                 if (FakePlayersConfig.FAKE_PLAYER_KILL_KARMA) {
-                    Karma.addForAMurder(player, killer.isSummon());
+                    Karma.addForAMurder(player, false);
                     Kills.setMurders(player, Kills.murders(player) + 1);
                     player.broadcastUserInfo();
                     player.checkItemRestriction();
