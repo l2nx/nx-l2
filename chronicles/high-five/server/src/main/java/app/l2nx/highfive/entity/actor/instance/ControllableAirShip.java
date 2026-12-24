@@ -236,6 +236,11 @@ public class ControllableAirShip extends AirShip {
     public void onSpawn() {
         WorldPartition.assertOwner();
         super.onSpawn();
+        // A teleport is a spawn, too.
+        if (checkTask != null) {
+            return;
+        }
+
         checkTask = WorldPartition.loop().scheduleAtFixedRate(new CheckTask(), 60000, 10000, TimeUnit.MILLISECONDS);
         consumeFuelTask =
                 WorldPartition.loop().scheduleAtFixedRate(new ConsumeFuelTask(), 60000, 60000, TimeUnit.MILLISECONDS);
