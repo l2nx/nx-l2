@@ -23,8 +23,8 @@ import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
-import app.l2nx.highfive.network.holders.ClientHardwareInfoHolder;
 import app.l2nx.highfive.partition.OfflineRows;
+import app.l2nx.highfive.security.ClientHardware;
 import app.l2nx.logging.RecordedLogs;
 import app.l2nx.network.channel.Connections;
 import app.l2nx.network.channel.PipelineNames;
@@ -77,11 +77,11 @@ class GameClientTest {
 
     @Nested
     class GetMacAddress {
-        private final ClientHardwareInfoHolder hardware = mock(ClientHardwareInfoHolder.class);
+        private final ClientHardware hardware = mock(ClientHardware.class);
 
         @BeforeEach
         void nameTheHardware() {
-            when(hardware.getMacAddress()).thenReturn("00-1A-2B-3C-4D-5E");
+            when(hardware.macAddress()).thenReturn("00-1A-2B-3C-4D-5E");
         }
 
         @Test
@@ -95,10 +95,10 @@ class GameClientTest {
 
         @Test
         void reportHardware_shouldKeepTheFirstReport_butReplaceWhatTheAccountRemembers() {
-            final ClientHardwareInfoHolder remembered = mock(ClientHardwareInfoHolder.class);
-            when(remembered.getMacAddress()).thenReturn("REMEMBERED");
-            final ClientHardwareInfoHolder second = mock(ClientHardwareInfoHolder.class);
-            when(second.getMacAddress()).thenReturn("SECOND");
+            final ClientHardware remembered = mock(ClientHardware.class);
+            when(remembered.macAddress()).thenReturn("REMEMBERED");
+            final ClientHardware second = mock(ClientHardware.class);
+            when(second.macAddress()).thenReturn("SECOND");
 
             client.rememberHardware(remembered);
             assertThat(client.isHardwareReported()).isFalse();

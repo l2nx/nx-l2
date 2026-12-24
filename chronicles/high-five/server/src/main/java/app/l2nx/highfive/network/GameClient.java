@@ -40,11 +40,11 @@ import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.punishment.PunishmentAffect;
 import app.l2nx.highfive.mechanics.punishment.PunishmentType;
-import app.l2nx.highfive.network.holders.ClientHardwareInfoHolder;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.security.ClientHardware;
 import app.l2nx.highfive.security.SecondaryPasswordAuth;
 import app.l2nx.highfive.session.SessionKey;
 import app.l2nx.highfive.util.FloodProtectors;
@@ -101,7 +101,7 @@ public class GameClient {
     private volatile SecondaryPasswordAuth secondaryAuth;
 
     @Getter
-    private volatile ClientHardwareInfoHolder hardwareInfo;
+    private volatile ClientHardware hardwareInfo;
 
     /** The key of punishments by hardware; {@code null} while neither the client nor its account named one. */
     @Getter
@@ -150,7 +150,7 @@ public class GameClient {
     }
 
     /** Only the first report counts: a second one would slip out of a punishment by the first. */
-    public void reportHardware(ClientHardwareInfoHolder reported) {
+    public void reportHardware(ClientHardware reported) {
         if (!hardwareReported) {
             rememberHardware(reported);
             hardwareReported = true;
@@ -158,9 +158,9 @@ public class GameClient {
     }
 
     /** What the client reported on an earlier connection of its account. */
-    public void rememberHardware(ClientHardwareInfoHolder ofTheAccount) {
+    public void rememberHardware(ClientHardware ofTheAccount) {
         hardwareInfo = ofTheAccount;
-        macAddress = ofTheAccount.getMacAddress();
+        macAddress = ofTheAccount.macAddress();
     }
 
     public boolean isPunishedByHardware(PunishmentType type) {
@@ -169,7 +169,7 @@ public class GameClient {
     }
 
     /** The hardware another client on the same route reported: it counts for the limits, but nobody is punished for it. */
-    public void assumeHardwareInfo(ClientHardwareInfoHolder ofTheRoute) {
+    public void assumeHardwareInfo(ClientHardware ofTheRoute) {
         hardwareInfo = ofTheRoute;
     }
 

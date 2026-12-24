@@ -6774,7 +6774,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         private List<Integer> rows() {
             final JdbcClient jdbc = JdbcClient.create(database);
-            return Stream.of("characters", "items", "character_skills", "account_variables")
+            return Stream.of("characters", "items", "character_skills", "account_prime_points", "account_hardware")
                     .map(table -> jdbc.sql("SELECT count(*) FROM game." + table)
                             .query(Integer.class)
                             .single())

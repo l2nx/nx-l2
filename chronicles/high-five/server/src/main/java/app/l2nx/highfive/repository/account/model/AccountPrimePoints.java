@@ -7,12 +7,9 @@ package app.l2nx.highfive.repository.account.model;
 import java.util.UUID;
 import lombok.Builder;
 import org.springframework.data.annotation.Id;
-import org.springframework.data.relational.core.mapping.Embedded;
 import org.springframework.data.relational.core.mapping.Table;
 
-@Table("account_variables")
+/** What the item mall takes. An account without points has no row. */
+@Table("account_prime_points")
 @Builder(toBuilder = true)
-public record AccountVariable(@Id @Embedded.Nullable Key id, String content) {
-    @Builder(toBuilder = true)
-    public record Key(UUID accountId, String name) {}
-}
+public record AccountPrimePoints(@Id UUID accountId, long points) {}
