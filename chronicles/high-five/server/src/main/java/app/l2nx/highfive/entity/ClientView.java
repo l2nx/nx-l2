@@ -343,7 +343,7 @@ public final class ClientView {
     // thousands until it is done. A piece of nobody: those of the player are finished when it leaves
     // the world.
     private void leaveNext() {
-        MassWork.runNext(Kind.PLAYER, null, this::leaveSome);
+        MassWork.goOnLeaving(this::leaveSome);
     }
 
     private void leaveSome() {
