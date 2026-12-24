@@ -93,6 +93,7 @@ public final class Q00032_AnObviousLie implements Script {
 
         quest.talk(GENTLER).atStep(MEET_GENTLER).open("30094-01.html");
         quest.talk(GENTLER).atStep(FIND_MIKI).open("30094-03.html");
+        quest.giveAgain(items, GENTLER, MAP_OF_GENTLER, FIND_MIKI);
         quest.talk(GENTLER)
                 .atStep(DELIVER_HERBS)
                 .run(talk -> talk.open(hasHerbs(talk.player()) ? "30094-04.html" : "30094-05.html"));
@@ -119,7 +120,10 @@ public final class Q00032_AnObviousLie implements Script {
         quest.link(MIKI_THE_CAT, "31706-02.html").atStep(FIND_MIKI).run(this::handOverTheMap);
         quest.link(MIKI_THE_CAT, "31706-05.html").atStep(ASK_FOR_PAYMENT).run(this::denyTheContract);
 
-        quest.kill(ALLIGATOR).atStep(COLLECT_HERBS).byRandomMember().run(this::collect);
+        quest.kill(ALLIGATOR)
+                .atStep(COLLECT_HERBS, DELIVER_HERBS)
+                .byRandomMember(player -> !hasHerbs(player))
+                .run(this::collect);
     }
 
     private boolean hasHerbs(Player player) {
