@@ -35,6 +35,7 @@ import app.l2nx.highfive.mechanics.siege.clanhalls.HallSieges;
 import app.l2nx.highfive.mechanics.siege.clanhalls.RegistrationRows;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegeStatus;
+import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.siege.model.FlagWarAttacker;
@@ -253,6 +254,26 @@ class FlagWarTest {
         dies(warriorOf(1));
 
         verify(hall).setOwner(known.get(FIRST));
+    }
+
+    /** A clan may have two hundred members online. */
+    @Test
+    void owner_shouldBeBroughtIn_memberByMember() {
+        exists(OWNER);
+        owner = OWNER;
+        final ClanHallSiege<?> siege = warOf(War.BANDITS, FIRST, SECOND);
+        final Player member = leaderOf(OWNER);
+        when(member.isOnline()).thenReturn(true);
+        when(known.get(OWNER).getOnlineMembers(anyInt())).thenReturn(List.of(member));
+        final Location inTheHall = inside.getSpawns().getFirst();
+
+        try (BusyMassWork work = new BusyMassWork()) {
+            WorldLoopExtension.runInPass(siege::startSiege);
+            verify(member, never()).teleToLocation(inTheHall, false);
+            work.end();
+        }
+
+        verify(member).teleToLocation(inTheHall, false);
     }
 
     @Test
