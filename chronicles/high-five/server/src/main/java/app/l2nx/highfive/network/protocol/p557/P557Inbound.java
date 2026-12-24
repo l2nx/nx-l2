@@ -132,6 +132,7 @@ import app.l2nx.highfive.network.protocol.CommandCosts;
 import app.l2nx.highfive.network.protocol.InboundDecoder;
 import app.l2nx.highfive.network.protocol.OpcodeTable;
 import app.l2nx.highfive.network.protocol.OpcodeTable.RouteKind;
+import app.l2nx.highfive.network.protocol.TryOnDecoders;
 import app.l2nx.highfive.network.protocol.VehicleDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.ActionDecoders;
 import app.l2nx.highfive.network.protocol.p557.decoder.AugmentationDecoders;
@@ -207,6 +208,7 @@ import app.l2nx.highfive.shop.command.BuyFromShop;
 import app.l2nx.highfive.shop.command.ExchangeByList;
 import app.l2nx.highfive.shop.command.SellToShop;
 import app.l2nx.highfive.shop.command.TakeRefund;
+import app.l2nx.highfive.shop.command.TryOnItems;
 import app.l2nx.highfive.shortcut.command.DeleteMacro;
 import app.l2nx.highfive.shortcut.command.LoadKeyMapping;
 import app.l2nx.highfive.shortcut.command.PlaceShortcut;
@@ -344,6 +346,7 @@ final class P557Inbound {
 
     private static final int ICON_ACTION = 0x56;
     private static final int NAME_PET = 0x93;
+    private static final int TRY_ON_ITEMS = 0xC7;
     private static final int PRESS_TUTORIAL_MARK = 0x87;
     private static final int REPORT_TUTORIAL_EVENT = 0x88;
     private static final int CRYSTALLIZE_ITEM = 0x2F;
@@ -639,6 +642,7 @@ final class P557Inbound {
     private static void deals(OpcodeTable.Builder table) {
         table.command(MULTI_SELL_CHOOSE, ExchangeByList.class, ShopDecoders::exchange);
         table.command(CBuyList.OPCODE, BuyFromShop.class, ShopDecoders::buy);
+        table.command(TRY_ON_ITEMS, TryOnItems.class, TryOnDecoders::tryOn);
         table.command(CSellList.OPCODE, SellToShop.class, ShopDecoders::sell);
         table.exCommand(CExRefundReq.EX_OPCODE, TakeRefund.class, ShopDecoders::refund);
         table.command(CTradeRequest.OPCODE, AskForExchange.class, ExchangeDecoders::request);

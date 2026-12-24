@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.network.protocol.p267.clientpackets;
+package app.l2nx.highfive.shop.command;
 
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
@@ -25,8 +25,7 @@ import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.util.FloodProtectors;
-import io.netty.buffer.ByteBuf;
-import io.netty.buffer.Unpooled;
+import java.util.List;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -38,7 +37,7 @@ import org.mockito.MockedStatic;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-class RequestPreviewItemTest {
+class TryOnItemsHandlerTest {
     private static final int MERCHANT = 268_439_061;
     private static final int MERCHANT_NPC_ID = 30_001;
     private static final int LIST_ID = 3_000_100;
@@ -48,7 +47,7 @@ class RequestPreviewItemTest {
 
     @ParameterizedTest(name = "in reach: {0}, a list of this merchant: {1}")
     @CsvSource({"true, true, true", "true, false, false", "false, true, false"})
-    void run_shouldTryOn_onlyTheListOfTheMerchantInReach(boolean inReach, boolean ownList, boolean triesOn) {
+    void handle_shouldTryOn_onlyTheListOfTheMerchantInReach(boolean inReach, boolean ownList, boolean triesOn) {
         final Npc merchant = mock(Npc.class);
         when(merchant.getObjectId()).thenReturn(MERCHANT);
         when(merchant.getId()).thenReturn(MERCHANT_NPC_ID);
@@ -65,26 +64,14 @@ class RequestPreviewItemTest {
         when(floodProtectors.canPerformTransaction()).thenReturn(true);
         final GameClient client = mock(GameClient.class);
         when(client.getFloodProtectors()).thenReturn(floodProtectors);
-        when(client.getPlayer()).thenReturn(player);
-        final ByteBuf frame = Unpooled.buffer()
-                .writeIntLE(0)
-                .writeIntLE(LIST_ID)
-                .writeIntLE(1)
-                .writeIntLE(ITEM_ID);
-        final RequestPreviewItem packet = new RequestPreviewItem();
-        try {
-            packet.decode(client, frame);
-        } finally {
-            frame.release();
-        }
-
+        when(player.getClient()).thenReturn(client);
         WorldLoopExtension.runInPass(() -> {
             try (MockedStatic<BuyListData> data = mockStatic(BuyListData.class);
                     MockedStatic<World> world = mockStatic(World.class, CALLS_REAL_METHODS)) {
                 data.when(BuyListData::getInstance).thenReturn(lists);
                 world.when(() -> World.findObject(MERCHANT)).thenReturn(merchant);
                 NpcServices.open(player, NpcService.EQUIPMENT_PREVIEW, merchant);
-                packet.run();
+                new TryOnItemsHandler().handle(player, new TryOnItems(LIST_ID, List.of(ITEM_ID)));
             }
         });
 

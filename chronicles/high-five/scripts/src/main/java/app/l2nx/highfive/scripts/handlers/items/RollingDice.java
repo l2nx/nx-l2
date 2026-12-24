@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.items;
 
+import app.l2nx.highfive.character.view.DiceRolled;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
@@ -34,7 +35,6 @@ import app.l2nx.highfive.handler.IItemHandler;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.Dice;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.util.LocationUtil;
 
@@ -69,15 +69,16 @@ public class RollingDice implements IItemHandler {
         final int y = player.getY() + y1;
         final int z = player.getZ();
         final Location destination = Geo.reachable(player, x, y, z);
-        World.broadcastToSelfAndVisiblePlayers(
+        Replication.emit(
                 player,
-                new Dice(
-                        player.getObjectId(),
-                        itemId,
-                        number,
-                        destination.getX(),
-                        destination.getY(),
-                        destination.getZ()));
+                DiceRolled.builder()
+                        .handle(player.getObjectId())
+                        .itemTemplateId(itemId)
+                        .number(number)
+                        .x(destination.getX())
+                        .y(destination.getY())
+                        .z(destination.getZ())
+                        .build());
 
         final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_HAS_ROLLED_A_S2);
         sm.text(player.getName());
