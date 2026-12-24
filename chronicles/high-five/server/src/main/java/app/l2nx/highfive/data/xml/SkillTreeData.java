@@ -36,6 +36,7 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn.SubClassData;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.playerclass.Subclass;
+import app.l2nx.highfive.skill.SkillLearning;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.SkillTreeKind;
 import app.l2nx.highfive.skill.Skills;
@@ -859,7 +860,7 @@ public class SkillTreeData implements IXmlReader {
     public Collection<SkillLearn> getOffered(SkillTreeKind skillType, Player player) {
         final Clan clan = player.getClan();
         return switch (skillType) {
-            case CLASS -> getAvailableSkills(player, player.getLearningClass(), false, false);
+            case CLASS -> getAvailableSkills(player, SkillLearning.classOf(player), false, false);
             case FISHING -> getAvailableFishingSkills(player);
             case COLLECT -> getAvailableCollectSkills(player);
             case TRANSFER -> getAvailableTransferSkills(player);
@@ -890,7 +891,7 @@ public class SkillTreeData implements IXmlReader {
         SkillLearn sl = null;
         switch (skillType) {
             case CLASS: {
-                sl = getClassSkill(id, lvl, player.getLearningClass());
+                sl = getClassSkill(id, lvl, SkillLearning.classOf(player));
                 break;
             }
             case TRANSFORM: {
