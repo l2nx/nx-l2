@@ -56,6 +56,7 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.enums.Movie;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.reflection.EntryRefusals;
 import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.util.LocationUtil;
@@ -952,7 +953,7 @@ public class SeedOfDestruction extends Script {
                     final MessageShownBuilder sm = (MessageShown.builder(
                             MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY));
                     sm.player(channelMember.getAppearance().getVisibleName());
-                    channel.tell(sm.build());
+                    EntryRefusals.tell(player, channel, sm.build());
                     return false;
                 }
 
@@ -960,7 +961,7 @@ public class SeedOfDestruction extends Script {
                     final MessageShownBuilder sm = (MessageShown.builder(
                             MessageKey.C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED));
                     sm.player(channelMember.getAppearance().getVisibleName());
-                    channel.tell(sm.build());
+                    EntryRefusals.tell(player, channel, sm.build());
                     return false;
                 }
 
@@ -968,7 +969,7 @@ public class SeedOfDestruction extends Script {
                 if (ClockBridge.wallMillis() < reentertime) {
                     final MessageShownBuilder sm = (MessageShown.builder(MessageKey.C1_MAY_NOT_RE_ENTER_YET));
                     sm.player(channelMember.getAppearance().getVisibleName());
-                    channel.tell(sm.build());
+                    EntryRefusals.tell(player, channel, sm.build());
                     return false;
                 }
             }
