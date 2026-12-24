@@ -2633,7 +2633,7 @@ public class Player extends Playable {
             return false;
         }
 
-        if (wpn.getWeaponItem().isForceEquip()) {
+        if (wpn.isWeapon() && wpn.getWeaponItem().isForceEquip()) {
             return false;
         }
 
