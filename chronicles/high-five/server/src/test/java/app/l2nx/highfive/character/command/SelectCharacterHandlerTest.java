@@ -32,11 +32,16 @@ import app.l2nx.highfive.character.CharacterAggregate;
 import app.l2nx.highfive.character.CharacterLoader;
 import app.l2nx.highfive.character.view.CharacterSelected;
 import app.l2nx.highfive.character.view.CharacterSummary;
+import app.l2nx.highfive.character.view.ServerClosed;
 import app.l2nx.highfive.character.view.WorldLeft;
+import app.l2nx.highfive.config.custom.DualboxCheckConfig;
+import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.xml.SecondaryAuthData;
 import app.l2nx.highfive.entity.ClientView;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
@@ -381,6 +386,100 @@ class SelectCharacterHandlerTest {
 
             verify(client).getConnectionState();
             verify(session).release();
+        }
+    }
+
+    @Nested
+    class Refuse {
+        private final CharacterSummary summary = mock(CharacterSummary.class);
+        private final ClientPort port = mock(ClientPort.class);
+        private final PunishmentManager punishments = mock(PunishmentManager.class);
+        private final AntiFeedManager places = mock(AntiFeedManager.class);
+        private final HtmCache pages = mock(HtmCache.class);
+        private final List<MockedStatic<?>> statics = new ArrayList<>();
+        private final int mostFromOneAddress = DualboxCheckConfig.DUALBOX_CHECK_MAX_PLAYERS_PER_IP;
+
+        @BeforeEach
+        void comeToTheDoor() {
+            final int handle = registry.handleOf(characterId);
+            when(summary.objectId()).thenReturn(handle);
+            when(client.getCharSelection(SLOT)).thenReturn(summary);
+            when(client.getConnectionState()).thenReturn(SessionState.AUTHED);
+            when(client.port()).thenReturn(port);
+            when(places.tryAddClient(AntiFeedManager.GAME_ID, client, 2)).thenReturn(true);
+            DualboxCheckConfig.DUALBOX_CHECK_MAX_PLAYERS_PER_IP = 2;
+            final MockedStatic<PunishmentManager> managerOfPunishments = mockStatic(PunishmentManager.class);
+            statics.add(managerOfPunishments);
+            managerOfPunishments.when(PunishmentManager::getInstance).thenReturn(punishments);
+            final MockedStatic<AntiFeedManager> managerOfPlaces = mockStatic(AntiFeedManager.class);
+            statics.add(managerOfPlaces);
+            managerOfPlaces.when(AntiFeedManager::getInstance).thenReturn(places);
+            final MockedStatic<HtmCache> cache = mockStatic(HtmCache.class);
+            statics.add(cache);
+            cache.when(HtmCache::getInstance).thenReturn(pages);
+        }
+
+        @AfterEach
+        void restoreTheSettings() {
+            statics.forEach(MockedStatic::close);
+            DualboxCheckConfig.DUALBOX_CHECK_MAX_PLAYERS_PER_IP = mostFromOneAddress;
+        }
+
+        private void select() {
+            WorldLoopExtension.runInPass(() -> handler.handle(client, new SelectCharacter(SLOT)));
+        }
+
+        /** Whoever is refused has taken none of the places of the address, or the next one would find it full. */
+        @ParameterizedTest(name = "banned: {0}, access level {1}")
+        @CsvSource({"true, 0", "true, 100", "false, -1"})
+        void handle_shouldCloseTheConnection_whenTheCharacterMayNotPlay(boolean banned, int accessLevel) {
+            when(punishments.isBanned(client, registry.handleOf(characterId))).thenReturn(banned);
+            when(summary.accessLevel()).thenReturn(accessLevel);
+
+            select();
+
+            verify(port).emitAndClose(ServerClosed.INSTANCE);
+            verifyNoInteractions(loader, places);
+            verify(session).release();
+        }
+
+        @ParameterizedTest(name = "a place is left: {0}, access level {1}: {2}")
+        @CsvSource({"true, 0, true", "false, 0, false", "false, 100, true"})
+        void handle_shouldCountThePlayersOfAnAddress_butNotAGameMaster(
+                boolean placeLeft, int accessLevel, boolean admitted) {
+            when(places.tryAddClient(AntiFeedManager.GAME_ID, client, 2)).thenReturn(placeLeft);
+            when(summary.accessLevel()).thenReturn(accessLevel);
+
+            select();
+
+            verify(loader, times(admitted ? 1 : 0)).load(eq(characterId), eq(client), any());
+            verify(port, times(admitted ? 0 : 1)).emit(any(ViewEvent.class));
+            verify(session, times(admitted ? 0 : 1)).release();
+        }
+
+        /** The limit is more than the other side has. */
+        @ParameterizedTest(name = "good: {0}, {1} good and {2} evil players: {3}")
+        @CsvSource({"true, 14, 10, true", "true, 15, 10, false", "false, 10, 14, true", "false, 10, 15, false"})
+        void handle_shouldKeepTheFactionsEven(boolean good, int goodPlayers, int evilPlayers, boolean admitted) {
+            when(summary.good()).thenReturn(good);
+            when(summary.evil()).thenReturn(!good);
+            FactionSystemConfig.FACTION_SYSTEM_ENABLED = true;
+            FactionSystemConfig.FACTION_BALANCE_ONLINE_PLAYERS = true;
+            FactionSystemConfig.FACTION_BALANCE_PLAYER_EXCEED_LIMIT = 5;
+            FactionSystemConfig.FACTION_GOOD_TEAM_NAME = "Good";
+            FactionSystemConfig.FACTION_EVIL_TEAM_NAME = "Evil";
+            try (MockedStatic<World> world = mockStatic(World.class)) {
+                world.when(World::getGoodPlayersCount).thenReturn(goodPlayers);
+                world.when(World::getEvilPlayersCount).thenReturn(evilPlayers);
+
+                select();
+            } finally {
+                FactionSystemConfig.FACTION_SYSTEM_ENABLED = false;
+                FactionSystemConfig.FACTION_BALANCE_ONLINE_PLAYERS = false;
+            }
+
+            verify(loader, times(admitted ? 1 : 0)).load(eq(characterId), eq(client), any());
+            verify(places, times(admitted ? 1 : 0)).tryAddClient(anyInt(), any(), anyInt());
         }
     }
 }
