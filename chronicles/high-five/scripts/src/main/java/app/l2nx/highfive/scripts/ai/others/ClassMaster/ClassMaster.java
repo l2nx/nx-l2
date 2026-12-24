@@ -268,12 +268,6 @@ public class ClassMaster extends Script implements IXmlReader {
         final StringTokenizer st = new StringTokenizer(event);
         event = st.nextToken();
         switch (event) {
-            case "buyitems": {
-                htmltext = npc.getId() == CLASS_MASTERS.get(0)
-                        ? "test_server_helper001a.html"
-                        : "test_server_helper001b.html";
-                break;
-            }
             case "setnoble": {
                 if (player.isNoble()) {
                     htmltext = "test_server_helper025b.html";
