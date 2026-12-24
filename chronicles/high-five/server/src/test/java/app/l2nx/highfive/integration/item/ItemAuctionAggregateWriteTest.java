@@ -57,6 +57,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.scheduling.TaskScheduler;
@@ -290,7 +291,58 @@ class ItemAuctionAggregateWriteTest extends RepositoryTest {
     }
 
     @Nested
+    class AfterARestart {
+        /** Two bids as high as each other: only who has won tells which one was paid for the item. */
+        @ParameterizedTest(name = "won by the first: {0}")
+        @ValueSource(booleans = {true, false})
+        void cancelBid_shouldRefuseWhoHasWon_andGiveTheOtherBidBack(boolean wonByTheFirst) {
+            JDBC.sql("UPDATE item_auction_bids SET bid_amount = 500 WHERE item_auction_id = ?")
+                    .param(startedId)
+                    .update();
+            repository.finish(startedId, wonByTheFirst ? firstId : secondId);
+            load();
+
+            final boolean winner = cancelBid(wonByTheFirst ? first : second);
+            final boolean loser = cancelBid(wonByTheFirst ? second : first);
+
+            assertThat(winner).as("the winner gets the bid back").isFalse();
+            assertThat(loser).as("the other one gets the bid back").isTrue();
+        }
+
+        @Test
+        void cancelBid_shouldGiveTheNextHighestBidBack_whenTheWinnerWasDeleted() {
+            repository.finish(startedId, firstId);
+            JDBC.sql("DELETE FROM characters WHERE id = ?").param(firstId).update();
+            load();
+
+            final boolean actual = cancelBid(second);
+
+            assertThat(actual).isTrue();
+        }
+
+        private boolean cancelBid(Player player) {
+            return WorldLoopExtension.callInPass(() -> started().cancelBid(player));
+        }
+    }
+
+    @Nested
     class Finish {
+        @Test
+        void save_shouldWriteNothing_whenTheDeletedWinnerIsForgotten() {
+            WorldLoopExtension.runInPass(() -> started().endBidding());
+            repository.finish(startedId, firstId);
+            WorldLoopExtension.runInPass(() -> started().finishCommitted());
+            JDBC.sql("DELETE FROM characters WHERE id = ?").param(firstId).update();
+            WorldLoopExtension.runInPass(() -> manager.forgetCharacter(registry.handleOf(firstId), firstId));
+
+            final boolean actual = unsaved();
+
+            assertThat(actual).isFalse();
+            assertThat(repository.findByInstance(INSTANCE))
+                    .containsExactlyInAnyOrderElementsOf(
+                            WorldLoopExtension.callInPass(() -> manager.auctionRows(INSTANCE)));
+        }
+
         @Test
         void save_shouldKeepTheStoredState_whileTheFinishTransactionIsPending() {
             WorldLoopExtension.runInPass(() -> started().endBidding());
@@ -308,7 +360,7 @@ class ItemAuctionAggregateWriteTest extends RepositoryTest {
         @Test
         void save_shouldWriteNothing_whenTheFinishTransactionCommitted() {
             WorldLoopExtension.runInPass(() -> started().endBidding());
-            repository.finish(startedId);
+            repository.finish(startedId, firstId);
             WorldLoopExtension.runInPass(() -> started().finishCommitted());
 
             final boolean actual = unsaved();
