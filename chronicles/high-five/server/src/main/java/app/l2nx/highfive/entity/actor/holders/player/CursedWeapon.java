@@ -288,7 +288,6 @@ public class CursedWeapon {
             log.info("{} item has been removed from World.", name);
         }
 
-        CursedWeaponsManager.getInstance().joinMove();
         vanish();
     }
 
