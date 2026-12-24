@@ -40,7 +40,6 @@ import java.util.UUID;
 @SingleWriter
 public class PlayerVariables extends Variables {
 
-    public static final String RESTORE_LOCATION = "RESTORE_LOCATION";
     public static final String AUTO_USE_SETTINGS = "AUTO_USE_SETTINGS";
     public static final String AUTO_USE_ACTIONS = "AUTO_USE_ACTIONS";
     public static final String AUTO_USE_BUFFS = "AUTO_USE_BUFFS";

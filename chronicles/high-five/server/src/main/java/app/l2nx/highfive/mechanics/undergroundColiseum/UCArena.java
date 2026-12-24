@@ -29,6 +29,7 @@ import app.l2nx.highfive.chat.view.ScreenLineShown;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.UndergroundColiseumConfig;
 import app.l2nx.highfive.data.SpawnTable;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -36,12 +37,12 @@ import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.spawns.Spawn;
-import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.minigame.UndergroundColiseum;
 import app.l2nx.highfive.minigame.view.ColiseumKillsShown;
 import app.l2nx.highfive.minigame.view.ColiseumRecordShown;
 import app.l2nx.highfive.minigame.view.MatchPhase;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.teleport.ReturnPlace;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -405,17 +406,9 @@ public class UCArena {
                             UCTeam.resPlayer(player);
                         }
 
-                        final PlayerVariables variables = player.getVariables();
-                        final String restore = variables.getString(PlayerVariables.RESTORE_LOCATION, null);
-                        if (restore != null) {
-                            // Left set, the next character selection would put the player back on this spot.
-                            variables.remove(PlayerVariables.RESTORE_LOCATION);
-                            final String[] split = restore.split(";");
-                            player.teleToLocation(
-                                    Integer.parseInt(split[0]),
-                                    Integer.parseInt(split[1]),
-                                    Integer.parseInt(split[2]),
-                                    true);
+                        final Location place = ReturnPlace.take(player);
+                        if (place != null) {
+                            player.teleToLocation(place.getX(), place.getY(), place.getZ(), true);
                         } else {
                             player.teleToLocation(TeleportWhereType.TOWN);
                         }

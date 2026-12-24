@@ -16,7 +16,6 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.minigame.UndergroundColiseum;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import java.util.List;
@@ -76,8 +75,6 @@ class UCTeamTest {
                 .collectMembers(any());
         when(party.getLeader()).thenReturn(player);
         when(player.getParty()).thenReturn(party);
-        final PlayerVariables variables = mock(PlayerVariables.class);
-        when(player.getVariables()).thenReturn(variables);
         return player;
     }
 

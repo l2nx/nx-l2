@@ -11,7 +11,6 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -28,9 +27,9 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.groups.Party;
-import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.teleport.ReturnPlace;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -67,7 +66,6 @@ class UCArenaTest {
         UndergroundColiseumConfig.UC_PARTY_SIZE = PARTY_SIZE;
         spawnTables = mockStatic(SpawnTable.class);
         spawnTables.when(SpawnTable::getInstance).thenReturn(mock(SpawnTable.class));
-        stubVariables(member);
         final ClientPort port = mock(ClientPort.class);
         when(member.getPort()).thenReturn(port);
         doAnswer(invocation -> {
@@ -154,22 +152,22 @@ class UCArenaTest {
     @Nested
     class RemoveTeams {
         @Test
-        void removeTeams_shouldReturnTheMemberToTheSavedSpotAndForgetIt_whenARestoreLocationIsSet() {
-            final PlayerVariables variables = member.getVariables();
-            when(variables.getString(PlayerVariables.RESTORE_LOCATION, null)).thenReturn("10;20;30");
-
-            WorldLoopExtension.runInPass(arena::removeTeams);
+        void removeTeams_shouldReturnTheMemberToTheSavedSpotAndForgetIt_whenItHasOne() {
+            final Location left = WorldLoopExtension.callInPass(() -> {
+                ReturnPlace.set(member, new Location(10, 20, 30));
+                arena.removeTeams();
+                return ReturnPlace.take(member);
+            });
 
             verify(member).teleToLocation(10, 20, 30, true);
-            verify(variables).remove(PlayerVariables.RESTORE_LOCATION);
+            assertThat(left).isNull();
         }
 
         @Test
-        void removeTeams_shouldSendTheMemberToTown_whenNoRestoreLocationIsSet() {
+        void removeTeams_shouldSendTheMemberToTown_whenItHasNoSpotToReturnTo() {
             WorldLoopExtension.runInPass(arena::removeTeams);
 
             verify(member).teleToLocation(TeleportWhereType.TOWN);
-            verify(member.getVariables(), never()).remove(PlayerVariables.RESTORE_LOCATION);
         }
     }
 
@@ -210,12 +208,6 @@ class UCArenaTest {
     private static Player player() {
         final Player player = mock(Player.class);
         when(player.getPort()).thenReturn(ClientPort.DETACHED);
-        stubVariables(player);
         return player;
-    }
-
-    private static void stubVariables(Player player) {
-        final PlayerVariables variables = mock(PlayerVariables.class);
-        when(player.getVariables()).thenReturn(variables);
     }
 }
