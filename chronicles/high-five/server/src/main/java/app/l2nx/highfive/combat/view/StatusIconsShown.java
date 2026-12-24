@@ -27,6 +27,7 @@ import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.block.BlockLists;
 import app.l2nx.highfive.block.Silence;
 import app.l2nx.highfive.combat.DeathPenalty;
+import app.l2nx.highfive.combat.Resurrections;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
@@ -68,7 +69,7 @@ public record StatusIconsShown(
                 .deathPenalty(DeathPenalty.levelOf(player))
                 .chatBlocked(BlockLists.refusesAll(player) || player.isChatBanned() || Silence.isKeptBy(player))
                 .dangerArea(player.isInsideZone(ZoneId.DANGER_AREA))
-                .charmOfCourage(player.hasCharmOfCourage())
+                .charmOfCourage(Resurrections.hasCharm(player))
                 .build();
     }
 }

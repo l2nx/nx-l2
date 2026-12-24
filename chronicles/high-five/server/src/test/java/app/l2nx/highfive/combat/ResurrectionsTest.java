@@ -101,10 +101,10 @@ class ResurrectionsTest {
 
     @Test
     void offer_shouldBePossibleAgain_whenTheWindowOfTheCharmHasClosed() {
-        when(player.hasCharmOfCourage()).thenReturn(true);
+        WorldLoopExtension.runInPass(() -> Resurrections.takeCharm(player));
         offer(false);
         WorldLoopExtension.passAfter(Duration.ofSeconds(66));
-        when(player.hasCharmOfCourage()).thenReturn(false);
+        WorldLoopExtension.runInPass(() -> Resurrections.spendCharm(player));
 
         offer(false);
         answer(1, true);

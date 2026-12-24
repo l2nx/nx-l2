@@ -103,7 +103,6 @@ class RestartPointsTest {
     void aDeadPlayer() {
         when(player.getPort()).thenReturn(port);
         when(player.isDead()).thenReturn(true);
-        when(player.canRevive()).thenReturn(true);
         when(player.getAccessLevel()).thenReturn(mock(AccessLevel.class));
         when(player.getInventory()).thenReturn(inventory);
         when(regions.getTeleToLocation(player, TeleportWhereType.TOWN)).thenReturn(TOWN);
