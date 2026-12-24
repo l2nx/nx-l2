@@ -14,6 +14,7 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptPlay;
+import app.l2nx.highfive.scripts.quests.Q00184_ArtOfPersuasion.MetallographErrand;
 import app.l2nx.highfive.scripts.quests.Q00184_ArtOfPersuasion.Q00184_ArtOfPersuasion;
 import app.l2nx.highfive.scripts.quests.Q00185_NikolasCooperation.Q00185_NikolasCooperation;
 import app.l2nx.highfive.world.spawn.Spawns;
@@ -118,10 +119,10 @@ class NikolasChoiceTest {
     }
 
     private Script script(Class<? extends Script> type) {
-        final Spawns spawns = mock(Spawns.class);
+        final MetallographErrand errand = new MetallographErrand(quests, bag, mock(Spawns.class));
         return type == Q00184_ArtOfPersuasion.class
-                ? new Q00184_ArtOfPersuasion(quests, bag, spawns)
-                : new Q00185_NikolasCooperation(quests, bag, spawns);
+                ? new Q00184_ArtOfPersuasion(errand)
+                : new Q00185_NikolasCooperation(errand);
     }
 
     private boolean isStarted(Class<? extends Script> quest) {

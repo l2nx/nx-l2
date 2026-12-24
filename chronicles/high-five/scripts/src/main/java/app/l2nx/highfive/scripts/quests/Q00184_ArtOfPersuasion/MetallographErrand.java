@@ -11,17 +11,21 @@ import app.l2nx.highfive.quest.QuestRegistration;
 import app.l2nx.highfive.quest.QuestTalk;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.ai.areas.CrumaTower.Alarm.DeviceAlarm;
 import app.l2nx.highfive.scripts.quests.Q00183_RelicExploration.Q00183_RelicExploration;
 import app.l2nx.highfive.world.spawn.Spawns;
 import lombok.Builder;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 
 /**
  * The errand of Art of Persuasion and of Nikola's Cooperation: a player is offered both and does one. They differ in
  * their items and in whom they do it for.
  */
-@Builder(toBuilder = true)
-public final class MetallographErrand {
+@Component
+@RequiredArgsConstructor
+public class MetallographErrand {
     private static final int MAESTRO_NIKOLA = 30621;
     private static final int RESEARCHER_LORAIN = 30673;
     private static final int DESTROYED_DEVICE = 32366;
@@ -40,26 +44,27 @@ public final class MetallographErrand {
     private final Quests quests;
     private final Items items;
     private final Spawns spawns;
-    private final Class<? extends Script> script;
-    private final Class<? extends Script> otherChoice;
-    private final int metallograph;
-    private final int brokenPieces;
-    private final int map;
 
-    public void register(QuestRegistration quest) {
-        quest.items(metallograph, brokenPieces, map);
+    /** @param otherChoice the quest a player can no longer do after this one */
+    @Builder(toBuilder = true)
+    public record Errand(
+            int questId, Class<? extends Script> otherChoice, int metallograph, int brokenPieces, int map) {}
+
+    public void register(ScriptRegistration on, Errand errand) {
+        final QuestRegistration quest =
+                quests.define(on, errand.questId()).items(errand.metallograph(), errand.brokenPieces(), errand.map());
 
         quest.start(MAESTRO_NIKOLA)
-                .onlyFor(this::mayChoose)
+                .onlyFor(player -> mayChoose(player, errand))
                 .requires(player -> player.getLevel() >= MIN_LEVEL, "30621-02.htm")
                 .offer("30621-01.htm")
                 .pages("30621-03.htm", "30621-04.htm", "30621-05.htm")
-                .accept("30621-06.htm", this::begin);
+                .accept("30621-06.htm", click -> begin(click, errand));
         quest.talk(MAESTRO_NIKOLA).atStep(MEET_LORAIN).open("30621-07.html");
 
         quest.talk(RESEARCHER_LORAIN).atStep(MEET_LORAIN).open("30673-01.html");
         quest.link(RESEARCHER_LORAIN, "30673-02.html").atStep(MEET_LORAIN).open();
-        quest.link(RESEARCHER_LORAIN, "30673-03.html").atStep(MEET_LORAIN).run(this::handOverTheMap);
+        quest.link(RESEARCHER_LORAIN, "30673-03.html").atStep(MEET_LORAIN).run(click -> handOverTheMap(click, errand));
         quest.talk(RESEARCHER_LORAIN).atStep(HEAR_LORAIN).open("30673-04.html");
         quest.link(RESEARCHER_LORAIN, "30673-05.html").atStep(HEAR_LORAIN).run(click -> {
             click.progress().advanceTo(SEARCH_THE_DEVICE);
@@ -74,31 +79,33 @@ public final class MetallographErrand {
                 .open();
         quest.link(RESEARCHER_LORAIN, "30673-09.html")
                 .atStep(RETURN_WITH_THE_METALLOGRAPH, RETURN_WITH_PIECES)
-                .run(this::reward);
+                .run(click -> reward(click, errand));
 
         quest.talk(DESTROYED_DEVICE).atStep(SEARCH_THE_DEVICE).run(this::lookAtTheDevice);
-        quest.link(DESTROYED_DEVICE, "32366-03.html").atStep(SEARCH_THE_DEVICE).run(this::touchTheDevice);
+        quest.link(DESTROYED_DEVICE, "32366-03.html")
+                .atStep(SEARCH_THE_DEVICE)
+                .run(click -> touchTheDevice(click, on.script().getClass()));
         quest.link(DESTROYED_DEVICE, "32366-06.html")
                 .atStep(SEARCH_THE_DEVICE)
-                .run(click -> search(click, DeviceAlarm.OPENED, metallograph, RETURN_WITH_THE_METALLOGRAPH));
+                .run(click -> search(click, DeviceAlarm.OPENED, errand.metallograph(), RETURN_WITH_THE_METALLOGRAPH));
         quest.link(DESTROYED_DEVICE, "32366-08.html")
                 .atStep(SEARCH_THE_DEVICE)
-                .run(click -> search(click, DeviceAlarm.CRUSHED, brokenPieces, RETURN_WITH_PIECES));
+                .run(click -> search(click, DeviceAlarm.CRUSHED, errand.brokenPieces(), RETURN_WITH_PIECES));
     }
 
-    private boolean mayChoose(Player player) {
+    private boolean mayChoose(Player player, Errand errand) {
         return quests.of(player, Q00183_RelicExploration.class).isCompleted()
-                && !quests.of(player, otherChoice).isStarted()
-                && !quests.of(player, otherChoice).isCompleted();
+                && !quests.of(player, errand.otherChoice()).isStarted()
+                && !quests.of(player, errand.otherChoice()).isCompleted();
     }
 
-    private void begin(QuestClick click) {
-        items.give(click.player(), map, 1);
+    private void begin(QuestClick click, Errand errand) {
+        items.give(click.player(), errand.map(), 1);
         click.open("30621-06.htm");
     }
 
-    private void handOverTheMap(QuestClick click) {
-        items.takeAll(click.player(), map);
+    private void handOverTheMap(QuestClick click, Errand errand) {
+        items.takeAll(click.player(), errand.map());
         click.progress().advanceTo(HEAR_LORAIN);
         click.open("30673-03.html");
     }
@@ -117,9 +124,9 @@ public final class MetallographErrand {
         }
     }
 
-    private void touchTheDevice(QuestClick click) {
+    private void touchTheDevice(QuestClick click, Class<? extends Script> quest) {
         if ((click.progress().get(DeviceAlarm.OUTCOME) == 0) && !DeviceAlarm.isRinging(click.npc())) {
-            DeviceAlarm.ring(spawns, click.npc(), click.player(), script);
+            DeviceAlarm.ring(spawns, click.npc(), click.player(), quest);
         }
     }
 
@@ -131,9 +138,9 @@ public final class MetallographErrand {
         }
     }
 
-    private void reward(QuestClick click) {
+    private void reward(QuestClick click, Errand errand) {
         final Player player = click.player();
-        final boolean brought = items.has(player, metallograph);
+        final boolean brought = items.has(player, errand.metallograph());
         if (brought) {
             items.give(player, LORAINES_CERTIFICATE, 1);
         }

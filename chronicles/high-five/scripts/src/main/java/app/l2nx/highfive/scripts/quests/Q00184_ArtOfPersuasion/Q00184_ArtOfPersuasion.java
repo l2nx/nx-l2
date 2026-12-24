@@ -19,12 +19,10 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00184_ArtOfPersuasion;
 
-import app.l2nx.highfive.item.Items;
-import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.Q00184_ArtOfPersuasion.MetallographErrand.Errand;
 import app.l2nx.highfive.scripts.quests.Q00185_NikolasCooperation.Q00185_NikolasCooperation;
-import app.l2nx.highfive.world.spawn.Spawns;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -33,26 +31,18 @@ import lombok.RequiredArgsConstructor;
  */
 @RequiredArgsConstructor
 public final class Q00184_ArtOfPersuasion implements Script {
-    private static final int METALLOGRAPH = 10359;
-    private static final int BROKEN_METAL_PIECES = 10360;
-    private static final int NIKOLAS_MAP = 10361;
+    private static final Errand ERRAND = Errand.builder()
+            .questId(184)
+            .otherChoice(Q00185_NikolasCooperation.class)
+            .metallograph(10359)
+            .brokenPieces(10360)
+            .map(10361)
+            .build();
 
-    private final Quests quests;
-    private final Items items;
-    private final Spawns spawns;
+    private final MetallographErrand errand;
 
     @Override
     public void register(ScriptRegistration on) {
-        MetallographErrand.builder()
-                .quests(quests)
-                .items(items)
-                .spawns(spawns)
-                .script(getClass())
-                .otherChoice(Q00185_NikolasCooperation.class)
-                .metallograph(METALLOGRAPH)
-                .brokenPieces(BROKEN_METAL_PIECES)
-                .map(NIKOLAS_MAP)
-                .build()
-                .register(quests.define(on, 184));
+        errand.register(on, ERRAND);
     }
 }

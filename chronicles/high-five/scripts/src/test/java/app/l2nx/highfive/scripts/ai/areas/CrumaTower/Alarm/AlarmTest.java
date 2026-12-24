@@ -21,6 +21,7 @@ import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.ScriptPlay;
+import app.l2nx.highfive.scripts.quests.Q00184_ArtOfPersuasion.MetallographErrand;
 import app.l2nx.highfive.scripts.quests.Q00184_ArtOfPersuasion.Q00184_ArtOfPersuasion;
 import app.l2nx.highfive.scripts.quests.Q00185_NikolasCooperation.Q00185_NikolasCooperation;
 import app.l2nx.highfive.world.spawn.Spawns;
@@ -54,8 +55,9 @@ class AlarmTest {
         world = mockStatic(World.class);
         play = new ScriptPlay(new Alarm(quests, spawns, mock(Speech.class), ScriptPlay.timers()));
         WorldLoopExtension.runInPass(() -> {
-            ScriptPlay.register(new Q00184_ArtOfPersuasion(quests, new Bag(), spawns));
-            ScriptPlay.register(new Q00185_NikolasCooperation(quests, new Bag(), spawns));
+            final MetallographErrand errand = new MetallographErrand(quests, new Bag(), spawns);
+            ScriptPlay.register(new Q00184_ArtOfPersuasion(errand));
+            ScriptPlay.register(new Q00185_NikolasCooperation(errand));
         });
         device = play.npc(DEVICE);
         player = visitor(11);
