@@ -58,10 +58,10 @@ import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.enums.Movie;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExChangeClientEffectInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSendUIEvent;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.OnEventTrigger;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.reflection.EntryRefusals;
 import app.l2nx.highfive.reflection.Reentries;
+import app.l2nx.highfive.replication.view.EmitterSwitched;
 import app.l2nx.highfive.scripts.quests.Q10286_ReunionWithSirra.Q10286_ReunionWithSirra;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.util.LocationUtil;
@@ -1247,7 +1247,7 @@ public class IceQueensCastleBattle extends InstanceScript {
     private static void showHall(InstanceWorld world, ExChangeClientEffectInfo look, boolean triggered) {
         world.broadcastPacket(look);
         for (int emitter : EMMITERS) {
-            world.broadcastPacket(new OnEventTrigger(emitter, triggered));
+            world.tell(new EmitterSwitched(emitter, triggered));
         }
     }
 
