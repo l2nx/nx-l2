@@ -76,6 +76,7 @@ import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.data.xml.SpawnData;
 import app.l2nx.highfive.data.xml.TransformData;
+import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.Parting;
 import app.l2nx.highfive.entity.World;
@@ -1903,6 +1904,123 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
     }
 
+    /** What scripts plan for after a death, and later than the body stays. */
+    @Nested
+    @Order(3)
+    class LongAfterADeath {
+        /** Far from everybody whom the server has brought. */
+        private static final Location PLACE = new Location(50_000, -10_000, -3_000);
+
+        private static final Location ALTAR = new Location(74_914, -101_922, -967);
+
+        @ParameterizedTest(name = "raid {0}")
+        @CsvSource({"25283, -10111", "25286, -13102"})
+        void spirit_shouldComeToLeadOutOfTheNecropolis(int raid, int y) {
+            afterTheDeathOf(raid, new Location(184_410, y, -5_488), fight -> {
+                fight.play(Duration.ofSeconds(4));
+                fight.require(
+                        "the spirit takes its time",
+                        () -> standing(fight, 31_112).isEmpty());
+                fight.play(Duration.ofSeconds(6));
+                fight.require("and comes", () -> standing(fight, 31_112).size() == 1);
+            });
+        }
+
+        @Test
+        void raikelLeos_shouldComeBackToOrfen() {
+            // Only while she lives, and another scene may have slain her.
+            StatCalculation.onLoop(() -> {
+                GrandBossManager.getInstance().setStatus(29_014, 0);
+                return null;
+            });
+            afterTheDeathOf(29_016, PLACE, fight -> {
+                fight.play(Duration.ofMinutes(5));
+                fight.require(
+                        "not within five minutes", () -> standing(fight, 29_016).isEmpty());
+                fight.play(Duration.ofMinutes(1));
+                fight.require("but after six", () -> standing(fight, 29_016).size() == 1);
+            });
+        }
+
+        @Test
+        void doorsOfTheBaseTower_shouldCloseAMinuteAfterGuzensDeath() {
+            final Door door = StatCalculation.onLoop(() -> {
+                final Door first = DoorData.getInstance().getDoor(20_260_004);
+                Doors.close(first);
+                return first;
+            });
+            afterTheDeathOf(22_362, PLACE, fight -> {
+                fight.require("his death opens them", door::isOpen);
+                fight.play(Duration.ofMinutes(1));
+                fight.require("for a minute", () -> !door.isOpen());
+                fight.act(() -> Doors.open(door));
+            });
+        }
+
+        @ParameterizedTest(name = "helper {0}")
+        @ValueSource(ints = {18_809, 18_810})
+        void helperOfVarangka_shouldComeBack_whileSheLives(int helper) {
+            afterTheDeathOf(helper, ALTAR, fight -> {
+                final Npc[] varangka = new Npc[1];
+                fight.act(() -> {
+                    varangka[0] = Quest.addSpawn(18_808, ALTAR);
+                    ((Attackable) varangka[0]).disableCoreAI(true);
+                    varangka[0].setTarget(hero(fight));
+                    sheIs(varangka[0]);
+                });
+                try {
+                    fight.play(Duration.ofSeconds(50));
+                    fight.require(
+                            "not within a minute", () -> standing(fight, helper).isEmpty());
+                    fight.play(Duration.ofSeconds(65));
+                    fight.require("but within two", () -> World.getNpc(helper) != null);
+                } finally {
+                    fight.act(() -> {
+                        Stream.of(World.getNpc(helper), varangka[0])
+                                .filter(Objects::nonNull)
+                                .forEach(Npc::deleteMe);
+                        sheIs(null);
+                    });
+                }
+            });
+        }
+
+        /** It dies at that place by the hand of the hero; the script knows of it when the rest is played. */
+        private void afterTheDeathOf(int id, Location place, Consumer<RecordedFight> rest) {
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                fight.act(() -> {
+                    final Player hero = fight.player("hero", PlayerClass.WARLORD, 80, 0);
+                    hero.setInvul(true);
+                    hero.teleToLocation(place, 0, 0);
+                    hero.onTeleported();
+                    final Npc npc = Quest.addSpawn(id, place);
+                    npc.reduceCurrentHp(npc.getMaxHp() + 1, hero, null);
+                });
+                try {
+                    fight.play(Duration.ofSeconds(4));
+                    rest.accept(fight);
+                } finally {
+                    fight.act(() -> {
+                        World.getVisibleObjectsInRange(hero(fight), Npc.class, 500)
+                                .forEach(Npc::deleteMe);
+                        forget(hero(fight));
+                    });
+                }
+            }));
+        }
+
+        private static void sheIs(Npc varangka) {
+            ReflectionTestUtils.setField(
+                    ScriptManager.getInstance().getScript("Q00311_ExpulsionOfEvilSpirits"), "varangka", varangka);
+        }
+
+        private static List<Npc> standing(RecordedFight fight, int id) {
+            return World.getVisibleObjectsInRange(hero(fight), Npc.class, 500).stream()
+                    .filter(npc -> (npc.getId() == id) && !npc.isDead())
+                    .toList();
+        }
+    }
+
     /** Rainbow Springs Chateau: four clans register, one breaks the gourd of its arena, and the next siege has no trace of it. */
     @Nested
     @Order(3)
@@ -2698,21 +2816,15 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 new Location(149_477, 143_528, -12_075));
 
         private static final int FIRST_SECRET_DOOR = 24_220_002;
+        private static final Location DOOR_OF_THE_STEAM = new Location(144_653, 152_606, -12_126);
+        private static final Location DEEP_IN_THE_STEAM = new Location(146_795, 152_641, -12_165);
 
         @Test
         void party_shouldReachDarnelAndBaylor_andWaitForTheNextDay() {
             StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
                 final InstanceWorld[] run = new InstanceWorld[1];
                 fight.act(() -> {
-                    final Player hero = fight.player("hero", PlayerClass.WARLORD, LEVEL, 0);
-                    final Party party = new Party(hero, PartyDistributionType.FINDERS_KEEPERS);
-                    hero.setParty(party);
-                    fight.player("mate", PlayerClass.WARLORD, LEVEL, 100).joinParty(party);
-                    both(fight).forEach(player -> {
-                        player.setInvul(true);
-                        fight.give(player, CONTAMINATED_CRYSTAL, 1);
-                        bringToTheEntrance(player);
-                    });
+                    gather(fight);
                     run[0] = enter(fight);
                 });
                 try {
@@ -2846,6 +2958,61 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
 
         /** Through the NPC, as a player does. */
+        @Test
+        void steamRoom_shouldBeginAgain_eachTimeItsFiveMinutesAreOver() {
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                final InstanceWorld[] run = new InstanceWorld[1];
+                fight.act(() -> {
+                    gather(fight);
+                    run[0] = enter(fight);
+                });
+                try {
+                    fight.act(
+                            () -> script().onEvent("EmeraldSteam", run[0].getNpc(GUIDE_AT_THE_ENTRANCE), hero(fight)));
+                    strikeDown(fight, run[0], PROVO);
+                    fight.require("Provo's death fills the corridor of steam", () -> steamed(run[0]) == 6);
+                    for (int time = 0; time < 2; time++) {
+                        fight.act(() -> {
+                            both(fight).forEach(player -> bring(player, DEEP_IN_THE_STEAM, run[0].getInstanceId()));
+                            strike(fight, run[0].getAliveNpcs(22_418).getFirst());
+                        });
+                        fight.play(Duration.ofMinutes(4));
+                        fight.require("one of them is dead", () -> steamed(run[0]) == 5);
+                        fight.play(Duration.ofMinutes(1));
+                        fight.act(() -> arrive(fight));
+                        fight.require(
+                                "after five minutes the party begins from the door",
+                                () -> both(fight).stream()
+                                        .allMatch(player -> player.isInsideRadius2D(DOOR_OF_THE_STEAM, 300)));
+                        fight.require("with all of them again", () -> steamed(run[0]) == 6);
+                    }
+                } finally {
+                    fight.act(() -> {
+                        InstanceManager.getInstance().destroyInstance(run[0].getInstanceId());
+                        both(fight)
+                                .forEach(player -> InstanceManager.getInstance().deleteInstanceTime(player, TEMPLATE));
+                    });
+                }
+            }));
+        }
+
+        private static long steamed(InstanceWorld run) {
+            return alive(run, 22_305) + alive(run, 22_418);
+        }
+
+        /** Before the entrance, each with a crystal. */
+        private static void gather(RecordedFight fight) {
+            final Player hero = fight.player("hero", PlayerClass.WARLORD, LEVEL, 0);
+            final Party party = new Party(hero, PartyDistributionType.FINDERS_KEEPERS);
+            hero.setParty(party);
+            fight.player("mate", PlayerClass.WARLORD, LEVEL, 100).joinParty(party);
+            both(fight).forEach(player -> {
+                player.setInvul(true);
+                fight.give(player, CONTAMINATED_CRYSTAL, 1);
+                bringToTheEntrance(player);
+            });
+        }
+
         private static InstanceWorld enter(RecordedFight fight) {
             script().onTalk(World.getNpc(GUIDE_AT_THE_ENTRANCE), hero(fight));
             arrive(fight);

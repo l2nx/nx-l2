@@ -684,7 +684,7 @@ public class DarkCloudMansion extends InstanceScript {
             }
 
             if (decayedSamples == 7) {
-                startQuestTimer("respawnFifth", 6000, npc, null);
+                startTimerAfterDeath("respawnFifth", 6000, npc, null);
             }
         } else {
             if ((fifthRoom.reset == 0) && (fifthRoom.founded == 3)) {
