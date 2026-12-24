@@ -7,13 +7,17 @@ package app.l2nx.highfive.network.protocol.p557.mapper;
 import static app.l2nx.highfive.network.protocol.ViewMapping.perViewer;
 import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
+import app.l2nx.highfive.chat.NpcLine;
+import app.l2nx.highfive.chat.view.TimerShown;
 import app.l2nx.highfive.message.Surroundings;
 import app.l2nx.highfive.message.view.CameraMoved;
 import app.l2nx.highfive.message.view.EarthquakeFelt;
+import app.l2nx.highfive.message.view.FreyaHallShown;
 import app.l2nx.highfive.message.view.GaugeShown;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MapShown;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.message.view.MovieStarted;
 import app.l2nx.highfive.message.view.MusicPlayed;
 import app.l2nx.highfive.message.view.RadarChanged;
 import app.l2nx.highfive.message.view.ServerTextShown;
@@ -25,7 +29,10 @@ import app.l2nx.highfive.message.view.VoicePlayed;
 import app.l2nx.highfive.network.protocol.GaugeColors;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.protocol.game.p557.wire.SEarthquake;
+import app.l2nx.protocol.game.p557.wire.SExClientEffectInfo;
+import app.l2nx.protocol.game.p557.wire.SExSendUiEvent;
 import app.l2nx.protocol.game.p557.wire.SExSetCompassZoneCode;
+import app.l2nx.protocol.game.p557.wire.SExStartScenePlayer;
 import app.l2nx.protocol.game.p557.wire.SPlaySound;
 import app.l2nx.protocol.game.p557.wire.SRadarControl;
 import app.l2nx.protocol.game.p557.wire.SSetupGauge;
@@ -40,6 +47,10 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 final class MessageMappers implements P557Table {
+    private static final int STATE_OF_A_ZONE = 0;
+    private static final int HALL_WHOLE = 1;
+    private static final int HALL_DESTROYED = 2;
+
     private final MessageShownMapper messages;
 
     @Override
@@ -68,6 +79,12 @@ final class MessageMappers implements P557Table {
                                 .relativeAngle(event.relativeAngle())
                                 .unknown(event.unknown())
                                 .build()),
+                shared(MovieStarted.class, event -> new SExStartScenePlayer(event.movie())),
+                shared(TimerShown.class, MessageMappers::timer),
+                shared(
+                        FreyaHallShown.class,
+                        event -> new SExClientEffectInfo(
+                                STATE_OF_A_ZONE, 0, event.destroyed() ? HALL_DESTROYED : HALL_WHOLE)),
                 shared(
                         EarthquakeFelt.class,
                         event -> SEarthquake.builder()
@@ -117,6 +134,27 @@ final class MessageMappers implements P557Table {
                                 .y(event.y())
                                 .z(event.z())
                                 .build()));
+    }
+
+    private static SExSendUiEvent timer(TimerShown event) {
+        final SExSendUiEvent.SExSendUiEventBuilder timer = SExSendUiEvent.builder()
+                .objectId(event.handle())
+                .gone(event.gone())
+                .countsUp(event.countsUp())
+                .from(event.from())
+                .to(event.to());
+        return switch (event.line()) {
+            case null -> ownText(timer, "");
+            case NpcLine.Text(String text) -> ownText(timer, text);
+            case NpcLine.Localized line
+            when P557NpcStrings.has(line.string().getId()) ->
+                timer.stringId(line.string().getId()).texts(line.parameters()).build();
+            case NpcLine.Localized line -> ownText(timer, P557NpcStrings.english(line));
+        };
+    }
+
+    private static SExSendUiEvent ownText(SExSendUiEvent.SExSendUiEventBuilder timer, String text) {
+        return timer.stringId(SExSendUiEvent.NO_STRING).texts(List.of(text)).build();
     }
 
     private static SExSetCompassZoneCode compass(Surroundings surroundings) {

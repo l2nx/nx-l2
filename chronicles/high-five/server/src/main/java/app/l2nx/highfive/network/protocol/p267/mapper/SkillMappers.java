@@ -14,6 +14,7 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.AcquireSkillInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.AcquireSkillList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadSpelledInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExRegenMax;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSpawnEmitter;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillCanceled;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.MagicSkillLaunched;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PledgeSkillList;
@@ -36,6 +37,7 @@ import app.l2nx.highfive.skill.view.SkillLearned;
 import app.l2nx.highfive.skill.view.SkillToLearnShown;
 import app.l2nx.highfive.skill.view.SkillsShown;
 import app.l2nx.highfive.skill.view.SkillsToLearnShown;
+import app.l2nx.highfive.skill.view.SoulTaken;
 import app.l2nx.highfive.world.view.PlaceView;
 import app.l2nx.protocol.game.p267.serverpackets.SMagicSkillUse;
 import app.l2nx.protocol.game.p267.serverpackets.SMagicSkillUse.GroundLocation;
@@ -50,6 +52,7 @@ final class SkillMappers implements P267Table {
     @Override
     public List<ViewMapping<?>> rows() {
         return List.of(
+                shared(SoulTaken.class, ExSpawnEmitter::new),
                 shared(HpRecoveryShown.class, ExRegenMax::new),
                 shared(CooldownsShown.class, SkillCoolTime::new),
                 shared(AbnormalsShown.class, AbnormalStatusUpdate::new),

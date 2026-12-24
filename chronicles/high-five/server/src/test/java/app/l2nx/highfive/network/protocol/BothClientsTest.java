@@ -8,9 +8,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import app.l2nx.engine.core.session.command.Command;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.character.command.EndMovie;
 import app.l2nx.highfive.character.view.DiceRolled;
 import app.l2nx.highfive.character.view.MountChanged;
 import app.l2nx.highfive.character.view.TitleChanged;
+import app.l2nx.highfive.chat.NpcLine;
+import app.l2nx.highfive.chat.view.TimerShown;
 import app.l2nx.highfive.communityboard.command.OpenBoard;
 import app.l2nx.highfive.communityboard.command.WriteOnBoard;
 import app.l2nx.highfive.communityboard.view.BoardShown;
@@ -18,6 +21,8 @@ import app.l2nx.highfive.entity.actor.enums.player.MountType;
 import app.l2nx.highfive.inventory.command.CrystallizeItem;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.view.CalculatorShown;
+import app.l2nx.highfive.message.view.FreyaHallShown;
+import app.l2nx.highfive.message.view.MovieStarted;
 import app.l2nx.highfive.network.protocol.p267.P267Adapter;
 import app.l2nx.highfive.network.protocol.p267.mapper.P267Frames;
 import app.l2nx.highfive.network.protocol.p267.mapper.P267Mappers;
@@ -40,6 +45,7 @@ import app.l2nx.highfive.shop.command.TryOnItems;
 import app.l2nx.highfive.shop.view.TriedOnShown;
 import app.l2nx.highfive.shop.view.TryOnOffersShown;
 import app.l2nx.highfive.skill.view.HpRecoveryShown;
+import app.l2nx.highfive.skill.view.SoulTaken;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.nio.charset.StandardCharsets;
@@ -71,6 +77,20 @@ class BothClientsTest {
 
     private static String text(String text) {
         return HexFormat.of().formatHex(text.getBytes(StandardCharsets.UTF_16LE)) + "0000";
+    }
+
+    private static final String CLOCK =
+            "01000010 01000000 00000000 00000000" + text("1") + text("2") + text("5") + text("10") + text("0");
+
+    private static TimerShown clock(NpcLine line) {
+        return TimerShown.builder()
+                .handle(PLAYER)
+                .gone(true)
+                .countsUp(true)
+                .from(125)
+                .to(600)
+                .line(line)
+                .build();
     }
 
     private static Arguments row(String name, ViewEvent event, String p267, String p557) {
@@ -156,6 +176,32 @@ class BothClientsTest {
                         FORM,
                         FORM),
                 row("a petition to rate", PetitionRatingAsked.INSTANCE, "fc", "fc"),
+                row("a film", new MovieStarted(15), "fe 9900 0f000000", "fe 9a00 0f000000"),
+                row(
+                        "a soul flies to a player",
+                        new SoulTaken(PLAYER, 5),
+                        "fe 5d00 05000000 01000010 00000000",
+                        "fe 5e00 05000000 01000010 00000000"),
+                row(
+                        "the hall of Freya is whole",
+                        new FreyaHallShown(false),
+                        "fe c200 00000000 00000000 01000000",
+                        "fe c600 00000000 00000000 01000000"),
+                row(
+                        "the hall of Freya is destroyed",
+                        new FreyaHallShown(true),
+                        "fe c200 00000000 00000000 02000000",
+                        "fe c600 00000000 00000000 02000000"),
+                row(
+                        "a clock",
+                        clock(new NpcLine.Text("Hi")),
+                        "fe 8e00" + CLOCK + "ffffffff" + text("Hi"),
+                        "fe 8f00" + CLOCK + "ffffffff" + text("Hi")),
+                row(
+                        "a clock without a text",
+                        clock(null),
+                        "fe 8e00" + CLOCK + "ffffffff 0000",
+                        "fe 8f00" + CLOCK + "ffffffff 0000"),
                 row("the window of a servitor", new SummonWindowShown(false), "b1 01000000", "b1 01000000"),
                 row("the window of a pet", new SummonWindowShown(true), "b1 02000000", "b1 02000000"),
                 row(
@@ -201,6 +247,7 @@ class BothClientsTest {
                         "c9 00000000 04000000" + text(""),
                         "c9 00000000 04000000" + text("")),
                 Arguments.of(ListGameMasters.INSTANCE, "8b", "8b"),
+                Arguments.of(new EndMovie(15), "d0 5b00 0f000000", "d0 5800 0f000000"),
                 Arguments.of(new PressTutorialMark(7), "87 07000000", "87 07000000"),
                 Arguments.of(new ReportTutorialEvent(2), "88 02000000", "88 02000000"),
                 Arguments.of(

@@ -19,47 +19,29 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
+import app.l2nx.highfive.message.view.FreyaHallShown;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.replication.CrowdEvent;
 import app.l2nx.network.codec.PacketWriter;
 
 /**
  * @author UnAfraid
  */
-public class ExChangeClientEffectInfo extends ServerPacket implements CrowdEvent {
-    public static final ExChangeClientEffectInfo STATIC_FREYA_DEFAULT = new ExChangeClientEffectInfo(0, 0, 1);
-    public static final ExChangeClientEffectInfo STATIC_FREYA_DESTROYED = new ExChangeClientEffectInfo(0, 0, 2);
+public class ExChangeClientEffectInfo extends ServerPacket {
+    private static final int STATE_OF_A_ZONE = 0;
+    private static final int WHOLE = 1;
+    private static final int DESTROYED = 2;
 
-    private final int type;
-    private final int key;
-    private final int value;
+    private final boolean destroyed;
 
-    /**
-     * @param type
-     *            <ul>
-     *            <li>0 - ChangeZoneState</li>
-     *            <li>1 - SetL2Fog</li>
-     *            <li>2 - postEffectData</li>
-     *            </ul>
-     * @param key
-     * @param value
-     */
-    public ExChangeClientEffectInfo(int type, int key, int value) {
-        this.type = type;
-        this.key = key;
-        this.value = value;
+    public ExChangeClientEffectInfo(FreyaHallShown event) {
+        destroyed = event.destroyed();
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_CHANGE_CLIENT_EFFECT_INFO.writeId(this, buffer);
-        buffer.writeInt(type);
-        buffer.writeInt(key);
-        buffer.writeInt(value);
-    }
-
-    @Override
-    public Kind crowdKind() {
-        return Kind.OTHER;
+        buffer.writeInt(STATE_OF_A_ZONE);
+        buffer.writeInt(0);
+        buffer.writeInt(destroyed ? DESTROYED : WHOLE);
     }
 }
