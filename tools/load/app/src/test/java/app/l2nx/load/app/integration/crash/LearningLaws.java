@@ -10,22 +10,29 @@ import app.l2nx.load.app.integration.crash.model.SkillLevel;
 import app.l2nx.load.app.integration.crash.model.StreamMark;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 /**
- * What must hold after every commit for a character who only learns: what is left and what the learned levels cost make
- * what there was at the beginning. A skill saved without its price breaks it, and a price without its skill. No level is
- * ever lost, not even together with its price.
+ * What must hold after every commit for a character who only learns and reinforces the orders of its clan: what is left and
+ * what the learned levels and the reinforced orders cost make what there was at the beginning. A skill saved without its
+ * price breaks it, and a price without its skill. No level and no reinforcement is ever lost, not even together with its
+ * price.
  */
 final class LearningLaws {
+    /** In reputation, for one order of knights. */
+    static final long REINFORCEMENT = 5_000;
+
     private static final String CHARACTERS = "game.characters";
     private static final String CLANS = "game.clans";
     private static final String CHARACTER_SKILLS = "game.character_skills";
     private static final String CLAN_SKILLS = "game.clan_skills";
+    private static final String CLAN_SUBUNITS = "game.clan_subpledges";
     private static final String ITEMS = "game.items";
 
     private final String name;
@@ -33,6 +40,7 @@ final class LearningLaws {
     private final SkillPrices ofTheClan;
     private final Map<String, SkillLevel> skills = new HashMap<>();
     private final Map<String, SkillLevel> clanSkills = new HashMap<>();
+    private final Set<String> reinforced = new HashSet<>();
     private final Map<String, Piece> items = new HashMap<>();
     private final List<String> lost = new ArrayList<>();
     private String character;
@@ -106,6 +114,16 @@ final class LearningLaws {
                     put(clanSkills, row.get("id"), gone, row);
                 }
             }
+            case CLAN_SUBUNITS -> {
+                if (row.get("clan_id").equals(clan)) {
+                    final String type = row.get("pledge_type");
+                    if (!gone && row.get("reinforced").equals("true")) {
+                        reinforced.add(type);
+                    } else if (reinforced.remove(type)) {
+                        lost.add("the reinforcement of the order %s is gone".formatted(type));
+                    }
+                }
+            }
             case ITEMS -> {
                 // What lies on the ground has no owner.
                 if (!gone && character != null && character.equals(row.get("owner_id"))) {
@@ -142,7 +160,9 @@ final class LearningLaws {
         ofTheClass.items(skills.values()).forEach((template, count) -> pieces.merge(template, count, Long::sum));
         ofTheClan.items(clanSkills.values()).forEach((template, count) -> pieces.merge(template, count, Long::sum));
         return new Wealth(
-                sp + ofTheClass.points(skills.values()), reputation + ofTheClan.points(clanSkills.values()), pieces);
+                sp + ofTheClass.points(skills.values()),
+                reputation + ofTheClan.points(clanSkills.values()) + REINFORCEMENT * reinforced.size(),
+                pieces);
     }
 
     private record Piece(int templateId, long count) {}
@@ -159,8 +179,7 @@ final class LearningLaws {
 
         private static void compare(List<String> differences, String what, long begun, long now) {
             if (begun != now) {
-                differences.add(
-                        "%s: %d at the beginning, %d with what the learned skills cost".formatted(what, begun, now));
+                differences.add("%s: %d at the beginning, %d with what was paid".formatted(what, begun, now));
             }
         }
     }

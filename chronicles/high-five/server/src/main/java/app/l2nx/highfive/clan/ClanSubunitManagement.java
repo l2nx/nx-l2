@@ -19,6 +19,7 @@ import app.l2nx.highfive.util.Names;
 /** What the leader of a clan has a village master do with its subunits. */
 public final class ClanSubunitManagement {
     private static final int LONGEST_NAME = 16;
+    private static final int LEVEL_TO_REINFORCE = 9;
 
     private ClanSubunitManagement() {}
 
@@ -63,7 +64,6 @@ public final class ClanSubunitManagement {
             return;
         }
         if (!academy) {
-            // TODO: charge KNIGHT_REINFORCE_COST when the clan is level 9+ and the first knight unit exists
             final int cost = isOfKnights(type) ? FeatureConfig.KNIGHT_UNIT_COST : FeatureConfig.ROYAL_GUARD_COST;
             if (clan.getReputationScore() < cost) {
                 player.tell(MessageKey.THE_CLAN_REPUTATION_SCORE_IS_TOO_LOW);
@@ -75,6 +75,40 @@ public final class ClanSubunitManagement {
         ClanSkillGrants.refresh(captain);
         clan.broadcastClanStatus();
         player.tell(MessageShown.builder(founded(kind)).text(clan.getName()).build());
+    }
+
+    /**
+     * An order of knights gets room for more members, once and for good.
+     *
+     * @param type as the client sends it
+     */
+    public static void reinforce(Player player, int type) {
+        WorldPartition.assertOwner();
+        if (!player.isClanLeader()) {
+            player.tell(MessageKey.YOU_ARE_NOT_AUTHORIZED_TO_DO_THAT);
+            return;
+        }
+        final Clan clan = player.getClan();
+        final ClanSubunit order = isOfKnights(type) ? clan.getSubunits().get(type) : null;
+        if (order == null) {
+            player.tell(ServerText.SUBPLEDGE_DOES_NOT_EXIST);
+            return;
+        }
+        if (order.isReinforced()) {
+            player.tell(ServerText.KNIGHTS_REINFORCED_ALREADY);
+            return;
+        }
+        if (clan.getLevel() < LEVEL_TO_REINFORCE) {
+            player.tell(ServerText.KNIGHTS_REINFORCED_FROM_LEVEL_9);
+            return;
+        }
+        if (clan.getReputationScore() < FeatureConfig.KNIGHT_REINFORCE_COST) {
+            player.tell(MessageKey.THE_CLAN_REPUTATION_SCORE_IS_TOO_LOW);
+            return;
+        }
+        clan.takeReputationScore(FeatureConfig.KNIGHT_REINFORCE_COST);
+        order.reinforce();
+        player.tell(ServerText.KNIGHTS_REINFORCED);
     }
 
     public static void rename(Player player, int type, String name) {
