@@ -235,7 +235,8 @@ flowchart TB
   - A shortcut of an item exists only while the item is in the bag, or it would lose its row without a change of its
     own.
   - Measured (`CharacterDiffBenchmark`, 1,000 items, 800 skills): items 276 to 17 µs with nothing changed, skills and
-    macros 55 to 0.05 µs. The target is 50 µs for a character with nothing changed.
+    macros 55 to 0.05 µs. The whole of such a character, with 25 quests, 48 macros and full bars, costs 19 µs with
+    nothing changed and 92 µs with ten changed rows; the target was 50 µs with nothing changed.
   - Rejected: a state that also names the items that changed, 2 % of the loop at 10,000 players for two hand-written
     walks where one overlooked item is a lost write.
 - **Spring Data JDBC writes the rows,** one transaction per save, parents before children. Not Hibernate: a session is
