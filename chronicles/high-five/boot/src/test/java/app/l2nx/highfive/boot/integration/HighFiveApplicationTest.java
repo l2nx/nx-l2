@@ -1857,6 +1857,149 @@ class HighFiveApplicationTest extends BootSmokeTest {
         }
     }
 
+    /** Queen Shyeed: while she lives her nest is strong, and whoever slays her takes that strength until she returns. */
+    @Nested
+    @Order(3)
+    class ReignOfQueenShyeed {
+        private static final int SHYEED = 25_671;
+        private static final int REPLETE_POWER = 6_171;
+        private static final int FURY_OF_MONSTERS = 200_103;
+        private static final int FURY_SHOWN = 200_104;
+        private static final int STRENGTH_OF_PLAYERS = 200_105;
+        private static final Location IN_THE_NEST = new Location(79_634, -55_000, -6_104);
+
+        @Test
+        void nest_shouldFavourItsMonsters_andAfterHerDeathThePlayers_untilSheReturns() {
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                fight.act(() -> {
+                    script().cancelAllQuestTimers();
+                    queens().forEach(Npc::deleteMe);
+                    script().onActivate();
+                    final Player hero = fight.player("hero", PlayerClass.WARLORD, 80, 0);
+                    hero.setInvul(true);
+                    hero.teleToLocation(IN_THE_NEST, 0, 0);
+                    hero.onTeleported();
+                });
+                try {
+                    fight.require("she is there", () -> queens().count() == 1);
+                    fight.require("and favours her monsters", () -> isFavoured(true, false));
+
+                    fight.play(Duration.ofHours(3));
+                    fight.require("she stays for three hours", () -> queens().count() == 0);
+                    fight.require("and favours nobody when she goes", () -> isFavoured(false, false));
+
+                    fight.skip(Duration.ofDays(1));
+                    fight.play(Duration.ofSeconds(1));
+                    fight.require("within a day she is back", () -> queens().count() == 1);
+                    fight.require("with her favour", () -> isFavoured(true, false));
+                    fight.act(() ->
+                            queens().forEach(queen -> queen.reduceCurrentHp(queen.getMaxHp() + 1, hero(fight), null)));
+                    fight.play(Duration.ofSeconds(8));
+                    fight.require("her death gives it to the players", () -> isFavoured(false, true));
+                    fight.require("who feel it", () -> hero(fight).isAffectedBySkill(REPLETE_POWER));
+
+                    fight.skip(Duration.ofDays(1));
+                    fight.play(Duration.ofSeconds(1));
+                    fight.require("until she is back", () -> (queens().count() == 1) && isFavoured(true, false));
+                } finally {
+                    fight.act(() -> forget(hero(fight)));
+                }
+            }));
+        }
+
+        private static boolean isFavoured(boolean monsters, boolean players) {
+            return (isOn(FURY_OF_MONSTERS) == monsters)
+                    && (isOn(FURY_SHOWN) == monsters)
+                    && (isOn(STRENGTH_OF_PLAYERS) == players);
+        }
+
+        private static boolean isOn(int zone) {
+            return ZoneManager.getInstance().getZoneById(zone).isEnabled();
+        }
+
+        private static Stream<Npc> queens() {
+            return World.getVisibleObjects().stream()
+                    .filter(object -> (object instanceof Npc npc) && !npc.isDead() && (npc.getId() == SHYEED))
+                    .map(Npc.class::cast)
+                    .toList()
+                    .stream();
+        }
+
+        private static Quest script() {
+            return ScriptManager.getInstance().getScript("QueenShyeed");
+        }
+    }
+
+    /** Anais lights a furnace at each quarter of his health, and a ward of the grail comes out of it. */
+    @Nested
+    @Order(3)
+    class FightsWithAnais {
+        private static final int ANAIS = 25_701;
+        private static final int FURNACE = 18_915;
+        private static final int WARD = 18_929;
+        private static final int BURNING = 1;
+        private static final int BURNT_OUT = 2;
+        private static final Location BETWEEN_THE_FURNACES = new Location(112_798, -76_800, -10);
+
+        @Test
+        void furnaces_shouldBeLitOneAfterAnother_andAgainInTheNextFight() {
+            StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
+                fight.act(() -> {
+                    npcs(ANAIS).forEach(Npc::deleteMe);
+                    final Player hero = fight.player("hero", PlayerClass.WARLORD, 84, 0);
+                    hero.setInvul(true);
+                    hero.teleToLocation(BETWEEN_THE_FURNACES, 0, 0);
+                    hero.onTeleported();
+                });
+                try {
+                    for (int time = 0; time < 2; time++) {
+                        fight.act(() -> {
+                            npcs(FURNACE).forEach(furnace -> furnace.setDisplayEffect(0));
+                            Quest.addSpawn(ANAIS, BETWEEN_THE_FURNACES, false, 0);
+                        });
+                        fight.play(Duration.ofSeconds(1));
+                        for (int quarter = 0; quarter < 4; quarter++) {
+                            final int lit = quarter + 1;
+                            final double left = 1 - (quarter * 0.25) - 0.01;
+                            fight.act(() -> {
+                                final Npc anais = npcs(ANAIS).findFirst().orElseThrow();
+                                Health.setHp(anais, anais.getMaxHp() * left);
+                                anais.reduceCurrentHp(1, hero(fight), null);
+                            });
+                            fight.play(Duration.ofSeconds(4));
+                            fight.require("one more furnace burns", () -> furnaces(BURNING) == 1);
+                            fight.require(
+                                    "and a ward comes out of it",
+                                    () -> npcs(WARD).count() == 1);
+                            fight.play(Duration.ofSeconds(21));
+                            fight.require(
+                                    "the ward goes with its fire",
+                                    () -> npcs(WARD).count() == 0);
+                            fight.require("which does not burn again", () -> furnaces(BURNT_OUT) == lit);
+                        }
+                        fight.act(() -> npcs(ANAIS).forEach(Npc::deleteMe));
+                    }
+                } finally {
+                    fight.act(() -> forget(hero(fight)));
+                }
+            }));
+        }
+
+        private static long furnaces(int display) {
+            return npcs(FURNACE)
+                    .filter(furnace -> furnace.getDisplayEffect() == display)
+                    .count();
+        }
+
+        private static Stream<Npc> npcs(int id) {
+            return World.getVisibleObjects().stream()
+                    .filter(object -> (object instanceof Npc npc) && !npc.isDead() && (npc.getId() == id))
+                    .map(Npc.class::cast)
+                    .toList()
+                    .stream();
+        }
+    }
+
     /** Baium is woken twice: left alone he turns to stone again, and slain he is one another week. */
     @Nested
     @Order(3)
