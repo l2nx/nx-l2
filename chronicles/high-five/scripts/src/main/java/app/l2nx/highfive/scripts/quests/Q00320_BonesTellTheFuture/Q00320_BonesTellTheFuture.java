@@ -19,18 +19,22 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00320_BonesTellTheFuture;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Bones Tell The Future (320)
  * @author ivantotov
  */
-public class Q00320_BonesTellTheFuture extends Quest {
+@RequiredArgsConstructor
+public final class Q00320_BonesTellTheFuture implements Script {
     // NPC
     private static final int TETRACH_KAITAR = 30359;
 
@@ -48,57 +52,40 @@ public class Q00320_BonesTellTheFuture extends Quest {
         20518, // Skeleton Hunter Archer
     };
 
-    public Q00320_BonesTellTheFuture() {
-        super(320);
-        addStartNpc(TETRACH_KAITAR);
-        addTalkId(TETRACH_KAITAR);
-        addKillId(MONSTERS);
-        registerQuestItems(BONE_FRAGMENT);
-    }
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && event.equals("30359-04.htm")) {
-            qs.startQuest();
-            return event;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 320).items(BONE_FRAGMENT);
 
-        return null;
+        quest.start(TETRACH_KAITAR)
+                .requires(player -> player.getRace() == Race.DARK_ELF, "30359-00.htm")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30359-02.htm")
+                .offer("30359-03.htm")
+                .accept("30359-04.htm");
+        quest.talk(TETRACH_KAITAR).atAnyStep().run(this::judge);
+
+        quest.kill(MONSTERS).atStep(COLLECT).byRandomMember().run(this::collect);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, 1, 3, npc);
-        if ((qs != null)
-                && giveItemRandomly(qs.getPlayer(), npc, BONE_FRAGMENT, 1, REQUIRED_BONE_COUNT, DROP_CHANCE, true)) {
-            qs.setCond(2);
+    private void collect(QuestKill kill) {
+        if (items.collect(kill.player(), kill.npc(), BONE_FRAGMENT, 1, REQUIRED_BONE_COUNT, DROP_CHANCE)) {
+            kill.progress().advanceQuietlyTo(RETURN);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getRace() == Race.DARK_ELF)
-                        ? (player.getLevel() >= MIN_LEVEL) ? "30359-03.htm" : "30359-02.htm"
-                        : "30359-00.htm";
-                break;
-            }
-            case State.STARTED: {
-                if (getQuestItemsCount(player, BONE_FRAGMENT) >= REQUIRED_BONE_COUNT) {
-                    htmltext = "30359-06.html";
-                    giveAdena(player, 8470, true);
-                    qs.exitQuest(true, true);
-                } else {
-                    htmltext = "30359-05.html";
-                }
-                break;
-            }
+    private void judge(QuestTalk talk) {
+        if (items.count(talk.player(), BONE_FRAGMENT) < REQUIRED_BONE_COUNT) {
+            talk.open("30359-05.html");
+            return;
         }
 
-        return htmltext;
+        items.rewardAdena(talk.player(), 8470);
+        talk.progress().finishRepeatable();
+        talk.open("30359-06.html");
     }
 }

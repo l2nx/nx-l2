@@ -19,36 +19,36 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00162_CurseOfTheUndergroundFortress;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Curse of the Underground Fortress (162)
  * @author xban1x
  */
-public class Q00162_CurseOfTheUndergroundFortress extends Quest {
+@RequiredArgsConstructor
+public final class Q00162_CurseOfTheUndergroundFortress implements Script {
     // NPC
     private static final int UNOREN = 30147;
 
     // Monsters
-    private static final Map<Integer, Integer> MONSTERS_SKULLS = new HashMap<>();
-    private static final Map<Integer, Integer> MONSTERS_BONES = new HashMap<>();
-
-    static {
-        MONSTERS_SKULLS.put(20033, 25); // Shade Horror
-        MONSTERS_SKULLS.put(20345, 26); // Dark Terror
-        MONSTERS_SKULLS.put(20371, 23); // Mist Terror
-        MONSTERS_BONES.put(20463, 25); // Dungeon Skeleton Archer
-        MONSTERS_BONES.put(20464, 23); // Dungeon Skeleton
-        MONSTERS_BONES.put(20504, 26); // Dread Soldier
-    }
+    private static final Map<Integer, Double> CHANCES_OF_A_SKULL = Map.of(
+            20033, 0.25, // Shade Horror
+            20345, 0.26, // Dark Terror
+            20371, 0.23); // Mist Terror
+    private static final Map<Integer, Double> CHANCES_OF_A_BONE = Map.of(
+            20463, 0.25, // Dungeon Skeleton Archer
+            20464, 0.23, // Dungeon Skeleton
+            20504, 0.26); // Dread Soldier
 
     // Items
     private static final int BONE_SHIELD = 625;
@@ -57,98 +57,56 @@ public class Q00162_CurseOfTheUndergroundFortress extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 12;
-    private static final int REQUIRED_COUNT = 13;
+    private static final int SKULLS = 3;
+    private static final int BONES = 10;
 
-    public Q00162_CurseOfTheUndergroundFortress() {
-        super(162);
-        addStartNpc(UNOREN);
-        addTalkId(UNOREN);
-        addKillId(MONSTERS_SKULLS.keySet());
-        addKillId(MONSTERS_BONES.keySet());
-        registerQuestItems(BONE_FRAGMENT, ELF_SKULL);
-    }
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs != null) {
-            switch (event) {
-                case "30147-03.htm": {
-                    htmltext = event;
-                    break;
-                }
-                case "30147-04.htm": {
-                    qs.startQuest();
-                    htmltext = event;
-                    break;
-                }
-            }
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 162).items(BONE_FRAGMENT, ELF_SKULL);
 
-        return htmltext;
+        quest.start(UNOREN)
+                .requires(player -> player.getRace() != Race.DARK_ELF, "30147-00.htm")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30147-01.htm")
+                .offer("30147-02.htm")
+                .pages("30147-03.htm")
+                .accept("30147-04.htm");
+        quest.talk(UNOREN).atStep(COLLECT).open("30147-05.html");
+        quest.talk(UNOREN).atStep(RETURN).run(this::reward);
+
+        CHANCES_OF_A_SKULL.forEach((monster, chance) ->
+                quest.kill(monster).atStep(COLLECT).byKiller().run(kill -> collect(kill, ELF_SKULL, SKULLS, chance)));
+        CHANCES_OF_A_BONE.forEach((monster, chance) -> quest.kill(monster)
+                .atStep(COLLECT)
+                .byKiller()
+                .run(kill -> collect(kill, BONE_FRAGMENT, BONES, chance)));
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null) && qs.isCond(1)) {
-            if (MONSTERS_SKULLS.containsKey(npc.getId())) {
-                if (getRandom(100) < MONSTERS_SKULLS.get(npc.getId())) {
-                    long skulls = getQuestItemsCount(killer, ELF_SKULL);
-                    if (skulls < 3) {
-                        collectItems(killer, ELF_SKULL, 1);
-                        if (((++skulls) >= 3) && (getQuestItemsCount(killer, BONE_FRAGMENT) >= 10)) {
-                            qs.setCond(2, true);
-                        } else {
-                            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                        }
-                    }
-                }
-            } else if (MONSTERS_BONES.containsKey(npc.getId()) && (getRandom(100) < MONSTERS_BONES.get(npc.getId()))) {
-                long bones = getQuestItemsCount(killer, BONE_FRAGMENT);
-                if (bones < 10) {
-                    collectItems(killer, BONE_FRAGMENT, 1);
-                    if (((++bones) >= 10) && (getQuestItemsCount(killer, ELF_SKULL) >= 3)) {
-                        qs.setCond(2, true);
-                    } else {
-                        playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                    }
-                }
-            }
+    private void collect(QuestKill kill, int item, int limit, double chance) {
+        if (items.collect(kill.player(), kill.npc(), item, 1, limit, chance) && hasAll(kill.player())) {
+            kill.progress().advanceQuietlyTo(RETURN);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getRace() != Race.DARK_ELF)
-                        ? (player.getLevel() >= MIN_LEVEL) ? "30147-02.htm" : "30147-01.htm"
-                        : "30147-00.htm";
-                break;
-            }
-            case State.STARTED: {
-                if ((getQuestItemsCount(player, BONE_FRAGMENT) + getQuestItemsCount(player, ELF_SKULL))
-                        >= REQUIRED_COUNT) {
-                    giveItems(player, BONE_SHIELD, 1);
-                    addExpAndSp(player, 22652, 1004);
-                    giveAdena(player, 24000, true);
-                    qs.exitQuest(false, true);
-                    htmltext = "30147-06.html";
-                } else {
-                    htmltext = "30147-05.html";
-                }
-                break;
-            }
-            case State.COMPLETED: {
-                htmltext = getAlreadyCompletedMsg(player);
-                break;
-            }
+    private void reward(QuestTalk talk) {
+        if (!hasAll(talk.player())) {
+            talk.open("30147-05.html");
+            return;
         }
 
-        return htmltext;
+        items.give(talk.player(), BONE_SHIELD, 1);
+        quests.rewardExperience(talk.player(), 22652, 1004);
+        items.rewardAdena(talk.player(), 24000);
+        talk.progress().finish();
+        talk.open("30147-06.html");
+    }
+
+    private boolean hasAll(Player player) {
+        return (items.count(player, ELF_SKULL) >= SKULLS) && (items.count(player, BONE_FRAGMENT) >= BONES);
     }
 }
