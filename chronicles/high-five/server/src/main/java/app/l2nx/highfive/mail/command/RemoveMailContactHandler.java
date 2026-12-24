@@ -7,6 +7,7 @@ package app.l2nx.highfive.mail.command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.engine.core.session.command.ContextResolver;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.mail.ContactList;
 import app.l2nx.highfive.mail.WorldMail;
 import app.l2nx.highfive.session.GameContexts;
 import org.springframework.stereotype.Component;
@@ -21,7 +22,7 @@ class RemoveMailContactHandler implements ContextCommandHandler<Player, RemoveMa
     @Override
     public void handle(Player player, RemoveMailContact command) {
         if (WorldMail.getInstance().enabled()) {
-            player.getContactList().remove(command.name());
+            ContactList.of(player).remove(command.name());
         }
     }
 }
