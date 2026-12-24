@@ -96,7 +96,7 @@ class PageActionsTest {
 
         assertThat(actual)
                 .isEqualTo(FollowedLink.builder()
-                        .action(DialogAction.ScriptEvent.builder()
+                        .action(DialogAction.FollowScriptLink.builder()
                                 .script("Vault")
                                 .event("withdraw")
                                 .build())
