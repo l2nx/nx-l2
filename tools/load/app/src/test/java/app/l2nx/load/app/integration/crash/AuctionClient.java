@@ -4,7 +4,6 @@
  */
 package app.l2nx.load.app.integration.crash;
 
-import app.l2nx.load.app.integration.client.HeldItem;
 import app.l2nx.load.app.integration.crash.model.HeldBids;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.EventLoop;
@@ -149,13 +148,6 @@ final class AuctionClient extends DialogClient<HeldBids> {
         final Map<Integer, Long> bids = new HashMap<>(has().bids());
         final Long returned = bids.remove(deed.auctioneer());
         return new HeldBids(has().adena() + (returned == null ? 0 : returned), bids);
-    }
-
-    private long adena() {
-        return bag().values().stream()
-                .filter(item -> item.templateId() == SeededItems.ADENA)
-                .mapToLong(HeldItem::count)
-                .sum();
     }
 
     @Override
