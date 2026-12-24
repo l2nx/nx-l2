@@ -161,6 +161,20 @@ class CrashRunTest {
     private static final Round CASTLE_LORD =
             Round.builder().name("castle-lord").goodsOnlySold(true).build();
 
+    /** A siege begins, a gate falls and a headquarters stands, and the server is killed. */
+    private static final Round SIEGE_BEGINS =
+            Round.builder().name("siege-begins").goodsOnlySold(true).build();
+
+    /** The siege goes on, and the server is killed right after the castle has got another owner. */
+    private static final Round SIEGE_CHANGES =
+            Round.builder().name("siege-changes").goodsOnlySold(true).build();
+
+    /** The siege is over, and the server is killed during the commit of its end. */
+    private static final Round SIEGE_ENDS =
+            Round.builder().name("siege-ends").goodsOnlySold(true).build();
+
+    private static final List<Round> SIEGE = List.of(SIEGE_BEGINS, SIEGE_CHANGES, SIEGE_ENDS);
+
     /** Before a round that wants traders put back: they open their stores, and the server is killed. */
     private static final Round TRADERS_LEAVE =
             Round.builder().name("traders-leave").goodsOnlySold(true).build();
@@ -313,6 +327,7 @@ class CrashRunTest {
     private MallScenes mall;
     private ClanScenes growing;
     private CurseScenes cursing;
+    private SiegeScenes siege;
     /** Turns of {@link DeathScenes} that came to their end, each with a death. */
     private int wholeDeaths;
     /** Not in every round. */
@@ -320,6 +335,11 @@ class CrashRunTest {
 
     /** The most points of the PC cafe anybody had. */
     private long cafePoints;
+
+    /** Of the commits seen so far. */
+    private int siegesEnded;
+
+    private int castlesTaken;
 
     private SkillPrices classPrices;
     private ClassTrees classTrees;
@@ -453,6 +473,13 @@ class CrashRunTest {
     }
 
     @Test
+    @Tag("crash-castle-siege")
+    @Timeout(value = 14, unit = TimeUnit.MINUTES)
+    void kill_shouldNeitherEndNorRewardASiegeTwice_whenItGoesOnAfterARestart() throws Exception {
+        killAfterEach(SIEGE);
+    }
+
+    @Test
     @Tag("crash-late-commits")
     @Timeout(value = 13, unit = TimeUnit.MINUTES)
     void kill_shouldNeitherLoseNorDoubleAnItem_whenCommitsAreLate() throws Exception {
@@ -553,6 +580,7 @@ class CrashRunTest {
         shops.install();
         auctions.install();
         halls.install(AuctionScenes.HELD_END);
+        siege.install();
         DeathScenes.install(connection);
         LootScenes.install(connection);
         execute(connection, """
@@ -577,6 +605,11 @@ class CrashRunTest {
             if (round == CASTLE_LORD) {
                 castle.letGatesBeSold();
             }
+            if (round == SIEGE_BEGINS) {
+                siege.letItBegin();
+            } else if (round == SIEGE_ENDS) {
+                siege.letItEnd();
+            }
             startGame(connection, round);
             if (round == OPEN_COMMIT) {
                 startDuringAnOpenCommit(connection, loop);
@@ -584,6 +617,8 @@ class CrashRunTest {
                 playAuctions(connection, loop, round);
             } else if (round == CASTLE_LORD) {
                 playLord(connection, loop);
+            } else if (SIEGE.contains(round)) {
+                playSiege(connection, round);
             } else {
                 playAndKill(connection, loop, round);
             }
@@ -622,6 +657,9 @@ class CrashRunTest {
         if (rounds.contains(CASTLE_ENDS)) {
             auctions.assertEnded(protocol(servers.loginPort(), servers.serverId()));
             halls.assertSold();
+        }
+        if (rounds.contains(SIEGE_ENDS)) {
+            siege.assertOver();
         }
         if (rounds.contains(CASTLE_LORD)) {
             castle.enter(protocol(servers.loginPort(), servers.serverId()));
@@ -670,6 +708,10 @@ class CrashRunTest {
         awaitNoItemLeftBehind(connection);
         assertFreightShown(connection, loop, rounds);
         final ItemLaws laws = assertItemLaws(connection);
+        if (rounds.contains(SIEGE_ENDS)) {
+            assertThat(siegesEnded).as("ends of one siege over all servers").isOne();
+            assertThat(castlesTaken).as("changes of the owner in it").isOne();
+        }
         log.info("The most points of the PC cafe anybody had are {}", cafePoints);
         assertThat(!premiumGiven || cafePoints > 0)
                 .as("points of the PC cafe for the premium")
@@ -720,6 +762,7 @@ class CrashRunTest {
         others.addAll(AuctionScenes.NAMES);
         others.addAll(HallScenes.NAMES);
         others.addAll(CurseScenes.NAMES);
+        others.addAll(SiegeScenes.NAMES);
         for (String name : others) {
             final GameClient client = new GameClient(
                     loop,
@@ -798,6 +841,9 @@ class CrashRunTest {
         cursing = new CurseScenes(loop, connection, random.split());
         cursing.store();
         CommitStream.mark(connection, StreamMark.CURSED_STORED);
+        connection.commit();
+        siege = new SiegeScenes(loop, connection, random.split());
+        siege.store();
         connection.commit();
         connection.setAutoCommit(true);
     }
@@ -1040,6 +1086,7 @@ class CrashRunTest {
                 connection,
                 "UPDATE game.characters SET %s WHERE name = '%s'".formatted(BadgeClient.PLACE, BadgeClient.NAME));
         cursing.place();
+        siege.place();
         DeathScenes.store(connection);
         LootScenes.store(connection, round.groundSaved());
         CommitStream.mark(connection, StreamMark.MORTALS_STORED);
@@ -1151,6 +1198,25 @@ class CrashRunTest {
             client.stopped().get();
             throw new AssertionError(client.account() + " was thrown out");
         }
+    }
+
+    private void playSiege(Connection connection, Round round) throws Exception {
+        final P267Protocol protocol = protocol(servers.loginPort(), servers.serverId());
+        if (round == SIEGE_BEGINS) {
+            siege.playTheBeginning(protocol);
+        } else if (round == SIEGE_CHANGES) {
+            siege.playTheChange(protocol);
+        } else {
+            siege.playTheEnd(protocol);
+        }
+        siege.assertNotBroken();
+        if (round == SIEGE_ENDS) {
+            servers.killGame();
+            siege.letTheEndCommit();
+        } else {
+            killGame(connection);
+        }
+        assertLawsAndNoErrors(connection, round);
     }
 
     private BadgeClient enterFighter(EventLoop loop) throws Exception {
@@ -3283,6 +3349,7 @@ class CrashRunTest {
     /** Whether the bots play long enough for one of them to have done so. */
     private static boolean sendsFreight(Round round) {
         return !round.lateCommits()
+                && !SIEGE.contains(round)
                 && !Set.of(OPEN_COMMIT, CASTLE_BIDS, CASTLE_ENDS, CASTLE_LORD).contains(round);
     }
 
@@ -3405,6 +3472,7 @@ class CrashRunTest {
         final MallLaws buying = new MallLaws();
         final ClanLaws growth = new ClanLaws();
         final CurseLaws curse = new CurseLaws();
+        final SiegeLaws besieging = new SiegeLaws(SiegeClient.CASTLE);
         commits.forEach(commit -> {
             dying.accept(commit);
             war.accept(commit);
@@ -3415,6 +3483,7 @@ class CrashRunTest {
             classes.accept(commit);
             enchants.accept(commit);
             cafe.accept(commit);
+            besieging.accept(commit);
         });
         log.info("{} commits checked, {} items removed by starts", laws.checked(), laws.removedByStarts());
         assertThat(laws.violation()).as("the item laws").isEmpty();
@@ -3490,6 +3559,10 @@ class CrashRunTest {
                 .isTrue();
         assertThat(curse.violation()).as("the laws of a cursed weapon").isEmpty();
         log.info("A cursed weapon was stored with its holder {} times", curse.curses());
+        assertThat(besieging.violation()).as("the laws of a siege").isEmpty();
+        siegesEnded = besieging.ends();
+        castlesTaken = besieging.newOwners();
+        log.info("{} sieges have ended, {} castles were taken in one", siegesEnded, castlesTaken);
         return laws;
     }
 
