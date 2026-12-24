@@ -113,16 +113,6 @@ public class EffectList {
         into.addAll(debuffs);
     }
 
-    public List<BuffInfo> getToggles() {
-        WorldPartition.assertOwner();
-        return snapshotOf(toggles);
-    }
-
-    public List<BuffInfo> getDebuffs() {
-        WorldPartition.assertOwner();
-        return snapshotOf(debuffs);
-    }
-
     public List<BuffInfo> getPassives() {
         WorldPartition.assertOwner();
         return snapshotOf(passives);
@@ -595,11 +585,6 @@ public class EffectList {
     // Passives do not count.
     private boolean hasNoEffects() {
         return buffs.isEmpty() && triggered.isEmpty() && dances.isEmpty() && debuffs.isEmpty() && toggles.isEmpty();
-    }
-
-    public boolean hasDances() {
-        WorldPartition.assertOwner();
-        return !dances.isEmpty();
     }
 
     /** A buff stopped by an earlier call is not passed to {@code function} again. */

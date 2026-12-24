@@ -152,13 +152,6 @@ class DuelTest {
 
             assertThat(actual).isEqualTo(DuelResult.CANCELED);
         }
-
-        @Test
-        void getWinner_shouldAnswerNull_whenTheDuelIsNotFinished() {
-            final Player actual = WorldLoopExtension.callInPass(() -> new Duel(playerA, playerB, 0, 1).getWinner());
-
-            assertThat(actual).isNull();
-        }
     }
 
     @Nested

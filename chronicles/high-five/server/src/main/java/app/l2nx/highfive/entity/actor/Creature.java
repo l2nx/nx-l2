@@ -153,7 +153,6 @@ import app.l2nx.highfive.world.movement.TeleportStarted;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
-import it.unimi.dsi.fastutil.objects.ObjectSets;
 import java.time.Duration;
 import java.util.Collection;
 import java.util.Collections;
@@ -264,11 +263,6 @@ public abstract non-sealed class Creature extends Damageable {
         }
 
         setInvul(true);
-    }
-
-    public Set<Creature> getAttackByList() {
-        WorldPartition.assertOwner();
-        return ObjectSets.unmodifiable(new ObjectOpenHashSet<>(attackByList));
     }
 
     public void clearAttackByList() {

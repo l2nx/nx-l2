@@ -236,7 +236,6 @@ final class FightScene {
         other = mock(Player.class);
         place(other, "other", x);
         traits.add(m -> {
-            when(m.getHateList()).thenReturn(List.of(enemy, other));
             doAnswer(call -> call.<List<Creature>>getArgument(1).add(other))
                     .when(m)
                     .collectAttackers(any(), any());

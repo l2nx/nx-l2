@@ -76,11 +76,11 @@ class EffectListTest {
     @Nested
     class Snapshots {
         @Test
-        void getDebuffs_shouldBeReadOnly() {
+        void getPassives_shouldBeReadOnly() {
             final List<BuffInfo> actual = WorldLoopExtension.callInPass(() -> {
                 final Creature creature = creature();
-                creature.getEffectList().add(new BuffInfo(creature, creature, debuff(1, AbnormalType.STUN, 1)));
-                return creature.getEffectList().getDebuffs();
+                creature.getEffectList().add(new BuffInfo(creature, creature, passive(7)));
+                return creature.getEffectList().getPassives();
             });
 
             assertThatThrownBy(actual::clear).isInstanceOf(UnsupportedOperationException.class);
@@ -121,8 +121,7 @@ class EffectListTest {
             assertThat(stopper.exits).isEqualTo(1);
             assertThat(stopped.exits).isEqualTo(1);
             WorldLoopExtension.runInPass(() -> {
-                assertThat(actual.getToggles()).isEmpty();
-                assertThat(actual.getDebuffs()).isEmpty();
+                assertThat(actual.getEffects()).isEmpty();
                 assertThat(actual.isAffectedByAbnormalType(AbnormalType.STUN)).isFalse();
             });
         }
@@ -144,7 +143,7 @@ class EffectListTest {
             assertThat(stopper.exits).isEqualTo(1);
             assertThat(stopped.exits).isEqualTo(1);
             WorldLoopExtension.runInPass(() -> {
-                assertThat(actual.getDebuffs()).isEmpty();
+                assertThat(actual.getEffects()).isEmpty();
                 assertThat(actual.isAffectedByAbnormalType(AbnormalType.STUN)).isFalse();
                 assertThat(actual.isAffectedByAbnormalType(AbnormalType.ROOT_MAGICALLY))
                         .isFalse();
@@ -167,7 +166,7 @@ class EffectListTest {
             assertThat(adder.exits).isEqualTo(1);
             assertThat(added.exits).isEqualTo(1);
             WorldLoopExtension.runInPass(() -> {
-                assertThat(actual.getDebuffs()).isEmpty();
+                assertThat(actual.getEffects()).isEmpty();
                 assertThat(actual.isAffectedByAbnormalType(AbnormalType.ROOT_MAGICALLY))
                         .isFalse();
             });
@@ -214,7 +213,7 @@ class EffectListTest {
                 effects.add(expected[0]);
                 expected[1] = new BuffInfo(creature, creature, debuff(3, AbnormalType.STUN, 2));
                 effects.add(expected[1]);
-                return List.of(effects.getDebuffs(), effects.getBuffInfoByAbnormalType(AbnormalType.STUN));
+                return List.of(effects.getEffects(), effects.getBuffInfoByAbnormalType(AbnormalType.STUN));
             });
 
             assertThat(actual.get(0)).isEqualTo(List.of(expected[0], expected[1]));
@@ -231,7 +230,7 @@ class EffectListTest {
                 expected[0] = new BuffInfo(creature, creature, debuff(1, AbnormalType.STUN, 2));
                 effects.add(expected[0]);
                 effects.add(new BuffInfo(creature, creature, debuff(2, AbnormalType.STUN, 1)));
-                return effects.getDebuffs();
+                return effects.getEffects();
             });
 
             assertThat(actual).containsExactly(expected[0]);
@@ -343,7 +342,7 @@ class EffectListTest {
             final byte dancesMax = PlayerConfig.DANCES_MAX_AMOUNT;
             PlayerConfig.DANCES_MAX_AMOUNT = 12;
             try {
-                final boolean actual = WorldLoopExtension.callInPass(() -> {
+                final int actual = WorldLoopExtension.callInPass(() -> {
                     final Creature creature = creature();
                     final EffectList effects = creature.getEffectList();
                     final Skill dance = skill(3, AbnormalType.NONE);
@@ -351,10 +350,10 @@ class EffectListTest {
                     when(dance.isRemovedOnAnyActionExceptMove()).thenReturn(true);
                     effects.add(new BuffInfo(creature, creature, dance));
                     effects.stopEffectsOnAction();
-                    return effects.hasDances();
+                    return effects.getDanceCount();
                 });
 
-                assertThat(actual).isFalse();
+                assertThat(actual).isZero();
             } finally {
                 PlayerConfig.DANCES_MAX_AMOUNT = dancesMax;
             }

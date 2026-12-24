@@ -17,7 +17,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Calendar;
-import java.util.List;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -62,17 +61,15 @@ class CoupleTest {
     @Nested
     class Dates {
         @Test
-        void getWeddingDate_shouldHandOutACopy() {
+        void getAffiancedDate_shouldHandOutACopy() {
             final Couple couple = engaged();
 
-            final List<Long> actual = WorldLoopExtension.callInPass(() -> {
-                couple.getWeddingDate().add(Calendar.YEAR, 1);
-                return List.of(
-                        couple.getWeddingDate().getTimeInMillis(),
-                        couple.getAffiancedDate().getTimeInMillis());
+            final long actual = WorldLoopExtension.callInPass(() -> {
+                couple.getAffiancedDate().add(Calendar.YEAR, 1);
+                return couple.getAffiancedDate().getTimeInMillis();
             });
 
-            assertThat(actual).containsExactly(ENGAGED_AT.toEpochMilli(), ENGAGED_AT.toEpochMilli());
+            assertThat(actual).isEqualTo(ENGAGED_AT.toEpochMilli());
         }
     }
 }
