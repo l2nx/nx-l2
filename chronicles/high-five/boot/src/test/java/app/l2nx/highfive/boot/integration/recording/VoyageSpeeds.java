@@ -9,6 +9,7 @@ import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.vehicle.AirShipManager;
 import app.l2nx.highfive.vehicle.VehiclePathPoint;
+import app.l2nx.highfive.vehicle.Voyages;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -29,7 +30,7 @@ public final class VoyageSpeeds {
 
     public static String measure(RecordedFight fight, int passengers) {
         final String[] result = new String[1];
-        Voyages.sail(fight, voyages -> {
+        VoyageStage.sail(fight, voyages -> {
             final Vehicle[] ship = new Vehicle[1];
             fight.act(() -> {
                 ship[0] = voyages.take(
@@ -41,7 +42,8 @@ public final class VoyageSpeeds {
                 fight.act(() -> ship[0].addPassenger(voyages.player(name, PlayerClass.WARRIOR, FROM)));
             }
             fight.play(Duration.ofSeconds(5));
-            fight.act(() -> ship[0].executePath(
+            fight.act(() -> Voyages.follow(
+                    ship[0],
                     new VehiclePathPoint[] {new VehiclePathPoint(TO.getX(), TO.getY(), TO.getZ(), SPEED, 2_000)}));
             for (int i = 0; i < WARM_UP; i++) {
                 fight.play(STEP);
