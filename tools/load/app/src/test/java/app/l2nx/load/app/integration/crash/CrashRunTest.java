@@ -73,7 +73,6 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
-import java.util.function.UnaryOperator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -759,30 +758,38 @@ class CrashRunTest {
         assertNoErrors(LAST.name());
     }
 
+    private GameClient newcomer(EventLoop loop, String account, String character) {
+        return new GameClient(
+                loop,
+                account,
+                account,
+                CreateCharacter.builder()
+                        .name(character)
+                        .race(isCrafter(account) ? 4 : 0)
+                        .classId(isCrafter(account) ? 53 : 0)
+                        .build(),
+                0);
+    }
+
+    /** All at once, each with an account of its own: one after another took a minute and more of every round. */
+    private static void comeAndLeave(P267Protocol protocol, List<GameClient> clients) throws Exception {
+        final List<CompletableFuture<Void>> entries =
+                clients.stream().map(client -> client.enter(protocol)).toList();
+        for (CompletableFuture<Void> entry : entries) {
+            entry.get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
+        }
+        clients.forEach(GameClient::leave);
+        for (GameClient client : clients) {
+            client.stopped().get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
+        }
+    }
+
     private void seed(Connection connection, EventLoop loop) throws Exception {
         execute(connection, "CREATE SCHEMA login");
         execute(connection, "CREATE SCHEMA game");
         servers.startLogin("login", "load,load-seed");
         servers.startGame("seed", "load,load-seed");
         final P267Protocol protocol = protocol(servers.loginPort(), servers.serverId());
-        // One after another an account would come again before the login server knows that it has left.
-        for (UnaryOperator<String> characterOf :
-                List.<UnaryOperator<String>>of(name -> name, CrashRunTest::receiverOf)) {
-            for (String name : names) {
-                final GameClient client = new GameClient(
-                        loop,
-                        name,
-                        name,
-                        CreateCharacter.builder()
-                                .name(characterOf.apply(name))
-                                .race(isCrafter(name) ? 4 : 0)
-                                .classId(isCrafter(name) ? 53 : 0)
-                                .build(),
-                        0);
-                client.enter(protocol).get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
-                leave(client);
-            }
-        }
         final List<String> others = new ArrayList<>(List.of(
                 GameMaster.NAME,
                 QuestClient.NAME,
@@ -803,16 +810,17 @@ class CrashRunTest {
         others.addAll(CurseScenes.NAMES);
         others.addAll(SiegeScenes.NAMES);
         others.addAll(WarScenes.NAMES);
-        for (String name : others) {
-            final GameClient client = new GameClient(
-                    loop,
-                    name,
-                    name,
-                    CreateCharacter.builder().name(name).race(0).classId(0).build(),
-                    0);
-            client.enter(protocol).get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
-            leave(client);
-        }
+        final List<GameClient> first = new ArrayList<>();
+        names.forEach(name -> first.add(newcomer(loop, name, name)));
+        others.forEach(name -> first.add(newcomer(loop, name, name)));
+        comeAndLeave(protocol, first);
+        // The login server refuses an account that is still in the game for all it knows.
+        awaitOutOfTheGame(connection, names);
+        comeAndLeave(
+                protocol,
+                names.stream()
+                        .map(name -> newcomer(loop, name, receiverOf(name)))
+                        .toList());
         killGame(connection);
 
         commits.open(connection);
