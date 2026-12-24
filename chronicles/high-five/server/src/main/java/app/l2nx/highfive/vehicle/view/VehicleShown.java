@@ -7,6 +7,7 @@ package app.l2nx.highfive.vehicle.view;
 import app.l2nx.highfive.entity.ObjectPlace;
 import app.l2nx.highfive.entity.actor.Helm;
 import app.l2nx.highfive.entity.actor.Vehicle;
+import app.l2nx.highfive.movement.view.MovementEvent;
 import app.l2nx.highfive.vehicle.VehicleKind;
 import app.l2nx.highfive.world.view.PlaceView;
 import lombok.Builder;
@@ -14,7 +15,7 @@ import lombok.Builder;
 /** @param helm {@code null} for a vehicle that nobody steers */
 @Builder(toBuilder = true)
 public record VehicleShown(int handle, VehicleKind kind, PlaceView place, int speed, int rotationSpeed, HelmView helm)
-        implements VehicleEvent {
+        implements MovementEvent {
     /** @param captain its handle, {@code null} while the helm is free */
     @Builder(toBuilder = true)
     public record HelmView(int handle, Integer captain, int fuel, int maxFuel) {}

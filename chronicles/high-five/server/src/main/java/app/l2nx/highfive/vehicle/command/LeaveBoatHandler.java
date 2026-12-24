@@ -15,6 +15,7 @@ import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.util.PacketLimit;
+import app.l2nx.highfive.vehicle.Passengers;
 import app.l2nx.highfive.vehicle.view.PassengerStopped;
 import app.l2nx.highfive.vehicle.view.WentAshore;
 import org.springframework.stereotype.Component;
@@ -36,20 +37,19 @@ class LeaveBoatHandler implements ContextCommandHandler<Player, LeaveBoat> {
         final int x = command.x();
         final int y = command.y();
         final int z = command.z();
-        if (!player.isInBoat()
-                || (player.getBoat().getObjectId() != command.boatHandle())
-                || player.getBoat().isMoving()
+        if (!Vehicle.isOnBoat(player)
+                || (Vehicle.of(player).getObjectId() != command.boatHandle())
+                || Vehicle.of(player).isMoving()
                 || !player.isInsideRadius3D(x, y, z, 1000)
-                || !player.getBoat().isNear(x, y, z)) {
+                || !Vehicle.of(player).isNear(x, y, z)) {
             player.tell(ActionCancelled.INSTANCE);
             return;
         }
 
         Vehicle.endWalkOnDeck(player);
         Replication.emit(player, PassengerStopped.of(player, command.boatHandle()));
-        final WentAshore ashoreNow = WentAshore.of(player, player.getBoat(), new Location(x, y, z));
-        player.setVehicle(null);
-        player.setInVehiclePosition(null);
+        final WentAshore ashoreNow = WentAshore.of(player, Vehicle.of(player), new Location(x, y, z));
+        Passengers.takeOff(player);
         player.tell(ActionCancelled.INSTANCE);
         Replication.emit(player, ashoreNow);
         final GeoPoint ashore = Routes.ashore(new GeoPoint(x, y, z));

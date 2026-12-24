@@ -6,20 +6,18 @@ package app.l2nx.highfive.entity.actor;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.vehicle.VehicleKind;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Collection;
-import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,6 +36,8 @@ import org.junit.jupiter.params.provider.MethodSource;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class VehicleTest {
+    private static final Location DECK = new Location(1, 2, 3);
+
     @BeforeEach
     void ids() {
         new IdManager(new IdentityRegistry(new WireHandleAllocator(Clock.systemUTC(), Duration.ofMinutes(5))));
@@ -75,9 +75,9 @@ class VehicleTest {
 
             final Collection<Player> actual = WorldLoopExtension.callInPass(() -> {
                 final Vehicle boat = newBoat();
-                boat.addPassenger(first);
-                boat.addPassenger(second);
-                boat.addPassenger(third);
+                boat.setOnDeck(first, DECK);
+                boat.setOnDeck(second, DECK);
+                boat.setOnDeck(third, DECK);
                 return boat.getPassengers();
             });
 
@@ -107,10 +107,10 @@ class VehicleTest {
 
             final Collection<Player> actual = WorldLoopExtension.callInPass(() -> {
                 final Vehicle boat = newBoat();
-                boat.addPassenger(first);
+                boat.setOnDeck(first, DECK);
                 final Collection<Player> passengers = boat.getPassengers();
-                boat.addPassenger(second);
-                boat.removePassenger(first);
+                boat.setOnDeck(second, DECK);
+                boat.takeOff(first);
                 return passengers;
             });
 
@@ -123,24 +123,6 @@ class VehicleTest {
                     WorldLoopExtension.callInPass(() -> newBoat().getPassengers());
 
             assertThatThrownBy(() -> actual.add(mock(Player.class))).isInstanceOf(UnsupportedOperationException.class);
-        }
-
-        @Test
-        void setVehicle_shouldGiveUpTheOldBoat() {
-            final Player player = mock(Player.class);
-            doCallRealMethod().when(player).setVehicle(any());
-
-            final List<Boolean> empty = WorldLoopExtension.callInPass(() -> {
-                final Vehicle first = newBoat();
-                player.setVehicle(first);
-                first.addPassenger(player);
-                player.setVehicle(first);
-                final boolean before = first.isEmpty();
-                player.setVehicle(newBoat());
-                return List.of(before, first.isEmpty());
-            });
-
-            assertThat(empty).containsExactly(false, true);
         }
     }
 

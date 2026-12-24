@@ -31,6 +31,7 @@ import app.l2nx.highfive.movement.ReportedPlaces;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.session.GameContexts;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -64,6 +65,12 @@ class MoveToHandlerTest {
     private final ClientPort port = mock(ClientPort.class);
     private final ReportedPlaces places = mock(ReportedPlaces.class);
     private final MoveToHandler handler = new MoveToHandler(places);
+    private final MockedStatic<Vehicle> ships = mockStatic(Vehicle.class);
+
+    @AfterEach
+    void closeStatics() {
+        ships.close();
+    }
 
     @BeforeEach
     void setUp() {
@@ -96,8 +103,8 @@ class MoveToHandlerTest {
         void handle_shouldRefuseToWalkOffAVehicle_thatMoves() {
             final Vehicle vehicle = mock(Vehicle.class);
             when(vehicle.isMoving()).thenReturn(true);
-            when(player.isInVehicle()).thenReturn(true);
-            when(player.getVehicle()).thenReturn(vehicle);
+            ships.when(() -> Vehicle.isAboard(player)).thenReturn(true);
+            ships.when(() -> Vehicle.of(player)).thenReturn(vehicle);
 
             handler.handle(player, MOUSE_MOVE);
 

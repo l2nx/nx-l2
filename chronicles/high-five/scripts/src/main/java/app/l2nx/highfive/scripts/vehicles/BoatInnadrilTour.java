@@ -114,8 +114,8 @@ public class BoatInnadrilTour extends Script implements Runnable {
                 case 3: {
                     BoatManager.getInstance().announce(DOCK, DOCK, MessageKey.THE_INNADRIL_PLEASURE_BOAT_IS_LEAVING);
                     BoatManager.getInstance().tell(DOCK, DOCK, innadrilSound);
-                    Passengers.takeFares(boat, 0, 1, new Location(107092, 219098, -3952));
-                    Voyages.follow(boat, TOUR);
+                    Passengers.takeFares(
+                            boat, 0, new Location(107092, 219098, -3952), () -> Voyages.follow(boat, TOUR));
                     Voyages.callTimetable(boat, 650000);
                     break;
                 }

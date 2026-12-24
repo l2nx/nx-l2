@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.character.view.OwnStateShown;
 import app.l2nx.highfive.entity.actor.Helm;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.managers.TerritoryWarManager;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.network.protocol.ViewMapping;
@@ -23,6 +24,13 @@ import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
 class OwnStateMappingTest {
+    private final MockedStatic<Vehicle> ships = mockStatic(Vehicle.class);
+
+    @AfterEach
+    void closeVehicle() {
+        ships.close();
+    }
+
     private final MockedStatic<Helm> helm = mockStatic(Helm.class);
 
     @AfterEach

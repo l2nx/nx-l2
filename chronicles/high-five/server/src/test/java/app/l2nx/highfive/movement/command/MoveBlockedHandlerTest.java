@@ -7,22 +7,32 @@ package app.l2nx.highfive.movement.command;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.movement.ReportedPlaces;
 import app.l2nx.highfive.session.GameContexts;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
+import org.mockito.MockedStatic;
 
 class MoveBlockedHandlerTest {
     private final Player player = mock(Player.class);
     private final ReportedPlaces places = mock(ReportedPlaces.class);
     private final MoveBlockedHandler handler = new MoveBlockedHandler(places);
+    private final MockedStatic<Vehicle> ships = mockStatic(Vehicle.class);
+
+    @AfterEach
+    void closeVehicle() {
+        ships.close();
+    }
 
     @Nested
     class Context {

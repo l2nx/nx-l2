@@ -6,10 +6,11 @@ package app.l2nx.highfive.vehicle.view;
 
 import app.l2nx.highfive.entity.ObjectPlace;
 import app.l2nx.highfive.entity.actor.Vehicle;
+import app.l2nx.highfive.movement.view.MovementEvent;
 import app.l2nx.highfive.vehicle.VehicleKind;
 import app.l2nx.highfive.world.view.PlaceView;
 
-public record VehicleStopped(int handle, VehicleKind kind, PlaceView place) implements VehicleEvent {
+public record VehicleStopped(int handle, VehicleKind kind, PlaceView place) implements MovementEvent {
     public static VehicleStopped of(Vehicle vehicle) {
         return new VehicleStopped(vehicle.getObjectId(), vehicle.kind(), new ObjectPlace(vehicle));
     }

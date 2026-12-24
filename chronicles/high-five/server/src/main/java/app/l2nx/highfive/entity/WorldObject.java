@@ -537,11 +537,6 @@ public abstract class WorldObject extends ListenersContainer implements IPositio
         return false;
     }
 
-    public boolean isVehicle() {
-        WorldPartition.assertOwner();
-        return false;
-    }
-
     public boolean isWalker() {
         WorldPartition.assertOwner();
         return false;

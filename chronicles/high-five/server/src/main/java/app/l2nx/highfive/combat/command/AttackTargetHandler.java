@@ -11,6 +11,7 @@ import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.trade.PrivateStores;
@@ -31,7 +32,7 @@ class AttackTargetHandler implements ContextCommandHandler<Player, AttackTarget>
         if (!player.getClient().getFloodProtectors().canPerformPlayerAction()) {
             return;
         }
-        if (player.isInBoat()) {
+        if (Vehicle.isOnBoat(player)) {
             refuse(player, MessageKey.THIS_IS_NOT_ALLOWED_WHILE_RIDING_A_FERRY_OR_BOAT);
             return;
         }
