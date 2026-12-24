@@ -63,6 +63,7 @@ class Q00311_ExpulsionOfEvilSpiritsTest {
     @BeforeEach
     void stubTheWorld() {
         doNothing().when(quest).startQuestTimer(anyString(), anyLong(), any(), any());
+        doNothing().when(quest).startTimerAfterDeath(anyString(), anyLong(), any(), any());
         doNothing().when(quest).cancelQuestTimers(anyString());
         final QuestState state = mock(QuestState.class);
         when(state.getPlayer()).thenReturn(player);

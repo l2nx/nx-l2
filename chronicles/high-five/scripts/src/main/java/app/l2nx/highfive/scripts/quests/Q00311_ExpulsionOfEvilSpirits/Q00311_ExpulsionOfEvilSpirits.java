@@ -233,11 +233,11 @@ public class Q00311_ExpulsionOfEvilSpirits extends Quest {
             return;
         } else if (npc.getId() == (VARANGKA + 1)) {
             varangkaMinion1 = null;
-            startQuestTimer("minion1", ClockBridge.random().nextInt(60000, 120001), npc, killer);
+            startTimerAfterDeath("minion1", ClockBridge.random().nextInt(60000, 120001), npc, killer);
             return;
         } else if (npc.getId() == (VARANGKA + 2)) {
             varangkaMinion2 = null;
-            startQuestTimer("minion2", ClockBridge.random().nextInt(60000, 120001), npc, killer);
+            startTimerAfterDeath("minion2", ClockBridge.random().nextInt(60000, 120001), npc, killer);
             return;
         }
 

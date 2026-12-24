@@ -25,6 +25,7 @@ package app.l2nx.highfive.mechanics.script;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -32,24 +33,32 @@ import java.util.concurrent.TimeUnit;
 @SingleWriter
 public class QuestTimer {
     private final String name;
-    private final Quest quest;
     private final QuestTimers timers;
     private final Npc npc;
     private final Player player;
     private final boolean repeating;
+    private final boolean endsWithNpc;
     private final long time;
     private ScheduledFuture<?> scheduler;
 
-    QuestTimer(Quest quest, QuestTimers timers, String name, long time, Npc npc, Player player, boolean repeating) {
-        this.quest = quest;
+    /** @param endsWithNpc whether the timer goes when the NPC leaves the world */
+    QuestTimer(
+            QuestTimers timers,
+            String name,
+            long time,
+            Npc npc,
+            Player player,
+            boolean repeating,
+            boolean endsWithNpc) {
         this.timers = timers;
         this.name = name;
         this.time = time;
         this.npc = npc;
         this.player = player;
         this.repeating = repeating;
+        this.endsWithNpc = endsWithNpc;
 
-        if (npc != null) {
+        if ((npc != null) && endsWithNpc) {
             npc.addQuestTimer(this);
         }
 
@@ -120,6 +129,11 @@ public class QuestTimer {
         return name;
     }
 
+    private static boolean isInstanceOpen(Npc npc) {
+        final int instance = npc.getInstanceId();
+        return (instance == 0) || (InstanceManager.getInstance().getInstance(instance) != null);
+    }
+
     private class ScheduleTimerTask implements Runnable {
         @Override
         public void run() {
@@ -131,7 +145,9 @@ public class QuestTimer {
                 cancel();
             }
 
-            quest.notifyEvent(name, npc, player);
+            if (endsWithNpc || isInstanceOpen(npc)) {
+                timers.fire(name, npc, player);
+            }
         }
     }
 }

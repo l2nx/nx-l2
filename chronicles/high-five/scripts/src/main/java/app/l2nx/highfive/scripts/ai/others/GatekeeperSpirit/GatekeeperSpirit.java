@@ -97,11 +97,11 @@ public class GatekeeperSpirit extends Script {
     public void onKill(Npc npc, Player killer, boolean isSummon) {
         switch (npc.getId()) {
             case ANAKIM: {
-                startQuestTimer("ANAKIM", 10000, npc, killer);
+                startTimerAfterDeath("ANAKIM", 10000, npc, killer);
                 break;
             }
             case LILITH: {
-                startQuestTimer("LILITH", 10000, npc, killer);
+                startTimerAfterDeath("LILITH", 10000, npc, killer);
                 break;
             }
         }
