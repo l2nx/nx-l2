@@ -15,6 +15,7 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.playerclass.Subclass;
+import app.l2nx.highfive.util.PacketLimit;
 import java.util.Collection;
 import java.util.Set;
 import java.util.function.Function;
@@ -195,7 +196,7 @@ public final class SubclassDialog {
     }
 
     private static HtmlDialog add(VillageMaster trainer, Player player, int classId) {
-        if (!player.getClient().getFloodProtectors().canChangeSubclass()) {
+        if (!player.getClient().getFloodProtectors().admits(PacketLimit.SUBCLASS)) {
             return null;
         }
         if (!SubclassRules.mayAdd(player, trainer) || !SubclassRules.isAvailable(player, trainer, classId)) {
@@ -210,7 +211,7 @@ public final class SubclassDialog {
     }
 
     private static HtmlDialog change(VillageMaster trainer, Player player, int classIndex) {
-        if (!player.getClient().getFloodProtectors().canChangeSubclass()) {
+        if (!player.getClient().getFloodProtectors().admits(PacketLimit.SUBCLASS)) {
             return null;
         }
         if (PlayerClasses.of(player).getIndex() == classIndex) {
@@ -250,7 +251,7 @@ public final class SubclassDialog {
     }
 
     private static HtmlDialog replace(VillageMaster trainer, Player player, int classIndex, int classId) {
-        if (!player.getClient().getFloodProtectors().canChangeSubclass()
+        if (!player.getClient().getFloodProtectors().admits(PacketLimit.SUBCLASS)
                 || !SubclassRules.isAvailable(player, trainer, classId)) {
             return null;
         }

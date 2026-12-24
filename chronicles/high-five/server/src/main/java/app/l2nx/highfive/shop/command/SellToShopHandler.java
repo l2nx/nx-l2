@@ -22,6 +22,7 @@ import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.shop.ShopPrices;
 import app.l2nx.highfive.shop.Shops;
 import app.l2nx.highfive.shop.model.ShopWindow;
+import app.l2nx.highfive.util.PacketLimit;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.AccessLevel;
@@ -40,7 +41,7 @@ class SellToShopHandler implements ContextCommandHandler<Player, SellToShop> {
 
     @Override
     public void handle(Player player, SellToShop command) {
-        if (!player.getClient().getFloodProtectors().canPerformTransaction()) {
+        if (!player.getClient().getFloodProtectors().admits(PacketLimit.TRANSACTION)) {
             Shops.refuseDeal(player, ServerText.SELLING_TOO_FAST);
             return;
         }

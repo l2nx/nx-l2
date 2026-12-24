@@ -33,6 +33,7 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.trade.StoreLists;
 import app.l2nx.highfive.util.FloodProtectors;
+import app.l2nx.highfive.util.PacketLimit;
 import app.l2nx.highfive.util.StatSet;
 import io.netty.buffer.ByteBuf;
 import java.lang.reflect.Field;
@@ -81,7 +82,7 @@ class EnchantWindowItemPathsTest {
         when(player.checkItemManipulation(anyInt(), anyLong(), anyString())).thenCallRealMethod();
         when(player.validateItemManipulation(anyInt(), any())).thenCallRealMethod();
         final FloodProtectors floodProtectors = mock(FloodProtectors.class);
-        when(floodProtectors.canPerformTransaction()).thenReturn(true);
+        when(floodProtectors.admits(PacketLimit.TRANSACTION)).thenReturn(true);
         when(client.getFloodProtectors()).thenReturn(floodProtectors);
         when(client.getPlayer()).thenReturn(player);
 

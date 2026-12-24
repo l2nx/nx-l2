@@ -52,6 +52,7 @@ import app.l2nx.highfive.session.SessionKey;
 import app.l2nx.highfive.siege.EntryPlace;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.util.FloodProtectors;
+import app.l2nx.highfive.util.PacketLimit;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -92,7 +93,7 @@ class SelectCharacterHandlerTest {
     @BeforeEach
     void setUp() {
         final FloodProtectors flood = mock(FloodProtectors.class);
-        when(flood.canSelectCharacter()).thenReturn(true);
+        when(flood.admits(PacketLimit.CHARACTER_SELECT)).thenReturn(true);
         when(client.getFloodProtectors()).thenReturn(flood);
         when(client.session()).thenReturn(session);
         final CharacterSummary summary = mock(CharacterSummary.class);

@@ -25,6 +25,7 @@ package app.l2nx.highfive.network.protocol.p267.clientpackets;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.CommunityBoardHandler;
+import app.l2nx.highfive.util.PacketLimit;
 
 public class RequestShowBoard extends ClientPacket {
     @Override
@@ -35,7 +36,7 @@ public class RequestShowBoard extends ClientPacket {
     @Override
     protected void runImpl() {
         final Player player = getPlayer();
-        if ((player == null) || !getClient().getFloodProtectors().canUseServerBypass()) {
+        if ((player == null) || !getClient().getFloodProtectors().admits(PacketLimit.FOLLOW_LINK)) {
             return;
         }
 

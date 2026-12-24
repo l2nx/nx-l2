@@ -163,6 +163,5 @@ app.l2nx.highfive.security.SecondaryPasswordAuth references app.l2nx.highfive.ne
 app.l2nx.highfive.security.SecondaryPasswordAuth references app.l2nx.highfive.network.protocol.p267.serverpackets.Ex2ndPasswordCheck
 app.l2nx.highfive.security.SecondaryPasswordAuth references app.l2nx.highfive.network.protocol.p267.serverpackets.Ex2ndPasswordVerify
 app.l2nx.highfive.security.SecondaryPasswordAuth references app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld
-app.l2nx.highfive.util.FloodProtectorAction references app.l2nx.highfive.network.protocol.p267.serverpackets.LeaveWorld
 app.l2nx.highfive.util.GeoUtils references app.l2nx.highfive.network.protocol.p267.serverpackets.ExServerPrimitive
 app.l2nx.highfive.util.HtmlUtil references app.l2nx.highfive.network.protocol.p267.serverpackets.ShowBoard
