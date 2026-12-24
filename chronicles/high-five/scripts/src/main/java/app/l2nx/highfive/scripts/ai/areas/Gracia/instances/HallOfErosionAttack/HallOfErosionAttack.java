@@ -27,7 +27,6 @@
 package app.l2nx.highfive.scripts.ai.areas.Gracia.instances.HallOfErosionAttack;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
@@ -435,11 +434,9 @@ public class HallOfErosionAttack extends Script {
             }
         }
 
-        tell(
-                world,
-                ScreenLineShown.of(
-                        NpcStringId.YOU_CAN_HEAR_THE_UNDEAD_OF_EKIMUS_RUSHING_TOWARD_YOU_S1_S2_IT_HAS_NOW_BEGUN,
-                        Duration.ofSeconds(8)));
+        world.tell(ScreenLineShown.of(
+                NpcStringId.YOU_CAN_HEAR_THE_UNDEAD_OF_EKIMUS_RUSHING_TOWARD_YOU_S1_S2_IT_HAS_NOW_BEGUN,
+                Duration.ofSeconds(8)));
     }
 
     protected void stopTumors(HEAWorld world) {
@@ -475,12 +472,9 @@ public class HallOfErosionAttack extends Script {
                 final Location loc = world.getDeadTumorsAt(getRandom(world.getDeadTumorsCount()))
                         .getLocation();
                 if (loc != null) {
-                    tell(
-                            world,
-                            ScreenLineShown.of(
-                                    NpcStringId
-                                            .S1_S_PARTY_HAS_MOVED_TO_A_DIFFERENT_LOCATION_THROUGH_THE_CRACK_IN_THE_TUMOR,
-                                    Duration.ofSeconds(8)));
+                    world.tell(ScreenLineShown.of(
+                            NpcStringId.S1_S_PARTY_HAS_MOVED_TO_A_DIFFERENT_LOCATION_THROUGH_THE_CRACK_IN_THE_TUMOR,
+                            Duration.ofSeconds(8)));
                     try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                         party.collectMembers(members);
                         for (Player partyMember : members) {
@@ -547,11 +541,9 @@ public class HallOfErosionAttack extends Script {
                 world.addTumorCount(1);
                 if ((world.getTumorCount() == 4) && (world.getCohemenes() != null)) {
                     world.getCohemenes().deleteMe();
-                    tell(
-                            world,
-                            ScreenLineShown.of(
-                                    NpcStringId.YOU_HAVE_FAILED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE,
-                                    Duration.ofSeconds(8)));
+                    world.tell(ScreenLineShown.of(
+                            NpcStringId.YOU_HAVE_FAILED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE,
+                            Duration.ofSeconds(8)));
                     finishInstance(world);
                     world.ended = true;
                     stopTumors(world);
@@ -582,21 +574,17 @@ public class HallOfErosionAttack extends Script {
                 WorldPartition.loop()
                         .schedule(new RegenerationCoffinSpawn(deadTumor, world), 20000, TimeUnit.MILLISECONDS);
                 if (world.getTumorCount() >= 1) {
-                    tell(
-                            world,
-                            ScreenLineShown.of(
-                                    NpcStringId
-                                            .THE_TUMOR_INSIDE_S1_HAS_BEEN_DESTROYED_NIN_ORDER_TO_DRAW_OUT_THE_COWARDLY_COHEMENES_YOU_MUST_DESTROY_ALL_THE_TUMORS,
-                                    Duration.ofSeconds(8)));
+                    world.tell(ScreenLineShown.of(
+                            NpcStringId
+                                    .THE_TUMOR_INSIDE_S1_HAS_BEEN_DESTROYED_NIN_ORDER_TO_DRAW_OUT_THE_COWARDLY_COHEMENES_YOU_MUST_DESTROY_ALL_THE_TUMORS,
+                            Duration.ofSeconds(8)));
                 }
 
                 if ((world.getTumorCount() == 0) && (world.getCohemenes() == null)) {
-                    tell(
-                            world,
-                            ScreenLineShown.of(
-                                    NpcStringId
-                                            .ALL_THE_TUMORS_INSIDE_S1_HAVE_BEEN_DESTROYED_DRIVEN_INTO_A_CORNER_COHEMENES_APPEARS_CLOSE_BY,
-                                    Duration.ofSeconds(8)));
+                    world.tell(ScreenLineShown.of(
+                            NpcStringId
+                                    .ALL_THE_TUMORS_INSIDE_S1_HAVE_BEEN_DESTROYED_DRIVEN_INTO_A_CORNER_COHEMENES_APPEARS_CLOSE_BY,
+                            Duration.ofSeconds(8)));
                     final int[] spawn = COHEMENES_SPAWN[getRandom(0, COHEMENES_SPAWN.length - 1)];
                     final Npc n = addSpawn(
                             spawn[0], spawn[1], spawn[2], spawn[3], spawn[4], false, 0, false, world.getInstanceId());
@@ -622,12 +610,9 @@ public class HallOfErosionAttack extends Script {
                     }
                 }
 
-                tell(
-                        world,
-                        ScreenLineShown.of(
-                                NpcStringId
-                                        .CONGRATULATIONS_YOU_HAVE_SUCCEEDED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE,
-                                Duration.ofSeconds(8)));
+                world.tell(ScreenLineShown.of(
+                        NpcStringId.CONGRATULATIONS_YOU_HAVE_SUCCEEDED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE,
+                        Duration.ofSeconds(8)));
                 world.setCohemenes(null);
                 world.ended = true;
                 finishInstance(world);
@@ -693,14 +678,6 @@ public class HallOfErosionAttack extends Script {
             for (int i = 0; i < 4; i++) {
                 final Npc worm = addSpawn(18710, deadTumor.getLocation(), world.getInstanceId());
                 world.addNpcList(worm);
-            }
-        }
-    }
-
-    private void tell(HEAWorld world, ViewEvent event) {
-        for (Player player : world.getAllowed()) {
-            if ((player != null) && player.isOnline() && (player.getInstanceId() == world.getInstanceId())) {
-                player.tell(event);
             }
         }
     }
