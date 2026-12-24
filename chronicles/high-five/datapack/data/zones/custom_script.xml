@@ -331,15 +331,9 @@
 		<node X="109830" Y="-39550" />
 		<node X="110457" Y="-39540" />
 	</zone>
-	<zone name="Heart of Infinity Attack" id="200032" type="ScriptZone" shape="NPoly" minZ="-15590" maxZ="-15090">
-		<node X="-177965" Y="208655" />
-		<node X="-177964" Y="210478" />
-		<node X="-178652" Y="211086" />
-		<node X="-180438" Y="211085" />
-		<node X="-181117" Y="210460" />
-		<node X="-181116" Y="208656" />
-		<node X="-180437" Y="208028" />
-		<node X="-178666" Y="208025" />
+	<zone name="Heart of Infinity Defence, before the room of Ekimus" id="200032" type="ScriptZone" shape="Cuboid" minZ="-15590" maxZ="-15400">
+		<node X="-179821" Y="207230" />
+		<node X="-179290" Y="207520" />
 	</zone>
 	<zone name="Vangara" id="20201" type="ScriptZone" shape="Cuboid" minZ="-7660" maxZ="7340">
 		<node X="73241" Y="-102671" />

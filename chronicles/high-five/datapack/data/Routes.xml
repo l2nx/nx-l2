@@ -1515,4 +1515,41 @@
 		<point string="" X="96506" Y="69958" Z="-3851" delay="0" run="false" />
 		<point string="" X="94265" Y="68391" Z="-3851" delay="0" run="false" />
 	</route>
+	<!-- Hall of Erosion, defence: from the room of a tumor to the seed next to it. Its undead find no way that long in one search. -->
+	<route name="hall_of_erosion_defence_1" repeat="false" repeatStyle="back">
+		<point X="-176104" Y="210040" Z="-11936" delay="0" run="true" />
+		<point X="-176392" Y="209944" Z="-11968" delay="0" run="true" />
+		<point X="-176968" Y="209768" Z="-12192" delay="0" run="true" />
+		<point X="-178104" Y="209512" Z="-12464" delay="0" run="true" />
+		<point X="-178296" Y="209768" Z="-12464" delay="0" run="true" />
+		<point X="-178440" Y="210216" Z="-12376" delay="0" run="true" />
+		<point X="-178424" Y="210888" Z="-12144" delay="0" run="true" />
+	</route>
+	<route name="hall_of_erosion_defence_2" repeat="false" repeatStyle="back">
+		<point X="-176104" Y="208168" Z="-11936" delay="0" run="true" />
+		<point X="-176392" Y="208264" Z="-11968" delay="0" run="true" />
+		<point X="-176968" Y="208440" Z="-12192" delay="0" run="true" />
+		<point X="-178120" Y="208696" Z="-12464" delay="0" run="true" />
+		<point X="-178296" Y="208440" Z="-12464" delay="0" run="true" />
+		<point X="-178424" Y="207992" Z="-12376" delay="0" run="true" />
+		<point X="-178424" Y="207320" Z="-12144" delay="0" run="true" />
+	</route>
+	<route name="hall_of_erosion_defence_3" repeat="false" repeatStyle="back">
+		<point X="-183224" Y="208168" Z="-11936" delay="0" run="true" />
+		<point X="-182936" Y="208264" Z="-11968" delay="0" run="true" />
+		<point X="-182360" Y="208440" Z="-12192" delay="0" run="true" />
+		<point X="-181240" Y="208696" Z="-12464" delay="0" run="true" />
+		<point X="-181032" Y="208440" Z="-12464" delay="0" run="true" />
+		<point X="-180904" Y="208024" Z="-12392" delay="0" run="true" />
+		<point X="-180904" Y="207320" Z="-12144" delay="0" run="true" />
+	</route>
+	<route name="hall_of_erosion_defence_4" repeat="false" repeatStyle="back">
+		<point X="-183224" Y="210040" Z="-11936" delay="0" run="true" />
+		<point X="-182904" Y="209944" Z="-11976" delay="0" run="true" />
+		<point X="-182360" Y="209768" Z="-12192" delay="0" run="true" />
+		<point X="-181240" Y="209512" Z="-12464" delay="0" run="true" />
+		<point X="-181032" Y="209768" Z="-12464" delay="0" run="true" />
+		<point X="-180904" Y="210216" Z="-12376" delay="0" run="true" />
+		<point X="-180904" Y="210888" Z="-12144" delay="0" run="true" />
+	</route>
 </routes>
