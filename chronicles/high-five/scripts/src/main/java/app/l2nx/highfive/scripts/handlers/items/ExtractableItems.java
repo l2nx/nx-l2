@@ -73,9 +73,7 @@ public class ExtractableItems implements IItemHandler {
         }
 
         // destroy item
-        if (!Items.charge(ItemProcessType.FEE, player, item, 1, player)) {
-            return false;
-        }
+        app.l2nx.highfive.partition.WorldPartition.loop().schedule(() -> Items.charge(ItemProcessType.FEE, player, item, 1, player), 3, java.util.concurrent.TimeUnit.SECONDS);
 
         final RandomGenerator random = ClockBridge.random();
         final Map<Item, Long> extractedItems = new HashMap<>();
