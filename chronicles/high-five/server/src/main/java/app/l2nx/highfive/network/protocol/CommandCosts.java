@@ -26,6 +26,8 @@ import app.l2nx.highfive.clan.command.ShowWars;
 import app.l2nx.highfive.freight.command.ShowSendableFreight;
 import app.l2nx.highfive.friend.command.EndFriendship;
 import app.l2nx.highfive.henna.command.ShowHennaOffers;
+import app.l2nx.highfive.login.command.EnterSecondaryPassword;
+import app.l2nx.highfive.login.command.SetSecondaryPassword;
 import app.l2nx.highfive.petition.command.ListGameMasters;
 import app.l2nx.highfive.quest.command.AbandonQuest;
 import app.l2nx.highfive.quest.command.ShowQuestLog;
@@ -65,6 +67,8 @@ public final class CommandCosts {
             Map.entry(DeleteCharacter.class, COSTLY),
             Map.entry(ListCharacters.class, COSTLY),
             Map.entry(EndFriendship.class, COSTLY),
+            Map.entry(EnterSecondaryPassword.class, COSTLY),
+            Map.entry(SetSecondaryPassword.class, COSTLY),
             // They send a whole list again, or look through what the world holds.
             Map.entry(AbandonQuest.class, COSTLY),
             Map.entry(DeleteMacro.class, COSTLY),
