@@ -57,8 +57,6 @@ public class AdminTeleport implements IAdminCommandHandler {
         "admin_teleport_character",
         "admin_recall",
         "admin_walk",
-        "teleportto",
-        "recall",
         "admin_gonorth",
         "admin_gosouth",
         "admin_goeast",
