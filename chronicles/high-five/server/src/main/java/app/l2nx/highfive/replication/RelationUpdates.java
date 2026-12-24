@@ -56,10 +56,10 @@ public final class RelationUpdates {
     }
 
     /**
-     * What the player is to others has changed, and each of its viewers may see it. It is told in its turn, those whose answer is
-     * another one now. What the player itself sees changed belongs to {@link #changedFor}.
+     * What the player or the summon is to others has changed, and each of its viewers may see it. It is told in its turn, those whose
+     * answer is another one now; a player with its summon. What the player itself sees changed belongs to {@link #changedFor}.
      */
-    public static void changedToViewers(Player shown) {
+    public static void changedToViewers(Playable shown) {
         WorldPartition.assertOwner();
         Replication.markChanged(shown, StateChange.RELATION_TO_VIEWERS);
     }
@@ -77,10 +77,17 @@ public final class RelationUpdates {
     public static void changedAmong(Collection<Player> players) {
         WorldPartition.assertOwner();
         final List<Player> few = List.copyOf(players);
-        WorldPartition.loop().defer(() -> few.forEach(shown -> tellIfChanged(shown, whoSee(shown, few))));
+        WorldPartition.loop().defer(() -> few.forEach(shown -> tellThoseWhoSee(shown, few)));
     }
 
-    private static List<Player> whoSee(Player shown, List<Player> players) {
+    private static void tellThoseWhoSee(Player shown, List<Player> players) {
+        tell(shown, whoSee(shown, players), true);
+        if (shown.hasSummon()) {
+            tell(shown.getSummon(), whoSee(shown.getSummon(), players), true);
+        }
+    }
+
+    private static List<Player> whoSee(Playable shown, Collection<Player> players) {
         return players.stream()
                 .filter(viewer -> viewer.clientView().contains(shown))
                 .toList();
@@ -92,6 +99,15 @@ public final class RelationUpdates {
         switch (zone) {
             case PVP, SIEGE, PEACE, NO_PVP -> placeChanged(player);
             default -> {}
+        }
+    }
+
+    /** Its own place counts for peace only, the other zones are asked of its owner. */
+    public static void crossed(Summon summon, ZoneId zone) {
+        WorldPartition.assertOwner();
+        if ((zone == ZoneId.PEACE || zone == ZoneId.NO_PVP) && summon.viewerCount() > 0) {
+            changedToViewers(summon);
+            WorldPartition.loop().execute(() -> tellWhoSelected(summon));
         }
     }
 
@@ -109,7 +125,7 @@ public final class RelationUpdates {
         WorldPartition.loop().execute(() -> tellWhoSelected(player));
     }
 
-    private static void tellWhoSelected(Player shown) {
+    private static void tellWhoSelected(Playable shown) {
         shown.getStatus().forEachStatusListener(selecting -> {
             if ((selecting instanceof Player viewer) && viewer.clientView().contains(shown)) {
                 tellIfChanged(shown, viewer);
@@ -120,26 +136,29 @@ public final class RelationUpdates {
     /** The answer may still wait for its turn since a siege began, and a click is about to use it. */
     public static void tellOfItsTarget(Player viewer) {
         WorldPartition.assertOwner();
-        final Player judged =
-                viewer.getTarget() == null ? null : viewer.getTarget().controller();
+        if (viewer.getTarget() != null) {
+            tellOfASelected(viewer.getTarget(), viewer);
+        }
+    }
+
+    /** Who answers for the target; a summon answers for itself, since its own place counts. */
+    public static void tellOfASelected(WorldObject target, Player viewer) {
+        WorldPartition.assertOwner();
+        final Playable judged = target instanceof Summon summon ? summon : target.controller();
         if (judged != null && viewer.clientView().contains(judged)) {
             tellIfChanged(judged, viewer);
         }
     }
 
-    /** What the client was not told yet of all players in its view. */
+    /** What the client was not told yet of all players and summons in its view. */
     public static void tellChanged(Player viewer) {
         WorldPartition.assertOwner();
         final List<RelationShown> told = new ArrayList<>();
         for (WorldObject seen : viewer.clientView().objects()) {
-            if (seen instanceof Player shown) {
-                final Relations relations = Relations.of(shown, viewer);
-                final boolean attackable = Hostility.attacksOnClick(viewer, shown);
-                if (viewer.clientView().learnRelation(shown, relations, attackable)) {
-                    told.add(shownAs(shown, relations, attackable));
-                    if (shown.hasSummon()) {
-                        told.add(shownAs(shown.getSummon(), relations, attackable));
-                    }
+            if (seen instanceof Playable shown && shown.controller() != null) {
+                final Answer answer = Answer.of(shown, viewer);
+                if (answer.isNewTo(viewer, shown)) {
+                    told.add(shownAs(shown, answer));
                 }
             }
         }
@@ -153,10 +172,14 @@ public final class RelationUpdates {
         private static Answer of(Playable shown, Player viewer) {
             return new Answer(Relations.of(shown.controller(), viewer), Hostility.attacksOnClick(viewer, shown));
         }
+
+        private boolean isNewTo(Player viewer, Playable shown) {
+            return viewer.clientView().learnRelation(shown, relations, attackable);
+        }
     }
 
     /** Whoever waits for its own turn after {@link #changed} is told then, of everybody at once. */
-    public static void tellViewersIfChanged(Player shown) {
+    public static void tellViewersIfChanged(Playable shown) {
         WorldPartition.assertOwner();
         final List<Player> viewers = new ArrayList<>();
         shown.forEachViewer(viewer -> {
@@ -164,29 +187,20 @@ public final class RelationUpdates {
                 viewers.add(viewer);
             }
         });
-        tellIfChanged(shown, viewers);
-    }
-
-    public static void tellIfChanged(Player shown, Collection<Player> viewers) {
-        WorldPartition.assertOwner();
-        final Map<Answer, List<Player>> told = new LinkedHashMap<>();
-        for (Player viewer : viewers) {
-            final Answer answer = Answer.of(shown, viewer);
-            if (viewer.clientView().learnRelation(shown, answer.relations(), answer.attackable())) {
-                told.computeIfAbsent(answer, _ -> new ArrayList<>()).add(viewer);
-            }
+        tell(shown, viewers, true);
+        if (shown instanceof Player player && player.hasSummon()) {
+            tellViewersIfChanged(player.getSummon());
         }
-        tellWithSummon(shown, told);
     }
 
     /** Karma and the PvP flag are not compared: who changes them calls {@link #tellViewers}. */
-    public static void tellIfChanged(Player shown, Player viewer) {
+    public static void tellIfChanged(Playable shown, Collection<Player> viewers) {
         WorldPartition.assertOwner();
-        final Relations relations = Relations.of(shown, viewer);
-        final boolean attackable = Hostility.attacksOnClick(viewer, shown);
-        if (viewer.clientView().learnRelation(shown, relations, attackable)) {
-            tell(shown, viewer, relations, attackable);
-        }
+        tellWithSummon(shown, viewers, true);
+    }
+
+    public static void tellIfChanged(Playable shown, Player viewer) {
+        tellIfChanged(shown, List.of(viewer));
     }
 
     /**
@@ -210,71 +224,65 @@ public final class RelationUpdates {
             tellViewers(shown, viewer -> !crowd.isFar(viewer) && told.add(viewer));
             MassWork.run(Kind.FLAG, () -> tellViewers(shown, viewer -> !told.contains(viewer)));
         });
+        if (shown.hasSummon()) {
+            changedToViewers(shown.getSummon());
+        }
     }
 
     private static void tellViewers(Player shown, Predicate<Player> which) {
-        final Map<Answer, List<Player>> told = new LinkedHashMap<>();
+        final List<Player> viewers = new ArrayList<>();
         shown.forEachViewer(viewer -> {
             if (which.test(viewer)) {
-                final Answer answer = Answer.of(shown, viewer);
-                viewer.clientView().learnRelation(shown, answer.relations(), answer.attackable());
-                told.computeIfAbsent(answer, _ -> new ArrayList<>()).add(viewer);
+                viewers.add(viewer);
             }
         });
-        tellWithSummon(shown, told);
+        tellWithSummon(shown, viewers, false);
     }
 
     public static void tell(Player shown, Player viewer) {
         WorldPartition.assertOwner();
-        final Relations relations = Relations.of(shown, viewer);
-        final boolean attackable = Hostility.attacksOnClick(viewer, shown);
-        viewer.clientView().learnRelation(shown, relations, attackable);
-        tell(shown, viewer, relations, attackable);
+        tellWithSummon(shown, List.of(viewer), false);
     }
 
     public static void tell(Summon shown, Player viewer) {
-        WorldPartition.assertOwner();
-        send(shown, viewer, Relations.of(shown.getOwner(), viewer), Hostility.attacksOnClick(viewer, shown));
+        tell(shown, List.of(viewer));
     }
 
     /** After each look of it: the 557 client takes the relation of a summon from there, and a look for all has none. */
     public static void tell(Summon shown, Collection<Player> viewers) {
         WorldPartition.assertOwner();
-        if (shown.getOwner() == null) {
-            return;
+        tell(shown, viewers, false);
+    }
+
+    /** Whoever does not see the summon is told of it at first sight. */
+    private static void tellWithSummon(Playable shown, Collection<Player> viewers, boolean onlyNews) {
+        tell(shown, viewers, onlyNews);
+        if (shown instanceof Player player && player.hasSummon()) {
+            tell(player.getSummon(), whoSee(player.getSummon(), viewers), onlyNews);
         }
-        final Map<Answer, List<Player>> told = new LinkedHashMap<>();
-        viewers.forEach(viewer -> told.computeIfAbsent(Answer.of(shown, viewer), _ -> new ArrayList<>())
-                .add(viewer));
-        told.forEach((answer, to) -> Replication.tell(to, shownAs(shown, answer.relations(), answer.attackable())));
     }
 
     /** One frame for all who get the same answer: thousands of viewers are a handful of friends, enemies and strangers. */
-    private static void tellWithSummon(Player shown, Map<Answer, List<Player>> told) {
-        told.forEach((answer, to) -> {
-            Replication.tell(to, shownAs(shown, answer.relations(), answer.attackable()));
-            if (shown.hasSummon()) {
-                Replication.tell(to, shownAs(shown.getSummon(), answer.relations(), answer.attackable()));
-            }
-        });
-    }
-
-    private static void tell(Player shown, Player viewer, Relations relations, boolean attackable) {
-        send(shown, viewer, relations, attackable);
-        if (shown.hasSummon()) {
-            send(shown.getSummon(), viewer, relations, attackable);
+    private static void tell(Playable shown, Collection<Player> viewers, boolean onlyNews) {
+        // A summon on its way out of the world has no owner any more.
+        if (shown.controller() == null) {
+            return;
         }
+        final Map<Answer, List<Player>> told = new LinkedHashMap<>();
+        for (Player viewer : viewers) {
+            final Answer answer = Answer.of(shown, viewer);
+            if (answer.isNewTo(viewer, shown) || !onlyNews) {
+                told.computeIfAbsent(answer, _ -> new ArrayList<>()).add(viewer);
+            }
+        }
+        told.forEach((answer, to) -> Replication.tell(to, shownAs(shown, answer)));
     }
 
-    private static void send(Playable shown, Player viewer, Relations relations, boolean attackable) {
-        viewer.tell(shownAs(shown, relations, attackable));
-    }
-
-    private static RelationShown shownAs(Playable shown, Relations relations, boolean attackable) {
+    private static RelationShown shownAs(Playable shown, Answer answer) {
         return RelationShown.builder()
                 .handle(shown.getObjectId())
-                .relations(relations)
-                .attackable(attackable)
+                .relations(answer.relations())
+                .attackable(answer.attackable())
                 .karma(shown.getKarma())
                 .pvpFlag(shown.getPvpFlag())
                 .build();
