@@ -1,6 +1,8 @@
 ## Purpose
 
-A command channel joins several parties under one leader: who may form it, how a party comes in and goes, what ends it, and what its members see of it. How it shares loot and experience is not covered. The party is `party`; what one player asks another is `player-request`.
+A command channel joins several parties under one leader: who may form it, how a party comes in and goes, what ends it, and what its members see of it. How it shares loot and experience is not covered. The party is `game/party/party`; what one player asks another is `game/player-request/player-request`.
+
+Parent: `game/party`
 
 ## ADDED Requirements
 

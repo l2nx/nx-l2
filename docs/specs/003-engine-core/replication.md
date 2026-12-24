@@ -33,7 +33,7 @@ the routing of events to the clients that know the object.
   instances already, so nothing passes between it and anybody else. The lists are emptied in pieces of `MassWork`. A
   death or a logout before that turn runs it first; the client's input waits (`Session.hold`), and what falls from the
   player lies in the instance it came from.
-- **A crowd fills a view in turns** (`ViewFilling`, capability `client-view-crowd`): a client over 100 new characters in
+- **A crowd fills a view in turns** (`ViewFilling`, capability `game/client-view/crowd`): a client over 100 new characters in
   50 ms waits in one queue for all clients, with a budget of its own. A turn asks the world for the nearest not in view,
   so there is no list of who is owed to whom, and nobody is forgotten. The turns of an interval are gathered by shown
   character: 500 who arrive together are 500 frames, not 250,000. Rejected: players per tick, since those who wait are

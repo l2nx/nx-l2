@@ -1,7 +1,9 @@
 ## Purpose
 
 The yes-or-no window by which the server asks a player for a consent: to a resurrection, to being summoned, to opening a gate, to a proposal. What follows from a "yes" belongs to whoever asked. Here the server asks; what one player asks of
-another (a party, a deal, a clan) is `player-request`.
+another (a party, a deal, a clan) is `game/player-request/player-request`.
+
+Parent: `game/player-request`
 
 ## ADDED Requirements
 

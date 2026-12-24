@@ -1,6 +1,8 @@
 ## Purpose
 
-What a player orders its servitor and its pet to do, when an order is refused, and what the player is told then. How a summon walks, fights and casts is not covered here; what a pet carries is `pet-bag`.
+What a player orders its servitor and its pet to do, when an order is refused, and what the player is told then. How a summon walks, fights and casts is not covered here; what a pet carries is `game/item/pet-inventory`.
+
+Parent: `game/chronicle`
 
 ## ADDED Requirements
 

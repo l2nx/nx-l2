@@ -2,6 +2,8 @@
 
 Which skills of a clan and its subunits a member has, and when they get and lose them.
 
+Parent: `game/clan`
+
 ## ADDED Requirements
 
 ### Requirement: A member has the clan skills of their social class

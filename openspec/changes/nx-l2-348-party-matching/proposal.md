@@ -9,7 +9,7 @@
 
 ## What Changes
 
-- New capability `party-matching`: rooms, who looks for a party, and what a room has to do with the party of its members.
+- New capability `game/party/matching-room`: rooms, who looks for a party, and what a room has to do with the party of its members.
 - Twelve commands for both protocols; ten packet classes of High Five go. The party publishes who joins, leaves and leads it and knows of no room.
 - Both lists come in pages, 16 rooms and 64 players.
 - A room nobody could enter, with its lowest level above the highest, is refused.
