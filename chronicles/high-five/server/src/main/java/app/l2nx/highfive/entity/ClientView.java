@@ -351,7 +351,9 @@ public final class ClientView {
         final List<WorldObject> some = List.copyOf(last);
         last.clear();
         try {
+            final long began = System.nanoTime();
             some.forEach(object -> object.removeViewer(viewer, lane));
+            MassWork.tail(began);
         } finally {
             // Whatever goes wrong with one of them, somebody waits for the end.
             if (toLeave.isEmpty()) {

@@ -180,6 +180,11 @@ public final class MassWork {
         installed.add(new Piece(kind, of, piece, WorldPartition.loop().gameNow()), true);
     }
 
+    // The old way, for the scene.
+    public static void leaveGame(Kind kind, Runnable exit) {
+        run(kind, exit);
+    }
+
     /**
      * The rest of the exit that runs now, before all others of its kind: whoever is waited for at a screen is gone before the next one
      * begins. Outside of a piece it is of {@link Kind#LEAVING}.
@@ -380,6 +385,14 @@ public final class MassWork {
             Arrays.stream(Kind.values()).<List<Long>>map(_ -> new ArrayList<>()).toList();
     public static final long[] NANOS = new long[Kind.values().length];
     public static final long[] TAILS = new long[2];
+    public static final List<Long> EACH_TAIL = new ArrayList<>();
+
+    public static void tail(long began) {
+        final long took = System.nanoTime() - began;
+        TAILS[0]++;
+        TAILS[1] += took;
+        EACH_TAIL.add(took / 1_000);
+    }
     public static boolean exitRuns;
     public static final long[] DONE = new long[Kind.values().length];
     public static final long[] WAITED = new long[Kind.values().length];

@@ -44,7 +44,9 @@ final class Storm {
             String.valueOf(System.getenv("PASS_FORM")).endsWith("hits") ? 400 : 8_000;
     private static final int WALK_EVERY = 4_000;
     private static final int LEAVE_AT = 30_000;
-    private static final int LEAVERS = 500;
+    private static final String FORM = String.valueOf(System.getenv("PASS_FORM"));
+    private static final boolean ALONE = FORM.endsWith("alone");
+    private static final int LEAVERS = ALONE ? 40 : FORM.contains("300") ? 60 : 500;
 
     private final RecordedFight fight;
     private final CrowdConnections connections;
@@ -448,6 +450,7 @@ final class Storm {
         Arrays.fill(MassWork.DONE, 0);
         Arrays.fill(MassWork.NANOS, 0);
         Arrays.fill(MassWork.TAILS, 0);
+        MassWork.EACH_TAIL.clear();
         exitStacks.clear();
         Arrays.fill(MassWork.WAITED, 0);
         final ThreadMXBean threads = ManagementFactory.getThreadMXBean();
@@ -467,6 +470,7 @@ final class Storm {
         boolean left = false;
         int walker = 0;
         long aimed = 0;
+        int alone = 0;
         long worstAfter = 0;
         long blownAt = 0;
         String worstTold = "";
@@ -499,7 +503,11 @@ final class Storm {
                 worstAfter = 0;
                 blownAt = at;
             }
-            if (!BLOW && !left && at >= LEAVE_AT) {
+            if (ALONE && alone < LEAVERS && at >= 10_000 + alone * 400L) {
+                final Player one = all.get(all.size() - 1 - alone++);
+                loop.execute(() -> MassWork.leaveGame(MassWork.Kind.PLAYER, () -> Disconnection.of(one.getClient(), one).storeAndDelete()));
+            }
+            if (!BLOW && !ALONE && !left && at >= LEAVE_AT) {
                 left = true;
                 loop.execute(() -> {
                     for (int i = 0; i < LEAVERS; i++) {
@@ -508,7 +516,7 @@ final class Storm {
                             Disconnection.throwOut(one);
                         } else {
                             // Back to its characters, as RestartHandler: the answer comes after the last list.
-                            MassWork.run(MassWork.Kind.PLAYER, () -> {
+                            MassWork.leaveGame(MassWork.Kind.PLAYER, () -> {
                                 final app.l2nx.highfive.entity.ClientView view = one.clientView();
                                 Disconnection.of(one.getClient(), one).storeAndDelete();
                                 view.whenLeft(() -> answered.add(at - LEAVE_AT));
@@ -632,7 +640,7 @@ final class Storm {
                 form,
                 "exits " + exits + ", us of the world for one " + (exits == 0 ? 0 : (player + leaving) / exits)
                         + ", of it the lists left later " + (exits == 0 ? 0 : MassWork.TAILS[1] / 1_000 / exits)
-                        + " in " + MassWork.TAILS[0] + " pieces, ms by kind: player " + player / 1_000 + ", leaving "
+                        + " in " + MassWork.TAILS[0] + " pieces, " + tails() + ", ms by kind: player " + player / 1_000 + ", leaving "
                         + leaving / 1_000 + ", hit " + MassWork.NANOS[MassWork.Kind.HIT.ordinal()] / 1_000_000);
         final int samples = exitStacks.getOrDefault("all", 1);
         exitStacks.entrySet().stream()
@@ -683,6 +691,11 @@ final class Storm {
                     : 0;
         }
         return count;
+    }
+
+    private static String tails() {
+        final long[] sorted = MassWork.EACH_TAIL.stream().mapToLong(Long::longValue).sorted().toArray();
+        return sorted.length == 0 ? "none" : "us median " + sorted[sorted.length / 2] + " p99 " + sorted[(int) (sorted.length * 0.99)] + " worst " + sorted[sorted.length - 1];
     }
 
     private static long over(List<long[]> passes, int millis) {

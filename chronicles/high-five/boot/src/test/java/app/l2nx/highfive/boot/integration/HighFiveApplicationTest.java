@@ -6786,7 +6786,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
             WorldPartition.offer(() -> {
                 try {
                     RecordedFight.stageForMeasuring(
-                            context, StatScenario::player, 1, fight -> CrowdScenes.measure(fight, context, StatScenario::player, 2_500));
+                            context, StatScenario::player, 1, fight -> CrowdScenes.measure(fight, context, StatScenario::player, String.valueOf(System.getenv("PASS_FORM")).contains("300") ? 300 : 2_500));
                     done.complete(null);
                 } catch (RuntimeException | Error e) {
                     done.completeExceptionally(e);
