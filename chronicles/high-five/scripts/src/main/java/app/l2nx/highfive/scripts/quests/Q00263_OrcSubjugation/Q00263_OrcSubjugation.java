@@ -19,21 +19,23 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00263_OrcSubjugation;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Orc Subjugation (263)
  * @author ivantotov
  */
-public class Q00263_OrcSubjugation extends Quest {
+@RequiredArgsConstructor
+public final class Q00263_OrcSubjugation implements Script {
     // NPCs
     private static final int KAYLEEN = 30346;
 
@@ -43,90 +45,57 @@ public class Q00263_OrcSubjugation extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 8;
+    private static final int NO_LIMIT = 0;
+    private static final double CHANCE = 0.5;
+    private static final int TROPHIES_FOR_BONUS = 10;
 
     // Monsters
-    private static final Map<Integer, Integer> MONSTERS = new HashMap<>();
+    private static final Map<Integer, Integer> MONSTERS = Map.of(
+            20385, ORC_AMULET, // Balor Orc Archer
+            20386, ORC_NECKLACE, // Balor Orc Fighter
+            20387, ORC_NECKLACE, // Balor Orc Fighter Leader
+            20388, ORC_NECKLACE); // Balor Orc Lieutenant
 
-    static {
-        MONSTERS.put(20385, ORC_AMULET); // Balor Orc Archer
-        MONSTERS.put(20386, ORC_NECKLACE); // Balor Orc Fighter
-        MONSTERS.put(20387, ORC_NECKLACE); // Balor Orc Fighter Leader
-        MONSTERS.put(20388, ORC_NECKLACE); // Balor Orc Lieutenant
-    }
+    private static final int HUNT = 1;
 
-    public Q00263_OrcSubjugation() {
-        super(263);
-        addStartNpc(KAYLEEN);
-        addTalkId(KAYLEEN);
-        addKillId(MONSTERS.keySet());
-        registerQuestItems(ORC_AMULET, ORC_NECKLACE);
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs == null) {
-            return htmltext;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 263).items(ORC_AMULET, ORC_NECKLACE);
 
-        switch (event) {
-            case "30346-04.htm": {
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "30346-07.html": {
-                qs.exitQuest(true, true);
-                htmltext = event;
-                break;
-            }
-            case "30346-08.html": {
-                htmltext = event;
-                break;
-            }
-        }
+        quest.start(KAYLEEN)
+                .requires(player -> player.getRace() == Race.DARK_ELF, "30346-01.htm")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30346-02.htm")
+                .offer("30346-03.htm")
+                .accept("30346-04.htm");
+        quest.talk(KAYLEEN).atStep(HUNT).run(this::reward);
+        quest.link(KAYLEEN, "30346-07.html").atStep(HUNT).run(this::quit);
+        quest.link(KAYLEEN, "30346-08.html").atStep(HUNT).open();
 
-        return htmltext;
+        MONSTERS.forEach((monster, trophy) -> quest.kill(monster)
+                .atStep(HUNT)
+                .byKiller()
+                .run(kill -> items.collect(kill.player(), kill.npc(), trophy, 1, NO_LIMIT, CHANCE)));
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null) && (getRandom(10) > 4)) {
-            collectItems(killer, MONSTERS.get(npc.getId()), 1);
-            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+    private void reward(QuestTalk talk) {
+        final long amulets = items.count(talk.player(), ORC_AMULET);
+        final long necklaces = items.count(talk.player(), ORC_NECKLACE);
+        if ((amulets + necklaces) == 0) {
+            talk.open("30346-05.html");
+            return;
         }
+
+        final int bonus = (amulets + necklaces) >= TROPHIES_FOR_BONUS ? 1100 : 0;
+        items.rewardAdena(talk.player(), (amulets * 20) + (necklaces * 30) + bonus);
+        items.takeAll(talk.player(), ORC_AMULET, ORC_NECKLACE);
+        talk.open("30346-06.html");
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getRace() == Race.DARK_ELF)
-                        ? (player.getLevel() >= MIN_LEVEL) ? "30346-03.htm" : "30346-02.htm"
-                        : "30346-01.htm";
-                break;
-            }
-            case State.STARTED: {
-                if (hasAtLeastOneQuestItem(player, getRegisteredItemIds())) {
-                    final long amulets = getQuestItemsCount(player, ORC_AMULET);
-                    final long necklaces = getQuestItemsCount(player, ORC_NECKLACE);
-                    giveAdena(
-                            player,
-                            ((amulets * 20) + (necklaces * 30) + ((amulets + necklaces) >= 10 ? 1100 : 0)),
-                            true);
-                    takeItems(player, -1, getRegisteredItemIds());
-                    htmltext = "30346-06.html";
-                } else {
-                    htmltext = "30346-05.html";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    private void quit(QuestClick click) {
+        click.progress().finishRepeatable();
+        click.open("30346-07.html");
     }
 }

@@ -19,24 +19,30 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00266_PleasOfPixies;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import java.util.Arrays;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.message.view.SoundPlayed;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.List;
 import java.util.Map;
+import java.util.NavigableMap;
+import java.util.TreeMap;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Pleas of Pixies (266)
  * @author xban1x
  */
-public class Q00266_PleasOfPixies extends Quest {
+@RequiredArgsConstructor
+public final class Q00266_PleasOfPixies implements Script {
     // NPC
     private static final int PIXY_MURIKA = 31852;
 
@@ -44,117 +50,74 @@ public class Q00266_PleasOfPixies extends Quest {
     private static final int PREDATORS_FANG = 1334;
 
     // Monsters
-    private static final Map<Integer, List<ItemHolder>> MONSTERS = new HashMap<>();
+    private static final Map<Integer, Fangs> MONSTERS = Map.of(
+            20537, Fangs.builder().chance(1).fewer(2).more(2).build(), // Elder Red Keltir
+            20525, Fangs.builder().chance(1).fewer(2).more(3).build(), // Gray Wolf
+            20534, Fangs.builder().chance(0.6).fewer(1).more(1).build(), // Red Keltir
+            20530, Fangs.builder().chance(0.8).fewer(1).more(1).build()); // Young Red Keltir
 
-    static {
-        MONSTERS.put(20537, Arrays.asList(new ItemHolder(10, 2))); // Elder Red Keltir
-        MONSTERS.put(20525, Arrays.asList(new ItemHolder(5, 2), new ItemHolder(10, 3))); // Gray Wolf
-        MONSTERS.put(20534, Arrays.asList(new ItemHolder(6, 1))); // Red Keltir
-        MONSTERS.put(20530, Arrays.asList(new ItemHolder(8, 1))); // Young Red Keltir
-    }
-
-    // Rewards
-    private static final Map<Integer, List<ItemHolder>> REWARDS = new HashMap<>();
-
-    static {
-        REWARDS.put(
-                0, Arrays.asList(new ItemHolder(1337, 1), new ItemHolder(3032, 1))); // Emerald, Recipe: Spiritshot D
-        REWARDS.put(
-                1, Arrays.asList(new ItemHolder(2176, 1), new ItemHolder(1338, 1))); // Recipe: Leather Boots, Blue Onyx
-        REWARDS.put(2, Arrays.asList(new ItemHolder(1339, 1), new ItemHolder(1061, 1))); // Onyx, Greater Healing Potion
-        REWARDS.put(
-                3,
-                Arrays.asList(new ItemHolder(1336, 1), new ItemHolder(1060, 1))); // Glass Shard, Lesser Healing Potion
-    }
+    // Rewards: a draw of 100 gives the items of the first bound above it
+    private static final int JACKPOT_BOUND = 2;
+    private static final NavigableMap<Integer, List<ItemHolder>> REWARDS = new TreeMap<>(Map.of(
+            JACKPOT_BOUND,
+            List.of(Items.item(1337, 1), Items.item(3032, 1)), // Emerald, Recipe: Spiritshot D
+            20,
+            List.of(Items.item(2176, 1), Items.item(1338, 1)), // Recipe: Leather Boots, Blue Onyx
+            45,
+            List.of(Items.item(1339, 1), Items.item(1061, 1)), // Onyx, Greater Healing Potion
+            100,
+            List.of(Items.item(1336, 1), Items.item(1060, 1)))); // Glass Shard, Lesser Healing Potion
 
     // Misc
     private static final int MIN_LEVEL = 3;
+    private static final int FANG_COUNT = 100;
 
-    public Q00266_PleasOfPixies() {
-        super(266);
-        addStartNpc(PIXY_MURIKA);
-        addTalkId(PIXY_MURIKA);
-        addKillId(MONSTERS.keySet());
-        registerQuestItems(PREDATORS_FANG);
-    }
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && event.equals("31852-04.htm")) {
-            qs.startQuest();
-            return event;
-        }
-
-        return null;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null) && qs.isCond(1)) {
-            final int chance = getRandom(10);
-            for (ItemHolder mob : MONSTERS.get(npc.getId())) {
-                if (chance < mob.getId()) {
-                    if (giveItemRandomly(killer, npc, PREDATORS_FANG, mob.getCount(), 100, 1, true)) {
-                        qs.setCond(2);
-                    }
-                    break;
-                }
-            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 266).items(PREDATORS_FANG);
+
+        quest.start(PIXY_MURIKA)
+                .requires(player -> player.getRace() == Race.ELF, "31852-01.htm")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "31852-02.htm")
+                .offer("31852-03.htm")
+                .accept("31852-04.htm");
+        quest.talk(PIXY_MURIKA).atStep(COLLECT).open("31852-05.html");
+        quest.talk(PIXY_MURIKA).atStep(RETURN).run(this::reward);
+
+        MONSTERS.forEach((monster, fangs) ->
+                quest.kill(monster).atStep(COLLECT).byKiller().run(kill -> collect(kill, fangs)));
+    }
+
+    private void collect(QuestKill kill, Fangs fangs) {
+        final int count = ClockBridge.random().nextBoolean() ? fangs.fewer() : fangs.more();
+        if (items.collect(kill.player(), kill.npc(), PREDATORS_FANG, count, FANG_COUNT, fangs.chance())) {
+            kill.progress().advanceQuietlyTo(RETURN);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                if (player.getRace() != Race.ELF) {
-                    htmltext = "31852-01.htm";
-                } else if (player.getLevel() < MIN_LEVEL) {
-                    htmltext = "31852-02.htm";
-                } else {
-                    htmltext = "31852-03.htm";
-                }
-                break;
-            }
-            case State.STARTED: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        htmltext = "31852-05.html";
-                        break;
-                    }
-                    case 2: {
-                        if (getQuestItemsCount(player, PREDATORS_FANG) >= 100) {
-                            final int chance = getRandom(100);
-                            int reward;
-                            if (chance < 2) {
-                                reward = 0;
-                                playSound(player, QuestSound.ITEMSOUND_QUEST_JACKPOT);
-                            } else if (chance < 20) {
-                                reward = 1;
-                            } else if (chance < 45) {
-                                reward = 2;
-                            } else {
-                                reward = 3;
-                            }
-
-                            for (ItemHolder item : REWARDS.get(reward)) {
-                                rewardItems(player, item);
-                            }
-
-                            qs.exitQuest(true, true);
-                            htmltext = "31852-06.html";
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
+    private void reward(QuestTalk talk) {
+        if (items.count(talk.player(), PREDATORS_FANG) < FANG_COUNT) {
+            talk.openNothingHere();
+            return;
         }
 
-        return htmltext;
+        final int draw = ClockBridge.random().nextInt(REWARDS.lastKey());
+        if (draw < JACKPOT_BOUND) {
+            talk.player().tell(new SoundPlayed("ItemSound.quest_jackpot"));
+        }
+        for (ItemHolder item : REWARDS.higherEntry(draw).getValue()) {
+            items.reward(talk.player(), item.getId(), item.getCount());
+        }
+        talk.progress().finishRepeatable();
+        talk.open("31852-06.html");
     }
+
+    @Builder(toBuilder = true)
+    private record Fangs(double chance, int fewer, int more) {}
 }

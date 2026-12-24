@@ -19,36 +19,30 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00331_ArrowOfVengeance;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import java.util.HashMap;
+import static app.l2nx.highfive.scripts.quests.piecework.Piecework.drop;
+import static app.l2nx.highfive.scripts.quests.piecework.Piecework.price;
+
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.piecework.Piecework;
+import app.l2nx.highfive.scripts.quests.piecework.PieceworkCourse;
+import java.util.List;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Arrow for Vengeance (331)
  * @author xban1x
  */
-public class Q00331_ArrowOfVengeance extends Quest {
-    // NPCs
+@RequiredArgsConstructor
+public final class Q00331_ArrowOfVengeance implements Script {
+    // NPC
     private static final int BELTON = 30125;
 
     // Items
     private static final int HARPY_FEATHER = 1452;
     private static final int MEDUSA_VENOM = 1453;
     private static final int WYRMS_TOOTH = 1454;
-
-    // Monster
-    private static final Map<Integer, Integer> MONSTERS = new HashMap<>();
-
-    static {
-        MONSTERS.put(20145, 59); // Harpy
-        MONSTERS.put(20158, 61); // Medusa
-        MONSTERS.put(20176, 60); // Wyrm
-    }
 
     // Misc
     private static final int MIN_LEVEL = 32;
@@ -58,93 +52,28 @@ public class Q00331_ArrowOfVengeance extends Quest {
     private static final int BONUS = 3100;
     private static final int BONUS_COUNT = 10;
 
-    public Q00331_ArrowOfVengeance() {
-        super(331);
-        addStartNpc(BELTON);
-        addTalkId(BELTON);
-        addKillId(MONSTERS.keySet());
-        registerQuestItems(HARPY_FEATHER, MEDUSA_VENOM, WYRMS_TOOTH);
-    }
+    private static final Piecework WORK = Piecework.builder()
+            .questId(331)
+            .npc(BELTON)
+            .minLevel(MIN_LEVEL)
+            .prices(List.of(
+                    price(HARPY_FEATHER, HARPY_FEATHER_ADENA),
+                    price(MEDUSA_VENOM, MEDUSA_VENOM_ADENA),
+                    price(WYRMS_TOOTH, WYRMS_TOOTH_ADENA)))
+            .drops(Map.of(
+                    20145, List.of(drop(HARPY_FEATHER, 0.59)), // Harpy
+                    20158, List.of(drop(MEDUSA_VENOM, 0.61)), // Medusa
+                    20176, List.of(drop(WYRMS_TOOTH, 0.6)))) // Wyrm
+            .bonus(BONUS)
+            .bonusFrom(BONUS_COUNT)
+            .quitPage("-06.html")
+            .continuePage("-07.html")
+            .build();
+
+    private final PieceworkCourse course;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs != null) {
-            switch (event) {
-                case "30125-03.htm": {
-                    qs.startQuest();
-                    htmltext = event;
-                    break;
-                }
-                case "30125-06.html": {
-                    qs.exitQuest(true, true);
-                    htmltext = event;
-                    break;
-                }
-                case "30125-07.html": {
-                    htmltext = event;
-                    break;
-                }
-            }
-        }
-
-        return htmltext;
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = player.getLevel() < MIN_LEVEL ? "30125-01.htm" : "30125-02.htm";
-                break;
-            }
-            case State.STARTED: {
-                final long harpyFeathers = getQuestItemsCount(player, HARPY_FEATHER);
-                final long medusaVenoms = getQuestItemsCount(player, MEDUSA_VENOM);
-                final long wyrmsTeeth = getQuestItemsCount(player, WYRMS_TOOTH);
-                if ((harpyFeathers + medusaVenoms + wyrmsTeeth) > 0) {
-                    giveAdena(
-                            player,
-                            ((harpyFeathers * HARPY_FEATHER_ADENA)
-                                    + (medusaVenoms * MEDUSA_VENOM_ADENA)
-                                    + (wyrmsTeeth * WYRMS_TOOTH_ADENA)
-                                    + ((harpyFeathers + medusaVenoms + wyrmsTeeth) >= BONUS_COUNT ? BONUS : 0)),
-                            true);
-                    takeItems(player, -1, HARPY_FEATHER, MEDUSA_VENOM, WYRMS_TOOTH);
-                    htmltext = "30125-05.html";
-                } else {
-                    htmltext = "30125-04.html";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
-
-    @Override
-    public void onKill(Npc npc, Player player, boolean isPet) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && (getRandom(100) < MONSTERS.get(npc.getId()))) {
-            switch (npc.getId()) {
-                case 20145: {
-                    collectItems(player, HARPY_FEATHER, 1);
-                    break;
-                }
-                case 20158: {
-                    collectItems(player, MEDUSA_VENOM, 1);
-                    break;
-                }
-                case 20176: {
-                    collectItems(player, WYRMS_TOOTH, 1);
-                    break;
-                }
-            }
-
-            playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-        }
+    public void register(ScriptRegistration on) {
+        course.register(on, WORK);
     }
 }

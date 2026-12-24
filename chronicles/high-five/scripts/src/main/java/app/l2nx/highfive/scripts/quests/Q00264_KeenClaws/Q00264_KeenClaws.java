@@ -19,24 +19,29 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00264_KeenClaws;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import java.util.Arrays;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.message.view.SoundPlayed;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.List;
 import java.util.Map;
-import java.util.Map.Entry;
+import java.util.NavigableMap;
+import java.util.TreeMap;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Keen Claws (264)
  * @author xban1x
  */
-public class Q00264_KeenClaws extends Quest {
+@RequiredArgsConstructor
+public final class Q00264_KeenClaws implements Script {
     // Npc
     private static final int PAINT = 30136;
 
@@ -44,104 +49,69 @@ public class Q00264_KeenClaws extends Quest {
     private static final int WOLF_CLAW = 1367;
 
     // Monsters
-    private static final Map<Integer, List<ItemHolder>> MONSTER_CHANCES = new HashMap<>();
+    private static final Map<Integer, Claws> MONSTERS = Map.of(
+            20003, Claws.builder().chance(0.5).fewer(2).more(8).shareOfMore(0.5).build(), // Goblin
+            20456, Claws.builder().chance(1).fewer(1).more(2).shareOfMore(0.2).build()); // Ashen Wolf
 
-    // Rewards
-    private static final Map<Integer, List<ItemHolder>> REWARDS = new HashMap<>();
+    // Rewards: a draw gives the items of the first bound above it
+    private static final NavigableMap<Integer, List<ItemHolder>> REWARDS = new TreeMap<>(Map.of(
+            1, List.of(Items.item(4633, 1)),
+            2, List.of(Items.adena(2000)),
+            5, List.of(Items.item(5140, 1)),
+            8, List.of(Items.item(735, 1), Items.adena(50)),
+            11, List.of(Items.item(737, 1)),
+            14, List.of(Items.item(734, 1)),
+            17, List.of(Items.item(35, 1), Items.adena(50))));
 
     // Misc
     private static final int MIN_LEVEL = 3;
     private static final int WOLF_CLAW_COUNT = 50;
 
-    static {
-        MONSTER_CHANCES.put(20003, Arrays.asList(new ItemHolder(2, 25), new ItemHolder(8, 50)));
-        MONSTER_CHANCES.put(20456, Arrays.asList(new ItemHolder(1, 80), new ItemHolder(2, 100)));
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
 
-        REWARDS.put(1, Arrays.asList(new ItemHolder(4633, 1)));
-        REWARDS.put(2, Arrays.asList(new ItemHolder(57, 2000)));
-        REWARDS.put(5, Arrays.asList(new ItemHolder(5140, 1)));
-        REWARDS.put(8, Arrays.asList(new ItemHolder(735, 1), new ItemHolder(57, 50)));
-        REWARDS.put(11, Arrays.asList(new ItemHolder(737, 1)));
-        REWARDS.put(14, Arrays.asList(new ItemHolder(734, 1)));
-        REWARDS.put(17, Arrays.asList(new ItemHolder(35, 1), new ItemHolder(57, 50)));
-    }
-
-    public Q00264_KeenClaws() {
-        super(264);
-        addStartNpc(PAINT);
-        addTalkId(PAINT);
-        addKillId(MONSTER_CHANCES.keySet());
-        registerQuestItems(WOLF_CLAW);
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && event.equals("30136-03.htm")) {
-            qs.startQuest();
-            return event;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 264).items(WOLF_CLAW);
 
-        return null;
+        quest.start(PAINT)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30136-01.htm")
+                .offer("30136-02.htm")
+                .accept("30136-03.htm");
+        quest.talk(PAINT).atStep(COLLECT).open("30136-04.html");
+        quest.talk(PAINT).atStep(RETURN).run(this::reward);
+
+        MONSTERS.forEach((monster, claws) ->
+                quest.kill(monster).atStep(COLLECT).byKiller().run(kill -> collect(kill, claws)));
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null) && qs.isCond(1)) {
-            final int random = getRandom(100);
-            for (ItemHolder drop : MONSTER_CHANCES.get(npc.getId())) {
-                if (random < drop.getCount()) {
-                    if (giveItemRandomly(killer, WOLF_CLAW, drop.getId(), WOLF_CLAW_COUNT, 1, true)) {
-                        qs.setCond(2);
-                    }
-                    break;
-                }
-            }
+    private void collect(QuestKill kill, Claws claws) {
+        final int count = ClockBridge.random().nextDouble() < claws.shareOfMore() ? claws.more() : claws.fewer();
+        if (items.collect(kill.player(), kill.npc(), WOLF_CLAW, count, WOLF_CLAW_COUNT, claws.chance())) {
+            kill.progress().advanceQuietlyTo(RETURN);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getLevel() >= MIN_LEVEL) ? "30136-02.htm" : "30136-01.htm";
-                break;
-            }
-            case State.STARTED: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        htmltext = "30136-04.html";
-                        break;
-                    }
-                    case 2: {
-                        if (getQuestItemsCount(player, WOLF_CLAW) >= WOLF_CLAW_COUNT) {
-                            final int chance = getRandom(17);
-                            for (Entry<Integer, List<ItemHolder>> reward : REWARDS.entrySet()) {
-                                if (chance < reward.getKey()) {
-                                    for (ItemHolder item : reward.getValue()) {
-                                        rewardItems(player, item);
-                                    }
-
-                                    if (chance == 0) {
-                                        playSound(player, QuestSound.ITEMSOUND_QUEST_JACKPOT);
-                                    }
-                                    break;
-                                }
-                            }
-
-                            qs.exitQuest(true, true);
-                            htmltext = "30136-05.html";
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
+    private void reward(QuestTalk talk) {
+        if (items.count(talk.player(), WOLF_CLAW) < WOLF_CLAW_COUNT) {
+            talk.openNothingHere();
+            return;
         }
 
-        return htmltext;
+        final int draw = ClockBridge.random().nextInt(REWARDS.lastKey());
+        for (ItemHolder item : REWARDS.higherEntry(draw).getValue()) {
+            items.reward(talk.player(), item.getId(), item.getCount());
+        }
+        if (draw == 0) {
+            talk.player().tell(new SoundPlayed("ItemSound.quest_jackpot"));
+        }
+        talk.progress().finishRepeatable();
+        talk.open("30136-05.html");
     }
+
+    @Builder(toBuilder = true)
+    private record Claws(double chance, int fewer, int more, double shareOfMore) {}
 }
