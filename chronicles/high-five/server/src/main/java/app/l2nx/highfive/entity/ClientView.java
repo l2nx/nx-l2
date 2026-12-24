@@ -5,6 +5,7 @@
 package app.l2nx.highfive.entity;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Playable;
@@ -57,6 +58,7 @@ public final class ClientView {
     private boolean waiting;
     private boolean trimDue;
     // Null unless the viewer is being sent away with others.
+    private ClientPort address;
     private Parting parting;
     // The instance the viewer waits outside of meanwhile.
     private int cameFrom;
@@ -103,7 +105,7 @@ public final class ClientView {
         }
 
         if (lane == null) {
-            lane = GameClientGroup.laneOf(viewer.getPort());
+            lane = GameClientGroup.laneOf(address());
         }
         if (number == NO_NUMBER) {
             number = TAKEN_NUMBERS.nextClearBit(0);
@@ -117,6 +119,17 @@ public final class ClientView {
             countedCharacters++;
         }
         return true;
+    }
+
+    /**
+     * Where the lists send what their viewers are told. The first one for good: the player leaves the last list some passes after its
+     * client is gone, and until then it is a receiver like the others.
+     */
+    ClientPort address() {
+        if (address == null) {
+            address = viewer.getPort();
+        }
+        return address;
     }
 
     boolean hasRoomFor(int characters) {
