@@ -19,22 +19,25 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00186_ContractExecution;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q00184_ArtOfPersuasion.Q00184_ArtOfPersuasion;
-import app.l2nx.highfive.util.LocationUtil;
-import java.util.HashMap;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Contract Execution (186)
  * @author ivantotov
  */
-public class Q00186_ContractExecution extends Quest {
+@RequiredArgsConstructor
+public final class Q00186_ContractExecution implements Script {
     // NPCs
     private static final int MAESTRO_NIKOLA = 30621;
     private static final int RESEARCHER_LORAIN = 30673;
@@ -50,146 +53,101 @@ public class Q00186_ContractExecution extends Quest {
     private static final int MAX_LEVEL_FOR_EXP_SP = 47;
 
     // Monsters
-    private static final Map<Integer, Integer> MONSTERS = new HashMap<>();
+    private static final Map<Integer, Double> CHANCES_OF_AN_ACCESSORY = Map.of(
+            20577, 0.40, // Leto Lizardman
+            20578, 0.44, // Leto Lizardman Archer
+            20579, 0.46, // Leto Lizardman Soldier
+            20580, 0.88, // Leto Lizardman Warrior
+            20581, 0.50, // Leto Lizardman Shaman
+            20582, 1.0); // Leto Lizardman Overlord
 
-    static {
-        MONSTERS.put(20577, 40); // Leto Lizardman
-        MONSTERS.put(20578, 44); // Leto Lizardman Archer
-        MONSTERS.put(20579, 46); // Leto Lizardman Soldier
-        MONSTERS.put(20580, 88); // Leto Lizardman Warrior
-        MONSTERS.put(20581, 50); // Leto Lizardman Shaman
-        MONSTERS.put(20582, 100); // Leto Lizardman Overlord
-    }
+    private static final int BRING_THE_REPORT = 1;
+    private static final int FIND_AN_ACCESSORY = 2;
 
-    public Q00186_ContractExecution() {
-        super(186);
-        addStartNpc(RESEARCHER_LORAIN);
-        addTalkId(RESEARCHER_LORAIN, BLUEPRINT_SELLER_LUKA, MAESTRO_NIKOLA);
-        addKillId(MONSTERS.keySet());
-        registerQuestItems(METALLOGRAPH_RESEARCH_REPORT, LETO_LIZARDMAN_ACCESSORY);
-    }
+    // The journal of the client has no step for it.
+    private static final QuestCounter SHOWN_TO_LUKA = QuestCounter.named("shownToLuka");
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest =
+                quests.define(on, 186).items(METALLOGRAPH_RESEARCH_REPORT, LETO_LIZARDMAN_ACCESSORY);
 
-        String htmltext = null;
-        switch (event) {
-            case "30673-03.htm": {
-                if (!qs.isCreated()) {
-                    return null;
-                }
+        quest.start(RESEARCHER_LORAIN)
+                .onlyFor(this::hasTheCertificate)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30673-02.htm")
+                .offer("30673-01.htm")
+                .accept("30673-03.htm", this::begin);
+        quest.talk(RESEARCHER_LORAIN).atAnyStep().open("30673-04.html");
 
-                if ((player.getLevel() >= MIN_LEVEL) && hasQuestItems(player, LORAINES_CERTIFICATE)) {
-                    qs.startQuest();
-                    qs.setMemoState(1);
-                    giveItems(player, METALLOGRAPH_RESEARCH_REPORT, 1);
-                    takeItems(player, LORAINES_CERTIFICATE, -1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30621-02.html": {
-                if (qs.isMemoState(1)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30621-03.html": {
-                if (qs.isMemoState(1)) {
-                    qs.setMemoState(2);
-                    qs.setCond(2, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31437-03.html": {
-                if (qs.isMemoState(2) && hasQuestItems(player, LETO_LIZARDMAN_ACCESSORY)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31437-04.html": {
-                if (qs.isMemoState(2) && hasQuestItems(player, LETO_LIZARDMAN_ACCESSORY)) {
-                    qs.setMemoState(3);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31437-06.html": {
-                if (qs.isMemoState(3)) {
-                    giveAdena(player, 105083, true);
-                    if (player.getLevel() < MAX_LEVEL_FOR_EXP_SP) {
-                        addExpAndSp(player, 285935, 18711);
-                    }
+        quest.talk(MAESTRO_NIKOLA).atStep(BRING_THE_REPORT).open("30621-01.html");
+        quest.link(MAESTRO_NIKOLA, "30621-02.html").atStep(BRING_THE_REPORT).open();
+        quest.link(MAESTRO_NIKOLA, "30621-03.html").atStep(BRING_THE_REPORT).run(this::handOverTheReport);
+        quest.talk(MAESTRO_NIKOLA).atStep(FIND_AN_ACCESSORY).open("30621-04.html");
 
-                    qs.exitQuest(false, true);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
+        quest.talk(BLUEPRINT_SELLER_LUKA).atStep(FIND_AN_ACCESSORY).run(this::askForTheAccessory);
+        quest.link(BLUEPRINT_SELLER_LUKA, "31437-03.html")
+                .atStep(FIND_AN_ACCESSORY)
+                .run(this::offerTheAccessory);
+        quest.link(BLUEPRINT_SELLER_LUKA, "31437-04.html")
+                .atStep(FIND_AN_ACCESSORY)
+                .run(this::showTheAccessory);
+        quest.link(BLUEPRINT_SELLER_LUKA, "31437-06.html")
+                .atStep(FIND_AN_ACCESSORY)
+                .run(this::reward);
 
-        return htmltext;
+        CHANCES_OF_AN_ACCESSORY.forEach((lizardman, chance) -> quest.kill(lizardman)
+                .atStep(FIND_AN_ACCESSORY)
+                .byKiller()
+                .run(kill -> items.collect(kill.player(), kill.npc(), LETO_LIZARDMAN_ACCESSORY, 1, 1, chance)));
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null)
-                && qs.isMemoState(2)
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, false)
-                && (getRandom(100) < MONSTERS.get(npc.getId()))
-                && !hasQuestItems(killer, LETO_LIZARDMAN_ACCESSORY)) {
-            giveItems(killer, LETO_LIZARDMAN_ACCESSORY, 1);
-            playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
+    private boolean hasTheCertificate(Player player) {
+        return quests.of(player, Q00184_ArtOfPersuasion.class).isCompleted() && items.has(player, LORAINES_CERTIFICATE);
+    }
+
+    private void begin(QuestClick click) {
+        items.give(click.player(), METALLOGRAPH_RESEARCH_REPORT, 1);
+        items.takeAll(click.player(), LORAINES_CERTIFICATE);
+        click.open("30673-03.htm");
+    }
+
+    private void handOverTheReport(QuestClick click) {
+        click.progress().advanceTo(FIND_AN_ACCESSORY);
+        click.open("30621-03.html");
+    }
+
+    private void askForTheAccessory(QuestTalk talk) {
+        if (talk.progress().get(SHOWN_TO_LUKA) > 0) {
+            talk.open("31437-05.html");
+        } else {
+            talk.open(items.has(talk.player(), LETO_LIZARDMAN_ACCESSORY) ? "31437-02.html" : "31437-01.html");
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        final int memoState = qs.getMemoState();
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            if (npc.getId() == RESEARCHER_LORAIN) {
-                final QuestState q184 = player.getQuestState(Q00184_ArtOfPersuasion.class.getSimpleName());
-                if ((q184 != null) && q184.isCompleted() && hasQuestItems(player, LORAINES_CERTIFICATE)) {
-                    htmltext = player.getLevel() >= MIN_LEVEL ? "30673-01.htm" : "30673-02.htm";
-                }
-            }
-        } else if (qs.isStarted()) {
-            switch (npc.getId()) {
-                case RESEARCHER_LORAIN: {
-                    if (memoState >= 1) {
-                        htmltext = "30673-04.html";
-                    }
-                    break;
-                }
-                case MAESTRO_NIKOLA: {
-                    if (memoState == 1) {
-                        htmltext = "30621-01.html";
-                    } else if (memoState == 2) {
-                        htmltext = "30621-04.html";
-                    }
-                    break;
-                }
-                case BLUEPRINT_SELLER_LUKA: {
-                    if (memoState == 2) {
-                        htmltext = hasQuestItems(player, LETO_LIZARDMAN_ACCESSORY) ? "31437-02.html" : "31437-01.html";
-                    } else if (memoState == 3) {
-                        htmltext = "31437-05.html";
-                    }
-                    break;
-                }
-            }
-        } else if (qs.isCompleted() && (npc.getId() == RESEARCHER_LORAIN)) {
-            htmltext = getAlreadyCompletedMsg(player);
+    private void offerTheAccessory(QuestClick click) {
+        if (items.has(click.player(), LETO_LIZARDMAN_ACCESSORY)) {
+            click.open("31437-03.html");
         }
+    }
 
-        return htmltext;
+    private void showTheAccessory(QuestClick click) {
+        if (items.has(click.player(), LETO_LIZARDMAN_ACCESSORY)) {
+            click.progress().set(SHOWN_TO_LUKA, 1);
+            click.open("31437-04.html");
+        }
+    }
+
+    private void reward(QuestClick click) {
+        if (click.progress().get(SHOWN_TO_LUKA) > 0) {
+            items.rewardAdena(click.player(), 105083);
+            if (click.player().getLevel() < MAX_LEVEL_FOR_EXP_SP) {
+                quests.rewardExperience(click.player(), 285935, 18711);
+            }
+            click.progress().finish();
+            click.open("31437-06.html");
+        }
     }
 }

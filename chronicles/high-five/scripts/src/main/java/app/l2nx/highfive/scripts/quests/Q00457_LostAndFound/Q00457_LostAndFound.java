@@ -22,23 +22,35 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00457_LostAndFound;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.data.SpawnTable;
+import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.spawns.Spawn;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.QuestType;
-import app.l2nx.highfive.mechanics.script.State;
-import java.util.List;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Kill;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.script.Talk;
+import app.l2nx.highfive.script.TimerScope;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.movement.Movements;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Lost and Found (457)
  * @author nonom
  */
-public class Q00457_LostAndFound extends Quest {
+@RequiredArgsConstructor
+public final class Q00457_LostAndFound implements Script {
     // NPCs
     private static final int GUMIEL = 32759;
     private static final int ESCORT_CHECKER = 32764;
@@ -51,167 +63,142 @@ public class Q00457_LostAndFound extends Quest {
 
     // Misc
     private static final int PACKAGED_BOOK = 15716;
-    private static final int CHANCE_SPAWN = 1; // 1%
+    private static final int CHANCE_OF_GUMIEL = 1; // 1%
     private static final int MIN_LV = 82;
-    private static List<Spawn> escortCheckers;
+    private static final Duration LONGEST_ESCORT = Duration.ofMinutes(10);
+    private static final int AT_THE_EXIT = 1_000;
+    private static final int FAR = 1_000;
+    private static final int LOST = 5_000;
 
-    public Q00457_LostAndFound() {
-        super(457);
-        addStartNpc(GUMIEL);
-        addSpawnId(ESCORT_CHECKER);
-        addFirstTalkId(GUMIEL);
-        addTalkId(GUMIEL);
-        addKillId(SOLINA_CLAN);
+    private static final int LEAD_GUMIEL_OUT = 1;
+
+    private final ScriptState<Escort> escorts = ScriptState.of(Escort.class, Escort::new);
+
+    /** Whom Gumiel follows. */
+    private static final class Escort {
+        private int playerId;
+        private int warnings;
+        private TimerScope timers;
     }
 
+    private final Quests quests;
+    private final Items items;
+    private final Spawns spawns;
+    private final Movements movements;
+    private final Speech speech;
+    private final Timers timers;
+
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return getNoQuestMsg(player);
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 457);
 
-        String htmltext = null;
-        switch (event) {
-            case "32759-06.html": {
-                // This event answers with no page, so its action stays valid after the escort has ended.
-                if (!qs.isCreated() || (npc.getTarget() != null)) {
-                    return null;
-                }
+        on.npc(GUMIEL).firstTalk(this::greet);
+        quest.start(GUMIEL)
+                .daily("32759-02.html")
+                .requires(player -> player.getLevel() >= MIN_LV, "32759-03.html")
+                .offer("32759-01.htm")
+                .requires(click -> escorts.of(click.npc()).playerId == 0, "32759-01a.html")
+                .pages("32759-04.html", "32759-05.html", "32759-07.html")
+                .accept("32759-06.html", this::begin);
 
-                npc.setScriptValue(0);
-                qs.startQuest();
-                npc.setTarget(player);
-                npc.setWalking();
-                npc.getAI().setIntentionFollow(player);
-                startQuestTimer("CHECK", 1000, npc, player, true);
-                startQuestTimer("TIME_LIMIT", 600000, npc, player);
-                startQuestTimer("TALK_TIME", 120000, npc, player);
-                startQuestTimer("TALK_TIME2", 30000, npc, player);
-                break;
-            }
-            case "TALK_TIME": {
-                npc.say(ChatType.GENERAL, NpcStringId.AH_I_THINK_I_REMEMBER_THIS_PLACE);
-                break;
-            }
-            case "TALK_TIME2": {
-                npc.say(ChatType.GENERAL, NpcStringId.WHAT_WERE_YOU_DOING_HERE);
-                startQuestTimer("TALK_TIME3", 10 * 1000, npc, player);
-                break;
-            }
-            case "TALK_TIME3": {
-                npc.say(
-                        ChatType.GENERAL,
-                        NpcStringId.I_GUESS_YOU_RE_THE_SILENT_TYPE_THEN_ARE_YOU_LOOKING_FOR_TREASURE_LIKE_ME);
-                break;
-            }
-            case "TIME_LIMIT": {
-                startQuestTimer("STOP", 2000, npc, player);
-                qs.exitQuest(QuestType.DAILY);
-                break;
-            }
-            case "CHECK": {
-                final double distance = npc.calculateDistance3D(player);
-                if (distance > 1000) {
-                    if (distance > 5000) {
-                        startQuestTimer("STOP", 2000, npc, player);
-                        qs.exitQuest(QuestType.DAILY);
-                    } else if (npc.isScriptValue(0)) {
-                        npc.sayTo(player, ChatType.WHISPER, NpcStringId.HEY_DON_T_GO_SO_FAST);
-                        npc.setScriptValue(1);
-                    } else if (npc.isScriptValue(1)) {
-                        npc.sayTo(player, ChatType.WHISPER, NpcStringId.IT_S_HARD_TO_FOLLOW);
-                        npc.setScriptValue(2);
-                    } else if (npc.isScriptValue(2)) {
-                        startQuestTimer("STOP", 2000, npc, player);
-                        qs.exitQuest(QuestType.DAILY);
-                    }
-                }
-
-                for (Spawn escortSpawn : escortCheckers) {
-                    final Npc escort = escortSpawn.getLastSpawn();
-                    if ((escort != null) && npc.isInsideRadius2D(escort, 1000)) {
-                        startQuestTimer("STOP", 1000, npc, player);
-                        startQuestTimer("BYE", 3000, npc, player);
-                        cancelQuestTimer("CHECK", npc, player);
-                        npc.say(ChatType.NPC_GENERAL, NpcStringId.AH_FRESH_AIR);
-                        if (qs.isStarted()) {
-                            giveItems(player, PACKAGED_BOOK, 1);
-                            qs.exitQuest(QuestType.DAILY, true);
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
-            case "STOP": {
-                npc.setTarget(null);
-                npc.getAI().stopFollow();
-                npc.getAI().setIntentionIdle();
-                cancelQuestTimer("CHECK", npc, player);
-                cancelQuestTimer("TIME_LIMIT", npc, player);
-                cancelQuestTimer("TALK_TIME", npc, player);
-                cancelQuestTimer("TALK_TIME2", npc, player);
-                break;
-            }
-            case "BYE": {
-                npc.deleteMe();
-                break;
-            }
-            default: {
-                htmltext = event;
-                break;
-            }
-        }
-
-        return htmltext;
+        on.npc(SOLINA_CLAN).kill(this::findGumiel);
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        if (npc.getTarget() != null) {
-            return npc.getTarget().equals(player) ? "32759-08.html" : "32759-01a.html";
-        }
-
-        return "32759.html";
-    }
-
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getQuestState(player, true);
-        if ((getRandom(100) < CHANCE_SPAWN)
-                && (!qs.isCompleted() || qs.isNowAvailable())
-                && (player.getLevel() >= MIN_LV)) {
-            addSpawn(GUMIEL, npc);
+    private void greet(Talk talk) {
+        final int playerId = escorts.of(talk.npc()).playerId;
+        if (playerId == 0) {
+            talk.open("32759.html");
+        } else {
+            talk.open(playerId == talk.player().getObjectId() ? "32759-08.html" : "32759-01a.html");
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        String htmltext = getNoQuestMsg(player);
-        final QuestState qs = getQuestState(player, true);
-
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getLevel() >= MIN_LV) ? "32759-01.htm" : "32759-03.html";
-                break;
-            }
-            case State.COMPLETED: {
-                if (qs.isNowAvailable()) {
-                    qs.setState(State.CREATED);
-                    htmltext = (player.getLevel() >= MIN_LV) ? "32759-01.htm" : "32759-03.html";
-                } else {
-                    htmltext = "32759-02.html";
-                }
-                break;
-            }
+    /** Also who leads one already may find another, for somebody of the party. */
+    private void findGumiel(Kill kill) {
+        final QuestProgress progress = quests.of(kill.player(), getClass());
+        if ((ClockBridge.random().nextInt(100) < CHANCE_OF_GUMIEL)
+                && (kill.player().getLevel() >= MIN_LV)
+                && (progress.isStarted() || progress.mayBegin())) {
+            spawns.spawn(GUMIEL, kill.npc().getLocation());
         }
-
-        return htmltext;
     }
 
-    @Override
-    public void onSpawn(Npc npc) {
-        escortCheckers = SpawnTable.getInstance().getSpawns(ESCORT_CHECKER);
+    private void begin(QuestClick click) {
+        final Npc gumiel = click.npc();
+        final Player player = click.player();
+        final Escort escort = escorts.of(gumiel);
+        escort.playerId = player.getObjectId();
+        escort.warnings = 0;
+        movements.walk(gumiel);
+        movements.follow(gumiel, player);
+
+        // Not those of the player: when they leave the world, Gumiel has to become free for somebody else.
+        escort.timers = timers.with(gumiel);
+        escort.timers.every(Duration.ofSeconds(1), () -> check(gumiel, escort));
+        escort.timers.after(LONGEST_ESCORT, () -> lose(gumiel, escort));
+        say(gumiel, escort, 30, NpcStringId.WHAT_WERE_YOU_DOING_HERE);
+        say(gumiel, escort, 40, NpcStringId.I_GUESS_YOU_RE_THE_SILENT_TYPE_THEN_ARE_YOU_LOOKING_FOR_TREASURE_LIKE_ME);
+        say(gumiel, escort, 120, NpcStringId.AH_I_THINK_I_REMEMBER_THIS_PLACE);
+    }
+
+    private void say(Npc gumiel, Escort escort, int seconds, NpcStringId line) {
+        escort.timers.after(Duration.ofSeconds(seconds), () -> speech.say(gumiel, line));
+    }
+
+    private void check(Npc gumiel, Escort escort) {
+        final Player player = World.getPlayer(escort.playerId);
+        if ((player == null) || !quests.of(player, getClass()).isAtStep(LEAD_GUMIEL_OUT)) {
+            stop(gumiel, escort);
+            return;
+        }
+
+        final double distance = gumiel.calculateDistance3D(player);
+        if (distance > LOST) {
+            lose(gumiel, escort);
+            return;
+        }
+        if (distance > FAR) {
+            warn(gumiel, player, escort);
+        }
+        if (escort.playerId != 0) {
+            World.forFirstVisibleObjectInRange(
+                    gumiel,
+                    Npc.class,
+                    AT_THE_EXIT,
+                    npc -> npc.getId() == ESCORT_CHECKER,
+                    _ -> arrive(gumiel, player, escort));
+        }
+    }
+
+    private void warn(Npc gumiel, Player player, Escort escort) {
+        switch (escort.warnings) {
+            case 0 -> speech.whisper(gumiel, player, NpcStringId.HEY_DON_T_GO_SO_FAST);
+            case 1 -> speech.whisper(gumiel, player, NpcStringId.IT_S_HARD_TO_FOLLOW);
+            default -> lose(gumiel, escort);
+        }
+        escort.warnings++;
+    }
+
+    private void arrive(Npc gumiel, Player player, Escort escort) {
+        speech.say(gumiel, NpcStringId.AH_FRESH_AIR);
+        items.give(player, PACKAGED_BOOK, 1);
+        quests.of(player, getClass()).finish();
+        escort.timers.cancelAll();
+        movements.stay(gumiel);
+        timers.with(gumiel).after(Duration.ofSeconds(3), () -> spawns.despawn(gumiel));
+    }
+
+    private void lose(Npc gumiel, Escort escort) {
+        final Player player = World.getPlayer(escort.playerId);
+        if ((player != null) && quests.of(player, getClass()).isAtStep(LEAD_GUMIEL_OUT)) {
+            quests.of(player, getClass()).fail();
+        }
+        stop(gumiel, escort);
+    }
+
+    private void stop(Npc gumiel, Escort escort) {
+        escort.timers.cancelAll();
+        escort.playerId = 0;
+        movements.stay(gumiel);
     }
 }

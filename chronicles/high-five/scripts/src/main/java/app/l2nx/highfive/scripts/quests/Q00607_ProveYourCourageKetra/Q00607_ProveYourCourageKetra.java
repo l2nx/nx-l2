@@ -19,19 +19,21 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00607_ProveYourCourageKetra;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Prove Your Courage! (Ketra) (607)
  * @author malyelfik
  */
-public class Q00607_ProveYourCourageKetra extends Quest {
+@RequiredArgsConstructor
+public final class Q00607_ProveYourCourageKetra implements Script {
     // NPC
     private static final int KADUN = 31370;
 
@@ -46,79 +48,39 @@ public class Q00607_ProveYourCourageKetra extends Quest {
     // Misc
     private static final int MIN_LEVEL = 75;
 
-    public Q00607_ProveYourCourageKetra() {
-        super(607);
-        addStartNpc(KADUN);
-        addTalkId(KADUN);
-        addKillId(SHADITH);
-        registerQuestItems(SHADITH_HEAD);
-    }
+    private static final int KILL_SHADITH = 1;
+    private static final int RETURN = 2;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void actionForEachPlayer(Player player, Npc npc, boolean isSummon) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null)
-                && qs.isCond(1)
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, player, false)) {
-            giveItems(player, SHADITH_HEAD, 1);
-            qs.setCond(2, true);
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 607).items(SHADITH_HEAD);
+
+        quest.start(KADUN)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "31370-03.htm")
+                .requires(player -> items.has(player, KETRA_ALLIANCE_THREE), "31370-02.htm")
+                .offer("31370-01.htm")
+                .accept("31370-04.htm");
+        quest.talk(KADUN).atStep(KILL_SHADITH).open("31370-06.html");
+        quest.talk(KADUN).atStep(RETURN).open("31370-05.html");
+        quest.link(KADUN, "31370-07.html").atStep(RETURN).run(this::reward);
+
+        quest.kill(SHADITH).atStep(KILL_SHADITH).byEveryMember().run(this::giveTheHead);
     }
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = event;
-        switch (event) {
-            case "31370-04.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "31370-07.html": {
-                if (hasQuestItems(player, SHADITH_HEAD) && qs.isCond(2)) {
-                    giveItems(player, VALOR_TOTEM, 1);
-                    addExpAndSp(player, 10000, 0);
-                    qs.exitQuest(true, true);
-                } else {
-                    htmltext = getNoQuestMsg(player);
-                }
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
-        }
-
-        return htmltext;
+    private void giveTheHead(QuestKill kill) {
+        items.give(kill.player(), SHADITH_HEAD, 1);
+        kill.progress().advanceTo(RETURN);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        executeForEachPlayer(killer, npc, isSummon, true, false);
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getLevel() >= MIN_LEVEL)
-                        ? (hasQuestItems(player, KETRA_ALLIANCE_THREE)) ? "31370-01.htm" : "31370-02.htm"
-                        : "31370-03.htm";
-                break;
-            }
-            case State.STARTED: {
-                htmltext = (qs.isCond(2) && hasQuestItems(player, SHADITH_HEAD)) ? "31370-05.html" : "31370-06.html";
-                break;
-            }
+    private void reward(QuestClick click) {
+        if (items.has(click.player(), SHADITH_HEAD)) {
+            items.give(click.player(), VALOR_TOTEM, 1);
+            quests.rewardExperience(click.player(), 10000, 0);
+            click.progress().finishRepeatable();
+            click.open("31370-07.html");
         }
-
-        return htmltext;
     }
 }

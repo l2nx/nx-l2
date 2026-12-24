@@ -19,22 +19,33 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00409_PathOfTheElvenOracle;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.chat.Speech;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.message.view.GestureShown;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.ScriptState;
+import app.l2nx.highfive.world.ai.NpcAi;
+import app.l2nx.highfive.world.spawn.Spawns;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Path of the Elven Oracle (409)
  * @author ivantotov
  */
-public class Q00409_PathOfTheElvenOracle extends Quest {
+@RequiredArgsConstructor
+public final class Q00409_PathOfTheElvenOracle implements Script {
     // NPCs
     private static final int PRIEST_MANUEL = 30293;
     private static final int ALLANA = 30424;
@@ -58,274 +69,210 @@ public class Q00409_PathOfTheElvenOracle extends Quest {
     private static final int LIZARDMAN_WARRIOR = 27032;
     private static final int LIZARDMAN_SCOUT = 27033;
     private static final int LIZARDMAN_SOLDIER = 27034;
+    private static final int[] LIZARDMEN = {LIZARDMAN_WARRIOR, LIZARDMAN_SCOUT, LIZARDMAN_SOLDIER};
     private static final int TAMIL = 27035;
 
-    public Q00409_PathOfTheElvenOracle() {
-        super(409);
-        addStartNpc(PRIEST_MANUEL);
-        addTalkId(PRIEST_MANUEL, ALLANA, PERRIN);
-        addKillId(TAMIL, LIZARDMAN_WARRIOR, LIZARDMAN_SCOUT, LIZARDMAN_SOLDIER);
-        addAttackId(TAMIL, LIZARDMAN_WARRIOR, LIZARDMAN_SCOUT, LIZARDMAN_SOLDIER);
-        registerQuestItems(
-                CRYSTAL_MEDALLION,
-                SWINDLERS_MONEY,
-                ALLANA_OF_DAIRY,
-                LIZARD_CAPTAIN_ORDER,
-                HALF_OF_DAIRY,
-                TAMIL_NECKLACE);
+    private static final int MEET_ALLANA = 1;
+    private static final int FIGHT_FOR_ALLANA = 2;
+    private static final int SHOW_THE_ORDER = 3;
+    private static final int MEET_PERRIN = 4;
+    private static final int SHOW_THE_NECKLACE = 5;
+    private static final int BRING_THE_MONEY = 6;
+    private static final int TRY_AGAIN = 8;
+    private static final int RETURN = 9;
+
+    /** The monsters came once; who did not get their item has to ask for them again. */
+    private static final QuestCounter LIZARDMEN_CAME = QuestCounter.named("lizardmenCame");
+
+    private static final QuestCounter TAMIL_CAME = QuestCounter.named("tamilCame");
+
+    private final ScriptState<Fight> fights = ScriptState.of(Fight.class, Fight::new);
+
+    /** Only who fights alone gets the item. */
+    private static final class Fight {
+        private int fighter;
+        private boolean helped;
     }
 
+    private final Quests quests;
+    private final Items items;
+    private final Spawns spawns;
+    private final NpcAi ai;
+    private final Speech speech;
+
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 409)
+                .items(
+                        CRYSTAL_MEDALLION,
+                        SWINDLERS_MONEY,
+                        ALLANA_OF_DAIRY,
+                        LIZARD_CAPTAIN_ORDER,
+                        HALF_OF_DAIRY,
+                        TAMIL_NECKLACE);
 
-        String htmltext = null;
-        switch (event) {
-            case "ACCEPT": {
-                if (player.getPlayerClass() == PlayerClass.ELVEN_MAGE) {
-                    if (player.getLevel() >= MIN_LEVEL) {
-                        if (hasQuestItems(player, LEAF_OF_ORACLE)) {
-                            htmltext = "30293-04.htm";
-                        } else if (qs.isCreated()) {
-                            qs.startQuest();
-                            qs.setMemoState(1);
-                            giveItems(player, CRYSTAL_MEDALLION, 1);
-                            htmltext = "30293-05.htm";
-                        }
-                    } else {
-                        htmltext = "30293-03.htm";
-                    }
-                } else if (player.getPlayerClass() == PlayerClass.ORACLE) {
-                    htmltext = "30293-02a.htm";
-                } else {
-                    htmltext = "30293-02.htm";
-                }
-                break;
-            }
-            case "30424-08.html":
-            case "30424-09.html": {
-                htmltext = event;
-                break;
-            }
-            case "30424-07.html": {
-                if (qs.isMemoState(1)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "replay_1": {
-                if (!qs.isMemoState(1)) {
-                    return null;
-                }
+        quest.start(PRIEST_MANUEL)
+                .requires(player -> !items.has(player, LEAF_OF_ORACLE), "30293-04.htm")
+                .offer("30293-01.htm")
+                .requires(click -> click.player().getPlayerClass() != PlayerClass.ORACLE, "30293-02a.htm")
+                .requires(click -> click.player().getPlayerClass() == PlayerClass.ELVEN_MAGE, "30293-02.htm")
+                .requires(click -> click.player().getLevel() >= MIN_LEVEL, "30293-03.htm")
+                .accept("ACCEPT", this::begin);
+        quest.talk(PRIEST_MANUEL)
+                .atStep(MEET_ALLANA, FIGHT_FOR_ALLANA, TRY_AGAIN)
+                .run(this::encourage);
+        quest.talk(PRIEST_MANUEL)
+                .atStep(SHOW_THE_ORDER, MEET_PERRIN, SHOW_THE_NECKLACE, BRING_THE_MONEY)
+                .open("30293-07.html");
+        quest.talk(PRIEST_MANUEL).atStep(RETURN).run(this::reward);
 
-                qs.setMemoState(2);
-                addAttackDesire(addSpawn(LIZARDMAN_WARRIOR, npc, true, 0, false), player);
-                addAttackDesire(addSpawn(LIZARDMAN_SCOUT, npc, true, 0, false), player);
-                addAttackDesire(addSpawn(LIZARDMAN_SOLDIER, npc, true, 0, false), player);
-                break;
-            }
-            case "30428-02.html":
-            case "30428-03.html": {
-                if (qs.isMemoState(2)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "replay_2": {
-                if (qs.isMemoState(2)) {
-                    qs.setMemoState(3);
-                    addAttackDesire(addSpawn(TAMIL, npc, true, 0, true), player);
-                }
-                break;
-            }
-        }
+        quest.talkAfterwards(PRIEST_MANUEL).open("30293-04.htm");
 
-        return htmltext;
+        quest.talk(ALLANA).atStep(MEET_ALLANA, FIGHT_FOR_ALLANA, TRY_AGAIN).run(this::askForHelp);
+        quest.link(ALLANA, "30424-07.html", "30424-08.html", "30424-09.html")
+                .atStep(FIGHT_FOR_ALLANA)
+                .open();
+        quest.link(ALLANA, "replay_1").atStep(FIGHT_FOR_ALLANA).run(this::callTheLizardmen);
+        quest.talk(ALLANA).atStep(SHOW_THE_ORDER).run(this::handOverHalfOfTheDiary);
+        quest.talk(ALLANA).atStep(MEET_PERRIN).run(this::sendToPerrin);
+        quest.talk(ALLANA).atStep(SHOW_THE_NECKLACE).open("30424-03.html");
+        quest.talk(ALLANA).atStep(BRING_THE_MONEY).run(this::handOverTheDiary);
+        quest.talk(ALLANA).atStep(RETURN).open("30424-05.html");
+
+        quest.talk(PERRIN)
+                .atStep(MEET_PERRIN)
+                .run(talk -> talk.open(talk.progress().get(TAMIL_CAME) > 0 ? "30428-06.html" : "30428-01.html"));
+        quest.link(PERRIN, "30428-02.html", "30428-03.html").atStep(MEET_PERRIN).open();
+        quest.link(PERRIN, "replay_2").atStep(MEET_PERRIN).run(this::callTamil);
+        quest.talk(PERRIN).atStep(SHOW_THE_NECKLACE).run(this::payForTheNecklace);
+        quest.talk(PERRIN).atStep(BRING_THE_MONEY).open("30428-05.html");
+
+        on.npc(LIZARDMEN).attack(hit -> struck(hit, NpcStringId.THE_SACRED_FLAME_IS_OURS));
+        on.npc(TAMIL).attack(hit -> struck(hit, NpcStringId.AS_YOU_WISH_MASTER));
+        quest.kill(LIZARDMEN).atStep(FIGHT_FOR_ALLANA, TRY_AGAIN).byKiller().run(this::giveTheOrder);
+        quest.kill(TAMIL)
+                .atStep(MEET_PERRIN)
+                .byKiller()
+                .run(kill -> giveToALoneFighter(kill, TAMIL_NECKLACE, SHOW_THE_NECKLACE));
     }
 
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        if (getQuestState(attacker, false) != null) {
-            switch (npc.getScriptValue()) {
-                case 0: {
-                    switch (npc.getId()) {
-                        case LIZARDMAN_WARRIOR: {
-                            npc.say(ChatType.NPC_GENERAL, NpcStringId.THE_SACRED_FLAME_IS_OURS);
-                            break;
-                        }
-                        case LIZARDMAN_SCOUT: {
-                            npc.say(ChatType.NPC_GENERAL, NpcStringId.THE_SACRED_FLAME_IS_OURS);
-                            break;
-                        }
-                        case LIZARDMAN_SOLDIER: {
-                            npc.say(ChatType.NPC_GENERAL, NpcStringId.THE_SACRED_FLAME_IS_OURS);
-                            break;
-                        }
-                        case TAMIL: {
-                            npc.say(ChatType.NPC_GENERAL, NpcStringId.AS_YOU_WISH_MASTER);
-                            break;
-                        }
-                    }
+    private void begin(QuestClick click) {
+        items.give(click.player(), CRYSTAL_MEDALLION, 1);
+        click.open("30293-05.htm");
+    }
 
-                    npc.setScriptValue(1);
-                    npc.getVariables().set("firstAttacker", attacker.getObjectId());
-                    break;
-                }
-                case 1: {
-                    if (npc.getVariables().getInt("firstAttacker") != attacker.getObjectId()) {
-                        npc.setScriptValue(2);
-                    }
-                    break;
-                }
+    private void encourage(QuestTalk talk) {
+        final QuestProgress progress = talk.progress();
+        if (progress.get(LIZARDMEN_CAME) > 0) {
+            progress.set(LIZARDMEN_CAME, 0);
+            progress.advanceQuietlyTo(TRY_AGAIN);
+            talk.open("30293-09.html");
+        } else {
+            talk.open("30293-06.html");
+        }
+    }
+
+    private void askForHelp(QuestTalk talk) {
+        if (talk.progress().get(LIZARDMEN_CAME) > 0) {
+            talk.open("30424-05.html");
+        } else {
+            talk.progress().advanceTo(FIGHT_FOR_ALLANA);
+            talk.open("30424-01.html");
+        }
+    }
+
+    private void callTheLizardmen(QuestClick click) {
+        if (click.progress().get(LIZARDMEN_CAME) == 0) {
+            click.progress().set(LIZARDMEN_CAME, 1);
+            final Location place = click.npc().getLocation();
+            for (int lizardman : LIZARDMEN) {
+                ai.attack(spawns.spawnNear(lizardman, place), click.player());
             }
         }
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null)
-                && qs.isStarted()
-                && npc.isScriptValue(1)
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)) {
-            switch (npc.getId()) {
-                case LIZARDMAN_WARRIOR: {
-                    if (!hasQuestItems(killer, LIZARD_CAPTAIN_ORDER)) {
-                        npc.say(ChatType.NPC_GENERAL, NpcStringId.ARRGHH_WE_SHALL_NEVER_SURRENDER);
-                        giveItems(killer, LIZARD_CAPTAIN_ORDER, 1);
-                        qs.setCond(3, true);
-                    }
-                    break;
-                }
-                case LIZARDMAN_SCOUT:
-                case LIZARDMAN_SOLDIER: {
-                    if (!hasQuestItems(killer, LIZARD_CAPTAIN_ORDER)) {
-                        giveItems(killer, LIZARD_CAPTAIN_ORDER, 1);
-                        qs.setCond(3, true);
-                    }
-                    break;
-                }
-                case TAMIL: {
-                    if (!hasQuestItems(killer, TAMIL_NECKLACE)) {
-                        giveItems(killer, TAMIL_NECKLACE, 1);
-                        qs.setCond(5, true);
-                    }
-                    break;
-                }
-            }
+    private void callTamil(QuestClick click) {
+        if (click.progress().get(TAMIL_CAME) == 0) {
+            click.progress().set(TAMIL_CAME, 1);
+            ai.attack(spawns.summonNear(TAMIL, click.npc().getLocation()), click.player());
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated() || qs.isCompleted()) {
-            if (npc.getId() == PRIEST_MANUEL) {
-                if (!hasQuestItems(player, LEAF_OF_ORACLE)) {
-                    htmltext = "30293-01.htm";
-                } else {
-                    htmltext = "30293-04.htm";
-                }
-            }
-        } else if (qs.isStarted()) {
-            switch (npc.getId()) {
-                case PRIEST_MANUEL: {
-                    if (hasQuestItems(player, CRYSTAL_MEDALLION)) {
-                        if (!hasAtLeastOneQuestItem(
-                                player, SWINDLERS_MONEY, ALLANA_OF_DAIRY, LIZARD_CAPTAIN_ORDER, HALF_OF_DAIRY)) {
-                            if (qs.isMemoState(2)) {
-                                qs.setMemoState(1);
-                                qs.setCond(8);
-                                htmltext = "30293-09.html";
-                            } else {
-                                qs.setMemoState(1);
-                                htmltext = "30293-06.html";
-                            }
-                        } else if (hasQuestItems(player, SWINDLERS_MONEY, ALLANA_OF_DAIRY, LIZARD_CAPTAIN_ORDER)) {
-                            if (!hasQuestItems(player, HALF_OF_DAIRY)) {
-                                giveAdena(player, 163800, true);
-                                giveItems(player, LEAF_OF_ORACLE, 1);
-                                final int level = player.getLevel();
-                                if (level >= 20) {
-                                    addExpAndSp(player, 320534, 20392);
-                                } else if (level == 19) {
-                                    addExpAndSp(player, 456128, 27090);
-                                } else {
-                                    addExpAndSp(player, 591724, 33788);
-                                }
-
-                                qs.exitQuest(false, true);
-                                player.tell(GestureShown.of(player, 3));
-                                htmltext = "30293-08.html";
-                            }
-                        } else {
-                            htmltext = "30293-07.html";
-                        }
-                    }
-                    break;
-                }
-                case ALLANA: {
-                    if (hasQuestItems(player, CRYSTAL_MEDALLION)) {
-                        if (!hasAtLeastOneQuestItem(
-                                player, SWINDLERS_MONEY, ALLANA_OF_DAIRY, LIZARD_CAPTAIN_ORDER, HALF_OF_DAIRY)) {
-                            if (qs.isMemoState(2)) {
-                                htmltext = "30424-05.html";
-                            } else if (qs.isMemoState(1)) {
-                                qs.setCond(2, true);
-                                htmltext = "30424-01.html";
-                            }
-                        } else if (!hasAtLeastOneQuestItem(player, SWINDLERS_MONEY, ALLANA_OF_DAIRY, HALF_OF_DAIRY)
-                                && hasQuestItems(player, LIZARD_CAPTAIN_ORDER)) {
-                            qs.setMemoState(2);
-                            giveItems(player, HALF_OF_DAIRY, 1);
-                            qs.setCond(4, true);
-                            htmltext = "30424-02.html";
-                        } else if (!hasAtLeastOneQuestItem(player, SWINDLERS_MONEY, ALLANA_OF_DAIRY)
-                                && hasQuestItems(player, LIZARD_CAPTAIN_ORDER, HALF_OF_DAIRY)) {
-                            if ((qs.isMemoState(3)) && !hasQuestItems(player, TAMIL_NECKLACE)) {
-                                qs.setMemoState(2);
-                                qs.setCond(4, true);
-                                htmltext = "30424-06.html";
-                            } else {
-                                htmltext = "30424-03.html";
-                            }
-                        } else if (hasQuestItems(player, SWINDLERS_MONEY, LIZARD_CAPTAIN_ORDER, HALF_OF_DAIRY)
-                                && !hasQuestItems(player, ALLANA_OF_DAIRY)) {
-                            giveItems(player, ALLANA_OF_DAIRY, 1);
-                            takeItems(player, HALF_OF_DAIRY, 1);
-                            qs.setCond(9, true);
-                            htmltext = "30424-04.html";
-                        } else if (hasQuestItems(player, SWINDLERS_MONEY, LIZARD_CAPTAIN_ORDER, ALLANA_OF_DAIRY)) {
-                            qs.setCond(7, true);
-                            htmltext = "30424-05.html";
-                        }
-                    }
-                    break;
-                }
-                case PERRIN: {
-                    if (hasQuestItems(player, CRYSTAL_MEDALLION, LIZARD_CAPTAIN_ORDER, HALF_OF_DAIRY)) {
-                        if (hasQuestItems(player, TAMIL_NECKLACE)) {
-                            giveItems(player, SWINDLERS_MONEY, 1);
-                            takeItems(player, TAMIL_NECKLACE, 1);
-                            qs.setCond(6, true);
-                            htmltext = "30428-04.html";
-                        } else if (hasQuestItems(player, SWINDLERS_MONEY)) {
-                            htmltext = "30428-05.html";
-                        } else if (qs.isMemoState(3)) {
-                            htmltext = "30428-06.html";
-                        } else {
-                            htmltext = "30428-01.html";
-                        }
-                    }
-                    break;
-                }
-            }
+    private void struck(Attack hit, NpcStringId greeting) {
+        if (!quests.of(hit.player(), getClass()).isStarted()) {
+            return;
         }
 
-        return htmltext;
+        final Fight fight = fights.of(hit.npc());
+        if (fight.fighter == 0) {
+            fight.fighter = hit.player().getObjectId();
+            speech.say(hit.npc(), greeting);
+        } else if (fight.fighter != hit.player().getObjectId()) {
+            fight.helped = true;
+        }
+    }
+
+    private void giveTheOrder(QuestKill kill) {
+        if (giveToALoneFighter(kill, LIZARD_CAPTAIN_ORDER, SHOW_THE_ORDER)
+                && (kill.npc().getId() == LIZARDMAN_WARRIOR)) {
+            speech.say(kill.npc(), NpcStringId.ARRGHH_WE_SHALL_NEVER_SURRENDER);
+        }
+    }
+
+    private boolean giveToALoneFighter(QuestKill kill, int item, int nextStep) {
+        final Fight fight = fights.of(kill.npc());
+        if ((fight.fighter == 0) || fight.helped) {
+            return false;
+        }
+
+        items.give(kill.player(), item, 1);
+        kill.progress().advanceTo(nextStep);
+        return true;
+    }
+
+    private void handOverHalfOfTheDiary(QuestTalk talk) {
+        items.give(talk.player(), HALF_OF_DAIRY, 1);
+        talk.progress().advanceTo(MEET_PERRIN);
+        talk.open("30424-02.html");
+    }
+
+    private void sendToPerrin(QuestTalk talk) {
+        if (talk.progress().get(TAMIL_CAME) > 0) {
+            talk.progress().set(TAMIL_CAME, 0);
+            quests.playMilestone(talk.player());
+            talk.open("30424-06.html");
+        } else {
+            talk.open("30424-03.html");
+        }
+    }
+
+    private void payForTheNecklace(QuestTalk talk) {
+        if (items.exchange(talk.player(), Items.item(TAMIL_NECKLACE, 1), Items.item(SWINDLERS_MONEY, 1))) {
+            talk.progress().advanceTo(BRING_THE_MONEY);
+            talk.open("30428-04.html");
+        }
+    }
+
+    private void handOverTheDiary(QuestTalk talk) {
+        if (items.exchange(talk.player(), Items.item(HALF_OF_DAIRY, 1), Items.item(ALLANA_OF_DAIRY, 1))) {
+            talk.progress().advanceTo(RETURN);
+            talk.open("30424-04.html");
+        }
+    }
+
+    private void reward(QuestTalk talk) {
+        final Player player = talk.player();
+        items.rewardAdena(player, 163800);
+        items.give(player, LEAF_OF_ORACLE, 1);
+        if (player.getLevel() >= 20) {
+            quests.rewardExperience(player, 320534, 20392);
+        } else if (player.getLevel() == 19) {
+            quests.rewardExperience(player, 456128, 27090);
+        } else {
+            quests.rewardExperience(player, 591724, 33788);
+        }
+        talk.progress().finish();
+        quests.celebrate(player);
+        talk.open("30293-08.html");
     }
 }
