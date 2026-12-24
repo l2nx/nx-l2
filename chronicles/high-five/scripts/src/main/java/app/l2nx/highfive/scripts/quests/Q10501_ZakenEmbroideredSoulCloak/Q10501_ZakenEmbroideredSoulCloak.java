@@ -19,23 +19,19 @@
  */
 package app.l2nx.highfive.scripts.quests.Q10501_ZakenEmbroideredSoulCloak;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.soulcloak.SoulCloak;
+import app.l2nx.highfive.scripts.quests.soulcloak.SoulCloakCourse;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Zaken Embroidered Soul Cloak (10501)
  * @author Zoey76
  */
-public class Q10501_ZakenEmbroideredSoulCloak extends Quest {
-    // NPC
-    private static final int OLF_ADAMS = 32612;
-
+@RequiredArgsConstructor
+public final class Q10501_ZakenEmbroideredSoulCloak implements Script {
     // Monster
     private static final int ZAKEN = 29181;
 
@@ -45,83 +41,19 @@ public class Q10501_ZakenEmbroideredSoulCloak extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 78;
-    private static final int FRAGMENT_COUNT = 20;
 
-    public Q10501_ZakenEmbroideredSoulCloak() {
-        super(10501);
-        addStartNpc(OLF_ADAMS);
-        addTalkId(OLF_ADAMS);
-        addKillId(ZAKEN);
-        registerQuestItems(ZAKENS_SOUL_FRAGMENT);
-    }
+    private final SoulCloakCourse course;
 
     @Override
-    public void actionForEachPlayer(Player player, Npc npc, boolean isSummon) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null)
-                && qs.isCond(1)
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, player, false)) {
-            final long currentCount = getQuestItemsCount(player, ZAKENS_SOUL_FRAGMENT);
-            final long count = getRandom(1, 3);
-            if (count >= (FRAGMENT_COUNT - currentCount)) {
-                collectItems(player, ZAKENS_SOUL_FRAGMENT, FRAGMENT_COUNT - currentCount);
-                qs.setCond(2, true);
-            } else {
-                collectItems(player, ZAKENS_SOUL_FRAGMENT, count);
-                playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            }
-        }
-    }
-
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && (player.getLevel() >= MIN_LEVEL) && event.equals("32612-04.html")) {
-            qs.startQuest();
-            return event;
-        }
-
-        return null;
-    }
-
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        executeForEachPlayer(killer, npc, isSummon, true, true);
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getLevel() < MIN_LEVEL) ? "32612-02.html" : "32612-01.htm";
-                break;
-            }
-            case State.STARTED: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        htmltext = "32612-05.html";
-                        break;
-                    }
-                    case 2: {
-                        if (getQuestItemsCount(player, ZAKENS_SOUL_FRAGMENT) >= FRAGMENT_COUNT) {
-                            giveItems(player, SOUL_CLOAK_OF_ZAKEN, 1);
-                            playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                            qs.exitQuest(false, true);
-                            htmltext = "32612-06.html";
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
-            case State.COMPLETED: {
-                htmltext = "32612-03.html";
-                break;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        course.register(
+                on,
+                SoulCloak.builder()
+                        .questId(10501)
+                        .minLevel(MIN_LEVEL)
+                        .bosses(List.of(ZAKEN))
+                        .fragment(ZAKENS_SOUL_FRAGMENT)
+                        .cloak(SOUL_CLOAK_OF_ZAKEN)
+                        .build());
     }
 }

@@ -19,19 +19,26 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00602_ShadowOfLight;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.List;
+import java.util.Map;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Shadow of Light (602)<br>
  * Original Jython script by disKret.
  * @author malyelfik
  */
-public class Q00602_ShadowOfLight extends Quest {
+@RequiredArgsConstructor
+public final class Q00602_ShadowOfLight implements Script {
     // NPC
     private static final int EYE_OF_ARGOS = 31683;
 
@@ -39,94 +46,66 @@ public class Q00602_ShadowOfLight extends Quest {
     private static final int EYE_OF_DARKNESS = 7189;
 
     // Monsters
-    private static final int[] MOBS = {21299, 21304};
+    private static final Map<Integer, Double> CHANCES_OF_AN_EYE = Map.of(
+            21299, 0.56,
+            21304, 0.8);
 
-    // Reward
-    private static final int[][] REWARD = {
-        {6699, 40000, 120000, 20000},
-        {6698, 60000, 110000, 15000},
-        {6700, 40000, 150000, 10000},
-        {0, 100000, 140000, 11250}
-    };
+    // Misc
+    private static final int MIN_LEVEL = 68;
+    private static final int EYES = 100;
+    private static final int PARTS = 3;
 
-    public Q00602_ShadowOfLight() {
-        super(602);
-        addStartNpc(EYE_OF_ARGOS);
-        addTalkId(EYE_OF_ARGOS);
-        addKillId(MOBS);
-        registerQuestItems(EYE_OF_DARKNESS);
-    }
+    private static final List<Reward> REWARDS = List.of(
+            Reward.builder().part(6699).adena(40000).exp(120000).sp(20000).build(),
+            Reward.builder().part(6698).adena(60000).exp(110000).sp(15000).build(),
+            Reward.builder().part(6700).adena(40000).exp(150000).sp(10000).build(),
+            Reward.builder().adena(100000).exp(140000).sp(11250).build());
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
 
-        String htmltext = event;
-        switch (event) {
-            case "31683-02.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "31683-05.html": {
-                if (getQuestItemsCount(player, EYE_OF_DARKNESS) < 100) {
-                    return "31683-06.html";
-                }
+    private final Quests quests;
+    private final Items items;
 
-                final int i = getRandom(4);
-                if (i < 3) {
-                    giveItems(player, REWARD[i][0], 3);
-                }
-
-                giveAdena(player, REWARD[i][1], true);
-                addExpAndSp(player, REWARD[i][2], REWARD[i][3]);
-                qs.exitQuest(true, true);
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    /** @param part of a piece of jewellery, {@code null} for a reward without one */
+    @Builder
+    private record Reward(Integer part, long adena, long exp, int sp) {}
 
     @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 602).items(EYE_OF_DARKNESS);
+
+        quest.start(EYE_OF_ARGOS)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "31683-00.htm")
+                .offer("31683-01.htm")
+                .accept("31683-02.htm");
+        quest.talk(EYE_OF_ARGOS).atStep(COLLECT).open("31683-03.html");
+        quest.talk(EYE_OF_ARGOS).atStep(RETURN).open("31683-04.html");
+        quest.link(EYE_OF_ARGOS, "31683-05.html").atAnyStep().run(this::reward);
+
+        CHANCES_OF_AN_EYE.forEach((monster, chance) ->
+                quest.kill(monster).atStep(COLLECT).byKiller().run(kill -> collect(kill, chance)));
+    }
+
+    private void collect(QuestKill kill, double chance) {
+        if (items.collect(kill.player(), kill.npc(), EYE_OF_DARKNESS, 1, EYES, chance)) {
+            kill.progress().advanceQuietlyTo(RETURN);
+        }
+    }
+
+    private void reward(QuestClick click) {
+        if (items.count(click.player(), EYE_OF_DARKNESS) < EYES) {
+            click.open("31683-06.html");
             return;
         }
 
-        final int chance = (npc.getId() == MOBS[0]) ? 560 : 800;
-        if (qs.isCond(1) && (getRandom(1000) < chance)) {
-            collectItems(player, EYE_OF_DARKNESS, 1);
-            if (getQuestItemsCount(player, EYE_OF_DARKNESS) >= 100) {
-                qs.setCond(2, true);
-            } else {
-                playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            }
+        final Reward reward = REWARDS.get(ClockBridge.random().nextInt(REWARDS.size()));
+        if (reward.part() != null) {
+            items.give(click.player(), reward.part(), PARTS);
         }
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getLevel() >= 68) ? "31683-01.htm" : "31683-00.htm";
-                break;
-            }
-            case State.STARTED: {
-                htmltext = (qs.isCond(1)) ? "31683-03.html" : "31683-04.html";
-                break;
-            }
-        }
-
-        return htmltext;
+        items.rewardAdena(click.player(), reward.adena());
+        quests.rewardExperience(click.player(), reward.exp(), reward.sp());
+        click.progress().finishRepeatable();
+        click.open("31683-05.html");
     }
 }
