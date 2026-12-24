@@ -31,7 +31,7 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.Fort;
-import app.l2nx.highfive.util.ArrayUtil;
+import org.apache.commons.lang3.ArrayUtils;
 
 /**
  * Path to Becoming a Lord - Dion (709)
@@ -140,7 +140,7 @@ public class Q00709_PathToBecomingALordDion extends Quest {
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
         final QuestState qs = killer.getQuestState(getName());
-        if ((qs != null) && qs.isCond(6) && ArrayUtil.contains(OL_MAHUMS, npc.getId())) {
+        if ((qs != null) && qs.isCond(6) && ArrayUtils.contains(OL_MAHUMS, npc.getId())) {
             if ((npc.getId() != BLOODY_AXE_AIDE) && (getRandom(9) == 0)) {
                 addSpawn(BLOODY_AXE_AIDE, npc, true, 300000);
             } else if (npc.getId() == BLOODY_AXE_AIDE) {
@@ -153,7 +153,7 @@ public class Q00709_PathToBecomingALordDion extends Quest {
                 && (qs.getState() == State.STARTED)
                 && qs.isCond(0)
                 && isLordAvailable(8, qs)
-                && ArrayUtil.contains(MANDRAGORAS, npc.getId())
+                && ArrayUtils.contains(MANDRAGORAS, npc.getId())
                 && (getQuestItemsCount(killer, MANDRAGORA_ROOT) < 100)) {
             collectItems(killer, MANDRAGORA_ROOT, 1);
         }

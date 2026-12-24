@@ -23,7 +23,7 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.util.ArrayUtil;
+import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 
 /**
@@ -83,7 +83,7 @@ public class TeleportToUndergroundColiseum extends Script {
 
     @Override
     public String onTalk(Npc npc, Player player) {
-        if (ArrayUtil.contains(MANAGERS, npc.getId())) {
+        if (ArrayUtils.contains(MANAGERS, npc.getId())) {
             player.teleToLocation(getRandomEntry(RETURN_LOCS), false);
         } else {
             player.teleToLocation(getRandomEntry(COLISEUM_LOCS), false);
