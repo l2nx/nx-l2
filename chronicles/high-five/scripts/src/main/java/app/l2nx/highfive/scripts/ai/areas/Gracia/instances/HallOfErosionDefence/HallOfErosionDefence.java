@@ -68,6 +68,8 @@ import org.apache.commons.lang3.ArrayUtils;
 
 @Slf4j
 public class HallOfErosionDefence extends Script {
+    private static final SeedOfInfinity SEED_OF_INFINITY = new SeedOfInfinity();
+
     private static final String HALL = NpcStringId.HALL_OF_EROSION.getText();
     private static final String SIDE = NpcStringId.DEFEND.getText();
 
@@ -687,7 +689,7 @@ public class HallOfErosionDefence extends Script {
                 if (inst != null) {
                     // One that everybody has left was not defended.
                     if (inst.getPlayerCount() > 0) {
-                        SeedOfInfinity.notifyHoEDefSuccess();
+                        SEED_OF_INFINITY.countDefenceOfErosion();
                     }
 
                     for (Player player : world.getAllowed()) {

@@ -72,6 +72,8 @@ import org.apache.commons.lang3.ArrayUtils;
 
 @Slf4j
 public class HeartInfinityAttack extends Script {
+    private static final SeedOfInfinity SEED_OF_INFINITY = new SeedOfInfinity();
+
     private static final String HALL = NpcStringId.HEART_OF_IMMORTALITY.getText();
     private static final String SIDE = NpcStringId.ATTACK.getText();
 
@@ -754,7 +756,7 @@ public class HeartInfinityAttack extends Script {
                 endConquest(
                         world,
                         NpcStringId.CONGRATULATIONS_YOU_HAVE_SUCCEEDED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE);
-                SeedOfInfinity.notifyEkimusKill();
+                SEED_OF_INFINITY.countEkimus();
                 playMovie(world, Movie.SC_ECHMUS_SUCCESS);
             }
 
