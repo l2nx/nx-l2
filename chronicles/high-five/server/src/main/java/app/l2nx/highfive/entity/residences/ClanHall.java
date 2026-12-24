@@ -358,19 +358,15 @@ public abstract class ClanHall {
         WorldPartition.assertOwner();
         return (player != null)
                 && ResidenceFunctions.payFor(
-                        player, lease, getPersistentId(), () -> changeFunction(type, level, lease, rate, addNew));
-    }
-
-    private void changeFunction(int type, int level, int lease, long rate, boolean addNew) {
-        if (addNew) {
-            functions.put(new ClanHallFunction(type, level, lease, rate, 0, false));
-        } else if ((level == 0) && (lease == 0)) {
-            removeFunction(type);
-        } else if ((lease - functions.get(type).getLease()) > 0) {
-            functions.put(new ClanHallFunction(type, level, lease, rate, -1, false));
-        } else {
-            functions.get(type).change(level, lease);
-        }
+                        player,
+                        lease,
+                        getPersistentId(),
+                        () -> functions.change(
+                                type,
+                                level,
+                                lease,
+                                addNew,
+                                endTime -> new ClanHallFunction(type, level, lease, rate, endTime, false)));
     }
 
     public int getGrade() {

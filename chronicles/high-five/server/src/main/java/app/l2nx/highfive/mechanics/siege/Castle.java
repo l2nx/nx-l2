@@ -568,19 +568,15 @@ public class Castle extends AbstractResidence {
         WorldPartition.assertOwner();
         return (player != null)
                 && ResidenceFunctions.payFor(
-                        player, lease, persistentId, () -> changeFunction(type, lvl, lease, rate, addNew));
-    }
-
-    private void changeFunction(int type, int lvl, int lease, long rate, boolean addNew) {
-        if (addNew) {
-            function.put(new CastleFunction(type, lvl, lease, rate, 0, false));
-        } else if ((lvl == 0) && (lease == 0)) {
-            removeFunction(type);
-        } else if ((lease - function.get(type).getLease()) > 0) {
-            function.put(new CastleFunction(type, lvl, lease, rate, -1, false));
-        } else {
-            function.get(type).change(lvl, lease);
-        }
+                        player,
+                        lease,
+                        persistentId,
+                        () -> function.change(
+                                type,
+                                lvl,
+                                lease,
+                                addNew,
+                                endTime -> new CastleFunction(type, lvl, lease, rate, endTime, false)));
     }
 
     public void activateInstance() {

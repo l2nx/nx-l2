@@ -14,6 +14,7 @@ import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.residences.function.AbstractResidenceFunctionTest.TestFunction;
 import app.l2nx.highfive.item.ItemContainer;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.Consumer;
@@ -105,6 +106,41 @@ class ResidenceFunctionsTest {
             });
 
             assertThat(actual).containsExactly(0, null);
+        }
+    }
+
+    @Nested
+    class Change {
+        /** Those of {@link TestFunction}. */
+        private static final int TYPE = 3;
+
+        private static final int LEASE = 1_000;
+
+        private final List<Long> made = new ArrayList<>();
+
+        private TestFunction order(int level, int lease, boolean added) {
+            return WorldLoopExtension.callInPass(() -> {
+                functions.change(TYPE, level, lease, added, endTime -> {
+                    made.add(endTime);
+                    return ownedFunction();
+                });
+                return functions.get(TYPE);
+            });
+        }
+
+        @Test
+        void change_shouldAddReplaceTurnDownAndRemove_byWhatIsOrdered() {
+            final TestFunction added = order(1, LEASE, true);
+            final TestFunction better = order(2, LEASE + 1, false);
+            final TestFunction cheaper = order(1, LEASE - 1, false);
+            final TestFunction removed = order(0, 0, false);
+
+            assertThat(made).as("the ends of those made anew").containsExactly(0L, -1L);
+            assertThat(better).isNotSameAs(added);
+            assertThat(cheaper).isSameAs(better);
+            assertThat(WorldLoopExtension.<Integer>callInPass(cheaper::getLease))
+                    .isEqualTo(LEASE - 1);
+            assertThat(removed).isNull();
         }
     }
 }
