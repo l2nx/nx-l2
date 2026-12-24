@@ -43,6 +43,7 @@ public enum ScriptText implements TextKey {
     CTF_CARRIER_LEFT,
     CTF_ENEMY_BRINGS_FLAG,
     CTF_FLAG_BACK,
+    CTF_KILL_REPORT,
     CTF_STARTED,
     DIVORCED,
     DROP_SPAWN_NOT_FOUND,

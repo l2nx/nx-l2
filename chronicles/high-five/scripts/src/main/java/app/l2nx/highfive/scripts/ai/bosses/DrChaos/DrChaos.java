@@ -364,18 +364,18 @@ public class DrChaos extends Script {
 
         final int chance = getRandom(300);
         if (chance < 3) {
-            String message;
+            final NpcStringId message;
             switch (chance) {
                 case 0: {
-                    message = "Bwah-ha-ha! Your doom is at hand! Behold the Ultra Secret Super Weapon!";
+                    message = NpcStringId.BWAH_HA_HA_YOUR_DOOM_IS_AT_HAND_BEHOLD_THE_ULTRA_SECRET_SUPER_WEAPON;
                     break;
                 }
                 case 1: {
-                    message = "Foolish, insignificant creatures! How dare you challenge me!";
+                    message = NpcStringId.FOOLISH_INSIGNIFICANT_CREATURES_HOW_DARE_YOU_CHALLENGE_ME;
                     break;
                 }
                 default: {
-                    message = "I see that none will challenge me now!";
+                    message = NpcStringId.I_SEE_THAT_NONE_WILL_CHALLENGE_ME_NOW;
                     break;
                 }
             }

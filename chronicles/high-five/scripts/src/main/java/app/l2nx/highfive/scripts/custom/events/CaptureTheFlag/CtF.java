@@ -28,7 +28,6 @@ package app.l2nx.highfive.scripts.custom.events.CaptureTheFlag;
 
 import static java.util.concurrent.TimeUnit.MINUTES;
 
-import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
 import app.l2nx.highfive.chat.view.ScreenLineShown;
@@ -1295,10 +1294,13 @@ public class CtF extends Event {
                 PLAYER_SCORES.put(killer, PLAYER_SCORES.get(killer) + 1);
                 PVP_WORLD.tell(MatchScoresShown.of(MatchPhase.GOES_ON, MapUtil.sortByValue(PLAYER_SCORES, true)));
 
-                final String report = "I have killed " + killedPlayer.getName() + "!";
+                final ServerLineShown report = ServerLineShown.saying(
+                                ChatType.WHISPER, killer.getName(), ScriptText.CTF_KILL_REPORT)
+                        .player(killedPlayer.getName())
+                        .build();
                 for (Player activeChar : getParticipantTeam(killer)) {
                     if (activeChar != null) {
-                        ChatService.notice(activeChar, ChatType.WHISPER, killer.getName(), report);
+                        activeChar.tell(report);
                     }
                 }
             }
