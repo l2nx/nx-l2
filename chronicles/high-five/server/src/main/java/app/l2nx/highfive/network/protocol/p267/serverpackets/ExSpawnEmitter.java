@@ -19,38 +19,25 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.replication.CrowdEvent;
+import app.l2nx.highfive.skill.view.SoulTaken;
 import app.l2nx.network.codec.PacketWriter;
 
 /**
  * @author KenM
  */
-public class ExSpawnEmitter extends ServerPacket implements CrowdEvent {
-    private final int playerObjectId;
-    private final int npcObjectId;
+public class ExSpawnEmitter extends ServerPacket {
+    private final SoulTaken event;
 
-    public ExSpawnEmitter(int playerObjectId, int npcObjectId) {
-        this.playerObjectId = playerObjectId;
-        this.npcObjectId = npcObjectId;
-    }
-
-    public ExSpawnEmitter(Player player, Npc npc) {
-        this(player.getObjectId(), npc.getObjectId());
+    public ExSpawnEmitter(SoulTaken event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_SPAWN_EMITTER.writeId(this, buffer);
-        buffer.writeInt(npcObjectId);
-        buffer.writeInt(playerObjectId);
-        buffer.writeInt(0); // ?
-    }
-
-    @Override
-    public Kind crowdKind() {
-        return Kind.CAST;
+        buffer.writeInt(event.npcHandle());
+        buffer.writeInt(event.handle());
+        buffer.writeInt(0);
     }
 }

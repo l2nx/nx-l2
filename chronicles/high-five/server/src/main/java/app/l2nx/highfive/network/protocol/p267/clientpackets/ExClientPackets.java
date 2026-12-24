@@ -71,7 +71,6 @@ public enum ExClientPackets {
     REQUEST_EX_DOMINION_INFO(0x58, RequestDominionInfo::new),
     REQUEST_EX_CLEFT_ENTER(0x59, null),
     REQUEST_EX_CUBE_GAME_CHANGE_TEAM(0x5A, RequestExCubeGameChangeTeam::new),
-    END_SCENE_PLAYER(0x5B, EndScenePlayer::new),
     REQUEST_EX_CUBE_GAME_READY_ANSWER(0x5C, RequestExCubeGameReadyAnswer::new),
     REQUEST_EX_LIST_MPCC_WAITING(0x5D, null),
     REQUEST_EX_MANAGE_MPCC_ROOM(0x5E, null),
