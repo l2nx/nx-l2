@@ -56,12 +56,8 @@ import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.subclass.ClassTransfers;
-import it.unimi.dsi.fastutil.ints.Int2IntLinkedOpenHashMap;
-import it.unimi.dsi.fastutil.ints.Int2IntMap;
-import it.unimi.dsi.fastutil.ints.Int2IntMaps;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
-import java.io.File;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -71,11 +67,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
-import javax.xml.parsers.DocumentBuilderFactory;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import org.w3c.dom.Node;
-import org.w3c.dom.NodeList;
 
 /**
  * Manages the complete rebirth system lifecycle for players.<br>
@@ -98,10 +91,6 @@ public final class RebirthManager {
     private static final int SKILLS_PER_ROW = 3;
     private static final int SKILL_ICON_PADDING_THRESHOLD = 1000;
 
-    private static final String CLASS_LIST_FILE = "data/stats/players/classList.xml";
-
-    private Int2IntMap rootClassIds = Int2IntMaps.EMPTY_MAP;
-
     private final IntSet rebirthOperationsInProgress = new IntOpenHashSet();
     private final IntSet rebirthSkillOperationsInProgress = new IntOpenHashSet();
 
@@ -109,23 +98,14 @@ public final class RebirthManager {
         instance = this;
     }
 
-    public void load() {
-        WorldPartition.assertOwner();
-        rootClassIds = loadRootClassIds();
-    }
-
     private boolean isStartingClassSkill(Player player, Skill skill) {
         if ((player == null) || (skill == null)) {
             return false;
         }
 
-        final int rootClassId = getRootClassId(PlayerClasses.of(player).getBase());
-        final PlayerClass rootClass = PlayerClass.getPlayerClass(rootClassId);
-        if (rootClass == null) {
-            return false;
-        }
-
-        return isSkillInTree(skill, SkillTreeData.getInstance().getCompleteClassSkillTree(rootClass));
+        final PlayerClass baseClass =
+                PlayerClass.getPlayerClass(PlayerClasses.of(player).getBase());
+        return isSkillInTree(skill, SkillTreeData.getInstance().getCompleteClassSkillTree(baseClass.getRootClass()));
     }
 
     private boolean isTransferSkill(Player player, Skill skill) {
@@ -833,86 +813,6 @@ public final class RebirthManager {
 
         final long skillHashCode = SkillData.getSkillHashCode(skill.getId(), skill.getLevel());
         return tree.containsKey(Integer.valueOf((int) skillHashCode)) || tree.containsKey(Long.valueOf(skillHashCode));
-    }
-
-    private int getRootClassId(int classId) {
-        if (rootClassIds.containsKey(classId)) {
-            return rootClassIds.get(classId);
-        }
-
-        final PlayerClass playerClass = PlayerClass.getPlayerClass(classId);
-        if (playerClass != null) {
-            return playerClass.getRootClass().getId();
-        }
-        return classId;
-    }
-
-    private Int2IntMap loadRootClassIds() {
-        final File file = new File(CLASS_LIST_FILE);
-        if (!file.exists()) {
-            log.warn("Rebirth class list file not found: {}", CLASS_LIST_FILE);
-            return Int2IntMaps.EMPTY_MAP;
-        }
-
-        final Int2IntMap loaded = new Int2IntLinkedOpenHashMap();
-
-        final Map<Integer, Integer> parentClassIds = new HashMap<>();
-        try {
-            final DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-            final NodeList classNodes = factory.newDocumentBuilder().parse(file).getElementsByTagName("class");
-            for (int i = 0; i < classNodes.getLength(); i++) {
-                final Node classNode = classNodes.item(i);
-                final int classId = parseIntAttribute(classNode, "classId", -1);
-                if (classId < 0) {
-                    continue;
-                }
-
-                parentClassIds.put(
-                        Integer.valueOf(classId), Integer.valueOf(parseIntAttribute(classNode, "parentClassId", -1)));
-            }
-
-            for (Integer classId : parentClassIds.keySet()) {
-                loaded.put(classId.intValue(), resolveRootClassId(classId.intValue(), parentClassIds));
-            }
-        } catch (Exception e) {
-            log.warn("Failed to parse rebirth class list file: {}", CLASS_LIST_FILE, e);
-        }
-
-        return Int2IntMaps.unmodifiable(loaded);
-    }
-
-    private int resolveRootClassId(int classId, Map<Integer, Integer> parentClassIds) {
-        int currentClassId = classId;
-        final Set<Integer> visited = new HashSet<>();
-        while (visited.add(Integer.valueOf(currentClassId))) {
-            final Integer parentClassId = parentClassIds.get(Integer.valueOf(currentClassId));
-            if ((parentClassId == null) || (parentClassId.intValue() < 0)) {
-                return currentClassId;
-            }
-            currentClassId = parentClassId.intValue();
-        }
-        return classId;
-    }
-
-    private int parseIntAttribute(Node node, String attributeName, int defaultValue) {
-        if ((node == null)
-                || (node.getAttributes() == null)
-                || (node.getAttributes().getNamedItem(attributeName) == null)) {
-            return defaultValue;
-        }
-
-        try {
-            return Integer.parseInt(
-                    node.getAttributes().getNamedItem(attributeName).getNodeValue());
-        } catch (NumberFormatException e) {
-            log.warn(
-                    "Failed to parse rebirth class attribute: attribute={} value={}",
-                    attributeName,
-                    node.getAttributes().getNamedItem(attributeName).getNodeValue(),
-                    e);
-            return defaultValue;
-        }
     }
 
     private void grantRewardTokens(Player player) {
