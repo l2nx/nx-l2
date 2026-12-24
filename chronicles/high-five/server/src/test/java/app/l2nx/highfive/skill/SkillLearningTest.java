@@ -96,7 +96,6 @@ class SkillLearningTest {
         when(trainer.getTemplate()).thenReturn(template);
         when(template.canTeach(PlayerClass.DUELIST)).thenReturn(true);
         when(player.getPlayerClass()).thenReturn(PlayerClass.DUELIST);
-        when(player.getLearningClass()).thenReturn(PlayerClass.DUELIST);
         when(player.isClanLeader()).thenReturn(true);
         when(player.getClan()).thenReturn(clan);
         when(clan.getCastleId()).thenReturn(1);
@@ -121,31 +120,43 @@ class SkillLearningTest {
         PlayerConfig.DIVINE_SP_BOOK_NEEDED = bookNeeded;
     }
 
+    private Npc trainerOf(SkillTreeKind kind) {
+        return WorldLoopExtension.callInPass(() -> learning.trainerOf(player, kind));
+    }
+
+    private void show(SkillTreeKind kind) {
+        WorldLoopExtension.runInPass(() -> learning.show(player, kind));
+    }
+
+    private LearnPrice price(SkillTreeKind kind) {
+        return WorldLoopExtension.callInPass(() -> LearnPrice.of(player, kind, learn));
+    }
+
     @Nested
     class Trainer {
         @Test
         void trainerOf_shouldAnswer_whenNoNpcServesThePlayer() {
             services.when(() -> NpcServices.admits(any(), any())).thenReturn(false);
 
-            assertThat(learning.trainerOf(player, SkillTreeKind.CLASS)).isNull();
+            assertThat(trainerOf(SkillTreeKind.CLASS)).isNull();
 
             verify(player).tell(ActionCancelled.INSTANCE);
         }
 
         @Test
         void trainerOf_shouldAskWhetherTheTrainerTeachesTheClassNow() {
-            assertThat(learning.trainerOf(player, SkillTreeKind.CLASS)).isSameAs(trainer);
+            assertThat(trainerOf(SkillTreeKind.CLASS)).isSameAs(trainer);
 
-            when(player.getLearningClass()).thenReturn(PlayerClass.ARCHMAGE);
+            WorldLoopExtension.runInPass(() -> learning.openClass(player, PlayerClass.ARCHMAGE, trainer));
 
-            assertThat(learning.trainerOf(player, SkillTreeKind.CLASS)).isNull();
+            assertThat(trainerOf(SkillTreeKind.CLASS)).isNull();
             verify(player).tell(ActionCancelled.INSTANCE);
         }
 
         @ParameterizedTest
         @EnumSource(names = {"PLEDGE", "SUBPLEDGE"})
         void trainerOf_shouldTeachTheClan_onlyForItsLeader(SkillTreeKind kind) {
-            assertThat(learning.trainerOf(player, kind)).isSameAs(trainer);
+            assertThat(trainerOf(kind)).isSameAs(trainer);
 
             when(player.isClanLeader()).thenReturn(false);
 
@@ -156,7 +167,7 @@ class SkillLearningTest {
         void trainerOf_shouldTeachSquads_onlyWithACastleOrAFort() {
             when(clan.getCastleId()).thenReturn(0);
             when(clan.getFortId()).thenReturn(101);
-            assertThat(learning.trainerOf(player, SkillTreeKind.SUBPLEDGE)).isSameAs(trainer);
+            assertThat(trainerOf(SkillTreeKind.SUBPLEDGE)).isSameAs(trainer);
 
             when(clan.getFortId()).thenReturn(0);
 
@@ -180,8 +191,7 @@ class SkillLearningTest {
         }
 
         private void assertRefused(SkillTreeKind kind, MessageKey reason) {
-            assertThat(WorldLoopExtension.callInPass(() -> learning.trainerOf(player, kind)))
-                    .isNull();
+            assertThat(trainerOf(kind)).isNull();
             verify(player).tell(MessageShown.of(reason));
             verify(player).tell(ActionCancelled.INSTANCE);
         }
@@ -220,10 +230,10 @@ class SkillLearningTest {
         void show_shouldNameThePriceThatIsPaid(SkillTreeKind kind) {
             when(trees.getOffered(kind, player)).thenReturn(List.of(learn));
 
-            learning.show(player, kind);
+            show(kind);
 
             final int expected = kind == SkillTreeKind.CLASS ? 7_400 : 3_700;
-            assertThat(LearnPrice.of(player, kind, learn).points()).isEqualTo(expected);
+            assertThat(price(kind).points()).isEqualTo(expected);
             verify(player)
                     .tell(new SkillsToLearnShown(
                             kind,
@@ -249,15 +259,12 @@ class SkillLearningTest {
             PlayerConfig.LIFE_CRYSTAL_NEEDED = false;
             PlayerConfig.DIVINE_SP_BOOK_NEEDED = false;
 
-            assertThat(LearnPrice.of(player, SkillTreeKind.PLEDGE, learn).items())
-                    .isEmpty();
-            assertThat(LearnPrice.of(player, SkillTreeKind.CLASS, learn).items())
-                    .hasSize(1);
+            assertThat(price(SkillTreeKind.PLEDGE).items()).isEmpty();
+            assertThat(price(SkillTreeKind.CLASS).items()).hasSize(1);
 
             when(learn.getSkillId()).thenReturn(CommonSkill.DIVINE_INSPIRATION.getId());
 
-            assertThat(LearnPrice.of(player, SkillTreeKind.CLASS, learn).items())
-                    .isEmpty();
+            assertThat(price(SkillTreeKind.CLASS).items()).isEmpty();
         }
     }
 
@@ -268,7 +275,7 @@ class SkillLearningTest {
         void show_shouldTellTheClanWhenThereIsMore(int level, int expected) {
             when(clan.getLevel()).thenReturn(level);
 
-            learning.show(player, SkillTreeKind.PLEDGE);
+            show(SkillTreeKind.PLEDGE);
 
             verify(player).tell(comeBackAt(expected));
         }
@@ -278,7 +285,7 @@ class SkillLearningTest {
             when(trees.getCompleteClassSkillTree(PlayerClass.DUELIST)).thenReturn(Map.of(1, learn));
             when(trees.getMinLevelForNewSkill(any(), any())).thenReturn(77);
 
-            learning.show(player, SkillTreeKind.CLASS);
+            show(SkillTreeKind.CLASS);
 
             verify(player).tell(comeBackAt(77));
         }
@@ -286,7 +293,7 @@ class SkillLearningTest {
         @ParameterizedTest
         @EnumSource(names = {"SUBPLEDGE", "TRANSFER", "SUBCLASS"})
         void show_shouldSayThereIsNothingElse(SkillTreeKind kind) {
-            learning.show(player, kind);
+            show(kind);
 
             verify(player).tell(MessageKey.THERE_ARE_NO_OTHER_SKILLS_TO_LEARN);
         }

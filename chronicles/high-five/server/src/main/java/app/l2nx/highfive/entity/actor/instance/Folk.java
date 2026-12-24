@@ -85,7 +85,6 @@ public class Folk extends Npc {
             return;
         }
 
-        player.setLearningClass(playerClass);
-        SkillLearning.getInstance().open(player, SkillTreeKind.CLASS, npc);
+        SkillLearning.getInstance().openClass(player, playerClass, npc);
     }
 }

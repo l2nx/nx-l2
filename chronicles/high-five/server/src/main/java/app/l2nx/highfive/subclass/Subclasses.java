@@ -54,6 +54,7 @@ import app.l2nx.highfive.shortcut.Shortcuts;
 import app.l2nx.highfive.skill.Charges;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.Cubics;
+import app.l2nx.highfive.skill.SkillLearning;
 import app.l2nx.highfive.skill.view.CooldownsShown;
 import app.l2nx.highfive.subclass.view.ClassesShown;
 import app.l2nx.highfive.subclass.view.ClassesShown.ShownClass;
@@ -244,7 +245,7 @@ public final class Subclasses {
     private static void enter(Player player, int classIndex, int classId) {
         ClassTransfers.become(player, classId);
         PlayerClasses.setIndex(player, classIndex);
-        player.setLearningClass(player.getPlayerClass());
+        SkillLearning.forgetClass(player);
 
         if (player.isInParty()) {
             player.getParty().recalculatePartyLevel();
