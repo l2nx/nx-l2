@@ -22,12 +22,14 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.EtcStatusUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExBrExtraUserInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.NicknameChanged;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PetStatusShow;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.PetitionVotePacket;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.Ride;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.SetSummonRemainTime;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ShowCalculator;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.UserInfo;
 import app.l2nx.highfive.pet.view.ServitorTimeShown;
 import app.l2nx.highfive.pet.view.SummonWindowShown;
+import app.l2nx.highfive.petition.view.PetitionRatingAsked;
 import app.l2nx.highfive.world.view.VitalsView;
 import app.l2nx.protocol.game.p267.serverpackets.SStatusUpdate;
 import app.l2nx.protocol.game.p267.serverpackets.SStatusUpdate.Attribute;
@@ -44,6 +46,7 @@ final class CharacterMappers implements P267Table {
                 shared(ServitorTimeShown.class, SetSummonRemainTime::new),
                 shared(DiceRolled.class, Dice::new),
                 shared(CalculatorShown.class, event -> new ShowCalculator(event.itemTemplateId())),
+                shared(PetitionRatingAsked.class, _ -> PetitionVotePacket.STATIC_PACKET),
                 shared(TitleChanged.class, NicknameChanged::new),
                 shared(MountChanged.class, Ride::new),
                 shared(OwnVitalsShown.class, CharacterMappers::ownVitals),
