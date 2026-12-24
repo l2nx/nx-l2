@@ -9,6 +9,7 @@ import app.l2nx.highfive.action.Targets;
 import app.l2nx.highfive.character.view.OwnStateShown;
 import app.l2nx.highfive.character.view.OwnVitalsShown;
 import app.l2nx.highfive.duel.Duels;
+import app.l2nx.highfive.duel.view.OpponentShown;
 import app.l2nx.highfive.entity.Crowd;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Damageable;
@@ -23,7 +24,6 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.managers.DuelManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadGameManager;
 import app.l2nx.highfive.mechanics.olympiad.OlympiadGameTask;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExDuelUpdateUserInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.party.PartyWindows;
@@ -188,7 +188,7 @@ public final class P267StatePackets implements StateSender, AppearanceSender {
 
         // In duel MP updated only with CP or HP.
         if (Duels.isInDuel(player) && (needCpUpdate || needHpUpdate)) {
-            DuelManager.getInstance().broadcastToOppositTeam(player, new ExDuelUpdateUserInfo(player));
+            DuelManager.getInstance().broadcastToOppositTeam(player, OpponentShown.of(player));
         }
     }
 }
