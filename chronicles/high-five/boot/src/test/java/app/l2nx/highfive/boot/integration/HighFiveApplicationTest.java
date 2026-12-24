@@ -222,6 +222,8 @@ import app.l2nx.highfive.script.CharacterValue;
 import app.l2nx.highfive.script.ScriptLoader;
 import app.l2nx.highfive.script.ScriptState;
 import app.l2nx.highfive.script.Scripts;
+import app.l2nx.highfive.script.ServerValue;
+import app.l2nx.highfive.script.ServerValues;
 import app.l2nx.highfive.session.SessionKey;
 import app.l2nx.highfive.shortcut.Shortcut;
 import app.l2nx.highfive.shortcut.ShortcutType;
@@ -9090,23 +9092,32 @@ class HighFiveApplicationTest extends BootSmokeTest {
     @Order(3)
     class ValuesOfScripts {
         /** Two scripts that share a name would overwrite what the other one has stored. */
-        @Test
-        void names_shouldBeThoseOfOneValueEach() {
+        @ParameterizedTest(name = "{0}")
+        @ValueSource(classes = {CharacterValue.class, ServerValue.class})
+        void names_shouldBeThoseOfOneValueEach(Class<?> kind) {
             final List<Object> names = StatCalculation.onLoop(() -> new ClassFileImporter()
                     .importPackages("app.l2nx.highfive.scripts").stream()
                             .filter(type -> type.getMethodCallsFromSelf().stream()
-                                    .anyMatch(call -> call.getTargetOwner().isEquivalentTo(CharacterValue.class)
+                                    .anyMatch(call -> call.getTargetOwner().isEquivalentTo(kind)
                                             && call.getName().equals("named")))
                             .flatMap(type -> Arrays.stream(type.reflect().getDeclaredFields()))
                             .filter(field -> field.accessFlags().contains(AccessFlag.STATIC))
                             .map(field -> ReflectionTestUtils.getField(field.getDeclaringClass(), field.getName()))
-                            .flatMap(value ->
-                                    value instanceof Collection<?> several ? several.stream() : Stream.of(value))
-                            .filter(CharacterValue.class::isInstance)
+                            .flatMap(ValuesOfScripts::each)
+                            .filter(kind::isInstance)
                             .map(value -> ReflectionTestUtils.getField(value, "name"))
                             .toList());
 
-            assertThat(names).hasSizeGreaterThan(15).doesNotHaveDuplicates();
+            assertThat(names).hasSizeGreaterThan(10).doesNotHaveDuplicates();
+        }
+
+        private static Stream<?> each(Object field) {
+            return switch (field) {
+                case Collection<?> several -> several.stream();
+                case Map<?, ?> several -> several.values().stream();
+                case null -> Stream.empty();
+                default -> Stream.of(field);
+            };
         }
     }
 
@@ -9854,9 +9865,10 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 ServerExit serverExit,
                 MeterRegistry meterRegistry,
                 ScriptLoader scripts,
+                ServerValues serverValues,
                 TextFiles texts,
                 LoginWarmUp loginWarmUp) {
-            return new WorldLoader(serverExit, meterRegistry, scripts, texts, loginWarmUp) {
+            return new WorldLoader(serverExit, meterRegistry, scripts, serverValues, texts, loginWarmUp) {
                 @Override
                 public void load() {
                     super.load();

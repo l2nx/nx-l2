@@ -36,12 +36,12 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.managers.CastleManager;
-import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.mechanics.events.holders.sieges.castle.OnCastleSiegeFinish;
 import app.l2nx.highfive.mechanics.events.holders.sieges.castle.OnCastleSiegeStart;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import app.l2nx.highfive.script.ServerValue;
 import app.l2nx.highfive.skill.Cooldowns;
 import java.util.ArrayList;
 import java.util.List;
@@ -59,6 +59,7 @@ public class Venom extends Script {
 
     private static final byte ALIVE = 0;
     private static final byte DEAD = 1;
+    private static final ServerValue STATUS = ServerValue.named("Venom", "status");
 
     private static final int HOURS_BEFORE = 24;
 
@@ -205,7 +206,7 @@ public class Venom extends Script {
         cancelQuestTimer("raid_check", venom, null);
 
         // Before he comes: a dead one is sent away as soon as he appears.
-        updateStatus(ALIVE);
+        STATUS.set(ALIVE);
         changeLocation(MoveTo.PRISON);
         Cooldowns.holdBack(venom, VENOM_TELEPORT.getSkill());
         Cooldowns.holdBack(venom, RANGE_TELEPORT.getSkill());
@@ -263,14 +264,14 @@ public class Venom extends Script {
                         NpcStringId
                                 .WHO_DARES_TO_COVET_THE_THRONE_OF_OUR_CASTLE_LEAVE_IMMEDIATELY_OR_YOU_WILL_PAY_THE_PRICE_OF_YOUR_AUDACITY_WITH_YOUR_VERY_OWN_BLOOD);
                 venom.asAttackable().setCanReturnToSpawnPoint(false);
-                if (checkStatus() == DEAD) {
+                if (STATUS.get() == DEAD) {
                     venom.deleteMe();
                 }
                 break;
             }
         }
 
-        if (checkStatus() == DEAD) {
+        if (STATUS.get() == DEAD) {
             npc.deleteMe();
         } else {
             npc.doRevive();
@@ -300,7 +301,7 @@ public class Venom extends Script {
 
     @Override
     public void onKill(Npc npc, Player killer, boolean isSummon) {
-        updateStatus(DEAD);
+        STATUS.set(DEAD);
         npc.say(ChatType.NPC_SHOUT, NpcStringId.IT_S_NOT_OVER_YET_IT_WON_T_BE_OVER_LIKE_THIS_NEVER);
         if (!CastleManager.getInstance().getCastleById(CASTLE).getSiege().isInProgress()) {
             final Npc cube = addSpawn(TELEPORT_CUBE, CUBE, false, 0);
@@ -342,29 +343,6 @@ public class Venom extends Script {
             player.teleToLocation(TARGET_TELEPORTS[rnd], TARGET_TELEPORTS_OFFSET[rnd]);
             player.getAI().setIntentionIdle();
         }
-    }
-
-    /**
-     * Checks if Venom is Alive or Dead
-     * @return status
-     */
-    private int checkStatus() {
-        int checkStatus = ALIVE;
-        if (GlobalVariablesManager.getInstance().hasVariable("VenomStatus")) {
-            checkStatus = GlobalVariablesManager.getInstance().getInt("VenomStatus");
-        } else {
-            GlobalVariablesManager.getInstance().set("VenomStatus", 0);
-        }
-
-        return checkStatus;
-    }
-
-    /**
-     * Update the Venom status
-     * @param status the new status. 0 = ALIVE, 1 = DEAD.
-     */
-    private void updateStatus(int status) {
-        GlobalVariablesManager.getInstance().set("VenomStatus", Integer.toString(status));
     }
 
     private enum MoveTo {

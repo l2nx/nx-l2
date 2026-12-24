@@ -22,6 +22,7 @@ import app.l2nx.highfive.mechanics.effects.DamageEffect;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.script.CharacterValue;
 import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ServerValue;
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaAccess;
 import com.tngtech.archunit.core.domain.JavaClass;
@@ -165,7 +166,8 @@ final class ScriptRules {
                 @Override
                 public void check(JavaClass type, ConditionEvents events) {
                     type.getMethodCallsFromSelf().stream()
-                            .filter(call -> call.getTargetOwner().isEquivalentTo(CharacterValue.class)
+                            .filter(call -> (call.getTargetOwner().isEquivalentTo(CharacterValue.class)
+                                            || call.getTargetOwner().isEquivalentTo(ServerValue.class))
                                     && call.getName().equals("named"))
                             .filter(call -> !call.getOrigin().getName().equals("<clinit>")
                                     && !call.getOrigin().getName().startsWith("lambda$static$"))

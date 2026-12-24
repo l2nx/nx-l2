@@ -1229,6 +1229,14 @@ CREATE TABLE announcements (
     CHECK (repeat_count IS NULL OR announcement_type IN ('AUTO_NORMAL', 'AUTO_CRITICAL'))
 );
 
+-- Numbers the scripts keep for the whole server. A value of 0 has no row.
+CREATE TABLE server_script_values (
+    script text NOT NULL CHECK (script <> ''),
+    name   text NOT NULL CHECK (name <> ''),
+    value  bigint NOT NULL CHECK (value <> 0),
+    PRIMARY KEY (script, name)
+);
+
 CREATE TABLE global_variables (
     name    text PRIMARY KEY CHECK (name <> ''),
     content text NOT NULL CHECK (content <> '')
