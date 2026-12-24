@@ -37,6 +37,7 @@ import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.item.ItemTransfers;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerProfessionChange;
+import app.l2nx.highfive.mechanics.skill.ClassSkills;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
@@ -115,10 +116,10 @@ public final class ClassTransfers {
 
             ClanWindows.tellMemberChanged(player);
 
-            player.rewardSkills();
+            ClassSkills.grant(player);
 
             if (!player.isGM() && PlayerConfig.DECREASE_SKILL_LEVEL) {
-                player.checkPlayerSkills();
+                ClassSkills.lower(player);
             }
 
             PlayerLifecycles.current().classChanged(player);

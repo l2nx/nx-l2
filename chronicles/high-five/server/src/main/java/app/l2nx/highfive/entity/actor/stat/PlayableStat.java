@@ -33,6 +33,7 @@ import app.l2nx.highfive.entity.item.Weapon;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.type.SwampZone;
 import app.l2nx.highfive.managers.ZoneManager;
+import app.l2nx.highfive.mechanics.skill.ClassSkills;
 import app.l2nx.highfive.partition.WorldPartition;
 import lombok.extern.slf4j.Slf4j;
 
@@ -151,7 +152,7 @@ public class PlayableStat extends CreatureStat {
                 && (playable instanceof Player player)
                 && !playable.isGM()
                 && PlayerConfig.DECREASE_SKILL_LEVEL) {
-            player.checkPlayerSkills();
+            ClassSkills.lower(player);
         }
 
         if (!levelIncreased) {

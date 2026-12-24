@@ -222,6 +222,7 @@ import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiege;
 import app.l2nx.highfive.mechanics.siege.clanhalls.HallBattle;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegeStatus;
+import app.l2nx.highfive.mechanics.skill.ClassSkills;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.EffectScope;
 import app.l2nx.highfive.mechanics.skill.GroundPoint;
@@ -7566,7 +7567,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                             PlayerConfig.AUTO_LEARN_SKILLS = true;
                             fight.act(() -> {
                                 final Player hero = fight.creature("hero");
-                                assertThat(hero.giveAvailableSkills(false, true, true))
+                                assertThat(ClassSkills.learnAll(hero, false, true, true))
                                         .isPositive();
                             });
                             PlayerConfig.AUTO_LEARN_SKILLS = false;
