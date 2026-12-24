@@ -357,7 +357,7 @@ public class LoginServerLink implements LoginPort, DisposableBean {
 
     /** Every state change is made before its message is handed over, so Register has it or the message follows Register. */
     private void send(GameServerMessage message) {
-        onSender(() -> write(message));
+        CompletableFuture.runAsync(() -> write(message), sender).join();
     }
 
     /** @return {@code false} when the link is down; one that goes down meanwhile fails the request in {@link #lost} */
