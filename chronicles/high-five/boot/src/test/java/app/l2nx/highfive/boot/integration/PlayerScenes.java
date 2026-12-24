@@ -10,6 +10,7 @@ import static org.assertj.core.api.Assertions.within;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -26,6 +27,7 @@ import app.l2nx.highfive.character.CharacterLoader;
 import app.l2nx.highfive.character.ExperienceSwitch;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.character.command.EndMovie;
+import app.l2nx.highfive.character.view.OwnStateShown;
 import app.l2nx.highfive.chat.Whispers;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
@@ -54,6 +56,9 @@ import app.l2nx.highfive.entity.actor.instance.Servitor;
 import app.l2nx.highfive.entity.actor.instance.TamedBeast;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.entity.item.auction.ItemAuction;
+import app.l2nx.highfive.entity.item.auction.ItemAuctionInstance;
+import app.l2nx.highfive.entity.item.auction.ItemAuctionState;
 import app.l2nx.highfive.entity.item.enums.ItemLocation;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -67,10 +72,15 @@ import app.l2nx.highfive.entity.zone.type.SiegableHallZone;
 import app.l2nx.highfive.entity.zone.type.SiegeZone;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.handler.AdminCommandHandler;
+import app.l2nx.highfive.handler.BypassHandler;
 import app.l2nx.highfive.item.Inventory;
+import app.l2nx.highfive.item.ItemViews;
+import app.l2nx.highfive.item.view.ItemView;
+import app.l2nx.highfive.itemauction.command.ShowItemAuction;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
+import app.l2nx.highfive.managers.ItemAuctionManager;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.events.EventType;
@@ -81,6 +91,7 @@ import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
 import app.l2nx.highfive.mechanics.krateisCube.KrateiArena;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.mechanics.script.QuestTimer;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCTeam;
 import app.l2nx.highfive.message.view.Movie;
@@ -134,6 +145,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.MockedStatic;
 import org.mockito.stubbing.Stubber;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationListener;
@@ -970,6 +982,169 @@ abstract class PlayerScenes extends HighFiveServerTest {
                     .count(1)
                     .location(ItemLocation.INVENTORY)
                     .build();
+        }
+    }
+
+    /** Small things the server knows of a player only while they are in the game. */
+    @Nested
+    @Order(3)
+    class KnownWhileInTheGame {
+        private static final int ADVICE_TO_TAKE_A_BREAK = 764;
+
+        private void alone(Consumer<RecordedFight> scene) {
+            onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                fight.act(() -> fight.player("hero", PlayerClass.WARRIOR, 1));
+                fight.record();
+                scene.accept(fight);
+            }));
+        }
+
+        private static Player hero(RecordedFight fight) {
+            return fight.creature("hero");
+        }
+
+        private static boolean isTicking(RecordedFight fight, Quest quest, String timer) {
+            final boolean[] ticking = new boolean[1];
+            fight.act(() -> {
+                final QuestTimer found = quest.getQuestTimer(timer, null, hero(fight));
+                ticking[0] = (found != null) && found.isActive();
+            });
+            return ticking[0];
+        }
+
+        @Test
+        void timerOfAQuest_shouldEnd_whenItsPlayerLeaves() {
+            alone(fight -> {
+                final Quest[] script = new Quest[1];
+                fight.act(() -> {
+                    final Quest quest = ScriptManager.getInstance().getScript("Q00192_SevenSignsSeriesOfDoubt");
+                    script[0] = quest;
+                    quest.startQuestTimer("first", 60_000, null, hero(fight));
+                    quest.startQuestTimer("second", 60_000, null, hero(fight), true);
+                    quest.startQuestTimer("given up", 60_000, null, hero(fight));
+                    quest.cancelQuestTimer("given up", null, hero(fight));
+                });
+                assertThat(isTicking(fight, script[0], "first")).isTrue();
+                assertThat(isTicking(fight, script[0], "second")).isTrue();
+                assertThat(isTicking(fight, script[0], "given up")).isFalse();
+
+                fight.act(() -> hero(fight).stopAllTasks());
+                assertThat(isTicking(fight, script[0], "first")).isFalse();
+                assertThat(isTicking(fight, script[0], "second")).isFalse();
+            });
+        }
+
+        @Test
+        void break_shouldBeAdvised_twoHoursAfterTheEntry_unlessThePlayerHasLeft() {
+            final String advice = "62%08x".formatted(Integer.reverseBytes(ADVICE_TO_TAKE_A_BREAK));
+            alone(fight -> {
+                fight.act(() -> hero(fight).onPlayerEnter());
+                fight.skip(Duration.ofMinutes(119));
+                assertThat(fight.got("hero", advice)).isFalse();
+                fight.skip(Duration.ofMinutes(1));
+                assertThat(fight.got("hero", advice)).isTrue();
+            });
+            alone(fight -> {
+                fight.act(() -> hero(fight).onPlayerEnter());
+                fight.act(() -> hero(fight).stopAllTimers());
+                fight.skip(Duration.ofMinutes(121));
+                assertThat(fight.got("hero", advice)).isFalse();
+            });
+        }
+
+        @Test
+        void auction_shouldNotOpenAgain_whileItsWindowAsksForNews() {
+            alone(fight -> {
+                final Npc auctioneer = mock(Npc.class);
+                final ItemAuctionInstance auctions = mock(ItemAuctionInstance.class);
+                final ItemAuction auction = mock(ItemAuction.class);
+                fight.act(() -> {
+                    final ItemView goods = ItemViews.of(fight.give(hero(fight), 57, 1));
+                    when(auction.getItem()).thenReturn(goods);
+                });
+                when(auction.getAuctionState()).thenReturn(ItemAuctionState.CREATED);
+
+                assertThat(opens(fight, auctioneer, auctions)).isTrue();
+
+                when(auctions.getCurrentAuction()).thenReturn(auction);
+                askForNews(fight, auctions);
+                when(auctions.getCurrentAuction()).thenReturn(null);
+                assertThat(opens(fight, auctioneer, auctions)).isFalse();
+
+                fight.skip(Duration.ofSeconds(2));
+                assertThat(opens(fight, auctioneer, auctions)).isTrue();
+            });
+        }
+
+        private static void withAuctions(RecordedFight fight, ItemAuctionInstance auctions, Runnable work) {
+            fight.act(() -> {
+                try (MockedStatic<ItemAuctionManager> managers = mockStatic(ItemAuctionManager.class)) {
+                    final ItemAuctionManager manager = mock(ItemAuctionManager.class);
+                    when(manager.getManagerInstance(anyInt())).thenReturn(auctions);
+                    managers.when(ItemAuctionManager::getInstance).thenReturn(manager);
+                    work.run();
+                }
+            });
+        }
+
+        /** Between two auctions the NPC only says so. */
+        private static boolean opens(RecordedFight fight, Npc auctioneer, ItemAuctionInstance auctions) {
+            final boolean[] answered = new boolean[1];
+            withAuctions(
+                    fight,
+                    auctions,
+                    () -> answered[0] = BypassHandler.getInstance()
+                            .getHandler("ItemAuction")
+                            .onCommand("ItemAuction show", hero(fight), auctioneer));
+            return answered[0];
+        }
+
+        @SuppressWarnings("unchecked")
+        private void askForNews(RecordedFight fight, ItemAuctionInstance auctions) {
+            withAuctions(
+                    fight,
+                    auctions,
+                    () -> ((ContextCommandHandler<Player, ShowItemAuction>)
+                                    context.getBean(ShowItemAuction.class.getPackageName() + ".ShowItemAuctionHandler"))
+                            .handle(hero(fight), new ShowItemAuction(1)));
+        }
+
+        private static void goTo(RecordedFight fight, Location place) {
+            fight.act(() -> {
+                hero(fight).teleToLocation(place, 0, 0);
+                hero(fight).onTeleported();
+            });
+            fight.play(Duration.ofSeconds(1));
+        }
+
+        @Test
+        void mapOfHellbound_shouldBeShown_toWhoBringsItThere() {
+            final Location hellbound = new Location(-11_272, 236_464, -3_248);
+            final Location outside = new Location(-16_555, 209_375, -3_670);
+            final List<String> lines = onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                // Nobody else may enter before the island is open.
+                fight.act(() -> fight.player("hero", PlayerClass.WARRIOR, 1).setAccessLevel(100));
+                goTo(fight, hellbound);
+                fight.record();
+                fight.act(() -> hero(fight).getPort().emit(OwnStateShown.of(hero(fight))));
+
+                goTo(fight, outside);
+                fight.act(() -> fight.give(hero(fight), 9_994, 1));
+                goTo(fight, hellbound);
+                fight.act(() -> hero(fight).getPort().emit(OwnStateShown.of(hero(fight))));
+            }));
+
+            final List<String> ownStates = lines.stream()
+                    .filter(line -> line.contains(" hero gets 32"))
+                    .map(line -> line.substring(line.indexOf(" gets ")))
+                    .toList();
+            final String before = ownStates.getFirst();
+            final String after = ownStates.getLast();
+            assertThat(after).hasSameSizeAs(before);
+            assertThat(IntStream.range(0, before.length())
+                            .filter(at -> before.charAt(at) != after.charAt(at))
+                            .mapToObj(at -> before.charAt(at) + " to " + after.charAt(at)))
+                    .containsExactly("0 to 1");
         }
     }
 
