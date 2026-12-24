@@ -379,11 +379,11 @@ The server writes to the console and to files in `./log` relative to the distrib
 
 - `server.log`: everything the console shows;
 - `error.log`: events at `WARN` and above;
-- one file per channel: `accounting`, `audit`, `chat`, `enchant.items`, `enchant.skills`, `gmaudit`, `item`,
-  `olympiad`, created on first use;
+- one file per channel: `accounting`, `audit`, `chat`, `enchant.items`, `enchant.skills`, `gmaudit`,
+  `gmvalues`, `item`, `olympiad`, created on first use;
 - `gc.log`: the garbage collector and the pauses of the JVM, 5 files of 20 MB. When the world stood still, look here first.
 
-Files roll daily and at 100 MB and are compressed; compressed files older than 30 days are deleted, except those of `gmaudit`. To replace the
+Files roll daily and at 100 MB and are compressed; compressed files older than 30 days are deleted, except those of `gmaudit` and `gmvalues`. To replace the
 configuration, set the standard `logging.config`. For JSON on the console set `logging.structured.format.console` to
 `ecs`, `logstash` or `gelf`.
 
@@ -392,6 +392,11 @@ configuration, set the standard `logging.config`. For JSON on the console set `l
 parameters. Punishments given from the punishment menu, instance zone commands and items a Game Master drops are logged
 whatever the setting says. In every channel, line breaks inside an entry are written as `\r` and `\n`. Older versions wrote a file per Game Master to
 `log/GMAudit/`; those files are left as they are.
+
+`gmvalues.log` gets one line for every command of a Game Master that gives or takes values: items, adena, experience,
+levels, points, skills, a rank. It does not depend on `GMAudit`:
+`[21 Dec 20:15:04] Name [object id]>receiver [object id]>command>item 57 #268435622: 10 -> 110`. The last field names
+everything that is another value after the command, or says `nothing changed`, `failed` or `refused`.
 
 Each log file and the console have a queue of their own, written out in the background: 16,384 lines, for `item.log`
 262,144. An ordinary stop writes the queues out first; a killed or crashed process loses what is still in them, audit channels

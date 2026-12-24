@@ -23,6 +23,7 @@
 package app.l2nx.highfive.handler;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.entity.WorldObject;
@@ -95,6 +96,9 @@ public class AdminCommandHandler implements IHandler<IAdminCommandHandler, Strin
 
         if (!AdminData.getInstance().hasAccess(command, player.getAccessLevel())) {
             player.tell(ServerText.NO_ACCESS_TO_COMMAND);
+            if (handler.valueCommands().contains(command)) {
+                ValueDeed.refused(player, fullCommand);
+            }
             log.warn("{} tried to use admin command '{}', without proper access level!", player, command);
             return;
         }
@@ -128,7 +132,15 @@ public class AdminCommandHandler implements IHandler<IAdminCommandHandler, Strin
                                 (target != null ? target.getName() : "no-target"));
                     }
 
-                    handler.onCommand(fullCommand, player);
+                    if (handler.valueCommands().contains(command)) {
+                        ValueDeed.run(
+                                player,
+                                handler.valueReceiver(fullCommand, player),
+                                fullCommand,
+                                () -> handler.onCommand(fullCommand, player));
+                    } else {
+                        handler.onCommand(fullCommand, player);
+                    }
                 } catch (RuntimeException e) {
                     player.sendMessage("Exception during execution of  '" + fullCommand + "': " + e.toString());
                     log.warn("Exception during execution of {}", fullCommand, e);

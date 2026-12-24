@@ -23,6 +23,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -42,6 +43,7 @@ import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.util.Calendar;
+import java.util.Set;
 import java.util.StringTokenizer;
 import org.apache.commons.lang3.StringUtils;
 
@@ -133,6 +135,10 @@ public class AdminSiege implements IAdminCommandHandler {
                             break;
                         }
                         case "admin_clanhalldel": {
+                            ValueDeed.ownerBefore(
+                                    "clan hall",
+                                    clanhall.getId(),
+                                    ClanTable.getInstance().getClan(clanhall.getOwnerId()));
                             if (!clanhall.isSiegableHall()) {
                                 if (!ClanHallTable.getInstance().isFree(clanhall.getId())) {
                                     final int hallId = clanhall.getId();
@@ -219,6 +225,10 @@ public class AdminSiege implements IAdminCommandHandler {
                         if ((player == null) || (player.getClan() == null)) {
                             activeChar.tell(MessageKey.INVALID_TARGET);
                         } else {
+                            ValueDeed.ownerBefore(
+                                    "castle",
+                                    castle.getResidenceId(),
+                                    ClanTable.getInstance().getClan(castle.getOwnerId()));
                             castle.setOwner(player.getClan());
                         }
                         break;
@@ -226,6 +236,7 @@ public class AdminSiege implements IAdminCommandHandler {
                     case "admin_removecastle": {
                         final Clan clan = ClanTable.getInstance().getClan(castle.getOwnerId());
                         if (clan != null) {
+                            ValueDeed.ownerBefore("castle", castle.getResidenceId(), clan);
                             castle.removeOwner(clan);
                         } else {
                             activeChar.sendSysMessage("Unable to remove castle.");
@@ -485,5 +496,10 @@ public class AdminSiege implements IAdminCommandHandler {
     @Override
     public String[] getCommandList() {
         return ADMIN_COMMANDS;
+    }
+
+    @Override
+    public Set<String> valueCommands() {
+        return Set.of("admin_setcastle", "admin_removecastle", "admin_clanhallset", "admin_clanhalldel");
     }
 }

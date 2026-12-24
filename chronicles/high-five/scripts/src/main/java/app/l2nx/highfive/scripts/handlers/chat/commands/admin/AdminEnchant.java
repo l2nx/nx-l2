@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.message.MessageKey;
+import java.util.Set;
 
 /**
  * This class handles following admin commands: - enchant_armor
@@ -181,5 +182,25 @@ public class AdminEnchant implements IAdminCommandHandler {
     @Override
     public String[] getCommandList() {
         return ADMIN_COMMANDS;
+    }
+
+    @Override
+    public Set<String> valueCommands() {
+        return Set.of(
+                "admin_seteh",
+                "admin_setec",
+                "admin_seteg",
+                "admin_setel",
+                "admin_seteb",
+                "admin_setew",
+                "admin_setes",
+                "admin_setle",
+                "admin_setre",
+                "admin_setlf",
+                "admin_setrf",
+                "admin_seten",
+                "admin_setun",
+                "admin_setba",
+                "admin_setbe");
     }
 }

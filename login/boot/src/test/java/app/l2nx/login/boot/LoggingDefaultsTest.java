@@ -48,7 +48,7 @@ class LoggingDefaultsTest {
     @Nested
     class Channels {
         @ParameterizedTest
-        @ValueSource(strings = {"chat", "gmaudit"})
+        @ValueSource(strings = {"chat", "gmaudit", "gmvalues"})
         void channel_shouldWriteOneLine_whenTheClientSentLineBreaks(String name) {
             final Log4jLogEvent event = Log4jLogEvent.newBuilder()
                     .setLoggerName(name)

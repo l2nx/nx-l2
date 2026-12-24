@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -33,6 +34,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import java.util.List;
+import java.util.Set;
 import java.util.StringTokenizer;
 
 /**
@@ -100,11 +102,13 @@ public class AdminFortSiege implements IAdminCommandHandler {
                 if ((player == null) || (player.getClan() == null)) {
                     activeChar.tell(MessageKey.THAT_IS_AN_INCORRECT_TARGET);
                 } else {
+                    ValueDeed.ownerBefore("fort", fortId, fort.getOwnerClan());
                     fort.endOfSiege(player.getClan());
                 }
             } else if (command.equalsIgnoreCase("admin_removefort")) {
                 final Clan clan = fort.getOwnerClan();
                 if (clan != null) {
+                    ValueDeed.ownerBefore("fort", fortId, clan);
                     fort.removeOwner();
                 } else {
                     activeChar.sendSysMessage("Unable to remove fort");
@@ -156,5 +160,10 @@ public class AdminFortSiege implements IAdminCommandHandler {
     @Override
     public String[] getCommandList() {
         return ADMIN_COMMANDS;
+    }
+
+    @Override
+    public Set<String> valueCommands() {
+        return Set.of("admin_setfort", "admin_removefort");
     }
 }

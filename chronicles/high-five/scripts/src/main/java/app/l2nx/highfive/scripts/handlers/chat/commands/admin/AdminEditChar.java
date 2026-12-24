@@ -76,6 +76,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.StringJoiner;
 import java.util.StringTokenizer;
 import java.util.concurrent.TimeUnit;
@@ -763,6 +764,17 @@ public class AdminEditChar implements IAdminCommandHandler {
     @Override
     public String[] getCommandList() {
         return ADMIN_COMMANDS;
+    }
+
+    @Override
+    public Set<String> valueCommands() {
+        return Set.of(
+                "admin_nokarma",
+                "admin_setkarma",
+                "admin_setfame",
+                "admin_setclass",
+                "admin_setnoble",
+                "admin_summon_setlvl");
     }
 
     private void listCharacters(Player activeChar, int page) {
