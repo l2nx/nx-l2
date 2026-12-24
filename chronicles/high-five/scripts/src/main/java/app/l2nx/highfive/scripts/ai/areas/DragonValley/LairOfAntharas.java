@@ -25,7 +25,8 @@ import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ValidateLocation;
+import app.l2nx.highfive.movement.view.PositionCorrected;
+import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -62,7 +63,7 @@ public class LairOfAntharas extends Script {
                     npc.asAttackable().returnHome();
                 } else if (npc.getHeading() != npc.getSpawn().getHeading()) {
                     npc.setHeading(npc.getSpawn().getHeading());
-                    npc.broadcastPacket(new ValidateLocation(npc));
+                    Replication.emit(npc, PositionCorrected.of(npc));
                 }
             }
 
