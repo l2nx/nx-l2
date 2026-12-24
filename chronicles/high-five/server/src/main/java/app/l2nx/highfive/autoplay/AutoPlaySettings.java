@@ -50,7 +50,7 @@ public class AutoPlaySettings implements PlayerLifecycle {
 
     @Override
     public void loaded(Player player, SavedRows saved) {
-        final AutoUseSettingsHolder used = player.getAutoUseSettings();
+        final AutoUseSettingsHolder used = AutoPlayChoices.useOf(player);
         for (CharacterAutoUse use : saved.of(uses)) {
             final int id = use.id().targetId();
             switch (use.id().kind()) {
@@ -62,7 +62,7 @@ public class AutoPlaySettings implements PlayerLifecycle {
             }
         }
         for (CharacterAutoPlaySettings row : saved.of(settings)) {
-            final AutoPlaySettingsHolder held = player.getAutoPlaySettings();
+            final AutoPlaySettingsHolder held = AutoPlayChoices.huntOf(player);
             held.setPickup(row.pickUp());
             held.setNextTargetMode(row.nextTargetMode());
             held.setShortRange(row.shortRange());

@@ -13,6 +13,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
+import app.l2nx.highfive.autoplay.AutoPlayChoices;
 import app.l2nx.highfive.autoplay.AutoPlaySettings;
 import app.l2nx.highfive.autoplay.repository.AutoPlaySettingsTable;
 import app.l2nx.highfive.autoplay.repository.AutoUseTable;
@@ -64,8 +65,6 @@ class AutoPlaySettingsTest extends RepositoryTest {
     private Player load() {
         final Player player = mock(Player.class);
         when(player.getCharacterId()).thenReturn(characterId);
-        when(player.getAutoUseSettings()).thenReturn(new AutoUseSettingsHolder());
-        when(player.getAutoPlaySettings()).thenReturn(new AutoPlaySettingsHolder());
         autoPlay.loaded(player, SavedRows.read(List.of(uses, settings), characterId));
         return player;
     }
@@ -81,13 +80,13 @@ class AutoPlaySettingsTest extends RepositoryTest {
             final Player player = load();
             assertThat(uses.rows(player)).as("nothing chosen").isEmpty();
             assertThat(settings.rows(player)).as("nothing changed").isEmpty();
-            final AutoUseSettingsHolder used = player.getAutoUseSettings();
+            final AutoUseSettingsHolder used = AutoPlayChoices.useOf(player);
             used.addAutoAction(2);
             used.addAutoBuff(1204);
             List.of(1177, 3, 56).forEach(used::addAutoSkill);
             used.addAutoSupplyItem(1374);
             used.setAutoPotionItem(1539);
-            final AutoPlaySettingsHolder held = player.getAutoPlaySettings();
+            final AutoPlaySettingsHolder held = AutoPlayChoices.huntOf(player);
             held.setPickup(false);
             held.setNextTargetMode(3);
             held.setShortRange(true);
@@ -97,7 +96,8 @@ class AutoPlaySettingsTest extends RepositoryTest {
 
             final Player loaded = load();
 
-            assertThat(List.copyOf(loaded.getAutoUseSettings().getAutoSkills())).containsExactly(1177, 3, 56);
+            assertThat(List.copyOf(AutoPlayChoices.useOf(loaded).getAutoSkills()))
+                    .containsExactly(1177, 3, 56);
             assertThat(uses.rows(loaded)).isEqualTo(uses.rows(player)).hasSize(7);
             assertThat(settings.rows(loaded)).isEqualTo(settings.rows(player)).hasSize(1);
         });

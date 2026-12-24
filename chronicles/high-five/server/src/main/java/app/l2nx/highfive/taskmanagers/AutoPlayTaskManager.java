@@ -24,6 +24,7 @@ package app.l2nx.highfive.taskmanagers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.ai.Intention;
+import app.l2nx.highfive.autoplay.AutoPlayChoices;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.AutoPlayConfig;
 import app.l2nx.highfive.entity.Location;
@@ -101,7 +102,7 @@ public class AutoPlayTaskManager {
                         continue PLAY;
                     }
 
-                    final int targetMode = player.getAutoPlaySettings().getNextTargetMode();
+                    final int targetMode = AutoPlayChoices.huntOf(player).getNextTargetMode();
 
                     final WorldObject target = player.getTarget();
                     if (target instanceof Door) {
@@ -112,7 +113,7 @@ public class AutoPlayTaskManager {
                             // Auto Spoil (254) also sweeps (42) the dead monster.
                             if (creature.isMonster()
                                     && creature.isDead()
-                                    && player.getAutoUseSettings().isAutoSkill(254)) {
+                                    && AutoPlayChoices.useOf(player).isAutoSkill(254)) {
                                 final Skill sweeper = player.getKnownSkill(42);
                                 if (sweeper != null) {
                                     final Monster monster = target.asMonster();
@@ -225,7 +226,7 @@ public class AutoPlayTaskManager {
 
                     idleCounts.removeInt(player);
 
-                    if (player.getAutoPlaySettings().doPickup() && player.isInventoryUnder90(false)) {
+                    if (AutoPlayChoices.huntOf(player).doPickup() && player.isInventoryUnder90(false)) {
                         final GroundItem droppedItem =
                                 World.getFirstVisibleObjectInRange(player, GroundItem.class, 200, item -> {
                                     if (AutoPlayConfig.IGNORED_AUTO_PICK_ITEMS.contains(item.getId())
@@ -275,7 +276,7 @@ public class AutoPlayTaskManager {
                         creature = World.getNearestVisibleObjectInRange(
                                 player,
                                 Creature.class,
-                                player.getAutoPlaySettings().isShortRange() && (targetMode != 2 /* Characters */)
+                                AutoPlayChoices.huntOf(player).isShortRange() && (targetMode != 2 /* Characters */)
                                         ? AutoPlayConfig.AUTO_PLAY_SHORT_RANGE
                                         : AutoPlayConfig.AUTO_PLAY_LONG_RANGE,
                                 nearby -> {
@@ -283,7 +284,7 @@ public class AutoPlayTaskManager {
                                         return false;
                                     }
 
-                                    if (player.getAutoPlaySettings().isRespectfulHunting()
+                                    if (AutoPlayChoices.huntOf(player).isRespectfulHunting()
                                             && !nearby.isPlayable()
                                             && (nearby.getTarget() != null)
                                             && (nearby.getTarget() != player)
@@ -326,7 +327,7 @@ public class AutoPlayTaskManager {
         }
 
         private boolean isMageCaster(Player player) {
-            return !player.getAutoUseSettings().isAutoAction(AUTO_ATTACK_ACTION);
+            return !AutoPlayChoices.useOf(player).isAutoAction(AUTO_ATTACK_ACTION);
         }
 
         private boolean isTargetModeValid(int mode, Player player, Creature creature) {

@@ -104,8 +104,6 @@ import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.enums.player.MountType;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.enums.player.Sex;
-import app.l2nx.highfive.entity.actor.holders.player.AutoPlaySettingsHolder;
-import app.l2nx.highfive.entity.actor.holders.player.AutoUseSettingsHolder;
 import app.l2nx.highfive.entity.actor.holders.player.ContactList;
 import app.l2nx.highfive.entity.actor.instance.ControlTower;
 import app.l2nx.highfive.entity.actor.instance.Decoy;
@@ -704,20 +702,6 @@ public class Player extends Playable {
         WorldPartition.assertOwner();
         this.servitorShare = servitorShare;
     }
-
-    public AutoPlaySettingsHolder getAutoPlaySettings() {
-        WorldPartition.assertOwner();
-        return autoPlaySettings;
-    }
-
-    public AutoUseSettingsHolder getAutoUseSettings() {
-        WorldPartition.assertOwner();
-        return autoUseSettings;
-    }
-
-    private final AutoPlaySettingsHolder autoPlaySettings = new AutoPlaySettingsHolder();
-
-    private final AutoUseSettingsHolder autoUseSettings = new AutoUseSettingsHolder();
 
     private boolean autoPlaying;
 
