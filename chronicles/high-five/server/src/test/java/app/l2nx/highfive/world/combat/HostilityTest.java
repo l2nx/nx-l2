@@ -145,7 +145,7 @@ class HostilityTest {
         doAnswer(call -> zones.contains(call.<ZoneId>getArgument(0)))
                 .when(player)
                 .isInsideZone(any());
-        doReturn(new ClientView(player)).when(player).clientView();
+        doReturn(new ClientView(player, id)).when(player).clientView();
         return player;
     }
 

@@ -192,7 +192,7 @@ public class PartingBenchmark {
         Bare.set(WorldObject.class, player, "spawned", true);
         Bare.set(WorldObject.class, player, "worldRegion", World.regionAt(player));
         Bare.set(Player.class, player, "client", Bare.client(connections.connect()));
-        Bare.set(Player.class, player, "clientView", new ClientView(player));
+        Bare.set(Player.class, player, "clientView", new ClientView(player, id));
         Bare.set(Player.class, player, "accessLevel", Bare.of(AccessLevel.class));
         return player;
     }

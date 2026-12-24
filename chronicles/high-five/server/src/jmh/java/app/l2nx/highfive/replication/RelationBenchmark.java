@@ -141,7 +141,7 @@ public class RelationBenchmark {
             Bare.set(Creature.class, player, "zones", zones);
             Bare.set(Player.class, player, "client", Bare.client(connections.connect()));
             Bare.set(Player.class, player, "accessLevel", user);
-            Bare.set(Player.class, player, "clientView", new ClientView(player));
+            Bare.set(Player.class, player, "clientView", new ClientView(player, 0x10000000 + i));
             Bare.set(Player.class, player, "clan", clans[clan]);
             SiegeSides.entered(player, CASTLE);
             players.add(player);

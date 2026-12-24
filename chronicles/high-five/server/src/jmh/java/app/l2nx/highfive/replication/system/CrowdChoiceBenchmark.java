@@ -94,7 +94,7 @@ public class CrowdChoiceBenchmark {
                     new Location(random.nextInt(-spread, spread), random.nextInt(-spread, spread), 0));
             Bare.set(Player.class, player, "client", client);
             Bare.set(Player.class, player, "accessLevel", user);
-            Bare.set(Player.class, player, "clientView", new ClientView(player));
+            Bare.set(Player.class, player, "clientView", new ClientView(player, id));
             Bare.set(Creature.class, player, "status", new PlayerStatus(player));
             players.add(player);
         }
