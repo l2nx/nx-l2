@@ -339,14 +339,15 @@ since a read-only table needs none; managers as slice services in the same step,
     timers of a pass have 25 ms and replication comes on top.
   - What decides a fight goes first: hits, PvP flags, the way of a monster. While it lasts, the other kinds keep a
     quarter of the time and take turns, so an emptied castle does not hold up a traveller. A player on its own who looks
-    at a screen has three turns, whoever is gone without a connection has one.
+    at a screen has three turns, whoever is gone without a connection has one. Only what is spent while both wait counts
+    for the quarter: what the others took in a quiet hour is not held against them, nor a fight that went alone.
   - Within a kind the order is kept: whoever has to follow a crowd is a piece behind it, so a siege opens when the last
     enemy is out. An exit in several pieces ends before the next one begins, so the first to leave is the first who is done.
   - The limits ([#719](https://github.com/l2nx/nx-l2/issues/719)): a hit lands within 1 s whatever else happens;
     whoever goes back to its characters is there within 15 s while the loop is busy up to 80 %, beyond that it may
     take longer but always goes on. Measured in a fight of 2,500 that 500 leave at once, half of them without a
-    connection, the loop busy 51 to 69 %: the last hit after 0.2 to 0.4 s, the last one back at its characters after 9
-    to 12 s, the last one gone after 12 to 16 s. When all kinds took turns, the last hit came 6 to 9 s late.
+    connection, the loop busy 39 to 62 %: the last hit after 0.2 to 0.3 s, the last one back at its characters after 6
+    to 11 s, the last one gone after 8 to 15 s. When all kinds took turns, the last hit came 6 to 9 s late.
   - Each piece asks again when its turn comes, since the player may have left. A stopping server does all of it before
     the last saves. A piece that belongs to a player is done before the player leaves, so nothing it was owed is lost.
   - Whoever brings or takes away a list of NPCs, flags or items does it through `InTurns`, one for each list
