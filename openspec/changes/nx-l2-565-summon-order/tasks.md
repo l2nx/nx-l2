@@ -7,4 +7,4 @@
 
 ## 2. Proof
 
-- [ ] 2.1 A bot of protocol 557: a servitor attacks and is dismissed, a wolf is called and sent back.
+- [x] 2.1 A bot of protocol 557: a servitor attacks and is dismissed, a wolf is called and sent back.
