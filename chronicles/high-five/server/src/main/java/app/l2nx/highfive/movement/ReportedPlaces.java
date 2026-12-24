@@ -490,7 +490,7 @@ public class ReportedPlaces {
     private static boolean isHeld(Player player) {
         return player.isMovementDisabled()
                 || player.isOutOfControl()
-                || player.isSitting()
+                || Seats.isSitting(player)
                 || player.isCastingNow()
                 || player.isAttackingNow();
     }

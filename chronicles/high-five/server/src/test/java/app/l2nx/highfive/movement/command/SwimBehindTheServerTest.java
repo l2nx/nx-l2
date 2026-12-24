@@ -141,7 +141,6 @@ class SwimBehindTheServerTest {
         doReturn(false).when(player).inObserverMode();
         doReturn(false).when(player).isCastingNow();
         doReturn(false).when(player).isAttackingNow();
-        doReturn(false).when(player).isSitting();
         doReturn(false).when(player).isFlying();
         doReturn(false).when(player).isFlyingMounted();
         WorldLoopExtension.runInPass(() -> LastPlace.keepPresent(player));

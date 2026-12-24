@@ -5,6 +5,7 @@
 package app.l2nx.highfive.trade;
 
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Postures;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
@@ -41,7 +42,7 @@ public class StoreOpener {
     }
 
     public void open(Player owner, PrivateStoreType kind) {
-        owner.sitDown();
+        Postures.sitDown(owner);
         PrivateStores.open(owner, kind);
         owner.broadcastUserInfo();
         Replication.emit(owner, StoreWindows.signOf(owner));

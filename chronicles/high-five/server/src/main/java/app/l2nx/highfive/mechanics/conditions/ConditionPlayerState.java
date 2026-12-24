@@ -25,6 +25,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerState;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.movement.Seats;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -56,7 +57,7 @@ public class ConditionPlayerState extends Condition {
         switch (check) {
             case RESTING: {
                 if (player != null) {
-                    return (player.isSitting() == required);
+                    return (Seats.isSitting(player) == required);
                 }
 
                 return !required;
@@ -69,7 +70,7 @@ public class ConditionPlayerState extends Condition {
             }
             case STANDING: {
                 if (player != null) {
-                    return (required != (player.isSitting() || player.isMoving()));
+                    return (required != (Seats.isSitting(player) || player.isMoving()));
                 }
 
                 return (required != effector.isMoving());

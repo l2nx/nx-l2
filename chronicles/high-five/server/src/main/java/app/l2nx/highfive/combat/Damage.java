@@ -37,6 +37,7 @@ import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Postures;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.managers.DuelManager;
@@ -50,6 +51,7 @@ import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.movement.Seats;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.trade.PrivateStores;
@@ -351,8 +353,8 @@ public final class Damage {
         if (PrivateStores.isOpen(player)) {
             PrivateStores.close(player);
             player.broadcastUserInfo();
-        } else if (player.isSitting()) {
-            player.standUp();
+        } else if (Seats.isSitting(player)) {
+            Postures.standUp(player);
         }
         if (!manner.overTime) {
             maybeEndTheStun(player);

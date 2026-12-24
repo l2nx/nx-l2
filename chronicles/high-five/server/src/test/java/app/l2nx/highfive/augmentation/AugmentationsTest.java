@@ -39,6 +39,7 @@ import app.l2nx.highfive.mechanics.options.Augmentation;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.movement.Seats;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPutCommissionResultForVariationMake;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPutIntensiveResultForVariationMake;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExPutItemResultForVariationCancel;
@@ -197,7 +198,7 @@ class AugmentationsTest {
         // As the NPC does: with none of these it talks.
         when(npc.canInteract(any())).thenAnswer(call -> {
             final Player player = call.getArgument(0);
-            return talks && !player.isDead() && !player.isSitting() && !PrivateStores.isOpen(player);
+            return talks && !player.isDead() && !Seats.isSitting(player) && !PrivateStores.isOpen(player);
         });
         return npc;
     }
@@ -279,7 +280,9 @@ class AugmentationsTest {
             final Item gems = stack(GEMSTONE_C, 30);
             when(player.isDead()).thenReturn(state.equals("dead"));
             when(player.isParalyzed()).thenReturn(state.equals("paralyzed"));
-            when(player.isSitting()).thenReturn(state.equals("sitting"));
+            if (state.equals("sitting")) {
+                WorldLoopExtension.runInPass(() -> Seats.take(player));
+            }
             try (MockedStatic<PrivateStores> stores = mockStatic(PrivateStores.class);
                     MockedStatic<Exchanges> exchanges = mockStatic(Exchanges.class);
                     MockedStatic<Angling> angling = mockStatic(Angling.class)) {

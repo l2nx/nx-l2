@@ -41,6 +41,7 @@ import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.Movie;
+import app.l2nx.highfive.movement.Seats;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.siege.CombatFlags;
@@ -191,7 +192,7 @@ public abstract class AirShipController extends Script implements DockKeeper {
             } else if (Duels.isInDuel(player)) {
                 player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_IN_A_DUEL);
                 return null;
-            } else if (player.isSitting()) {
+            } else if (Seats.isSitting(player)) {
                 player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_SITTING);
                 return null;
             } else if (player.isCastingNow()) {

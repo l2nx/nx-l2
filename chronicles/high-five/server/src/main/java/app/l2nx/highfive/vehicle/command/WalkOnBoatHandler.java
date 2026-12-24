@@ -28,6 +28,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.item.type.WeaponType;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.movement.Seats;
 import app.l2nx.highfive.movement.TalkPause;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.session.GameContexts;
@@ -76,7 +77,7 @@ class WalkOnBoatHandler implements ContextCommandHandler<Player, WalkOnBoat> {
             return;
         }
 
-        if (player.isSitting()
+        if (Seats.isSitting(player)
                 || player.isMovementDisabled()
                 || (player.getStat().getMoveSpeed() <= 0)) {
             player.tell(ActionCancelled.INSTANCE);

@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.movement.Seats;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.shape.Shapes;
@@ -90,7 +91,7 @@ public final class Helms {
         if (player.isInCombat()) {
             return MessageKey.YOU_CANNOT_CONTROL_THE_HELM_WHILE_IN_A_BATTLE;
         }
-        if (player.isSitting()) {
+        if (Seats.isSitting(player)) {
             return MessageKey.YOU_CANNOT_CONTROL_THE_HELM_WHILE_IN_A_SITTING_POSITION;
         }
         if (player.isParalyzed()) {

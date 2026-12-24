@@ -111,6 +111,7 @@ import app.l2nx.highfive.mechanics.variables.NpcVariables;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.movement.Seats;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.pvp.Karma;
@@ -526,7 +527,7 @@ public class Npc extends Creature {
             return false;
         } else if (player.isAlikeDead()) {
             return false;
-        } else if (player.isSitting()) {
+        } else if (Seats.isSitting(player)) {
             return false;
         } else if (PrivateStores.isOpen(player)) {
             return false;
