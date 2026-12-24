@@ -614,7 +614,7 @@ public final class RecordedFight {
     }
 
     /** One pass after that time, without what the server drives each second. */
-    void skip(Duration time) {
+    public void skip(Duration time) {
         clock.millis += time.toMillis();
         pass();
     }
