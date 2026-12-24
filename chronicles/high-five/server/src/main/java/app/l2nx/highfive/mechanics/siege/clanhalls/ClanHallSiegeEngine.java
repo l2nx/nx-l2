@@ -24,17 +24,13 @@
 package app.l2nx.highfive.mechanics.siege.clanhalls;
 
 import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.managers.CHSiegeManager;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.siege.model.FlagWarAttacker;
-import app.l2nx.highfive.repository.siege.model.FlagWarAttackerMember;
 import app.l2nx.highfive.repository.siege.model.RainbowSpringsAttacker;
-import java.time.Duration;
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -43,15 +39,15 @@ import java.util.List;
  */
 // TODO: goes with the last of these halls, in train 54 at the latest (#384).
 public abstract class ClanHallSiegeEngine extends Script {
-    protected static final Duration TIME_TO_GET_READY = ClanHallSiege.TIME_TO_GET_READY;
-
     protected final SiegableHall hall;
     protected boolean missionAccomplished = false;
+    private final PlainRegistrations clans;
     private final Course course;
 
-    public ClanHallSiegeEngine(int hallId) {
+    public ClanHallSiegeEngine(int hallId, HallSiegeKind kind) {
         hall = CHSiegeManager.getInstance().getSiegableHall(hallId);
-        course = new Course(hall);
+        clans = new PlainRegistrations(hallId);
+        course = new Course(hall, kind, new OldRegistrations());
     }
 
     @Override
@@ -70,67 +66,26 @@ public abstract class ClanHallSiegeEngine extends Script {
     public abstract Clan getWinner();
 
     public void startSiege() {
-        course.startSiegeItself();
+        course.startItself();
     }
 
     public void endSiege() {
-        course.endSiegeItself();
+        if (missionAccomplished) {
+            course.setWinner(getWinner());
+        }
+        missionAccomplished = false;
+        course.endSiege();
     }
 
     public void enlistOwner() {
         course.enlistOwnerItself();
     }
 
-    public void prepareOwner() {
-        course.prepareOwnerItself();
-    }
-
-    public void loadAttackers() {
-        course.loadAttackersItself();
-    }
-
-    public void addAttacker(SiegeClan clan) {
-        course.addAttackerItself(clan);
-    }
-
-    public void removeAttacker(int clanId) {
-        course.removeAttackerItself(clanId);
-    }
-
-    public void clearAttackers() {
-        course.clearAttackersItself();
-    }
-
-    public List<FlagWarAttacker> flagWarAttackerRows() {
-        return course.flagWarAttackerRowsItself();
-    }
-
-    public List<FlagWarAttackerMember> flagWarMemberRows() {
-        return course.flagWarMemberRowsItself();
-    }
+    /** What the siege has stored besides its clans. */
+    public void loadAttackers() {}
 
     public List<RainbowSpringsAttacker> rainbowSpringsAttackerRows() {
-        return course.rainbowSpringsAttackerRowsItself();
-    }
-
-    public Location getInnerSpawnLoc(Player player) {
-        return course.getInnerSpawnLocItself(player);
-    }
-
-    public boolean canPlantFlag() {
-        return course.canPlantFlagItself();
-    }
-
-    public boolean doorIsAutoAttackable() {
-        return course.doorIsAutoAttackableItself();
-    }
-
-    protected Duration leastTimeToGoOn() {
-        return course.leastTimeToGoOnItself();
-    }
-
-    protected void beginAnew() {
-        course.beginAnewItself();
+        return List.of();
     }
 
     public int getAttackerCount() {
@@ -139,6 +94,18 @@ public abstract class ClanHallSiegeEngine extends Script {
 
     public boolean checkIsAttacker(Clan clan) {
         return course.checkIsAttacker(clan);
+    }
+
+    public void addAttacker(SiegeClan clan) {
+        course.addAttacker(clan);
+    }
+
+    public void removeAttacker(int clanId) {
+        course.removeAttacker(clanId);
+    }
+
+    public void prepareOwner() {
+        course.prepareOwner();
     }
 
     protected boolean ownsAnotherHall(Clan clan) {
@@ -161,10 +128,50 @@ public abstract class ClanHallSiegeEngine extends Script {
         course.scheduleSiegeEnd();
     }
 
+    private final class OldRegistrations implements SiegeRegistrations {
+        @Override
+        public Collection<SiegeClan> attackers() {
+            return clans.attackers();
+        }
+
+        @Override
+        public SiegeClan attacker(int clanId) {
+            return clans.attacker(clanId);
+        }
+
+        @Override
+        public void add(SiegeClan clan) {
+            clans.add(clan);
+        }
+
+        @Override
+        public void remove(int clanId) {
+            clans.remove(clanId);
+        }
+
+        @Override
+        public void clear() {
+            clans.clear();
+        }
+
+        @Override
+        public RegistrationRows rows() {
+            return clans.rows().toBuilder()
+                    .rainbowSpringsAttackers(rainbowSpringsAttackerRows())
+                    .build();
+        }
+
+        @Override
+        public void load(RegistrationRows rows) {
+            clans.load(rows);
+            loadAttackers();
+        }
+    }
+
     @SingleWriter
-    private final class Course extends ClanHallSiege<Void> {
-        private Course(SiegableHall hall) {
-            super(hall, () -> null);
+    private final class Course extends ClanHallSiege<HallBattle> {
+        private Course(SiegableHall hall, HallSiegeKind kind, SiegeRegistrations registrations) {
+            super(hall, kind, registrations, () -> null);
         }
 
         @Override
@@ -183,22 +190,8 @@ public abstract class ClanHallSiegeEngine extends Script {
             ClanHallSiegeEngine.this.startSiege();
         }
 
-        private void startSiegeItself() {
+        private void startItself() {
             super.startSiege();
-        }
-
-        @Override
-        public void endSiege() {
-            WorldPartition.assertOwner();
-            ClanHallSiegeEngine.this.endSiege();
-        }
-
-        private void endSiegeItself() {
-            if (missionAccomplished) {
-                setWinner(getWinner());
-            }
-            missionAccomplished = false;
-            super.endSiege();
         }
 
         @Override
@@ -209,134 +202,6 @@ public abstract class ClanHallSiegeEngine extends Script {
 
         private void enlistOwnerItself() {
             super.enlistOwner();
-        }
-
-        @Override
-        public void prepareOwner() {
-            WorldPartition.assertOwner();
-            ClanHallSiegeEngine.this.prepareOwner();
-        }
-
-        private void prepareOwnerItself() {
-            super.prepareOwner();
-        }
-
-        @Override
-        public void loadAttackers() {
-            WorldPartition.assertOwner();
-            ClanHallSiegeEngine.this.loadAttackers();
-        }
-
-        private void loadAttackersItself() {
-            super.loadAttackers();
-        }
-
-        @Override
-        public void addAttacker(SiegeClan clan) {
-            WorldPartition.assertOwner();
-            ClanHallSiegeEngine.this.addAttacker(clan);
-        }
-
-        private void addAttackerItself(SiegeClan clan) {
-            super.addAttacker(clan);
-        }
-
-        @Override
-        public void removeAttacker(int clanId) {
-            WorldPartition.assertOwner();
-            ClanHallSiegeEngine.this.removeAttacker(clanId);
-        }
-
-        private void removeAttackerItself(int clanId) {
-            super.removeAttacker(clanId);
-        }
-
-        @Override
-        public void clearAttackers() {
-            WorldPartition.assertOwner();
-            ClanHallSiegeEngine.this.clearAttackers();
-        }
-
-        private void clearAttackersItself() {
-            super.clearAttackers();
-        }
-
-        @Override
-        public List<FlagWarAttacker> flagWarAttackerRows() {
-            WorldPartition.assertOwner();
-            return ClanHallSiegeEngine.this.flagWarAttackerRows();
-        }
-
-        private List<FlagWarAttacker> flagWarAttackerRowsItself() {
-            return super.flagWarAttackerRows();
-        }
-
-        @Override
-        public List<FlagWarAttackerMember> flagWarMemberRows() {
-            WorldPartition.assertOwner();
-            return ClanHallSiegeEngine.this.flagWarMemberRows();
-        }
-
-        private List<FlagWarAttackerMember> flagWarMemberRowsItself() {
-            return super.flagWarMemberRows();
-        }
-
-        @Override
-        public List<RainbowSpringsAttacker> rainbowSpringsAttackerRows() {
-            WorldPartition.assertOwner();
-            return ClanHallSiegeEngine.this.rainbowSpringsAttackerRows();
-        }
-
-        private List<RainbowSpringsAttacker> rainbowSpringsAttackerRowsItself() {
-            return super.rainbowSpringsAttackerRows();
-        }
-
-        @Override
-        public Location getInnerSpawnLoc(Player player) {
-            WorldPartition.assertOwner();
-            return ClanHallSiegeEngine.this.getInnerSpawnLoc(player);
-        }
-
-        private Location getInnerSpawnLocItself(Player player) {
-            return super.getInnerSpawnLoc(player);
-        }
-
-        @Override
-        public boolean canPlantFlag() {
-            WorldPartition.assertOwner();
-            return ClanHallSiegeEngine.this.canPlantFlag();
-        }
-
-        private boolean canPlantFlagItself() {
-            return super.canPlantFlag();
-        }
-
-        @Override
-        public boolean doorIsAutoAttackable() {
-            WorldPartition.assertOwner();
-            return ClanHallSiegeEngine.this.doorIsAutoAttackable();
-        }
-
-        private boolean doorIsAutoAttackableItself() {
-            return super.doorIsAutoAttackable();
-        }
-
-        @Override
-        protected Duration leastTimeToGoOn() {
-            return ClanHallSiegeEngine.this.leastTimeToGoOn();
-        }
-
-        private Duration leastTimeToGoOnItself() {
-            return super.leastTimeToGoOn();
-        }
-
-        @Override
-        protected void beginAnew() {
-            ClanHallSiegeEngine.this.beginAnew();
-        }
-
-        private void beginAnewItself() {
-            super.beginAnew();
         }
     }
 }
