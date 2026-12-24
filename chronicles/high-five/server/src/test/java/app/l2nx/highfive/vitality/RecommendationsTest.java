@@ -100,6 +100,10 @@ class RecommendationsTest {
         return WorldLoopExtension.callInPass(() -> table.rows(player).getFirst());
     }
 
+    private RecommendationsShown lastShown() {
+        return (RecommendationsShown) shown().getLast();
+    }
+
     private List<ViewEvent> shown() {
         final ArgumentCaptor<ViewEvent> events = ArgumentCaptor.forClass(ViewEvent.class);
         verify(port, atLeast(0)).emit(events.capture());
@@ -235,6 +239,41 @@ class RecommendationsTest {
             assertThat(rowNow().bonusTimeLeftMs()).isEqualTo(1_200_000);
             assertThat(WorldLoopExtension.callInPass(() -> Recommendations.multiplierOf(player)))
                     .isEqualTo(1.33, within(1e-9));
+        }
+    }
+
+    @Nested
+    class BonusRunOut {
+        private double multiplier() {
+            return WorldLoopExtension.callInPass(() -> Recommendations.multiplierOf(player));
+        }
+
+        /** In a peace zone or under Nevit's Hourglass. */
+        @Test
+        void pauseBonus_shouldGiveNothing_whenTheTimeIsOver() {
+            withRow(row(35, 9, 1_800_000), () -> recommendations.entered(player));
+            WorldLoopExtension.passAfter(Duration.ofMinutes(31));
+            assertThat(multiplier()).isEqualTo(1);
+
+            WorldLoopExtension.runInPass(() -> Recommendations.pauseBonus(player));
+
+            assertThat(multiplier()).isEqualTo(1);
+            assertThat(lastShown().bonusPercent()).isZero();
+            assertThat(lastShown().bonusTime()).isEqualTo(BonusTime.OVER);
+        }
+
+        @Test
+        void resetDaily_shouldGiveTheBonusBack_whileItIsPaused() {
+            withRow(row(35, 9, 0), () -> {
+                recommendations.entered(player);
+                Recommendations.pauseBonus(player);
+            });
+            assertThat(multiplier()).isEqualTo(1);
+
+            WorldLoopExtension.runInPass(() -> Recommendations.resetDaily(player, LocalDate.of(2026, 1, 6)));
+
+            assertThat(multiplier()).isGreaterThan(1);
+            assertThat(lastShown().bonusTime()).isEqualTo(BonusTime.PAUSED);
         }
     }
 
