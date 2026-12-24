@@ -33,6 +33,7 @@ import app.l2nx.highfive.mechanics.olympiad.OlympiadGameTask;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
+import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.replication.RelationUpdates;
 import java.time.Duration;
@@ -153,7 +154,7 @@ public final class RelationScenes {
                 new Event(
                         _ -> {},
                         four -> four.all().forEach(player -> {
-                            player.setOnEvent(true);
+                            EventPlayers.enter(player);
                             player.setTeam(player == four.hero || player == four.mate ? Team.BLUE : Team.RED);
                             // As the events do it: everybody comes to the arena after that.
                             player.teleToLocation(player.getLocation(), false);

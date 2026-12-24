@@ -39,6 +39,7 @@ import app.l2nx.highfive.message.MessageParam;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
+import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.question.Question;
 import app.l2nx.highfive.question.Questions;
 import app.l2nx.highfive.sevensigns.SevenSignsDungeon;
@@ -152,7 +153,7 @@ public class CallPc extends AbstractEffect {
         if (target.isFestivalParticipant()
                 || target.isFlyingMounted()
                 || CombatFlags.isHeldBy(target)
-                || target.isOnEvent()) {
+                || EventPlayers.isOn(target)) {
             activeChar.tell(MessageKey.YOUR_TARGET_IS_IN_AN_AREA_WHICH_BLOCKS_SUMMONING);
             return false;
         }

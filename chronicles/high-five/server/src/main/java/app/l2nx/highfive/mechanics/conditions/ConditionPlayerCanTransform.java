@@ -27,6 +27,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.movement.Breath;
+import app.l2nx.highfive.playerevent.EventPlayers;
 
 /**
  * Player Can Transform condition implementation.
@@ -57,7 +58,7 @@ public class ConditionPlayerCanTransform extends Condition {
         } else if (player.isFlyingMounted() || player.isMounted()) {
             player.tell(MessageKey.YOU_CANNOT_POLYMORPH_WHILE_RIDING_A_PET);
             canTransform = false;
-        } else if (player.isRegisteredOnEvent()) {
+        } else if (EventPlayers.isRegistered(player)) {
             player.tell(ServerText.CANNOT_TRANSFORM_IN_EVENT);
             canTransform = false;
         }

@@ -31,6 +31,7 @@ import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.skill.Cooldowns;
 import java.util.Arrays;
 import java.util.List;
@@ -49,7 +50,7 @@ public class ItemSkillsTemplate implements IItemHandler {
             return false;
         }
 
-        if (playable.isOnEvent()) {
+        if (EventPlayers.isOn(playable)) {
             playable.tell(ActionCancelled.INSTANCE);
             return false;
         }

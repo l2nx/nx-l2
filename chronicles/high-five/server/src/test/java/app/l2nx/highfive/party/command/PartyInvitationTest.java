@@ -28,6 +28,7 @@ import app.l2nx.highfive.party.PartyAnswer;
 import app.l2nx.highfive.party.PartyTestObjects;
 import app.l2nx.highfive.party.view.PartyInvitationAnswered;
 import app.l2nx.highfive.party.view.PartyInvited;
+import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.request.PlayerRequests;
 import app.l2nx.highfive.request.RequestingPlayers;
 import java.util.List;
@@ -182,8 +183,7 @@ class PartyInvitationTest {
                             "in the olympiad",
                             test -> WorldLoopExtension.runInPass(() -> OlympiadMatches.enterArena(test.bob, 1, 1, 0))),
                     Named.of(
-                            "on an event",
-                            test -> when(test.bob.isRegisteredOnEvent()).thenReturn(true)),
+                            "on an event", test -> WorldLoopExtension.runInPass(() -> EventPlayers.register(test.bob))),
                     Named.of(
                             "with a cursed weapon",
                             test -> when(test.leader.isCursedWeaponEquipped()).thenReturn(true)),
