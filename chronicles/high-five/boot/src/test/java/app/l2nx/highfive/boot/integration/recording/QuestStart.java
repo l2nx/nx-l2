@@ -280,7 +280,7 @@ record QuestStart(
                 .level(level)
                 .ranks(ranks)
                 .around(around)
-                .state(state == State.CREATED ? null : state)
+                .state(state)
                 .completed(completed)
                 .variables(variablesOfTheQuest)
                 .items(
