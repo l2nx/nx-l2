@@ -14,6 +14,8 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.replication.RelationUpdates;
+import java.util.HashSet;
+import java.util.Set;
 
 /** Who fights players may be attacked by everybody for a while. The client shows the name purple, and lets it blink at the end. */
 public final class PvpFlag {
@@ -25,9 +27,31 @@ public final class PvpFlag {
 
     private PvpFlag() {}
 
-    /** @param until game time in milliseconds */
-    private record Flag(byte value, long until) {
-        private static final Flag DOWN = new Flag((byte) NONE, 0);
+    /**
+     * @param until game time in milliseconds, of the last deed
+     * @param keepers what keeps it up whatever the time is
+     */
+    private record Flag(byte value, long until, Set<Keeper> keepers) {
+        private static final Flag DOWN = new Flag((byte) NONE, 0, Set.of());
+    }
+
+    /**
+     * A zone or a skill, by its number. They are named and not counted: an effect may end that has never begun, and one laid on
+     * twice is still one.
+     */
+    public record Keeper(Kind kind, int id) {
+        private enum Kind {
+            ZONE,
+            SKILL
+        }
+
+        public static Keeper zone(int id) {
+            return new Keeper(Kind.ZONE, id);
+        }
+
+        public static Keeper skill(int id) {
+            return new Keeper(Kind.SKILL, id);
+        }
     }
 
     /** @return as the client is told: 0 for none */
@@ -78,15 +102,33 @@ public final class PvpFlag {
     }
 
     public static void raiseFor(Player player, int millis) {
-        FLAG.attach(player, new Flag(of(player), ClockBridge.gameMillis() + millis));
-        if (of(player) == NONE) {
-            raiseWithoutTime(player);
+        final Flag before = flagOf(player);
+        FLAG.attach(player, new Flag(before.value(), ClockBridge.gameMillis() + millis, before.keepers()));
+        if (before.value() == NONE) {
+            set(player, STEADY);
         }
+        PvpFlagWatch.getInstance().add(player);
     }
 
-    private static void raiseWithoutTime(Player player) {
+    /** Until {@link #release}, as long as the player is in a place or under an effect that shows it to everybody. */
+    public static void hold(Player player, Keeper keeper) {
+        final Set<Keeper> keepers = new HashSet<>(flagOf(player).keepers());
+        keepers.add(keeper);
+        keep(player, keepers);
         set(player, STEADY);
-        PvpFlagWatch.getInstance().add(player);
+    }
+
+    /** The time of a deed runs on. */
+    public static void release(Player player, Keeper keeper) {
+        final Set<Keeper> keepers = new HashSet<>(flagOf(player).keepers());
+        keepers.remove(keeper);
+        keep(player, keepers);
+        follow(player, ClockBridge.gameMillis());
+    }
+
+    private static void keep(Player player, Set<Keeper> keepers) {
+        final Flag before = flagOf(player);
+        FLAG.attach(player, new Flag(before.value(), before.until(), Set.copyOf(keepers)));
     }
 
     /** What the client is shown; the time stays as it is. */
@@ -95,7 +137,7 @@ public final class PvpFlag {
         if (before.value() == value) {
             return;
         }
-        FLAG.attach(player, new Flag((byte) value, before.until()));
+        FLAG.attach(player, new Flag((byte) value, before.until(), before.keepers()));
 
         player.updateUserInfo();
         if (player.hasSummon()) {
@@ -106,7 +148,9 @@ public final class PvpFlag {
 
     static void follow(Player player, long now) {
         final long left = until(player) - now;
-        if (left < 0) {
+        if (!flagOf(player).keepers().isEmpty()) {
+            set(player, STEADY);
+        } else if (left < 0) {
             end(player);
         } else {
             set(player, left < BLINKS_FOR ? BLINKING : STEADY);

@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.zone.ZoneType;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.pvp.PvpFlag;
+import app.l2nx.highfive.pvp.PvpFlag.Keeper;
 
 /**
  * A zone where PvP flag is automatically enabled.
@@ -43,7 +44,7 @@ public class FlagPvPZone extends ZoneType {
     @Override
     protected void onEnter(Creature creature) {
         if (creature instanceof Player player) {
-            PvpFlag.set(player, 1);
+            PvpFlag.hold(player, Keeper.zone(getId()));
             player.tell(ServerText.ENTERED_PVP_ZONE);
             player.broadcastUserInfo();
         }
@@ -52,9 +53,7 @@ public class FlagPvPZone extends ZoneType {
     @Override
     protected void onExit(Creature creature) {
         if (creature instanceof Player player) {
-            if (PvpFlag.of(player) > 0) {
-                PvpFlag.set(player, 0);
-            }
+            PvpFlag.release(player, Keeper.zone(getId()));
             player.tell(ServerText.LEFT_PVP_ZONE);
             player.broadcastUserInfo();
         }
