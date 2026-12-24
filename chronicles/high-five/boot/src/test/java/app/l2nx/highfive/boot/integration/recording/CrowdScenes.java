@@ -261,10 +261,11 @@ public final class CrowdScenes {
                 }
             }
         });
-        settle(100);
+        settleUntil("all stand", () -> spawns.stream().allMatch(spawn -> spawn.getLastSpawn() != null && spawn.getLastSpawn().isSpawned()));
         for (int round = 1; round <= 3; round++) {
             final List<Npc> monsters = spawns.stream().map(Spawn::getLastSpawn).toList();
             fight.act(() -> monsters.forEach(monster -> MassWork.run(MassWork.Kind.CROWD, () -> monster.doDie(monster))));
+            settleUntil("all are dead", () -> monsters.stream().allMatch(Npc::isDead));
             long corpse = 0;
             for (Npc monster : monsters) {
                 corpse = Math.max(corpse, DecayTaskManager.getInstance().getRemainingTime(monster));
@@ -279,6 +280,15 @@ public final class CrowdScenes {
                     play(() -> RespawnTaskManager.getInstance().run(), null, () -> spawns.stream().allMatch(spawn -> spawn.getLastSpawn() != null && spawn.getLastSpawn().isSpawned()), 20_000)
                             + ", standing " + spawns.stream().filter(spawn -> spawn.getLastSpawn() != null && spawn.getLastSpawn().isSpawned()).count());
             settle(60);
+        }
+    }
+
+    private void settleUntil(String what, BooleanSupplier happened) {
+        for (int i = 0; i < 2_000 && !happened.getAsBoolean(); i++) {
+            settle(1);
+        }
+        if (!happened.getAsBoolean()) {
+            throw new IllegalStateException("Not so: " + what);
         }
     }
 
