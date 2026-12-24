@@ -91,7 +91,7 @@ flowchart LR
 | Other state  | write-behind by aggregate: diff against the last committed rows, about 30 s loss window, synchronous save on logout         | [persistence.md §4](persistence.md#4-write-behind)                                                   |
 | Wiring       | Spring beans for services, registries, systems; plain objects on the hot path; no Spring threading in partitions            | [wiring-layout.md](wiring-layout.md)                                                                 |
 | Layout       | `engine/core` for runtime mechanisms; chronicle packages by feature slice, boundaries checked by Spring Modulith            | [wiring-layout.md §4](wiring-layout.md#4-layout)                                                     |
-| Overload     | metrics and bot load tests; a lagging pass is never caught up in bursts; time dilation deferred                             | [execution.md §8](execution.md#8-budget-and-metrics), [#20](https://github.com/l2nx/nx-l2/issues/20) |
+| Overload     | metrics and bot load tests; a lagging pass is never caught up in bursts; work too big for one pass goes in portions | [execution.md §8](execution.md#8-budget-and-metrics) |
 
 ## 5. Rejected alternatives
 
@@ -154,7 +154,6 @@ with a playable server and is accepted by a load run with a siege (E0). Their st
 
 ## 7. Deferred
 
-- Time dilation for overloaded partitions: [#20](https://github.com/l2nx/nx-l2/issues/20).
 - Parallel open world if one partition exceeds its budget: [#21](https://github.com/l2nx/nx-l2/issues/21).
 - Replication and client wire in a separate process (edge gateway): [#4](https://github.com/l2nx/nx-l2/issues/4).
 - Stable script API for other emulators, which [spec 015](../015-script-api.md) prepares:

@@ -157,8 +157,9 @@ tuned by load runs.
 
 - **Two times, and every mechanic belongs to one.** *Game time:* cooldowns, casts, attack intervals, effects,
   regeneration, movement. *Wall clock:* sieges, olympiad periods, auctions, daily and weekly resets, restarts: what a
-  player checks against a real clock. Both run at the same rate today; the split makes time dilation
-  ([#20](https://github.com/l2nx/nx-l2/issues/20)) a policy of the clock instead of a redesign.
+  player checks against a real clock. Both always run at the same rate. Rejected: to slow game time down while a
+  partition is over its budget ([#20](https://github.com/l2nx/nx-l2/issues/20)), since the world never stands still.
+  Work that is too big for one pass goes in portions instead (§8).
 - **Game time is monotonic and never stored as an instant** ([persistence.md §4](persistence.md#4-write-behind)). It
   starts at 2^32 ms and not at 0, so the legacy fields that hold 0 for "never" still read as long ago.
 - **One "now" per pass:** both clocks are read once at its start, and a recording needs only those two readings (§9).

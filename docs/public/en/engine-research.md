@@ -321,8 +321,9 @@ The [architecture](/core/architecture/) page describes the result. In short:
 - **No global barrier.** Partitions run independently, so a heavy one does not hold up the rest.
 - **Exact deadlines, not a coarse global tick.** Attacks, casts and effects keep their exact due time and periodic
   work carries its remainder; timers move off the shared thread pool of the imported code into the owning partition.
-- **Injected time and randomness**, classified per mechanic as game time or wall-clock time, so that time dilation and
-  replay remain possible.
+- **Injected time and randomness**, classified per mechanic as game time or wall-clock time, so that replay remains
+  possible. Slowing time as EVE does was considered and rejected: the world keeps its pace, and work that is too big for
+  one pass goes in portions.
 - **Objects stay as the facade scripts call**, composed of parts; data-oriented storage only where profiling shows a
   hot path. No ECS rewrite.
 - **Replication as its own phase** after the simulation, with per-connection budgets.
