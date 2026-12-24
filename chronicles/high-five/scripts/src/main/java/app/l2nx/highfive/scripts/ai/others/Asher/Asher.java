@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -20,53 +24,38 @@
 package app.l2nx.highfive.scripts.ai.others.Asher;
 
 import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Inventory;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.world.movement.Movements;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Asher AI.
+ * The gatekeeper Asher takes players to one place, for a price.
+ *
  * @author Adry_85
- * @since 2.6.0.0
  */
-public class Asher extends Script {
-    // NPC
+@RequiredArgsConstructor
+public final class Asher implements Script {
     private static final int ASHER = 32714;
+    private static final Location DESTINATION = new Location(43835, -47749, -792);
+    private static final int PRICE = 50_000;
 
-    // Location
-    private static final Location LOCATION = new Location(43835, -47749, -792);
-
-    // Misc
-    private static final int ADENA = 50000;
-
-    private Asher() {
-        addFirstTalkId(ASHER);
-        addStartNpc(ASHER);
-    }
+    private final Items items;
+    private final Movements movements;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        if (event.equals("teleport")) {
-            if (player.getAdena() >= ADENA) {
-                player.teleToLocation(LOCATION);
-                takeItems(player, Inventory.ADENA_ID, ADENA);
-            } else {
-                return "32714-02.html";
-            }
-        } else if (event.equals("32714-01.html")) {
-            return event;
+    public void register(ScriptRegistration on) {
+        on.npc(ASHER).firstTalk("32714.html").pages("32714-01.html").link("teleport", this::teleport);
+    }
+
+    private void teleport(Click click) {
+        if (items.take(click.player(), Inventory.ADENA_ID, PRICE)) {
+            movements.teleport(click.player(), DESTINATION);
+        } else {
+            click.open("32714-02.html");
         }
-
-        return super.onEvent(event, npc, player);
-    }
-
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        return npc.getId() + ".html";
-    }
-
-    public static void main(String[] args) {
-        new Asher();
     }
 }

@@ -236,6 +236,11 @@ public final class ScriptPlay implements AutoCloseable {
         return new Timers(new ScriptGuard(new SimpleMeterRegistry()));
     }
 
+    /** The dates of the server for a script under test, see {@link ServerValuesFixture}. */
+    public static SavedDates dates() {
+        return new SavedDates(new ScriptGuard(new SimpleMeterRegistry()));
+    }
+
     private void play(Runnable action) {
         WorldLoopExtension.runInPass(action);
         assertNothingFailed();
