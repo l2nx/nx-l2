@@ -24,10 +24,7 @@ import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.mapper.P267Messages;
 import org.apache.commons.lang3.EnumUtils;
-import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.math.NumberUtils;
 
 /**
  * Allows Game Masters to test System Messages.<br>
@@ -46,13 +43,13 @@ public class AdminMessages implements IAdminCommandHandler {
                 activeChar.tell(key);
                 return true;
             }
-            activeChar.sendSysMessage("Command format: //msg <number or key of a message the server uses>");
+            activeChar.sendSysMessage("Command format: //msg <key of a message the server uses>");
         } else if (command.startsWith("admin_msgx ")) {
             final String[] tokens = command.split(" ");
             final MessageKey key = (tokens.length <= 2) ? null : key(tokens[1]);
             if (key == null) {
                 activeChar.sendSysMessage(
-                        "Command format: //msgx <number or key> [item:Id] [skill:Id] [npc:Id] [zone:x,y,x] [castle:Id] [str:'text']");
+                        "Command format: //msgx <key> [item:Id] [skill:Id] [npc:Id] [zone:x,y,x] [castle:Id] [str:'text']");
                 return false;
             }
 
@@ -98,8 +95,6 @@ public class AdminMessages implements IAdminCommandHandler {
 
     /** @return {@code null} for a message the server does not use */
     private static MessageKey key(String text) {
-        return StringUtils.isNumeric(text)
-                ? P267Messages.key(NumberUtils.toInt(text, -1))
-                : EnumUtils.getEnum(MessageKey.class, text);
+        return EnumUtils.getEnum(MessageKey.class, text);
     }
 }

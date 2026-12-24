@@ -133,8 +133,11 @@ public class GameClient {
 
     /** Those the server allows for the protocol of this client. */
     public List<String> languages() {
-        return MultilingualSupportConfig.MULTILANG_ALLOWED.getOrDefault(
-                connection.adapter().id(), List.of());
+        return MultilingualSupportConfig.MULTILANG_ALLOWED.getOrDefault(protocol(), List.of());
+    }
+
+    public String protocol() {
+        return connection.adapter().id();
     }
 
     public GameClient(GameConnection connection) {

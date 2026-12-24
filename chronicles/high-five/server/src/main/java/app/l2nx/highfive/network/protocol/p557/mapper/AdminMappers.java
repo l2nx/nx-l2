@@ -7,12 +7,15 @@ package app.l2nx.highfive.network.protocol.p557.mapper;
 import static app.l2nx.highfive.network.protocol.ViewMapping.shared;
 
 import app.l2nx.highfive.admin.view.DrawingShown;
+import app.l2nx.highfive.admin.view.PacketForged;
 import app.l2nx.highfive.admin.view.ZoneBordersShown;
 import app.l2nx.highfive.network.protocol.ViewMapping;
 import app.l2nx.highfive.network.protocol.ZoneDrawings;
+import app.l2nx.highfive.network.protocol.p557.P557Adapter;
 import app.l2nx.protocol.game.p557.wire.SExServerPrimitive;
 import app.l2nx.protocol.game.p557.wire.SExServerPrimitive.Line;
 import app.l2nx.protocol.game.p557.wire.SExServerPrimitive.Point;
+import app.l2nx.protocol.game.p557.wire.WirePacket;
 import java.util.List;
 import org.springframework.stereotype.Component;
 
@@ -23,6 +26,7 @@ final class AdminMappers implements P557Table {
     @Override
     public List<ViewMapping<?>> rows() {
         return List.of(
+                shared(PacketForged.class, AdminMappers::forged),
                 shared(DrawingShown.class, AdminMappers::drawing).sizeHint(SIZE_HINT),
                 shared(
                                 ZoneBordersShown.class,
@@ -51,5 +55,11 @@ final class AdminMappers implements P557Table {
                                 line.toY(),
                                 line.toZ()))
                         .toList());
+    }
+
+    /** Another protocol gives the same bytes another meaning. */
+    private static Object forged(PacketForged event) {
+        final WirePacket packet = out -> out.writeBytes(event.body());
+        return event.protocol().equals(P557Adapter.ID) ? packet : List.of();
     }
 }
