@@ -26,50 +26,27 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.data.holders.PrimeShopProductHolder;
-import app.l2nx.highfive.data.xml.PrimeShopData;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.shop.view.MallProduct;
+import app.l2nx.highfive.shop.view.RecentMallProductsShown;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * @author Mobius
  */
 public class ExBrRecentProductList extends ServerPacket {
-    private final List<PrimeShopProductHolder> itemList = new ArrayList<>();
+    private final RecentMallProductsShown event;
 
-    public ExBrRecentProductList(List<Integer> productIds) {
-        for (int productId : productIds) {
-            final PrimeShopProductHolder product = PrimeShopData.getInstance().getProduct(productId);
-            if ((product != null) && !itemList.contains(product)) {
-                itemList.add(product);
-            }
-        }
+    public ExBrRecentProductList(RecentMallProductsShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
-        if (itemList.isEmpty()) {
-            return;
-        }
-
         ServerPackets.EX_BR_RECENT_PRODUCT_LIST.writeId(this, buffer);
-        buffer.writeInt(itemList.size());
-        for (PrimeShopProductHolder product : itemList) {
-            buffer.writeInt(product.getProductId());
-            buffer.writeShort(product.getCategory());
-            buffer.writeInt(product.getPrice());
-            buffer.writeInt(0); // category
-            buffer.writeInt(0); // start sale
-            buffer.writeInt(0); // end sale
-            buffer.writeByte(0); // day week
-            buffer.writeByte(0); // start hour
-            buffer.writeByte(0); // start min
-            buffer.writeByte(0); // end hour
-            buffer.writeByte(0); // end min
-            buffer.writeInt(0); // current stock
-            buffer.writeInt(0); // max stock
+        buffer.writeInt(event.products().size());
+        for (MallProduct product : event.products()) {
+            ExBrProductList.write(buffer, product, 0);
         }
     }
 }

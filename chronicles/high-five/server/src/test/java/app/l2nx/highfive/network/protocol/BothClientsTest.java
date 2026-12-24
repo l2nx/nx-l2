@@ -39,6 +39,8 @@ import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.view.CalculatorShown;
 import app.l2nx.highfive.item.view.PremiumItemsShown;
 import app.l2nx.highfive.item.view.PremiumItemsWaiting;
+import app.l2nx.highfive.itemauction.command.BidInItemAuction;
+import app.l2nx.highfive.itemauction.command.ShowItemAuction;
 import app.l2nx.highfive.login.command.AskSecondaryPassword;
 import app.l2nx.highfive.login.command.EnterSecondaryPassword;
 import app.l2nx.highfive.login.command.SetSecondaryPassword;
@@ -109,7 +111,18 @@ import app.l2nx.highfive.sevensigns.view.FestivalsShown;
 import app.l2nx.highfive.sevensigns.view.SealForecastShown;
 import app.l2nx.highfive.sevensigns.view.SealVotesShown;
 import app.l2nx.highfive.sevensigns.view.StandingsShown;
+import app.l2nx.highfive.shop.command.BuyMallProduct;
+import app.l2nx.highfive.shop.command.ShowGamePoints;
+import app.l2nx.highfive.shop.command.ShowMallProduct;
+import app.l2nx.highfive.shop.command.ShowMallProducts;
+import app.l2nx.highfive.shop.command.ShowRecentMallProducts;
 import app.l2nx.highfive.shop.command.TryOnItems;
+import app.l2nx.highfive.shop.view.GamePointsShown;
+import app.l2nx.highfive.shop.view.MallProduct;
+import app.l2nx.highfive.shop.view.MallProductShown;
+import app.l2nx.highfive.shop.view.MallProductsShown;
+import app.l2nx.highfive.shop.view.MallPurchaseEnded;
+import app.l2nx.highfive.shop.view.RecentMallProductsShown;
 import app.l2nx.highfive.shop.view.TriedOnShown;
 import app.l2nx.highfive.shop.view.TryOnOffersShown;
 import app.l2nx.highfive.siege.SiegeEntry;
@@ -176,6 +189,9 @@ class BothClientsTest {
 
     private static final SeedTraits SEED = new SeedTraits(5, 101, 102);
     private static final String TRAITS = "05000000 01 65000000 01 66000000";
+    /** Always on sale, never out of stock. */
+    private static final String ON_SALE = "00000000 00000000 00 00 00 00 00 00000000 00000000";
+
     private static final String MATCHES = "00000000 03000000 00000000 03000000 01000000 02000000"
             + text("Al") + text("Bo") + "04000000 02000000 01000000" + text("Al") + text("Bo")
             + "05000000 ffffffff 02000000" + text("Al") + text("Bo");
@@ -706,6 +722,54 @@ class BothClientsTest {
                         "fe 8600" + " 01000000 03000000 07000000 39000000 6400000000000000 00000000" + text("Event"),
                         "fe 8700" + " 01000000 03000000 07000000 39000000 6400000000000000 00000000" + text("Event")),
                 row("an NPC keeps items", PremiumItemsWaiting.INSTANCE, "fe 8500", "fe 8600"),
+                row(
+                        "points for the item mall",
+                        new GamePointsShown(7, 3_000_000_000L),
+                        "fe d500" + " 07000000 005ed0b200000000 00000000",
+                        "fe d900" + " 07000000 005ed0b200000000 00000000"),
+                row(
+                        "the products of the item mall",
+                        new MallProductsShown(List.of(
+                                new MallProduct(1, 2, 100),
+                                new MallProduct(2, 6, 100),
+                                new MallProduct(3, 7, 100),
+                                new MallProduct(4, 8, 100))),
+                        "fe d600" + " 04000000 01000000 0200 64000000 00000000" + ON_SALE
+                                + "02000000 0600 64000000 01000000" + ON_SALE + "03000000 0700 64000000 02000000"
+                                + ON_SALE + "04000000 0800 64000000 03000000" + ON_SALE,
+                        "fe da00" + " 04000000 01000000 0200 64000000 00000000" + ON_SALE
+                                + "02000000 0600 64000000 01000000" + ON_SALE + "03000000 0700 64000000 02000000"
+                                + ON_SALE + "04000000 0800 64000000 03000000" + ON_SALE),
+                row(
+                        "products bought before",
+                        new RecentMallProductsShown(List.of(new MallProduct(2, 6, 100))),
+                        "fe dc00" + " 01000000 02000000 0600 64000000 00000000" + ON_SALE,
+                        "fe e000" + " 01000000 02000000 0600 64000000 00000000" + ON_SALE),
+                row(
+                        "a product of the item mall",
+                        new MallProductShown(1, 100, 57, 5, 9, true),
+                        "fe d700" + " 01000000 64000000 01000000 39000000 05000000 09000000 01000000",
+                        "fe db00" + " 01000000 64000000 01000000 39000000 05000000 09000000 01000000"),
+                row(
+                        "a purchase in the item mall: done",
+                        new MallPurchaseEnded(MallPurchaseEnded.Result.BOUGHT),
+                        "fe d800" + " 01000000",
+                        "fe dc00" + " 01000000"),
+                row(
+                        "a purchase in the item mall: too few points",
+                        new MallPurchaseEnded(MallPurchaseEnded.Result.NOT_ENOUGH_POINTS),
+                        "fe d800" + " ffffffff",
+                        "fe dc00" + " ffffffff"),
+                row(
+                        "a purchase in the item mall: no such product",
+                        new MallPurchaseEnded(MallPurchaseEnded.Result.NO_SUCH_PRODUCT),
+                        "fe d800" + " feffffff",
+                        "fe dc00" + " feffffff"),
+                row(
+                        "a purchase in the item mall: no room",
+                        new MallPurchaseEnded(MallPurchaseEnded.Result.NO_ROOM),
+                        "fe d800" + " fcffffff",
+                        "fe dc00" + " fcffffff"),
                 row("the window of a servitor", new SummonWindowShown(false), "b1 01000000", "b1 01000000"),
                 row("the window of a pet", new SummonWindowShown(true), "b1 02000000", "b1 02000000"),
                 row(
@@ -847,6 +911,16 @@ class BothClientsTest {
                         new TakePremiumItem(3, 7, 100),
                         "d0 5200 03000000 07000000 6400000000000000",
                         "d0 4f00 03000000 07000000 6400000000000000"),
+                Arguments.of(
+                        new BidInItemAuction(7, 100),
+                        "d0 3900 07000000 6400000000000000",
+                        "d0 3600 07000000 6400000000000000"),
+                Arguments.of(new ShowItemAuction(7), "d0 3a00 07000000", "d0 3700 07000000"),
+                Arguments.of(ShowGamePoints.INSTANCE, "d0 8900", "d0 8900"),
+                Arguments.of(ShowMallProducts.INSTANCE, "d0 8a00", "d0 8a00"),
+                Arguments.of(new ShowMallProduct(1), "d0 8b00 01000000", "d0 8b00 01000000"),
+                Arguments.of(new BuyMallProduct(1, 5), "d0 8c00 01000000 05000000", "d0 8c00 01000000 05000000"),
+                Arguments.of(ShowRecentMallProducts.INSTANCE, "d0 8d00", "d0 8d00"),
                 Arguments.of(new PressTutorialMark(7), "87 07000000", "87 07000000"),
                 Arguments.of(new ReportTutorialEvent(2), "88 02000000", "88 02000000"),
                 Arguments.of(

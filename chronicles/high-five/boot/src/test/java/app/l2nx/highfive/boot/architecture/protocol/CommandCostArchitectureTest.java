@@ -108,7 +108,9 @@ class CommandCostArchitectureTest {
                             "ShowFishingRanking",
                             "ShowFortressMap",
                             "ShowFortresses",
+                            "ShowGamePoints",
                             "ShowLinkedItem",
+                            "ShowMallProduct",
                             "ShowMailContacts",
                             "ShowMember",
                             "ShowMemberRank",
@@ -139,6 +141,7 @@ class CommandCostArchitectureTest {
                     Reason.BOUND_BY_THE_GAME,
                     Set.of(
                             "SurrenderDuel",
+                            "BuyMallProduct",
                             "CancelPetition",
                             "SubmitPetition",
                             "DismissPartyFromChannel",
