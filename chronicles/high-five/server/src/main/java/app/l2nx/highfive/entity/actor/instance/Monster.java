@@ -93,6 +93,16 @@ public class Monster extends Attackable {
     }
 
     @Override
+    public void doRevive() {
+        WorldPartition.assertOwner();
+        final boolean hadFallen = isDead();
+        super.doRevive();
+        if (hadFallen && !isDead() && (leader != null)) {
+            leader.getMinionList().onMinionRaised(this);
+        }
+    }
+
+    @Override
     public boolean deleteMe() {
         WorldPartition.assertOwner();
         if (hasMinions()) {
@@ -100,7 +110,7 @@ public class Monster extends Attackable {
         }
 
         if (leader != null) {
-            leader.getMinionList().onMinionDie(this, 0);
+            leader.getMinionList().onMinionGone(this);
         }
 
         return super.deleteMe();
