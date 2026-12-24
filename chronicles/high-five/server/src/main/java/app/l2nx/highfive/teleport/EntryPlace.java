@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.siege;
+package app.l2nx.highfive.teleport;
 
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.data.xml.MapRegionData;
@@ -23,6 +23,7 @@ import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.sevensigns.SevenSignsDungeon;
+import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.world.view.StandingView.SiegeSide;
 import java.util.List;
 
