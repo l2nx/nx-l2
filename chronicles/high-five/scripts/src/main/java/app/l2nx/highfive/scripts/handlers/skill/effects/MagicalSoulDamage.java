@@ -27,6 +27,7 @@ import app.l2nx.highfive.mechanics.effects.DamageEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Formulas;
+import app.l2nx.highfive.skill.Souls;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -53,9 +54,7 @@ public class MagicalSoulDamage extends DamageEffect {
         final byte shld = Formulas.calcShldUse(effector, effected, skill);
         int damage = (int) Formulas.calcMagicDam(effector, effected, skill, shld, sps, bss, mcrit);
         if ((skill.getMaxSoulConsumeCount() > 0) && effector.isPlayer()) {
-            final int chargedSouls = (effector.asPlayer().getChargedSouls() <= skill.getMaxSoulConsumeCount())
-                    ? effector.asPlayer().getChargedSouls()
-                    : skill.getMaxSoulConsumeCount();
+            final int chargedSouls = Math.min(Souls.of(effector.asPlayer()), skill.getMaxSoulConsumeCount());
             damage *= 1 + (chargedSouls * 0.048);
         }
 

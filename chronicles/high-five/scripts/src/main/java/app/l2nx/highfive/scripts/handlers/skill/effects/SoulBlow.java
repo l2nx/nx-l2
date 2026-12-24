@@ -28,6 +28,7 @@ import app.l2nx.highfive.mechanics.effects.DamageEffect;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Formulas;
+import app.l2nx.highfive.skill.Souls;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -60,9 +61,7 @@ public class SoulBlow extends DamageEffect {
         double damage = Formulas.calcBlowDamage(effector, effected, skill, shld, ss);
         if ((skill.getMaxSoulConsumeCount() > 0) && effector.isPlayer()) {
             // Souls Formula (each soul increase +4.8%).
-            final int chargedSouls = (effector.asPlayer().getChargedSouls() <= skill.getMaxSoulConsumeCount())
-                    ? effector.asPlayer().getChargedSouls()
-                    : skill.getMaxSoulConsumeCount();
+            final int chargedSouls = Math.min(Souls.of(effector.asPlayer()), skill.getMaxSoulConsumeCount());
             damage *= 1 + (chargedSouls * 0.048);
         }
 

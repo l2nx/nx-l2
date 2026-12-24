@@ -10,6 +10,8 @@ import app.l2nx.highfive.combat.DeathPenalty;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
+import app.l2nx.highfive.skill.Charges;
+import app.l2nx.highfive.skill.Souls;
 import lombok.Builder;
 
 /**
@@ -38,8 +40,8 @@ public record StatusIconsShown(
         implements ViewEvent {
     public static StatusIconsShown of(Player player) {
         return builder()
-                .charges(player.getCharges())
-                .souls(player.getChargedSouls())
+                .charges(Charges.of(player))
+                .souls(Souls.of(player))
                 .weightPenalty(player.getWeightPenalty())
                 .weaponPenalty(player.getSkillLevel(CommonSkill.WEAPON_GRADE_PENALTY.getId()))
                 .armorPenalty(player.getSkillLevel(CommonSkill.ARMOR_GRADE_PENALTY.getId()))
