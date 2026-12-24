@@ -117,6 +117,14 @@ import app.l2nx.highfive.trade.command.OpenBuyStore;
 import app.l2nx.highfive.trade.command.OpenSellStore;
 import app.l2nx.highfive.trade.command.SellToStore;
 import app.l2nx.highfive.trade.command.WriteSign;
+import app.l2nx.highfive.vehicle.Steering;
+import app.l2nx.highfive.vehicle.command.BoardBoat;
+import app.l2nx.highfive.vehicle.command.LeaveBoat;
+import app.l2nx.highfive.vehicle.command.SteerAirship;
+import app.l2nx.highfive.vehicle.command.StopOnBoat;
+import app.l2nx.highfive.vehicle.command.UseAirshipAction;
+import app.l2nx.highfive.vehicle.command.WalkOnAirship;
+import app.l2nx.highfive.vehicle.command.WalkOnBoat;
 import app.l2nx.highfive.vitality.command.Recommend;
 import app.l2nx.highfive.warehouse.ItemAmount;
 import app.l2nx.highfive.warehouse.command.DepositItems;
@@ -216,7 +224,6 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -247,17 +254,33 @@ class P557AdapterTest {
         channel.finishAndReleaseAll();
     }
 
-    @ParameterizedTest(name = "{0} is an order: {1}")
-    @CsvSource({"22, true", "1007, true", "26, false", "37, false", "67, false", "999999, false"})
-    void lookup_shouldTellAnOrderToASummonFromAnAction(int number, boolean order) {
+    static Stream<Arguments> actions() {
+        return Stream.of(
+                Arguments.of(22, OrderSummon.class),
+                Arguments.of(1007, OrderSummon.class),
+                Arguments.of(26, UseAction.class),
+                Arguments.of(37, UseAction.class),
+                Arguments.of(999999, UseAction.class),
+                Arguments.of(67, UseAirshipAction.class));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0x53, 0x54, 0x75})
+    void lookup_shouldCharge_whatEverybodyAroundABoatIsShown(int opcode) {
+        assertThat(adapter.lookup(Unpooled.buffer().writeByte(opcode)).extraCost())
+                .isEqualTo(1);
+    }
+
+    @ParameterizedTest(name = "{0} is {1}")
+    @MethodSource("actions")
+    void lookup_shouldTellAnOrderToASummonAndAButtonOfAnAirshipFromAnAction(int number, Class<?> command) {
         final ByteBuf frame = Unpooled.buffer()
                 .writeByte(0x56)
                 .writeIntLE(number)
                 .writeIntLE(0)
                 .writeByte(0);
 
-        assertThat(adapter.lookup(frame).decoder().decode(frame, connection))
-                .isInstanceOf(order ? OrderSummon.class : UseAction.class);
+        assertThat(adapter.lookup(frame).decoder().decode(frame, connection)).isInstanceOf(command);
     }
 
     @ParameterizedTest(name = "{0}")
@@ -571,7 +594,49 @@ class P557AdapterTest {
                 command(
                         MoveBlocked.builder().x(1).y(2).z(3).heading(4).build(),
                         CCanNotMoveAnymore.builder().x(1).y(2).z(3).heading(4).build()::write),
-                command(new CompleteTeleport(), CAppearing.INSTANCE::encode));
+                command(new CompleteTeleport(), CAppearing.INSTANCE::encode),
+                command(new BoardBoat(5, 1, 2, 3), out -> ints(out.writeByte(0x53), 5, 1, 2, 3)),
+                command(new LeaveBoat(5, 1, 2, 3), out -> ints(out.writeByte(0x54), 5, 1, 2, 3)),
+                command(
+                        WalkOnBoat.builder()
+                                .boatHandle(5)
+                                .x(1)
+                                .y(2)
+                                .z(3)
+                                .originX(4)
+                                .originY(6)
+                                .originZ(7)
+                                .build(),
+                        out -> ints(out.writeByte(0x75), 5, 1, 2, 3, 4, 6, 7)),
+                command(
+                        StopOnBoat.builder()
+                                .boatHandle(5)
+                                .x(1)
+                                .y(2)
+                                .z(3)
+                                .heading(4)
+                                .build(),
+                        out -> ints(out.writeByte(0x76), 5, 1, 2, 3, 4)),
+                command(
+                        WalkOnAirship.builder()
+                                .airshipHandle(5)
+                                .x(1)
+                                .y(2)
+                                .z(3)
+                                .originX(4)
+                                .originY(6)
+                                .originZ(7)
+                                .build(),
+                        out -> ints(out.writeByte(0xD0).writeShortLE(0x20), 5, 1, 2, 3, 4, 6, 7)),
+                command(
+                        new SteerAirship(new Steering.Course(1, 2)),
+                        out -> ints(out.writeByte(0xD0).writeShortLE(0x35), 0, 1, 2)));
+    }
+
+    private static void ints(ByteBuf out, int... numbers) {
+        for (int number : numbers) {
+            out.writeIntLE(number);
+        }
     }
 
     private static List<Inet4Address> route() {
