@@ -1,0 +1,279 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.boot.integration.recording;
+
+import app.l2nx.engine.core.loop.Loop;
+import app.l2nx.engine.core.loop.inbox.InputItem;
+import app.l2nx.engine.core.loop.inbox.InputSource;
+import app.l2nx.engine.core.session.command.ContextCommandHandler;
+import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.skill.Hits;
+import app.l2nx.highfive.network.CrowdConnections;
+import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.instance.Monster;
+import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.movement.MoveInput;
+import app.l2nx.highfive.movement.command.MoveTo;
+import app.l2nx.highfive.network.Disconnection;
+import app.l2nx.highfive.partition.MassWork;
+import app.l2nx.highfive.partition.SceneLoop;
+import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
+import java.lang.management.ManagementFactory;
+import java.lang.management.ThreadMXBean;
+import java.time.Duration;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Random;
+import java.util.concurrent.TimeUnit;
+import org.springframework.context.ApplicationContext;
+import org.springframework.core.ResolvableType;
+import org.springframework.test.util.ReflectionTestUtils;
+
+/** Temporary: a minute of everything at once, to compare how a pass shares its time. */
+final class Storm {
+    private static final int SECONDS = 60;
+    private static final int CURSE_EVERY = 8_000;
+    private static final int WALK_EVERY = 4_000;
+    private static final int LEAVE_AT = 30_000;
+    private static final int LEAVERS = 500;
+
+    private final RecordedFight fight;
+    private final CrowdConnections connections;
+    private final List<Player> all;
+    private final List<Location> places;
+    private final Monster boss;
+    private final ContextCommandHandler<Player, MoveTo> walking;
+    private final Random random = new Random(7);
+    private long at;
+    private long passBegan;
+    private final Waits timers = new Waits();
+    private final Waits input = new Waits();
+
+    /** How late each came, by the ten seconds it was due in. */
+    private static final class Waits {
+        private final List<List<Long>> micros = new ArrayList<>();
+
+        void add(long due, long wait) {
+            while (micros.size() <= due / 10_000) {
+                micros.add(new ArrayList<>());
+            }
+            micros.get((int) (due / 10_000)).add(wait);
+        }
+
+        String all() {
+            return of(micros.stream().flatMap(List::stream).toList());
+        }
+
+        String parts() {
+            final StringBuilder text = new StringBuilder();
+            micros.forEach(part -> text.append(" [").append(of(part)).append("]"));
+            return text.toString();
+        }
+
+        private static String of(List<Long> some) {
+            final long[] sorted = some.stream().mapToLong(Long::longValue).sorted().toArray();
+            return sorted.length == 0 ? "none" : sorted.length + " median " + sorted[sorted.length / 2] + " p99 " + sorted[(int) (sorted.length * 0.99)] + " worst " + sorted[sorted.length - 1];
+        }
+    }
+
+    /** What a client sends, by the way of a session. */
+    private final class Clicks implements InputSource {
+        private final Player player;
+        private final Location home;
+        private final ArrayDeque<long[]> waiting = new ArrayDeque<>();
+        private boolean signalled;
+
+        private Clicks(Player player, Location home) {
+            this.player = player;
+            this.home = home;
+        }
+
+        void click(Loop loop) {
+            waiting.add(new long[] {System.nanoTime(), at});
+            if (trySignal()) {
+                loop.signal(this);
+            }
+        }
+
+        @Override
+        public InputItem poll() {
+            final long[] sent = waiting.poll();
+            return sent == null ? null : new Click(this, sent[1]);
+        }
+
+        @Override
+        public long nextArrival() {
+            return waiting.peek()[0];
+        }
+
+        @Override
+        public boolean hasInput() {
+            return !waiting.isEmpty();
+        }
+
+        @Override
+        public boolean trySignal() {
+            final boolean first = !signalled;
+            signalled = true;
+            return first;
+        }
+
+        @Override
+        public void clearSignal() {
+            signalled = false;
+        }
+    }
+
+    private final class Click implements InputItem {
+        private final Clicks of;
+        private final long sentAt;
+
+        private Click(Clicks of, long sentAt) {
+            this.of = of;
+            this.sentAt = sentAt;
+        }
+
+        @Override
+        public Object item() {
+            return MoveTo.class;
+        }
+
+        @Override
+        public void execute(Loop loop) {
+            input.add(sentAt, sinceMicros(sentAt));
+            final Player player = of.player;
+            if (player.isOnline()) {
+                walking.handle(player, new MoveTo(of.home.getX() + random.nextInt(-300, 301), of.home.getY() + random.nextInt(-300, 301), of.home.getZ(), player.getX(), player.getY(), player.getZ(), MoveInput.MOUSE, null));
+            }
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    Storm(RecordedFight fight, CrowdConnections connections, ApplicationContext server, List<Player> all, List<Location> places, Monster boss) {
+        this.fight = fight;
+        this.connections = connections;
+        this.all = all;
+        this.places = places;
+        this.boss = boss;
+        walking = (ContextCommandHandler<Player, MoveTo>) server.getBeansOfType(ContextCommandHandler.class).values().stream()
+                .filter(handler -> ResolvableType.forClass(handler.getClass()).as(ContextCommandHandler.class).resolveGeneric(1) == MoveTo.class)
+                .findFirst()
+                .orElseThrow();
+    }
+
+    private long sinceMicros(long moment) {
+        return (at - moment) * 1_000 + (System.nanoTime() - passBegan) / 1_000;
+    }
+
+    private static double sum(String kind) {
+        return SceneLoop.meters.get("l2nx.engine.pass.items").tag("kind", kind).summary().totalAmount();
+    }
+
+    private static double inboxMillis() {
+        return SceneLoop.meters.get("l2nx.engine.pass.phase").tag("phase", "inbox").timer().totalTime(TimeUnit.MILLISECONDS);
+    }
+
+    void play() {
+        final Loop loop = fight.loop();
+        final Skill curse = SkillData.getInstance().getSkill(4_109, 1);
+        ReflectionTestUtils.setField(curse, "abnormalTime", CURSE_EVERY / 1_000);
+        final List<Clicks> walkers = new ArrayList<>();
+        fight.live();
+        fight.act(() -> {
+            for (int i = 0; i < all.size(); i++) {
+                final Player player = all.get(i);
+                if (i % 2 == 0) {
+                    walkers.add(new Clicks(player, places.get(i)));
+                } else {
+                    player.setRunning();
+                    player.getAI().setIntentionAttack(boss);
+                }
+            }
+            loop.scheduleAtFixedRate(AttackStanceTaskManager.getInstance()::run, 1_000, 1_000, TimeUnit.MILLISECONDS);
+        });
+        // They run to the boss first.
+        for (int i = 0; i < 100; i++) {
+            fight.skip(Duration.ofMillis(50));
+            connections.drain();
+        }
+        fight.act(() -> {
+            for (int probe = 0; probe < SECONDS * 50; probe++) {
+                final long due = probe * 20L + 20;
+                loop.schedule(() -> timers.add(due, sinceMicros(due)), due, TimeUnit.MILLISECONDS);
+            }
+        });
+        Arrays.fill(MassWork.DONE, 0);
+        Arrays.fill(MassWork.WAITED, 0);
+        final ThreadMXBean threads = ManagementFactory.getThreadMXBean();
+        final double timersBefore = sum("timer");
+        final double inputBefore = sum("input");
+        final List<long[]> passes = new ArrayList<>();
+        final long[] worstInbox = new long[3];
+        long took = 0;
+        int asleep = 0;
+        long nextCurse = 1_000;
+        boolean left = false;
+        int walker = 0;
+        while (at < SECONDS * 1_000L) {
+            final long step = Math.max(1, (took + 999_999) / 1_000_000);
+            at += step;
+            while (walker < walkers.size() * (at / (double) WALK_EVERY)) {
+                walkers.get(walker++ % walkers.size()).click(loop);
+            }
+            if (at >= nextCurse) {
+                nextCurse += CURSE_EVERY;
+                loop.execute(() -> Hits.hit(boss, curse, curse.getTargetList(boss, false)));
+            }
+            if (!left && at >= LEAVE_AT) {
+                left = true;
+                loop.execute(() -> {
+                    for (int i = 0; i < LEAVERS; i++) {
+                        final Player one = all.get(all.size() - 1 - i);
+                        MassWork.run(MassWork.Kind.PLAYER, () -> Disconnection.throwOut(one));
+                    }
+                });
+            }
+            final double messages = sum("message");
+            final double inbox = inboxMillis();
+            final double inputs = sum("input");
+            final long cpu = threads.getCurrentThreadCpuTime();
+            passBegan = System.nanoTime();
+            fight.skip(Duration.ofMillis(step));
+            took = System.nanoTime() - passBegan;
+            final long onCpu = threads.getCurrentThreadCpuTime() - cpu;
+            if (took > 20_000_000 && onCpu < took / 2) {
+                asleep++;
+                took = onCpu;
+            } else {
+                passes.add(new long[] {took / 1_000, at});
+            }
+            if (sum("input") == inputs && inboxMillis() - inbox > worstInbox[0] / 1_000.0) {
+                worstInbox[0] = (long) ((inboxMillis() - inbox) * 1_000);
+                worstInbox[1] = (long) (sum("message") - messages);
+                worstInbox[2] = at;
+            }
+            connections.drain();
+        }
+        passes.sort((a, b) -> Long.compare(b[0], a[0]));
+        final String form = System.getenv("PASS_FORM");
+        say(form, "passes " + passes.size() + ", over 20 ms " + over(passes, 20) + ", over 30 ms " + over(passes, 30) + ", over 40 ms " + over(passes, 40) + ", over 50 ms " + over(passes, 50) + ", asleep " + asleep
+                + ", busy ms " + passes.stream().mapToLong(pass -> pass[0]).sum() / 1_000 + ", longest " + passes.stream().limit(6).map(pass -> pass[0] + " us at " + pass[1]).toList());
+        say(form, "done: timers " + (long) (sum("timer") - timersBefore) + ", input " + (long) (sum("input") - inputBefore) + ", pieces " + Arrays.toString(MassWork.DONE) + ", their longest wait ms " + Arrays.toString(MassWork.WAITED));
+        say(form, "timers late us: " + timers.all() + ", by ten seconds" + timers.parts());
+        say(form, "input waits us: " + input.all() + ", by ten seconds" + input.parts());
+        say(form, "messages alone, worst pass: " + worstInbox[0] + " us, " + worstInbox[1] + " messages, at " + worstInbox[2]);
+    }
+
+    private static long over(List<long[]> passes, int millis) {
+        return passes.stream().filter(pass -> pass[0] > millis * 1_000L).count();
+    }
+
+    private static void say(String form, String what) {
+        System.out.println("SCENE storm | " + form + " | " + what);
+    }
+}

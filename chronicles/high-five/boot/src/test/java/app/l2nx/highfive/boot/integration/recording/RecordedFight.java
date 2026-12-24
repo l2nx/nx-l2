@@ -661,6 +661,15 @@ public final class RecordedFight {
         }
     }
 
+    /** Whoever has a goal walks, follows and thinks from now on. */
+    void live() {
+        act(() -> living = new LivingWorld(loop));
+    }
+
+    Loop loop() {
+        return loop;
+    }
+
     private void pass() {
         loop.runPass(clock.gameMillis());
     }
