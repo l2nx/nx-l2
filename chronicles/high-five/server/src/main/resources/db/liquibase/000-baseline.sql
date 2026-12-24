@@ -625,10 +625,12 @@ CREATE TABLE clan_hall_siege_attackers (
 
 CREATE INDEX clan_hall_siege_attackers_clan_id_idx ON clan_hall_siege_attackers (clan_id);
 
+-- siege_began_at while a siege is under way, null otherwise.
 CREATE TABLE siegable_clan_hall_states (
-    clan_hall_id  integer PRIMARY KEY,
-    owner_clan_id uuid REFERENCES clans (id) ON DELETE SET NULL,
-    next_siege_at timestamptz,
+    clan_hall_id   integer PRIMARY KEY,
+    owner_clan_id  uuid REFERENCES clans (id) ON DELETE SET NULL,
+    next_siege_at  timestamptz,
+    siege_began_at timestamptz,
     CONSTRAINT siegable_clan_hall_states_owner_clan_id_key UNIQUE (owner_clan_id) DEFERRABLE INITIALLY DEFERRED
 );
 
