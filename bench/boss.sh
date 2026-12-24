@@ -32,7 +32,7 @@ sudo apt-get install -y -q bpftrace 2>&1 | tail -1
 ROUND=0
 for L in $(echo "$1" | tr -d 0-9 | grep -o .); do
   ROUND=$((ROUND + 1)); echo "FORM == $L round $ROUND $(date -u +%T)"
-  docker tag l2nx/game-server:${IMAGE:-n} l2nx/game-server
+  docker tag l2nx/game-server:${IMAGE:-$([ "$L" = o ] && echo o || echo n)} l2nx/game-server
   $C rm -sf game-server login-server > /dev/null 2>&1
   step $C run --rm harness db-reset
   step $C up -d --no-build --wait login-server game-server
