@@ -31,6 +31,7 @@ import app.l2nx.highfive.mechanics.olympiad.OlympiadManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.minigame.KrateiCube;
 import app.l2nx.highfive.minigame.UndergroundColiseum;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldPartition;
 
 /**
@@ -56,7 +57,7 @@ public class KrateisCubeManager extends Folk {
 
             if ((KrateiCube.arenaOf(player) == null)
                     && (OlympiadManager.getInstance().isRegistered(player)
-                            || player.isInOlympiadMode()
+                            || OlympiadMatches.isInArena(player)
                             || player.isOnEvent()
                             || player.isRegisteredOnEvent())) {
                 player.tell(

@@ -69,6 +69,7 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.AwaitedStacks;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.item.model.GroundPlace;
@@ -1197,7 +1198,7 @@ public class Item {
             return enchant;
         }
 
-        if (player.isInOlympiadMode()
+        if (OlympiadMatches.isInArena(player)
                 && (OlympiadConfig.OLYMPIAD_ENCHANT_LIMIT >= 0)
                 && (enchant > OlympiadConfig.OLYMPIAD_ENCHANT_LIMIT)) {
             enchant = OlympiadConfig.OLYMPIAD_ENCHANT_LIMIT;

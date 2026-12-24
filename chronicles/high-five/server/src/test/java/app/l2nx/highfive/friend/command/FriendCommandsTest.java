@@ -53,6 +53,7 @@ import app.l2nx.highfive.friend.view.FriendsShown;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterRepository;
@@ -210,7 +211,7 @@ class FriendCommandsTest {
     @Test
     void answer_shouldObeyTheRulesOfTheInvitation() {
         annInvitesBob();
-        when(ann.isInOlympiadMode()).thenReturn(true);
+        WorldLoopExtension.runInPass(() -> OlympiadMatches.enterArena(ann, 1, 1, 0));
 
         bobAnswers(true);
 

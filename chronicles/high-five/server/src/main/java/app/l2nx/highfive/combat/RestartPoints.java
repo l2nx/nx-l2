@@ -53,6 +53,7 @@ import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.minigame.UndergroundColiseum;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -119,7 +120,7 @@ public final class RestartPoints {
             return;
         }
         // The match decides who has lost by who lies dead, and raises the fallen itself.
-        if (player.isInOlympiadMode()) {
+        if (OlympiadMatches.isInArena(player)) {
             player.tell(ActionCancelled.INSTANCE);
             return;
         }

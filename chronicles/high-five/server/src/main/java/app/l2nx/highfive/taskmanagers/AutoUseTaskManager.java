@@ -44,6 +44,7 @@ import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.skill.Charges;
@@ -128,7 +129,7 @@ public class AutoUseTaskManager {
                                     continue ITEMS;
                                 }
 
-                                if (item.isOlyRestrictedItem() && player.isInOlympiadMode()) {
+                                if (item.isOlyRestrictedItem() && OlympiadMatches.isInArena(player)) {
                                     player.getAutoUseSettings().removeAutoSupplyItem(itemId);
                                     continue ITEMS;
                                 }

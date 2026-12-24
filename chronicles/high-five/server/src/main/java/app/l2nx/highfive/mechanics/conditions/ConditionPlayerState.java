@@ -25,6 +25,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerState;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.olympiad.OlympiadMatches;
 import lombok.AccessLevel;
 import lombok.Getter;
 
@@ -91,7 +92,7 @@ public class ConditionPlayerState extends Condition {
             }
             case OLYMPIAD: {
                 if (player != null) {
-                    return (player.isInOlympiadMode() == required);
+                    return (OlympiadMatches.isInArena(player) == required);
                 }
 
                 return !required;
