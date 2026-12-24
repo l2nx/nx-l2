@@ -126,6 +126,7 @@ import app.l2nx.highfive.subclass.Subclasses;
 import app.l2nx.highfive.taskmanagers.GameTimeTaskManager;
 import app.l2nx.highfive.teleport.ArrivalProtection;
 import app.l2nx.highfive.teleport.Bookmarks;
+import app.l2nx.highfive.teleport.EntryPlace;
 import app.l2nx.highfive.vitality.Recommendations;
 import app.l2nx.highfive.vitality.Vitality;
 import java.net.Inet4Address;
