@@ -32,6 +32,7 @@ import app.l2nx.highfive.skill.view.SkillsShown;
 import app.l2nx.highfive.skill.view.SkillsShown.ShownSkill;
 import app.l2nx.highfive.skill.view.SkillsToLearnShown;
 import app.l2nx.highfive.skill.view.SkillsToLearnShown.Offer;
+import app.l2nx.highfive.skill.view.SoulTaken;
 import app.l2nx.highfive.world.view.PlaceView;
 import app.l2nx.protocol.game.p557.serverpackets.SMagicSkillCanceled;
 import app.l2nx.protocol.game.p557.serverpackets.SMagicSkillLaunched;
@@ -48,6 +49,7 @@ import app.l2nx.protocol.game.p557.wire.SExEnchantSkillResult;
 import app.l2nx.protocol.game.p557.wire.SExOlympiadSpelledInfo;
 import app.l2nx.protocol.game.p557.wire.SExPledgeSkillList;
 import app.l2nx.protocol.game.p557.wire.SExRegenMax;
+import app.l2nx.protocol.game.p557.wire.SExSpawnEmitter;
 import app.l2nx.protocol.game.p557.wire.SShortBuffStatusUpdate;
 import app.l2nx.protocol.game.p557.wire.SSkillCoolTime;
 import app.l2nx.protocol.game.p557.wire.SSkillList;
@@ -69,6 +71,7 @@ final class SkillMappers implements P557Table {
     @Override
     public List<ViewMapping<?>> rows() {
         return List.of(
+                shared(SoulTaken.class, event -> new SExSpawnEmitter(event.npcHandle(), event.handle())),
                 shared(
                         HpRecoveryShown.class,
                         event -> SExRegenMax.builder()

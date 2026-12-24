@@ -31,7 +31,8 @@ import app.l2nx.highfive.mechanics.events.listeners.ConsumerEventListener;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.MessageKey;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExSpawnEmitter;
+import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.skill.view.SoulTaken;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -67,7 +68,7 @@ public class SoulEating extends AbstractEffect {
 
             if ((player.getTarget() != null) && player.getTarget().isNpc()) {
                 final Npc npc = playable.getTarget().asNpc();
-                player.broadcastPacket(new ExSpawnEmitter(player, npc));
+                Replication.emit(player, new SoulTaken(player.getObjectId(), npc.getObjectId()));
             }
         }
     }

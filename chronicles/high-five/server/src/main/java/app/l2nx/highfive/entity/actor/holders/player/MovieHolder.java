@@ -39,4 +39,9 @@ public class MovieHolder {
         this.movie = movie;
         this.players.forEach(p -> p.playMovie(this));
     }
+
+    /** @param film as the client numbers it */
+    public boolean isShowing(int film) {
+        return movie.getClientId() == film;
+    }
 }
