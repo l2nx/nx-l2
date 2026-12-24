@@ -5,6 +5,7 @@
 package app.l2nx.highfive.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
@@ -64,6 +65,28 @@ class ConfigReaderTest {
                     .hasMessageContaining("Period")
                     .hasMessageContaining("Test.ini")
                     .hasMessageContaining(value);
+        }
+    }
+
+    @Nested
+    class RequireBelow {
+        @ParameterizedTest
+        @ValueSource(ints = {8, 15})
+        void requireBelow_shouldThrowNamingBothKeysAndTheFile_whenTheFirstIsNotBelow(int lower) throws IOException {
+            final ConfigReader reader = reader("");
+
+            assertThatThrownBy(() -> reader.requireBelow("Min", lower, "Max", 8))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("Min")
+                    .hasMessageContaining("Max")
+                    .hasMessageContaining("Test.ini");
+        }
+
+        @Test
+        void requireBelow_shouldPass_whenTheFirstIsBelow() throws IOException {
+            final ConfigReader reader = reader("");
+
+            assertThatCode(() -> reader.requireBelow("Min", 7, "Max", 8)).doesNotThrowAnyException();
         }
     }
 
