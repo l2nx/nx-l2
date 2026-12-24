@@ -1,6 +1,8 @@
 ## Purpose
 
-What can be done to a door, a castle gate among them: blows, skills and repair. Who may attack one and when it opens are not covered here. How a blow is decided is in `combat-attack`, how a skill is cast in `skill-cast`.
+What can be done to a door, a castle gate among them: blows, skills and repair. Who may attack one and when it opens are not covered here. How a blow is decided is in `game/combat/attack`, how a skill is cast in `game/combat/cast`.
+
+Parent: `game/world`
 
 ## ADDED Requirements
 

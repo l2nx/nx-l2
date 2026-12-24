@@ -6,7 +6,7 @@
 
 ## What Changes
 
-- New capability `channel-matching-room`: who opens a room for a channel, who is in it, what ends it.
+- New capability `game/party/channel-matching-room`: who opens a room for a channel, who is in it, what ends it.
 - Eight commands and six events for both protocols, and the chat of the room.
 - The leader of a channel who opens a party room gets the room of the channel first: the High Five client has no other button for it.
 - A party says whenever somebody comes, goes or leads it now, and a channel whenever a party comes or goes.

@@ -8,7 +8,7 @@
 
 ## What Changes
 
-- New capability `command-channel`: who forms one, how parties come and go, what the members see of it.
+- New capability `game/party/command-channel`: who forms one, how parties come and go, what the members see of it.
 - Four commands and six events for both protocols; four packet classes of High Five go.
 - Forming a channel takes one Strategy Guide from a leader who has no other right to it. That the retail server took it is **not confirmed** ([#597](https://github.com/l2nx/nx-l2/issues/597)).
 - Only forming a channel needs the right. Its leader takes further parties in without asking for it again: the book is spent, and the leadership may have passed to somebody without the right.

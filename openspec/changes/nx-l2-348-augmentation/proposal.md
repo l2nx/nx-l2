@@ -15,7 +15,7 @@
 
 ## Impact
 
-- **Specs:** new capability `augmentation`.
+- **Specs:** new capability `game/item/augmentation`.
 - **Code:** a new slice `augmentation`; six packets of High Five and two values of `NpcService` are gone.
 - **Players:** the client of 557 can augment items and take the options off.
 - **Data:** none.

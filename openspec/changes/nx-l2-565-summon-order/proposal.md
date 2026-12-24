@@ -7,7 +7,7 @@
 
 ## What Changes
 
-- New capability `summon-order`: one command for both protocols, and a table instead of the cases.
+- New capability `game/chronicle/summon-order`: one command for both protocols, and a table instead of the cases.
 - Every refusal is told.
 - A starving pet that does not obey is told of as such; until now the player got the message about the window of a siege.
 - A baby pet can be switched back from the state in which it uses no skills.
