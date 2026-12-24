@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.message.Surroundings;
 import app.l2nx.highfive.message.view.SurroundingsShown;
 import app.l2nx.highfive.pvp.PvpFlag;
+import app.l2nx.highfive.sevensigns.SevenSignsDungeon;
 
 /** Tells a player what kind of place they have come to. */
 public final class Compass {
@@ -70,7 +71,7 @@ public final class Compass {
         if (player.isInsideZone(ZoneId.PVP)) {
             return Surroundings.PVP;
         }
-        if (player.isIn7sDungeon()) {
+        if (SevenSignsDungeon.holds(player)) {
             return Surroundings.SEVEN_SIGNS;
         }
         return player.isInsideZone(ZoneId.PEACE) || player.isInsideZone(ZoneId.NO_PVP)
