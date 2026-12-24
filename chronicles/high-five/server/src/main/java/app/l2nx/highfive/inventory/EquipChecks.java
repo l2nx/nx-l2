@@ -24,6 +24,7 @@
 package app.l2nx.highfive.inventory;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.item.Armor;
@@ -63,7 +64,7 @@ public final class EquipChecks {
 
     /** What {@link #admits} asks without telling the player, for a change that has waited. */
     public static boolean isBarred(Player player, Item item) {
-        if (CombatFlags.isHeldBy(player) || (player.isCursedWeaponEquipped() && (item.getId() == FORMAL_WEAR))) {
+        if (CombatFlags.isHeldBy(player) || (CursedHolders.isHolder(player) && (item.getId() == FORMAL_WEAR))) {
             return true;
         }
         final ItemTemplate template = item.getTemplate();
@@ -92,7 +93,7 @@ public final class EquipChecks {
         return ((held != null) && (held.getId() == COMBAT_FLAG))
                 || player.isMounted()
                 || player.isDisarmed()
-                || player.isCursedWeaponEquipped();
+                || CursedHolders.isHolder(player);
     }
 
     /** Shields have no weapon type, and a Kamael cannot use one. */

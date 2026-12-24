@@ -26,6 +26,7 @@ import app.l2nx.highfive.clan.ClanSkillGrants;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.OlympiadConfig;
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
@@ -171,12 +172,12 @@ public abstract class AbstractOlympiadGame {
                     MessageKey.YOUR_OPPONENT_DOES_NOT_MEET_THE_REQUIREMENTS_TO_DO_BATTLE_THE_MATCH_HAS_BEEN_CANCELLED);
         }
 
-        if (player.isCursedWeaponEquipped()) {
+        if (CursedHolders.isHolder(player)) {
             sm = MessageShown.builder(
                     MessageKey
                             .C1_DOES_NOT_MEET_THE_PARTICIPATION_REQUIREMENTS_THE_OWNER_OF_S2_CANNOT_PARTICIPATE_IN_THE_OLYMPIAD);
             sm.player(player.getAppearance().getVisibleName());
-            sm.item(player.getCursedWeaponEquippedId());
+            sm.item(CursedHolders.weaponOf(player));
             player.tell(sm.build());
             return MessageShown.of(
                     MessageKey.YOUR_OPPONENT_DOES_NOT_MEET_THE_REQUIREMENTS_TO_DO_BATTLE_THE_MATCH_HAS_BEEN_CANCELLED);

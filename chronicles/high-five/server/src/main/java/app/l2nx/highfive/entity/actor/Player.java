@@ -77,6 +77,7 @@ import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.config.custom.OfflinePlayConfig;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.config.custom.PrivateStoreRangeConfig;
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.sql.CharInfoTable;
@@ -428,8 +429,6 @@ public class Player extends Playable {
 
     protected boolean inventoryDisabled = false;
 
-    private int cursedWeaponEquippedId = 0;
-
     private boolean canRevive = true;
 
     private Map<Stat, Double> servitorShare;
@@ -745,16 +744,6 @@ public class Player extends Playable {
     public boolean isInventoryDisabled() {
         WorldPartition.assertOwner();
         return inventoryDisabled;
-    }
-
-    public int getCursedWeaponEquippedId() {
-        WorldPartition.assertOwner();
-        return cursedWeaponEquippedId;
-    }
-
-    public void setCursedWeaponEquippedId(int cursedWeaponEquippedId) {
-        WorldPartition.assertOwner();
-        this.cursedWeaponEquippedId = cursedWeaponEquippedId;
     }
 
     public void setCanRevive(boolean canRevive) {
@@ -1564,7 +1553,7 @@ public class Player extends Playable {
             return true;
         }
 
-        if (isCursedWeaponEquipped()) {
+        if (CursedHolders.isHolder(this)) {
             return false;
         }
 
@@ -3048,9 +3037,9 @@ public class Player extends Playable {
             }
         });
         PlayerLifecycles.guarded("cursed weapon", this, () -> {
-            if (isCursedWeaponEquipped()) {
+            if (CursedHolders.isHolder(this)) {
                 CursedWeaponsManager.getInstance()
-                        .getCursedWeapon(cursedWeaponEquippedId)
+                        .getCursedWeapon(CursedHolders.weaponOf(this))
                         .setPlayer(null);
             }
         });
@@ -3152,11 +3141,6 @@ public class Player extends Playable {
                         .hasPunishment(getIPAddress(), PunishmentAffect.IP, PunishmentType.CHAT_BAN) //
                 || ((client != null) && client.isPunishedByHardware(PunishmentType.CHAT_BAN)) //
                 || isAffected(EffectFlag.CHAT_BLOCKED);
-    }
-
-    public boolean isCursedWeaponEquipped() {
-        WorldPartition.assertOwner();
-        return cursedWeaponEquippedId != 0;
     }
 
     @Override

@@ -23,6 +23,7 @@
 package app.l2nx.highfive.entity.actor.instance;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
@@ -75,7 +76,7 @@ public class KrateisCubeManager extends Folk {
                 return;
             }
 
-            if (player.isCursedWeaponEquipped()) {
+            if (CursedHolders.isHolder(player)) {
                 player.tell(MessageKey.YOU_CANNOT_REGISTER_WHILE_IN_POSSESSION_OF_A_CURSED_WEAPON);
                 return;
             }

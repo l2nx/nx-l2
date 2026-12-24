@@ -23,6 +23,7 @@
 package app.l2nx.highfive.scripts.handlers.actions.click;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.InstanceType;
@@ -79,9 +80,9 @@ public class PlayerClick implements IActionClickHandler {
                 if (Hostility.attacksOnClick(player, target)) {
                     // Player with level < 21 can't attack a cursed weapon holder.
                     // And a cursed weapon holder can't attack players with level < 21.
-                    if ((targetPlayer.isCursedWeaponEquipped()
+                    if ((CursedHolders.isHolder(targetPlayer)
                                     && (player.getLevel() < CURSED_WEAPON_VICTIM_MIN_LEVEL)) //
-                            || (player.isCursedWeaponEquipped()
+                            || (CursedHolders.isHolder(player)
                                     && (targetPlayer.getLevel() < CURSED_WEAPON_VICTIM_MIN_LEVEL))) {
                         player.getPort().emit(ActionCancelled.INSTANCE);
                     } else {

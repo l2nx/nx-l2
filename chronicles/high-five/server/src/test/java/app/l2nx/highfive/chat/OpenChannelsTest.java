@@ -52,7 +52,9 @@ class OpenChannelsTest {
         when(speaker.isGM()).thenReturn(gameMaster);
         when(speaker.getClient().getFloodProtectors().admits(PacketLimit.CHAT)).thenReturn(true);
 
-        assertThat(channels.tradeChannel().refusal().apply(speaker) == null).isEqualTo(allowed);
+        assertThat(WorldLoopExtension.callInPass(
+                        () -> channels.tradeChannel().refusal().apply(speaker) == null))
+                .isEqualTo(allowed);
     }
 
     @Test

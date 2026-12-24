@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.ai;
 
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
@@ -68,13 +69,13 @@ public abstract class PlayableAI extends CreatureAI {
                     return;
                 }
 
-                if (targetPlayer.isCursedWeaponEquipped() && (player.getLevel() <= 20)) {
+                if (CursedHolders.isHolder(targetPlayer) && (player.getLevel() <= 20)) {
                     player.tell(MessageKey.THAT_IS_AN_INCORRECT_TARGET);
                     clientActionFailed();
                     return;
                 }
 
-                if (player.isCursedWeaponEquipped() && (targetPlayer.getLevel() <= 20)) {
+                if (CursedHolders.isHolder(player) && (targetPlayer.getLevel() <= 20)) {
                     player.tell(MessageKey.THAT_IS_AN_INCORRECT_TARGET);
                     clientActionFailed();
                     return;
@@ -112,7 +113,7 @@ public abstract class PlayableAI extends CreatureAI {
                     return;
                 }
 
-                if (targetPlayer.isCursedWeaponEquipped()
+                if (CursedHolders.isHolder(targetPlayer)
                         && ((player.getLevel() <= 20) || (targetPlayer.getLevel() <= 20))) {
                     player.tell(MessageKey.THAT_IS_AN_INCORRECT_TARGET);
                     clientActionFailed();

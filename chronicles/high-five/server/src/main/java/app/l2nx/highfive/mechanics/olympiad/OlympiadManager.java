@@ -27,6 +27,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.OlympiadConfig;
 import app.l2nx.highfive.config.custom.DualboxCheckConfig;
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
@@ -590,12 +591,12 @@ public class OlympiadManager {
             return false;
         }
 
-        if (noble.isCursedWeaponEquipped()) {
+        if (CursedHolders.isHolder(noble)) {
             sm = MessageShown.builder(
                     MessageKey
                             .C1_DOES_NOT_MEET_THE_PARTICIPATION_REQUIREMENTS_THE_OWNER_OF_S2_CANNOT_PARTICIPATE_IN_THE_OLYMPIAD);
             sm.player(noble.getAppearance().getVisibleName());
-            sm.item(noble.getCursedWeaponEquippedId());
+            sm.item(CursedHolders.weaponOf(noble));
             player.tell(sm.build());
             return false;
         }

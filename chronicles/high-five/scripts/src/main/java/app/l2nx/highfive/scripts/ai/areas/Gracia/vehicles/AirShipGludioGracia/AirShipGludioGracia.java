@@ -21,6 +21,7 @@ package app.l2nx.highfive.scripts.ai.areas.Gracia.vehicles.AirShipGludioGracia;
 
 import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
@@ -180,7 +181,7 @@ public class AirShipGludioGracia extends Script implements Runnable {
         } else if (player.isCastingNow()) {
             player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_CASTING);
             return null;
-        } else if (player.isCursedWeaponEquipped()) {
+        } else if (CursedHolders.isHolder(player)) {
             player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHEN_A_CURSED_WEAPON_IS_EQUIPPED);
             return null;
         } else if (CombatFlags.isHeldBy(player)) {

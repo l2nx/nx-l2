@@ -5,6 +5,7 @@
 package app.l2nx.highfive.entity.actor.view;
 
 import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.cursedweapon.CursedHolders;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.pvp.PvpFlag;
@@ -40,8 +41,8 @@ public record PlayerStanding(Player player) implements StandingView {
 
     @Override
     public Integer cursedWeaponLevel() {
-        return player.isCursedWeaponEquipped()
-                ? CursedWeaponsManager.getInstance().getLevel(player.getCursedWeaponEquippedId())
+        return CursedHolders.isHolder(player)
+                ? CursedWeaponsManager.getInstance().getLevel(CursedHolders.weaponOf(player))
                 : null;
     }
 
