@@ -13,6 +13,7 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.transform.Transform;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.message.view.Movie;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -20,6 +21,7 @@ import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Scene;
 import app.l2nx.highfive.script.Scenes;
 import app.l2nx.highfive.script.ScriptPlay;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.world.casting.Casting;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
@@ -79,7 +81,7 @@ class Q00194_SevenSignsMammonsContractTest {
     @Test
     void frogKing_shouldGiveTheBead_toAFrog() {
         play.startQuest(player, NAME, BE_A_FROG);
-        when(player.getTransformationId()).thenReturn(SHAPE_OF_A_FROG);
+        turnIntoAFrog();
 
         play.talk(player, FROG);
         play.click(player, FROG, "32572-05.html");
@@ -109,7 +111,7 @@ class Q00194_SevenSignsMammonsContractTest {
     @Test
     void colin_shouldRemoveTheShape_andLeaveTheOtherEffects() {
         play.startQuest(player, NAME, BE_A_FROG);
-        when(player.getTransformationId()).thenReturn(SHAPE_OF_A_FROG);
+        turnIntoAFrog();
 
         play.talk(player, COLIN);
         play.click(player, COLIN, "32571-09.html");
@@ -130,5 +132,11 @@ class Q00194_SevenSignsMammonsContractTest {
         assertThat(play.pagesOf(player)).containsExactly("32571-10.html", "32571-11.html");
         assertThat(bag.content()).isEmpty();
         assertThat(play.stepOf(player, NAME)).isEqualTo(PREPARE_TO_BE_A_CHILD);
+    }
+
+    private void turnIntoAFrog() {
+        final Transform frog = mock(Transform.class);
+        when(frog.getId()).thenReturn(SHAPE_OF_A_FROG);
+        WorldLoopExtension.runInPass(() -> Shapes.set(player, frog));
     }
 }

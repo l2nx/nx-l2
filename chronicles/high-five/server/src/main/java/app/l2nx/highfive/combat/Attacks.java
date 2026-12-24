@@ -52,6 +52,7 @@ import app.l2nx.highfive.message.view.GaugeShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.world.combat.Hostility;
@@ -123,8 +124,8 @@ public final class Attacks {
             return standDown(attacker);
         }
         if (attacker.isPlayer()
-                && attacker.isTransformed()
-                && !attacker.getTransformation().canAttack()) {
+                && Shapes.isTransformed(attacker)
+                && !Shapes.of(attacker).canAttack()) {
             attacker.tell(ActionCancelled.INSTANCE);
             return false;
         }
@@ -272,7 +273,7 @@ public final class Attacks {
 
     private static int reloadOf(Creature attacker, Weapon weapon) {
         final double speed = attacker.getStat().getPAtkSpd();
-        if (attacker.isTransformed()) {
+        if (Shapes.isTransformed(attacker)) {
             final WeaponType type = attacker.getAttackType();
             if ((type == WeaponType.BOW) || (type == WeaponType.CROSSBOW)) {
                 final int delay = type == WeaponType.BOW ? 1_500 : 1_200;
@@ -284,7 +285,7 @@ public final class Attacks {
 
     /** Takes the ammunition into the hand and the MP; {@code false} when the shot cannot be made now. */
     private static boolean prepareShot(Creature attacker, Weapon weapon, Timing timing) {
-        if (attacker.isTransformed()) {
+        if (Shapes.isTransformed(attacker)) {
             return true;
         }
         if (!(attacker instanceof Player player)) {

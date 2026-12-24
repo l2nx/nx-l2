@@ -33,6 +33,7 @@ import app.l2nx.highfive.mechanics.stats.DerivedStats;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.mechanics.stats.Stats;
 import app.l2nx.highfive.mechanics.stats.Stats.Formula;
+import app.l2nx.highfive.shape.Shapes;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.Set;
@@ -70,7 +71,7 @@ public final class StatValues {
         }
 
         double given = base;
-        final Transform transform = creature.getTransformation();
+        final Transform transform = Shapes.of(creature);
         if (transform != null) {
             final double transformed = transform.getStat(creature.controller(), stat);
             if (transformed > 0) {

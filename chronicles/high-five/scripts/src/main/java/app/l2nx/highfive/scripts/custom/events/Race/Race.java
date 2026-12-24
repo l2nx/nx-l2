@@ -26,6 +26,7 @@ import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.transform.Transformations;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.item.Items;
@@ -39,6 +40,7 @@ import app.l2nx.highfive.message.TextKey;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripts.ScriptText;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.util.StatSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -232,7 +234,7 @@ public class Race extends Event {
         // Teleport to event start point.
         for (Player player : players) {
             if (player.isOnline()) {
-                player.untransform();
+                Transformations.end(player);
                 player.teleToLocation(this.npc.getX(), this.npc.getY(), this.npc.getZ(), true);
             }
         }
@@ -292,7 +294,7 @@ public class Race extends Event {
             transformPlayer(player);
             return null;
         } else if (event.equalsIgnoreCase("untransform")) {
-            player.untransform();
+            Transformations.end(player);
             return null;
         } else if (event.equalsIgnoreCase("showfinish")) {
             Radar.mark(player, randspawn[0], randspawn[1], randspawn[2]);
@@ -305,7 +307,7 @@ public class Race extends Event {
             players.add(player);
             return "900103-signup.htm";
         } else if (event.equalsIgnoreCase("quit")) {
-            player.untransform();
+            Transformations.end(player);
             players.remove(player);
             return "900103-quit.htm";
         } else if (event.equalsIgnoreCase("finish")) {
@@ -347,8 +349,8 @@ public class Race extends Event {
     }
 
     private void transformPlayer(Player player) {
-        if (player.isTransformed() || player.isInStance()) {
-            player.untransform();
+        if (Shapes.isTransformed(player) || Shapes.isInStance(player)) {
+            Transformations.end(player);
         }
 
         if (player.isSitting()) {

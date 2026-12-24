@@ -38,6 +38,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.skill.CastPoint;
 import app.l2nx.highfive.skill.SkillList;
 import app.l2nx.highfive.skill.Skills;
@@ -126,7 +127,7 @@ class UseSkillHandler implements ContextCommandHandler<Player, UseSkill> {
         }
 
         // Do not cast non transform skills when transformed.
-        final Transform transform = player.getTransformation();
+        final Transform transform = Shapes.of(player);
         if ((transform != null) && !transform.canUseWeaponStats() && !SkillList.isOfTheShape(player, skill.getId())) {
             player.tell(ActionCancelled.INSTANCE);
             return false;

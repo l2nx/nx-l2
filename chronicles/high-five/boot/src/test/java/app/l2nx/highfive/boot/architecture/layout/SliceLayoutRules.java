@@ -99,6 +99,7 @@ public final class SliceLayoutRules {
             "petition",
             "olympiad",
             "territory",
+            "shape",
             "shop",
             "npcservice",
             "admin",

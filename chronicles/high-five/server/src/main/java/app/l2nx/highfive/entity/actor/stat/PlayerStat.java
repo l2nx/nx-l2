@@ -54,6 +54,7 @@ import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.playerclass.Subclass;
 import app.l2nx.highfive.pvp.Karma;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.skill.ClassSkills;
 import app.l2nx.highfive.vitality.Nevit;
 import app.l2nx.highfive.vitality.Recommendations;
@@ -244,8 +245,8 @@ public class PlayerStat extends PlayableStat {
             player.getParty().recalculatePartyLevel();
         }
 
-        if (player.isTransformed() || player.isInStance()) {
-            player.getTransformation().onLevelUp(player);
+        if (Shapes.isTransformed(player) || Shapes.isInStance(player)) {
+            Shapes.of(player).onLevelUp(player);
         }
 
         if (player.hasPet()) {
@@ -428,8 +429,8 @@ public class PlayerStat extends PlayableStat {
     public double getBaseMoveSpeed(MoveType type) {
         WorldPartition.assertOwner();
         final Player player = getActiveChar();
-        if (player.isTransformed()) {
-            final TransformTemplate template = player.getTransformation().getTemplate(player);
+        if (Shapes.isTransformed(player)) {
+            final TransformTemplate template = Shapes.of(player).getTemplate(player);
             if (template != null) {
                 return template.getBaseMoveSpeed(type);
             }

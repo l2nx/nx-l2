@@ -40,6 +40,7 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.transform.Transform;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.entity.item.instance.Item;
@@ -55,6 +56,7 @@ import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.DomainEvents;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.skill.Certificate;
 import app.l2nx.highfive.skill.CertificateProof;
 import app.l2nx.highfive.skill.Certificates;
@@ -268,7 +270,7 @@ class LearnSkillHandlerTest {
 
         @Test
         void handle_shouldTakeNothing_whenThePlayerIsTransformed() {
-            when(player.isTransformed()).thenReturn(true);
+            WorldLoopExtension.runInPass(() -> Shapes.set(player, mock(Transform.class)));
 
             learn(SkillTreeKind.CLASS, null);
 

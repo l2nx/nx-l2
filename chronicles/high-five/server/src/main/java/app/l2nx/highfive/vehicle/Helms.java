@@ -34,6 +34,7 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.siege.CombatFlags;
 import app.l2nx.highfive.vehicle.view.VehicleShown;
 
@@ -107,7 +108,7 @@ public final class Helms {
         if (player.isCastingNow()) {
             return MessageKey.YOU_CANNOT_CONTROL_THE_HELM_WHILE_USING_A_SKILL;
         }
-        if (player.isTransformed()) {
+        if (Shapes.isTransformed(player)) {
             return MessageKey.YOU_CANNOT_CONTROL_THE_HELM_WHILE_TRANSFORMED;
         }
         if (CombatFlags.isHeldBy(player)) {

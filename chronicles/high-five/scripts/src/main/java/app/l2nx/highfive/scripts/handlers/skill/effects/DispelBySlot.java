@@ -27,6 +27,7 @@ import app.l2nx.highfive.mechanics.skill.AbnormalType;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.util.StatSet;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -80,9 +81,9 @@ public class DispelBySlot extends AbstractEffect {
         for (Entry<AbnormalType, Short> entry : dispelAbnormals.entrySet()) {
             // Dispel transformations (buff and by GM).
             if ((entry.getKey() == AbnormalType.TRANSFORM)
-                    && (effected.isTransformed()
+                    && (Shapes.isTransformed(effected)
                             || (effected.isPlayer()
-                                    || (entry.getValue() == effected.asPlayer().getTransformationId())
+                                    || (entry.getValue() == Shapes.idOf(effected.asPlayer()))
                                     || (entry.getValue() < 0)))) {
                 effected.stopTransformation(true);
                 continue;

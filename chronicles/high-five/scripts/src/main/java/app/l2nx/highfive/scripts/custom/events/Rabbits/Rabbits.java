@@ -25,11 +25,13 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.transform.Transformations;
 import app.l2nx.highfive.mechanics.script.Event;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.partition.InTurns;
 import app.l2nx.highfive.scripts.ScriptText;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -166,8 +168,8 @@ public class Rabbits extends Event {
         npcs.clear();
 
         for (Player player : players) {
-            if (player.getTransformationId() == TRANSFORMATION_ID) {
-                player.untransform();
+            if (Shapes.idOf(player) == TRANSFORMATION_ID) {
+                Transformations.end(player);
             }
         }
 
@@ -187,8 +189,8 @@ public class Rabbits extends Event {
                 break;
             }
             case "transform": {
-                if (player.isTransformed() || player.isInStance()) {
-                    player.untransform();
+                if (Shapes.isTransformed(player) || Shapes.isInStance(player)) {
+                    Transformations.end(player);
                 }
 
                 RABBIT_TRANSFORMATION.getSkill().applyEffects(npc, player);

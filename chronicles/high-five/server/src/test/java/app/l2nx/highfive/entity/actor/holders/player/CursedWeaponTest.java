@@ -21,6 +21,7 @@ import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.TransformData;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.transform.Transform;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.HeldItems;
@@ -33,6 +34,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.item.CursedWeaponRepository;
 import app.l2nx.highfive.repository.item.ItemRepository;
+import app.l2nx.highfive.shape.Shapes;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -112,7 +114,7 @@ class CursedWeaponTest {
 
         /** The holder was transformed before, so the form of the weapon comes half a second later. */
         private void transform(Consumer<CursedWeapon> meanwhile) {
-            when(holder.isTransformed()).thenReturn(true);
+            WorldLoopExtension.runInPass(() -> Shapes.set(holder, mock(Transform.class)));
             final CursedWeapon weapon = weapon();
             try (MockedStatic<TransformData> transformData = mockStatic(TransformData.class)) {
                 transformData.when(TransformData::getInstance).thenReturn(forms);
