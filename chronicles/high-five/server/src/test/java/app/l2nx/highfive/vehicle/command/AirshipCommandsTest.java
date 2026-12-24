@@ -34,6 +34,7 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -82,6 +83,21 @@ class AirshipCommandsTest {
         steer(steering);
 
         assertThat(WorldLoopExtension.callInPass(voyage::destination)).isEqualTo(goal);
+    }
+
+    @ParameterizedTest(name = "to {0} {1}")
+    @CsvSource({
+        "-166168, 250000",
+        "-294912, 250000",
+        "-200000, 294912",
+        "-200000, -262144",
+        "-2147483648, 250000",
+        "-200000, 2147483647"
+    })
+    void steer_shouldLeaveTheShipOnItsWay_whenTheCourseLeadsOutOfGracia(int x, int y) {
+        steer(new Steering.Course(x, y));
+
+        assertThat(WorldLoopExtension.callInPass(voyage::isUnderWay)).isFalse();
     }
 
     @Test
