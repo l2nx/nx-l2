@@ -47,7 +47,6 @@ class HeldConstraintsTest extends RepositoryTest {
             "databasechangelog",
             "databasechangeloglock",
             "fishing_championship_entries",
-            "fort_door_upgrades",
             "fort_functions",
             "fort_siege_clans",
             "fort_states",

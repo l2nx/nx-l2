@@ -38,10 +38,8 @@ import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.FortAggregate;
 import app.l2nx.highfive.mechanics.siege.StoredFort;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.residence.FortDoorUpgradeRepository;
 import app.l2nx.highfive.repository.residence.FortFunctionRepository;
 import app.l2nx.highfive.repository.residence.FortStateRepository;
-import app.l2nx.highfive.repository.residence.model.FortDoorUpgrade;
 import app.l2nx.highfive.repository.residence.model.FortFunctionRow;
 import app.l2nx.highfive.repository.residence.model.FortState;
 import java.util.ArrayList;
@@ -65,17 +63,14 @@ public class FortManager {
 
     private final FortStateRepository stateRepository;
     private final FortFunctionRepository functionRepository;
-    private final FortDoorUpgradeRepository doorUpgradeRepository;
     private final JdbcAggregateOperations template;
 
     public FortManager(
             FortStateRepository stateRepository,
             FortFunctionRepository functionRepository,
-            FortDoorUpgradeRepository doorUpgradeRepository,
             JdbcAggregateOperations template) {
         this.stateRepository = stateRepository;
         this.functionRepository = functionRepository;
-        this.doorUpgradeRepository = doorUpgradeRepository;
         this.template = template;
         instance = this;
     }
@@ -206,15 +201,12 @@ public class FortManager {
                 stateRepository.findAll().stream().collect(Collectors.toMap(FortState::fortId, Function.identity()));
         final Map<Integer, List<FortFunctionRow>> functions = functionRepository.findAll().stream()
                 .collect(Collectors.groupingBy(row -> row.id().fortId()));
-        final Map<Integer, List<FortDoorUpgrade>> doorUpgrades =
-                doorUpgradeRepository.findAll().stream().collect(Collectors.groupingBy(FortDoorUpgrade::fortId));
         final List<Fort> loaded = new ArrayList<>();
         for (FortTemplate fortTemplate : FortData.getInstance().getForts()) {
             final int fortId = fortTemplate.id();
             final StoredFort stored = StoredFort.builder()
                     .state(states.get(fortId))
                     .functions(functions.getOrDefault(fortId, List.of()))
-                    .doorUpgrades(doorUpgrades.getOrDefault(fortId, List.of()))
                     .build();
             final Fort fort = new Fort(fortId, stored);
             loaded.add(fort);
@@ -242,13 +234,7 @@ public class FortManager {
                                 stored.functions(),
                                 fort::functionRows,
                                 FortFunctionRow::id,
-                                () -> functionRepository.findAllByFortId(fortId)),
-                        part(
-                                "fort_door_upgrades",
-                                stored.doorUpgrades(),
-                                fort::doorUpgradeRows,
-                                FortDoorUpgrade::doorId,
-                                () -> doorUpgradeRepository.findAllByFortId(fortId))));
+                                () -> functionRepository.findAllByFortId(fortId))));
     }
 
     private <K, R> AggregatePart<K, R> part(

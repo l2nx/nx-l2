@@ -18,7 +18,6 @@ import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
-import app.l2nx.highfive.combat.StandIns;
 import app.l2nx.highfive.config.FeatureConfig;
 import app.l2nx.highfive.data.holders.FortTemplate;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -26,7 +25,6 @@ import app.l2nx.highfive.data.xml.DoorData;
 import app.l2nx.highfive.data.xml.FortData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.data.xml.StaticObjectData;
-import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.StaticObject;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -38,7 +36,6 @@ import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.repository.residence.FortDoorUpgradeRepository;
 import app.l2nx.highfive.repository.residence.FortFunctionRepository;
 import app.l2nx.highfive.repository.residence.FortStateRepository;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -72,19 +69,15 @@ class FortAggregateWriteTest extends RepositoryTest {
 
     private final FortStateRepository stateRows = DATA.repository(FortStateRepository.class);
     private final FortFunctionRepository functionRows = DATA.repository(FortFunctionRepository.class);
-    private final FortDoorUpgradeRepository doorUpgradeRows = DATA.repository(FortDoorUpgradeRepository.class);
-    private final FortManager manager = new FortManager(stateRows, functionRows, doorUpgradeRows, DATA.template());
+    private final FortManager manager = new FortManager(stateRows, functionRows, DATA.template());
     private final ClanTable clans = mock(ClanTable.class);
     private final FortData forts = mock(FortData.class);
     private final Clan owner = mock(Clan.class);
-    private final List<Door> doors = new ArrayList<>();
     private final List<SaveOutcome> outcomes = new ArrayList<>();
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
 
     private final int[] fortConfig = new int[3];
     private int fortId;
-    private int firstDoor;
-    private int secondDoor;
     private Fort fort;
 
     @BeforeEach
@@ -98,8 +91,6 @@ class FortAggregateWriteTest extends RepositoryTest {
         FeatureConfig.FS_MAX_OWN_TIME = 168;
         new IdManager(registry);
         fortId = FORT_IDS.incrementAndGet();
-        firstDoor = fortId * 10;
-        secondDoor = firstDoor + 1;
         final UUID ownerId = insertClan();
         when(owner.getId()).thenReturn(registry.handleOf(ownerId));
         when(owner.getPersistentId()).thenReturn(ownerId);
@@ -121,7 +112,7 @@ class FortAggregateWriteTest extends RepositoryTest {
         bind(SkillTreeData.class, SkillTreeData::getInstance, skillTree);
         bind(ZoneManager.class, ZoneManager::getInstance, mock(ZoneManager.class));
         final DoorData doorData = mock(DoorData.class);
-        when(doorData.getDoors()).thenReturn(doors);
+        when(doorData.getDoors()).thenReturn(List.of());
         bind(DoorData.class, DoorData::getInstance, doorData);
         WorldLoopExtension.installWriteBehind(new AggregateWriter(
                 JDBC_TEMPLATE,
@@ -143,13 +134,8 @@ class FortAggregateWriteTest extends RepositoryTest {
             """)
                 .params(fortId, RATE, JdbcTimes.utc(NOW), fortId, RATE, JdbcTimes.utc(NOW))
                 .update();
-        JDBC.sql("INSERT INTO fort_door_upgrades (door_id, fort_id, hp, p_def, m_def) VALUES (?, ?, 100, 10, 10)")
-                .params(firstDoor, fortId)
-                .update();
         WorldLoopExtension.runInPass(manager::loadInstances);
         fort = WorldLoopExtension.callInPass(() -> manager.getFortById(fortId));
-        doors.add(door(firstDoor));
-        doors.add(door(secondDoor));
         WorldLoopExtension.runInPass(fort::activateInstance);
     }
 
@@ -167,13 +153,6 @@ class FortAggregateWriteTest extends RepositoryTest {
         bridges.add(bridge);
     }
 
-    private Door door(int doorId) {
-        final Door door = StandIns.withVitals(mock(Door.class));
-        when(door.getId()).thenReturn(doorId);
-        when(door.getFort()).thenAnswer(call -> fort);
-        return door;
-    }
-
     private void save() {
         WorldLoopExtension.runInPass(
                 () -> WorldPartition.writeBehind().save(fort.getPersistentId(), CommitMode.SYNCHRONOUS, outcomes::add));
@@ -185,8 +164,6 @@ class FortAggregateWriteTest extends RepositoryTest {
         WorldLoopExtension.runInPass(() -> {
             assertThat(stateRows.findById(fortId).stream().toList()).isEqualTo(fort.stateRows());
             assertThat(functionRows.findAllByFortId(fortId)).containsExactlyInAnyOrderElementsOf(fort.functionRows());
-            assertThat(doorUpgradeRows.findAllByFortId(fortId))
-                    .containsExactlyInAnyOrderElementsOf(fort.doorUpgradeRows());
         });
     }
 
@@ -200,8 +177,6 @@ class FortAggregateWriteTest extends RepositoryTest {
                 fort.getFunction(Fort.FUNC_TELEPORT).change(2, 200);
                 fort.removeFunction(Fort.FUNC_RESTORE_HP);
                 fort.updateFunctions(mock(Player.class), Fort.FUNC_RESTORE_MP, 1, 0, RATE, true);
-                fort.upgradeDoor(firstDoor, 200, 20, 20);
-                fort.upgradeDoor(secondDoor, 50, 5, 5);
             });
 
             save();
@@ -212,7 +187,6 @@ class FortAggregateWriteTest extends RepositoryTest {
         @Test
         void save_shouldDeleteTheRowsMemoryDropped() {
             WorldLoopExtension.runInPass(() -> {
-                fort.removeUpgrade();
                 fort.removeOwner();
             });
 
@@ -220,13 +194,12 @@ class FortAggregateWriteTest extends RepositoryTest {
 
             assertStoredAsMemoryHolds();
             assertThat(functionRows.findAllByFortId(fortId)).isEmpty();
-            assertThat(doorUpgradeRows.findAllByFortId(fortId)).isEmpty();
         }
 
         @Test
         void save_shouldInsertTheState_whenTheDatabaseHasNone() {
             JDBC.sql("DELETE FROM fort_states WHERE fort_id = ?").param(fortId).update();
-            final FortManager firstStart = new FortManager(stateRows, functionRows, doorUpgradeRows, DATA.template());
+            final FortManager firstStart = new FortManager(stateRows, functionRows, DATA.template());
             WorldLoopExtension.runInPass(firstStart::loadInstances);
             fort = WorldLoopExtension.callInPass(() -> firstStart.getFortById(fortId));
 

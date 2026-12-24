@@ -4,7 +4,6 @@
  */
 package app.l2nx.highfive.mechanics.siege;
 
-import app.l2nx.highfive.repository.residence.model.FortDoorUpgrade;
 import app.l2nx.highfive.repository.residence.model.FortFunctionRow;
 import app.l2nx.highfive.repository.residence.model.FortState;
 import java.util.List;
@@ -16,9 +15,8 @@ import lombok.Builder;
  * @param state {@code null} when the fort has no state row yet
  */
 @Builder(toBuilder = true)
-public record StoredFort(FortState state, List<FortFunctionRow> functions, List<FortDoorUpgrade> doorUpgrades) {
+public record StoredFort(FortState state, List<FortFunctionRow> functions) {
     public StoredFort {
         functions = List.copyOf(functions);
-        doorUpgrades = List.copyOf(doorUpgrades);
     }
 }
