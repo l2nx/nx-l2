@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.managers;
 
+import app.l2nx.highfive.mechanics.siege.clanhalls.RegistrationRows;
 import app.l2nx.highfive.repository.residence.model.ClanHallFunctionRow;
 import app.l2nx.highfive.repository.residence.model.SiegableClanHallState;
 import app.l2nx.highfive.repository.siege.model.ClanHallSiegeAttacker;
@@ -33,5 +34,14 @@ public record StoredSiegableHall(
         flagWarAttackers = List.copyOf(flagWarAttackers);
         flagWarMembers = List.copyOf(flagWarMembers);
         rainbowSpringsAttackers = List.copyOf(rainbowSpringsAttackers);
+    }
+
+    public RegistrationRows registrations() {
+        return RegistrationRows.builder()
+                .attackers(attackers)
+                .flagWarAttackers(flagWarAttackers)
+                .flagWarMembers(flagWarMembers)
+                .rainbowSpringsAttackers(rainbowSpringsAttackers)
+                .build();
     }
 }

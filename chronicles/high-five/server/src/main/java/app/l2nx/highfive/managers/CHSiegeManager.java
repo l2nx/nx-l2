@@ -30,13 +30,13 @@ import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.highfive.config.ConquerableHallSiegeConfig;
 import app.l2nx.highfive.data.holders.SiegableHallTemplate;
 import app.l2nx.highfive.data.sql.ClanHallTable;
-import app.l2nx.highfive.data.sql.ClanTable;
 import app.l2nx.highfive.data.xml.SiegableHallData;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.zone.type.ClanHallZone;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiege;
+import app.l2nx.highfive.mechanics.siege.clanhalls.RegistrationRows;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.ServerText;
@@ -66,8 +66,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
-import java.util.Optional;
-import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -196,26 +194,26 @@ public class CHSiegeManager {
                 part(
                         "clan_hall_siege_attackers",
                         rows.attackers(),
-                        () -> attackerRows(id),
+                        () -> registrationRows(id).attackers(),
                         ClanHallSiegeAttacker::id,
                         () -> attackerRepository.findAllByClanHallId(id)),
                 part(
                         "siegable_hall_flag_war_attackers",
                         rows.flagWarAttackers(),
-                        () -> findFlagWarAttackers(id),
+                        () -> registrationRows(id).flagWarAttackers(),
                         FlagWarAttacker::id,
                         () -> flagWarAttackerRepository.findAllByClanHallId(id)),
                 part(
                         "siegable_hall_flag_war_attacker_members",
                         rows.flagWarMembers(),
-                        () -> flagWarMemberRows(id),
+                        () -> registrationRows(id).flagWarMembers(),
                         FlagWarAttackerMember::id,
                         () -> flagWarMemberRepository.findAllByClanHallId(id))));
         if (id == ClanHallSiege.RAINBOW_SPRINGS) {
             parts.add(part(
                     "rainbow_springs_attackers",
                     rows.rainbowSpringsAttackers(),
-                    this::rainbowSpringsAttackerRows,
+                    () -> registrationRows(id).rainbowSpringsAttackers(),
                     RainbowSpringsAttacker::clanId,
                     rainbowSpringsAttackerRepository::findAll));
         }
@@ -228,26 +226,13 @@ public class CHSiegeManager {
         return AggregatePart.keyed(table, loaded, current, key, new TemplatePartWriter<>(template), stored);
     }
 
-    /** What the hall's siege engine holds; a hall without one keeps the rows the load read. */
-    private <R> List<R> current(
-            int clanHallId, Function<StoredSiegableHall, List<R>> loaded, Function<ClanHallSiege<?>, List<R>> held) {
+    /** What the siege of the hall holds; a hall without one keeps the rows the load read. */
+    public RegistrationRows registrationRows(int clanHallId) {
+        WorldPartition.assertOwner();
         final ClanHallSiege<?> siege = conquerableHalls.get(clanHallId).getSiege();
-        return siege == null ? loaded.apply(stored.get(clanHallId)) : held.apply(siege);
-    }
-
-    private List<ClanHallSiegeAttacker> attackerRows(int clanHallId) {
-        return current(clanHallId, StoredSiegableHall::attackers, ClanHallSiege::attackerRows);
-    }
-
-    private List<FlagWarAttackerMember> flagWarMemberRows(int clanHallId) {
-        return current(clanHallId, StoredSiegableHall::flagWarMembers, ClanHallSiege::flagWarMemberRows);
-    }
-
-    private List<RainbowSpringsAttacker> rainbowSpringsAttackerRows() {
-        return current(
-                ClanHallSiege.RAINBOW_SPRINGS,
-                StoredSiegableHall::rainbowSpringsAttackers,
-                ClanHallSiege::rainbowSpringsAttackerRows);
+        return siege == null
+                ? stored.get(clanHallId).registrations()
+                : siege.registrations().rows();
     }
 
     public Map<Integer, SiegableHall> getConquerableHalls() {
@@ -336,34 +321,17 @@ public class CHSiegeManager {
         return false;
     }
 
-    /** @return the handles of the clans registered to attack the hall */
-    public List<Integer> findSiegeAttackers(int clanHallId) {
-        WorldPartition.assertOwner();
-        return attackerRows(clanHallId).stream()
-                .map(row -> IdManager.getInstance().handleOf(row.id().clanId()))
-                .toList();
-    }
-
     public List<FlagWarAttacker> findFlagWarAttackers(int clanHallId) {
         WorldPartition.assertOwner();
-        return current(clanHallId, StoredSiegableHall::flagWarAttackers, ClanHallSiege::flagWarAttackerRows);
-    }
-
-    /** @return the handles of the members the clan sends into the hall's flag war */
-    public List<Integer> findFlagWarMembers(int clanHallId, int clanId) {
-        WorldPartition.assertOwner();
-        final Optional<UUID> clan = ClanTable.getInstance().findPersistentId(clanId);
-        return flagWarMemberRows(clanHallId).stream()
-                .filter(row -> clan.isPresent() && row.id().clanId().equals(clan.get()))
-                .map(row -> IdManager.getInstance().handleOf(row.id().characterId()))
-                .toList();
+        return registrationRows(clanHallId).flagWarAttackers();
     }
 
     /** @return the War Decrees each clan handed in, by clan handle */
     public Map<Integer, Long> findRainbowSpringsAttackers() {
         WorldPartition.assertOwner();
         final Map<Integer, Long> counts = new LinkedHashMap<>();
-        rainbowSpringsAttackerRows()
+        registrationRows(ClanHallSiege.RAINBOW_SPRINGS)
+                .rainbowSpringsAttackers()
                 .forEach(row -> counts.put(IdManager.getInstance().handleOf(row.clanId()), row.warDecreeCount()));
         return counts;
     }

@@ -67,8 +67,8 @@ public final class DevastatedCastle implements Script {
         on.npc(DIETRICH)
                 .spawn(npc -> speech.shout(npc, NpcStringId.SOLDIERS_OF_GUSTAV_GO_FORTH_AND_DESTROY_THE_INVADERS));
         on.npc(GUSTAV)
-                .attack(blow -> siege.inBattle(damage -> struck(damage, blow)))
-                .kill(_ -> siege.inBattle(this::gustavFell));
+                .attack(blow -> siege.battle().ifPresent(damage -> struck(damage, blow)))
+                .kill(_ -> siege.battle().ifPresent(this::gustavFell));
         on.whenLoaded(siege::load);
     }
 

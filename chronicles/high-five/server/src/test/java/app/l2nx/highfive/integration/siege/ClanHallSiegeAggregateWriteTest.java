@@ -34,8 +34,13 @@ import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.mechanics.siege.SiegeClan;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiege;
-import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
+import app.l2nx.highfive.mechanics.siege.clanhalls.HallBattle;
+import app.l2nx.highfive.mechanics.siege.clanhalls.HallSiegeKind;
+import app.l2nx.highfive.mechanics.siege.clanhalls.HallSieges;
+import app.l2nx.highfive.mechanics.siege.clanhalls.PlainRegistrations;
+import app.l2nx.highfive.mechanics.siege.clanhalls.RegistrationRows;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegableHall;
+import app.l2nx.highfive.mechanics.siege.clanhalls.SiegeRegistrations;
 import app.l2nx.highfive.mechanics.siege.clanhalls.SiegeStatus;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
@@ -52,6 +57,7 @@ import app.l2nx.highfive.repository.siege.model.RainbowSpringsAttacker;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
@@ -102,56 +108,55 @@ class ClanHallSiegeAggregateWriteTest extends RepositoryTest {
     private UUID attackerId;
     private UUID memberId;
     private SiegableHall hall;
-    private TestSiege siege;
+    private final TestRegistrations siege = new TestRegistrations();
 
-    /** A siege engine that holds every table a script engine may hold, as the flag war and Rainbow Springs do. */
-    static final class TestSiege extends ClanHallSiegeEngine {
+    /** Registrations that hold every table those of a hall may hold, as the flag war and Rainbow Springs do. */
+    private static final class TestRegistrations implements SiegeRegistrations {
+        final PlainRegistrations clans = new PlainRegistrations(HALL);
         final List<FlagWarAttacker> flagWar = new ArrayList<>();
         final List<FlagWarAttackerMember> members = new ArrayList<>();
         final List<RainbowSpringsAttacker> rainbow = new ArrayList<>();
 
-        TestSiege() {
-            super(HALL);
+        @Override
+        public Collection<SiegeClan> attackers() {
+            return clans.attackers();
         }
 
         @Override
-        public void loadAttackers() {
-            super.loadAttackers();
-            final CHSiegeManager halls = CHSiegeManager.getInstance();
-            for (FlagWarAttacker attacker : halls.findFlagWarAttackers(HALL)) {
-                flagWar.add(attacker);
-                final int clanId =
-                        IdManager.getInstance().handleOf(attacker.id().clanId());
-                for (int objectId : halls.findFlagWarMembers(HALL, clanId)) {
-                    members.add(member(
-                            attacker.id().clanId(),
-                            IdManager.getInstance().findId(objectId).orElseThrow()));
-                }
-            }
-
-            halls.findRainbowSpringsAttackers()
-                    .forEach((clanId, count) -> rainbow.add(new RainbowSpringsAttacker(
-                            IdManager.getInstance().findId(clanId).orElseThrow(), count)));
+        public SiegeClan attacker(int clanId) {
+            return clans.attacker(clanId);
         }
 
         @Override
-        public List<FlagWarAttacker> flagWarAttackerRows() {
-            return List.copyOf(flagWar);
+        public void add(SiegeClan clan) {
+            clans.add(clan);
         }
 
         @Override
-        public List<FlagWarAttackerMember> flagWarMemberRows() {
-            return List.copyOf(members);
+        public void remove(int clanId) {
+            clans.remove(clanId);
         }
 
         @Override
-        public List<RainbowSpringsAttacker> rainbowSpringsAttackerRows() {
-            return List.copyOf(rainbow);
+        public void clear() {
+            clans.clear();
         }
 
         @Override
-        public Clan getWinner() {
-            return null;
+        public RegistrationRows rows() {
+            return clans.rows().toBuilder()
+                    .flagWarAttackers(flagWar)
+                    .flagWarMembers(members)
+                    .rainbowSpringsAttackers(rainbow)
+                    .build();
+        }
+
+        @Override
+        public void load(RegistrationRows rows) {
+            clans.load(rows);
+            flagWar.addAll(rows.flagWarAttackers());
+            members.addAll(rows.flagWarMembers());
+            rainbow.addAll(rows.rainbowSpringsAttackers());
         }
     }
 
@@ -220,11 +225,9 @@ class ClanHallSiegeAggregateWriteTest extends RepositoryTest {
                 .update();
         WorldLoopExtension.runInPass(manager::loadClanHalls);
         hall = WorldLoopExtension.callInPass(() -> manager.getSiegableHall(HALL));
-        siege = WorldLoopExtension.callInPass(() -> {
-            final TestSiege engine = new TestSiege();
-            engine.onActivate();
-            return engine;
-        });
+        WorldLoopExtension.runInPass(() -> new HallSieges(manager)
+                .of(HALL, HallSiegeKind.STORM, siege, () -> new HallBattle() {})
+                .load());
     }
 
     @AfterEach
@@ -267,7 +270,7 @@ class ClanHallSiegeAggregateWriteTest extends RepositoryTest {
             assertThat(stateRows.findById(HALL).stream().toList()).isEqualTo(hall.stateRows());
             assertThat(functionRows.findAllByClanHallId(HALL)).containsExactlyInAnyOrderElementsOf(hall.functionRows());
             assertThat(attackerRows.findAllByClanHallId(HALL))
-                    .containsExactlyInAnyOrderElementsOf(siege.siege().attackerRows());
+                    .containsExactlyInAnyOrderElementsOf(siege.rows().attackers());
             assertThat(flagWarRows.findAllByClanHallId(HALL)).containsExactlyInAnyOrderElementsOf(siege.flagWar);
             assertThat(memberRows.findAllByClanHallId(HALL)).containsExactlyInAnyOrderElementsOf(siege.members);
             assertThat(rainbowRows.findAll()).containsExactlyInAnyOrderElementsOf(siege.rainbow);
@@ -286,8 +289,8 @@ class ClanHallSiegeAggregateWriteTest extends RepositoryTest {
                 hall.getFunction(ClanHall.FUNC_TELEPORT).change(2, 200);
                 hall.removeFunction(ClanHall.FUNC_RESTORE_HP);
                 hall.updateFunctions(mock(Player.class), ClanHall.FUNC_RESTORE_MP, 1, 0, RATE, true);
-                siege.removeAttacker(registry.handleOf(attackerId));
-                siege.addAttacker(new SiegeClan(registry.handleOf(newcomerId), SiegeClanType.ATTACKER));
+                siege.remove(registry.handleOf(attackerId));
+                siege.add(new SiegeClan(registry.handleOf(newcomerId), SiegeClanType.ATTACKER));
                 siege.flagWar.replaceAll(row -> row.toBuilder().allyNpcId(ALLY).build());
                 siege.flagWar.add(FlagWarAttacker.builder()
                         .id(new FlagWarAttacker.Key(HALL, newcomerId))
@@ -328,7 +331,7 @@ class ClanHallSiegeAggregateWriteTest extends RepositoryTest {
         void save_shouldDeleteTheRowsMemoryDropped() {
             WorldLoopExtension.runInPass(() -> {
                 hall.free();
-                siege.clearAttackers();
+                siege.clear();
                 siege.flagWar.clear();
                 siege.members.clear();
                 siege.rainbow.clear();
