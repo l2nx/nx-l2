@@ -12,6 +12,7 @@ import app.l2nx.network.channel.outbound.Members;
 import it.unimi.dsi.fastutil.ints.IntArrays;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -23,8 +24,12 @@ import org.apache.commons.lang3.ArrayUtils;
  */
 final class Viewers {
     private static final Group[] NONE = {};
+    /** So few are read one by one. An object seen by thousands has a row of bits: thousands of these are asked at once. */
+    static final int FEW = 16;
 
     private Group[] groups = NONE;
+    // Of the views of all viewers. Null until there were more than a few.
+    private BitSet numbers;
     // Null while everybody sees the object whole.
     private Crowd crowd;
     // While one runs, a change leaves the groups it reads alone and puts others in their place.
@@ -53,12 +58,21 @@ final class Viewers {
         } else {
             changeable(at).add(viewer);
         }
+        if (numbers != null) {
+            numbers.set(numberOf(viewer));
+        } else if (size() > FEW) {
+            numbers = new BitSet();
+            forEach(each -> numbers.set(numberOf(each)));
+        }
     }
 
     /** @param lane the one the viewer was added with: a player that leaves has no client to ask any more */
     void remove(Player viewer, Lane lane) {
         if (crowd != null) {
             crowd.remove(viewer);
+        }
+        if (numbers != null) {
+            numbers.clear(numberOf(viewer));
         }
         final int known = groupOf(lane);
         if (known >= 0) {
@@ -92,6 +106,11 @@ final class Viewers {
             return null;
         }
         groups = left.toArray(NONE);
+        if (numbers != null) {
+            gone.numbers = (BitSet) numbers.clone();
+            gone.numbers.and(parting.numbers());
+            numbers.andNot(parting.numbers());
+        }
         if (crowd != null) {
             crowd.takeOut(parting);
         }
@@ -104,6 +123,32 @@ final class Viewers {
             size += group.size();
         }
         return size;
+    }
+
+    /** Adds the numbers of their views. */
+    void collectNumbers(BitSet target) {
+        if (numbers != null) {
+            target.or(numbers);
+        } else {
+            forEach(viewer -> target.set(numberOf(viewer)));
+        }
+    }
+
+    boolean includes(Player viewer) {
+        if (numbers != null) {
+            final int number = numberOf(viewer);
+            return number >= 0 && numbers.get(number);
+        }
+        for (Group group : groups) {
+            if (group.indexOf(viewer) >= 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static int numberOf(Player viewer) {
+        return viewer.clientView().number();
     }
 
     Crowd crowd() {

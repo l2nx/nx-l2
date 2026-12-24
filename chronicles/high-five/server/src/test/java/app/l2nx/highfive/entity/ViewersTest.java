@@ -25,9 +25,13 @@ import app.l2nx.network.test.TestChannels;
 import app.l2nx.protocol.codec.crypt.GameFrameCipher;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.TreeSet;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import net.jqwik.api.ForAll;
 import net.jqwik.api.Property;
 import net.jqwik.api.constraints.IntRange;
@@ -37,6 +41,8 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 class ViewersTest {
+    private static final List<Player> NUMBERED = numbered();
+
     private final Viewers viewers = new Viewers();
     private final RecordingExecutor one = new RecordingExecutor();
     private final RecordingExecutor other = new RecordingExecutor();
@@ -228,6 +234,67 @@ class ViewersTest {
         // All tries are of one instance.
         closeChannels();
         channels.clear();
+    }
+
+    /** Few are read one by one, more have a row of bits: both have to say the same, also while a crowd is sent away. */
+    @Property(tries = 300)
+    void numbers_shouldBeThoseOfTheViewers_whoeverComesOrGoesOrIsSentAway(
+            @ForAll @Size(max = 150) List<@IntRange(max = 43) Integer> changes) {
+        final Viewers changed = new Viewers();
+        final Set<Integer> expected = new TreeSet<>();
+
+        for (int change : changes) {
+            if (change >= NUMBERED.size()) {
+                final Predicate<Integer> goes = number -> number % 4 == change - NUMBERED.size();
+                final Viewers gone = changed.takeOut(partingOf(goes));
+                assertThat(gone == null ? Set.of() : numbersOf(gone))
+                        .isEqualTo(expected.stream().filter(goes).collect(Collectors.toSet()));
+                expected.removeIf(goes);
+            } else if (expected.remove(change)) {
+                changed.remove(NUMBERED.get(change), null);
+            } else {
+                expected.add(change);
+                changed.add(NUMBERED.get(change), null);
+            }
+
+            assertThat(numbersOf(changed)).isEqualTo(expected);
+            assertThat(NUMBERED.stream()
+                            .filter(changed::includes)
+                            .map(viewer -> viewer.clientView().number()))
+                    .containsExactlyElementsOf(expected);
+        }
+    }
+
+    private static Set<Integer> numbersOf(Viewers viewers) {
+        final BitSet numbers = new BitSet();
+        viewers.collectNumbers(numbers);
+        return numbers.stream().boxed().collect(Collectors.toSet());
+    }
+
+    private static Parting partingOf(Predicate<Integer> goes) {
+        final BitSet numbers = new BitSet();
+        final Parting parting = mock(Parting.class);
+        when(parting.numbers()).thenReturn(numbers);
+        for (Player viewer : NUMBERED) {
+            final int number = viewer.clientView().number();
+            numbers.set(number, goes.test(number));
+            when(parting.includes(viewer)).thenReturn(goes.test(number));
+        }
+        return parting;
+    }
+
+    /** More than twice as many as are read one by one. */
+    private static List<Player> numbered() {
+        final List<Player> viewers = new ArrayList<>();
+        for (int number = 0; number < 40; number++) {
+            final ClientView view = mock(ClientView.class);
+            when(view.number()).thenReturn(number);
+            final Player viewer = mock(Player.class);
+            when(viewer.clientView()).thenReturn(view);
+            when(viewer.getObjectId()).thenReturn(1_000 + number);
+            viewers.add(viewer);
+        }
+        return viewers;
     }
 
     private void add(Player viewer) {
