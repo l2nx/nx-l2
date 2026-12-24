@@ -4,13 +4,12 @@
  */
 package app.l2nx.highfive.scripts.instances.IceQueensCastleBattle;
 
-import static org.mockito.ArgumentMatchers.any;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.session.outbound.RecordingPort;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
@@ -18,9 +17,10 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.managers.InstanceManager;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExChangeClientEffectInfo;
+import app.l2nx.highfive.message.view.FreyaHallShown;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
@@ -35,6 +35,7 @@ import org.mockito.MockedStatic;
 class IceQueensCastleBattleTest {
     private static final int INSTANCE = 300_144;
 
+    private final Map<Player, RecordingPort> ports = new HashMap<>();
     private final Player first = inside(268_200_001);
     private final Player second = inside(268_200_002);
 
@@ -64,16 +65,17 @@ class IceQueensCastleBattleTest {
             });
         }
 
-        for (Player player : List.of(first, second)) {
-            verify(player).sendPacket(ExChangeClientEffectInfo.STATIC_FREYA_DEFAULT);
-            verify(player, never()).broadcastPacket(any(ExChangeClientEffectInfo.class));
-        }
+        assertThat(ports.get(first).events()).containsExactly(new FreyaHallShown(false));
+        assertThat(ports.get(second).events()).containsExactly(new FreyaHallShown(false));
     }
 
-    private static Player inside(int handle) {
+    private Player inside(int handle) {
         final Player player = mock(Player.class);
         when(player.getObjectId()).thenReturn(handle);
         when(player.getInstanceId()).thenReturn(INSTANCE);
+        final RecordingPort port = new RecordingPort();
+        when(player.getPort()).thenReturn(port);
+        ports.put(player, port);
         return player;
     }
 }

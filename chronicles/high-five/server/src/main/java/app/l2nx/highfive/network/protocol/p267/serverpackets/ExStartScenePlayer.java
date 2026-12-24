@@ -20,22 +20,21 @@
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.enums.Movie;
 import app.l2nx.network.codec.PacketWriter;
 
 /**
  * @author JIV
  */
 public class ExStartScenePlayer extends ServerPacket {
-    private final Movie movie;
+    private final int movie;
 
-    public ExStartScenePlayer(Movie movie) {
+    public ExStartScenePlayer(int movie) {
         this.movie = movie;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_START_SCENE_PLAYER.writeId(this, buffer);
-        buffer.writeInt(movie.getClientId());
+        buffer.writeInt(movie);
     }
 }

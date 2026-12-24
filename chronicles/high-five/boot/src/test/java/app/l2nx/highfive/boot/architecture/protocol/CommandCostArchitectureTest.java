@@ -116,6 +116,7 @@ class CommandCostArchitectureTest {
             Map.entry(
                     Reason.ONE_ANSWER,
                     Set.of(
+                            "EndMovie",
                             "AnswerAllianceInvitation",
                             "AnswerClanInvitation",
                             "AnswerCommandChannelInvitation",
