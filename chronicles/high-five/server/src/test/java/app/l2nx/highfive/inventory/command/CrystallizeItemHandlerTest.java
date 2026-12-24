@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.network.protocol.p267.clientpackets;
+package app.l2nx.highfive.inventory.command;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -31,8 +31,6 @@ import app.l2nx.highfive.repository.item.ItemRepository;
 import app.l2nx.highfive.util.FloodProtectors;
 import app.l2nx.highfive.util.PacketLimit;
 import app.l2nx.highfive.util.StatSet;
-import io.netty.buffer.ByteBuf;
-import io.netty.buffer.Unpooled;
 import it.unimi.dsi.fastutil.ints.IntList;
 import java.time.Clock;
 import java.time.Duration;
@@ -49,7 +47,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 @ExtendWith(WorldLoopExtension.class)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
-class RequestCrystallizeItemTest {
+class CrystallizeItemHandlerTest {
     private static final int GEM_ID = 20_000_054;
 
     private final IdentityRegistry registry =
@@ -78,7 +76,7 @@ class RequestCrystallizeItemTest {
         final FloodProtectors floodProtectors = mock(FloodProtectors.class);
         when(floodProtectors.admits(PacketLimit.TRANSACTION)).thenReturn(true);
         when(client.getFloodProtectors()).thenReturn(floodProtectors);
-        when(client.getPlayer()).thenReturn(player);
+        when(player.getClient()).thenReturn(client);
     }
 
     @Nested
@@ -111,13 +109,6 @@ class RequestCrystallizeItemTest {
     }
 
     private void crystallize(Item item, long count) {
-        final ByteBuf frame = Unpooled.buffer().writeIntLE(item.getObjectId()).writeLongLE(count);
-        final RequestCrystallizeItem packet = new RequestCrystallizeItem();
-        try {
-            packet.decode(client, frame);
-        } finally {
-            frame.release();
-        }
-        packet.run();
+        new CrystallizeItemHandler().handle(player, new CrystallizeItem(item.getObjectId(), count));
     }
 }

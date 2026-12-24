@@ -7,6 +7,7 @@ package app.l2nx.highfive.network.protocol.p267.decoder;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.inventory.command.ArrangeInventory;
 import app.l2nx.highfive.inventory.command.ArrangeInventory.Place;
+import app.l2nx.highfive.inventory.command.CrystallizeItem;
 import app.l2nx.highfive.inventory.command.DestroyItem;
 import app.l2nx.highfive.inventory.command.DropItem;
 import app.l2nx.highfive.inventory.command.ShowInventory;
@@ -72,5 +73,10 @@ public final class InventoryDecoders {
     public static Object autoSoulShot(ByteBuf frame, GameConnection connection) {
         return Bodies.parse(
                 "RequestAutoSoulShot", frame, in -> new SwitchAutoShots(in.readIntLE(), in.readIntLE() != 0));
+    }
+
+    public static Object crystallize(ByteBuf frame, GameConnection connection) {
+        return Bodies.parse(
+                "RequestCrystallizeItem", frame, in -> new CrystallizeItem(in.readIntLE(), in.readLongLE()));
     }
 }
