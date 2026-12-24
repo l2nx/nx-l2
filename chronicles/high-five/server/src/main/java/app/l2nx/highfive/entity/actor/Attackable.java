@@ -159,6 +159,7 @@ public class Attackable extends Npc {
         setInstanceType(InstanceType.Attackable);
         setInvul(false);
         mustGiveExpSp = true;
+        setSeeThroughSilentMove(template.seesThroughSilentMove());
     }
 
     @Override
