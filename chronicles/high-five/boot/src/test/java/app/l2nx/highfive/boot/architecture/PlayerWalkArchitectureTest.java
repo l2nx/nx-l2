@@ -31,16 +31,15 @@ class PlayerWalkArchitectureTest {
     private enum Reason {
         /** Everybody online is who it is for. */
         FOR_EVERYBODY,
-        /** Once in minutes or more, by the clock or by the end of an event. */
+        /**
+         * Once in minutes or more, by the clock, by the end of an event or by a punishment. Even ten thousand players are a short walk,
+         * so no index is kept up to date for it. Read in the code, not measured.
+         */
         SELDOM,
         /** A game master or an operator asks for it. */
         STAFF,
         /** Off by default. */
-        OPTION,
-        // TODO: by region: the boats at every point of their way, the castle teleporter once for a mass teleport.
-        BY_PLACE,
-        // TODO: by account and by address: a premium change, a punishment.
-        BY_KEY
+        OPTION
     }
 
     // Names: the scripts are only on the runtime classpath of this module.
@@ -57,12 +56,19 @@ class PlayerWalkArchitectureTest {
                     "entity.zone.type.NoPvPZone",
                     "handler.GroupChannels",
                     "managers.PrecautionaryRestartManager",
+                    "managers.PremiumManager",
                     "managers.TerritoryWarManager",
+                    "mechanics.punishment.PunishmentTask",
                     "mechanics.sevensigns.SevenSigns",
                     "mechanics.sevensigns.SevenSignsFestival",
+                    "scripts.ai.others.CastleTeleporter.CastleTeleporter",
                     "scripts.events.SavingSanta.SavingSanta",
                     "scripts.quests.TerritoryWarScripts.TerritoryWarSuperClass",
-                    "taskmanagers.GameTimeTaskManager"),
+                    "taskmanagers.GameTimeTaskManager",
+                    // The timetable of five boats. Within 20,000 of a dock are some 7,000 cells of the world (counted,
+                    // not measured): no
+                    // shorter a walk.
+                    "vehicle.BoatManager"),
             Reason.STAFF,
             Set.of(
                     "data.sql.CharacterAccessTable",
@@ -77,11 +83,7 @@ class PlayerWalkArchitectureTest {
             Set.of(
                     "entity.actor.PlayerWorldEntry",
                     "scripts.custom.FactionSystem.FactionSystem",
-                    "scripts.handlers.bypass.npc.FindPvP"),
-            Reason.BY_PLACE,
-            Set.of("scripts.ai.others.CastleTeleporter.CastleTeleporter", "vehicle.BoatManager"),
-            Reason.BY_KEY,
-            Set.of("managers.PremiumManager", "mechanics.punishment.PunishmentTask"));
+                    "scripts.handlers.bypass.npc.FindPvP"));
 
     @ArchTest
     static void walksOverAllPlayers_shouldNotSpread(JavaClasses classes) {
