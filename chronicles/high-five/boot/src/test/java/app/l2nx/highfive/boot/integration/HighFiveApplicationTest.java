@@ -29,6 +29,7 @@ import app.l2nx.engine.core.loop.timer.TimeBase;
 import app.l2nx.engine.core.partition.PartitionRuntime;
 import app.l2nx.engine.core.session.SessionFactory;
 import app.l2nx.engine.core.session.command.CommandDispatcher;
+import app.l2nx.engine.core.session.command.ContextCommandHandler;
 import app.l2nx.highfive.GameServer;
 import app.l2nx.highfive.OpenGamePort;
 import app.l2nx.highfive.Shutdown;
@@ -136,6 +137,7 @@ import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.html.DialogAction.ScriptEvent;
 import app.l2nx.highfive.html.DialogLinks;
+import app.l2nx.highfive.html.command.FollowLink;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.item.ItemTransfers;
@@ -4085,6 +4087,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
     class WarOfTheFlags {
         private static final int MESSENGER = 35_437;
         private static final int FIRST_WARRIOR = 35_428;
+        private static final int FIRST_FLAG = 35_423;
         private static final int WARRIOR_OF_GOLD = 35_430;
         private static final List<Integer> OUTER_DOORS = List.of(22_170_001, 22_170_002);
         private static final List<Integer> INNER_DOORS = List.of(22_170_003, 22_170_004);
@@ -4126,14 +4129,23 @@ class HighFiveApplicationTest extends BootSmokeTest {
             });
         }
 
-        private static void play(RecordedFight fight, boolean goesDown) {
+        private void play(RecordedFight fight, boolean goesDown) {
             fight.act(() -> {
                 hall().setOwner(clan(fight, "Lords"));
-                assertThat(ask(fight, "Register wFee", "Gold")).isEqualTo("35437-16.htm");
-                assertThat(ask(fight, "Register wFee", "Silver")).isEqualTo("35437-17.htm");
-                assertThat(ask(fight, "Select_NPC " + WARRIOR_OF_GOLD, "Gold")).isEqualTo("35437-18a.htm");
-                siege().prepareOwner();
             });
+            // Who has no certificate is offered to pay.
+            click(fight, "Gold", "Register wQuest", "Register wFee");
+            click(fight, "Silver", "Register wQuest", "Register wFee");
+            fight.require("both have paid", () -> adena(fight, "Gold") == 0 && adena(fight, "Silver") == 0);
+            click(fight, "Gold", "35437-21.htm", "35437-18b.htm", "Select_NPC " + WARRIOR_OF_GOLD);
+            fight.require(
+                    "each has a flag of its own, and Gold the warrior of its choice",
+                    () -> CHSiegeManager.getInstance().findFlagWarAttackers(ClanHallSiege.BANDIT_STRONGHOLD).stream()
+                            .map(clan -> Arrays.asList(clan.flagNpcId(), clan.allyNpcId()))
+                            .toList()
+                            .equals(List.of(
+                                    Arrays.asList(FIRST_FLAG, WARRIOR_OF_GOLD), Arrays.asList(FIRST_FLAG + 1, null))));
+            fight.act(() -> siege().prepareOwner());
             fight.skip(UNTIL_THE_SIEGE);
             fight.play(Duration.ofSeconds(1));
             fight.require("the clans gather", () -> areOpen(OUTER_DOORS) && !hall().isInSiege());
@@ -4238,8 +4250,21 @@ class HighFiveApplicationTest extends BootSmokeTest {
             return id;
         }
 
-        private static String ask(RecordedFight fight, String event, String clan) {
-            return script().onEvent(event, World.getNpc(MESSENGER), leader(fight, clan));
+        /** Talks to the messenger and follows one link after the other; the server refuses one the open page does not offer. */
+        @SuppressWarnings("unchecked")
+        private void click(RecordedFight fight, String clan, String... links) {
+            fight.act(() -> World.getNpc(MESSENGER).openTalk(leader(fight, clan), 0));
+            for (String link : links) {
+                fight.play(Duration.ofSeconds(1));
+                fight.act(() -> ((ContextCommandHandler<Player, FollowLink>)
+                                context.getBean(FollowLink.class.getPackageName() + ".FollowLinkHandler"))
+                        .handle(leader(fight, clan), new FollowLink("Script BanditStronghold " + link)));
+            }
+            fight.play(Duration.ofSeconds(1));
+        }
+
+        private static long adena(RecordedFight fight, String clan) {
+            return leader(fight, clan).getAdena();
         }
 
         private static Player leader(RecordedFight fight, String clan) {
@@ -4291,10 +4316,6 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         private static ClanHallSiege<?> siege() {
             return hall().getSiege();
-        }
-
-        private static Quest script() {
-            return ScriptManager.getInstance().getScript("BanditStronghold");
         }
     }
 
