@@ -79,15 +79,11 @@ public class QuestGuard extends Guard {
     protected void notifyKill(Creature killer) {
         super.notifyKill(killer);
         if (killer.isAttackable() && EventDispatcher.getInstance().hasListener(EventType.ON_ATTACKABLE_KILL, this)) {
-            EventDispatcher.getInstance()
-                    .notifyEventAsyncDelayed(
-                            OnAttackableKill.builder()
-                                    .attacker(null)
-                                    .target(this)
-                                    .summon(false)
-                                    .build(),
-                            this,
-                            onKillDelay);
+            tellOfTheKill(OnAttackableKill.builder()
+                    .attacker(null)
+                    .target(this)
+                    .summon(false)
+                    .build());
         }
     }
 
