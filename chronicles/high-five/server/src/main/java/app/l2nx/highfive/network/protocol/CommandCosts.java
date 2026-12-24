@@ -26,6 +26,7 @@ import app.l2nx.highfive.clan.command.ShowWars;
 import app.l2nx.highfive.freight.command.ShowSendableFreight;
 import app.l2nx.highfive.friend.command.EndFriendship;
 import app.l2nx.highfive.henna.command.ShowHennaOffers;
+import app.l2nx.highfive.petition.command.ListGameMasters;
 import app.l2nx.highfive.quest.command.AbandonQuest;
 import app.l2nx.highfive.quest.command.ShowQuestLog;
 import app.l2nx.highfive.recipe.command.OpenRecipeBook;
@@ -66,6 +67,7 @@ public final class CommandCosts {
             Map.entry(AbandonQuest.class, COSTLY),
             Map.entry(DeleteMacro.class, COSTLY),
             Map.entry(ExpelFromAlliance.class, COSTLY),
+            Map.entry(ListGameMasters.class, COSTLY),
             Map.entry(ListMailableItems.class, COSTLY),
             Map.entry(OpenRecipeBook.class, COSTLY),
             Map.entry(RunUserCommand.class, COSTLY),
