@@ -130,7 +130,7 @@ public class CommandChannel extends AbstractPlayerGroup {
         }
 
         party.setCommandChannel(this);
-        RelationUpdates.changedBetween(party.getMembers(), getMembers());
+        party.getMembers().forEach(RelationUpdates::changedBothWays);
         party.tell(MessageShown.of(MessageKey.YOU_HAVE_JOINED_THE_COMMAND_CHANNEL));
         party.tell(ChannelOpened.INSTANCE);
     }
@@ -141,7 +141,7 @@ public class CommandChannel extends AbstractPlayerGroup {
             return;
         }
 
-        RelationUpdates.changedBetween(party.getMembers(), getMembers());
+        party.getMembers().forEach(RelationUpdates::changedBothWays);
         parties.remove(party);
         level = 0;
         for (Party pty : parties) {

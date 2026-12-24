@@ -64,7 +64,7 @@ public final class RelationUpdates {
         Replication.markChanged(shown, StateChange.RELATION_TO_VIEWERS);
     }
 
-    /** What the player is to others has changed, and what they are to it: it has joined a clan or left one. */
+    /** What the player is to others has changed, and what they are to it: it has joined a clan or a command channel, or left one. */
     public static void changedBothWays(Player player) {
         changedToViewers(player);
         changedFor(List.of(player));
@@ -72,23 +72,12 @@ public final class RelationUpdates {
 
     /**
      * Only these players are something else to each other now, and to nobody else: a party, a duel. They are told at the end of the
-     * pass, when all have come or gone, so thousands belong to {@link #changedFor}.
+     * pass, when all have come or gone. For a few: a command channel has no limit and belongs to {@link #changedBothWays}.
      */
     public static void changedAmong(Collection<Player> players) {
-        changedBetween(players, players);
-    }
-
-    /** As {@link #changedAmong}, for each of the ones and each of the others: a party that joins a command channel. */
-    public static void changedBetween(Collection<Player> ones, Collection<Player> others) {
         WorldPartition.assertOwner();
-        final List<Player> here = List.copyOf(ones);
-        final List<Player> there = List.copyOf(others);
-        WorldPartition.loop().defer(() -> {
-            here.forEach(shown -> tellIfChanged(shown, whoSee(shown, there)));
-            if (!there.equals(here)) {
-                there.forEach(shown -> tellIfChanged(shown, whoSee(shown, here)));
-            }
-        });
+        final List<Player> few = List.copyOf(players);
+        WorldPartition.loop().defer(() -> few.forEach(shown -> tellIfChanged(shown, whoSee(shown, few))));
     }
 
     private static List<Player> whoSee(Player shown, List<Player> players) {
