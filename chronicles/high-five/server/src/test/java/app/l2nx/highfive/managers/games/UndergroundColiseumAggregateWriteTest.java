@@ -21,6 +21,7 @@ import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.period.ServerPeriods;
 import app.l2nx.highfive.repository.world.UndergroundColiseumBestTeamRepository;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
@@ -58,7 +59,8 @@ class UndergroundColiseumAggregateWriteTest extends RepositoryTest {
 
     private final UndergroundColiseumBestTeamRepository teamRows =
             DATA.repository(UndergroundColiseumBestTeamRepository.class);
-    private final UndergroundColiseumManager manager = new UndergroundColiseumManager(teamRows, DATA.template());
+    private final UndergroundColiseumManager manager =
+            new UndergroundColiseumManager(teamRows, DATA.template(), mock(ServerPeriods.class));
     private final List<SaveOutcome> outcomes = new ArrayList<>();
 
     private MockedStatic<CharInfoTable> names;

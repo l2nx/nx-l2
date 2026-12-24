@@ -35,13 +35,16 @@ import app.l2nx.highfive.partition.JdbcOnLoopProbe;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.period.Period;
+import app.l2nx.highfive.period.PeriodKind;
+import app.l2nx.highfive.period.ServerPeriods;
+import app.l2nx.highfive.period.repository.ServerPeriodRepository;
 import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.CharacterSkillSaveRepository;
 import app.l2nx.highfive.repository.character.model.CharacterSkillSave;
 import app.l2nx.highfive.repository.character.model.SkillRestoreType;
 import app.l2nx.highfive.repository.item.ItemRepository;
-import app.l2nx.highfive.repository.world.GlobalVariableRepository;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.view.CooldownsShown;
 import app.l2nx.highfive.vitality.Recommendations;
@@ -107,6 +110,8 @@ class DailyResetManagerTest extends RepositoryTest {
     // Writes the stored rows; a test makes one write commit and then fail, as a commit whose answer was lost.
     private final CharacterRecommendationRepository answerLostOnce =
             mock(CharacterRecommendationRepository.class, delegatesTo(recommendations));
+    private final ServerPeriods periods =
+            new ServerPeriods(mock(ServerPeriodRepository.class), mock(JdbcAggregateOperations.class));
     private final DailyResetManager manager = new DailyResetManager(
             data.repository(CharacterSkillSaveRepository.class),
             new Recommendations(new RecommendationTable(answerLostOnce), answerLostOnce),
@@ -121,7 +126,8 @@ class DailyResetManagerTest extends RepositoryTest {
                     mock(TransactionTemplate.class),
                     queries,
                     mock(CharInfoTable.class),
-                    List.of()));
+                    List.of()),
+            periods);
 
     private UUID characterId;
 
@@ -141,7 +147,6 @@ class DailyResetManagerTest extends RepositoryTest {
 
     @BeforeEach
     void storeCharacter() {
-        new GlobalVariablesManager(mock(GlobalVariableRepository.class), mock(JdbcAggregateOperations.class));
         characterId = insertCharacter();
         registry.handleOf(characterId);
         JDBC.sql("""
@@ -209,7 +214,7 @@ class DailyResetManagerTest extends RepositoryTest {
 
     private void loadAfterTodaysReset() {
         WorldLoopExtension.runInPass(() -> {
-            GlobalVariablesManager.getInstance().set(GlobalVariablesManager.DAILY_TASK_RESET, ClockBridge.wallMillis());
+            periods.set(PeriodKind.DAILY_RESET, new Period(ClockBridge.wallMillis(), 0));
             manager.load();
         });
     }
@@ -236,15 +241,14 @@ class DailyResetManagerTest extends RepositoryTest {
 
     // The test's wall clock stands still, so the reset would record the value the load found: a marker tells them
     // apart.
-    private static long forgetTheRecordedReset() {
-        WorldLoopExtension.runInPass(
-                () -> GlobalVariablesManager.getInstance().set(GlobalVariablesManager.DAILY_TASK_RESET, 0L));
+    private long forgetTheRecordedReset() {
+        WorldLoopExtension.runInPass(() -> periods.set(PeriodKind.DAILY_RESET, Period.NONE));
         return 0;
     }
 
-    private static long recordedReset() {
+    private long recordedReset() {
         return WorldLoopExtension.callInPass(
-                () -> GlobalVariablesManager.getInstance().getLong(GlobalVariablesManager.DAILY_TASK_RESET, 0));
+                () -> periods.of(PeriodKind.DAILY_RESET).beginsAt());
     }
 
     private static void passToTheNextReset() {

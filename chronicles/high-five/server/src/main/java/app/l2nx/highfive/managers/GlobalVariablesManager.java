@@ -48,8 +48,6 @@ public class GlobalVariablesManager extends Variables {
     // to the loop through its inbox publishes the reference.
     private static GlobalVariablesManager instance;
 
-    public static final String DAILY_TASK_RESET = "DAILY_TASK_RESET";
-
     private final GlobalVariableRepository variableRepository;
     private final JdbcAggregateOperations template;
 

@@ -155,6 +155,7 @@ import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSignsFestival;
 import app.l2nx.highfive.network.LoginWarmUp;
 import app.l2nx.highfive.network.protocol.text.TextFiles;
+import app.l2nx.highfive.period.ServerPeriods;
 import app.l2nx.highfive.script.ScriptLoader;
 import app.l2nx.highfive.script.ServerValues;
 import app.l2nx.highfive.scripting.ScriptEngine;
@@ -184,6 +185,7 @@ public class WorldLoader {
     private final MeterRegistry meterRegistry;
     private final ScriptLoader scripts;
     private final ServerValues serverValues;
+    private final ServerPeriods serverPeriods;
     private final TextFiles texts;
     private final LoginWarmUp loginWarmUp;
 
@@ -210,6 +212,7 @@ public class WorldLoader {
         AnnouncementsTable.getInstance().load();
         GlobalVariablesManager.getInstance().restoreMe();
         serverValues.load();
+        serverPeriods.load();
 
         printSection("Data");
         texts.load();

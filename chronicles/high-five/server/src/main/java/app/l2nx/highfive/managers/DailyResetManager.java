@@ -45,6 +45,9 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.SkillSaves;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.period.Period;
+import app.l2nx.highfive.period.PeriodKind;
+import app.l2nx.highfive.period.ServerPeriods;
 import app.l2nx.highfive.repository.character.CharacterSkillSaveRepository;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.view.CooldownsShown;
@@ -90,16 +93,19 @@ public class DailyResetManager {
     private final Recommendations recommendations;
     private final BackgroundQueries queries;
     private final PlayerPersistenceManager persistence;
+    private final ServerPeriods periods;
 
     public DailyResetManager(
             CharacterSkillSaveRepository skillSaveRepository,
             Recommendations recommendations,
             BackgroundQueries queries,
-            PlayerPersistenceManager persistence) {
+            PlayerPersistenceManager persistence,
+            ServerPeriods periods) {
         this.skillSaveRepository = skillSaveRepository;
         this.recommendations = recommendations;
         this.queries = queries;
         this.persistence = persistence;
+        this.periods = periods;
         instance = this;
     }
 
@@ -120,8 +126,7 @@ public class DailyResetManager {
         final long currentResetTime = calendar.getTimeInMillis();
 
         if ((currentTime < currentResetTime)
-                || (GlobalVariablesManager.getInstance().getLong(GlobalVariablesManager.DAILY_TASK_RESET, 0)
-                        > currentResetTime)) {
+                || (periods.of(PeriodKind.DAILY_RESET).beginsAt() > currentResetTime)) {
             log.info("Next schedule at {}.", DateFormatUtils.format(nextResetTime, "dd/MM/yyyy HH:mm:ss"));
         } else {
             log.info("Daily task will run now.");
@@ -219,8 +224,8 @@ public class DailyResetManager {
      * The day counts as reset only once the offline rows committed: a server that stops before runs the day again at
      * its next start, which the rows already reset skip.
      */
-    private static void recordReset(long resetAt) {
-        GlobalVariablesManager.getInstance().set(GlobalVariablesManager.DAILY_TASK_RESET, resetAt);
+    private void recordReset(long resetAt) {
+        periods.set(PeriodKind.DAILY_RESET, new Period(resetAt, 0));
     }
 
     private void resetOfflineRowsOffTheLoop(Set<UUID> spared, LocalDate day, long resetAt) {

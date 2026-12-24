@@ -22,10 +22,13 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.managers.FishingChampionshipAggregate;
 import app.l2nx.highfive.managers.FishingChampionshipManager;
-import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.period.Period;
+import app.l2nx.highfive.period.PeriodKind;
+import app.l2nx.highfive.period.ServerPeriods;
+import app.l2nx.highfive.period.repository.ServerPeriodRepository;
 import app.l2nx.highfive.repository.world.FishingChampionshipRepository;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
@@ -46,6 +49,7 @@ import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
+import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 
 /** The fishing championship entries: what memory holds after a change is what the database holds after a save. */
@@ -60,7 +64,10 @@ class FishingChampionshipAggregateWriteTest extends RepositoryTest {
     private static final Duration PERIOD_LEFT = Duration.ofHours(1);
 
     private final FishingChampionshipRepository entryRows = DATA.repository(FishingChampionshipRepository.class);
-    private final FishingChampionshipManager manager = new FishingChampionshipManager(entryRows, DATA.template());
+    private final ServerPeriods periods =
+            new ServerPeriods(mock(ServerPeriodRepository.class), mock(JdbcAggregateOperations.class));
+    private final FishingChampionshipManager manager =
+            new FishingChampionshipManager(entryRows, DATA.template(), periods);
     private final List<SaveOutcome> outcomes = new ArrayList<>();
     private final List<MockedStatic<?>> bridges = new ArrayList<>();
 
@@ -73,10 +80,6 @@ class FishingChampionshipAggregateWriteTest extends RepositoryTest {
         championshipEnabled = GeneralConfig.ALT_FISH_CHAMPIONSHIP_ENABLED;
         GeneralConfig.ALT_FISH_CHAMPIONSHIP_ENABLED = true;
         new IdManager(registry);
-        final GlobalVariablesManager globals = mock(GlobalVariablesManager.class);
-        when(globals.getLong("fishChampionshipEnd", 0))
-                .thenReturn(WorldLoopExtension.WALL_START.plus(PERIOD_LEFT).toEpochMilli());
-        bind(GlobalVariablesManager.class, GlobalVariablesManager::getInstance, globals);
         final CharInfoTable names = mock(CharInfoTable.class);
         when(names.getNameById(anyInt())).thenAnswer(call -> "fisher" + call.getArgument(0));
         bind(CharInfoTable.class, CharInfoTable::getInstance, names);
@@ -95,7 +98,13 @@ class FishingChampionshipAggregateWriteTest extends RepositoryTest {
             INSERT INTO fishing_championship_entries (character_id, winner, fish_length, rewarded)
             VALUES (?, false, 50.5, false), (?, true, 81.25, false)\
             """).params(entrantId, winnerId).update();
-        WorldLoopExtension.runInPass(manager::load);
+        WorldLoopExtension.runInPass(() -> {
+            periods.set(
+                    PeriodKind.FISHING_CHAMPIONSHIP,
+                    new Period(
+                            0, WorldLoopExtension.WALL_START.plus(PERIOD_LEFT).toEpochMilli()));
+            manager.load();
+        });
     }
 
     @AfterEach
