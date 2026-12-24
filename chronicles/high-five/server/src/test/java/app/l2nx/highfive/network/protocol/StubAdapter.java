@@ -34,12 +34,12 @@ public class StubAdapter implements GameProtocolAdapter {
     private final OpcodeTable table = OpcodeTable.builder(0xD0)
             .preAuthCommand(0x01, Probe.class, (frame, c) -> new Probe(frame.readIntLE()))
             .command(0x02, Probe.class, (frame, c) -> new Probe(frame.readIntLE()))
-            .preAuthRoute(BAD_PRE_AUTH, RouteKind.LEGACY, StubAdapter::fail)
+            .preAuthCommand(BAD_PRE_AUTH, Probe.class, StubAdapter::fail)
             .route(0x04, RouteKind.IGNORE, (frame, c) -> OpcodeTable.IGNORED)
             .route(0x05, RouteKind.CONNECTION, (frame, c) -> OpcodeTable.CONSUMED)
             .route(BAD_AUTHED, RouteKind.LEGACY, StubAdapter::fail)
-            .preAuthRoute(NEITHER, RouteKind.LEGACY, (frame, c) -> "neither")
-            .preAuthRoute(DECODER_BUG, RouteKind.LEGACY, (frame, c) -> {
+            .preAuthCommand(NEITHER, Probe.class, (frame, c) -> "neither")
+            .preAuthCommand(DECODER_BUG, Probe.class, (frame, c) -> {
                 throw new NullPointerException("bug");
             })
             .exCommand(0x10, Probe.class, (frame, c) -> new Probe(frame.readIntLE()))
