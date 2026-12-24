@@ -33,7 +33,7 @@ class LeavePartyHandler implements ContextCommandHandler<Player, LeaveParty> {
             player.tell(ServerText.CANNOT_LEAVE_PARTY_IN_COLISEUM);
             return;
         }
-        if (party.isInDimensionalRift() && !party.getDimensionalRift().isRevivedAtWaitingRoom(player)) {
+        if (party.isInDimensionalRift() && !party.getDimensionalRift().hasLeft(player)) {
             player.tell(ServerText.CANNOT_LEAVE_PARTY_IN_RIFT);
             return;
         }

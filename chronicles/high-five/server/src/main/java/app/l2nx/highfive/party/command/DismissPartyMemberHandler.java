@@ -31,7 +31,7 @@ class DismissPartyMemberHandler implements ContextCommandHandler<Player, Dismiss
             leader.tell(ServerText.CANNOT_DISMISS_IN_COLISEUM);
             return;
         }
-        if (party.isInDimensionalRift() && !party.getDimensionalRift().isRevivedAtWaitingRoom(leader)) {
+        if (party.isInDimensionalRift() && !party.getDimensionalRift().hasLeft(leader)) {
             leader.tell(ServerText.CANNOT_DISMISS_IN_RIFT);
             return;
         }

@@ -63,7 +63,7 @@ public class DimensionalRift {
     protected byte currentRoom = -1;
 
     private final Set<Player> deadMemberList = new LinkedHashSet<>();
-    private final Set<Player> revivedAtWaitingRoom = new LinkedHashSet<>();
+    private final Set<Player> left = new LinkedHashSet<>();
 
     private boolean bossRoom = false;
 
@@ -109,9 +109,9 @@ public class DimensionalRift {
         return currentRoom;
     }
 
-    public boolean isRevivedAtWaitingRoom(Player player) {
+    public boolean hasLeft(Player player) {
         WorldPartition.assertOwner();
-        return revivedAtWaitingRoom.contains(player);
+        return left.contains(player);
     }
 
     protected void createTeleporterTimer(boolean reasonTP) {
@@ -140,7 +140,7 @@ public class DimensionalRift {
                 try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                     party.collectMembers(members);
                     for (Player p : members) {
-                        if (!revivedAtWaitingRoom.contains(p)) {
+                        if (!left.contains(p)) {
                             teleportToNextRoom(p);
                         }
                     }
@@ -149,16 +149,7 @@ public class DimensionalRift {
                 createTeleporterTimer(true);
                 createSpawnTimer(currentRoom);
             } else {
-                try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                    party.collectMembers(members);
-                    for (Player p : members) {
-                        if (!revivedAtWaitingRoom.contains(p)) {
-                            teleportToWaitingRoom(p);
-                        }
-                    }
-                }
-
-                killRift();
+                end();
             }
         };
 
@@ -173,7 +164,7 @@ public class DimensionalRift {
                                 try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
                                     party.collectMembers(members);
                                     for (Player p : members) {
-                                        if (!revivedAtWaitingRoom.contains(p)) {
+                                        if (!left.contains(p)) {
                                             p.tell(EarthquakeFelt.at(p, 65, Duration.ofSeconds(9)));
                                         }
                                     }
@@ -226,17 +217,10 @@ public class DimensionalRift {
         WorldPartition.assertOwner();
         deadMemberList.remove(player);
 
-        revivedAtWaitingRoom.remove(player);
+        left.remove(player);
 
         if ((party.getMemberCount() < GeneralConfig.RIFT_MIN_PARTY_SIZE) || (party.getMemberCount() == 1)) {
-            try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                party.collectMembers(members);
-                for (Player p : members) {
-                    teleportToWaitingRoom(p);
-                }
-            }
-
-            killRift();
+            end();
         }
     }
 
@@ -273,7 +257,9 @@ public class DimensionalRift {
         try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
             this.party.collectMembers(members);
             for (Player p : members) {
-                teleportToNextRoom(p);
+                if (!left.contains(p)) {
+                    teleportToNextRoom(p);
+                }
             }
         }
 
@@ -296,14 +282,7 @@ public class DimensionalRift {
             return;
         }
 
-        try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-            party.collectMembers(members);
-            for (Player p : members) {
-                teleportToWaitingRoom(p);
-            }
-        }
-
-        killRift();
+        end();
     }
 
     protected void teleportToNextRoom(Player player) {
@@ -351,7 +330,7 @@ public class DimensionalRift {
         }
 
         party = null;
-        revivedAtWaitingRoom.clear();
+        left.clear();
         deadMemberList.clear();
 
         cancelScheduledWork();
@@ -384,35 +363,32 @@ public class DimensionalRift {
 
     public void memberRessurected(Player player) {
         WorldPartition.assertOwner();
-        deadMemberList.remove(player);
+        if (!left.contains(player)) {
+            deadMemberList.remove(player);
+        }
     }
 
-    public void usedTeleport(Player player) {
+    /** Anywhere but into the room of its party is out of the rift for good: a village after a death, a scroll of escape. */
+    public void memberTeleported(Player player) {
         WorldPartition.assertOwner();
-        if (!revivedAtWaitingRoom.contains(player)) {
-            revivedAtWaitingRoom.add(player);
+        final DimensionalRiftRoom room = DimensionalRiftManager.getInstance().getRoom(type, currentRoom);
+        if (room.checkIfInZone(player.getX(), player.getY(), player.getZ()) || !left.add(player)) {
+            return;
         }
 
-        if (!deadMemberList.contains(player)) {
-            deadMemberList.add(player);
+        deadMemberList.add(player);
+        if ((party.getMemberCount() - left.size()) < GeneralConfig.RIFT_MIN_PARTY_SIZE) {
+            end();
         }
+    }
 
-        if ((party.getMemberCount() - revivedAtWaitingRoom.size()) < GeneralConfig.RIFT_MIN_PARTY_SIZE) {
-            // int pcm = _party.getMemberCount();
-            // int rev = revivedInWaitingRoom.size();
-            // int min = Config.RIFT_MIN_PARTY_SIZE;
-
-            try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
-                party.collectMembers(members);
-                for (Player p : members) {
-                    if ((p != null) && !revivedAtWaitingRoom.contains(p)) {
-                        teleportToWaitingRoom(p);
-                    }
-                }
-            }
-
-            killRift();
-        }
+    /** Whoever is still inside goes back to the waiting room. */
+    private void end() {
+        final List<Player> inside = new ArrayList<>(party.getMembers());
+        inside.removeAll(left);
+        // First, or each of them would be one more who leaves it.
+        killRift();
+        inside.forEach(this::teleportToWaitingRoom);
     }
 
     public void checkBossRoom(byte room) {

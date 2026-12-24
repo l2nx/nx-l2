@@ -843,6 +843,11 @@ public abstract non-sealed class Creature extends Damageable {
         }
 
         if (this instanceof Player player) {
+            // Not when the client has loaded the place: the rift may jump before.
+            if (player.isInParty() && player.getParty().isInDimensionalRift()) {
+                player.getParty().getDimensionalRift().memberTeleported(player);
+            }
+
             final GameClient client = player.getClient();
             if ((client != null) && client.isDetached()) {
                 onTeleported();
