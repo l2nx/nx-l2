@@ -18,12 +18,15 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
- * What is paid for with real money: in each commit the points of the account fall by the price of the purchases recorded in
- * it, as many pieces come as were bought, and the premium of the account grows by the days the adena in it pays for.
+ * What is paid for with real money: in each commit the points of the account or the coins fall by the price of the purchases
+ * recorded in it, as many pieces come as were bought, and the premium of the account grows by the days the adena in it pays for.
  */
 final class MallLaws {
     static final int PRODUCT = 1_050_021;
-    static final long POINTS_OF_THE_PRODUCT = 3;
+    /** In points or in coins. */
+    static final long PRICE_OF_THE_PRODUCT = 3;
+
+    static final int COIN = 4_037;
     static final int PIECE = 22_025;
     static final long PRICE_OF_A_DAY = 1_000_000;
 
@@ -55,6 +58,7 @@ final class MallLaws {
     /** @return the commit without what the customer holds, for the laws of all others */
     Commit accept(Commit commit) {
         final long pointsBefore = points;
+        final long coinsBefore = held(COIN);
         final long daysBefore = days;
         final long boughtBefore = bought;
         final long adenaBefore = held(SeededItems.ADENA);
@@ -68,7 +72,8 @@ final class MallLaws {
         if (begun && violation == null) {
             final List<String> broken = new ArrayList<>();
             final long pieces = bought - boughtBefore;
-            expect(pointsBefore - points, pieces * POINTS_OF_THE_PRODUCT, "points", broken);
+            final long paid = pointsBefore - points + coinsBefore - held(COIN);
+            expect(paid, pieces * PRICE_OF_THE_PRODUCT, "points and coins", broken);
             expect(held(PIECE) - piecesBefore, pieces, "pieces", broken);
             expect(adenaBefore - held(SeededItems.ADENA), (days - daysBefore) * PRICE_OF_A_DAY, "adena", broken);
             if (days < daysBefore) {

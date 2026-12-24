@@ -590,6 +590,7 @@ class CrashRunTest {
         if (rounds.contains(CASTLE_LORD)) {
             castle.letGatesBeSold();
             castle.letThePeriodEnd();
+            mall.takeCoins(servers);
         }
         startGame(connection, LAST);
         final List<CrashBot> bots = enter(connection, loop, names);
@@ -627,6 +628,7 @@ class CrashRunTest {
                         () -> deeds(loop, client, client::told) >= LAST_DEEDS_AT_THE_CASTLE);
                 leave(client);
             }
+            await("coins the item mall has taken", mall::hasTakenCoins);
             final BadgeClient fighter = enterFighter(loop);
             askForTheBadges(loop, fighter);
             leave(fighter);

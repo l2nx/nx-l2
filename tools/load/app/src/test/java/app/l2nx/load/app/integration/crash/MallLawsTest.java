@@ -27,7 +27,8 @@ class MallLawsTest {
                 row("game.characters", "id", "1", "name", MallClient.NAME, "account_id", "a"),
                 points(100),
                 premium("2100-01-01 00:00:00+00"),
-                item(SeededItems.ADENA, 10_000_000));
+                item(SeededItems.ADENA, 10_000_000),
+                item(MallLaws.COIN, 50));
     }
 
     @Test
@@ -37,6 +38,20 @@ class MallLawsTest {
 
         assertThat(laws.violation()).isEmpty();
         assertThat(laws.purchases()).isEqualTo(3);
+    }
+
+    @Test
+    void accept_shouldTakeAPurchase_paidForWithCoins() {
+        commit(item(MallLaws.COIN, 44), item(MallLaws.PIECE, 2), purchase("p1", 2));
+
+        assertThat(laws.violation()).isEmpty();
+    }
+
+    @Test
+    void accept_shouldRefuseAPurchase_paidForWithCoinsAndPoints() {
+        commit(points(94), item(MallLaws.COIN, 44), item(MallLaws.PIECE, 2), purchase("p1", 2));
+
+        assertThat(laws.violation()).isPresent();
     }
 
     @Test

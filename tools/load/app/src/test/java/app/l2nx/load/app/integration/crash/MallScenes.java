@@ -24,11 +24,13 @@ import lombok.RequiredArgsConstructor;
 final class MallScenes {
     private static final long ADENA = 1_000_000_000;
     private static final long POINTS = 1_000_000;
+    private static final long COINS = 1_000_000;
     private static final Duration ENTRY_TIMEOUT = Duration.ofSeconds(60);
 
     private final EventLoop loop;
     private final Connection connection;
     private final SplittableRandom random;
+    private boolean takesCoins;
 
     static void configure(LocalServers servers) throws IOException {
         servers.configureGame("General.ini", Map.of("EnablePrimeShop", "True"));
@@ -49,7 +51,7 @@ final class MallScenes {
             DELETE FROM game.items USING game.characters
             WHERE owner_id = characters.id AND characters.name = '%s'
             """.formatted(MallClient.NAME));
-        SeededItems.store(connection, MallClient.NAME, Map.of(SeededItems.ADENA, ADENA));
+        SeededItems.store(connection, MallClient.NAME, Map.of(SeededItems.ADENA, ADENA, MallLaws.COIN, COINS));
         execute("""
             INSERT INTO game.account_variables (account_id, name, content)
             SELECT account_id, '%s', '%d' FROM game.characters WHERE name = '%s'
@@ -60,8 +62,18 @@ final class MallScenes {
             """.formatted(MallLaws.PREMIUM_BEFORE, MallClient.NAME));
     }
 
+    /** No server is running. From the next one on the item mall takes coins instead of the points of the account. */
+    void takeCoins(LocalServers servers) throws IOException {
+        servers.configureGame("General.ini", Map.of("PrimeShopItemId", String.valueOf(MallLaws.COIN)));
+        takesCoins = true;
+    }
+
+    boolean hasTakenCoins() throws SQLException {
+        return stored().coins() < COINS;
+    }
+
     MallClient enter(P267Protocol protocol) throws Exception {
-        final MallClient customer = new MallClient(loop, random.split());
+        final MallClient customer = new MallClient(loop, random.split(), takesCoins);
         customer.enter(protocol).get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
         final HeldPurchases stored = stored();
         loop.submit(() -> customer.begin(stored)).sync();
@@ -73,6 +85,7 @@ final class MallScenes {
                 .points(count("SELECT v.content::bigint FROM game.account_variables v JOIN game.characters c"
                         + " ON c.account_id = v.account_id WHERE c.name = '%s' AND v.name = '%s'"
                                 .formatted(MallClient.NAME, MallLaws.POINTS)))
+                .coins(countOf(MallLaws.COIN))
                 .adena(countOf(SeededItems.ADENA))
                 .pieces(countOf(MallLaws.PIECE))
                 .days(count("SELECT extract(day FROM p.ends_at - '%s'::timestamptz) FROM game.account_premiums p"
