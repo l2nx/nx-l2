@@ -28,8 +28,8 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.util.ArrayUtil;
 import java.util.EnumMap;
+import org.apache.commons.lang3.ArrayUtils;
 
 /**
  * Dragon Valley AI.
@@ -184,7 +184,7 @@ public class DragonValley extends Script {
         npc.asAttackable().setOnKillDelay(0);
         if (npc.getId() == EXPLODING_ORC_GHOST) {
             startQuestTimer("SELF_DESTRUCTION", 3000, npc, null);
-        } else if (ArrayUtil.contains(SPAWN_ANIMATION, npc.getId())) {
+        } else if (ArrayUtils.contains(SPAWN_ANIMATION, npc.getId())) {
             npc.setShowSummonAnimation(true);
         }
     }

@@ -58,7 +58,6 @@ import app.l2nx.highfive.network.enums.Movie;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.scripts.ScriptText;
-import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.LocationUtil;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -69,6 +68,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ArrayUtils;
 
 @Slf4j
 public class SeedOfDestruction extends Script {
@@ -1015,7 +1015,7 @@ public class SeedOfDestruction extends Script {
         spawnState((SODWorld) world);
         final int instanceId = world.getInstanceId();
         for (Door door : InstanceManager.getInstance().getInstance(instanceId).getDoors()) {
-            if (ArrayUtil.contains(ATTACKABLE_DOORS, door.getId())) {
+            if (ArrayUtils.contains(ATTACKABLE_DOORS, door.getId())) {
                 door.setIsAttackableDoor(true);
             }
         }

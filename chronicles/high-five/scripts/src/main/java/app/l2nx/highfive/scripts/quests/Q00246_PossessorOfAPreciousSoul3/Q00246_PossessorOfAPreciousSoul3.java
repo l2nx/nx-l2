@@ -33,7 +33,7 @@ import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.scripts.quests.Q00242_PossessorOfAPreciousSoul2.Q00242_PossessorOfAPreciousSoul2;
-import app.l2nx.highfive.util.ArrayUtil;
+import org.apache.commons.lang3.ArrayUtils;
 
 /**
  * Possessor Of A PreciousSoul part 3 (246)<br>
@@ -217,7 +217,7 @@ public class Q00246_PossessorOfAPreciousSoul3 extends Quest {
                     return;
                 }
 
-                if (ArrayUtil.contains(MOBS, npc.getId())
+                if (ArrayUtils.contains(MOBS, npc.getId())
                         && (getQuestItemsCount(player, FRAGMENTS) < 100)
                         && (st.isCond(4))
                         && (getRandom(100) < CHANCE_FOR_DROP_FRAGMENTS)) {
