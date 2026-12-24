@@ -22,6 +22,6 @@ P=chronicles/high-five/server/src/main/java/app/l2nx/highfive/entity/actor/Playe
 for FORM in "$@"; do export CODE=$GC-$FORM
 git checkout -q HEAD -- $P; [ $FORM = new ] || git checkout -q 81a3d28f0b -- $P
 ./gradlew :chronicles:high-five:boot:measureFights --tests '*HighFiveApplicationTest$CrowdSpeed' > /tmp/t.log 2>&1
-grep -E "^ *(CROWD (some|in|end)|KICK |COLD |TELEPORT |PASS us)|Loop world pass [0-9]+ took|error:|^BUILD|FAILED|OutOfMemory|non-zero" /tmp/t.log | cut -c1-700 | sed "s/^ */FORM $FORM /"
+grep -E "^ *(CROWD (some|in|end)|KICK |COLD |TELEPORT |PASS us)|error:|^BUILD|FAILED|OutOfMemory|non-zero" /tmp/t.log | cut -c1-700 | sed "s/^ */FORM $FORM /"
 grep -q "BUILD SUCCESSFUL" /tmp/t.log || { grep -A9 -m3 -E "Exception|error:" /tmp/t.log | cut -c1-250; exit 1; }
 done

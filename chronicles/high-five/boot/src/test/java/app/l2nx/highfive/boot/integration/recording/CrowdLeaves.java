@@ -592,12 +592,15 @@ public final class CrowdLeaves {
             }
             if (kind.equals("hit")) {
                 // The fight is over for everybody, and the next hit finds the world as the first one did.
-                fight.act(() -> all.forEach(player -> {
-                    player.stopAllEffects();
-                    AttackStanceTaskManager.getInstance().removeAttackStanceTask(player);
-                }));
-                fight.play(Duration.ofSeconds(20));
-                connections.drain();
+                for (int from = 0; from < all.size(); from += 25) {
+                    final List<Player> part = all.subList(from, Math.min(all.size(), from + 25));
+                    fight.act(() -> part.forEach(player -> {
+                        player.stopAllEffects();
+                        AttackStanceTaskManager.getInstance().removeAttackStanceTask(player);
+                    }));
+                    settle(2);
+                }
+                settle(400);
             }
             System.out.println("COLD " + kind + " wave " + wave + " longest pass us " + longest / 1_000 + " (on the CPU " + longestCpu / 1_000 + ") no " + at + ", over 20 ms " + over20 + ", over 50 ms " + over50 + ", busy ms " + busy / 1_000_000);
             settle(40);

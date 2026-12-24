@@ -118,7 +118,7 @@ public final class RecordedFight {
         final StateReplication replication = new StateReplication(
                 server.getBean(ReplicationProperties.class),
                 new ReplicationMetrics(new SimpleMeterRegistry()),
-                () -> 0,
+                System::nanoTime,
                 server.getBean(P267StatePackets.class));
         final StateReplication ofTheServer = Replication.swap(replication);
         final MassWork workOfTheServer = MassWork.swap(new MassWork(() -> 0));
