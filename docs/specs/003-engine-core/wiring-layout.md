@@ -42,6 +42,9 @@ a health check on it needs a start period above the load time.
    ([#568](https://github.com/l2nx/nx-l2/issues/568)). A test on the booted server lets the loop load none after the
    start. Followed all the way and not a step or two: each shorter rule left out classes that are used in play. The JDK
    is half of them, 2.5 s and 52 MB of metaspace: the scenes of the tests needed 16 classes of it for the first time.
+   A string that is the name of a class counts as well: commons-logging names its table of loggers only so, and the
+   JVM, which loads the classes in the signature of a method on the thread that asks to compile it, read one of them on
+   the loop.
    An AOT cache of the JDK was tried first: the JVM refused it, and it fits only the collector and flags it was made with.
 3. **Partition runtime:** the loop threads start. On stop the loops drain, bounded by
    `spring.lifecycle.timeout-per-shutdown-phase`.

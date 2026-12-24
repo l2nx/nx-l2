@@ -40,6 +40,14 @@ class LinkedClassesTest {
         }
     }
 
+    static final class WithANameInAString {
+        private WithANameInAString() {}
+
+        static String name() {
+            return "it.unimi.dsi.fastutil.io.FastBufferedOutputStream";
+        }
+    }
+
     @Test
     void start_shouldLoadTheClassesOfALibrary_onlyThoseNamedAlongTheWay() throws Exception {
         try (OwnLoader loader = new OwnLoader(placeOf(LinkedClassesTest.class), placeOf(Int2ObjectOpenHashMap.class))) {
@@ -48,8 +56,19 @@ class LinkedClassesTest {
             final String map = Int2ObjectOpenHashMap.class.getName();
             assertThat(loader.hasLoaded(map)).isTrue();
             assertThat(loader.hasLoaded(map + "$ValueIterator")).isTrue();
-            assertThat(loader.hasLoaded("it.unimi.dsi.fastutil.io.FastBufferedReader"))
+            // As a name with dots it would be loaded: this class is read as well.
+            assertThat(loader.hasLoaded("it/unimi/dsi/fastutil/io/FastBufferedReader".replace('/', '.')))
                     .isFalse();
+        }
+    }
+
+    /** A library that makes its class by {@link Class#forName(String)} names it nowhere else. */
+    @Test
+    void start_shouldLoadAClass_namedOnlyInAString() throws Exception {
+        try (OwnLoader loader = new OwnLoader(placeOf(LinkedClassesTest.class), placeOf(Int2ObjectOpenHashMap.class))) {
+            new LinkedClasses(loader).start();
+
+            assertThat(loader.hasLoaded(WithANameInAString.name())).isTrue();
         }
     }
 
