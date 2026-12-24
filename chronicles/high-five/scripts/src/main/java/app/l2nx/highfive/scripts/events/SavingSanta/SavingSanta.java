@@ -49,7 +49,6 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.util.LocationUtil;
-import app.l2nx.highfive.util.MathUtil;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -329,8 +328,8 @@ public class SavingSanta extends LongTimeEvent {
                             }
                         }
 
-                        final int locx = (int) (pl.getX() + (MathUtil.pow(-1, getRandom(1, 2)) * 50));
-                        final int locy = (int) (pl.getY() + (MathUtil.pow(-1, getRandom(1, 2)) * 50));
+                        final int locx = pl.getX() + (getRandom(1, 2) == 1 ? -50 : 50);
+                        final int locy = pl.getY() + (getRandom(1, 2) == 1 ? -50 : 50);
                         final int heading = LocationUtil.calculateHeadingFrom(locx, locy, pl.getX(), pl.getY());
                         final Npc santa = addSpawn(HOLIDAY_SANTA_ID, locx, locy, pl.getZ(), heading, false, 30000);
                         rewardedPlayers.put(pl.getAccountName(), ClockBridge.wallMillis());

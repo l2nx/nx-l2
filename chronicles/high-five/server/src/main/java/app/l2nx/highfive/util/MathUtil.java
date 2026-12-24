@@ -88,22 +88,6 @@ public class MathUtil {
     }
 
     /**
-     * Finds the minimum value in an array of longs.
-     * @param values the array of longs
-     * @return the minimum value in the array
-     */
-    public static long min(long... values) {
-        long minValue = values[0];
-        for (long value : values) {
-            if (value < minValue) {
-                minValue = value;
-            }
-        }
-
-        return minValue;
-    }
-
-    /**
      * Computes {@code base} raised to the power of an integer {@code exp} using exponentiation by squaring.<br>
      * Performs O(log n) multiplications and avoids the {@link Math#pow(double, double)} transcendental slow path,<br>
      * which is required for arbitrary fractional exponents but unnecessary when the exponent is known to be integral.
