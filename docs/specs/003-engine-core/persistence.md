@@ -664,10 +664,10 @@ loop runs during play. Each manager moves by one of four routes, chosen by what 
   seller of `clan_hall_auctions`: a clan may sell its next hall before the end of its last sale is stored.
 - **A deleted character leaves every manager's memory:** the lobby's deletion calls each manager that holds rows of
   characters (`CharacterRowHolder`), or its rows would be saved again on every window and fail on their foreign key.
-- **A unique owner across aggregates is deferred:** a castle or a fort is saved in one transaction with the clan that
+- **A unique owner across aggregates is deferred:** a castle, a fort or a clan hall is saved in one transaction with the clan that
     loses it and the clan that takes it (`Clan.saveWithResidence`), so a clan that takes another one, in the same moment or
-    after it lost the first, commits both together. The order of the rows is not fixed, so `castle_states_owner_clan_id_key` and
-    `fort_states_owner_clan_id_key` are checked at commit.
+    before the loss of the first is stored, commits both together. The order of the rows is not fixed, so the unique owner of
+    `castle_states`, `fort_states`, `clan_hall_states` and `siegable_clan_hall_states` is checked at commit.
   - **Memory now carries what the old SQL did beside it:** the old immediate writes changed rows memory never saw (the
     first castle freed by a second win, the fort contract reset on an owner change, territory registrations at the
     war's end, Rainbow Springs decree counts); those changes are made in memory, which the save then writes.
