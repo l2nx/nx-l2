@@ -454,8 +454,6 @@ public class Player extends Playable {
     private double originalHp = .0;
     private double originalMp = .0;
 
-    private long notMoveUntil = 0;
-
     private Map<Stat, Double> servitorShare;
 
     private Player(int objectId, PlayerTemplate template, UUID accountId, PlayerAppearance app) {
@@ -865,11 +863,6 @@ public class Player extends Playable {
     public void setCanRevive(boolean canRevive) {
         WorldPartition.assertOwner();
         this.canRevive = canRevive;
-    }
-
-    public long getNotMoveUntil() {
-        WorldPartition.assertOwner();
-        return notMoveUntil;
     }
 
     public void setServitorShare(Map<Stat, Double> servitorShare) {
@@ -3551,11 +3544,6 @@ public class Player extends Playable {
     public boolean hasPremiumStatus() {
         WorldPartition.assertOwner();
         return PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED && premiumStatus;
-    }
-
-    public void updateNotMoveUntil() {
-        WorldPartition.assertOwner();
-        notMoveUntil = ClockBridge.gameMillis() + PlayerConfig.PLAYER_MOVEMENT_BLOCK_TIME;
     }
 
     @Override
