@@ -40,7 +40,7 @@ public record LearnPrice(int points, List<ItemHolder> items) {
     public static LearnPrice of(Player player, SkillTreeKind kind, SkillLearn learn) {
         return new LearnPrice(
                 kind == SkillTreeKind.CLASS
-                        ? learn.getCalculatedLevelUpSp(player.getPlayerClass(), player.getLearningClass())
+                        ? learn.getCalculatedLevelUpSp(player.getPlayerClass(), SkillLearning.classOf(player))
                         : learn.getLevelUpSp(),
                 asksForItems(kind, learn) ? List.copyOf(learn.getRequiredItems()) : List.of());
     }
