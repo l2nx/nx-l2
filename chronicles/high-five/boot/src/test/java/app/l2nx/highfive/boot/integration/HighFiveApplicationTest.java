@@ -8,6 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 import static org.awaitility.Awaitility.await;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.RETURNS_MOCKS;
 import static org.mockito.Mockito.doAnswer;
@@ -117,6 +118,7 @@ import app.l2nx.highfive.entity.actor.instance.Trap;
 import app.l2nx.highfive.entity.actor.stat.StatChanges;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
 import app.l2nx.highfive.entity.actor.view.PlayerLooks;
+import app.l2nx.highfive.entity.actor.view.PlayerProgress;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.groups.CommandChannel;
@@ -196,6 +198,7 @@ import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.mechanics.siege.CombatFlag;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.siege.InterruptedSiege;
+import app.l2nx.highfive.mechanics.siege.Siegable;
 import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.mechanics.siege.SiegeClanType;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiege;
@@ -10844,6 +10847,91 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 case null -> Stream.empty();
                 default -> Stream.of(field);
             };
+        }
+    }
+
+    /** Whoever takes part in a siege earns fame for the time they stand in it. */
+    @Nested
+    @Order(3)
+    class FameOfASiege {
+        private static final int CASTLE = 9_001;
+        private static final int EACH_TIME = 125;
+
+        private final Siegable siege = mock(Siegable.class);
+
+        private void inASiege(PlayerClass playerClass, Consumer<RecordedFight> scene) {
+            when(siege.giveFame()).thenReturn(true);
+            when(siege.getFameFrequency()).thenReturn(60);
+            when(siege.getFameAmount()).thenReturn(EACH_TIME);
+            when(siege.checkIsAttacker(any(Clan.class))).thenReturn(true);
+            StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                fight.act(() -> {
+                    final Player soldier = fight.player("soldier", playerClass, 1);
+                    Deaths.clanOf(soldier, 1_001, 0);
+                    SiegeSides.begun(CASTLE, siege);
+                    SiegeSides.entered(soldier, CASTLE);
+                });
+                try {
+                    scene.accept(fight);
+                } finally {
+                    fight.act(() -> {
+                        SiegeSides.ended(CASTLE);
+                        final Player soldier = fight.creature("soldier");
+                        soldier.setClan(null);
+                        // Out of a clan that is only a mock, so nobody else says it.
+                        RelationUpdates.changedBothWays(soldier);
+                    });
+                }
+            }));
+        }
+
+        private static int fame(RecordedFight fight) {
+            final int[] fame = new int[1];
+            fight.act(() -> fame[0] = new PlayerProgress(fight.creature("soldier")).fame());
+            return fame[0];
+        }
+
+        @Test
+        void fame_shouldGrowEachMinute_alsoForTheDead_untilTheSoldierLeaves() {
+            inASiege(PlayerClass.GLADIATOR, fight -> {
+                fight.play(Duration.ofSeconds(59));
+                assertThat(fame(fight)).isZero();
+                fight.play(Duration.ofSeconds(62));
+                assertThat(fame(fight)).isEqualTo(2 * EACH_TIME);
+
+                fight.act(() -> fight.<Player>creature("soldier").doDie(null));
+                fight.play(Duration.ofMinutes(1));
+                assertThat(fame(fight)).isEqualTo(3 * EACH_TIME);
+
+                fight.act(() -> fight.<Player>creature("soldier").stopAllTimers());
+                fight.play(Duration.ofMinutes(5));
+                assertThat(fame(fight)).isEqualTo(3 * EACH_TIME);
+            });
+        }
+
+        @Test
+        void fame_shouldNotGrow_beforeTheSecondClass() {
+            inASiege(PlayerClass.WARRIOR, fight -> {
+                fight.play(Duration.ofMinutes(5));
+
+                assertThat(fame(fight)).isZero();
+            });
+        }
+
+        @Test
+        void fame_shouldBeKept_whenThePlayerComesBack() {
+            inASiege(PlayerClass.GLADIATOR, fight -> {
+                fight.play(Duration.ofSeconds(61));
+                fight.act(() -> {
+                    final Player soldier = fight.creature("soldier");
+                    soldier.stopAllTimers();
+                    soldier.setClan(null);
+                    RelationUpdates.changedBothWays(soldier);
+                    fight.reenter("soldier", StatScenario::saved);
+                });
+
+                assertThat(fame(fight)).isEqualTo(EACH_TIME);
+            });
         }
     }
 
