@@ -152,7 +152,7 @@ public class Shortcuts implements PlayerInventoryHook {
         removed.ifPresent(shortcut -> showAfter(player, shortcut));
     }
 
-    // The client gives up a shortcut only for a new list, and with it all shots it uses by itself.
+    // The client gives up a shortcut only for a new list.
     private static void showAfter(Player player, Shortcut removed) {
         final Item item = removed.type() == ShortcutType.ITEM
                 ? player.getInventory().getItemIncludingPending(removed.id())
@@ -160,6 +160,11 @@ public class Shortcuts implements PlayerInventoryHook {
         if (item != null) {
             player.removeAutoSoulShot(item.getId());
         }
+        show(player);
+    }
+
+    /** With each new list the client switches off the shots it uses by itself, so those in use follow the list. */
+    public static void show(Player player) {
         player.getPort().emit(ShortcutsShown.of(player));
         player.showAutoSoulShots();
     }
