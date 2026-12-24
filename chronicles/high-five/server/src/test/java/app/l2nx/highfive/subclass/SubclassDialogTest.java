@@ -92,7 +92,7 @@ class SubclassDialogTest {
         final ClassListData names = mock(ClassListData.class);
         when(names.getClass(anyInt())).thenAnswer(call -> {
             final PlayerClass playerClass = PlayerClass.getPlayerClass(call.getArgument(0));
-            return new ClassInfoHolder(playerClass, null, playerClass.name());
+            return new ClassInfoHolder(playerClass, playerClass.name());
         });
         classNames = mockStatic(ClassListData.class);
         classNames.when(ClassListData::getInstance).thenReturn(names);
