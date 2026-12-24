@@ -19,18 +19,22 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00295_DreamingOfTheSkies;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Dreaming of the Skies (295)
  * @author xban1x
  */
-public class Q00295_DreamingOfTheSkies extends Quest {
+@RequiredArgsConstructor
+public final class Q00295_DreamingOfTheSkies implements Script {
     // NPC
     private static final int ARIN = 30536;
 
@@ -45,60 +49,45 @@ public class Q00295_DreamingOfTheSkies extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 11;
+    private static final int REQUIRED_STONES = 50;
+    private static final int PERCENT_OF_TWO_STONES = 26;
 
-    public Q00295_DreamingOfTheSkies() {
-        super(295);
-        addStartNpc(ARIN);
-        addTalkId(ARIN);
-        addKillId(MAGICAL_WEAVER);
-        registerQuestItems(FLOATING_STONE);
-    }
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && qs.isCreated() && event.equals("30536-03.htm")) {
-            qs.startQuest();
-            return event;
-        }
-
-        return null;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null)
-                && qs.isCond(1)
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)
-                && giveItemRandomly(killer, npc, FLOATING_STONE, (getRandom(100) > 25) ? 1 : 2, 50, 1, true)) {
-            qs.setCond(2);
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 295).items(FLOATING_STONE);
+
+        quest.start(ARIN)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30536-01.htm")
+                .offer("30536-02.htm")
+                .accept("30536-03.htm");
+        quest.talk(ARIN).atStep(COLLECT).open("30536-04.html");
+        quest.talk(ARIN).atStep(RETURN).run(this::reward);
+
+        quest.kill(MAGICAL_WEAVER).atStep(COLLECT).byKiller().run(this::collect);
+    }
+
+    private void collect(QuestKill kill) {
+        final int stones = ClockBridge.random().nextInt(100) < PERCENT_OF_TWO_STONES ? 2 : 1;
+        if (items.collect(kill.player(), kill.npc(), FLOATING_STONE, stones, REQUIRED_STONES)) {
+            kill.progress().advanceQuietlyTo(RETURN);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player talker) {
-        final QuestState qs = getQuestState(talker, true);
-        String html = getNoQuestMsg(talker);
-        if (qs.isCreated()) {
-            html = (talker.getLevel() >= MIN_LEVEL) ? "30536-02.htm" : "30536-01.htm";
-        } else if (qs.isStarted()) {
-            if (qs.isCond(2)) {
-                if (hasQuestItems(talker, RING_OF_FIREFLY)) {
-                    giveAdena(talker, 2400, true);
-                    html = "30536-06.html";
-                } else {
-                    giveItems(talker, RING_OF_FIREFLY, 1);
-                    html = "30536-05.html";
-                }
-
-                takeItems(talker, FLOATING_STONE, -1);
-                qs.exitQuest(true, true);
-            } else {
-                html = "30536-04.html";
-            }
+    private void reward(QuestTalk talk) {
+        final boolean hasTheRing = items.has(talk.player(), RING_OF_FIREFLY);
+        if (hasTheRing) {
+            items.rewardAdena(talk.player(), 2400);
+        } else {
+            items.give(talk.player(), RING_OF_FIREFLY, 1);
         }
 
-        return html;
+        talk.progress().finishRepeatable();
+        talk.open(hasTheRing ? "30536-06.html" : "30536-05.html");
     }
 }

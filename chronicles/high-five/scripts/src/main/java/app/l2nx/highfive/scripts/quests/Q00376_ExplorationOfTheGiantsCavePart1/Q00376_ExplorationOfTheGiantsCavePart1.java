@@ -22,19 +22,24 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00376_ExplorationOfTheGiantsCavePart1;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Exploration of the Giants' Cave Part 1 (376)<br>
  * Original Jython script by Gnacik.
  * @author nonom
  */
-public class Q00376_ExplorationOfTheGiantsCavePart1 extends Quest {
+@RequiredArgsConstructor
+public final class Q00376_ExplorationOfTheGiantsCavePart1 implements Script {
     // NPC
     private static final int SOBLING = 31147;
 
@@ -46,75 +51,52 @@ public class Q00376_ExplorationOfTheGiantsCavePart1 extends Quest {
     private static final int BOOK4 = 14839;
     private static final int BOOK5 = 14840;
 
-    // Mobs
-    private static final Map<Integer, Double> MOBS = new HashMap<>();
+    // Misc
+    private static final int MIN_LEVEL = 79;
 
-    static {
-        MOBS.put(22670, 0.314); // const_lord
-        MOBS.put(22671, 0.302); // const_gaurdian
-        MOBS.put(22672, 0.300); // const_seer
-        MOBS.put(22673, 0.258); // hirokai
-        MOBS.put(22674, 0.248); // imagro
-        MOBS.put(22675, 0.264); // palite
-        MOBS.put(22676, 0.258); // hamrit
-        MOBS.put(22677, 0.266); // kranout
-    }
+    // Monsters
+    private static final Map<Integer, Double> CHANCES_OF_A_PARCHMENT = Map.of(
+            22670, 0.314, // const_lord
+            22671, 0.302, // const_gaurdian
+            22672, 0.300, // const_seer
+            22673, 0.258, // hirokai
+            22674, 0.248, // imagro
+            22675, 0.264, // palite
+            22676, 0.258, // hamrit
+            22677, 0.266); // kranout
 
-    public Q00376_ExplorationOfTheGiantsCavePart1() {
-        super(376);
-        addStartNpc(SOBLING);
-        addTalkId(SOBLING);
-        addKillId(MOBS.keySet());
-        registerQuestItems(ANCIENT_PARCHMENT);
-    }
+    private static final int COLLECT = 1;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs == null) {
-            return htmltext;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 376).items(ANCIENT_PARCHMENT);
 
-        switch (event) {
-            case "31147-02.htm": {
-                qs.startQuest();
-                htmltext = event;
-                break;
-            }
-            case "31147-04.html":
-            case "31147-cont.html": {
-                htmltext = event;
-                break;
-            }
-            case "31147-quit.html": {
-                qs.exitQuest(true, true);
-                htmltext = event;
-                break;
-            }
-        }
+        quest.start(SOBLING)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "31147-00.html")
+                .offer("31147-01.htm")
+                .accept("31147-02.htm");
+        quest.talk(SOBLING).atStep(COLLECT).run(this::greet);
+        quest.link(SOBLING, "31147-04.html", "31147-cont.html").atStep(COLLECT).open();
+        quest.link(SOBLING, "31147-quit.html").atStep(COLLECT).run(this::leave);
 
-        return htmltext;
+        CHANCES_OF_A_PARCHMENT.forEach((monster, chance) ->
+                quest.kill(monster).atStep(COLLECT).byRandomMember().run(kill -> collect(kill, chance)));
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, -1, 3, npc);
-        if (qs != null) {
-            giveItemRandomly(qs.getPlayer(), npc, ANCIENT_PARCHMENT, 1, 0, MOBS.get(npc.getId()), true);
-        }
+    private void greet(QuestTalk talk) {
+        final boolean hasTheBooks = items.hasAll(talk.player(), BOOK1, BOOK2, BOOK3, BOOK4, BOOK5);
+        talk.open(hasTheBooks ? "31147-03.html" : "31147-02a.html");
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            htmltext = (player.getLevel() >= 79) ? "31147-01.htm" : "31147-00.html";
-        } else if (qs.isStarted()) {
-            htmltext = hasQuestItems(player, BOOK1, BOOK2, BOOK3, BOOK4, BOOK5) ? "31147-03.html" : "31147-02a.html";
-        }
+    private void leave(QuestClick click) {
+        click.progress().finishRepeatable();
+        click.open("31147-quit.html");
+    }
 
-        return htmltext;
+    private void collect(QuestKill kill, double chance) {
+        items.collect(kill.player(), kill.npc(), ANCIENT_PARCHMENT, 1, 0, chance);
     }
 }

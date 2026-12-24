@@ -19,20 +19,24 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00170_DangerousSeduction;
 
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Dangerous Seduction (170)
  * @author malyelfik
  */
-public class Q00170_DangerousSeduction extends Quest {
+@RequiredArgsConstructor
+public final class Q00170_DangerousSeduction implements Script {
     // NPC
     private static final int VELLIOR = 30305;
 
@@ -45,68 +49,38 @@ public class Q00170_DangerousSeduction extends Quest {
     // Misc
     private static final int MIN_LEVEL = 21;
 
-    public Q00170_DangerousSeduction() {
-        super(170);
-        addStartNpc(VELLIOR);
-        addTalkId(VELLIOR);
-        addKillId(MERKENIS);
+    private static final int KILL_MERKENIS = 1;
+    private static final int RETURN = 2;
 
-        registerQuestItems(NIGHTMARE_CRYSTAL);
-    }
+    private final Quests quests;
+    private final Items items;
+    private final Speech speech;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 170).items(NIGHTMARE_CRYSTAL);
 
-        if (event.equalsIgnoreCase("30305-04.htm")) {
-            qs.startQuest();
-            return event;
-        }
+        quest.start(VELLIOR)
+                .requires(player -> player.getRace() == Race.DARK_ELF, "30305-03.htm")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30305-02.htm")
+                .offer("30305-01.htm")
+                .accept("30305-04.htm");
+        quest.talk(VELLIOR).atStep(KILL_MERKENIS).open("30305-05.html");
+        quest.talk(VELLIOR).atStep(RETURN).run(this::reward);
 
-        return null;
+        quest.kill(MERKENIS).atStep(KILL_MERKENIS).byKiller().run(this::takeTheCrystal);
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && qs.isCond(1)) {
-            qs.setCond(2, true);
-            giveItems(player, NIGHTMARE_CRYSTAL, 1);
-            npc.say(ChatType.NPC_GENERAL, NpcStringId.SEND_MY_SOUL_TO_LICH_KING_ICARUS);
-        }
+    private void takeTheCrystal(QuestKill kill) {
+        kill.progress().advanceTo(RETURN);
+        items.give(kill.player(), NIGHTMARE_CRYSTAL, 1);
+        speech.say(kill.npc(), NpcStringId.SEND_MY_SOUL_TO_LICH_KING_ICARUS);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getRace() == Race.DARK_ELF)
-                        ? (player.getLevel() >= MIN_LEVEL) ? "30305-01.htm" : "30305-02.htm"
-                        : "30305-03.htm";
-                break;
-            }
-            case State.STARTED: {
-                if (qs.isCond(1)) {
-                    htmltext = "30305-05.html";
-                } else {
-                    giveAdena(player, 102680, true);
-                    addExpAndSp(player, 38607, 4018);
-                    qs.exitQuest(false, true);
-                    htmltext = "30305-06.html";
-                }
-                break;
-            }
-            case State.COMPLETED: {
-                htmltext = getAlreadyCompletedMsg(player);
-                break;
-            }
-        }
-
-        return htmltext;
+    private void reward(QuestTalk talk) {
+        items.rewardAdena(talk.player(), 102680);
+        quests.rewardExperience(talk.player(), 38607, 4018);
+        talk.progress().finish();
+        talk.open("30305-06.html");
     }
 }

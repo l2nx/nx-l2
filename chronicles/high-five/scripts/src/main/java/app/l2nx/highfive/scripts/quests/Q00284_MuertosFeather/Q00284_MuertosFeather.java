@@ -19,18 +19,22 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00284_MuertosFeather;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Muertos Feather (284).
  * @author xban1x
  */
-public class Q00284_MuertosFeather extends Quest {
+@RequiredArgsConstructor
+public final class Q00284_MuertosFeather implements Script {
     // NPC
     private static final int TREVOR = 32166;
 
@@ -38,84 +42,61 @@ public class Q00284_MuertosFeather extends Quest {
     private static final int MUERTOS_FEATHER = 9748;
 
     // Monsters
-    private static final Map<Integer, Double> MOB_DROP_CHANCE = new HashMap<>();
-
-    static {
-        MOB_DROP_CHANCE.put(22239, 0.500); // Muertos Guard
-        MOB_DROP_CHANCE.put(22240, 0.533); // Muertos Scout
-        MOB_DROP_CHANCE.put(22242, 0.566); // Muertos Warrior
-        MOB_DROP_CHANCE.put(22243, 0.600); // Muertos Captain
-        MOB_DROP_CHANCE.put(22245, 0.633); // Muertos Lieutenant
-        MOB_DROP_CHANCE.put(22246, 0.633); // Muertos Commander
-    }
+    private static final Map<Integer, Double> CHANCES_OF_A_FEATHER = Map.of(
+            22239, 0.500, // Muertos Guard
+            22240, 0.533, // Muertos Scout
+            22242, 0.566, // Muertos Warrior
+            22243, 0.600, // Muertos Captain
+            22245, 0.633, // Muertos Lieutenant
+            22246, 0.633); // Muertos Commander
 
     // Misc
     private static final int MIN_LEVEL = 11;
+    private static final int ADENA_FOR_A_FEATHER = 45;
+    private static final int NO_LIMIT = 0;
 
-    public Q00284_MuertosFeather() {
-        super(284);
-        addStartNpc(TREVOR);
-        addTalkId(TREVOR);
-        addKillId(MOB_DROP_CHANCE.keySet());
-        registerQuestItems(MUERTOS_FEATHER);
-    }
+    private static final int COLLECT = 1;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String html = null;
-        if (qs == null) {
-            return html;
-        }
-
-        switch (event) {
-            case "32166-03.htm": {
-                qs.startQuest();
-                html = event;
-                break;
-            }
-            case "32166-06.html": {
-                html = event;
-                break;
-            }
-            case "32166-08.html": {
-                if (hasQuestItems(player, MUERTOS_FEATHER)) {
-                    giveAdena(player, getQuestItemsCount(player, MUERTOS_FEATHER) * 45, true);
-                    takeItems(player, MUERTOS_FEATHER, -1);
-                    html = event;
-                } else {
-                    html = "32166-07.html";
-                }
-                break;
-            }
-            case "32166-09.html": {
-                qs.exitQuest(true, true);
-                html = event;
-                break;
-            }
-        }
-
-        return html;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, 1, 3, npc);
-        if (qs != null) {
-            giveItemRandomly(qs.getPlayer(), npc, MUERTOS_FEATHER, 1, 0, MOB_DROP_CHANCE.get(npc.getId()), true);
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 284).items(MUERTOS_FEATHER);
+
+        quest.start(TREVOR)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "32166-02.htm")
+                .offer("32166-01.htm")
+                .accept("32166-03.htm");
+        quest.talk(TREVOR).atStep(COLLECT).run(this::askForFeathers);
+        quest.link(TREVOR, "32166-08.html").atStep(COLLECT).run(this::buyTheFeathers);
+        quest.link(TREVOR, "32166-06.html").atStep(COLLECT).open();
+        quest.link(TREVOR, "32166-09.html").atStep(COLLECT).run(this::finish);
+
+        CHANCES_OF_A_FEATHER.forEach((monster, chance) -> quest.kill(monster)
+                .atStep(COLLECT)
+                .byRandomMember()
+                .run(kill -> items.collect(kill.player(), kill.npc(), MUERTOS_FEATHER, 1, NO_LIMIT, chance)));
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String html = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            html = ((player.getLevel() >= MIN_LEVEL) ? "32166-01.htm" : "32166-02.htm");
-        } else if (qs.isStarted()) {
-            html = (hasQuestItems(player, MUERTOS_FEATHER) ? "32166-05.html" : "32166-04.html");
+    private void askForFeathers(QuestTalk talk) {
+        talk.open(items.has(talk.player(), MUERTOS_FEATHER) ? "32166-05.html" : "32166-04.html");
+    }
+
+    private void buyTheFeathers(QuestClick click) {
+        final long feathers = items.count(click.player(), MUERTOS_FEATHER);
+        if (feathers == 0) {
+            click.open("32166-07.html");
+            return;
         }
 
-        return html;
+        items.rewardAdena(click.player(), feathers * ADENA_FOR_A_FEATHER);
+        items.takeAll(click.player(), MUERTOS_FEATHER);
+        click.open("32166-08.html");
+    }
+
+    private void finish(QuestClick click) {
+        click.progress().finishRepeatable();
+        click.open("32166-09.html");
     }
 }

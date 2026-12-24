@@ -22,102 +22,40 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00053_LinnaeusSpecialBait;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.specialbait.SpecialBait;
+import app.l2nx.highfive.scripts.quests.specialbait.SpecialBaitCourse;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Linnaeus Special Bait (53)<br>
  * Original Jython script by Next and DooMita.
  * @author nonom
  */
-public class Q00053_LinnaeusSpecialBait extends Quest {
-    // NPCs
-    private static final int LINNAEUS = 31577;
-    private static final int CRIMSON_DRAKE = 20670;
+@RequiredArgsConstructor
+public final class Q00053_LinnaeusSpecialBait implements Script {
+    private static final SpecialBait BAIT = SpecialBait.builder()
+            .questId(53)
+            .fisherman(31577)
+            .minLevel(60)
+            .monster(20670) // Crimson Drake
+            .ingredient(7624) // Crimson Drake Heart
+            .lure(7613) // Flaming Fishing Lure
+            .offerPage("31577-0.htm")
+            .tooLowPage("31577-0a.html")
+            .acceptPage("31577-1.htm")
+            .collectPage("31577-4.html")
+            .returnPage("31577-2.html")
+            .handOverLink("31577-3.htm")
+            .notEnoughPage("31577-5.html")
+            .rewardPage("31577-3.htm")
+            .build();
 
-    // Items
-    private static final int CRIMSON_DRAKE_HEART = 7624;
-    private static final int FLAMING_FISHING_LURE = 7613;
-
-    public Q00053_LinnaeusSpecialBait() {
-        super(53);
-        addStartNpc(LINNAEUS);
-        addTalkId(LINNAEUS);
-        addKillId(CRIMSON_DRAKE);
-        registerQuestItems(CRIMSON_DRAKE_HEART);
-    }
-
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return getNoQuestMsg(player);
-        }
-
-        String htmltext = event;
-
-        switch (event) {
-            case "31577-1.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "31577-3.htm": {
-                if (qs.isCond(2) && (getQuestItemsCount(player, CRIMSON_DRAKE_HEART) >= 100)) {
-                    giveItems(player, FLAMING_FISHING_LURE, 4);
-                    qs.exitQuest(false, true);
-                } else {
-                    htmltext = "31577-5.html";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final SpecialBaitCourse course;
 
     @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, 1, npc);
-        if (qs == null) {
-            return;
-        }
-
-        final Player partyMember = qs.getPlayer();
-        if (getQuestItemsCount(partyMember, CRIMSON_DRAKE_HEART) < 100) {
-            if (getRandom(100) < 33) {
-                rewardItems(partyMember, CRIMSON_DRAKE_HEART, 1);
-                playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            }
-        }
-
-        if (getQuestItemsCount(partyMember, CRIMSON_DRAKE_HEART) >= 100) {
-            qs.setCond(2, true);
-        }
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.COMPLETED: {
-                htmltext = getAlreadyCompletedMsg(player);
-                break;
-            }
-            case State.CREATED: {
-                htmltext = (player.getLevel() > 59) ? "31577-0.htm" : "31577-0a.html";
-                break;
-            }
-            case State.STARTED: {
-                htmltext = (qs.isCond(1)) ? "31577-4.html" : "31577-2.html";
-                break;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        course.register(on, BAIT);
     }
 }

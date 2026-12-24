@@ -19,19 +19,22 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00272_WrathOfAncestors;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Race;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Wrath of Ancestors (272)
  * @author xban1x
  */
-public class Q00272_WrathOfAncestors extends Quest {
+@RequiredArgsConstructor
+public final class Q00272_WrathOfAncestors implements Script {
     // NPC
     private static final int LIVINA = 30572;
 
@@ -46,67 +49,38 @@ public class Q00272_WrathOfAncestors extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 5;
+    private static final int REQUIRED_HEADS = 50;
 
-    public Q00272_WrathOfAncestors() {
-        super(272);
-        addStartNpc(LIVINA);
-        addTalkId(LIVINA);
-        addKillId(MONSTERS);
-        registerQuestItems(GRAVE_ROBBERS_HEAD);
-    }
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && event.equalsIgnoreCase("30572-04.htm")) {
-            qs.startQuest();
-            return event;
-        }
-
-        return null;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null) && qs.isCond(1)) {
-            collectItems(killer, GRAVE_ROBBERS_HEAD, 1);
-            if (getQuestItemsCount(killer, GRAVE_ROBBERS_HEAD) >= 50) {
-                qs.setCond(2, true);
-            } else {
-                playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 272).items(GRAVE_ROBBERS_HEAD);
+
+        quest.start(LIVINA)
+                .requires(player -> player.getRace() == Race.ORC, "30572-01.htm")
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30572-02.htm")
+                .offer("30572-03.htm")
+                .accept("30572-04.htm");
+        quest.talk(LIVINA).atStep(COLLECT).open("30572-05.html");
+        quest.talk(LIVINA).atStep(RETURN).run(this::reward);
+
+        quest.kill(MONSTERS).atStep(COLLECT).byKiller().run(this::collect);
+    }
+
+    private void collect(QuestKill kill) {
+        if (items.collect(kill.player(), kill.npc(), GRAVE_ROBBERS_HEAD, 1, REQUIRED_HEADS)) {
+            kill.progress().advanceQuietlyTo(RETURN);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getRace() == Race.ORC)
-                        ? (player.getLevel() >= MIN_LEVEL) ? "30572-03.htm" : "30572-02.htm"
-                        : "30572-01.htm";
-                break;
-            }
-            case State.STARTED: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        htmltext = "30572-05.html";
-                        break;
-                    }
-                    case 2: {
-                        giveAdena(player, 1500, true);
-                        qs.exitQuest(true, true);
-                        htmltext = "30572-06.html";
-                        break;
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    private void reward(QuestTalk talk) {
+        items.rewardAdena(talk.player(), 1500);
+        talk.progress().finishRepeatable();
+        talk.open("30572-06.html");
     }
 }
