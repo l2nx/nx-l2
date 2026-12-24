@@ -157,7 +157,7 @@ class CrashRunTest {
 
     /**
      * A lord deals with the chamberlain of its castle, a grower with its manor, a customer with the item mall, a leader has
-     * a clan grow, and somebody asks for the badges for a war that is over. The kill comes in the middle of it.
+     * a clan grow, somebody gets a cursed weapon, and somebody asks for the badges for a war that is over. The kill comes in the middle of it.
      */
     private static final Round CASTLE_LORD =
             Round.builder().name("castle-lord").goodsOnlySold(true).build();
@@ -270,6 +270,7 @@ class CrashRunTest {
     private static final int LINES_OF_A_PLACE = 12;
 
     private static final int LAST_DEEDS_AT_THE_CASTLE = 3;
+    private static final Duration CASTLE_PLAY = Duration.ofSeconds(45);
     private static final Pattern RESTORED = Pattern.compile("Loaded (\\d+) offline traders");
     private static final Pattern FAILED_SAVE =
             Pattern.compile(".*(Save of .* failed and was rolled back|Could not save .* on logout; it stays loaded).*");
@@ -312,6 +313,7 @@ class CrashRunTest {
     private LordScenes castle;
     private MallScenes mall;
     private ClanScenes growing;
+    private CurseScenes cursing;
     /** Turns of {@link DeathScenes} that came to their end, each with a death. */
     private int wholeDeaths;
     /** Not in every round. */
@@ -360,6 +362,7 @@ class CrashRunTest {
         servers.configureGame("General.ini", LordScenes.hoursOfTheManor());
         MallScenes.configure(servers);
         ClanScenes.configure(gameDistribution, servers);
+        CurseScenes.configure(gameDistribution, servers);
         servers.configureGame(
                 "FloodProtector.ini",
                 Map.of(
@@ -632,6 +635,11 @@ class CrashRunTest {
                 leave(client);
             }
             await("coins the item mall has taken", mall::hasTakenCoins);
+            cursing.enter(protocol(servers.loginPort(), servers.serverId()));
+            cursing.turn();
+            for (GameClient client : cursing.clients()) {
+                leave(client);
+            }
             final BadgeClient fighter = enterFighter(loop);
             askForTheBadges(loop, fighter);
             leave(fighter);
@@ -714,6 +722,7 @@ class CrashRunTest {
         others.addAll(LootScenes.NAMES);
         others.addAll(AuctionScenes.NAMES);
         others.addAll(HallScenes.NAMES);
+        others.addAll(CurseScenes.NAMES);
         for (String name : others) {
             final GameClient client = new GameClient(
                     loop,
@@ -788,6 +797,10 @@ class CrashRunTest {
         growing = new ClanScenes(loop, connection, random.split());
         growing.store();
         CommitStream.mark(connection, StreamMark.LEADER_STORED);
+        connection.commit();
+        cursing = new CurseScenes(loop, connection, random.split());
+        cursing.store();
+        CommitStream.mark(connection, StreamMark.CURSED_STORED);
         connection.commit();
         connection.setAutoCommit(true);
     }
@@ -1029,6 +1042,7 @@ class CrashRunTest {
         execute(
                 connection,
                 "UPDATE game.characters SET %s WHERE name = '%s'".formatted(BadgeClient.PLACE, BadgeClient.NAME));
+        cursing.place();
         DeathScenes.store(connection);
         LootScenes.store(connection, round.groundSaved());
         CommitStream.mark(connection, StreamMark.MORTALS_STORED);
@@ -1106,11 +1120,13 @@ class CrashRunTest {
         final MallClient customer = mall.enter(protocol(servers.loginPort(), servers.serverId()));
         final ClanClient leader = growing.enter(protocol(servers.loginPort(), servers.serverId()));
         final BadgeClient fighter = enterFighter(loop);
-        castle.play();
+        cursing.enter(protocol(servers.loginPort(), servers.serverId()));
+        cursing.play(CASTLE_PLAY);
         askForTheBadges(loop, fighter);
         // Whether they are stored before the kill is up to the seed; the fighter asks again after it.
         TimeUnit.MILLISECONDS.sleep(random.nextLong(LOSS_ALLOWANCE.toMillis()));
         castle.assertNotBroken();
+        cursing.assertNotBroken();
         for (TownClient client : List.of(fighter, customer, leader)) {
             assertStillThere(client);
         }
@@ -3391,12 +3407,13 @@ class CrashRunTest {
         final BadgeLaws badges = new BadgeLaws();
         final MallLaws buying = new MallLaws();
         final ClanLaws growth = new ClanLaws();
+        final CurseLaws curse = new CurseLaws();
         commits.forEach(commit -> {
             dying.accept(commit);
             war.accept(commit);
             loot.accept(commit);
-            laws.accept(growth.accept(buying.accept(badges.accept(ruling.accept(
-                    sale.accept(bidding.accept(forging.accept(hennas.accept(shopping.accept(commit))))))))));
+            laws.accept(curse.accept(growth.accept(buying.accept(badges.accept(ruling.accept(
+                    sale.accept(bidding.accept(forging.accept(hennas.accept(shopping.accept(commit)))))))))));
             learning.accept(commit);
             classes.accept(commit);
             enchants.accept(commit);
@@ -3471,6 +3488,11 @@ class CrashRunTest {
                 .isTrue();
         assertThat(growth.violation()).as("the laws of a growing clan").isEmpty();
         log.info("A clan has grown {} levels", growth.growths());
+        assertThat(curse.hasBegun())
+                .as("the laws of a cursed weapon know the beginning")
+                .isTrue();
+        assertThat(curse.violation()).as("the laws of a cursed weapon").isEmpty();
+        log.info("A cursed weapon was stored with its holder {} times", curse.curses());
         return laws;
     }
 

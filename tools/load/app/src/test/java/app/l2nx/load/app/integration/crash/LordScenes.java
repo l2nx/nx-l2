@@ -45,7 +45,6 @@ final class LordScenes {
     private static final int REWARD_TYPE = 1;
 
     private static final Duration ENTRY_TIMEOUT = Duration.ofSeconds(60);
-    private static final Duration PLAY = Duration.ofSeconds(45);
 
     private final EventLoop loop;
     private final Connection connection;
@@ -137,11 +136,6 @@ final class LordScenes {
         grower.enter(protocol).get(ENTRY_TIMEOUT.toSeconds(), TimeUnit.SECONDS);
         final HeldHarvest harvest = storedHarvest();
         loop.submit(() -> grower.begin(harvest)).sync();
-    }
-
-    /** Until the kill, which comes in the middle of it. */
-    void play() throws Exception {
-        TimeUnit.MILLISECONDS.sleep(PLAY.toMillis());
     }
 
     LordClient lord() {
