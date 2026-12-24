@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.zone.type.WaterZone;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.managers.ZoneManager;
+import app.l2nx.highfive.movement.Perils;
 import app.l2nx.highfive.movement.ReportedPlaces;
 import app.l2nx.highfive.movement.WaysOnBoard;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -67,6 +68,7 @@ class ReportPositionHandlerTest {
 
     @BeforeEach
     void setUp() {
+        Perils.neverFall(player);
         when(player.getPort()).thenReturn(port);
         when(player.getX()).thenReturn(REAL_X);
         final PlayerStat stat = mock(PlayerStat.class);
@@ -142,7 +144,8 @@ class ReportPositionHandlerTest {
 
         @Test
         void handle_shouldTakeTheHeightFromTheGround_whenAWalkOnASlopeHasLeftIt() {
-            when(player.getZ()).thenReturn(1_000, 1_000, 1_000, 1_300);
+            // Asked four times until the handler has put it on the ground.
+            when(player.getZ()).thenReturn(1_000, 1_000, 1_000, 1_000, 1_300);
             when(geo.height(REAL_X, 0, 1_000)).thenReturn(1_300);
 
             WorldLoopExtension.runInPass(

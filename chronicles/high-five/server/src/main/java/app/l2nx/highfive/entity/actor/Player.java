@@ -134,7 +134,6 @@ import app.l2nx.highfive.entity.actor.tasks.player.SitDownTask;
 import app.l2nx.highfive.entity.actor.tasks.player.StandUpTask;
 import app.l2nx.highfive.entity.actor.tasks.player.TeleportWatchdogTask;
 import app.l2nx.highfive.entity.actor.tasks.player.WarnUserTakeBreakTask;
-import app.l2nx.highfive.entity.actor.tasks.player.WaterTask;
 import app.l2nx.highfive.entity.actor.templates.PlayerTemplate;
 import app.l2nx.highfive.entity.actor.transform.Transform;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -241,6 +240,8 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.message.view.MovieStarted;
 import app.l2nx.highfive.message.view.ServerTextShown;
+import app.l2nx.highfive.movement.Breath;
+import app.l2nx.highfive.movement.Falls;
 import app.l2nx.highfive.movement.Posture;
 import app.l2nx.highfive.movement.SitAnimation;
 import app.l2nx.highfive.movement.SummonArrival;
@@ -300,6 +301,7 @@ import app.l2nx.highfive.taskmanagers.AutoPotionTaskManager;
 import app.l2nx.highfive.taskmanagers.AutoUseTaskManager;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import app.l2nx.highfive.taskmanagers.PvpFlagTaskManager;
+import app.l2nx.highfive.teleport.ArrivalProtection;
 import app.l2nx.highfive.teleport.Bookmarks;
 import app.l2nx.highfive.teleport.view.ObservationEnded;
 import app.l2nx.highfive.teleport.view.ObservationStarted;
@@ -510,9 +512,6 @@ public class Player extends Playable {
     private Item arrowItem;
     private Item boltItem;
 
-    private long spawnProtectEndTime = 0;
-    private long teleportProtectEndTime = 0;
-
     // Protects from aggro mobs while getting up from fake death.
 
     private Weapon fistsWeaponItem;
@@ -540,7 +539,6 @@ public class Player extends Playable {
     private boolean onEvent = false;
 
     private ScheduledFuture<?> taskRentPet;
-    private ScheduledFuture<?> taskWater;
 
     /** The skill button last pressed; distinct from the cast state Creature tracks. */
     private SkillUseHolder currentSkill;
@@ -560,10 +558,6 @@ public class Player extends Playable {
     private double originalMp = .0;
 
     // Position validation is disabled for this many ms after a fall.
-    private static final int FALLING_VALIDATION_DELAY = 1000;
-    private long fallingTimestamp = 0;
-    private int fallingDamage = 0;
-    private ScheduledFuture<?> fallingDamageTask = null;
 
     private MovieHolder movieHolder = null;
 
@@ -1325,7 +1319,7 @@ public class Player extends Playable {
         ZoneManager.getInstance().getRegion(this).revalidateZones(this);
 
         if (GeneralConfig.ALLOW_WATER) {
-            checkWaterState();
+            Breath.follow(this);
         }
 
         Compass.read(this);
@@ -1860,27 +1854,6 @@ public class Player extends Playable {
         return item;
     }
 
-    public boolean isSpawnProtected() {
-        WorldPartition.assertOwner();
-        return (spawnProtectEndTime != 0) && (spawnProtectEndTime > ClockBridge.gameMillis());
-    }
-
-    public boolean isTeleportProtected() {
-        WorldPartition.assertOwner();
-        return (teleportProtectEndTime != 0) && (teleportProtectEndTime > ClockBridge.gameMillis());
-    }
-
-    public void setSpawnProtection(boolean protect) {
-        WorldPartition.assertOwner();
-        spawnProtectEndTime = protect ? ClockBridge.gameMillis() + (PlayerConfig.PLAYER_SPAWN_PROTECTION * 1000) : 0;
-    }
-
-    public void setTeleportProtection(boolean protect) {
-        WorldPartition.assertOwner();
-        teleportProtectEndTime =
-                protect ? ClockBridge.gameMillis() + (PlayerConfig.PLAYER_TELEPORT_PROTECTION * 1000) : 0;
-    }
-
     public void setClient(GameClient client) {
         WorldPartition.assertOwner();
         this.client = client;
@@ -2382,7 +2355,7 @@ public class Player extends Playable {
     public void stopAllTimers() {
         WorldPartition.assertOwner();
         stopWarnUserTakeBreak();
-        stopWaterTask();
+        Breath.release(this);
         stopFeed();
         storePetFood(mountNpcId);
         stopRentPet();
@@ -2706,7 +2679,7 @@ public class Player extends Playable {
     public boolean dismount() {
         WorldPartition.assertOwner();
         if (ZoneManager.getInstance().getZone(getX(), getY(), getZ() - 300, WaterZone.class) == null) {
-            if (!isGM() && !isInWater() && (getZ() > 10000)) {
+            if (!isGM() && !Breath.isHeld(this) && (getZ() > 10000)) {
                 tell(MessageKey.YOU_ARE_NOT_ALLOWED_TO_DISMOUNT_IN_THIS_LOCATION);
                 tell(ActionCancelled.INSTANCE);
                 return false;
@@ -2722,7 +2695,7 @@ public class Player extends Playable {
             WorldPartition.loop()
                     .schedule(
                             () -> {
-                                if (isInWater()) {
+                                if (Breath.isHeld(this)) {
                                     broadcastUserInfo();
                                 }
                             },
@@ -2751,7 +2724,7 @@ public class Player extends Playable {
     @Override
     public boolean isInvul() {
         WorldPartition.assertOwner();
-        return super.isInvul() || isTeleportProtected();
+        return super.isInvul() || ArrivalProtection.TELEPORT.isOn(this);
     }
 
     @Override
@@ -4300,7 +4273,7 @@ public class Player extends Playable {
             getAI().setIntentionIdle();
         }
 
-        setFalling(); // Suppresses falling damage.
+        Falls.ignore(this);
         observerMode = false;
         broadcastUserInfo();
     }
@@ -4488,49 +4461,6 @@ public class Player extends Playable {
         return taskRentPet != null;
     }
 
-    public void stopWaterTask() {
-        WorldPartition.assertOwner();
-        if (taskWater == null) {
-            return;
-        }
-
-        taskWater.cancel(false);
-        taskWater = null;
-        tell(GaugeShown.gone(this, Gauge.BREATH));
-    }
-
-    public void startWaterTask() {
-        WorldPartition.assertOwner();
-        if (isDead() || (taskWater != null)) {
-            return;
-        }
-
-        final int baseTimeInWater = 60000;
-
-        final double breathPercentage = calcStat(Stat.BREATH, getBaseTemplate().getBaseBreath()) / 100d;
-
-        final int timeInWater = (int) (baseTimeInWater * breathPercentage);
-
-        tell(GaugeShown.full(this, Gauge.BREATH, timeInWater));
-
-        taskWater = WorldPartition.loop()
-                .scheduleAtFixedRate(new WaterTask(this), timeInWater, 1000, TimeUnit.MILLISECONDS);
-    }
-
-    public boolean isInWater() {
-        WorldPartition.assertOwner();
-        return taskWater != null;
-    }
-
-    public void checkWaterState() {
-        WorldPartition.assertOwner();
-        if (isInsideZone(ZoneId.WATER)) {
-            startWaterTask();
-        } else {
-            stopWaterTask();
-        }
-    }
-
     public void onPlayerEnter() {
         WorldPartition.assertOwner();
         startWarnUserTakeBreak();
@@ -4659,8 +4589,8 @@ public class Player extends Playable {
 
     public void onActionRequest() {
         WorldPartition.assertOwner();
-        if (isSpawnProtected()) {
-            setSpawnProtection(false);
+        if (ArrivalProtection.SPAWN.isOn(this)) {
+            ArrivalProtection.SPAWN.end(this);
             if (!isInsideZone(ZoneId.PEACE)) {
                 tell(MessageKey.YOU_ARE_NO_LONGER_PROTECTED_FROM_AGGRESSIVE_MONSTERS);
             }
@@ -4678,8 +4608,8 @@ public class Player extends Playable {
             }
         }
 
-        if (isTeleportProtected()) {
-            setTeleportProtection(false);
+        if (ArrivalProtection.TELEPORT.isOn(this)) {
+            ArrivalProtection.TELEPORT.end(this);
             if (!isInsideZone(ZoneId.PEACE)) {
                 tell(ServerText.SPAWN_PROTECTION_ENDED);
             }
@@ -4724,7 +4654,7 @@ public class Player extends Playable {
         checkItemRestriction();
 
         if ((PlayerConfig.PLAYER_TELEPORT_PROTECTION > 0) && !inOlympiadMode) {
-            setTeleportProtection(true);
+            ArrivalProtection.TELEPORT.begin(this);
         }
 
         // Trained beast is lost after teleport; a deleted beast leaves the set itself, so the walk runs over a copy.
@@ -5533,63 +5463,6 @@ public class Player extends Playable {
     }
 
     /** @return {@code true} while falling, but {@code false} on the first tick of a fall, for correct coordinate sync */
-    public boolean isFalling(int z) {
-        WorldPartition.assertOwner();
-        if (isDead() || isFlying() || isFlyingMounted() || isInsideZone(ZoneId.WATER)) {
-            return false;
-        }
-
-        if ((fallingTimestamp != 0) && (ClockBridge.gameMillis() < fallingTimestamp)) {
-            return true;
-        }
-
-        final int deltaZ = getZ() - z;
-        if (deltaZ <= getBaseTemplate().getSafeFallHeight()) {
-            fallingTimestamp = 0;
-            return false;
-        }
-
-        // If there is no geodata loaded for the place we are, client Z correction might cause falling damage.
-        if (!Geo.covers(getX(), getY())) {
-            fallingTimestamp = 0;
-            return false;
-        }
-
-        if (fallingDamage == 0) {
-            fallingDamage = (int) Formulas.calcFallDam(this, deltaZ);
-        }
-
-        if (fallingDamageTask != null) {
-            fallingDamageTask.cancel(true);
-        }
-
-        fallingDamageTask = WorldPartition.loop()
-                .schedule(
-                        () -> {
-                            if ((fallingDamage > 0) && !isInvul()) {
-                                reduceCurrentHp(Math.min(fallingDamage, getCurrentHp() - 1), null, false, true, null);
-                                final MessageShownBuilder sm =
-                                        MessageShown.builder(MessageKey.YOU_RECEIVED_S1_FALLING_DAMAGE);
-                                sm.number(fallingDamage);
-                                tell(sm.build());
-                            }
-
-                            fallingDamage = 0;
-                            fallingDamageTask = null;
-                        },
-                        1500,
-                        TimeUnit.MILLISECONDS);
-
-        setFalling();
-
-        return false;
-    }
-
-    public void setFalling() {
-        WorldPartition.assertOwner();
-        fallingTimestamp = ClockBridge.gameMillis() + FALLING_VALIDATION_DELAY;
-    }
-
     public void updateLastItemAuctionRequest() {
         WorldPartition.assertOwner();
         lastItemAuctionInfoRequest = ClockBridge.gameMillis();
@@ -5923,16 +5796,6 @@ public class Player extends Playable {
         if ((taskRentPet != null) && !taskRentPet.isDone() && !taskRentPet.isCancelled()) {
             taskRentPet.cancel(false);
             taskRentPet = null;
-        }
-
-        if ((taskWater != null) && !taskWater.isDone() && !taskWater.isCancelled()) {
-            taskWater.cancel(false);
-            taskWater = null;
-        }
-
-        if ((fallingDamageTask != null) && !fallingDamageTask.isDone() && !fallingDamageTask.isCancelled()) {
-            fallingDamageTask.cancel(false);
-            fallingDamageTask = null;
         }
 
         if ((taskWarnUserTakeBreak != null)

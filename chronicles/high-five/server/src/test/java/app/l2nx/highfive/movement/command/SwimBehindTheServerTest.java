@@ -37,6 +37,8 @@ import app.l2nx.highfive.entity.zone.type.WaterZone;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.managers.ZoneManager;
+import app.l2nx.highfive.movement.Breath;
+import app.l2nx.highfive.movement.Falls;
 import app.l2nx.highfive.movement.Movement;
 import app.l2nx.highfive.movement.ReportedPlaces;
 import app.l2nx.highfive.movement.system.MovementSystems;
@@ -72,6 +74,9 @@ class SwimBehindTheServerTest {
     private final GeoEngine geo = mock(GeoEngine.class);
     private final ZoneManager zones = mock(ZoneManager.class);
     private final MockedStatic<ZoneManager> zoneManager = mockStatic(ZoneManager.class);
+    // Neither has a part in it: nobody falls, and nobody runs out of breath.
+    private final MockedStatic<Falls> falls = mockStatic(Falls.class);
+    private final MockedStatic<Breath> breath = mockStatic(Breath.class);
     private final ReportPositionHandler handler =
             new ReportPositionHandler(new ReportedPlaces(new SimpleMeterRegistry()));
     private final Client client = new Client();
@@ -139,7 +144,6 @@ class SwimBehindTheServerTest {
         doReturn(false).when(player).isFlying();
         doReturn(false).when(player).isFlyingMounted();
         doReturn(false).when(player).isBlinkActive();
-        doReturn(false).when(player).isFalling(anyInt());
         doNothing().when(player).setLastServerPosition(anyInt(), anyInt(), anyInt());
         doNothing().when(player).broadcastMoveToLocation(anyBoolean());
         doNothing().when(player).revalidateZone(anyBoolean());
@@ -173,6 +177,8 @@ class SwimBehindTheServerTest {
             Geo.bind(null, null);
         });
         zoneManager.close();
+        falls.close();
+        breath.close();
     }
 
     private void reports(int x, int y, int z) {
@@ -266,7 +272,6 @@ class SwimBehindTheServerTest {
         when(zones.getRegion(anyInt(), anyInt())).thenReturn(region);
         when(zones.getRegion(any(ILocational.class))).thenReturn(region);
         ReflectionTestUtils.setField(player, "lastZoneValidateLocation", new Location(from, 261_469, -3_784));
-        doNothing().when(player).checkWaterState();
         doCallRealMethod().when(player).revalidateZone(anyBoolean());
 
         serverSwims(from + 800, 2_600);
