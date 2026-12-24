@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.IntConsumer;
+import java.util.function.LongFunction;
 
 /**
  * The functions of one residence by type. A function that leaves, removed or replaced, has its pending fee cancelled.
@@ -66,6 +67,26 @@ public final class ResidenceFunctions<F extends AbstractResidenceFunction> {
         final List<R> rows = new ArrayList<>(byType.size());
         byType.values().forEach(function -> rows.add(row.apply(function)));
         return rows;
+    }
+
+    /**
+     * What a paid order makes of the functions: one is added, takes the place of a cheaper one, is turned down, or is
+     * removed by level and lease 0.
+     *
+     * @param endingAt makes the function by its end; -1, for one in the place of a cheaper one, makes its first renewal
+     *     free
+     */
+    public void change(int type, int level, int lease, boolean added, LongFunction<F> endingAt) {
+        WorldPartition.assertOwner();
+        if (added) {
+            put(endingAt.apply(0));
+        } else if ((level == 0) && (lease == 0)) {
+            remove(type);
+        } else if (lease > byType.get(type).getLease()) {
+            put(endingAt.apply(-1));
+        } else {
+            byType.get(type).change(level, lease);
+        }
     }
 
     /**
