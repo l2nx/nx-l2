@@ -31,6 +31,7 @@ import app.l2nx.highfive.script.Scenes;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q00193_SevenSignsDyingMessage.Q00193_SevenSignsDyingMessage;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.world.casting.Casting;
 import lombok.Builder;
 import lombok.RequiredArgsConstructor;
@@ -155,7 +156,7 @@ public final class Q00194_SevenSignsMammonsContract implements Script {
             String passedPage,
             int stepAfterwards) {
         boolean isInShape(Player player) {
-            return player.getTransformationId() == shape;
+            return Shapes.idOf(player) == shape;
         }
     }
 

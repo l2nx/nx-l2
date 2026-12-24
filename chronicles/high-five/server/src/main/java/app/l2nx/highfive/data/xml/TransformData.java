@@ -25,6 +25,7 @@ import app.l2nx.highfive.entity.actor.transform.AdditionalSkillHolder;
 import app.l2nx.highfive.entity.actor.transform.Transform;
 import app.l2nx.highfive.entity.actor.transform.TransformLevelData;
 import app.l2nx.highfive.entity.actor.transform.TransformTemplate;
+import app.l2nx.highfive.entity.actor.transform.Transformations;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.util.StatSet;
 import java.io.File;
@@ -203,7 +204,7 @@ public class TransformData implements IXmlReader {
     public boolean transformPlayer(int id, Player player) {
         final Transform transform = getTransform(id);
         if (transform != null) {
-            player.transform(transform);
+            Transformations.begin(player, transform);
         }
 
         return transform != null;

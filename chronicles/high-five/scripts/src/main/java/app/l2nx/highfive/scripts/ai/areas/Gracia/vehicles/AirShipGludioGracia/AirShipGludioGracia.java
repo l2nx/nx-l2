@@ -31,6 +31,7 @@ import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.siege.CombatFlags;
 import app.l2nx.highfive.vehicle.AirShipManager;
 import app.l2nx.highfive.vehicle.Passengers;
@@ -157,7 +158,7 @@ public class AirShipGludioGracia extends Script implements Runnable {
 
     @Override
     public String onEvent(String event, Npc npc, Player player) {
-        if (player.isTransformed()) {
+        if (Shapes.isTransformed(player)) {
             player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_TRANSFORMED);
             return null;
         } else if (player.isParalyzed()) {

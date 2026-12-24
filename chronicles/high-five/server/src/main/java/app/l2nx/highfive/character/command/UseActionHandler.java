@@ -20,6 +20,7 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.movement.Seats;
 import app.l2nx.highfive.recipe.WorkshopWindows;
 import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.trade.StoreWindows;
 import app.l2nx.highfive.util.PacketLimit;
 import java.util.EnumSet;
@@ -85,7 +86,7 @@ class UseActionHandler implements ContextCommandHandler<Player, UseAction> {
         return !player.isDead()
                 && !player.isOutOfControl()
                 && (!FakeDeaths.isLying(player) || (action == CharacterAction.SIT_OR_STAND))
-                && (!player.isTransformed() || WHILE_TRANSFORMED.contains(action));
+                && (!Shapes.isTransformed(player) || WHILE_TRANSFORMED.contains(action));
     }
 
     private static void walkOrRun(Player player) {

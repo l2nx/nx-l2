@@ -19,11 +19,13 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.transform.Transform;
 import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.ScriptPlay;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.world.casting.Casting;
 import app.l2nx.highfive.world.movement.Movements;
 import java.util.Map;
@@ -75,12 +77,20 @@ class Q00195_SevenSignsSecretRitualOfThePriestsTest {
         play.close();
     }
 
+    private void becomeAGuard() {
+        final Transform guard = mock(Transform.class);
+        when(guard.getId()).thenReturn(SHAPE_OF_A_GUARD);
+        WorldLoopExtension.runInPass(() -> Shapes.set(player, guard));
+    }
+
     @ParameterizedTest
-    @ValueSource(ints = {0, SHAPE_OF_A_GUARD})
-    void raymond_shouldSendTheGuardOff_alsoWhoStillHasTheShape(int shape) {
+    @ValueSource(booleans = {false, true})
+    void raymond_shouldSendTheGuardOff_alsoWhoStillHasTheShape(boolean transformed) {
         bag.with(IDENTITY_CARD, 1);
         play.startQuest(player, NAME, BECOME_A_GUARD);
-        when(player.getTransformationId()).thenReturn(shape);
+        if (transformed) {
+            becomeAGuard();
+        }
 
         play.talk(player, RAYMOND);
         play.click(player, RAYMOND, "30289-04.html");
@@ -93,7 +103,7 @@ class Q00195_SevenSignsSecretRitualOfThePriestsTest {
     @Test
     void raymond_shouldEndTheShape_andLeaveTheOtherEffects() {
         play.startQuest(player, NAME, STEAL_THE_CONTRACT);
-        when(player.getTransformationId()).thenReturn(SHAPE_OF_A_GUARD);
+        becomeAGuard();
 
         play.click(player, RAYMOND, "30289-11.html");
 
@@ -105,7 +115,7 @@ class Q00195_SevenSignsSecretRitualOfThePriestsTest {
     void raymond_shouldTakeTheCard_leaveTheContract_andEndTheShape() {
         bag.with(IDENTITY_CARD, 1).with(SHUNAIMANS_CONTRACT, 1);
         play.startQuest(player, NAME, STEAL_THE_CONTRACT);
-        when(player.getTransformationId()).thenReturn(SHAPE_OF_A_GUARD);
+        becomeAGuard();
 
         play.click(player, RAYMOND, "30289-08.html");
 

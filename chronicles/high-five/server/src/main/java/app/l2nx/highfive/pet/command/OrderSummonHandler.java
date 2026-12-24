@@ -48,6 +48,7 @@ import app.l2nx.highfive.mount.Mounts;
 import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.pet.SummonOrder;
 import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.util.PacketLimit;
 import org.springframework.stereotype.Component;
 
@@ -75,7 +76,7 @@ class OrderSummonHandler implements ContextCommandHandler<Player, OrderSummon> {
         final SummonOrder order = command.order();
         if (player.isAlikeDead()
                 || player.isOutOfControl()
-                || (player.isTransformed() && !order.isForTheTransformed())) {
+                || (Shapes.isTransformed(player) && !order.isForTheTransformed())) {
             player.tell(ActionCancelled.INSTANCE);
             return;
         }

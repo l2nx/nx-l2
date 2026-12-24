@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.holders.player.ArenaParticipantsHolder;
 import app.l2nx.highfive.entity.actor.instance.Block;
+import app.l2nx.highfive.entity.actor.transform.Transformations;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
 import app.l2nx.highfive.entity.item.instance.GroundItem;
 import app.l2nx.highfive.entity.spawns.Spawn;
@@ -511,7 +512,7 @@ public class BlockCheckerManager {
 
                 BlockChecker.leave(player);
 
-                player.untransform();
+                Transformations.end(player);
 
                 final PlayerInventory inv = player.getInventory();
                 for (int itemId : new int[] {13787, 13788}) {

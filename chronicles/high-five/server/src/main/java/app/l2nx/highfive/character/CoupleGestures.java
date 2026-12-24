@@ -38,6 +38,7 @@ import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.request.PlayerRequests;
 import app.l2nx.highfive.request.ReceivedRequest;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.taskmanagers.AttackStanceTaskManager;
 import app.l2nx.highfive.trade.PrivateStores;
@@ -186,7 +187,7 @@ public final class CoupleGestures {
         if (player.isTeleporting()) {
             return MessageKey.C1_IS_CURRENTLY_TELEPORTING_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION;
         }
-        if (player.isTransformed()) {
+        if (Shapes.isTransformed(player)) {
             return MessageKey.C1_IS_CURRENTLY_TRANSFORMING_AND_CANNOT_BE_REQUESTED_FOR_A_COUPLE_ACTION;
         }
         return player.isAlikeDead()

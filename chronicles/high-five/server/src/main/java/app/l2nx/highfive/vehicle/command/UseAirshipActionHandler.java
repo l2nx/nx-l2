@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.session.GameContexts;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.util.PacketLimit;
 import app.l2nx.highfive.vehicle.AirShipManager;
 import app.l2nx.highfive.vehicle.AirshipAction;
@@ -49,7 +50,7 @@ class UseAirshipActionHandler implements ContextCommandHandler<Player, UseAirshi
         // Only the last button is shown to a transformed player.
         if (player.isAlikeDead()
                 || player.isOutOfControl()
-                || (player.isTransformed() && (action != AirshipAction.GET_OFF))) {
+                || (Shapes.isTransformed(player) && (action != AirshipAction.GET_OFF))) {
             player.tell(ActionCancelled.INSTANCE);
             return;
         }

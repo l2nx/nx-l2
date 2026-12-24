@@ -34,6 +34,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.enums.SkillFinishType;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.util.StatSet;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -110,10 +111,9 @@ public class DispelBySlotProbability extends AbstractEffect {
             if (ClockBridge.random().nextInt(100) < rate) {
                 // Dispel transformations (buff and by GM).
                 if ((entry.getKey() == AbnormalType.TRANSFORM)
-                        && (effected.isTransformed()
+                        && (Shapes.isTransformed(effected)
                                 || (effected.isPlayer()
-                                        || (entry.getValue()
-                                                == effected.asPlayer().getTransformationId())
+                                        || (entry.getValue() == Shapes.idOf(effected.asPlayer()))
                                         || (entry.getValue() < 0)))) {
                     effected.stopTransformation(true);
                 }
@@ -171,10 +171,9 @@ public class DispelBySlotProbability extends AbstractEffect {
             if (ClockBridge.random().nextInt(100) < rate) {
                 // Dispel transformations (buff and by GM).
                 if ((entry.getKey() == AbnormalType.TRANSFORM)
-                        && (effected.isTransformed()
+                        && (Shapes.isTransformed(effected)
                                 || (effected.isPlayer()
-                                        || (entry.getValue()
-                                                == effected.asPlayer().getTransformationId())
+                                        || (entry.getValue() == Shapes.idOf(effected.asPlayer()))
                                         || (entry.getValue() < 0)))) {
                     effected.stopTransformation(true);
                 }

@@ -21,6 +21,7 @@ import app.l2nx.highfive.entity.actor.enums.creature.Race;
 import app.l2nx.highfive.entity.actor.enums.creature.Team;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.instance.Cubic;
+import app.l2nx.highfive.entity.actor.transform.Transform;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.managers.CursedWeaponsManager;
 import app.l2nx.highfive.mount.Riders;
@@ -30,6 +31,7 @@ import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.pvp.PvpFlag;
 import app.l2nx.highfive.replication.view.PlayerShown;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.skill.Cubics;
 import app.l2nx.highfive.vitality.model.Recommendation;
 import io.netty.buffer.ByteBuf;
@@ -234,7 +236,7 @@ class PlayerSightTest {
         when(player.getEnchantEffect()).thenReturn(6);
         when(player.getTeam()).thenReturn(Team.RED);
         when(player.isNoble()).thenReturn(true);
-        when(player.getTransformationDisplayId()).thenReturn(301);
+        turn(player, 301);
         when(player.getAgathionId()).thenReturn(302);
         WorldLoopExtension.runInPass(() -> {
             final Recommendation recommendation = new Recommendation();
@@ -261,5 +263,11 @@ class PlayerSightTest {
         } finally {
             frame.release();
         }
+    }
+
+    private static void turn(Player player, int displayId) {
+        final Transform transform = mock(Transform.class);
+        when(transform.getDisplayId()).thenReturn(displayId);
+        WorldLoopExtension.runInPass(() -> Shapes.set(player, transform));
     }
 }

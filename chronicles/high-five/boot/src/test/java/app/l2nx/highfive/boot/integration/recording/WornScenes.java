@@ -12,6 +12,7 @@ import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.TransformData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.entity.actor.transform.Transformations;
 import app.l2nx.highfive.entity.item.ItemTemplate;
 import app.l2nx.highfive.entity.item.enums.BodyPart;
 import app.l2nx.highfive.entity.item.holders.Elementals;
@@ -316,7 +317,7 @@ public final class WornScenes {
         record.happens("transform", player -> TransformData.getInstance().transformPlayer(DIVINE_WARRIOR, player));
         // The skills come with the list for the client.
         record.waitFor(Duration.ofSeconds(1));
-        record.happens("back", Player::untransform);
+        record.happens("back", Transformations::end);
         record.waitFor(Duration.ofSeconds(1));
     }
 

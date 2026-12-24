@@ -102,7 +102,6 @@ class ToldOfItsWayTest {
         doReturn(false).when(player).isInsideZone(any());
         doReturn(false).when(player).isAllSkillsDisabled();
         doReturn(false).when(player).isAttackingNow();
-        doReturn(false).when(player).isTransformed();
         doReturn(false).when(player).isDead();
         doReturn(false).when(player).isAlikeDead();
         doAnswer(_ -> held).when(player).isMovementDisabled();

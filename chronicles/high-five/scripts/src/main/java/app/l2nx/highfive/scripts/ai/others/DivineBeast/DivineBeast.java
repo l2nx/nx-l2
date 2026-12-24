@@ -23,6 +23,7 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.Summon;
 import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.shape.Shapes;
 
 /**
  * Simple AI that manages special conditions for Divine Beast summon.
@@ -46,7 +47,7 @@ public class DivineBeast extends Script {
     public String onEvent(String event, Npc npc, Player player) {
         if ((player == null) || !player.hasServitor()) {
             cancelQuestTimer(event, npc, player);
-        } else if (player.getTransformationId() != TRANSFORMATION_ID) {
+        } else if (Shapes.idOf(player) != TRANSFORMATION_ID) {
             cancelQuestTimer(event, npc, player);
             player.getSummon().unSummon(player);
         }

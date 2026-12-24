@@ -84,6 +84,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.playerevent.EventPlayers;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.scripts.ScriptText;
+import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.util.MapUtil;
@@ -989,7 +990,7 @@ public class CtF extends Event {
             return false;
         }
 
-        if (player.isTransformed()) {
+        if (Shapes.isTransformed(player)) {
             player.tell(ScriptText.EVENT_TRANSFORMED);
             return false;
         }
