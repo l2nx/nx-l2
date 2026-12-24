@@ -23,151 +23,83 @@
  */
 package app.l2nx.highfive.scripts.conquerablehalls.FortressOfTheDead;
 
-import app.l2nx.engine.core.loop.SingleWriter;
-import app.l2nx.highfive.chat.ChatType;
 import app.l2nx.highfive.chat.NpcStringId;
-import app.l2nx.highfive.clock.ClockBridge;
-import app.l2nx.highfive.clock.GameTime;
-import app.l2nx.highfive.data.sql.ClanTable;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiege;
-import app.l2nx.highfive.mechanics.siege.clanhalls.ClanHallSiegeEngine;
 import app.l2nx.highfive.mechanics.siege.clanhalls.HallSiegeKind;
-import app.l2nx.highfive.partition.WorldPartition;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Map.Entry;
+import app.l2nx.highfive.mechanics.siege.clanhalls.HallSieges;
+import app.l2nx.highfive.mechanics.siege.clanhalls.PlainRegistrations;
+import app.l2nx.highfive.script.Attack;
+import app.l2nx.highfive.script.Kill;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.conquerablehalls.ClanDamage;
 
 /**
- * Fortress of the Dead clan hall siege script.
+ * The siege of the Fortress of the Dead: it begins at night, and the hall goes to the clan that has hurt Lidia most by the
+ * time she dies.
+ *
  * @author BiggBoss
  */
-@SingleWriter
-public class FortressOfTheDead extends ClanHallSiegeEngine {
+public final class FortressOfTheDead implements Script {
     private static final int LIDIA = 35629;
     private static final int ALFRED = 35630;
     private static final int GISELLE = 35631;
 
-    private static Map<Integer, Integer> damageToLidia = new HashMap<>();
+    private final ClanHallSiege<ClanDamage> siege;
+    private final Speech speech;
 
-    public FortressOfTheDead() {
-        super(ClanHallSiege.FORTRESS_OF_DEAD, HallSiegeKind.STORM);
-        addKillId(LIDIA);
-        addKillId(ALFRED);
-        addKillId(GISELLE);
-
-        addSpawnId(LIDIA);
-        addSpawnId(ALFRED);
-        addSpawnId(GISELLE);
-
-        addAttackId(LIDIA);
+    FortressOfTheDead(HallSieges sieges, Speech speech) {
+        siege = sieges.of(
+                ClanHallSiege.FORTRESS_OF_DEAD,
+                HallSiegeKind.STORM.toBuilder().onlyAtNight(true).build(),
+                new PlainRegistrations(ClanHallSiege.FORTRESS_OF_DEAD),
+                ClanDamage::new);
+        this.speech = speech;
     }
 
     @Override
-    public void onSpawn(Npc npc) {
-        WorldPartition.assertOwner();
-        if (npc.getId() == LIDIA) {
-            npc.say(
-                    ChatType.NPC_SHOUT,
-                    NpcStringId
-                            .HMM_THOSE_WHO_ARE_NOT_OF_THE_BLOODLINE_ARE_COMING_THIS_WAY_TO_TAKE_OVER_THE_CASTLE_HUMPH_THE_BITTER_GRUDGES_OF_THE_DEAD_YOU_MUST_NOT_MAKE_LIGHT_OF_THEIR_POWER);
-        } else if (npc.getId() == ALFRED) {
-            npc.say(
-                    ChatType.NPC_SHOUT,
-                    NpcStringId
-                            .HEH_HEH_I_SEE_THAT_THE_FEAST_HAS_BEGUN_BE_WARY_THE_CURSE_OF_THE_HELLMANN_FAMILY_HAS_POISONED_THIS_LAND);
-        } else if (npc.getId() == GISELLE) {
-            npc.say(
-                    ChatType.NPC_SHOUT,
-                    NpcStringId
-                            .ARISE_MY_FAITHFUL_SERVANTS_YOU_MY_PEOPLE_WHO_HAVE_INHERITED_THE_BLOOD_IT_IS_THE_CALLING_OF_MY_DAUGHTER_THE_FEAST_OF_BLOOD_WILL_NOW_BEGIN);
+    public void register(ScriptRegistration on) {
+        on.npc(LIDIA)
+                .spawn(
+                        npc -> speech.shout(
+                                npc,
+                                NpcStringId
+                                        .HMM_THOSE_WHO_ARE_NOT_OF_THE_BLOODLINE_ARE_COMING_THIS_WAY_TO_TAKE_OVER_THE_CASTLE_HUMPH_THE_BITTER_GRUDGES_OF_THE_DEAD_YOU_MUST_NOT_MAKE_LIGHT_OF_THEIR_POWER))
+                .attack(blow -> siege.battle().ifPresent(damage -> struck(damage, blow)))
+                .kill(kill -> siege.battle().ifPresent(damage -> lidiaFell(damage, kill)));
+        on.npc(ALFRED)
+                .spawn(
+                        npc -> speech.shout(
+                                npc,
+                                NpcStringId
+                                        .HEH_HEH_I_SEE_THAT_THE_FEAST_HAS_BEGUN_BE_WARY_THE_CURSE_OF_THE_HELLMANN_FAMILY_HAS_POISONED_THIS_LAND));
+        on.npc(GISELLE)
+                .spawn(
+                        npc -> speech.shout(
+                                npc,
+                                NpcStringId
+                                        .ARISE_MY_FAITHFUL_SERVANTS_YOU_MY_PEOPLE_WHO_HAVE_INHERITED_THE_BLOOD_IT_IS_THE_CALLING_OF_MY_DAUGHTER_THE_FEAST_OF_BLOOD_WILL_NOW_BEGIN));
+        on.npc(ALFRED, GISELLE)
+                .kill(kill -> siege.battle()
+                        .ifPresent(_ -> speech.shout(
+                                kill.npc(), NpcStringId.AARGH_IF_I_DIE_THEN_THE_MAGIC_FORCE_FIELD_OF_BLOOD_WILL)));
+        on.whenLoaded(siege::load);
+    }
+
+    private void struck(ClanDamage damage, Attack blow) {
+        final Clan clan = blow.player().getClan();
+        if (siege.checkIsAttacker(clan)) {
+            damage.add(clan, blow.damage());
         }
     }
 
-    @Override
-    public void onAttack(Npc npc, Player attacker, int damage, boolean isSummon) {
-        WorldPartition.assertOwner();
-        if (!hall.isInSiege()) {
-            return;
-        }
-
-        final Clan clan = attacker.getClan();
-        if ((clan != null) && checkIsAttacker(clan)) {
-            final int id = clan.getId();
-            if ((id > 0) && damageToLidia.containsKey(id)) {
-                int newDamage = damageToLidia.get(id);
-                newDamage += damage;
-                damageToLidia.put(id, newDamage);
-            } else {
-                damageToLidia.put(id, damage);
-            }
-        }
-    }
-
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        WorldPartition.assertOwner();
-        if (!hall.isInSiege()) {
-            return;
-        }
-
-        final int npcId = npc.getId();
-        if ((npcId == ALFRED) || (npcId == GISELLE)) {
-            npc.say(ChatType.NPC_SHOUT, NpcStringId.AARGH_IF_I_DIE_THEN_THE_MAGIC_FORCE_FIELD_OF_BLOOD_WILL);
-        }
-
-        if (npcId == LIDIA) {
-            npc.say(
-                    ChatType.NPC_SHOUT,
-                    NpcStringId
-                            .GRARR_FOR_THE_NEXT_2_MINUTES_OR_SO_THE_GAME_ARENA_ARE_WILL_BE_CLEANED_THROW_ANY_ITEMS_YOU_DON_T_NEED_TO_THE_FLOOR_NOW);
-            missionAccomplished = true;
-            cancelSiegeTask();
-            endSiege();
-        }
-    }
-
-    @Override
-    public Clan getWinner() {
-        WorldPartition.assertOwner();
-        int counter = 0;
-        int damagest = 0;
-        for (Entry<Integer, Integer> e : damageToLidia.entrySet()) {
-            final int damage = e.getValue();
-            if (damage > counter) {
-                counter = damage;
-                damagest = e.getKey();
-            }
-        }
-
-        return ClanTable.getInstance().getClan(damagest);
-    }
-
-    @Override
-    protected void onSiegeStarts() {
-        damageToLidia.clear();
-    }
-
-    @Override
-    public void startSiege() {
-        WorldPartition.assertOwner();
-        // Siege must start at night
-        final int hoursLeft = (GameTime.minutesOfDay() / 60) % 24;
-        if ((hoursLeft < 0) || (hoursLeft > 6)) {
-            cancelSiegeTask();
-            final long scheduleTime = (24 - hoursLeft) * 10 * 60000;
-            // A restart until then does not lose the siege.
-            hall.setNextSiegeDate(ClockBridge.wallMillis() + scheduleTime);
-            scheduleSiegeStart(scheduleTime);
-        } else {
-            super.startSiege();
-        }
-    }
-
-    public static void main(String[] args) {
-        WorldPartition.assertOwner();
-        new FortressOfTheDead();
+    private void lidiaFell(ClanDamage damage, Kill kill) {
+        speech.shout(
+                kill.npc(),
+                NpcStringId
+                        .GRARR_FOR_THE_NEXT_2_MINUTES_OR_SO_THE_GAME_ARENA_ARE_WILL_BE_CLEANED_THROW_ANY_ITEMS_YOU_DON_T_NEED_TO_THE_FLOOR_NOW);
+        damage.most().ifPresentOrElse(siege::wonBy, siege::endInADraw);
     }
 }
