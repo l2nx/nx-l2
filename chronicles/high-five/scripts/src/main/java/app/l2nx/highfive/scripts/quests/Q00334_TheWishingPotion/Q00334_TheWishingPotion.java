@@ -160,7 +160,7 @@ public class Q00334_TheWishingPotion extends Quest {
             case ALCHEMIST_MATILD: {
                 if (qs.isCreated()) {
                     if (player.getLevel() < 30) {
-                        return "30738-01.htm";
+                        return "30738-01.html";
                     }
 
                     return "30738-02.html";
@@ -324,7 +324,7 @@ public class Q00334_TheWishingPotion extends Quest {
                             }
                         }
 
-                        html = "30743-06.htm";
+                        html = "30743-06.html";
                     }
 
                     qs.set(FLAG, 0);

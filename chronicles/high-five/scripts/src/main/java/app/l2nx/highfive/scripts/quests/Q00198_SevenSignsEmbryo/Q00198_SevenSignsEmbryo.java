@@ -161,10 +161,6 @@ public class Q00198_SevenSignsEmbryo extends Quest {
                 }
                 break;
             }
-            case "32617-02.html": {
-                htmltext = event;
-                break;
-            }
         }
 
         return htmltext;
