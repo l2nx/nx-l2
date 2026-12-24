@@ -287,7 +287,7 @@ public class ClanHallAuction {
         }
 
         final int biddedAt = clan.getAuctionBiddedAt();
-        if (ownsAHall(clan) || ((biddedAt > 0) && (biddedAt != id))) {
+        if ((clan.getHideoutId() > 0) || ownsAuctionableHall(clan) || ((biddedAt > 0) && (biddedAt != id))) {
             player.tell(
                     MessageKey
                             .SINCE_YOU_HAVE_ALREADY_SUBMITTED_A_BID_YOU_ARE_NOT_ALLOWED_TO_PARTICIPATE_IN_ANOTHER_AUCTION_AT_THIS_TIME);
@@ -297,9 +297,9 @@ public class ClanHallAuction {
         return true;
     }
 
-    /** Bought at an auction or won in a siege. */
-    private static boolean ownsAHall(Clan clan) {
-        return ClanHallTable.getInstance().getAbstractHallByOwner(clan) != null;
+    // Not the clan's hideout id: siegable halls share it, and it can be 0 for an owner.
+    private static boolean ownsAuctionableHall(Clan clan) {
+        return ClanHallTable.getInstance().getClanHallByOwner(clan) != null;
     }
 
     public ClanHallAuctionRow row() {
@@ -559,8 +559,8 @@ public class ClanHallAuction {
 
     private void end() {
         if (ClanHallTable.getInstance().loaded()) {
-            // A clan owns one hall: a bidder that got one meanwhile loses, and the next bid wins.
-            while ((highestBidderId != 0) && ownsAHall(clanOf(highestBidderId))) {
+            // A clan owns one auctionable hall: a bidder that got one meanwhile loses, and the next bid wins.
+            while ((highestBidderId != 0) && ownsAuctionableHall(clanOf(highestBidderId))) {
                 cancelBid(highestBidderId);
             }
 

@@ -19,7 +19,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
-import app.l2nx.highfive.entity.residences.AuctionableHall;
 import app.l2nx.highfive.entity.residences.ClanHall;
 import app.l2nx.highfive.entity.residences.ClanHallAuction;
 import app.l2nx.highfive.entity.zone.ZoneId;
@@ -283,14 +282,17 @@ public class ClanDissolution {
             fort.removeOwner();
         }
 
-        final AuctionableHall bought = ClanHallTable.getInstance().getClanHallByOwner(clan);
-        if (bought != null) {
-            ClanHallTable.getInstance().setFree(bought.getId());
-            ClanHallAuctionManager.getInstance().initNPC(bought.getId());
+        final ClanHall hall = ClanHallTable.getInstance().getAbstractHallByOwner(clan);
+        if (hall == null) {
+            return;
         }
 
-        CHSiegeManager.getInstance().getConquerableHalls().values().stream()
-                .filter(won -> won.getOwnerId() == clan.getId())
-                .forEach(ClanHall::free);
+        if (hall.isSiegableHall()) {
+            hall.free();
+            return;
+        }
+
+        ClanHallTable.getInstance().setFree(hall.getId());
+        ClanHallAuctionManager.getInstance().initNPC(hall.getId());
     }
 }
