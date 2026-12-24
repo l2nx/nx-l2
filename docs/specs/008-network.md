@@ -269,8 +269,9 @@ included, since selecting, creating and entering load and create world objects
     them by event loop and protocol in arrays, and `GameClientGroup` is the one port of such an array. A batch keeps the array and how many
     of it are meant, and those never change, so a broadcast reaches who had the object at that moment. A group remembers its event loop and protocol, never a
     connection, and so does the view of a player, which finds the group again after its client has left. A viewer that comes or goes
-    changes its own group only, in place, and the port of that group with it: a new one goes behind the others, and one that leaves copies the array only
-    if a batch may still read it. To make the port anew at the next broadcast was half of the cost of a death among 2,500 (profiled). An object that leaves the world drops its
+    changes its own group only, in place, and the port of that group with it: a new one goes behind the others, and the last one takes the place of one that leaves (`Members`),
+    in a copy of the array only if a batch may still read it. The one that leaves is found by its handle in an array of numbers beside the players: to
+    compare the players would read a reference to each of them ([spec 003, execution §8](003-engine-core/execution.md)). To make the port anew at the next broadcast was half of the cost of a death among 2,500 (profiled). An object that leaves the world drops its
     viewers as a whole, with one despawn per event loop. In a crowd of 2,000 over 24 event loops one player who leaves is looked
     up in 2,000 groups of about 84 (computed). Rejected: all groups built at the next broadcast after a change, 24 times that. What differs per client (relation, NPC info) stays an entry
     per connection, and so do broadcasts to a party, a clan or everybody online;

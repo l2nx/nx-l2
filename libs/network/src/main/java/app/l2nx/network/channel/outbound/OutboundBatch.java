@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.BooleanSupplier;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -41,6 +42,18 @@ final class OutboundBatch implements Runnable {
         Counter watch(AtomicLong backlog);
     }
 
+    /** Apart from its batch: whoever asks it long after keeps none of the frames. */
+    static final class Reading implements BooleanSupplier {
+        private volatile boolean over;
+
+        /** @return whether the event loop has read this batch, and with it all before */
+        @Override
+        public boolean getAsBoolean() {
+            return over;
+        }
+    }
+
+    private final Reading reading = new Reading();
     // Bytes handed to the event loop and not yet spread.
     private final AtomicLong backlog;
     private ByteBuf[] frames;
@@ -62,7 +75,7 @@ final class OutboundBatch implements Runnable {
     /**
      * Takes over the reference to the frame.
      *
-     * @param to connections of this event loop; read later, so the first {@code count} of them never change again
+     * @param to connections of this event loop; read later, so the first {@code count} of them stay as they are until {@link #reading} is over
      */
     void add(Receiver[] to, int count, ByteBuf frame, boolean lastOfConnection) {
         if (size == frames.length) {
@@ -77,6 +90,10 @@ final class OutboundBatch implements Runnable {
         counts[size] = count;
         last[size++] = lastOfConnection;
         bytes += frame.readableBytes();
+    }
+
+    Reading reading() {
+        return reading;
     }
 
     int size() {
@@ -103,6 +120,7 @@ final class OutboundBatch implements Runnable {
             }
             frames[i].release();
         }
+        reading.over = true;
         backlog.addAndGet(-bytes);
         for (Receiver receiver : touched) {
             try {
@@ -127,7 +145,7 @@ final class OutboundBatch implements Runnable {
         backlog.addAndGet(-bytes);
     }
 
-    /** Instead of {@link #run}, when the event loop is too far behind. */
+    /** Instead of {@link #run}, when the event loop is too far behind. The reading does not end: earlier batches still wait for it. */
     void overrun() {
         discard();
         for (int i = 0; i < size; i++) {
