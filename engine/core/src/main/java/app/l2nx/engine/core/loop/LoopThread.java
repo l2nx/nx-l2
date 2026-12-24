@@ -14,7 +14,7 @@ import java.lang.invoke.VarHandle;
 import java.time.Duration;
 import java.util.Objects;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.LinkedTransferQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.LockSupport;
@@ -79,7 +79,8 @@ final class LoopThread implements Wakeup {
                         1,
                         0,
                         TimeUnit.MILLISECONDS,
-                        new LinkedBlockingQueue<>(),
+                        // No lock: the thread that empties the queue may lose its processor while it holds one.
+                        new LinkedTransferQueue<>(),
                         Thread.ofPlatform().name(wakerName()).daemon(true).factory()),
                 wakerName());
         loop.networkHandoff().wakeOn(eventLoopWaker);
