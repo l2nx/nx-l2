@@ -30,6 +30,8 @@ Which objects a client knows, and how often a changed state is sent, is not deci
 | Command channel, clan, alliance                                         | Large groups see each other like strangers                 |
 | Epic bosses, monsters, summons                                          | An NPC is shown whole; A summon is shown like its owner    |
 
+Parent: `game/client-view`
+
 ## ADDED Requirements
 
 ### Requirement: The nearest viewers see a player whole

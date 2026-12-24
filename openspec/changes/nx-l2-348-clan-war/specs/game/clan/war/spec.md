@@ -2,6 +2,8 @@
 
 Wars between two clans, declared by one or by both: how one begins and ends, and what the members see of it. What a war changes in a fight and for the reputation belongs to the capabilities of those.
 
+Parent: `game/clan`
+
 ## ADDED Requirements
 
 ### Requirement: A clan declares war on another one

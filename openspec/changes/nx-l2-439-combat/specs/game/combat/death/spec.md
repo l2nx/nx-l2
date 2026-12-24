@@ -1,6 +1,8 @@
 ## Purpose
 
-What happens when a creature dies, where a dead character may get up again and how it is resurrected. The window that asks for a consent is in `player-question`.
+What happens when a creature dies, where a dead character may get up again and how it is resurrected. The window that asks for a consent is in `game/player-request/player-question`.
+
+Parent: `game/combat`
 
 ## ADDED Requirements
 

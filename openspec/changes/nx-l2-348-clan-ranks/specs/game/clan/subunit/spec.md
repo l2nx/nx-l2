@@ -2,6 +2,8 @@
 
 Which subunit of a clan a member is in, and who of the clan looks after a member of its academy. How a subunit is founded and what skills it has is not part of it.
 
+Parent: `game/clan`
+
 ## ADDED Requirements
 
 ### Requirement: Two members change places

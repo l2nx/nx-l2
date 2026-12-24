@@ -8,7 +8,7 @@
 
 ## What Changes
 
-- New capability `pet-bag`: the bag of a pet notes its changes as the inventory of a player does, and the owner is told once in a pass.
+- New capability `game/item/pet-inventory`: the bag of a pet notes its changes as the inventory of a player does, and the owner is told once in a pass.
 - Four commands for both protocols: give, take back, use an item, pick one up.
 - Every refusal is told; asking for more than there is is refused and no longer punished.
 - Nothing is given to a pet during an exchange with another player, as nothing is dropped then.

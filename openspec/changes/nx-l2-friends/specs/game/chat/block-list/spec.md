@@ -2,6 +2,8 @@
 
 Whom a player does not want to hear: who can be put on the list, what the list keeps away, and the refusal of everybody at once. What a blocked player is told belongs to the chat, the mail and the requests.
 
+Parent: `game/chat`
+
 ## ADDED Requirements
 
 ### Requirement: A blocked player does not reach the one who blocked them

@@ -13,7 +13,7 @@
 
 ## Impact
 
-- **Specs:** `skill-cast`, what a skill can be aimed at.
+- **Specs:** `game/combat/cast`, what a skill can be aimed at.
 - **Code:** the casts, the target types and the click on a thing without HP. No table, packet or setting.
 - **Players:** a skill used while a sign is the target is refused with "invalid target"; until now some of them hit the sign.
 

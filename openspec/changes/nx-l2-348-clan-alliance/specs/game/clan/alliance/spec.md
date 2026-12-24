@@ -2,6 +2,8 @@
 
 Alliances of clans: how one is founded and dissolved, how a clan comes into one and leaves it, and what its members see of it.
 
+Parent: `game/clan`
+
 ## ADDED Requirements
 
 ### Requirement: The leader of an alliance invites the leader of a clan

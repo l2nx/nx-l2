@@ -2,6 +2,8 @@
 
 The name of a clan and the pictures it and its alliance are known by: who sets them, what they are, and who sees them. Where the clients draw a crest is theirs.
 
+Parent: `game/clan`
+
 ## ADDED Requirements
 
 ### Requirement: A crest is the picture the clients draw

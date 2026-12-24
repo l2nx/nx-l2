@@ -1,6 +1,8 @@
 ## Purpose
 
-Raising the enchant level of an item with an enchant scroll: what goes into the window, how an enchant can end and what it costs. Attributes are `item-attribute`, enchanted skills are `skill-enchant`.
+Raising the enchant level of an item with an enchant scroll: what goes into the window, how an enchant can end and what it costs. Attributes are `game/item/attribute`, enchanted skills are `game/character/skill-enchant`.
+
+Parent: `game/item`
 
 ## ADDED Requirements
 

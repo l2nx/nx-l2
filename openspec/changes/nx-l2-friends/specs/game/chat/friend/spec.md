@@ -1,6 +1,8 @@
 ## Purpose
 
-The confirmed link between two players: how it begins and ends, what each sees of the other, how they talk. The invitation is a `player-request`; the address book of the mail is not covered here.
+The confirmed link between two players: how it begins and ends, what each sees of the other, how they talk. The invitation is a `game/player-request/player-request`; the address book of the mail is not covered here.
+
+Parent: `game/chat`
 
 ## ADDED Requirements
 

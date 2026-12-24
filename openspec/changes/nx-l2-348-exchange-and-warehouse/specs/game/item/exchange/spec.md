@@ -3,6 +3,8 @@
 The hand-to-hand deal of two characters: one asks, the other accepts, both put items into a window, both confirm, and the items change hands together or not at all. Selling through an open
 store is not an exchange.
 
+Parent: `game/item`
+
 ## ADDED Requirements
 
 ### Requirement: Who may exchange
