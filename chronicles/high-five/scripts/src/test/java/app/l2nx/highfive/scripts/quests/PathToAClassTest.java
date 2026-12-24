@@ -17,10 +17,12 @@ import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.scripts.quests.Q00402_PathOfTheHumanKnight.Q00402_PathOfTheHumanKnight;
 import app.l2nx.highfive.scripts.quests.Q00404_PathOfTheHumanWizard.Q00404_PathOfTheHumanWizard;
 import app.l2nx.highfive.scripts.quests.Q00405_PathOfTheCleric.Q00405_PathOfTheCleric;
+import app.l2nx.highfive.scripts.quests.Q00406_PathOfTheElvenKnight.Q00406_PathOfTheElvenKnight;
 import app.l2nx.highfive.scripts.quests.Q00408_PathOfTheElvenWizard.Q00408_PathOfTheElvenWizard;
 import app.l2nx.highfive.scripts.quests.Q00409_PathOfTheElvenOracle.Q00409_PathOfTheElvenOracle;
 import app.l2nx.highfive.scripts.quests.Q00410_PathOfThePalusKnight.Q00410_PathOfThePalusKnight;
 import app.l2nx.highfive.scripts.quests.Q00411_PathOfTheAssassin.Q00411_PathOfTheAssassin;
+import app.l2nx.highfive.scripts.quests.Q00412_PathOfTheDarkWizard.Q00412_PathOfTheDarkWizard;
 import app.l2nx.highfive.scripts.quests.Q00413_PathOfTheShillienOracle.Q00413_PathOfTheShillienOracle;
 import app.l2nx.highfive.world.ai.NpcAi;
 import app.l2nx.highfive.world.spawn.Spawns;
@@ -45,6 +47,7 @@ class PathToAClassTest {
                 Arguments.of(new Q00402_PathOfTheHumanKnight(new Quests(), bag), 30417, 1161, "30417-04.htm"),
                 Arguments.of(new Q00404_PathOfTheHumanWizard(new Quests(), bag), 30391, 1292, "30391-03.htm"),
                 Arguments.of(new Q00405_PathOfTheCleric(new Quests(), bag), 30022, 1201, "30022-04.htm"),
+                Arguments.of(new Q00406_PathOfTheElvenKnight(new Quests(), bag), 30327, 1204, "30327-04.htm"),
                 Arguments.of(new Q00408_PathOfTheElvenWizard(new Quests(), bag), 30414, 1230, "30414-05.htm"),
                 Arguments.of(
                         new Q00409_PathOfTheElvenOracle(
@@ -54,6 +57,7 @@ class PathToAClassTest {
                         "30293-04.htm"),
                 Arguments.of(new Q00410_PathOfThePalusKnight(new Quests(), bag), 30329, 1244, "30329-04.htm"),
                 Arguments.of(new Q00411_PathOfTheAssassin(new Quests(), bag), 30416, 1252, "30416-04.htm"),
+                Arguments.of(new Q00412_PathOfTheDarkWizard(new Quests(), bag), 30421, 1261, "30421-04.htm"),
                 Arguments.of(new Q00413_PathOfTheShillienOracle(new Quests(), bag), 30330, 1270, "30330-04.htm"));
     }
 

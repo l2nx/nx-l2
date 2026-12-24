@@ -22,22 +22,25 @@
  */
 package app.l2nx.highfive.scripts.quests.Q10278_MutatedKaneusHeine;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.kaneus.Kaneus;
+import app.l2nx.highfive.scripts.quests.kaneus.KaneusCourse;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Mutated Kaneus - Heine (10278)<br>
  * Original Jython script by Gnacik on 2010-06-29.
  * @author nonom
  */
-public class Q10278_MutatedKaneusHeine extends Quest {
+@RequiredArgsConstructor
+public final class Q10278_MutatedKaneusHeine implements Script {
     // NPCs
     private static final int GOSTA = 30916;
     private static final int MINEVIA = 30907;
+
+    // Monsters
     private static final int BLADE_OTIS = 18562;
     private static final int WEIRD_BUNEI = 18564;
 
@@ -45,102 +48,32 @@ public class Q10278_MutatedKaneusHeine extends Quest {
     private static final int TISSUE_BO = 13834;
     private static final int TISSUE_WB = 13835;
 
-    public Q10278_MutatedKaneusHeine() {
-        super(10278);
-        addStartNpc(GOSTA);
-        addTalkId(GOSTA, MINEVIA);
-        addKillId(BLADE_OTIS, WEIRD_BUNEI);
-        registerQuestItems(TISSUE_BO, TISSUE_WB);
-    }
+    // Misc
+    private static final int MIN_LEVEL = 38;
+    private static final int ADENA = 50000;
+
+    private static final Kaneus KANEUS = Kaneus.builder()
+            .questId(10278)
+            .npc(GOSTA)
+            .magister(MINEVIA)
+            .minLevel(MIN_LEVEL)
+            .adena(ADENA)
+            .specimens(List.of(
+                    Kaneus.Specimen.builder()
+                            .monster(BLADE_OTIS)
+                            .tissue(TISSUE_BO)
+                            .build(),
+                    Kaneus.Specimen.builder()
+                            .monster(WEIRD_BUNEI)
+                            .tissue(TISSUE_WB)
+                            .build()))
+            .ending(".htm")
+            .build();
+
+    private final KaneusCourse course;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return getNoQuestMsg(player);
-        }
-
-        switch (event) {
-            case "30916-03.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "30907-03.htm": {
-                if (!hasQuestItems(player, TISSUE_BO, TISSUE_WB)) {
-                    return null;
-                }
-
-                giveAdena(player, 50000, true);
-                qs.exitQuest(false, true);
-                break;
-            }
-        }
-
-        return event;
-    }
-
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, -1, 1, npc);
-        if (qs != null) {
-            giveItems(qs.getPlayer(), tissueOf(npc), 1);
-            playSound(qs.getPlayer(), QuestSound.ITEMSOUND_QUEST_ITEMGET);
-        }
-    }
-
-    @Override
-    public boolean checkPartyMember(QuestState qs, Npc npc) {
-        return !hasQuestItems(qs.getPlayer(), tissueOf(npc));
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case GOSTA: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        htmltext = (player.getLevel() > 37) ? "30916-01.htm" : "30916-00.htm";
-                        break;
-                    }
-                    case State.STARTED: {
-                        htmltext = (hasQuestItems(player, TISSUE_BO) && hasQuestItems(player, TISSUE_WB))
-                                ? "30916-05.htm"
-                                : "30916-04.htm";
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = "30916-06.htm";
-                        break;
-                    }
-                }
-                break;
-            }
-            case MINEVIA: {
-                switch (qs.getState()) {
-                    case State.STARTED: {
-                        htmltext = (hasQuestItems(player, TISSUE_BO) && hasQuestItems(player, TISSUE_WB))
-                                ? "30907-02.htm"
-                                : "30907-01.htm";
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = getAlreadyCompletedMsg(player);
-                        break;
-                    }
-                    default: {
-                        break;
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
-
-    private static int tissueOf(Npc npc) {
-        return npc.getId() == BLADE_OTIS ? TISSUE_BO : TISSUE_WB;
+    public void register(ScriptRegistration on) {
+        course.register(on, KANEUS);
     }
 }

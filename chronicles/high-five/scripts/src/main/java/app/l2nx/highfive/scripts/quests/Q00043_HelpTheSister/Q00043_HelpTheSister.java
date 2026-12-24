@@ -19,26 +19,27 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00043_HelpTheSister;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.scripts.quests.petticket.PetTicketCourse;
+import app.l2nx.highfive.scripts.quests.petticket.PetTicketErrand;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Help The Sister! (43)<br>
  * Original Jython script by zerghase.
  * @author malyelfik
  */
-public class Q00043_HelpTheSister extends Quest {
+@RequiredArgsConstructor
+public final class Q00043_HelpTheSister implements Script {
     // NPCs
     private static final int COOPER = 30829;
     private static final int GALLADUCCI = 30097;
 
     // Monsters
-    private static final int SPECTER = 20171;
     private static final int SORROW_MAIDEN = 20197;
+    private static final int SPECTER = 20171;
 
     // Items
     private static final int CRAFTED_DAGGER = 220;
@@ -46,142 +47,22 @@ public class Q00043_HelpTheSister extends Quest {
     private static final int MAP = 7551;
     private static final int PET_TICKET = 7584;
 
-    public Q00043_HelpTheSister() {
-        super(43);
-        addStartNpc(COOPER);
-        addTalkId(COOPER, GALLADUCCI);
-        addKillId(SORROW_MAIDEN, SPECTER);
-        registerQuestItems(MAP, MAP_PIECE);
-    }
+    private static final PetTicketErrand ERRAND = PetTicketErrand.builder()
+            .questId(43)
+            .npc(COOPER)
+            .helper(GALLADUCCI)
+            .minLevel(26)
+            .monsters(List.of(SORROW_MAIDEN, SPECTER))
+            .tool(CRAFTED_DAGGER)
+            .mapPiece(MAP_PIECE)
+            .map(MAP)
+            .ticket(PET_TICKET)
+            .build();
+
+    private final PetTicketCourse course;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return getNoQuestMsg(player);
-        }
-
-        String htmltext = event;
-        switch (event) {
-            case "30829-01.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "30829-03.html": {
-                if (hasQuestItems(player, CRAFTED_DAGGER)) {
-                    takeItems(player, CRAFTED_DAGGER, 1);
-                    qs.setCond(2, true);
-                } else {
-                    htmltext = getNoQuestMsg(player);
-                }
-                break;
-            }
-            case "30829-06.html": {
-                if (getQuestItemsCount(player, MAP_PIECE) >= 30) {
-                    takeItems(player, MAP_PIECE, -1);
-                    giveItems(player, MAP, 1);
-                    qs.setCond(4, true);
-                } else {
-                    htmltext = "30829-06a.html";
-                }
-                break;
-            }
-            case "30097-02.html": {
-                if (hasQuestItems(player, MAP)) {
-                    takeItems(player, MAP, -1);
-                    qs.setCond(5, true);
-                } else {
-                    htmltext = "30097-02a.html";
-                }
-                break;
-            }
-            case "30829-09.html": {
-                if (qs.getCond() != 5) {
-                    return null;
-                }
-
-                giveItems(player, PET_TICKET, 1);
-                qs.exitQuest(false, true);
-                break;
-            }
-        }
-
-        return htmltext;
-    }
-
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && qs.isCond(2)) {
-            collectItems(player, MAP_PIECE, 1);
-            if (getQuestItemsCount(player, MAP_PIECE) >= 30) {
-                qs.setCond(3, true);
-            } else {
-                playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            }
-        }
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case COOPER: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        htmltext = (player.getLevel() >= 26) ? "30829-00.htm" : "30829-00a.html";
-                        break;
-                    }
-                    case State.STARTED: {
-                        switch (qs.getCond()) {
-                            case 1: {
-                                htmltext = hasQuestItems(player, CRAFTED_DAGGER) ? "30829-02.html" : "30829-02a.html";
-                                break;
-                            }
-                            case 2: {
-                                htmltext = "30829-04.html";
-                                break;
-                            }
-                            case 3: {
-                                htmltext = "30829-05.html";
-                                break;
-                            }
-                            case 4: {
-                                htmltext = "30829-07.html";
-                                break;
-                            }
-                            case 5: {
-                                htmltext = "30829-08.html";
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = getAlreadyCompletedMsg(player);
-                        break;
-                    }
-                }
-                break;
-            }
-            case GALLADUCCI: {
-                if (qs.isStarted()) {
-                    switch (qs.getCond()) {
-                        case 4: {
-                            htmltext = "30097-01.html";
-                            break;
-                        }
-                        case 5: {
-                            htmltext = "30097-03.html";
-                            break;
-                        }
-                    }
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        course.register(on, ERRAND);
     }
 }

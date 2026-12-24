@@ -19,18 +19,22 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00152_ShardsOfGolem;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Shards of Golem (152)
  * @author xban1x
  */
-public class Q00152_ShardsOfGolem extends Quest {
+@RequiredArgsConstructor
+public final class Q00152_ShardsOfGolem implements Script {
     // NPCs
     private static final int HARRYS = 30035;
     private static final int ALTRAN = 30283;
@@ -47,140 +51,119 @@ public class Q00152_ShardsOfGolem extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 10;
+    private static final int SHARDS = 5;
+    private static final double CHANCE = 0.3;
 
-    public Q00152_ShardsOfGolem() {
-        super(152);
-        addStartNpc(HARRYS);
-        addTalkId(HARRYS, ALTRAN);
-        addKillId(STONE_GOLEM);
-        registerQuestItems(HARRYS_1ST_RECIEPT, HARRYS_2ND_RECIEPT, GOLEM_SHARD, TOOL_BOX);
-    }
+    private static final int SHOW_THE_RECEIPT = 1;
+    private static final int COLLECT = 2;
+    private static final int RETURN_TO_ALTRAN = 3;
+    private static final int BRING_THE_TOOLS = 4;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs != null) {
-            switch (event) {
-                case "30035-03.htm": {
-                    if (!qs.isCreated()) {
-                        return null;
-                    }
-
-                    qs.startQuest();
-                    giveItems(player, HARRYS_1ST_RECIEPT, 1);
-                    htmltext = event;
-                    break;
-                }
-                case "30283-02.html": {
-                    if (qs.isCond(1) && hasQuestItems(player, HARRYS_1ST_RECIEPT)) {
-                        takeItems(player, HARRYS_1ST_RECIEPT, -1);
-                        giveItems(player, HARRYS_2ND_RECIEPT, 1);
-                        qs.setCond(2, true);
-                        htmltext = event;
-                    }
-                    break;
-                }
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null) && qs.isCond(2) && (getRandom(100) < 30) && (getQuestItemsCount(killer, GOLEM_SHARD) < 5)) {
-            collectItems(killer, GOLEM_SHARD, 1);
-            if (getQuestItemsCount(killer, GOLEM_SHARD) >= 5) {
-                qs.setCond(3, true);
-            } else {
-                playSound(killer, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest =
+                quests.define(on, 152).items(HARRYS_1ST_RECIEPT, HARRYS_2ND_RECIEPT, GOLEM_SHARD, TOOL_BOX);
+
+        quest.start(HARRYS)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30035-01.htm")
+                .offer("30035-02.htm")
+                .accept("30035-03.htm", this::handOverTheReceipt);
+        quest.talk(HARRYS).atStep(SHOW_THE_RECEIPT).run(this::hurryToAltran);
+        quest.talk(HARRYS).atStep(COLLECT, RETURN_TO_ALTRAN).run(this::waitForTheTools);
+        quest.talk(HARRYS).atStep(BRING_THE_TOOLS).run(this::reward);
+
+        quest.talk(ALTRAN).atStep(SHOW_THE_RECEIPT).run(this::readTheReceipt);
+        quest.talk(ALTRAN).atStep(COLLECT).run(this::askForShards);
+        quest.talk(ALTRAN).atStep(RETURN_TO_ALTRAN).run(this::makeTheTools);
+        quest.talk(ALTRAN).atStep(BRING_THE_TOOLS).run(this::sendBack);
+        quest.link(ALTRAN, "30283-02.html").atStep(SHOW_THE_RECEIPT).run(this::takeTheReceipt);
+
+        quest.kill(STONE_GOLEM).atStep(COLLECT).byKiller().run(this::collect);
+    }
+
+    private void handOverTheReceipt(QuestClick click) {
+        items.give(click.player(), HARRYS_1ST_RECIEPT, 1);
+        click.open("30035-03.htm");
+    }
+
+    private void hurryToAltran(QuestTalk talk) {
+        if (items.has(talk.player(), HARRYS_1ST_RECIEPT)) {
+            talk.open("30035-04a.html");
+        } else {
+            talk.openNothingHere();
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (npc.getId()) {
-            case HARRYS: {
-                switch (qs.getState()) {
-                    case State.CREATED: {
-                        htmltext = player.getLevel() >= MIN_LEVEL ? "30035-02.htm" : "30035-01.htm";
-                        break;
-                    }
-                    case State.STARTED: {
-                        switch (qs.getCond()) {
-                            case 1: {
-                                if (hasQuestItems(player, HARRYS_1ST_RECIEPT)) {
-                                    htmltext = "30035-04a.html";
-                                }
-                                break;
-                            }
-                            case 2:
-                            case 3: {
-                                if (hasQuestItems(player, HARRYS_2ND_RECIEPT)) {
-                                    htmltext = "30035-04.html";
-                                }
-                                break;
-                            }
-                            case 4: {
-                                if (hasQuestItems(player, HARRYS_2ND_RECIEPT, TOOL_BOX)) {
-                                    giveItems(player, WOODEN_BREASTPLATE, 1);
-                                    addExpAndSp(player, 5000, 0);
-                                    qs.exitQuest(false, true);
-                                    htmltext = "30035-05.html";
-                                }
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case State.COMPLETED: {
-                        htmltext = getAlreadyCompletedMsg(player);
-                        break;
-                    }
-                }
-                break;
-            }
-            case ALTRAN: {
-                switch (qs.getCond()) {
-                    case 1: {
-                        if (hasQuestItems(player, HARRYS_1ST_RECIEPT)) {
-                            htmltext = "30283-01.html";
-                        }
-                        break;
-                    }
-                    case 2: {
-                        if (hasQuestItems(player, HARRYS_2ND_RECIEPT)
-                                && (getQuestItemsCount(player, GOLEM_SHARD) < 5)) {
-                            htmltext = "30283-03.html";
-                        }
-                        break;
-                    }
-                    case 3: {
-                        if (hasQuestItems(player, HARRYS_2ND_RECIEPT)
-                                && (getQuestItemsCount(player, GOLEM_SHARD) >= 5)) {
-                            takeItems(player, GOLEM_SHARD, -1);
-                            giveItems(player, TOOL_BOX, 1);
-                            qs.setCond(4, true);
-                            htmltext = "30283-04.html";
-                        }
-                        break;
-                    }
-                    case 4: {
-                        if (hasQuestItems(player, HARRYS_2ND_RECIEPT, TOOL_BOX)) {
-                            htmltext = "30283-05.html";
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
+    private void waitForTheTools(QuestTalk talk) {
+        if (items.has(talk.player(), HARRYS_2ND_RECIEPT)) {
+            talk.open("30035-04.html");
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void readTheReceipt(QuestTalk talk) {
+        if (items.has(talk.player(), HARRYS_1ST_RECIEPT)) {
+            talk.open("30283-01.html");
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void takeTheReceipt(QuestClick click) {
+        if (items.has(click.player(), HARRYS_1ST_RECIEPT)) {
+            items.takeAll(click.player(), HARRYS_1ST_RECIEPT);
+            items.give(click.player(), HARRYS_2ND_RECIEPT, 1);
+            click.progress().advanceTo(COLLECT);
+            click.open("30283-02.html");
+        }
+    }
+
+    private void collect(QuestKill kill) {
+        if (items.collect(kill.player(), kill.npc(), GOLEM_SHARD, 1, SHARDS, CHANCE)) {
+            kill.progress().advanceQuietlyTo(RETURN_TO_ALTRAN);
+        }
+    }
+
+    private void askForShards(QuestTalk talk) {
+        if (items.has(talk.player(), HARRYS_2ND_RECIEPT) && (items.count(talk.player(), GOLEM_SHARD) < SHARDS)) {
+            talk.open("30283-03.html");
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void makeTheTools(QuestTalk talk) {
+        if (items.has(talk.player(), HARRYS_2ND_RECIEPT) && (items.count(talk.player(), GOLEM_SHARD) >= SHARDS)) {
+            items.takeAll(talk.player(), GOLEM_SHARD);
+            items.give(talk.player(), TOOL_BOX, 1);
+            talk.progress().advanceTo(BRING_THE_TOOLS);
+            talk.open("30283-04.html");
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void sendBack(QuestTalk talk) {
+        if (items.hasAll(talk.player(), HARRYS_2ND_RECIEPT, TOOL_BOX)) {
+            talk.open("30283-05.html");
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void reward(QuestTalk talk) {
+        if (!items.hasAll(talk.player(), HARRYS_2ND_RECIEPT, TOOL_BOX)) {
+            talk.openNothingHere();
+            return;
         }
 
-        return htmltext;
+        items.give(talk.player(), WOODEN_BREASTPLATE, 1);
+        quests.rewardExperience(talk.player(), 5000, 0);
+        talk.progress().finish();
+        talk.open("30035-05.html");
     }
 }
