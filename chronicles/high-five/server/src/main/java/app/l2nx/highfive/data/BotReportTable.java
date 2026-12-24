@@ -306,7 +306,7 @@ public class BotReportTable implements CharacterRowHolder {
 
         if (rcd != null) {
             if (rcd.alredyReportedBy(reporterId)) {
-                reporter.tell(MessageKey.C1_PURCHASED_S3_S2_S);
+                reporter.tell(MessageKey.YOU_CANNOT_REPORT_THIS_PERSON_AGAIN_AT_THIS_TIME);
                 return false;
             }
 
@@ -327,9 +327,10 @@ public class BotReportTable implements CharacterRowHolder {
 
             final long reuse = (ClockBridge.wallMillis() - rcdRep.getLastReporTime());
             if (reuse < GeneralConfig.BOTREPORT_REPORT_DELAY) {
-                final MessageShownBuilder sm =
-                        MessageShown.builder(MessageKey.FIVE_YEARS_HAVE_PASSED_SINCE_THIS_CHARACTER_S_CREATION);
-                sm.number((int) (reuse / 60000));
+                final MessageShownBuilder sm = MessageShown.builder(
+                        MessageKey
+                                .YOU_CAN_MAKE_ANOTHER_REPORT_IN_S1_MINUTE_S_YOU_HAVE_S2_POINTS_REMAINING_ON_THIS_ACCOUNT);
+                sm.number(Math.ceilDiv(GeneralConfig.BOTREPORT_REPORT_DELAY - reuse, 60_000));
                 sm.number(rcdRep.getPointsLeft());
                 reporter.tell(sm.build());
                 return false;
