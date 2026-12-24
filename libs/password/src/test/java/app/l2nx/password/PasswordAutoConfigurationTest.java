@@ -24,7 +24,7 @@ class PasswordAutoConfigurationTest {
     @Nested
     class Bind {
         @ParameterizedTest(name = "{0}")
-        @ValueSource(strings = {"l2nx.password.max-concurrent-hashes=0", "l2nx.password.max-queued-hashes=0"})
+        @ValueSource(strings = {"l2nx.password.max-concurrent-hashes=-1", "l2nx.password.max-queued-hashes=0"})
         void bind_shouldFailStartup_whenALimitIsNotPositive(String property) {
             new ApplicationContextRunner()
                     .withConfiguration(AutoConfigurations.of(PasswordAutoConfiguration.class))

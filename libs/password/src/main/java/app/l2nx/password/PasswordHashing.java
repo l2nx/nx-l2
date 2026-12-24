@@ -13,18 +13,21 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Each hash holds 19 MiB of heap and a core for its whole run, so the thread count bounds how many run at once and the
  * queue bounds the wait.
  */
+@Slf4j
 public final class PasswordHashing implements AutoCloseable {
     private static final String NAME = "l2nx-password";
 
     private final ExecutorService executor;
 
     public PasswordHashing(PasswordProperties properties, MeterRegistry registry) {
-        final int threads = properties.maxConcurrentHashes();
+        final int threads = properties.hashesAtOnce();
+        log.info("Checks {} passwords at once, {} more may wait", threads, properties.maxQueuedHashes());
         executor = ExecutorServiceMetrics.monitor(
                 registry,
                 new ThreadPoolExecutor(
