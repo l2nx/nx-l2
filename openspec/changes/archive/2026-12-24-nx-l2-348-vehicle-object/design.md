@@ -30,3 +30,13 @@ The place is computed from the start of the leg, not added up step by step. The 
 ## Fuel
 
 Refuelling and consumption go through one place that changes the licence. The licence joins the transaction of what is paid; the consumption of each minute only marks it changed.
+
+## A restart
+
+A ship is only in memory, so a stop or a fall of the server takes the airship of a clan away. The licence keeps that its summon is paid, from the commit that takes the stones to the one after it is put away, and the next summon is free.
+
+Rejected: to put the airship into a dock again. A dock holds one, so two clans would not both find theirs, and an empty one leaves the dock after five minutes, before most of the clan has logged in.
+
+A passenger is stored where it would be put ashore, as `ReturnPlace` does it for a contest. Before, only a logout put it there: when the server fell, it was stored in the air.
+
+> 🤖 Machine decision, 2026-12-24: the next summon is free, instead of an airship that waits in a dock. Not validated by a human.

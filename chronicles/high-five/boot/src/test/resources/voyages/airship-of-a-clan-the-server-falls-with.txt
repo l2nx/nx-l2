@@ -1,0 +1,4 @@
+20000 crew gets fe6500<ship>0342fcffa0d4030070170000533dfcffabd9030007110000
+40000 - crew is found at -247746 251079 4328 next time
+40000 crew gets 08<ship>01000000
+40000 crew gets 08<helm>01000000

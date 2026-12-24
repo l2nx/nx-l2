@@ -12,6 +12,7 @@
 - [x] 2.5 `Vehicle` on `WorldObject`; the AI classes, the stats, the templates and the subclasses go.
 - [x] 2.6 The fuel in the licence (#638).
 - [x] 2.7 The other client sees ships and steers them (`VehicleMappers` and `VehicleDecoders`). No real client confirms the packets.
+- [x] 2.8 The paid summon in the licence, passengers stored ashore (#705).
 
 ## 3. Walks over the creatures of the world
 
