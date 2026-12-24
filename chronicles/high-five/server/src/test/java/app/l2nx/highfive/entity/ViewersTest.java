@@ -25,6 +25,7 @@ import app.l2nx.network.test.RecordingExecutor;
 import app.l2nx.network.test.TestChannels;
 import app.l2nx.protocol.codec.crypt.GameFrameCipher;
 import io.netty.channel.embedded.EmbeddedChannel;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.LinkedHashSet;
@@ -44,6 +45,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
 class ViewersTest {
+    /** Between two broadcasts nobody waits: the executors of this test run no timers. */
+    private static final NetworkProperties AT_ONCE =
+            NetworkProperties.defaults().toBuilder().flushInterval(Duration.ofNanos(1)).build();
+
     private static final List<Player> NUMBERED = numbered();
 
     private final Viewers viewers = new Viewers();
@@ -429,10 +434,10 @@ class ViewersTest {
         channels.add(channel);
         final NetworkMetrics metrics = Connections.metrics(channel);
         final GameFrameCipher cipher = GameFrameCipher.server();
-        final OutboundQueue outbound = new OutboundQueue(cipher, NetworkProperties.defaults(), metrics);
+        final OutboundQueue outbound = new OutboundQueue(cipher, AT_ONCE, metrics);
         channel.pipeline().addLast(eventLoop, outbound);
         final GameConnection connection =
-                new GameConnection(channel, cipher, outbound, metrics, NetworkProperties.defaults());
+                new GameConnection(channel, cipher, outbound, metrics, AT_ONCE);
         connection.accept(adapter, 273);
         final Player player = mock(Player.class, withSettings().stubOnly());
         when(player.getObjectId()).thenReturn(channels.size());
