@@ -195,11 +195,11 @@ public final class MassWork {
 
     /**
      * The rest of the exit that runs now, before all others of its kind: whoever is waited for at a screen is gone before the next one
-     * begins. Outside of a piece it is of {@link Kind#LEAVING}.
+     * begins. Outside of a piece the player has left at its own word and is the one who waits there.
      */
     public static void goOnLeaving(Runnable rest) {
         WorldPartition.assertOwner();
-        runNext(installed.runs == null ? Kind.LEAVING : installed.runs, null, rest);
+        runNext(installed.runs == null ? Kind.PLAYER : installed.runs, null, rest);
     }
 
     /**
