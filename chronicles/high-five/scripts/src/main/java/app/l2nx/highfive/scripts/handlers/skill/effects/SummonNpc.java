@@ -104,8 +104,7 @@ public class SummonNpc extends AbstractEffect {
                 player.setDecoy(decoy);
                 break;
             }
-            case "EffectPoint": // TODO: Implement proper signet skills.
-            {
+            case "EffectPoint": { // The script NpcBuffers lets it work.
                 final EffectPoint effectPoint = new EffectPoint(npcTemplate, player);
                 Health.fill(effectPoint);
                 int x = player.getX();
