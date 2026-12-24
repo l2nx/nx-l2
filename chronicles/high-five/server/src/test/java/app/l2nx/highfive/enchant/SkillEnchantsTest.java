@@ -114,7 +114,6 @@ class SkillEnchantsTest {
         when(player.getCharacterId()).thenReturn(UUID.randomUUID());
         when(player.getPlayerClass()).thenReturn(PlayerClass.DUELIST);
         when(player.getLevel()).thenReturn(80);
-        when(player.isAllowedToEnchantSkills()).thenReturn(true);
         lists = mockStatic(SkillList.class);
         listen();
 
@@ -494,7 +493,7 @@ class SkillEnchantsTest {
                             .YOU_CANNOT_USE_THE_SKILL_ENHANCING_FUNCTION_ON_THIS_LEVEL_YOU_CAN_USE_THE_CORRESPONDING_FUNCTION_ON_LEVELS_HIGHER_THAN_76LV;
                 }
                 default -> {
-                    when(player.isAllowedToEnchantSkills()).thenReturn(false);
+                    when(player.isInStance()).thenReturn(true);
                     yield MessageKey
                             .YOU_CANNOT_USE_THE_SKILL_ENHANCING_FUNCTION_IN_THIS_CLASS_YOU_CAN_USE_THE_SKILL_ENHANCING_FUNCTION_UNDER_OFF_BATTLE_STATUS_AND_CANNOT_USE_THE_FUNCTION_WHILE_TRANSFORMING_BATTLING_AND_ON_BOARD;
                 }

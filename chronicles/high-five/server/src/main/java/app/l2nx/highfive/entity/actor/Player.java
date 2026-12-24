@@ -3603,31 +3603,6 @@ public class Player extends Playable {
         }
     }
 
-    public boolean isAllowedToEnchantSkills() {
-        WorldPartition.assertOwner();
-        if (PlayerClasses.of(this).isChanging()) {
-            return false;
-        }
-
-        if (isTransformed() || isInStance()) {
-            return false;
-        }
-
-        if (AttackStanceTaskManager.getInstance().hasAttackStanceTask(this)) {
-            return false;
-        }
-
-        if (isCastingNow() || isCastingSimultaneouslyNow()) {
-            return false;
-        }
-
-        if (Vehicle.isAboard(this)) {
-            return false;
-        }
-
-        return true;
-    }
-
     public int checkBirthDay() {
         WorldPartition.assertOwner();
         final Calendar now = ClockBridge.calendar();
