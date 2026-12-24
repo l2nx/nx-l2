@@ -207,21 +207,21 @@ public class AvantGarde extends Script {
                             }
                         }
 
+                        // Let's consume all certification books, even those not present in database.
+                        for (int itemId : ITEMS) {
+                            final Item item = player.getInventory().getItemByItemId(itemId);
+                            if (item != null) {
+                                log.warn(
+                                        "{}: {} had 'extra' certification skill books while cancelling sub-class"
+                                                + " certifications!",
+                                        getClass().getName(),
+                                        player);
+                                ItemTransfers.take(ItemProcessType.DESTROY, player, item, item.getCount(), npc);
+                            }
+                        }
+
                         htmltext = "32323-09no.html";
                         player.sendSkillList();
-                    }
-
-                    // Let's consume all certification books, even those not present in database.
-                    for (int itemId : ITEMS) {
-                        final Item item = player.getInventory().getItemByItemId(itemId);
-                        if (item != null) {
-                            log.warn(
-                                    "{}: {} had 'extra' certification skill books while cancelling sub-class"
-                                            + " certifications!",
-                                    getClass().getName(),
-                                    player);
-                            ItemTransfers.take(ItemProcessType.DESTROY, player, item, item.getCount(), npc);
-                        }
                     }
                 }
                 break;
