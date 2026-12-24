@@ -76,7 +76,7 @@ class KeyMappingTableTest extends RepositoryTest {
     }
 
     @Test
-    void rows_shouldFollowTheStoredMappings_andDropAnEmptyOne() {
+    void rows_shouldFollowTheStoredMappings_andNotAnEmptyOne() {
         DATA.template().insertAll(List.of(row("p267", (byte) 1), row("p557", (byte) 2)));
 
         WorldLoopExtension.runInPass(() -> {
@@ -84,8 +84,7 @@ class KeyMappingTableTest extends RepositoryTest {
             keyMappings.store(player, "p267", new byte[] {9});
             keyMappings.store(player, "p557", new byte[0]);
 
-            assertThat(table.rows(player)).containsExactly(row("p267", (byte) 9));
-            assertThat(keyMappings.find(player, "p557")).isNull();
+            assertThat(table.rows(player)).containsExactlyInAnyOrder(row("p267", (byte) 9), row("p557", (byte) 2));
         });
     }
 
