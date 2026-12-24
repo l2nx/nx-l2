@@ -21,6 +21,9 @@ public interface PlayerLifecycle {
     /** Follows each {@link #entered} once, still in the world and before the save. The components stay attached. */
     default void leaving(Player player) {}
 
+    /** A game master in the world hides from the players or shows up again: {@code HiddenGameMasters} tells which. */
+    default void hidingChanged(Player player) {}
+
     /**
      * Another class is active, by a switch to another class index or by a class transfer, and its skills are in. After a
      * switch the limits of HP, MP and CP follow and then the client is shown the new class. State per class is kept for all classes at once, so there is nothing to load here.

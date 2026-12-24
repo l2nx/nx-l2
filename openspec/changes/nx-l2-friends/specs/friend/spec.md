@@ -25,12 +25,17 @@ Two characters SHALL be friends of each other or not at all, in the game and aft
 
 ### Requirement: Friends know who is in the game
 
-A friend SHALL learn when a player enters or leaves the game. The window of friends SHALL show the level and the class of every friend to clients that have a place for them, also of those who are away.
+A friend SHALL learn when a player enters or leaves the game. The window of friends SHALL show the level and the class of every friend to clients that have a place for them, also of those who are away. A game master who is invisible is away for friends, and comes or goes when they show up or hide.
 
 #### Scenario: Asking twice
 
 - **WHEN** a client asks for the window again before the first answer has come
 - **THEN** the server reads the database once
+
+#### Scenario: A hidden game master
+
+- **WHEN** an invisible game master enters or leaves the game
+- **THEN** no friend is told, and the window of friends shows them as away
 
 ### Requirement: Private messages reach friends only
 
