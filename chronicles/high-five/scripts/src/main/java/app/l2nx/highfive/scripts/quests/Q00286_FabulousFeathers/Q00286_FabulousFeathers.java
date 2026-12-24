@@ -19,103 +19,81 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00286_FabulousFeathers;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Fabulous Feathers (286).
  * @author xban1x
  */
-public class Q00286_FabulousFeathers extends Quest {
+@RequiredArgsConstructor
+public final class Q00286_FabulousFeathers implements Script {
     // NPC
     private static final int ERINU = 32164;
 
     // Item
-    private static final ItemHolder COMMANDERS_FEATHER = new ItemHolder(9746, 80);
+    private static final int COMMANDERS_FEATHER = 9746;
 
     // Monsters
-    private static final Map<Integer, Double> MOB_DROP_CHANCES = new HashMap<>();
-
-    static {
-        MOB_DROP_CHANCES.put(22251, 0.748); // Shady Muertos Captain
-        MOB_DROP_CHANCES.put(22253, 0.772); // Shady Muertos Warrior
-        MOB_DROP_CHANCES.put(22254, 0.772); // Shady Muertos Archer
-        MOB_DROP_CHANCES.put(22255, 0.796); // Shady Muertos Commander
-        MOB_DROP_CHANCES.put(22256, 0.952); // Shady Muertos Wizard
-    }
+    private static final Map<Integer, Double> CHANCES_OF_A_FEATHER = Map.of(
+            22251, 0.748, // Shady Muertos Captain
+            22253, 0.772, // Shady Muertos Warrior
+            22254, 0.772, // Shady Muertos Archer
+            22255, 0.796, // Shady Muertos Commander
+            22256, 0.952); // Shady Muertos Wizard
 
     // Misc
     private static final int MIN_LEVEL = 17;
+    private static final int FEATHERS = 80;
 
-    public Q00286_FabulousFeathers() {
-        super(286);
-        addStartNpc(ERINU);
-        addTalkId(ERINU);
-        addKillId(MOB_DROP_CHANCES.keySet());
-        registerQuestItems(COMMANDERS_FEATHER.getId());
-    }
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String html = null;
-        if (qs == null) {
-            return html;
-        }
-
-        switch (event) {
-            case "32164-03.htm": {
-                qs.startQuest();
-                html = event;
-                break;
-            }
-            case "32164-06.html": {
-                if (qs.isCond(2) && hasItem(player, COMMANDERS_FEATHER)) {
-                    takeItem(player, COMMANDERS_FEATHER);
-                    giveAdena(player, 4160, true);
-                    qs.exitQuest(true, true);
-                    html = event;
-                } else {
-                    html = "32164-07.html";
-                }
-                break;
-            }
-        }
-
-        return html;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, 1, 3, npc);
-        if ((qs != null)
-                && giveItemRandomly(
-                        qs.getPlayer(),
-                        npc,
-                        COMMANDERS_FEATHER.getId(),
-                        1,
-                        COMMANDERS_FEATHER.getCount(),
-                        MOB_DROP_CHANCES.get(npc.getId()),
-                        true)) {
-            qs.setCond(2);
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 286).items(COMMANDERS_FEATHER);
+
+        quest.start(ERINU)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "32164-02.htm")
+                .offer("32164-01.htm")
+                .accept("32164-03.htm");
+        quest.talk(ERINU).atStep(COLLECT).open("32164-05.html");
+        quest.talk(ERINU).atStep(RETURN).run(this::askForTheFeathers);
+        quest.link(ERINU, "32164-06.html").atStep(COLLECT, RETURN).run(this::reward);
+
+        CHANCES_OF_A_FEATHER.forEach((monster, chance) ->
+                quest.kill(monster).atStep(COLLECT).byRandomMember().run(kill -> collect(kill, chance)));
+    }
+
+    private void collect(QuestKill kill, double chance) {
+        if (items.collect(kill.player(), kill.npc(), COMMANDERS_FEATHER, 1, FEATHERS, chance)) {
+            kill.progress().advanceQuietlyTo(RETURN);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String html = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            html = ((player.getLevel() >= MIN_LEVEL) ? "32164-01.htm" : "32164-02.htm");
-        } else if (qs.isStarted()) {
-            html = ((qs.isCond(2) && hasItem(player, COMMANDERS_FEATHER)) ? "32164-04.html" : "32164-05.html");
+    private void askForTheFeathers(QuestTalk talk) {
+        talk.open(items.count(talk.player(), COMMANDERS_FEATHER) >= FEATHERS ? "32164-04.html" : "32164-05.html");
+    }
+
+    private void reward(QuestClick click) {
+        if (!click.progress().isAtStep(RETURN) || !items.take(click.player(), COMMANDERS_FEATHER, FEATHERS)) {
+            click.open("32164-07.html");
+            return;
         }
 
-        return html;
+        items.rewardAdena(click.player(), 4160);
+        click.progress().finishRepeatable();
+        click.open("32164-06.html");
     }
 }

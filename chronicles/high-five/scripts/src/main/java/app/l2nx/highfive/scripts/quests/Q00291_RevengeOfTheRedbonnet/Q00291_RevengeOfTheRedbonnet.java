@@ -19,24 +19,28 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00291_RevengeOfTheRedbonnet;
 
-import app.l2nx.highfive.config.PlayerConfig;
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.util.LocationUtil;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Revenge of the Redbonnet (291).
  * @author xban1x
  */
-public class Q00291_RevengeOfTheRedbonnet extends Quest {
+@RequiredArgsConstructor
+public final class Q00291_RevengeOfTheRedbonnet implements Script {
     // NPC
     private static final int MARYSE_REDBONNET = 30553;
 
     // Item
-    private static final ItemHolder BLACK_WOLF_PELT = new ItemHolder(1482, 40);
+    private static final int BLACK_WOLF_PELT = 1482;
 
     // Monster
     private static final int BLACK_WOLF = 20317;
@@ -50,66 +54,56 @@ public class Q00291_RevengeOfTheRedbonnet extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 4;
+    private static final int REQUIRED_PELTS = 40;
 
-    public Q00291_RevengeOfTheRedbonnet() {
-        super(291);
-        addStartNpc(MARYSE_REDBONNET);
-        addTalkId(MARYSE_REDBONNET);
-        addKillId(BLACK_WOLF);
-        registerQuestItems(BLACK_WOLF_PELT.getId());
-    }
+    private static final int COLLECT = 1;
+    private static final int RETURN = 2;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if ((qs != null) && event.equals("30553-03.htm")) {
-            qs.startQuest();
-            return event;
-        }
-
-        return null;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getQuestState(killer, false);
-        if ((qs != null)
-                && qs.isCond(1)
-                && LocationUtil.checkIfInRange(PlayerConfig.ALT_PARTY_RANGE, npc, killer, true)
-                && giveItemRandomly(
-                        qs.getPlayer(), npc, BLACK_WOLF_PELT.getId(), 1, BLACK_WOLF_PELT.getCount(), 1, true)) {
-            qs.setCond(2);
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 291).items(BLACK_WOLF_PELT);
+
+        quest.start(MARYSE_REDBONNET)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30553-01.htm")
+                .offer("30553-02.htm")
+                .accept("30553-03.htm");
+        quest.talk(MARYSE_REDBONNET).atStep(COLLECT).open("30553-04.html");
+        quest.talk(MARYSE_REDBONNET).atStep(RETURN).run(this::reward);
+
+        quest.kill(BLACK_WOLF).atStep(COLLECT).byKiller().run(this::collect);
+    }
+
+    private void collect(QuestKill kill) {
+        if (items.collect(kill.player(), kill.npc(), BLACK_WOLF_PELT, 1, REQUIRED_PELTS)) {
+            kill.progress().advanceQuietlyTo(RETURN);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String html = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            html = ((player.getLevel() >= MIN_LEVEL) ? "30553-02.htm" : "30553-01.htm");
-        } else if (qs.isStarted()) {
-            if (qs.isCond(2) && hasItem(player, BLACK_WOLF_PELT)) {
-                takeItem(player, BLACK_WOLF_PELT);
-                final int chance = getRandom(100);
-                if (chance <= 2) {
-                    giveItems(player, GRANDMAS_PEARL, 1);
-                } else if (chance <= 20) {
-                    giveItems(player, GRANDMAS_MIRROR, 1);
-                } else if (chance <= 45) {
-                    giveItems(player, GRANDMAS_NECKLACE, 1);
-                } else {
-                    giveItems(player, GRANDMAS_HAIRPIN, 1);
-                    giveItems(player, SCROLL_OF_ESCAPE, 1);
-                }
-
-                qs.exitQuest(true, true);
-                html = "30553-05.html";
-            } else {
-                html = "30553-04.html";
-            }
+    private void reward(QuestTalk talk) {
+        if (!items.take(talk.player(), BLACK_WOLF_PELT, REQUIRED_PELTS)) {
+            talk.open("30553-04.html");
+            return;
         }
 
-        return html;
+        giveAnArticleOfGrandma(talk.player());
+        talk.progress().finishRepeatable();
+        talk.open("30553-05.html");
+    }
+
+    private void giveAnArticleOfGrandma(Player player) {
+        final int drawn = ClockBridge.random().nextInt(100);
+        if (drawn < 3) {
+            items.give(player, GRANDMAS_PEARL, 1);
+        } else if (drawn < 21) {
+            items.give(player, GRANDMAS_MIRROR, 1);
+        } else if (drawn < 46) {
+            items.give(player, GRANDMAS_NECKLACE, 1);
+        } else {
+            items.give(player, GRANDMAS_HAIRPIN, 1);
+            items.give(player, SCROLL_OF_ESCAPE, 1);
+        }
     }
 }
