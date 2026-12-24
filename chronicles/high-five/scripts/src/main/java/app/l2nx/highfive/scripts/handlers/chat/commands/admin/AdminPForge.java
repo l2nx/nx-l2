@@ -155,8 +155,7 @@ public class AdminPForge implements IAdminCommandHandler {
     }
 
     private void showSendUsage(Player activeChar, String[] opCodes, String format) {
-        activeChar.sendSysMessage(
-                "Usage: //forge_send sc|sb opcode1[;opcode2[;opcode3]][ format value1 ... valueN] ");
+        activeChar.sendSysMessage("Usage: //forge_send sc|sb opcode1[;opcode2[;opcode3]][ format value1 ... valueN] ");
         if (opCodes == null) {
             showMainPage(activeChar);
         } else {
