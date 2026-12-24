@@ -11995,18 +11995,34 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     .toList();
             assertThat(events).as("the watch has seen nothing").isNotEmpty();
 
-            final Map<Boolean, List<String>> loaded = events.stream()
+            final Map<Boolean, Map<String, String>> loaded = events.stream()
                     // A thread of the JVM itself has no name in Java.
                     .filter(event -> "l2nx-loop-world"
                             .equals(event.getThread("eventThread").getJavaName()))
                     .filter(event -> !isForTheTests(event))
-                    .map(event -> event.getClass("loadedClass").getName())
-                    .distinct()
-                    // A lambda has an address in its name: the JVM makes it in memory.
-                    .collect(Collectors.partitioningBy(name -> name.contains(".0x")));
+                    .collect(Collectors.partitioningBy(
+                            // A lambda has an address in its name: the JVM makes it in memory.
+                            event -> nameOf(event).contains(".0x"),
+                            Collectors.toMap(ClassesInPlay::nameOf, ClassesInPlay::stackOf, (first, again) -> first)));
             reporter.publishEntry(
                     "lambdas made by the loop", String.valueOf(loaded.get(true).size()));
             assertThat(loaded.get(false)).isEmpty();
+        }
+
+        private static String nameOf(RecordedEvent event) {
+            return event.getClass("loadedClass").getName();
+        }
+
+        /** Who has asked for the class: without it another run would be needed to find that out. */
+        private static String stackOf(RecordedEvent event) {
+            return Stream.ofNullable(event.getStackTrace())
+                    .flatMap(trace -> trace.getFrames().stream())
+                    .map(frame -> "%n    at %s.%s:%d"
+                            .formatted(
+                                    frame.getMethod().getType().getName(),
+                                    frame.getMethod().getName(),
+                                    frame.getLineNumber()))
+                    .collect(Collectors.joining());
         }
 
         /** The scenes run on the loop too: a class of the libraries they use, or one that such a library asks for. */
