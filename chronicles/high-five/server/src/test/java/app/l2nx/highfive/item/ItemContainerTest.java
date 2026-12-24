@@ -706,6 +706,20 @@ class ItemContainerTest {
         }
 
         @Test
+        void holdsIncludingPending_shouldSeeThePendingItem_andNoOther() {
+            final Bag bag = new Bag();
+            final List<Boolean> actual = WorldLoopExtension.callInPass(() -> {
+                final Item arrows = stack(10);
+                bag.put(arrows);
+                return whilePending(
+                        arrows,
+                        () -> List.of(bag.holdsIncludingPending(ARROW_ID), bag.holdsIncludingPending(ARROW_ID + 1)));
+            });
+
+            assertThat(actual).containsExactly(true, false);
+        }
+
+        @Test
         void getSize_shouldCountThePendingItem() {
             final Bag bag = new Bag();
             final int actual = WorldLoopExtension.callInPass(() -> {
