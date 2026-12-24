@@ -126,6 +126,24 @@ lag p99, valid) and `capacity` (`bots`, `limitedBy`, `reason`). A level with gen
 `l2nx.load.max-generator-lag-p99` is invalid: the capacity is then "at least that, limited by the harness". The gate
 size N is the level whose `world` loop is 50 to 70% busy (`levels[].busyShare`, also on the console).
 
+## Siege
+
+`load-siege` needs a snapshot of its own: the clans, their sides and the castle are in it, for exactly as many load bots as
+the run has. Seed as under [Prepare](#prepare), with the castle:
+
+```sh
+docker compose --profile load run --rm harness seed --l2nx.load.protocol=p267 --l2nx.load.bots=400 \
+  --l2nx.load.ramp=150s --l2nx.load.intent-timeout=30s --l2nx.load.siege.castle=giran
+```
+
+The clans are made at the end of the seed, by invitations, a clan of 40 in about half a minute. Then each run, with the
+same castle and number; the attackers need the warm-up to walk up:
+
+```sh
+docker compose --profile load run --rm harness run --l2nx.load.protocol=p267 --l2nx.load.scenario=load-siege \
+  --l2nx.load.siege.castle=giran --l2nx.load.bots=400 --l2nx.load.ramp=60s --l2nx.load.warm-up=90s --l2nx.load.seed=42
+```
+
 ## Trust checks
 
 With every new baseline, at the gate size N (spec 009 §9). Results go to [Results](#results).

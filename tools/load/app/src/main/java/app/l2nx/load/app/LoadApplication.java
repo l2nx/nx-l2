@@ -7,6 +7,7 @@ package app.l2nx.load.app;
 import app.l2nx.load.app.memory.InMemoryProtocol;
 import app.l2nx.load.app.prometheus.PrometheusClient;
 import app.l2nx.load.app.scenario.LoginStormLoadScenario;
+import app.l2nx.load.app.scenario.SiegeLoadScenario;
 import app.l2nx.load.app.scenario.TownLoadScenario;
 import app.l2nx.load.protocol.c621.C621Settings;
 import app.l2nx.load.protocol.p267.P267Protocol;
@@ -44,6 +45,12 @@ public class LoadApplication {
                 properties.town().walkPercent(),
                 properties.town().walkEvery(),
                 properties.town().buffPercent());
+    }
+
+    @Bean
+    SiegeLoadScenario siegeLoadScenario(LoadProperties properties) {
+        final LoadProperties.Siege siege = properties.siege();
+        return new SiegeLoadScenario(siege.army(properties.bots()), siege.fightPercent(), siege.walkPercent());
     }
 
     @Bean

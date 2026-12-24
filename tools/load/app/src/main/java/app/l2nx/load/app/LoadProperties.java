@@ -5,6 +5,7 @@
 package app.l2nx.load.app;
 
 import app.l2nx.load.app.database.DatabaseCommands;
+import app.l2nx.load.app.seed.model.SiegeArmy;
 import app.l2nx.load.bot.model.LoadBotState;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
@@ -107,10 +108,26 @@ public record LoadProperties(
      * @param castle as the server's admin commands name it; its places are in {@code siege-places.txt}. {@code null}: the
      *     seed makes nothing for a siege
      * @param defendingEvery of so many alliances one defends, the first among them, and the others attack
+     * @param fightPercent of 100 load bots of {@code load-siege} so many fight and {@code walkPercent} walk about; the
+     *     others stand
      */
-    public record Siege(String castle, @Min(2) int defendingEvery) {
+    public record Siege(
+            String castle,
+            @Min(2) int defendingEvery,
+            @PositiveOrZero int fightPercent,
+            @PositiveOrZero int walkPercent) {
         public Siege {
             castle = StringUtils.trimToNull(castle);
+        }
+
+        @AssertTrue(message = "l2nx.load.siege.fight-percent and walk-percent must not exceed 100 together")
+        public boolean isShareValid() {
+            return fightPercent + walkPercent <= 100;
+        }
+
+        /** @return {@code null} when no castle is set */
+        SiegeArmy army(int bots) {
+            return castle == null ? null : new SiegeArmy(castle, defendingEvery, bots);
         }
     }
 

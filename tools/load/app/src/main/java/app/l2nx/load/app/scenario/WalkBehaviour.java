@@ -7,7 +7,6 @@ package app.l2nx.load.app.scenario;
 import app.l2nx.load.bot.LoadBotView;
 import app.l2nx.load.bot.intent.Intent;
 import app.l2nx.load.bot.intent.MoveTo;
-import app.l2nx.load.bot.model.Position;
 import app.l2nx.load.scenario.LoadBehaviour;
 import app.l2nx.load.scenario.model.ActionSchedule;
 import java.time.Duration;
@@ -18,8 +17,7 @@ import lombok.RequiredArgsConstructor;
 /** Walks inside a ring and does nothing else; several times a second it is a player who walks with the keys. */
 @RequiredArgsConstructor
 final class WalkBehaviour implements LoadBehaviour {
-    private final Position center;
-    private final int radius;
+    private final Ground ground;
     private final Duration every;
 
     @Override
@@ -32,6 +30,6 @@ final class WalkBehaviour implements LoadBehaviour {
 
     @Override
     public Intent next(LoadBotView bot, RandomGenerator random) {
-        return new MoveTo(BattleBehaviour.inTheRing(center, radius, bot.position(), random));
+        return new MoveTo(ground.step(bot.position(), random));
     }
 }
