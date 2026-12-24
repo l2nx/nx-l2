@@ -1267,7 +1267,7 @@ CREATE TABLE announcements (
 -- Numbers the scripts keep for the whole server. A value of 0 has no row.
 CREATE TABLE gracia_seeds (
     seed           text PRIMARY KEY CHECK (seed IN ('INFINITY', 'DESTRUCTION')),
-    stage          integer NOT NULL,
+    stage          integer NOT NULL CHECK (stage > 0),
     -- Those that count in this stage.
     kills          integer NOT NULL CHECK (kills >= 0),
     stage_began_at timestamptz,
