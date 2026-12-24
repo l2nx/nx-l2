@@ -689,7 +689,7 @@ public class Siege implements Siegable {
         if (castle.getOwnerId() != firstOwnerClanId) {
             castle.getDoors().forEach(door -> Health.setHp(door, door.getMaxHp() / 2.0));
         }
-        for (CastleSiegeRuin ruin : interrupted.ruins()) {
+        for (CastleSiegeRuin ruin : List.<CastleSiegeRuin>of()) {
             final int id = ruin.id().structureId();
             switch (ruin.id().structure()) {
                 case DOOR ->
