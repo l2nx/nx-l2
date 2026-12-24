@@ -357,6 +357,9 @@ class CrashRunTest {
     private ErrandScenes errands;
     private RegistrationScenes registering;
     private int charactersDeleted;
+    /** Of the commits seen so far. */
+    private LeaseLaws chargedFunctions;
+
     /** Each kind at least once. */
     private boolean errandsDone;
 
@@ -853,6 +856,9 @@ class CrashRunTest {
         assertThat(hiddenDeposits.unexplained(laws.feesWithoutALine()))
                 .as("commits with a warehouse fee no deposit explains")
                 .isEmpty();
+        // Not after a start: the server charges at once, and saves that a moment later.
+        assertThat(chargedFunctions.payments()).as("functions paid for").containsOnlyKeys(LeaseScenes.LEADERS.keySet());
+        assertThat(chargedFunctions.unpaid()).as("functions nobody pays for").isEmpty();
         assertNoErrors(LAST.name());
     }
 
@@ -3827,8 +3833,7 @@ class CrashRunTest {
                 running.journeys(),
                 running.exchanges());
         assertThat(leases.violation()).as("the laws of functions").isEmpty();
-        assertThat(leases.payments()).as("functions paid for").containsOnlyKeys(LeaseScenes.LEADERS.keySet());
-        assertThat(leases.unpaid()).as("functions nobody pays for").isEmpty();
+        chargedFunctions = leases;
         log.info("Commits that paid for the functions of a hall and a fortress: {}", leases.payments());
         assertThat(certificates.hasBegun())
                 .as("the laws of certificates know the beginning")
