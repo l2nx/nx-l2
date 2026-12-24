@@ -83,8 +83,10 @@ public final class Q00661_MakingTheHarvestGroundsSafe implements Script {
     }
 
     private void showProgress(QuestTalk talk) {
-        final boolean hasEveryKind = items.hasAll(talk.player(), BIG_HORNET_STING, CLOUD_GEM, YOUNG_ARANEID_CLAW);
-        talk.open(hasEveryKind ? "30210-04.html" : "30210-05.html");
+        final boolean hasTrophies = items.has(talk.player(), BIG_HORNET_STING)
+                || items.has(talk.player(), CLOUD_GEM)
+                || items.has(talk.player(), YOUNG_ARANEID_CLAW);
+        talk.open(hasTrophies ? "30210-04.html" : "30210-05.html");
     }
 
     private void sellTrophies(QuestClick click) {
