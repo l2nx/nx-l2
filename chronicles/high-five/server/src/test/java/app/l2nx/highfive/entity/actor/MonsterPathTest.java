@@ -820,6 +820,21 @@ class MonsterPathTest {
     }
 
     @Test
+    void moveToLocation_shouldCheckTheTerrain_whenAMonsterThatHasBuffedItselfGoesDownASlope() {
+        path(new GeoPath(List.of(NEAREST, new GeoPoint(TARGET_X, TARGET_Y, -150)), true));
+        when(geo.canSee(anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt()))
+                .thenReturn(true);
+
+        WorldLoopExtension.runInPass(() -> {
+            final TestAttackable monster = monster();
+            monster.setTarget(monster);
+            monster.moveToLocation(TARGET_X, TARGET_Y, -150, 0);
+
+            assertThat(monster.getXdestination()).isEqualTo(NEAREST.x());
+        });
+    }
+
+    @Test
     void moveToLocation_shouldSearch_whenTheLastFewStepsIntoRangeAreBlocked() {
         path(new GeoPath(List.of(NEAREST, new GeoPoint(80, 0, 0)), true));
 
