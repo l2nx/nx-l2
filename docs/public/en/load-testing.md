@@ -148,7 +148,7 @@ logical cores with SMT siblings numbered next to each other, so no two groups sh
 | `game-server`  | 0-3   | 4         | 6 GB   | the server under load                              |
 | `harness`      | 4-9   | 6         | 3 GB   | load bots and database commands, started on demand |
 | `load-db`      | 10-11 | 2         | 2 GB   | PostgreSQL of the load runs, its own volume        |
-| `login-server` | 10-11 | 1.5       | 768 MB | idle in the steady phase                           |
+| `login-server` | 10-11 | 1.5       | 1 GB   | idle in the steady phase                           |
 | `prometheus`   | 10-11 | 1         | 2 GB   | scrapes both servers every second                  |
 
 The harness gets more cores than the server: every load bot decodes the broadcasts of all it sees, so the

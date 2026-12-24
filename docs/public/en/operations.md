@@ -60,16 +60,30 @@ affected, so a player still logs in from their own while someone guesses at thei
 
 Account passwords and the secondary password of the character selection are stored as Argon2id hashes with the
 parameters OWASP recommends (19 MiB of memory, 2 iterations); weaker account hashes are replaced at the next login. One
-hash takes about 18 ms of one core and holds about 19.8 MiB of heap while it runs, so both servers bound them:
+hash takes about 20 ms of one core and 19.8 MiB of heap, so both servers bound them:
 
 | Key                                   | Login server | Game server | Meaning                                              |
 | ------------------------------------- | ------------ | ----------- | ---------------------------------------------------- |
 | `l2nx.password.max-concurrent-hashes` | `4`          | `2`         | hashes that run at once; the others wait their turn  |
-| `l2nx.password.max-queued-hashes`     | `256`        | `256`       | hashes that may wait; one more is told to try again  |
+| `l2nx.password.max-queued-hashes`     | `1000`       | `256`       | hashes that may wait; one more is told to try again  |
 
-On the login server 4 × 19.8 MiB ≈ 79 MiB come from the `-Xmx256m` heap the start script sets. Raise the key and the heap
-together, by about 20 MiB of heap per extra hash, for example `max-concurrent-hashes: 12` with the environment variable
-`LOGIN_SERVER_OPTS=-Xmx512m` (and the [container's memory limit](#memory)). The wait is the timer `executor.idle` with
+The heap decides how many hashes a second the login server does, because each one leaves 19.8 MiB for the collector.
+Measured on a desktop processor with nothing else running, hashes a second:
+
+| At once | `-Xmx256m` | `-Xmx512m` (default) |
+| ------- | ---------- | -------------------- |
+| 1       | 48         | 49                   |
+| 4       | 105        | 129                  |
+| 8       | 100        | 158                  |
+
+**When more than 1,000 players log in at the same time,** as after a restart of a full server, give the login server more
+threads: set `l2nx.password.max-concurrent-hashes` to `8`, if it has eight processor cores to spare. The default heap is
+enough for that; for more than 8 raise the heap too, for example `LOGIN_SERVER_OPTS=-Xmx768m`, and the
+[container's memory limit](#memory) with it, or the threads only wait for the collector.
+
+`max-queued-hashes` decides how long a player may wait before the login server says "try again". When 1,000 players came
+back within five seconds, on the same processor with the game server and the database at work beside it, the login server
+did about 85 a second and the last player waited 8 seconds. On a slower processor lower the number in proportion. The wait is the timer `executor.idle` with
 the tag `name=l2nx-password`, the hashes waiting the gauge `executor.queued`.
 
 Both servers take their network limits and timeouts from `l2nx.network.*`; a key marked "game server" applies to the
@@ -407,19 +421,19 @@ them. The numbers below the first three rows are estimates to plan with, not mea
 
 | Part                                   | Login server | Game server |
 | -------------------------------------- | ------------ | ----------- |
-| heap, `-Xmx`                           | 256 MB       | 3072 MB     |
+| heap, `-Xmx`                           | 512 MB       | 3072 MB     |
 | network buffers, `MaxDirectMemorySize` | 128 MB       | 1024 MB     |
 | geodata, `MaxDirectMemorySize`         | none         | 1024 MB     |
 | metaspace (classes)                    | 100 MB       | 250 MB      |
 | code cache (at most 240 MB)            | 80 MB        | 240 MB      |
 | thread stacks (1 MB per thread)        | 50 MB        | 100 MB      |
 | garbage collector                      | 20 MB        | 130 MB      |
-| **sum**                                | **634 MB**   | **5840 MB** |
-| `mem_limit` in `compose.yaml`          | 768 MB       | 6144 MB     |
+| **sum**                                | **890 MB**   | **5840 MB** |
+| `mem_limit` in `compose.yaml`          | 1024 MB      | 6144 MB     |
 
 `compose.yaml` is the only Compose file that sets limits; its overrides `docker/compose.client.yaml` and
-`docker/compose.profiling.yaml` keep them. Raise the container limit together with the heap: `-Xmx512m` on the login
-server needs 1 GB. `LOGIN_SERVER_OPTS` and `GAME_SERVER_OPTS` are added after the built-in flags, so a flag there
+`docker/compose.profiling.yaml` keep them. Raise the container limit together with the heap: `-Xmx768m` on the login
+server needs 1.25 GB. `LOGIN_SERVER_OPTS` and `GAME_SERVER_OPTS` are added after the built-in flags, so a flag there
 wins. The use is in `jvm_memory_used_bytes` (heap, metaspace and code cache), `netty_allocator_memory_used_bytes`
 (network buffers) and `l2nx_geodata_memory_used_bytes`.
 

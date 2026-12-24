@@ -101,8 +101,8 @@ services:
     stop_grace_period: 90s
     cpuset: ${L2NX_LOAD_SHARED_CPUSET:-10-11}
     cpus: 1.5
-    # -Xmx256m and MaxDirectMemorySize=128m of the image, the rest as for game-server.
-    mem_limit: 768m
+    # -Xmx512m and MaxDirectMemorySize=128m of the image, the rest as for game-server.
+    mem_limit: 1g
     networks:
       load:
         ipv4_address: 10.89.7.10

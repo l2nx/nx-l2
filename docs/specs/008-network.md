@@ -960,15 +960,17 @@ Packets not yet moved to ports pass through the `p267` adapter as they are:
   unpaired surrogate, whitespace at its edges, which the credentials block trims), compares the typed old password
   with the stored hash in Java and replaces the hash only if it is still the one it read.
   - Until an account logs in once, its older 16 MiB hash answers about 3 ms sooner than an unknown login.
-  - Cost: about 18 ms and 19.8 MiB of heap per hash (`PasswordEncoderBenchmark.matches`, one thread of a desktop CPU).
+  - Cost: about 20 ms and 19.8 MiB of heap per hash on one thread of a desktop CPU, 31 ms each with four at once.
   - Bounds: a hash is pure CPU, so unbounded a burst of logins would need heap in proportion to the core count.
     `libs/password` holds the one encoder of both servers and `PasswordHashing`, a plain `ThreadPoolExecutor` it runs on:
     `l2nx.password.max-concurrent-hashes` threads, a queue of `max-queued-hashes`, and a refusal past it. `encode` and
     `matches` run there, the anti-enumeration hash included, while the caller waits on its virtual thread;
     `upgradeEncoding` only parses the stored hash. A refused login is answered "system error, log in later" and counts as
-    no failure. A full queue of 256 takes four threads about 1.2 s, so no second limit on the wait is needed.
-  - The login server runs 4 at once: 4 × 19.8 MiB ≈ 79 MiB of the distribution's `-Xmx256m`; the key and the heap are
-    raised together. The game server runs 2, since they take cores from its world loop; it hashes only the
+    no failure. The queue is the limit of the wait: at most about 10 s, since a refused player types the password again. 1,000
+    that come within 5 s make the last one wait 7.9 s (two storms, about 85 hashes a second beside a busy game server).
+  - The login server runs 4 at once with `-Xmx512m`, 129 a second: a thousand logins within 5 s pass without a refusal, for
+    which 67 a second are needed. With 256 MB it is 105, and 8 at once are no faster than 4, since the garbage of the hashes
+    comes faster than ZGC takes it away; Serial and Parallel did about 80 a second there. The game server runs 2, since they take cores from its world loop; it hashes only the
     [secondary password](012-client-input.md#37-an-attempt-at-the-secondary-password-is-counted-before-it-is-checked).
 - **Codecs and handlers:** the records, the frame cipher and the credentials block are
   `app.l2nx.protocol.login.c621` (§8 Wire codecs); `login/server` holds a handler per client record, which does what the packet means (RSA

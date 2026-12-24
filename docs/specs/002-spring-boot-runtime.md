@@ -191,7 +191,7 @@ and `systemctl stop` are not restarted.
   - **Ring size 4096, pinned** (`log4j2.asyncLoggerRingBufferSize`). Log4j's default depends on the mode: 4,096 slots
     with reuse, 262,144 without, so a changed classpath would change the memory use silently. The value is the
     documented default of the mode in use. Rejected: keeping 262,144, since with reuse every slot keeps its event and
-    text buffer (128 to 518 characters) for good, an estimated 100 MB or more of the login server's 256 MB heap. An
+    text buffer (128 to 518 characters) for good, an estimated 100 MB or more of the login server's 512 MB heap. An
     operator overrides it with the system property of the same name. Measured on 2026-12-21: 1,000 fighting load bots
     log nothing in two minutes and 1,000 logins log 1,000 events.
 - **Audit events stay asynchronous.** Log4j recommends logging audit messages synchronously, and offers it for a

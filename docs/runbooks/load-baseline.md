@@ -12,7 +12,7 @@ in the compose profile `load`; a run on the host with `bootRun` is for developme
 | `game-server`  | 0-3      | 4      | 6 GB   | server under load; shares the network namespace of `login-server`                    |
 | `harness`      | 4-9      | 6      | 3 GB   | load bots and database commands, started on demand, reports in `build/load/`         |
 | `load-db`      | 10-11    | 2      | 2 GB   | PostgreSQL on `127.0.0.1:5433`, volume `l2nx-load-db-data`                           |
-| `login-server` | 10-11    | 1.5    | 768 MB | idle in the steady phase                                                             |
+| `login-server` | 10-11    | 1.5    | 1 GB   | idle in the steady phase                                                             |
 | `prometheus`   | 10-11    | 1      | 2 GB   | scrapes both servers every second, UI on `127.0.0.1:9090`, light in the steady phase |
 
 The harness gets more cores than the server: every load bot decodes the broadcasts of all it sees, so the generator

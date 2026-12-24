@@ -18,7 +18,7 @@ application {
     applicationDefaultJvmArgs = applicationDefaultJvmArgs + listOf(
         "-XX:+UseZGC",
         "-Xms128m",
-        "-Xmx256m",
+        "-Xmx512m",
         "-XX:MaxDirectMemorySize=128m",
     )
 }
