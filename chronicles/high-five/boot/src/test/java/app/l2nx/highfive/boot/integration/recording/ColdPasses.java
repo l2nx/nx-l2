@@ -61,6 +61,7 @@ final class ColdPasses {
         int compilations;
         int collections;
         final Map<String, Integer> top = new HashMap<>();
+        final Map<String, Integer> ways = new HashMap<>();
     }
 
     void print(String tag) throws IOException {
@@ -121,6 +122,15 @@ final class ColdPasses {
                         if ("Interpreted".equals(first.getType())) {
                             seen.interpreted++;
                         }
+                        // Who has asked for it: the frames of ours, from the leaf up.
+                        seen.ways.merge(
+                                event.getStackTrace().getFrames().stream()
+                                        .map(frame -> frame.getMethod().getType().getName().replaceAll(".*\\.", "") + "." + frame.getMethod().getName())
+                                        .filter(frame -> !frame.contains("OpenHash") && !frame.startsWith("0x"))
+                                        .limit(9)
+                                        .collect(java.util.stream.Collectors.joining(" < ")),
+                                1,
+                                Integer::sum);
                         seen.top.merge(first.getMethod().getType().getName().replaceAll(".*\\.", "") + "." + first.getMethod().getName(), 1, Integer::sum);
                     }
                 }
@@ -134,6 +144,12 @@ final class ColdPasses {
                 .sorted(Map.Entry.<String, Integer>comparingByValue().reversed())
                 .limit(5)
                 .forEach(entry -> text.append(" | ").append(entry.getKey()).append(' ').append(entry.getValue()));
+        if (passes.size() > 3) {
+            seen.ways.entrySet().stream()
+                    .sorted(Map.Entry.<String, Integer>comparingByValue().reversed())
+                    .limit(7)
+                    .forEach(entry -> text.append("\nCOLD   way ").append(entry.getValue()).append(": ").append(entry.getKey()));
+        }
         return text.toString();
     }
 }

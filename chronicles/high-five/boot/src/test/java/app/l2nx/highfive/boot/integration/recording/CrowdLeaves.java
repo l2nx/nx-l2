@@ -549,16 +549,19 @@ public final class CrowdLeaves {
         }
         settle(100);
         final ColdPasses passes = recorded ? new ColdPasses() : null;
-        for (int wave = 1; wave <= 6; wave++) {
+        for (int wave = 1; wave <= 4; wave++) {
             final List<Player> some = List.copyOf(all.subList(0, 100));
             if (!kind.equals("hit")) {
                 all.removeAll(some);
             }
             long longest = 0;
+            long longestCpu = 0;
             long busy = 0;
             int at = 0;
             int over20 = 0;
+            int over50 = 0;
             long took = 0;
+            final java.lang.management.ThreadMXBean threads = java.lang.management.ManagementFactory.getThreadMXBean();
             for (int number = 0; number < 1_500; number++) {
                 final long step = Math.max(1, (took + 999_999) / 1_000_000);
                 final ColdPasses.Pass event = new ColdPasses.Pass();
@@ -566,6 +569,7 @@ public final class CrowdLeaves {
                 event.number = number;
                 now += step;
                 event.begin();
+                final long cpu = threads.getCurrentThreadCpuTime();
                 final long start = System.nanoTime();
                 if (number > 0) {
                     fight.skip(Duration.ofMillis(step));
@@ -579,12 +583,23 @@ public final class CrowdLeaves {
                 connections.drain();
                 busy += took > 500_000 ? took : 0;
                 over20 += took > 20_000_000 ? 1 : 0;
+                over50 += took > 50_000_000 ? 1 : 0;
                 if (took > longest) {
                     longest = took;
+                    longestCpu = threads.getCurrentThreadCpuTime() - cpu;
                     at = number;
                 }
             }
-            System.out.println("COLD " + kind + " wave " + wave + " longest pass us " + longest / 1_000 + " no " + at + ", over 20 ms " + over20 + ", busy ms " + busy / 1_000_000);
+            if (kind.equals("hit")) {
+                // The fight is over for everybody, and the next hit finds the world as the first one did.
+                fight.act(() -> all.forEach(player -> {
+                    player.stopAllEffects();
+                    AttackStanceTaskManager.getInstance().removeAttackStanceTask(player);
+                }));
+                fight.play(Duration.ofSeconds(20));
+                connections.drain();
+            }
+            System.out.println("COLD " + kind + " wave " + wave + " longest pass us " + longest / 1_000 + " (on the CPU " + longestCpu / 1_000 + ") no " + at + ", over 20 ms " + over20 + ", over 50 ms " + over50 + ", busy ms " + busy / 1_000_000);
             settle(40);
         }
         if (recorded) {
