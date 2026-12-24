@@ -41,6 +41,7 @@ import app.l2nx.highfive.data.xml.MapRegionData;
 import app.l2nx.highfive.data.xml.NpcData;
 import app.l2nx.highfive.data.xml.PetDataTable;
 import app.l2nx.highfive.data.xml.SkillData;
+import app.l2nx.highfive.data.xml.TransformData;
 import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.Location;
@@ -53,10 +54,12 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.actor.instance.DungeonGatekeeper;
+import app.l2nx.highfive.entity.actor.instance.Folk;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.actor.instance.Servitor;
 import app.l2nx.highfive.entity.actor.instance.TamedBeast;
+import app.l2nx.highfive.entity.actor.instance.Trainer;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
@@ -101,6 +104,7 @@ import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.skill.BuffInfo;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
 import app.l2nx.highfive.mechanics.skill.EffectScope;
+import app.l2nx.highfive.mechanics.skill.LearnedSkills;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.undergroundColiseum.UCTeam;
 import app.l2nx.highfive.message.view.Movie;
@@ -121,21 +125,31 @@ import app.l2nx.highfive.script.Scripts;
 import app.l2nx.highfive.shop.Shops;
 import app.l2nx.highfive.shop.command.SellToShop;
 import app.l2nx.highfive.shop.command.TakeRefund;
+import app.l2nx.highfive.skill.SkillLearning;
 import app.l2nx.highfive.skill.SkillSource;
+import app.l2nx.highfive.skill.SkillTreeKind;
 import app.l2nx.highfive.skill.Skills;
 import app.l2nx.highfive.skill.Souls;
+import app.l2nx.highfive.skill.command.ShowSkills;
+import app.l2nx.highfive.subclass.Subclasses;
 import app.l2nx.highfive.world.combat.CreatureDied;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.ByteBufUtil;
+import io.netty.buffer.Unpooled;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
@@ -2086,6 +2100,192 @@ abstract class PlayerScenes extends HighFiveServerTest {
                     npc.deleteMe();
                 }
             }
+        }
+    }
+
+    /** What a class gives follows the level, and the client is shown all of it at once. */
+    @Nested
+    @Order(3)
+    class SkillsOfTheClass {
+        private static final int EXPERTISE = 239;
+        private static final int WAR_CRY = 78;
+        private static final int POWER_SMASH = 255;
+        private static final int PROMINENCE = 1_230;
+        private static final int CLAN_BODY = 370;
+        private static final int LONG_RANGE_SHOT = 113;
+        private static final int DUAL_WEAPON_MASTERY = 144;
+        private static final int DIVINE_WARRIOR = 312;
+        private static final int AURON = 30_010;
+
+        private static void learn(Player player, int skill, int level) {
+            LearnedSkills.learn(player, SkillData.getInstance().getSkill(skill, level));
+        }
+
+        private static int learned(RecordedFight fight, int skill) {
+            final int[] level = new int[1];
+            fight.act(() -> level[0] = Skills.levelFrom(fight.creature("hero"), SkillSource.LEARNED, skill));
+            return level[0];
+        }
+
+        private static void goToLevel(RecordedFight fight, int level) {
+            fight.act(() -> {
+                final Player hero = fight.creature("hero");
+                hero.getStat().addLevel((byte) (level - hero.getLevel()));
+            });
+        }
+
+        /** Each skill of the last list as the client reads it: id, level, whether it is grey, whether it can be enchanted. */
+        private static Map<Integer, String> shown(List<String> lines) {
+            final String list = lines.stream()
+                    .filter(line -> line.contains(" hero gets 5f"))
+                    .map(line -> line.substring(line.indexOf(" gets 5f") + " gets 5f".length()))
+                    .reduce((_, last) -> last)
+                    .orElseThrow();
+            final ByteBuf body = Unpooled.wrappedBuffer(ByteBufUtil.decodeHexDump(list));
+            final Map<Integer, String> skills = new TreeMap<>();
+            for (int left = body.readIntLE(); left > 0; left--) {
+                final boolean passive = body.readIntLE() != 0;
+                final int level = body.readIntLE();
+                final int id = body.readIntLE();
+                final boolean grey = body.readByte() != 0;
+                final boolean enchantable = body.readByte() != 0;
+                skills.put(
+                        id,
+                        level
+                                + (passive ? " passive" : "")
+                                + (grey ? " grey" : "")
+                                + (enchantable ? " enchantable" : ""));
+            }
+            return skills;
+        }
+
+        private List<String> played(PlayerClass playerClass, Consumer<RecordedFight> scene) {
+            return onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                fight.act(() -> fight.player("hero", playerClass, 1));
+                fight.play(Duration.ofSeconds(1));
+                fight.record();
+                scene.accept(fight);
+                fight.play(Duration.ofSeconds(1));
+            }));
+        }
+
+        @Test
+        void skill_shouldComeWithTheLevel_andGoWithIt() {
+            played(PlayerClass.WARRIOR, fight -> {
+                fight.act(() -> {
+                    learn(fight.creature("hero"), WAR_CRY, 1);
+                    learn(fight.creature("hero"), POWER_SMASH, 15);
+                });
+
+                goToLevel(fight, 41);
+                assertThat(learned(fight, EXPERTISE)).isEqualTo(2);
+                goToLevel(fight, 52);
+                assertThat(learned(fight, EXPERTISE)).isEqualTo(3);
+
+                goToLevel(fight, 39);
+                assertThat(learned(fight, EXPERTISE)).isEqualTo(1);
+
+                goToLevel(fight, 27);
+                assertThat(learned(fight, POWER_SMASH)).isEqualTo(15);
+                goToLevel(fight, 26);
+                assertThat(learned(fight, POWER_SMASH)).isEqualTo(12);
+
+                goToLevel(fight, 11);
+                assertThat(learned(fight, WAR_CRY)).isEqualTo(1);
+                goToLevel(fight, 10);
+                assertThat(learned(fight, WAR_CRY)).isZero();
+            });
+        }
+
+        @Test
+        void list_shouldBeShownOnce_howeverManySkillsChange() {
+            final List<String> lines = played(
+                    PlayerClass.WARRIOR,
+                    fight -> fight.act(() -> {
+                        final Player hero = fight.creature("hero");
+                        hero.setNoble(true);
+                        hero.setHero(true);
+                        hero.setNoble(false);
+                        hero.setHero(false);
+                    }));
+
+            assertThat(lines).filteredOn(line -> line.contains(" hero gets 5f")).hasSize(1);
+        }
+
+        @Test
+        @SuppressWarnings("unchecked")
+        void list_shouldTellWhatCanBeEnchanted_andWhatTheClanHoldsBack() {
+            final List<String> lines = played(
+                    PlayerClass.SORCERER,
+                    fight -> fight.act(() -> {
+                        final Player hero = fight.creature("hero");
+                        Deaths.clanOf(hero, 1_001, -1);
+                        learn(hero, PROMINENCE, 28);
+                        learn(hero, LONG_RANGE_SHOT, 1);
+                        Skills.add(
+                                hero, SkillSource.CLAN, SkillData.getInstance().getSkill(CLAN_BODY, 1));
+                        ((ContextCommandHandler<Player, ShowSkills>)
+                                        context.getBean(ShowSkills.class.getPackageName() + ".ShowSkillsHandler"))
+                                .handle(hero, new ShowSkills());
+                    }));
+
+            assertThat(shown(lines))
+                    .containsEntry(PROMINENCE, "28 enchantable")
+                    .containsEntry(LONG_RANGE_SHOT, "1 passive")
+                    .containsEntry(CLAN_BODY, "1 passive grey");
+        }
+
+        @Test
+        void list_shouldHoldOnlyWhatWorks_inATransformation() {
+            final Set<Integer> ofTheShape = new HashSet<>();
+            final List<String> lines = played(
+                    PlayerClass.TITAN,
+                    fight -> fight.act(() -> {
+                        final Player hero = fight.creature("hero");
+                        learn(hero, WAR_CRY, 1);
+                        learn(hero, LONG_RANGE_SHOT, 1);
+                        TransformData.getInstance().transformPlayer(DIVINE_WARRIOR, hero);
+                        Skills.from(hero, SkillSource.TRANSFORMATION).values().stream()
+                                .filter(skill -> !skill.isPassive())
+                                .forEach(skill -> ofTheShape.add(skill.getDisplayId()));
+                    }));
+
+            assertThat(ofTheShape).isNotEmpty().doesNotContain(WAR_CRY);
+            final Map<Integer, String> shown = shown(lines);
+            assertThat(shown).containsEntry(LONG_RANGE_SHOT, "1 passive");
+            assertThat(shown.entrySet())
+                    .filteredOn(skill -> !skill.getValue().contains("passive"))
+                    .extracting(Map.Entry::getKey)
+                    .containsExactlyInAnyOrderElementsOf(ofTheShape);
+        }
+
+        @Test
+        void trainer_shouldTeachTheClassThatWasAskedFor_untilTheClassInPlayChanges() {
+            final List<String> lines = played(PlayerClass.GLADIATOR, fight -> {
+                fight.act(() -> {
+                    final Player hero = fight.creature("hero");
+                    final SkillLearning learning = SkillLearning.getInstance();
+                    final Trainer auron = new Trainer(NpcData.getInstance().getTemplate(AURON));
+                    auron.spawnMe(hero.getX() + 20, hero.getY(), hero.getZ());
+
+                    Folk.showSkillList(hero, auron, PlayerClass.WARRIOR);
+                    assertThat(learning.trainerOf(hero, SkillTreeKind.CLASS)).isSameAs(auron);
+                    assertThat(learning.offered(hero, SkillTreeKind.CLASS, WAR_CRY, 1))
+                            .isNotNull();
+                    assertThat(learning.offered(hero, SkillTreeKind.CLASS, DUAL_WEAPON_MASTERY, 1))
+                            .isNull();
+
+                    Folk.showSkillList(hero, auron, PlayerClass.GLADIATOR);
+                    assertThat(learning.offered(hero, SkillTreeKind.CLASS, DUAL_WEAPON_MASTERY, 1))
+                            .isNotNull();
+
+                    assertThat(Subclasses.add(hero, PlayerClass.SORCERER.getId()))
+                            .isTrue();
+                    assertThat(learning.trainerOf(hero, SkillTreeKind.CLASS)).isNull();
+                });
+            });
+
+            assertThat(lines).filteredOn(line -> line.contains(" hero gets 90")).hasSize(2);
         }
     }
 
