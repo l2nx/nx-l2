@@ -49,13 +49,13 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
-import app.l2nx.highfive.util.ArrayUtil;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLists;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import org.apache.commons.lang3.ArrayUtils;
 
 @SingleWriter
 public class PlayerInventory extends Inventory {
@@ -600,8 +600,8 @@ public class PlayerInventory extends Inventory {
 
     public boolean canManipulateWithItemId(int itemId) {
         WorldPartition.assertOwner();
-        return ((blockMode != 0) || !ArrayUtil.contains(blockItems, itemId))
-                && ((blockMode != 1) || ArrayUtil.contains(blockItems, itemId));
+        return ((blockMode != 0) || !ArrayUtils.contains(blockItems, itemId))
+                && ((blockMode != 1) || ArrayUtils.contains(blockItems, itemId));
     }
 
     @Override

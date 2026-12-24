@@ -53,13 +53,13 @@ import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.partition.WorldPartition;
-import app.l2nx.highfive.util.ArrayUtil;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ArrayUtils;
 
 /**
  * Hope within the Darkness (727)
@@ -405,20 +405,20 @@ public class Q00727_HopeWithinTheDarkness extends Quest {
         final InstanceWorld tmpworld = InstanceManager.getInstance().getWorld(npc);
         if (tmpworld instanceof CAUWorld) {
             final CAUWorld world = (CAUWorld) tmpworld;
-            if (ArrayUtil.contains(BOSSES, npc.getId())) {
+            if (ArrayUtils.contains(BOSSES, npc.getId())) {
                 npc.say(ChatType.NPC_GENERAL, STRINGID_BOSS_DEATH);
             }
 
             if ((tmpworld.getStatus() == 3)
-                    && (ArrayUtil.contains(BOSSES, npc.getId()) || ArrayUtil.contains(MONSTERS, npc.getId()))) {
+                    && (ArrayUtils.contains(BOSSES, npc.getId()) || ArrayUtils.contains(MONSTERS, npc.getId()))) {
                 world.setAllMonstersDead(true);
                 final Instance inst = InstanceManager.getInstance().getInstance(tmpworld.getInstanceId());
                 if (inst != null) {
                     for (Npc _npc : inst.getNpcs()) {
                         if ((_npc != null)
                                 && !_npc.isDead()
-                                && (ArrayUtil.contains(BOSSES, _npc.getId())
-                                        || ArrayUtil.contains(MONSTERS, _npc.getId()))) {
+                                && (ArrayUtils.contains(BOSSES, _npc.getId())
+                                        || ArrayUtils.contains(MONSTERS, _npc.getId()))) {
                             world.setAllMonstersDead(false);
                             break;
                         }
