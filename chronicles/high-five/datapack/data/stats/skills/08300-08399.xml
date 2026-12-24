@@ -1115,6 +1115,11 @@
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>85</magicLevel>
 		<reuseDelay>1000</reuseDelay>
+		<effects>
+			<effect name="BeastOrder">
+				<order>RELEASE</order>
+			</effect>
+		</effects>
 	</skill>
 	<skill id="8363" levels="1" name="Beast Training - Accompany">
 		<!-- Order a beast to accompany. -->
@@ -1125,6 +1130,11 @@
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>85</magicLevel>
 		<reuseDelay>1000</reuseDelay>
+		<effects>
+			<effect name="BeastOrder">
+				<order>ACCOMPANY</order>
+			</effect>
+		</effects>
 	</skill>
 	<skill id="8364" levels="1" name="Beast Training - Use Special Ability">
 		<!-- Order a beast to use special ability. -->
@@ -1135,6 +1145,11 @@
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>85</magicLevel>
 		<reuseDelay>1000</reuseDelay>
+		<effects>
+			<effect name="BeastOrder">
+				<order>USE_ABILITY</order>
+			</effect>
+		</effects>
 	</skill>
 	<skill id="8365" levels="1" name="Dynasty Tunic">
 		<!-- Increases Casting Spd./Max MP/Resistance to Dark, and decreases MP Consumption/magic cancel rate against damage. -->
@@ -1293,6 +1308,11 @@
 		<isMagic>2</isMagic> <!-- Static Skill -->
 		<magicLevel>85</magicLevel>
 		<reuseDelay>1000</reuseDelay>
+		<effects>
+			<effect name="BeastOrder">
+				<order>RELEASE_ALL</order>
+			</effect>
+		</effects>
 	</skill>
 	<skill id="8379" levels="2" name="Royal Guard Ring - Gludio">
 		<!-- Level 1: Increases Resistance to Earth by 12. -->
