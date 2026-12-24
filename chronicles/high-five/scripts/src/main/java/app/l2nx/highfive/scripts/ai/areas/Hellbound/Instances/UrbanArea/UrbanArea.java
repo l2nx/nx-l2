@@ -329,7 +329,7 @@ public class UrbanArea extends InstanceScript {
                     return false;
                 }
 
-                if (InstanceManager.getInstance().getPlayerWorld(player) != null) {
+                if (InstanceManager.getInstance().getPlayerWorld(partyMember) != null) {
                     party.tell(MessageShown.builder(MessageKey.IN_ANOTHER_INSTANCE_ZONE)
                             .player(partyMember.getAppearance().getVisibleName())
                             .build());
