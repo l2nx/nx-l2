@@ -86,8 +86,7 @@ public class TerritoryWarSuperClass extends Quest {
     @Override
     public void onActivate() {
         if (getId() < 0) {
-            // Calculate next TW date.
-            TerritoryWarManager.getInstance().setNextTWDate();
+            TerritoryWarManager.getInstance().takeUp();
             LoggerFactory.getLogger(getClass())
                     .info(
                             "Siege date: {}",
