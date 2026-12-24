@@ -5494,6 +5494,16 @@ class HighFiveApplicationTest extends BootSmokeTest {
         private static final int GOLEM = 32_328;
         private static final int CRYSTAL_FRAGMENT = 9_693;
         private static final int SCALE_OF_A_DRAGON = 2_369;
+        private static final int KECHI = 25_532;
+        private static final int HENCHMAN = 25_533;
+        private static final int RED_CORAL = 9_692;
+        private static final int HEAL = 1_011;
+        private static final int FALSE_ORACLE = 32_274;
+        private static final int FIRST_ORACLE = 32_275;
+        private static final List<Location> BEHIND_THE_ORACLES = List.of(
+                new Location(147_529, 152_587, -12_169),
+                new Location(150_194, 152_610, -12_169),
+                new Location(149_743, 149_986, -12_141));
         private static final int LEVEL = 82;
         /** The secret rooms behind a door each; the first is behind the trap. */
         private static final List<Location> SECRET_ROOMS = List.of(
@@ -5773,6 +5783,68 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     });
                 }
             }));
+        }
+
+        /** Three corridors, an Oracle at the end of each, and Kechi behind the last. */
+        @Test
+        void party_shouldSlayKechi_byTheWayOfTheSteamCorridor() {
+            inTheCaverns((fight, run) -> {
+                fight.act(() -> script().onEvent("EmeraldSteam", run.getNpc(GUIDE_AT_THE_ENTRANCE), hero(fight)));
+                strikeDown(fight, run, PROVO);
+                clear(fight, run);
+                for (int corridor = 0; corridor < BEHIND_THE_ORACLES.size(); corridor++) {
+                    final int number = FIRST_ORACLE + corridor;
+                    final Npc oracle = ask(fight, () -> run.getNpc(number));
+                    final Location behind = BEHIND_THE_ORACLES.get(corridor);
+                    fight.require("the corridor is empty", () -> monsters(run).isEmpty());
+                    fight.act(() -> {
+                        both(fight).forEach(player -> bring(player, oracle.getLocation(), run.getInstanceId()));
+                        for (int time = 0; (time < 200) && (alive(run, FALSE_ORACLE) > 0); time++) {
+                            see(oracle, hero(fight), HEAL);
+                        }
+                        script().onTalk(oracle, hero(fight));
+                        arrive(fight);
+                    });
+                    fight.require("healed the true one stays alone", () -> alive(run, FALSE_ORACLE) == 0);
+                    fight.require(
+                            "without coral nobody goes on and nothing begins",
+                            () -> monsters(run).isEmpty() && !hero(fight).isInsideRadius2D(behind, 300));
+                    fight.act(() -> {
+                        both(fight).forEach(player -> fight.give(player, RED_CORAL, 1));
+                        script().onTalk(oracle, hero(fight));
+                        arrive(fight);
+                    });
+                    fight.require(
+                            "for coral both stand in the next corridor",
+                            () -> both(fight).stream()
+                                    .allMatch(player ->
+                                            player.isInsideRadius2D(behind, 300) && (count(player, RED_CORAL) == 0)));
+                    fight.require("with its monsters", () -> !monsters(run).isEmpty());
+                    if (corridor < (BEHIND_THE_ORACLES.size() - 1)) {
+                        clear(fight, run);
+                    }
+                }
+                fight.act(() -> monsters(run).forEach(monster -> strike(fight, monster)));
+                fight.play(Duration.ofSeconds(8));
+
+                fight.require("Kechi is here", () -> alive(run, KECHI) == 1);
+                fight.require("and the way to it open", () -> isOpen(run, 24_220_023) && isOpen(run, 24_220_061));
+                fight.act(() -> {
+                    final Npc kechi = run.getNpc(KECHI);
+                    both(fight).forEach(player -> bring(player, kechi.getLocation(), run.getInstanceId()));
+                    kechi.reduceCurrentHp(1, hero(fight), null);
+                });
+                fight.play(Duration.ofSeconds(5));
+                fight.require(
+                        "the fight begins behind shut doors",
+                        () -> !isOpen(run, 24_220_023) && !isOpen(run, 24_220_061));
+                fight.play(Duration.ofMinutes(1));
+                fight.require("nine henchmen come", () -> alive(run, HENCHMAN) == 9);
+                strikeDown(fight, run, KECHI);
+                requireTheCrystal(fight, run, RED_CRYSTAL);
+                fight.play(Duration.ofMinutes(3));
+                fight.require("and no more of them after its death", () -> alive(run, HENCHMAN) == 9);
+            });
         }
 
         private static long steamed(InstanceWorld run) {
