@@ -6,7 +6,9 @@ package app.l2nx.highfive.entity.residences;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
@@ -302,34 +304,50 @@ class ClanHallTest {
     }
 
     @Nested
-    class JoinMove {
+    class SavedWithTheClan {
+        private final UUID ownerId = UUID.randomUUID();
+
+        @BeforeEach
+        void linkWithTheClan() {
+            when(owner.getId()).thenReturn(OWNER);
+            when(owner.getPersistentId()).thenReturn(ownerId);
+            doCallRealMethod().when(owner).saveWithResidence(any());
+        }
+
+        @Test
+        void setOwner_shouldLinkTheHallWithTheClanThatTakesIt() {
+            assertThat(linkedAfter(0, hall -> hall.setOwner(owner))).isTrue();
+        }
+
+        @Test
+        void free_shouldLinkTheHallWithTheClanThatLosesIt() {
+            assertThat(linkedAfter(OWNER, ClanHall::free)).isTrue();
+        }
+
         @Test
         void setOwner_shouldLinkTheHallToTheMove_whenMadeInsideOne() {
-            when(owner.getId()).thenReturn(OWNER);
+            final UUID other = UUID.randomUUID();
 
-            final boolean actual = WorldLoopExtension.callInPass(() -> {
-                final ClanHall hall = new AuctionableHall(hallOwnedBy(0), List.of());
-                WorldPartition.writeBehind().move(() -> {
-                    WorldPartition.writeBehind().link(List.of(UUID.randomUUID()), List.of());
-                    hall.setOwner(owner);
-                });
-                return WorldPartition.writeBehind().isLinked(hall.getPersistentId());
-            });
+            final boolean actual = linkedAfter(
+                    0,
+                    hall -> WorldPartition.writeBehind().move(() -> {
+                        WorldPartition.writeBehind().join(other);
+                        hall.setOwner(owner);
+                        assertThat(WorldPartition.writeBehind().isLinked(hall.getPersistentId()))
+                                .as("a group of its own")
+                                .isFalse();
+                    }));
 
             assertThat(actual).isTrue();
         }
 
-        @Test
-        void setOwner_shouldLeaveTheHallToItsWindow_whenMadeOutsideAMove() {
-            when(owner.getId()).thenReturn(OWNER);
-
-            final boolean actual = WorldLoopExtension.callInPass(() -> {
-                final ClanHall hall = new AuctionableHall(hallOwnedBy(0), List.of());
-                hall.setOwner(owner);
-                return WorldPartition.writeBehind().isLinked(hall.getPersistentId());
+        private boolean linkedAfter(int ownedBy, Consumer<ClanHall> change) {
+            return WorldLoopExtension.callInPass(() -> {
+                final ClanHall hall = new AuctionableHall(hallOwnedBy(ownedBy), List.of());
+                change.accept(hall);
+                return WorldPartition.writeBehind().isLinked(hall.getPersistentId())
+                        && WorldPartition.writeBehind().isLinked(ownerId);
             });
-
-            assertThat(actual).isFalse();
         }
     }
 }
