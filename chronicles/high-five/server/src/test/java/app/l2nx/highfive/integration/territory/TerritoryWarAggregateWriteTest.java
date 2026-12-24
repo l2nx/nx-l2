@@ -102,7 +102,8 @@ class TerritoryWarAggregateWriteTest extends RepositoryTest {
         JDBC.sql("DELETE FROM territory_registrations").update();
         JDBC.sql("DELETE FROM territory_states").update();
         JDBC.sql("""
-            INSERT INTO territory_states (territory_id, owned_ward_territory_ids) VALUES (81, '{81}'), (82, '{82}')\
+            INSERT INTO territory_states (territory_id, owned_ward_territory_ids, npc_kill_count, captured_ward_count)
+            VALUES (81, '{81}', 4, 2), (82, '{82}', 0, 0)\
             """).update();
         JDBC.sql("""
             INSERT INTO territory_registrations (castle_id, registrant_id, registrant_type)
