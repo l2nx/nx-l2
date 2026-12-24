@@ -1,6 +1,5 @@
 plugins {
     id("nx-l2.java-conventions")
-    alias(libs.plugins.jmh)
 }
 
 dependencies {
@@ -13,8 +12,4 @@ dependencies {
     annotationProcessor(libs.spring.boot.configuration.processor)
 
     testImplementation(libs.spring.boot.starter.test)
-}
-
-jmh {
-    includes.set(providers.gradleProperty("jmh.includes").map { listOf(it) }.orElse(listOf(".*")))
 }

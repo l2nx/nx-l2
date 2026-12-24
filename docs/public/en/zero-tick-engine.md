@@ -268,7 +268,7 @@ is frozen under this gate, so the build fails on any violation.
 | Region switch, 500 objects per region          | 23 000 |        54 000 |
 
 Medians of three interleaved JMH rounds against the build before each step, on an AMD Ryzen 5 5600X with JDK 25
-on Windows 11. Most paths got faster because a plain collection is cheaper than a concurrent one. The check itself
+on Windows 11, taken on 1 and 2 November 2026 (up to commit `d3d06a9ccc`, which still has these benchmarks). Most paths got faster because a plain collection is cheaper than a concurrent one. The check itself
 costs 1 to 5 ns per call: about 1 ns alone, about 5 ns inside the region switch; where a path makes thousands of checks and does little else, as in the region
 switch, it shows ([#146](https://github.com/l2nx/nx-l2/issues/146)).
 
