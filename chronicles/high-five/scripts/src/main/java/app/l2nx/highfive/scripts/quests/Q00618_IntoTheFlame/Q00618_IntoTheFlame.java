@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00618_IntoTheFlame;
 
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.quest.QuestClick;
 import app.l2nx.highfive.quest.QuestKill;
@@ -82,7 +83,7 @@ public final class Q00618_IntoTheFlame implements Script {
         // Hilda sends who has too little ore back to the hunt, so it goes on until the ore is handed over.
         CHANCES.forEach((monster, chance) -> quest.kill(monster)
                 .atStep(COLLECT, BRING_THE_ORE)
-                .byRandomMember()
+                .byRandomMember(this::needsOre)
                 .run(kill -> collect(kill, chance)));
     }
 
@@ -97,8 +98,12 @@ public final class Q00618_IntoTheFlame implements Script {
         }
     }
 
+    private boolean needsOre(Player player) {
+        return items.count(player, VACUALITE_ORE) < REQUIRED_COUNT;
+    }
+
     private void makeVacualite(QuestClick click) {
-        if (items.count(click.player(), VACUALITE_ORE) < REQUIRED_COUNT) {
+        if (needsOre(click.player())) {
             click.open("31271-03.html");
             return;
         }

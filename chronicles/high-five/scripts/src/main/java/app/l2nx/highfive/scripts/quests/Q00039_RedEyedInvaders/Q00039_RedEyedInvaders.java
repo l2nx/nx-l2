@@ -135,16 +135,15 @@ public final class Q00039_RedEyedInvaders implements Script {
 
     private void collectNecklace(QuestKill kill, int necklace, double chance) {
         if (!carriesTheOther(kill)
-                && items.collect(kill.player(), kill.npc(), necklace, 1, NECKLACES_OF_A_KIND, chance)
-                && hasAllNecklaces(kill.player())) {
+                && items.collectUntil(
+                        kill.player(), kill.npc(), necklace, 1, NECKLACES_OF_A_KIND, chance, this::hasAllNecklaces)) {
             kill.progress().advanceQuietlyTo(BRING_THE_NECKLACES);
         }
     }
 
     private void collectClue(QuestKill kill, int clue, double chance) {
         if (!carriesTheOther(kill)
-                && items.collect(kill.player(), kill.npc(), clue, 1, CLUES_OF_A_KIND, chance)
-                && hasAllClues(kill.player())) {
+                && items.collectUntil(kill.player(), kill.npc(), clue, 1, CLUES_OF_A_KIND, chance, this::hasAllClues)) {
             kill.progress().advanceQuietlyTo(BRING_THE_CLUES);
         }
     }
