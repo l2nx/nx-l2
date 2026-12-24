@@ -25,6 +25,7 @@ import app.l2nx.highfive.entity.actor.stat.PlayerStat;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.movement.MoveInput;
+import app.l2nx.highfive.movement.Perils;
 import app.l2nx.highfive.movement.ReportedPlaces;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.ChangedState;
@@ -140,6 +141,7 @@ class StepsTest {
 
         @BeforeEach
         void playerBesideTheHouse() {
+            Perils.neverFall(player);
             PlayerConfig.ENABLE_KEYBOARD_MOVEMENT = true;
             zones.when(ZoneManager::getInstance).thenReturn(mock(ZoneManager.class));
             when(geo.covers(anyInt(), anyInt())).thenReturn(true);
