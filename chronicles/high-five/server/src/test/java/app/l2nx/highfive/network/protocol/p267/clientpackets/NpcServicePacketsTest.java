@@ -18,8 +18,6 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.managers.ItemAuctionManager;
-import app.l2nx.highfive.managers.TerritoryWarManager;
-import app.l2nx.highfive.mechanics.siege.Castle;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
@@ -54,9 +52,7 @@ class NpcServicePacketsTest {
     private final Player player = WorldTestObjects.player(1);
     private final PlayerInventory inventory = mock(PlayerInventory.class);
     private final ItemAuctionManager auctions = mock(ItemAuctionManager.class);
-    private final TerritoryWarManager territories = mock(TerritoryWarManager.class);
     private final Npc npc = mock(Npc.class);
-    private final Castle castle = mock(Castle.class);
     private final GameClient client = mock(GameClient.class);
     private final int maxItemsInPacket = PlayerConfig.MAX_ITEM_IN_PACKET;
     private final long maxAdena = PlayerConfig.MAX_ADENA;
@@ -72,11 +68,9 @@ class NpcServicePacketsTest {
         when(player.getInventory()).thenReturn(inventory);
         when(player.getAccountChars()).thenReturn(Map.of(1, "Alice"));
         when(player.hasPremiumItems()).thenReturn(true);
-        when(territories.isRegistrationOver()).thenReturn(true);
         when(npc.getObjectId()).thenReturn(NPC);
         when(npc.getId()).thenReturn(1);
         when(npc.canInteract(player)).thenReturn(true);
-        when(npc.getCastle()).thenReturn(castle);
     }
 
     @AfterEach
@@ -89,16 +83,12 @@ class NpcServicePacketsTest {
     static Stream<Arguments> packets() {
         return Stream.of(
                 Arguments.of(NpcService.ITEM_AUCTION, new RequestBidItemAuction(), 3),
-                Arguments.of(NpcService.PREMIUM_ITEMS, new RequestWithDrawPremiumItem(), 4),
-                Arguments.of(NpcService.TERRITORY_WAR_REGISTRATION, new RequestJoinDominionWar(), 3));
+                Arguments.of(NpcService.PREMIUM_ITEMS, new RequestWithDrawPremiumItem(), 4));
     }
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("packets")
     void run_shouldGoOn_onlyWhenAnNpcOpenedTheService(NpcService service, ClientPacket packet, int ints) {
-        // The frames name castle 1; the number of a territory is that of its castle plus 80.
-        when(castle.getResidenceId()).thenReturn(service == NpcService.TERRITORY_WAR_REGISTRATION ? 1 - 80 : 1);
-
         run(packet, ints);
         assertThat(touched()).as("nobody opened it").isEmpty();
 
@@ -114,10 +104,8 @@ class NpcServicePacketsTest {
         }
 
         try (MockedStatic<ItemAuctionManager> auctioneers = mockStatic(ItemAuctionManager.class);
-                MockedStatic<TerritoryWarManager> wars = mockStatic(TerritoryWarManager.class);
                 MockedStatic<World> world = mockStatic(World.class, CALLS_REAL_METHODS)) {
             auctioneers.when(ItemAuctionManager::getInstance).thenReturn(auctions);
-            wars.when(TerritoryWarManager::getInstance).thenReturn(territories);
             world.when(() -> World.findObject(NPC)).thenReturn(npc);
             packet.decode(client, frame);
             WorldLoopExtension.runInPass(packet::run);
@@ -131,7 +119,7 @@ class NpcServicePacketsTest {
         final Stream<String> ofThePlayer = mockingDetails(player).getInvocations().stream()
                 .map(call -> call.getMethod().getName())
                 .filter(Set.of("checkItemManipulation", "hasPremiumItems")::contains);
-        final Stream<String> ofTheServices = Stream.of(inventory, auctions, territories)
+        final Stream<String> ofTheServices = Stream.of(inventory, auctions)
                 .flatMap(mock -> mockingDetails(mock).getInvocations().stream())
                 .map(call -> call.getMethod().getName());
         return Stream.concat(ofThePlayer, ofTheServices).toList();

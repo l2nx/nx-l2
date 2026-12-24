@@ -57,7 +57,6 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowCropInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowCropSetting;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowDominionRegistry;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowManorDefaultInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowSeedInfo;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExShowSeedSetting;
@@ -67,6 +66,7 @@ import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripts.ScriptText;
 import app.l2nx.highfive.shop.ShopTerms;
 import app.l2nx.highfive.shop.Shops;
+import app.l2nx.highfive.territory.view.TerritoryWarShown;
 import app.l2nx.highfive.util.FormatUtil;
 import java.util.Arrays;
 import java.util.Calendar;
@@ -1037,7 +1037,7 @@ public class CastleChamberlain extends Script {
             case "list_territory_clans": {
                 if (isOwner(player, npc) && player.hasAccess(ClanAccess.CASTLE_SIEGE)) {
                     NpcServices.open(player, NpcService.TERRITORY_WAR_REGISTRATION, npc);
-                    player.sendPacket(new ExShowDominionRegistry(castle.getResidenceId(), player));
+                    player.tell(TerritoryWarShown.of(castle.getResidenceId(), player));
                 } else {
                     htmltext = "chamberlain-21.html";
                 }
