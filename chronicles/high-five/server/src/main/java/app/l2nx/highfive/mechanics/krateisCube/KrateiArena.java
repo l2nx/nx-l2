@@ -26,6 +26,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.character.view.PcCafePointsShown;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.combat.Health;
+import app.l2nx.highfive.combat.RestartPoints;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
 import app.l2nx.highfive.data.SpawnTable;
 import app.l2nx.highfive.door.Doors;
@@ -352,7 +353,7 @@ public class KrateiArena {
                     player.teleToLocation(-70381, -70937, -1428, 0, true);
                     KrateiCube.leave(player);
                     player.tell(MatchLeft.INSTANCE);
-                    player.setCanRevive(true);
+                    RestartPoints.reopen(player);
                 }
             }
 
@@ -429,7 +430,7 @@ public class KrateiArena {
                     addEffects(player);
                     player.tell(new MatchPointsShown(getPoints(player)));
                     player.tell(scores);
-                    player.setCanRevive(false);
+                    RestartPoints.close(player);
                 }
             }
         }

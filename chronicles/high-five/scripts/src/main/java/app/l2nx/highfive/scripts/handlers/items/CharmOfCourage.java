@@ -19,6 +19,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.items;
 
+import app.l2nx.highfive.combat.Resurrections;
 import app.l2nx.highfive.combat.view.StatusIconsShown;
 import app.l2nx.highfive.entity.actor.Playable;
 import app.l2nx.highfive.entity.actor.Player;
@@ -66,7 +67,7 @@ public class CharmOfCourage implements IItemHandler {
         }
 
         if (ItemTransfers.take(ItemProcessType.NONE, player, item, 1, null)) {
-            player.setCharmOfCourage(true);
+            Resurrections.takeCharm(player);
             player.getPort().emit(StatusIconsShown.of(player));
             return true;
         }
