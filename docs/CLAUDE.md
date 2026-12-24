@@ -30,9 +30,9 @@ The name of a capability is its path. The folder it lies in is its parent, named
 
 | Capability | What it covers | State |
 | --- | --- | --- |
-| `game/character/henna` | Hennas of a character: having one drawn or erased, how many a class can have, what becomes of them when the class changes. | [change](../openspec/changes/nx-l2-348-henna/proposal.md) |
-| `game/character/skill-enchant` | Enchanting a skill along its routes: who can do it, the four kinds, what each costs and how it ends. | [change](../openspec/changes/nx-l2-348-skill-enchant/proposal.md) |
-| `game/character/subclass` | How a character gets a subclass, plays another of its classes and gives one up for another, and what each class keeps for itself. Class transfers and certificates are not part of it. | [change](../openspec/changes/nx-l2-348-subclass/proposal.md) |
+| `game/character/henna` | Hennas of a character: having one drawn or erased, how many a class can have, what becomes of them when the class changes. | [living](../openspec/specs/game/character/henna/spec.md) |
+| `game/character/skill-enchant` | Enchanting a skill along its routes: who can do it, the four kinds, what each costs and how it ends. | [living](../openspec/specs/game/character/skill-enchant/spec.md) |
+| `game/character/subclass` | How a character gets a subclass, plays another of its classes and gives one up for another, and what each class keeps for itself. Class transfers and certificates are not part of it. | [living](../openspec/specs/game/character/subclass/spec.md) |
 | `game/chat/block-list` | Whom a player does not want to hear, and the refusal of everybody at once: who can be blocked and what it keeps away. | [change nx-l2-friends](../openspec/changes/nx-l2-friends/proposal.md) |
 | `game/chat/friend` | Two players who are friends: how it begins and ends, what each sees of the other, private messages. The invitation is `game/player-request/player-request`; the address book of the mail is not part of it. | [change nx-l2-friends](../openspec/changes/nx-l2-friends/proposal.md) |
 | `game/chronicle/summon-order` | What a player orders its servitor and its pet to do, and when an order is refused. How a summon walks, fights and casts is not part of it. | [change](../openspec/changes/nx-l2-565-summon-order/proposal.md) |
