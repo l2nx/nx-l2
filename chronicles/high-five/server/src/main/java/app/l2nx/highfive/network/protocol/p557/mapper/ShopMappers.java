@@ -82,7 +82,7 @@ final class ShopMappers implements P557Table {
     }
 
     // No item exists yet, so its template stands for the handle, as in High Five.
-    private static ItemView view(ShopOffersShown.Offer offer) {
+    static ItemView view(ShopOffersShown.Offer offer) {
         return ItemView.builder()
                 .handle(offer.itemTemplateId())
                 .itemTemplateId(offer.itemTemplateId())
