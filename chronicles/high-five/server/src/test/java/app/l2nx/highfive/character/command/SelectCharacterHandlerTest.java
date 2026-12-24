@@ -45,7 +45,6 @@ import app.l2nx.highfive.managers.AntiFeedManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PunishmentManager;
 import app.l2nx.highfive.mechanics.sevensigns.SevenSigns;
-import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.network.Disconnection;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.highfive.partition.BusyMassWork;
@@ -305,7 +304,6 @@ class SelectCharacterHandlerTest {
         @Test
         void handle_shouldSettleThePlaceOfTheCharacter_beforeTheClientLearnsIt() {
             final Player selected = mock(Player.class);
-            when(selected.getVariables()).thenReturn(mock(PlayerVariables.class));
             final ClientPort port = mock(ClientPort.class);
             when(client.port()).thenReturn(port);
             when(client.getSessionId()).thenReturn(new SessionKey(1, 2, 3, 4));
