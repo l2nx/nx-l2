@@ -35,6 +35,7 @@ import app.l2nx.highfive.Shutdown;
 import app.l2nx.highfive.WorldLoader;
 import app.l2nx.highfive.WorldShutdown;
 import app.l2nx.highfive.boot.architecture.time.FileReadRules;
+import app.l2nx.highfive.boot.integration.recording.CrowdScenes;
 import app.l2nx.highfive.boot.integration.recording.DamageCases;
 import app.l2nx.highfive.boot.integration.recording.DoorCases;
 import app.l2nx.highfive.boot.integration.recording.FightScenes;
@@ -4350,6 +4351,26 @@ class HighFiveApplicationTest extends BootSmokeTest {
         void clients_shouldKnowWhatOthersAreToThem(String event) {
             StatCalculation.onLoop(() -> RecordedFight.stage(
                     context, StatScenario::player, 1, RelationScenes.all().get(event)));
+        }
+    }
+
+    @Nested
+    @Order(3)
+    @Tag("fight-speed")
+    class CrowdSpeed {
+        @Test
+        void scene() {
+            final CompletableFuture<Void> done = new CompletableFuture<>();
+            WorldPartition.offer(() -> {
+                try {
+                    RecordedFight.stageForMeasuring(
+                            context, StatScenario::player, 1, fight -> CrowdScenes.measure(fight, context, StatScenario::player, 2_500));
+                    done.complete(null);
+                } catch (RuntimeException | Error e) {
+                    done.completeExceptionally(e);
+                }
+            });
+            done.orTimeout(25, TimeUnit.MINUTES).join();
         }
     }
 
