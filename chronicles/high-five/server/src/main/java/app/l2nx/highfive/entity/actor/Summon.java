@@ -88,6 +88,7 @@ import app.l2nx.highfive.replication.view.OwnSummonLeft;
 import app.l2nx.highfive.replication.view.OwnSummonShown;
 import app.l2nx.highfive.replication.view.SummonShown;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
+import app.l2nx.highfive.teleport.ArrivalProtection;
 import app.l2nx.highfive.world.combat.Hostility;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -553,7 +554,7 @@ public abstract class Summon extends Playable {
     @Override
     public boolean isInvul() {
         WorldPartition.assertOwner();
-        return super.isInvul() || owner.isSpawnProtected();
+        return super.isInvul() || ArrivalProtection.SPAWN.isOn(owner);
     }
 
     @Override

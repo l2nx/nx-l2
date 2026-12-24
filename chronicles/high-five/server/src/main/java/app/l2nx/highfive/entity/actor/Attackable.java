@@ -81,6 +81,7 @@ import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
+import app.l2nx.highfive.teleport.ArrivalProtection;
 import app.l2nx.highfive.util.StatSet;
 import app.l2nx.highfive.vitality.Vitality;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -1065,7 +1066,7 @@ public class Attackable extends Npc {
                 && attacker.isSpawned()
                 && !attacker.isAlikeDead()
                 && !attacker.isInvisible()
-                && !((attacker instanceof Player player) && (player.isInvul() || player.isSpawnProtected()));
+                && !((attacker instanceof Player player) && (player.isInvul() || ArrivalProtection.SPAWN.isOn(player)));
     }
 
     public long getHating(Creature target) {
@@ -1080,7 +1081,7 @@ public class Attackable extends Npc {
         }
 
         if (ai.getAttacker() instanceof Player act) {
-            if (act.isInvisible() || act.isInvul() || act.isSpawnProtected()) {
+            if (act.isInvisible() || act.isInvul() || ArrivalProtection.SPAWN.isOn(act)) {
                 aggroList.remove(target);
                 return 0;
             }

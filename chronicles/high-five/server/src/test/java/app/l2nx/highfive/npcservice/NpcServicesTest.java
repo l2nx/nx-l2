@@ -119,7 +119,6 @@ class NpcServicesTest {
         doNothing().when(traveller).setLastServerPosition(anyInt(), anyInt(), anyInt());
         doNothing().when(traveller).revalidateZone(anyBoolean());
         doNothing().when(traveller).checkItemRestriction();
-        doNothing().when(traveller).setTeleportProtection(anyBoolean());
         doNothing().when(traveller).broadcastInfo();
         doNothing().when(traveller).tell(any(TextKey.class));
         when(symbolMaker.canInteract(traveller)).thenReturn(true);

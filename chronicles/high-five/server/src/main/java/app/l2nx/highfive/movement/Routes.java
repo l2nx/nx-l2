@@ -232,7 +232,7 @@ public final class Routes {
                 }
             }
         }
-        player.isFalling(ground);
+        Falls.isFalling(player, ground);
         return ground;
     }
 

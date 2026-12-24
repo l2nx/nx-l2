@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneType;
+import app.l2nx.highfive.movement.Breath;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.StateChange;
@@ -60,7 +61,7 @@ public class WaterZone extends ZoneType {
         // TODO: update to only send speed status when that packet is known
         if (creature instanceof Player player) {
             if (!creature.isInsideZone(ZoneId.WATER)) {
-                player.stopWaterTask();
+                Breath.release(player);
             }
 
             if (!creature.isTeleporting()) {
