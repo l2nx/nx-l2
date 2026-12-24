@@ -218,12 +218,7 @@ public class VillageMaster extends Folk {
         return true;
     }
 
-    public boolean checkVillageMaster(int classId) {
-        WorldPartition.assertOwner();
-        return checkVillageMaster(PlayerClass.getPlayerClass(classId));
-    }
-
-    public boolean checkVillageMaster(PlayerClass pclass) {
+    public boolean isMasterOf(PlayerClass pclass) {
         WorldPartition.assertOwner();
         if (PlayerConfig.ALT_GAME_SUBCLASS_EVERYWHERE) {
             return true;

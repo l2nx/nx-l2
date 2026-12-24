@@ -77,7 +77,7 @@ class SubclassDialogTest {
                 () -> PlayerClasses.put(player, new Subclass(PlayerClass.KNIGHT.getId(), 0, 0, (byte) 40, 1)));
         when(player.getRace()).thenReturn(Race.HUMAN);
         when(trainer.getObjectId()).thenReturn(7);
-        when(trainer.checkVillageMaster(any())).thenReturn(true);
+        when(trainer.isMasterOf(any())).thenReturn(true);
         when(trainer.getSubClassMenu(any())).thenCallRealMethod();
         when(trainer.getSubClassFail()).thenCallRealMethod();
         when(olympiad.isRegisteredInComp(player)).thenReturn(true);
@@ -280,7 +280,7 @@ class SubclassDialogTest {
         @Test
         void toChange_shouldOfferTheBaseClassAndTheSubclasses_ofThisTrainer() {
             hasTheSubclasses(PlayerClass.PALADIN, PlayerClass.BISHOP);
-            when(trainer.checkVillageMaster(PlayerClass.BISHOP)).thenReturn(false);
+            when(trainer.isMasterOf(PlayerClass.BISHOP)).thenReturn(false);
 
             click("Subclass 2");
 
@@ -292,7 +292,7 @@ class SubclassDialogTest {
         @Test
         void toChange_shouldSaySo_whenTheTrainerTeachesNoneOfThem() {
             hasTheSubclasses(PlayerClass.PALADIN);
-            when(trainer.checkVillageMaster(any())).thenReturn(false);
+            when(trainer.isMasterOf(any())).thenReturn(false);
 
             click("Subclass 2");
 
@@ -421,7 +421,7 @@ class SubclassDialogTest {
 
         @Test
         void change_shouldNotHappen_atATrainerOfOtherClasses() {
-            when(trainer.checkVillageMaster(any())).thenReturn(false);
+            when(trainer.isMasterOf(any())).thenReturn(false);
 
             click("Subclass 5 1");
 

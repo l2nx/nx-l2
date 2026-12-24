@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -19,27 +23,28 @@
  */
 package app.l2nx.highfive.scripts.ai.others.GolemTrader;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.world.spawn.Spawns;
+import java.time.Duration;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Golem Trader AI.
+ * The Golem Trader leaves a while after it has appeared.
+ *
  * @author Zoey76
  */
-public class GolemTrader extends Script {
-    // NPC
+@RequiredArgsConstructor
+public final class GolemTrader implements Script {
     private static final int GOLEM_TRADER = 13128;
+    private static final Duration STAY = Duration.ofMinutes(3);
 
-    private GolemTrader() {
-        addSpawnId(GOLEM_TRADER);
-    }
+    private final Timers timers;
+    private final Spawns spawns;
 
     @Override
-    public void onSpawn(Npc npc) {
-        npc.scheduleDespawn(180000);
-    }
-
-    public static void main(String[] args) {
-        new GolemTrader();
+    public void register(ScriptRegistration on) {
+        on.npc(GOLEM_TRADER).spawn(npc -> timers.with(npc).after(STAY, () -> spawns.despawn(npc)));
     }
 }
