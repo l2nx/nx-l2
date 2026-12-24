@@ -28,6 +28,7 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.scripts.quests.SecondClassDiamonds;
 import app.l2nx.highfive.util.LocationUtil;
 
 /**
@@ -184,9 +185,9 @@ public class Q00217_TestimonyOfTrust extends Quest {
                     giveItems(player, LETTER_TO_ELF, 1);
                     giveItems(player, LETTER_TO_DARKELF, 1);
                     playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                    if (player.getVariables().getInt("2ND_CLASS_DIAMOND_REWARD", 0) == 0) {
+                    if (SecondClassDiamonds.areDueTo(player)) {
                         giveItems(player, DIMENSIONAL_DIAMOND, 96);
-                        player.getVariables().set("2ND_CLASS_DIAMOND_REWARD", 1);
+                        SecondClassDiamonds.given(player);
                         htmltext = "30191-04a.htm";
                     } else {
                         htmltext = "30191-04.htm";
@@ -284,8 +285,7 @@ public class Q00217_TestimonyOfTrust extends Quest {
                 case DRYAD:
                 case DRYAD_ELDER: {
                     if (qs.isMemoState(2)) {
-                        final int flag = killer.getVariables().getInt("flag", +1);
-                        if (getRandom(100) < (flag * 33)) {
+                        if (getRandom(100) < 33) {
                             addSpawn(ACTEA_OF_VERDANT_WILDS, npc, true, 200000);
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_BEFORE_BATTLE);
                         }
@@ -295,8 +295,7 @@ public class Q00217_TestimonyOfTrust extends Quest {
                 case LIREIN:
                 case LIREIN_ELDER: {
                     if (qs.isMemoState(2)) {
-                        final int flag = killer.getVariables().getInt("flag", +1);
-                        if (getRandom(100) < (flag * 33)) {
+                        if (getRandom(100) < 33) {
                             addSpawn(LUELL_OF_ZEPHYR_WINDS, npc, true, 200000);
                             playSound(killer, QuestSound.ITEMSOUND_QUEST_BEFORE_BATTLE);
                         }

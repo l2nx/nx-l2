@@ -105,12 +105,18 @@ service of its module, so `script` knows none of them and a boss does not depend
   module that keeps the boss's status (`GrandBosses.returnAt`); a reflection does not survive
   a restart, so its end is a timer.
 - **D7. State is typed and has an owner.** Three places, and no fourth:
-  - the character: a number outside a quest is a `CharacterValue`, such as the time of the next purchase. A quest has `QuestProgress` with the state, the step and named `int` counters (`QuestCounter KILLS =
+  - the character: a number outside a quest is a `CharacterValue`, such as the time of the next purchase, a constant of
+    the script: `CharacterValue.named("PriestOfBlessing", "voiceAgainAt")`. A quest has `QuestProgress` with the state, the step and named `int` counters (`QuestCounter KILLS =
     QuestCounter.named("kills")`). The 20 places that keep a string (chosen numbers, a list) turn it into counters;
   - an NPC life or a player in the world: `ScriptState<Duel> duels = ScriptState.of(Duel.class, Duel::new)`, read with
     `duels.of(npc)`; it is gone when that life or stay ends. Replaces `scriptValue`, `NpcVariables` and maps keyed by
     objects;
   - a reflection: the object made by `reflections.define(on, template, Run.class, Run::new)`;
+  - these numbers share one table, `character_script_values`, with the script, the name and one `bigint`. It is the only
+    store with names that is left, and only for scripts: they are an open set, and a table for each of some twenty
+    times and yes-or-no marks would mean that nobody adds an event without a change of the schema. It takes no strings
+    and nothing is parsed. A slice has columns of its own instead. The build refuses a name that is made up while the
+    script runs, and two values under one name;
   - no field of the script remembers a fight, a run or a called NPC: it would outlive them until a restart, and one for
     all instances disturbs the other groups. Such state lives in the instance, on the NPC (`ScriptState`; `CalledNpc` for
     the one a player has called) or on the player, and a timer belongs to what it is about. An ArchUnit rule refuses a

@@ -27,6 +27,7 @@ import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.script.CharacterValue;
 
 /**
  * Gift of Vitality event AI.
@@ -77,7 +78,7 @@ public class GiftOfVitality extends LongTimeEvent {
     // Misc
     private static final int HOURS = 5; // Reuse between buffs
     private static final int MIN_LEVEL = 75;
-    private static final String REUSE = GiftOfVitality.class.getSimpleName() + "_reuse";
+    private static final CharacterValue AGAIN_AT = CharacterValue.named("GiftOfVitality", "againAt");
 
     private GiftOfVitality() {
         addStartNpc(STEVE_SHYAGEL);
@@ -90,7 +91,7 @@ public class GiftOfVitality extends LongTimeEvent {
         String htmltext = event;
         switch (event) {
             case "vitality": {
-                final long reuse = player.getVariables().getLong(REUSE, 0);
+                final long reuse = AGAIN_AT.of(player);
                 if (reuse > ClockBridge.wallMillis()) {
                     final long remainingTime = (reuse - ClockBridge.wallMillis()) / 1000;
                     final int hours = (int) (remainingTime / 3600);
@@ -105,7 +106,7 @@ public class GiftOfVitality extends LongTimeEvent {
                 } else {
                     player.doCast(GIFT_OF_VITALITY.getSkill());
                     player.doSimultaneousCast(JOY_OF_VITALITY.getSkill());
-                    player.getVariables().set(REUSE, ClockBridge.wallMillis() + (HOURS * 3600000));
+                    AGAIN_AT.set(player, ClockBridge.wallMillis() + (HOURS * 3600000));
                     htmltext = "4306-okvitality.htm";
                 }
                 break;

@@ -5,25 +5,32 @@
 package app.l2nx.highfive.script;
 
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.script.model.ScriptValueName;
+import app.l2nx.highfive.script.model.ScriptValues;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 
-/** A number a script keeps for a character for good, outside the progress of a quest. */
+/** A number a script keeps for a character for good, outside the progress of a quest. A constant of the script. */
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class CharacterValue {
-    private final String name;
+    private final ScriptValueName name;
 
-    /** @param name it is stored under, unique among all scripts */
-    public static CharacterValue named(String name) {
-        return new CharacterValue(name);
+    /** Both are stored: a new name forgets what was kept under the old one. */
+    public static CharacterValue named(String script, String name) {
+        return new CharacterValue(new ScriptValueName(script, name));
     }
 
     /** 0 for a character it was never set for. */
     public long of(Player player) {
-        return player.getVariables().getLong(name, 0);
+        return valuesOf(player).get(name);
     }
 
     public void set(Player player, long value) {
-        player.getVariables().set(name, value);
+        ScriptValues.KEY.attach(player, valuesOf(player).with(name, value));
+    }
+
+    private static ScriptValues valuesOf(Player player) {
+        final ScriptValues values = ScriptValues.KEY.get(player);
+        return values == null ? ScriptValues.NONE : values;
     }
 }

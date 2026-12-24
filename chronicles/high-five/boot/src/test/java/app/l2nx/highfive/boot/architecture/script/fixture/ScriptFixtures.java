@@ -10,6 +10,7 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.script.CharacterValue;
 import app.l2nx.highfive.script.Click;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
@@ -17,6 +18,7 @@ import app.l2nx.highfive.script.ScriptState;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 public final class ScriptFixtures {
     private ScriptFixtures() {}
@@ -192,6 +194,19 @@ public final class ScriptFixtures {
 
         int place(int npcId) {
             return PLACES.get(npcId);
+        }
+    }
+
+    public static final class NamesItsValue {
+        static final CharacterValue VISITS = CharacterValue.named("Fair", "visits");
+        static final List<CharacterValue> GIFTS = Stream.of("cake", "card")
+                .map(gift -> CharacterValue.named("Fair", gift))
+                .toList();
+    }
+
+    public static final class MakesUpANameAsItGoes {
+        long visits(Player player, String event) {
+            return CharacterValue.named("Fair", event).of(player);
         }
     }
 }

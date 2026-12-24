@@ -21,6 +21,7 @@ import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.DamageEffect;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.reflection.ReflectionScope;
+import app.l2nx.highfive.script.CharacterValue;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptState;
 import com.tngtech.archunit.base.DescribedPredicate;
@@ -166,6 +167,20 @@ final class ScriptRules {
                             .anyMatch(call -> "sendDamageMessage".equals(call.getName()))))
             .should()
             .beAssignableTo(DamageEffect.class);
+
+    /** Made in the middle of a script, its name could come from anywhere, and no test would find it. */
+    static final ArchRule STORED_VALUES_ARE_CONSTANTS = classes()
+            .should(new ArchCondition<>("name a stored value in a static initializer only") {
+                @Override
+                public void check(JavaClass type, ConditionEvents events) {
+                    type.getMethodCallsFromSelf().stream()
+                            .filter(call -> call.getTargetOwner().isEquivalentTo(CharacterValue.class)
+                                    && call.getName().equals("named"))
+                            .filter(call -> !call.getOrigin().getName().equals("<clinit>")
+                                    && !call.getOrigin().getName().startsWith("lambda$static$"))
+                            .forEach(call -> events.add(SimpleConditionEvent.violated(call, call.getDescription())));
+                }
+            });
 
     /** The state of an NPC, of a reflection or of a fight is an object of a class inside the script. */
     static final ArchRule STATE_REFERS_BY_HANDLE = fields().that()

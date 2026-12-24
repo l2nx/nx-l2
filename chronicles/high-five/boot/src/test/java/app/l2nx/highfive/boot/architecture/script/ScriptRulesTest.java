@@ -67,6 +67,14 @@ class ScriptRulesTest {
     }
 
     @Test
+    void storedValues_shouldFail_whenAScriptMakesUpTheNameAsItGoes() {
+        assertThat(hasViolation(ScriptRules.STORED_VALUES_ARE_CONSTANTS, ScriptFixtures.NamesItsValue.class))
+                .isFalse();
+        assertThat(hasViolation(ScriptRules.STORED_VALUES_ARE_CONSTANTS, ScriptFixtures.MakesUpANameAsItGoes.class))
+                .isTrue();
+    }
+
+    @Test
     void stateByHandle_shouldFail_whenAStateHoldsAPlayer() {
         assertThat(hasViolation(ScriptRules.STATE_REFERS_BY_HANDLE, ScriptFixtures.KeepsAPlayer.State.class))
                 .isTrue();

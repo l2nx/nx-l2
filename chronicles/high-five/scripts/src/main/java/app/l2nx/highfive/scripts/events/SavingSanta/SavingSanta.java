@@ -47,6 +47,7 @@ import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.script.CharacterValue;
 import app.l2nx.highfive.skill.view.SkillAnimationPlayed;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.ArrayList;
@@ -64,6 +65,9 @@ import java.util.concurrent.TimeUnit;
  * @author Zoey76, Mobius
  */
 public class SavingSanta extends LongTimeEvent {
+    private static final CharacterValue REWARDED_AT = CharacterValue.named("SavingSanta", "rewardedAt");
+    private static final CharacterValue BLESSED_AT = CharacterValue.named("SavingSanta", "blessedAt");
+
     private boolean santaFree = true;
     private boolean jackPot = false;
     private boolean waitingForPlayerSkill = false;
@@ -321,7 +325,7 @@ public class SavingSanta extends LongTimeEvent {
                                 continue;
                             }
                         } else {
-                            final long time = pl.getVariables().getLong("LAST_SANTA_REWARD", 0);
+                            final long time = REWARDED_AT.of(pl);
                             if ((ClockBridge.wallMillis() - time) < MIN_TIME_BETWEEN_2_REWARDS) {
                                 rewardedPlayers.put(pl.getAccountName(), time);
                                 continue;
@@ -333,7 +337,7 @@ public class SavingSanta extends LongTimeEvent {
                         final int heading = LocationUtil.calculateHeadingFrom(locx, locy, pl.getX(), pl.getY());
                         final Npc santa = addSpawn(HOLIDAY_SANTA_ID, locx, locy, pl.getZ(), heading, false, 30000);
                         rewardedPlayers.put(pl.getAccountName(), ClockBridge.wallMillis());
-                        pl.getVariables().set("LAST_SANTA_REWARD", ClockBridge.wallMillis());
+                        REWARDED_AT.set(pl, ClockBridge.wallMillis());
                         startQuestTimer("SantaRewarding0", 500, santa, pl);
                     }
                 }
@@ -416,7 +420,7 @@ public class SavingSanta extends LongTimeEvent {
                                 return;
                             }
                         } else {
-                            final long time = plb.getVariables().getLong("LAST_SANTA_BLESSING", 0);
+                            final long time = BLESSED_AT.of(plb);
                             if ((currentTime - time) < MIN_TIME_BETWEEN_2_BLESSINGS) {
                                 blessedPlayers.put(plb.getAccountName(), time);
                                 return;
@@ -435,7 +439,7 @@ public class SavingSanta extends LongTimeEvent {
                                                     .getSkill(buffId, 1)
                                                     .applyEffects(playerx, playerx);
                                             blessedPlayers.put(playerx.getAccountName(), currentTime);
-                                            playerx.getVariables().set("LAST_SANTA_BLESSING", currentTime);
+                                            BLESSED_AT.set(playerx, currentTime);
                                         }
                                     }
                                 } else {
@@ -448,7 +452,7 @@ public class SavingSanta extends LongTimeEvent {
                                                     .getSkill(buffId, 1)
                                                     .applyEffects(playerx, playerx);
                                             blessedPlayers.put(playerx.getAccountName(), currentTime);
-                                            playerx.getVariables().set("LAST_SANTA_BLESSING", currentTime);
+                                            BLESSED_AT.set(playerx, currentTime);
                                         }
                                     }
                                 }

@@ -39,12 +39,12 @@ import app.l2nx.highfive.quest.QuestRegistration;
 import app.l2nx.highfive.quest.QuestTalk;
 import app.l2nx.highfive.quest.Quests;
 import app.l2nx.highfive.script.Attack;
-import app.l2nx.highfive.script.CharacterValue;
 import app.l2nx.highfive.script.Script;
 import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.script.ScriptState;
 import app.l2nx.highfive.script.TimerScope;
 import app.l2nx.highfive.script.Timers;
+import app.l2nx.highfive.scripts.quests.SecondClassDiamonds;
 import app.l2nx.highfive.world.ai.NpcAi;
 import app.l2nx.highfive.world.spawn.Spawns;
 import java.time.Duration;
@@ -135,7 +135,6 @@ public final class Q00230_TestOfTheSummoner implements Script {
     private static final Set<PlayerClass> CLASSES =
             Set.of(PlayerClass.WIZARD, PlayerClass.ELVEN_WIZARD, PlayerClass.DARK_WIZARD);
     // Each second class transfer gives them, but only the first of a character.
-    private static final CharacterValue DIAMONDS_GIVEN = CharacterValue.named("2ND_CLASS_DIAMOND_REWARD");
 
     private static final int DELIVER_THE_LETTER = 1;
     private static final int HUNT = 2;
@@ -305,8 +304,8 @@ public final class Q00230_TestOfTheSummoner implements Script {
         final Player player = click.player();
         quests.playMilestone(player);
         items.give(player, GALATEAS_LETTER, 1);
-        if (DIAMONDS_GIVEN.of(player) == 0) {
-            DIAMONDS_GIVEN.set(player, 1);
+        if (SecondClassDiamonds.areDueTo(player)) {
+            SecondClassDiamonds.given(player);
             items.give(player, DIMENSIONAL_DIAMOND, 122);
             click.open("30634-08a.htm");
         } else {

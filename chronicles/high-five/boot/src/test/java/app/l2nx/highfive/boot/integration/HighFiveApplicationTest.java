@@ -219,6 +219,7 @@ import app.l2nx.highfive.repository.character.CharacterRepository;
 import app.l2nx.highfive.repository.character.model.CharacterEntity;
 import app.l2nx.highfive.repository.character.model.ClanPlace;
 import app.l2nx.highfive.repository.item.model.ItemEntity;
+import app.l2nx.highfive.script.CharacterValue;
 import app.l2nx.highfive.script.ScriptLoader;
 import app.l2nx.highfive.script.ScriptState;
 import app.l2nx.highfive.script.Scripts;
@@ -261,6 +262,7 @@ import java.lang.classfile.instruction.ConstantInstruction;
 import java.lang.classfile.instruction.InvokeInstruction;
 import java.lang.constant.ClassDesc;
 import java.lang.management.ManagementFactory;
+import java.lang.reflect.AccessFlag;
 import java.net.Socket;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
@@ -9594,6 +9596,30 @@ class HighFiveApplicationTest extends BootSmokeTest {
         @FunctionalInterface
         private interface AtACrowd {
             void play(RecordedFight fight, Creature boss, List<Creature> crowd);
+        }
+    }
+
+    @Nested
+    @Order(3)
+    class ValuesOfScripts {
+        /** Two scripts that share a name would overwrite what the other one has stored. */
+        @Test
+        void names_shouldBeThoseOfOneValueEach() {
+            final List<Object> names = StatCalculation.onLoop(() -> new ClassFileImporter()
+                    .importPackages("app.l2nx.highfive.scripts").stream()
+                            .filter(type -> type.getMethodCallsFromSelf().stream()
+                                    .anyMatch(call -> call.getTargetOwner().isEquivalentTo(CharacterValue.class)
+                                            && call.getName().equals("named")))
+                            .flatMap(type -> Arrays.stream(type.reflect().getDeclaredFields()))
+                            .filter(field -> field.accessFlags().contains(AccessFlag.STATIC))
+                            .map(field -> ReflectionTestUtils.getField(field.getDeclaringClass(), field.getName()))
+                            .flatMap(value ->
+                                    value instanceof Collection<?> several ? several.stream() : Stream.of(value))
+                            .filter(CharacterValue.class::isInstance)
+                            .map(value -> ReflectionTestUtils.getField(value, "name"))
+                            .toList());
+
+            assertThat(names).hasSizeGreaterThan(15).doesNotHaveDuplicates();
         }
     }
 

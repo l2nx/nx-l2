@@ -801,6 +801,15 @@ CREATE TABLE character_quests (
     PRIMARY KEY (character_id, quest_name, name)
 );
 
+-- Numbers of the scripts, outside the progress of a quest. A value of 0 has no row.
+CREATE TABLE character_script_values (
+    character_id uuid NOT NULL REFERENCES characters (id) ON DELETE CASCADE,
+    script       text NOT NULL CHECK (script <> ''),
+    name         text NOT NULL CHECK (name <> ''),
+    value        bigint NOT NULL CHECK (value <> 0),
+    PRIMARY KEY (character_id, script, name)
+);
+
 CREATE TABLE character_variables (
     character_id uuid NOT NULL REFERENCES characters (id) ON DELETE CASCADE,
     name         text NOT NULL CHECK (name <> ''),

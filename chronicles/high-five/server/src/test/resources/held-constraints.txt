@@ -38,6 +38,9 @@ character_recommendations | CHECK ((bonus_time_left_ms >= 0)) | server
 character_recommendations | CHECK ((left_to_give >= 0)) | server
 character_recommendations | CHECK ((received >= 0)) | server
 character_relations | CHECK ((relation = ANY (ARRAY['FRIEND'::text, 'BLOCK'::text]))) | enum app.l2nx.highfive.repository.social.model.RelationType
+character_script_values | CHECK ((name <> ''::text)) | server
+character_script_values | CHECK ((script <> ''::text)) | server
+character_script_values | CHECK ((value <> 0)) | server
 character_shortcuts | CHECK (((shortcut_type = 'ITEM'::text) = (item_id IS NOT NULL))) | client app.l2nx.highfive.shortcut.ShortcutsTest#load_shouldDropTheShortcutOfAnItemThatIsNotInTheBag_inEveryClass
 character_shortcuts | CHECK (((shortcut_type = 'ITEM'::text) = (target_id IS NULL))) | client app.l2nx.highfive.shortcut.ShortcutsTest#load_shouldDropTheShortcutOfAnItemThatIsNotInTheBag_inEveryClass
 character_shortcuts | CHECK (((skill_level IS NULL) OR (shortcut_type = 'SKILL'::text))) | client app.l2nx.highfive.network.protocol.p267.clientpackets.BadClientValuesTest#shortcut_shouldStoreALevel_onlyOfASkillThatHasOne

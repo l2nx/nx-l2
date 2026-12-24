@@ -23,16 +23,14 @@ import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.script.CharacterValue;
 import java.lang.reflect.Field;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
@@ -45,6 +43,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(WorldLoopExtension.LOCK)
 class SavingSantaTest {
+    private static final CharacterValue REWARDED_AT = CharacterValue.named("SavingSanta", "rewardedAt");
+
     private final SavingSanta script = mock(SavingSanta.class, CALLS_REAL_METHODS);
     private final List<Player> rewarded = new ArrayList<>();
 
@@ -110,7 +110,7 @@ class SavingSantaTest {
     }
 
     private static long lastPresentOf(Player player) {
-        return player.getVariables().getLong("LAST_SANTA_REWARD", 0);
+        return REWARDED_AT.of(player);
     }
 
     private static Player player(String account, Duration sinceTheLastPresent) {
@@ -120,11 +120,9 @@ class SavingSantaTest {
         when(player.getLevel()).thenReturn(80);
         when(player.isInCombat()).thenReturn(true);
         WorldLoopExtension.runInPass(() -> {
-            final PlayerVariables variables = new PlayerVariables(UUID.randomUUID(), Map.of());
             if (sinceTheLastPresent != null) {
-                variables.set("LAST_SANTA_REWARD", ClockBridge.wallMillis() - sinceTheLastPresent.toMillis());
+                REWARDED_AT.set(player, ClockBridge.wallMillis() - sinceTheLastPresent.toMillis());
             }
-            when(player.getVariables()).thenReturn(variables);
         });
         return player;
     }

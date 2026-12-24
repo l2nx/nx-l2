@@ -31,9 +31,9 @@ import app.l2nx.highfive.entity.item.holders.ItemHolder;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.variables.PlayerVariables;
 import app.l2nx.highfive.message.Radar;
 import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.scripts.quests.SecondClassDiamonds;
 import app.l2nx.highfive.util.LocationUtil;
 
 /**
@@ -108,10 +108,9 @@ public class Q00211_TrialOfTheChallenger extends Quest {
             }
             case "30644-06.htm": {
                 if (qs.isCreated()) {
-                    final PlayerVariables vars = player.getVariables();
-                    if (vars.getInt("2ND_CLASS_DIAMOND_REWARD", 0) == 0) {
+                    if (SecondClassDiamonds.areDueTo(player)) {
                         giveItems(player, DIMENSIONAL_DIAMONDS);
-                        vars.set("2ND_CLASS_DIAMOND_REWARD", 1);
+                        SecondClassDiamonds.given(player);
                         htmltext = event;
                     } else {
                         htmltext = "30644-05.htm";
@@ -280,10 +279,9 @@ public class Q00211_TrialOfTheChallenger extends Quest {
                         giveItems(talker, MARK_OF_CHALLENGER, 1);
 
                         // redundant retail check - already rewarded at beginning of quest
-                        final PlayerVariables vars = talker.getVariables();
-                        if (vars.getInt("2ND_CLASS_DIAMOND_REWARD", 0) == 0) {
+                        if (SecondClassDiamonds.areDueTo(talker)) {
                             giveItems(talker, DIMENSIONAL_DIAMONDS);
-                            vars.set("2ND_CLASS_DIAMOND_REWARD", 1);
+                            SecondClassDiamonds.given(talker);
                         }
 
                         talker.tell(GestureShown.of(talker, 3));

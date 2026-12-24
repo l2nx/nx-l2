@@ -28,6 +28,7 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.scripts.quests.SecondClassDiamonds;
 import app.l2nx.highfive.util.LocationUtil;
 
 /**
@@ -148,14 +149,14 @@ public class Q00222_TestOfTheDuelist extends Quest {
                     giveItems(player, ORDER_OREN, 1);
                     giveItems(player, ORDER_ADEN, 1);
                     playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                    if (player.getVariables().getInt("2ND_CLASS_DIAMOND_REWARD", 0) == 0) {
+                    if (SecondClassDiamonds.areDueTo(player)) {
                         if (player.getPlayerClass() == PlayerClass.PALUS_KNIGHT) {
                             giveItems(player, DIMENSIONAL_DIAMOND, 104);
                         } else {
                             giveItems(player, DIMENSIONAL_DIAMOND, 72);
                         }
 
-                        player.getVariables().set("2ND_CLASS_DIAMOND_REWARD", 1);
+                        SecondClassDiamonds.given(player);
                         htmltext = "30623-07a.htm";
                     } else {
                         htmltext = "30623-07.htm";

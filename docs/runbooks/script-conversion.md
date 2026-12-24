@@ -53,7 +53,7 @@ a CI step: a comparison with half a record finds nothing.
 | `cancelQuestTimer` by name | keep the `TimerScope` of the phase, `cancelAll()` |
 | `scriptValue`, `NpcVariables`, a map by NPC | `ScriptState<T>`, a small class with named fields |
 | a `busy` flag while an NPC a player has called is there | `CalledNpc`; one for each bookshelf or instance: `ScriptState<CalledNpc>`. The timer that sends it away belongs to the NPC, not to the player |
-| `getVariables().getLong(...)` of the player | `CharacterValue` |
+| `getVariables().getLong(...)` of the player | `CharacterValue.named("<Script>", "<value>")`, a `static final` field; several places become several numbers |
 | fields and `static` fields of one fight | one object for the fight, made at its begin |
 | `InstanceManager.getWorld(npc)` and a check for `null` | `reflections.define(...)`; its handlers run only inside |
 | `npc.say`, `teleToLocation`, `doCast`, `deleteMe`, `addSpawn` | `speech`, `movements`, `casting` or `ai`, `spawns` |

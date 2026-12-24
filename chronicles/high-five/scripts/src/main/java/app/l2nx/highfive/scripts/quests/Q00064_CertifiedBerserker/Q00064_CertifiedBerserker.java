@@ -31,6 +31,7 @@ import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.message.Radar;
 import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.scripts.quests.SecondClassDiamonds;
 import app.l2nx.highfive.util.LocationUtil;
 
 /**
@@ -104,9 +105,9 @@ public class Q00064_CertifiedBerserker extends Quest {
                 if (qs.isCreated()) {
                     qs.startQuest();
                     qs.setMemoState(1);
-                    if (player.getVariables().getInt("2ND_CLASS_DIAMOND_REWARD", 0) == 0) {
+                    if (SecondClassDiamonds.areDueTo(player)) {
                         giveItems(player, DIMENSIONAL_DIAMOND, 48);
-                        player.getVariables().set("2ND_CLASS_DIAMOND_REWARD", 1);
+                        SecondClassDiamonds.given(player);
                         htmltext = "32207-06.htm";
                     } else {
                         htmltext = "32207-06a.htm";

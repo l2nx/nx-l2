@@ -27,6 +27,7 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.scripts.quests.SecondClassDiamonds;
 import app.l2nx.highfive.util.LocationUtil;
 
 /**
@@ -120,9 +121,9 @@ public class Q00215_TrialOfThePilgrim extends Quest {
                     qs.setMemoState(1);
                     giveItems(player, VOUCHER_OF_TRIAL, 1);
                     playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
-                    if (player.getVariables().getInt("2ND_CLASS_DIAMOND_REWARD", 0) == 0) {
+                    if (SecondClassDiamonds.areDueTo(player)) {
                         giveItems(player, DIMENSIONAL_DIAMOND, 49);
-                        player.getVariables().set("2ND_CLASS_DIAMOND_REWARD", 1);
+                        SecondClassDiamonds.given(player);
                         htmltext = "30648-04a.htm";
                     } else {
                         htmltext = "30648-04.htm";

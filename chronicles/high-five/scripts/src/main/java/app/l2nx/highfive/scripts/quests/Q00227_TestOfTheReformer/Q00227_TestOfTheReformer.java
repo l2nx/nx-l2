@@ -35,6 +35,7 @@ import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.view.GestureShown;
+import app.l2nx.highfive.scripts.quests.SecondClassDiamonds;
 import app.l2nx.highfive.util.LocationUtil;
 import java.util.Arrays;
 import java.util.List;
@@ -190,9 +191,9 @@ public class Q00227_TestOfTheReformer extends Quest {
                     qs.setMemoState(1);
                     playSound(player, QuestSound.ITEMSOUND_QUEST_MIDDLE);
                     giveItems(player, BOOK_OF_REFORM, 1);
-                    if (player.getVariables().getInt("2ND_CLASS_DIAMOND_REWARD", 0) == 0) {
+                    if (SecondClassDiamonds.areDueTo(player)) {
                         giveItems(player, DIMENSIONAL_DIAMOND, 60);
-                        player.getVariables().set("2ND_CLASS_DIAMOND_REWARD", 1);
+                        SecondClassDiamonds.given(player);
                         htmltext = "30118-04b.htm";
                     } else {
                         htmltext = "30118-04.htm";
