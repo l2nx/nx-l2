@@ -10201,6 +10201,11 @@ class HighFiveApplicationTest extends BootSmokeTest {
                                                            | admin_give_all_skills_fs         | other  | LEARNED skill
                 admin_setconfig RateSp 2                   | admin_setconfig RateSp 1         | -      | RateSp of the server: 2.0 -> 1.0
                                                            | admin_set_vitality 1000          | other  | vitality:
+                                                           | admin_changelvl 10               | other  | access level: 0 -> 10
+                                                           | admin_changelvl other 10         | -      | access level: 0 -> 10
+                                                           | admin_buff 2586                  | other  | vitality:
+                                                           | admin_kill_menu                  | other  | exp:
+                admin_give_item_target 736 5               | admin_use_item {736}             | -      | works later, when its cast ends
                                                            | admin_set_vitality_level 2       | other  | vitality:
                                                            | admin_full_vitality              | other  | vitality:
                 admin_full_vitality                        | admin_empty_vitality             | other  | vitality:
@@ -10214,6 +10219,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         /** Of what the tests of the handlers play: it asks for a clan, a residence, a pet or the database. */
         private static final String PLAYED_ELSEWHERE = """
+                reload
+                gm
                 add_clan_skill clan_changeleader clan_force_pending clanhalldel clanhallset cw_add
                 cw_remove endolympiad give_all_clan_skills give_clan_skills give_item_to_all givehero
                 pledge premium_add1 premium_add2 premium_add3 premium_remove removecastle removefort
@@ -10231,8 +10238,8 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     find_account find_character find_dualbox find_ip forge forge_values fortsiege gamepoints
                     geo_can_move geo_can_see geo_pos geo_spawn_pos geogrid geomap get_vitality getbuffs
                     getbuffs_ps gracia_seeds grandboss hellbound help html hwid hwinfo instance_spawns
-                    instancezones invis_menu itemcreate list_fortsiege_clans list_pools list_positions
-                    list_siege_clans list_spawns listfence listinstances loadhtml mammon_find manor npc_index
+                    instancezones itemcreate list_fortsiege_clans list_pools list_positions list_siege_clans
+                    list_spawns listfence listinstances loadhtml mammon_find mammon_respawn manor npc_index
                     online partyinfo path_find premium_info premium_menu punishment quest_info region regions
                     reload_menu remove_skills scan search serverinfo show_characters show_moves
                     show_moves_other show_npcs show_pet_inv show_quests show_region show_regions show_skills
@@ -10249,10 +10256,10 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     targetsay
                 is about the game master alone, and gives nothing that can be kept:
                     clanhallteleportself cw_goto diet gmlistoff gmliston gmon gmspeed godown goeast gofence
-                    gonorth gosouth goto goup gowest hide instant_move invis invisible invul move_to ride_bike
-                    ride_horse ride_strider ride_wolf ride_wyvern silence speed superhaste switch_gm_buffs
-                    target tele teleport_to_character teleportto teleto tradeoff unride unride_strider
-                    unride_wolf unride_wyvern vis visible walk
+                    gonorth gosouth goto goup gowest hide instant_move invis invis_menu invisible invul
+                    move_to ride_bike ride_horse ride_strider ride_wolf ride_wyvern silence speed superhaste
+                    switch_gm_buffs target tele teleport_to_character teleportto teleto tradeoff unride
+                    unride_strider unride_wolf unride_wyvern vis visible walk
                 does nothing:
                     set_mod
                 changes how somebody looks or is called:
@@ -10260,20 +10267,16 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     set_displayeffect_menu setcolor setinvis setsex settcolor setteam setteam_close settitle
                     shrinkhead transform untransform
                 changes a state that passes:
-                    areacancel buff fullfood heal para para_all para_all_menu para_menu removereuse
-                    res_monster set_cp set_hp set_mp set_pvp_flag setinvul skill_test stopallbuffs stopbuff
-                    unpara unpara_all unpara_all_menu unpara_menu unsummon
+                    areacancel fullfood heal para para_all para_all_menu para_menu removereuse res_monster
+                    set_cp set_hp set_mp set_pvp_flag setinvul skill_test stopallbuffs stopbuff unpara
+                    unpara_all unpara_all_menu unpara_menu unsummon
                 moves somebody:
                     goto_char_menu move_defenders recall recall_char_menu recall_clan_menu recall_party_menu
                     sendhome setinstance teleport_character teleport_character_to_menu
                 runs another command, which leaves the line:
-                    kill_menu summon
+                    ban_menu kick_menu summon unban_menu
                 opens a shop: what is bought there is not written down:
                     buy gmshop
-                is a punishment or an access right, which is no value:
-                    ban_acc ban_char ban_chat ban_hwid ban_menu changelvl character_disconnect gm instancezone
-                    instancezone_clear jail kick kick_menu kick_non_gm punishment_add punishment_remove
-                    unban_acc unban_char unban_chat unban_hwid unban_menu unjail
                 starts, stops or changes something of the world, whose own rules give the rewards:
                     add_attacker add_defender add_fortattacker addfence chsiege_addAttacker
                     chsiege_clearAttackers chsiege_endsSiege chsiege_forwardSiege chsiege_removeAttacker
@@ -10281,18 +10284,22 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     clear_fortsiege_list clear_siege_list close closeall createinstance destroyinstance
                     endfortsiege endsiege event_bypass event_start event_start_menu event_stop event_stop_menu
                     event_trigger grandboss_abort grandboss_minions grandboss_respawn grandboss_skip
-                    hellbound_setlevel kill_tiat mammon_respawn open openall region_clear regionclear
-                    regions_clear regionsclear removefence set_sodstate set_soistage setfencestate
-                    setsiegetime spawn spawn_doors spawn_fortdoors spawn_monster spawn_once spawnat spawnday
-                    spawnnight startfortsiege startsiege territory_war_end territory_war_start
-                    territory_war_time
+                    hellbound_setlevel kill_tiat open openall region_clear regionclear regions_clear
+                    regionsclear removefence set_sodstate set_soistage setfencestate setsiegetime spawn
+                    spawn_doors spawn_fortdoors spawn_monster spawn_once spawnat spawnday spawnnight
+                    startfortsiege startsiege territory_war_end territory_war_start territory_war_time
                 serves the server or its data:
                     accept_petition de dn ds dw ee en es ew force_peti forge_send ge geocell geodisableeast
                     geodisablenorth geodisablesouth geodisablewest geoedit geoenableeast geoenablenorth
-                    geoenablesouth geoenablewest geomap_reload geosave geosaveall reject_petition reload
-                    repair reset_petitions restore server_abort server_all server_gm_only server_list_age
+                    geoenablesouth geoenablewest geomap_reload geosave geosaveall reject_petition repair
+                    reset_petitions restore server_abort server_all server_gm_only server_list_age
                     server_list_type server_login server_max_player server_restart server_shutdown zone_build
                     zone_build_clear zone_build_delete zone_build_save zone_build_toggle
+                sends somebody out of the game:
+                    character_disconnect kick kick_non_gm
+                is always written to the other audit, gmaudit:
+                    ban_acc ban_char ban_chat ban_hwid instancezone instancezone_clear jail punishment_add
+                    punishment_remove unban_acc unban_char unban_chat unban_hwid unjail
                 """;
 
         /** @return the lines of one command after another, the game master aims at the other player */

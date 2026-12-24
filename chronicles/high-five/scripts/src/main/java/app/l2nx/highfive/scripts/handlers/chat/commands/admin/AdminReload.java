@@ -22,6 +22,7 @@
  */
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
+import app.l2nx.highfive.admin.ValueDeed;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.config.ConfigLoader;
 import app.l2nx.highfive.config.ServerConfig;
@@ -40,6 +41,7 @@ import java.io.File;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.StringTokenizer;
 
 /**
@@ -68,6 +70,7 @@ public class AdminReload implements IAdminCommandHandler {
             }
 
             final String type = st.nextToken().toLowerCase(Locale.ROOT);
+            ValueDeed.add("asked to read again: " + type);
             switch (type) {
                 case "access" -> {
                     // The rights of those online follow in the same pass.
@@ -158,5 +161,10 @@ public class AdminReload implements IAdminCommandHandler {
     @Override
     public String[] getCommandList() {
         return ADMIN_COMMANDS;
+    }
+
+    @Override
+    public Set<String> valueCommands() {
+        return Set.of("admin_reload");
     }
 }

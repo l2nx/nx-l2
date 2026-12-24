@@ -25,6 +25,7 @@ import app.l2nx.highfive.clan.ClanSkillGrants;
 import app.l2nx.highfive.clan.ClanSkills;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
+import app.l2nx.highfive.data.holders.AccessLevel;
 import app.l2nx.highfive.data.sql.CharInfoTable;
 import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -32,6 +33,7 @@ import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.data.xml.SkillTreeData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
+import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.actor.instance.Pet;
 import app.l2nx.highfive.entity.actor.stat.PetStat;
 import app.l2nx.highfive.entity.clan.Clan;
@@ -53,6 +55,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillLearn;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.reload.Reloads;
 import app.l2nx.highfive.vitality.Vitality;
 import app.l2nx.highfive.vitality.model.Recommendation;
 import app.l2nx.logging.RecordedLogs;
@@ -112,11 +115,13 @@ class AdminValueLinesTest {
         when(leader.getName()).thenReturn("Ann");
         when(leader.getClan()).thenReturn(wolves);
         when(leader.isClanLeader()).thenReturn(true);
-        when(leader.getPlayerClass()).thenReturn(PlayerClass.FIGHTER);
-        when(leader.getInventory()).thenReturn(mock(PlayerInventory.class));
+        givePossessions(leader);
+        givePossessions(admin);
         WorldLoopExtension.runInPass(() -> {
-            Recommendation.KEY.attach(leader, new Recommendation());
-            Vitality.startWith(leader, 0);
+            for (Player player : List.of(leader, admin)) {
+                Recommendation.KEY.attach(player, new Recommendation());
+                Vitality.startWith(player, 0);
+            }
         });
         when(admin.getName()).thenReturn("Gm");
         when(admin.getTarget()).thenReturn(leader);
@@ -129,6 +134,19 @@ class AdminValueLinesTest {
         PremiumSystemConfig.PREMIUM_SYSTEM_ENABLED = premium;
         bridges.forEach(MockedStatic::close);
         logs.close();
+    }
+
+    private static void givePossessions(Player player) {
+        when(player.getPlayerClass()).thenReturn(PlayerClass.FIGHTER);
+        when(player.getInventory()).thenReturn(mock(PlayerInventory.class));
+        final AccessLevel level = accessLevel(0);
+        when(player.getAccessLevel()).thenReturn(level);
+    }
+
+    private static AccessLevel accessLevel(int number) {
+        final AccessLevel level = mock(AccessLevel.class);
+        when(level.getLevel()).thenReturn(number);
+        return level;
     }
 
     private static Clan clan(int handle, String name) {
@@ -377,6 +395,44 @@ class AdminValueLinesTest {
         run(new AdminPremium(), command);
 
         assertLine("-", change);
+    }
+
+    /** The settings hold the rates of the server and the rights of each level. */
+    @Test
+    void reload_shouldTellWhatIsReadAgain() {
+        bind(Reloads.class, Reloads::getInstance, mock(Reloads.class));
+
+        run(new AdminReload(), "admin_reload multisell");
+
+        assertLine("-", "asked to read again: multisell");
+    }
+
+    @Test
+    void kill_shouldTellThatAMonsterGivesLater() {
+        final Monster monster = mock(Monster.class);
+        when(monster.isCreature()).thenReturn(true);
+        when(monster.asCreature()).thenReturn(monster);
+        when(monster.isAttackable()).thenReturn(true);
+        when(admin.getTarget()).thenReturn(monster);
+
+        run(new AdminKill(), "admin_kill");
+
+        assertLine("-", "what the monster gives is given later");
+    }
+
+    @Test
+    void gm_shouldTellThatTheRightsAreLaidDown() {
+        final AccessLevel master = accessLevel(100);
+        final AccessLevel nobody = accessLevel(0);
+        when(admin.isGM()).thenReturn(true);
+        when(admin.getAccessLevel()).thenReturn(master);
+        doAnswer(_ -> when(admin.getAccessLevel()).thenReturn(nobody))
+                .when(admin)
+                .setAccessLevel(0);
+
+        run(new AdminGm(), "admin_gm");
+
+        assertLine("Gm [0]", "access level: 100 -> 0");
     }
 
     @Test

@@ -393,8 +393,8 @@ parameters. Punishments given from the punishment menu, instance zone commands a
 whatever the setting says. In every channel, line breaks inside an entry are written as `\r` and `\n`. Older versions wrote a file per Game Master to
 `log/GMAudit/`; those files are left as they are.
 
-`gmvalues.log` records every command of a Game Master that gives or takes values: items, adena, experience, levels,
-points, skills, a rank, a clan or a residence. It does not depend on `GMAudit`. The fields are separated by a tab:
+`gmvalues.log` records the commands of a Game Master that give or take values: items, adena, experience, levels,
+points, skills, a rank, an access level, a clan or a residence. It does not depend on `GMAudit`. The fields are separated by a tab:
 
 - who: `Name [object id]`;
 - whom it changes: `Name [object id]`, or `-` when the line is not about one player;
@@ -404,9 +404,24 @@ points, skills, a rank, a clan or a residence. It does not depend on `GMAudit`. 
 A command has a line for each player it changes and further lines for what no single player holds, such as a gift to
 everybody or the former owner of a castle. An action that is only a question to the server, such as `//pledge info`,
 leaves `nothing changed`. Some commands are answered later (premium, a new clan, a fort): they leave `asked` at once and
-the answer in a line of its own. No second line means that it was not done. Not recorded: what is bought in a shop that a
-command has opened, what a siege or an event gives by its own rules after a command has started or ended it, and
-punishments and access rights.
+the answer in a line of its own. No second line means that it was not done.
+`-` as a value means that the player has none of it, or no longer has it.
+
+What this log does not see:
+
+- what is bought in a shop that a command has opened;
+- what comes after the command by the rules of the game: the experience and the items of a killed monster, the effect of
+  an item with a cast, the rewards of a siege or an event;
+- `//kill` with a radius: what each player loses, the pets, and that somebody named was not hurt after all;
+- `//setfort`: the reputation, and the fort the clan gives up for it;
+- `//endolympiad`: who has become a hero, and whether the end that was asked for succeeded;
+- castles and halls: the circlets taken from the members of the former clan, and the adena that goes back to the bidders
+  of an auctioned hall;
+- `//pledge dismiss`: how much lies in each stack of the warehouse, and the end of the alliance;
+- `//switch_gm_buffs`: the skills of the Game Master that it replaces.
+
+Punishments are in `gmaudit.log` whatever `GMAudit` says: those of the menu with their kind, and the chat bans of a
+moderator.
 
 Each log file and the console have a queue of their own, written out in the background: 16,384 lines, for `item.log`
 262,144. An ordinary stop writes the queues out first; a killed or crashed process loses what is still in them, audit channels
