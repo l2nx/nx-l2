@@ -15,7 +15,7 @@ import app.l2nx.engine.core.persistence.aggregate.AggregateWriter;
 import app.l2nx.engine.core.persistence.aggregate.CommitMode;
 import app.l2nx.engine.core.persistence.aggregate.SaveOutcome;
 import app.l2nx.highfive.data.sql.ClanTable;
-import app.l2nx.highfive.entity.actor.instance.AirShip;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.integration.repository.RepositoryTest;
 import app.l2nx.highfive.managers.IdManager;
@@ -100,12 +100,11 @@ class AirshipLicensesAggregateWriteTest extends RepositoryTest {
         @Test
         void save_shouldWriteTheTableAsMemoryHoldsIt() {
             final UUID buyer = clan(insertClan());
-            final AirShip landed = mock(AirShip.class);
-            when(landed.getOwnerId()).thenReturn(registry.handleOf(flying));
-            when(landed.getFuel()).thenReturn(420);
             WorldLoopExtension.runInPass(() -> {
                 manager.registerLicense(registry.handleOf(buyer));
-                manager.removeAirShip(landed);
+                final Vehicle airship = manager.getNewAirShip(-200_000, 250_000, 1_000, 0, registry.handleOf(flying));
+                airship.helm().setFuel(420);
+                manager.putAway(airship);
             });
 
             save();

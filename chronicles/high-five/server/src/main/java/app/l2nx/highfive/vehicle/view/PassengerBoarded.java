@@ -19,7 +19,7 @@ public record PassengerBoarded(int handle, int vehicleHandle, VehicleKind kind, 
         return PassengerBoarded.builder()
                 .handle(passenger.getObjectId())
                 .vehicleHandle(vehicle.getObjectId())
-                .kind(vehicle.isBoat() ? VehicleKind.BOAT : VehicleKind.AIRSHIP)
+                .kind(vehicle.kind())
                 .x(deck.getX())
                 .y(deck.getY())
                 .z(deck.getZ())

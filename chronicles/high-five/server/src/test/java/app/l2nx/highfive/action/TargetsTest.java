@@ -22,8 +22,9 @@ import app.l2nx.highfive.entity.ClientView;
 import app.l2nx.highfive.entity.Crowd;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
+import app.l2nx.highfive.entity.actor.Helm;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.ControllableAirShip;
+import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.instance.StaticObject;
 import app.l2nx.highfive.movement.view.RunningChanged;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -210,10 +211,12 @@ class TargetsTest {
 
     @Test
     void show_shouldSelectTheHelmOfAnAirship() {
-        final ControllableAirShip ship = target(ControllableAirShip.class);
-        when(ship.getHelmObjectId()).thenReturn(9);
+        final Vehicle ship = mock(Vehicle.class);
+        final Helm helm = mock(Helm.class);
+        when(helm.handle()).thenReturn(9);
+        when(ship.helm()).thenReturn(helm);
 
-        show(ship, false);
+        WorldLoopExtension.runInPass(() -> Targets.show(player, ship));
 
         assertThat(own.getLast())
                 .isInstanceOfSatisfying(
