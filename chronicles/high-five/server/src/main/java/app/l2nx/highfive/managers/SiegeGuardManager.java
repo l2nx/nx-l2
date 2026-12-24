@@ -30,11 +30,11 @@ import app.l2nx.engine.core.identity.EntityIds;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.data.holders.SiegeGuardSpawn;
 import app.l2nx.highfive.data.xml.CastleData;
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.mechanics.siege.Castle;
-import app.l2nx.highfive.partition.MassWork;
-import app.l2nx.highfive.partition.MassWork.Kind;
+import app.l2nx.highfive.mechanics.siege.SiegeGuards;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.residence.model.CastleMercenary;
 import java.util.ArrayList;
@@ -46,6 +46,7 @@ import lombok.extern.slf4j.Slf4j;
 public class SiegeGuardManager {
 
     private final Castle castle;
+    private final SiegeGuards guards = new SiegeGuards();
 
     // Replaced whole on every change, so a walk over it walks a snapshot.
     private List<Spawn> siegeGuardSpawn = List.of();
@@ -92,7 +93,6 @@ public class SiegeGuardManager {
         MercTicketManager.getInstance().deleteMercenaries(castle.getResidenceId());
     }
 
-    /** Hundreds of them, and each looks for enemies as it appears. */
     public void spawnSiegeGuard() {
         WorldPartition.assertOwner();
         unspawnSiegeGuard();
@@ -101,34 +101,19 @@ public class SiegeGuardManager {
         final boolean isHired = castle.getOwnerId() > 0;
         final int hiredMax = MercTicketManager.getInstance().getMaxAllowedMerc(castle.getResidenceId());
         final int count = isHired ? Math.min(hiredMax + 1, spawns.size()) : spawns.size();
-        for (Spawn spawn : spawns.subList(0, count)) {
-            MassWork.run(Kind.CROWD, () -> {
-                // Guards unspawned or spawned anew meanwhile end these.
-                if (siegeGuardSpawn != spawns) {
-                    return;
-                }
-
-                spawn.init();
-                if (isHired || spawn.getRespawnDelay() == 0) {
-                    spawn.stopRespawn();
-                }
-            });
-        }
+        guards.bring(spawns.subList(0, count), spawn -> {
+            spawn.init();
+            if (isHired || spawn.getRespawnDelay() == 0) {
+                spawn.stopRespawn();
+            }
+        });
     }
 
     public void unspawnSiegeGuard() {
         WorldPartition.assertOwner();
         final List<Spawn> spawns = siegeGuardSpawn;
         siegeGuardSpawn = List.of();
-        for (Spawn spawn : spawns) {
-            // A killed guard has no last spawn and waits to appear again.
-            spawn.stopRespawn();
-            MassWork.run(Kind.CROWD, () -> {
-                if (spawn.getLastSpawn() != null) {
-                    spawn.getLastSpawn().deleteMe();
-                }
-            });
-        }
+        guards.sendAway(spawns, Npc::deleteMe);
     }
 
     private void loadSiegeGuard() {
