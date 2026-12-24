@@ -53,6 +53,7 @@ import app.l2nx.highfive.character.CharacterLoader;
 import app.l2nx.highfive.character.ExperienceSwitch;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.clock.GameTime;
 import app.l2nx.highfive.combat.DeathPenalty;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.combat.LostExp;
@@ -4065,6 +4066,9 @@ class HighFiveApplicationTest extends BootSmokeTest {
         private static final List<String> CLANS = List.of("Strong", "Weak", "Stranger");
 
         private static final int ANOTHER_HALL = 22;
+        /** In minutes of the day of the game, for the dead. */
+        private static final int NIGHT_ENDS = 7 * 60;
+
         private static final Duration UNTIL_THE_SIEGE = Duration.ofHours(1);
 
         private Hall hall;
@@ -4072,12 +4076,14 @@ class HighFiveApplicationTest extends BootSmokeTest {
         @Autowired
         JdbcClient jdbc;
 
+        /** Nor is the damage of a stranger in the way of the one that has done most. */
         @ParameterizedTest
         @EnumSource(Hall.class)
         void clan_shouldWin_withMoreDamageThanTheOneThatKills(Hall hall) {
             stage(hall, fight -> {
                 begin(fight);
-                fight.act(() -> strike(fight, "Strong", 0.7));
+                fight.act(() -> strike(fight, "Stranger", 0.5));
+                fight.act(() -> strike(fight, "Strong", 0.3));
                 fight.act(() -> kill(fight, "Weak"));
                 requireTheEnd(fight);
                 fight.require("the strong one has the hall", () -> owns(fight, "Strong"));
@@ -4189,6 +4195,9 @@ class HighFiveApplicationTest extends BootSmokeTest {
             fight.skip(putOff[0]);
             fight.play(Duration.ofSeconds(1));
             fight.require("the siege has begun", () -> hall().isInSiege());
+            fight.require(
+                    "the dead wait for the night",
+                    () -> (hall != Hall.FORTRESS_OF_THE_DEAD) || (GameTime.minutesOfDay() < NIGHT_ENDS));
             fight.require("the lord holds the castle", () -> lord() != null);
             fight.require("the clans take part", () -> siege().getAttackerCount() == (hall.registers ? 2 : 0));
         }
