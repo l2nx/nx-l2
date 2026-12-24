@@ -19,8 +19,10 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00902_ReclaimOurEra;
 
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestCounter;
 import app.l2nx.highfive.quest.QuestRegistration;
 import app.l2nx.highfive.quest.QuestTalk;
 import app.l2nx.highfive.quest.Quests;
@@ -64,6 +66,9 @@ public final class Q00902_ReclaimOurEra implements Script {
     private static final int HUNT_ANAIS = 4;
     private static final int TASK_COMPLETE = 5;
 
+    /** The step of the task that is done, for the payment. */
+    private static final QuestCounter DONE = QuestCounter.named("done");
+
     private final Quests quests;
     private final Items items;
 
@@ -94,20 +99,18 @@ public final class Q00902_ReclaimOurEra implements Script {
         quest.talk(MATHIAS).atStep(HUNT_ANAIS).open("31340-13.html");
         quest.talk(MATHIAS).atStep(TASK_COMPLETE).run(this::reward);
 
-        hunt(quest, SHATTERED_BONES, KETRA_AND_VARKA_LEADERS);
-        hunt(quest, CANNIBALISTIC_STAKATO_LDR_CLAW, STAKATO_CHIEFS);
-        hunt(quest, ANAIS_SCROLL, ANAIS);
+        hunt(quest, HUNT_KETRA_AND_VARKA, SHATTERED_BONES, KETRA_AND_VARKA_LEADERS);
+        hunt(quest, HUNT_THE_STAKATO_CHIEF, CANNIBALISTIC_STAKATO_LDR_CLAW, STAKATO_CHIEFS);
+        hunt(quest, HUNT_ANAIS, ANAIS_SCROLL, ANAIS);
     }
 
-    /** Any of the targets counts, whichever task was selected, and also with none selected. */
-    private void hunt(QuestRegistration quest, int proof, int... targets) {
-        quest.kill(targets)
-                .atStep(SELECT_A_TASK, HUNT_KETRA_AND_VARKA, HUNT_THE_STAKATO_CHIEF, HUNT_ANAIS)
-                .byEveryMember()
-                .run(kill -> {
-                    items.give(kill.player(), proof, 1);
-                    kill.progress().advanceTo(TASK_COMPLETE);
-                });
+    /** In a party it counts for those who have chosen this task. */
+    private void hunt(QuestRegistration quest, int task, int proof, int... targets) {
+        quest.kill(targets).atStep(task).byEveryMember().run(kill -> {
+            items.give(kill.player(), proof, 1);
+            kill.progress().set(DONE, task);
+            kill.progress().advanceTo(TASK_COMPLETE);
+        });
     }
 
     private void choose(QuestClick click, int task, String page) {
@@ -116,18 +119,35 @@ public final class Q00902_ReclaimOurEra implements Script {
     }
 
     private void reward(QuestTalk talk) {
-        if (items.has(talk.player(), SHATTERED_BONES)) {
-            items.give(talk.player(), PROOF_OF_CHALLENGE, 1);
-            items.rewardAdena(talk.player(), 134038);
-        } else if (items.has(talk.player(), CANNIBALISTIC_STAKATO_LDR_CLAW)) {
-            items.give(talk.player(), PROOF_OF_CHALLENGE, 3);
-            items.rewardAdena(talk.player(), 210119);
-        } else if (items.has(talk.player(), ANAIS_SCROLL)) {
-            items.give(talk.player(), PROOF_OF_CHALLENGE, 3);
-            items.rewardAdena(talk.player(), 348155);
+        switch (taskDone(talk)) {
+            case HUNT_KETRA_AND_VARKA -> pay(talk.player(), 1, 134038);
+            case HUNT_THE_STAKATO_CHIEF -> pay(talk.player(), 3, 210119);
+            case HUNT_ANAIS -> pay(talk.player(), 3, 348155);
+            default -> {}
         }
 
         talk.progress().finish();
         talk.open("31340-14.html");
+    }
+
+    private int taskDone(QuestTalk talk) {
+        final int done = talk.progress().get(DONE);
+        if (done != 0) {
+            return done;
+        }
+
+        // Who was done before the task was kept has only the proof to show.
+        if (items.has(talk.player(), SHATTERED_BONES)) {
+            return HUNT_KETRA_AND_VARKA;
+        }
+        if (items.has(talk.player(), CANNIBALISTIC_STAKATO_LDR_CLAW)) {
+            return HUNT_THE_STAKATO_CHIEF;
+        }
+        return items.has(talk.player(), ANAIS_SCROLL) ? HUNT_ANAIS : 0;
+    }
+
+    private void pay(Player player, int proofs, long adena) {
+        items.give(player, PROOF_OF_CHALLENGE, proofs);
+        items.rewardAdena(player, adena);
     }
 }
