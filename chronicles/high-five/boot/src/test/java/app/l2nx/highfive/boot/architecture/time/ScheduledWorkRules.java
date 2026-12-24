@@ -18,12 +18,16 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Timer;
 import java.util.TimerTask;
+import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.LockSupport;
 import java.util.stream.BaseStream;
 
@@ -99,10 +103,17 @@ final class ScheduledWorkRules {
 
     private static final DescribedPredicate<JavaAccess<?>> BLOCKING_CALLS = DescribedPredicate.or(List.of(
             anyMethod(Thread.class, "sleep"),
+            anyMethod(TimeUnit.class, "sleep"),
             anyMethod(Thread.class, "join"),
             objectWait(),
             anyMethodStartingWith(LockSupport.class, "park"),
+            anyMethodStartingWith(Condition.class, "await"),
             anyMethod(CountDownLatch.class, "await"),
+            anyMethod(CyclicBarrier.class, "await"),
+            anyMethod(BlockingQueue.class, "take"),
+            anyMethod(BlockingQueue.class, "put"),
+            anyMethod(ExecutorService.class, "awaitTermination"),
+            anyMethod(Process.class, "waitFor"),
             anyMethodStartingWith(Semaphore.class, "acquire"),
             anyMethod(Future.class, "get"),
             anyMethod(CompletableFuture.class, "join")));

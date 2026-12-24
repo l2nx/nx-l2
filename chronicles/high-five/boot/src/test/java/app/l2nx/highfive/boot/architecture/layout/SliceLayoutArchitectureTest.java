@@ -23,6 +23,9 @@ class SliceLayoutArchitectureTest {
     static final ArchRule subpackages = RULES.subpackages();
 
     @ArchTest
+    static final ArchRule everyPackageIsNamed = RULES.everyPackageIsNamed(SliceLayoutRules.OUTSIDE_SLICES);
+
+    @ArchTest
     static final ArchRule handlers = RULES.handlers();
 
     @ArchTest
