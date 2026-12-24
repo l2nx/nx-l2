@@ -45,6 +45,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
 import app.l2nx.highfive.mechanics.skill.targets.TargetType;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.skill.Charges;
 import app.l2nx.highfive.skill.Cooldowns;
 import app.l2nx.highfive.world.combat.Hostility;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
@@ -391,7 +392,7 @@ public class AutoUseTaskManager {
             }
 
             if ((playable instanceof Player playablePlayer)
-                    && (playablePlayer.getCharges() < skill.getChargeConsumeCount())) {
+                    && (Charges.of(playablePlayer) < skill.getChargeConsumeCount())) {
                 return false;
             }
 

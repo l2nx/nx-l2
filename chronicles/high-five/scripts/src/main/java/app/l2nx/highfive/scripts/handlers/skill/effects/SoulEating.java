@@ -31,6 +31,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Stat;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.skill.Souls;
 import app.l2nx.highfive.skill.view.SoulTaken;
 import app.l2nx.highfive.util.StatSet;
 
@@ -58,12 +59,12 @@ public class SoulEating extends AbstractEffect {
         if (playable.isPlayer() && (exp >= expNeeded)) {
             final Player player = playable.asPlayer();
             final int maxSouls = (int) player.calcStat(Stat.MAX_SOULS, 0, null, null);
-            if (player.getChargedSouls() >= maxSouls) {
+            if (Souls.of(player) >= maxSouls) {
                 playable.tell(MessageKey.SOUL_CANNOT_BE_ABSORBED_ANYMORE);
                 return;
             }
 
-            player.increaseSouls(1);
+            Souls.add(player, 1);
 
             if ((player.getTarget() != null) && player.getTarget().isNpc()) {
                 final Npc npc = playable.getTarget().asNpc();
