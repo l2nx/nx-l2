@@ -90,7 +90,6 @@ final class MovementMappers implements P557Table {
                                 .y(event.place().y())
                                 .z(event.place().z())
                                 .build()),
-                // Nor is this client shown the boat.
                 shared(SeatTaken.class, event -> new SChairSit(event.handle(), event.seat())),
                 shared(
                         TurnStarted.class,
