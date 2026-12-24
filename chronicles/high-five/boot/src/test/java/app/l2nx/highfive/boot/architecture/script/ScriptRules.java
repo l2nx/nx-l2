@@ -17,6 +17,7 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.ItemContainer;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.effects.DamageEffect;
 import app.l2nx.highfive.mechanics.script.Quest;
@@ -201,6 +202,83 @@ final class ScriptRules {
             .should(ArchConditions.not(haveATypeWithAWorldObject()))
             .because("a reference keeps a dismissed summon or a departed player in memory")
             .allowEmptyShould(true);
+
+    private static final Set<String> TAKES = Set.of("takeItems", "take", "charge", "chargeAll");
+    private static final Set<String> GIVES = Set.of("giveItems", "give", "grant");
+
+    /**
+     * Scripts that take something and hand something out by two calls: whoever does so has to think of the room in the bag alone. A trade is
+     * {@code Items.exchange}; a script goes from here when it is converted, and the list only shrinks. A quest rewards whom it has to
+     * reward, so quests are not among them.
+     */
+    static final Set<String> TAKE_AND_GIVE_BY_THEMSELVES = Set.of(
+            "CastleChamberlain",
+            "Chamber",
+            "CharacterBirthday",
+            "ClassMaster",
+            "CrystalCaverns",
+            "DarkElfChange1",
+            "DarkElfChange2",
+            "Dorian",
+            "DwarfBlacksmithChange1",
+            "DwarfBlacksmithChange2",
+            "DwarfWarehouseChange1",
+            "DwarfWarehouseChange2",
+            "EchoCrystals",
+            "ElfHumanClericChange2",
+            "ElfHumanFighterChange1",
+            "ElfHumanFighterChange2",
+            "ElfHumanWizardChange1",
+            "ElfHumanWizardChange2",
+            "Falk",
+            "FourSepulchers",
+            "FreyaCelebration",
+            "HealerTrainer",
+            "HeavyMedal",
+            "Hude",
+            "Jude",
+            "KamaelChange1",
+            "KamaelChange2",
+            "Kief",
+            "L2Day",
+            "Lekon",
+            "LoveYourGatekeeper",
+            "MasterOfEnchanting",
+            "MercenaryCaptain",
+            "Minigame",
+            "MithrilMine",
+            "NoblessMaster",
+            "OrcChange1",
+            "OrcChange2",
+            "Rafforty",
+            "RainbowSpringsChateau",
+            "Rignos",
+            "SSQDisciplesNecropolisPast",
+            "SavingSanta",
+            "SeerUgoros",
+            "SeparatedSoul",
+            "Servitors",
+            "Seyo",
+            "TerritoryManagers",
+            "ToIVortex",
+            "VarkaKetra");
+
+    static Set<String> scriptsThatTakeAndGive(JavaClasses classes) {
+        return classes.stream()
+                .filter(type -> type.getPackageName().startsWith("app.l2nx.highfive.scripts.")
+                        && !type.getPackageName().startsWith("app.l2nx.highfive.scripts.quests")
+                        && !type.getPackageName().startsWith("app.l2nx.highfive.scripts.handlers"))
+                .filter(type -> callsOnItems(type, TAKES) && callsOnItems(type, GIVES))
+                .map(JavaClass::getSimpleName)
+                .collect(Collectors.toSet());
+    }
+
+    private static boolean callsOnItems(JavaClass type, Set<String> names) {
+        return type.getMethodCallsFromSelf().stream()
+                .anyMatch(call -> names.contains(call.getName())
+                        && (call.getTargetOwner().isAssignableTo(Items.class)
+                                || call.getTargetOwner().isAssignableTo(Quest.class)));
+    }
 
     private static final Set<String> ROLLS = Set.of("getRandom", "getRandomEntry", "nextInt");
 

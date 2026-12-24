@@ -53,12 +53,15 @@ public class Bernarde extends Script {
     public String onEvent(String event, Npc npc, Player player) {
         switch (event) {
             case "HolyWater": {
-                if ((HellboundEngine.getInstance().getLevel() == 2) //
-                        && ITEMS.exchange(player, Items.item(DARION_BADGE, 5), Items.item(HOLY_WATER, 1))) {
-                    return "32300-02b.htm";
+                if (HellboundEngine.getInstance().getLevel() != 2) {
+                    return "32300-02c.htm";
                 }
 
-                return "32300-02c.htm";
+                return switch (ITEMS.exchange(player, Items.item(DARION_BADGE, 5), Items.item(HOLY_WATER, 1))) {
+                    case DONE -> "32300-02b.htm";
+                    case NOT_ENOUGH -> "32300-02c.htm";
+                    case REFUSED -> null;
+                };
             }
             case "Treasure": {
                 if ((HellboundEngine.getInstance().getLevel() == 3) && hasQuestItems(player, TREASURE)) {
