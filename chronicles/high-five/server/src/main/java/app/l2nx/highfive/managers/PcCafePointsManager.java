@@ -80,7 +80,7 @@ public class PcCafePointsManager implements PlayerLifecycle {
 
         int points = PremiumSystemConfig.ACQUISITION_PC_CAFE_RETAIL_LIKE_POINTS;
 
-        if (points >= PremiumSystemConfig.PC_CAFE_MAX_POINTS) {
+        if (player.getPcCafePoints() >= PremiumSystemConfig.PC_CAFE_MAX_POINTS) {
             player.tell(
                     MessageKey
                             .THE_MAXIMUM_ACCUMULATION_ALLOWED_OF_PC_CAFE_POINTS_HAS_BEEN_EXCEEDED_YOU_CAN_NO_LONGER_ACQUIRE_PC_CAFE_POINTS);
