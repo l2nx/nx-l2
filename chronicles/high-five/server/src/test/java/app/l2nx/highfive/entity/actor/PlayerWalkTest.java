@@ -37,6 +37,7 @@ import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.geo.PathSearchLimit;
 import app.l2nx.highfive.managers.ZoneManager;
 import app.l2nx.highfive.movement.Falls;
+import app.l2nx.highfive.movement.LastPlace;
 import app.l2nx.highfive.movement.Movement;
 import app.l2nx.highfive.movement.Routes;
 import app.l2nx.highfive.movement.model.WalkAllowance;
@@ -90,7 +91,6 @@ class PlayerWalkTest {
         doReturn(false).when(player).isMovementDisabled();
         doReturn(false).when(player).isControlBlocked();
         doReturn(false).when(player).isInsideZone(any());
-        doNothing().when(player).setLastServerPosition(anyInt(), anyInt(), anyInt());
         doNothing().when(player).broadcastMoveToLocation(anyBoolean());
         WorldLoopExtension.runInPass(() -> Movement.bind(mock(MovementSystems.class)));
     }
@@ -136,7 +136,7 @@ class PlayerWalkTest {
         });
 
         assertThat(allowance.place()).isEqualTo(new GeoPoint(100, 0, 0));
-        verify(player).setLastServerPosition(100, 0, 0);
+        assertThat(WorldLoopExtension.callInPass(() -> LastPlace.of(player))).isEqualTo(new GeoPoint(100, 0, 0));
     }
 
     static Stream<Named<Consumer<Player>>> uncheckedWalks() {

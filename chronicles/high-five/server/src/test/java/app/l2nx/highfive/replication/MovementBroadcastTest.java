@@ -7,7 +7,6 @@ package app.l2nx.highfive.replication;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
@@ -76,7 +75,6 @@ class MovementBroadcastTest {
         doReturn(false).when(player).isMovementDisabled();
         doReturn(mock(PlayerTemplate.class)).when(player).getTemplate();
         doReturn(false).when(player).isInsideZone(any());
-        doNothing().when(player).setLastServerPosition(anyInt(), anyInt(), anyInt());
         doReturn(own).when(player).getPort();
         doAnswer(call -> {
                     call.<Consumer<ClientPort>>getArgument(0).accept(viewer);

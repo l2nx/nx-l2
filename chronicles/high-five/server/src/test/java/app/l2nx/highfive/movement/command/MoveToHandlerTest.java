@@ -26,6 +26,7 @@ import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.ZoneBuildManager;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.movement.LastPlace;
 import app.l2nx.highfive.movement.MoveInput;
 import app.l2nx.highfive.movement.ReportedPlaces;
 import app.l2nx.highfive.partition.WorldLoopExtension;
@@ -75,7 +76,7 @@ class MoveToHandlerTest {
     @BeforeEach
     void setUp() {
         when(player.getPort()).thenReturn(port);
-        when(player.getLastServerPosition()).thenReturn(new Location(0, 0, 0));
+        WorldLoopExtension.runInPass(() -> LastPlace.keep(player, new GeoPoint(0, 0, 0)));
     }
 
     @Nested
@@ -92,7 +93,7 @@ class MoveToHandlerTest {
         void handle_shouldRefuseAnOverloadedPlayerWithTheMessageAndTheCancel() {
             when(player.isOverloaded()).thenReturn(true);
 
-            handler.handle(player, MOUSE_MOVE);
+            WorldLoopExtension.runInPass(() -> handler.handle(player, MOUSE_MOVE));
 
             verify(port).emit(MessageShown.of(MessageKey.CANNOT_MOVE_TOO_ENCUMBERED));
             verify(port).emit(ActionCancelled.INSTANCE);
@@ -106,7 +107,7 @@ class MoveToHandlerTest {
             ships.when(() -> Vehicle.isAboard(player)).thenReturn(true);
             ships.when(() -> Vehicle.of(player)).thenReturn(vehicle);
 
-            handler.handle(player, MOUSE_MOVE);
+            WorldLoopExtension.runInPass(() -> handler.handle(player, MOUSE_MOVE));
 
             verify(port).emit(ActionCancelled.INSTANCE);
             verify(player, never()).getAI();
@@ -117,9 +118,9 @@ class MoveToHandlerTest {
             final Location here = new Location(1, 2, 3);
             when(player.getLocation()).thenReturn(here);
 
-            handler.handle(
+            WorldLoopExtension.runInPass(() -> handler.handle(
                     player,
-                    MOUSE_MOVE.toBuilder().targetX(1).targetY(2).targetZ(3).build());
+                    MOUSE_MOVE.toBuilder().targetX(1).targetY(2).targetZ(3).build()));
 
             verify(player).stopMove(here);
             verify(port).emit(ActionCancelled.INSTANCE);
@@ -133,7 +134,7 @@ class MoveToHandlerTest {
             try (MockedStatic<Geo> geo = mockStatic(Geo.class)) {
                 geo.when(() -> Geo.standable(anyInt(), anyInt(), anyInt())).thenReturn(true);
 
-                handler.handle(player, move);
+                WorldLoopExtension.runInPass(() -> handler.handle(player, move));
             }
 
             verify(port).emit(ActionCancelled.INSTANCE);
@@ -154,7 +155,7 @@ class MoveToHandlerTest {
             try (MockedStatic<Geo> geo = mockStatic(Geo.class)) {
                 geo.when(() -> Geo.standable(anyInt(), anyInt(), anyInt())).thenReturn(true);
 
-                handler.handle(player, move);
+                WorldLoopExtension.runInPass(() -> handler.handle(player, move));
             }
 
             verify(places, times(blink ? 0 : 1)).follow(player, 1, 2, 3);
