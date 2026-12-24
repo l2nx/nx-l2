@@ -122,7 +122,6 @@ import app.l2nx.highfive.managers.EventDropManager;
 import app.l2nx.highfive.managers.FishingChampionshipManager;
 import app.l2nx.highfive.managers.FortManager;
 import app.l2nx.highfive.managers.FortSiegeManager;
-import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.managers.GrandBossManager;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.InstanceManager;
@@ -213,7 +212,6 @@ public class WorldLoader {
         World.init();
         MapRegionData.getInstance();
         AnnouncementsTable.getInstance().load();
-        GlobalVariablesManager.getInstance().restoreMe();
         serverValues.load();
         serverPeriods.load();
         graciaSeeds.load();
