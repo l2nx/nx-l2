@@ -75,7 +75,7 @@ public class AdminLevel implements IAdminCommandHandler {
                         targetPlayer.removeExpAndSp(pXp - tXp, 0);
                         activeChar.sendSysMessage("Removed " + (pXp - tXp) + " exp.");
                     } else if (pXp < tXp) {
-                        targetPlayer.addExpAndSp(tXp - pXp, 0);
+                        targetPlayer.getStat().addExp(tXp - pXp);
                         activeChar.sendSysMessage("Added " + (tXp - pXp) + " exp.");
                     }
 

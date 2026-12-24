@@ -38,6 +38,7 @@ import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.mechanics.events.EventType;
+import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerExpEarned;
 import app.l2nx.highfive.mechanics.events.holders.actor.player.OnPlayerLevelChanged;
 import app.l2nx.highfive.mechanics.stats.Formulas;
 import app.l2nx.highfive.mechanics.stats.MoveType;
@@ -150,7 +151,10 @@ public class PlayerStat extends PlayableStat {
 
         final long finalExp = Math.round(addToExp);
         final long finalSp = Math.round(addToSp);
-        // Not what a death has taken: that is given back in any case.
+        if (EventDispatcher.getInstance().hasListener(EventType.ON_PLAYER_EXP_EARNED, player)) {
+            EventDispatcher.getInstance().notifyEvent(new OnPlayerExpEarned(player, finalExp), player);
+        }
+
         final boolean expAdded = !ExperienceSwitch.isOff(player) && addExp(finalExp);
         final boolean spAdded = addSp(finalSp);
         if (!expAdded && spAdded) {
