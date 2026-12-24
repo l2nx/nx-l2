@@ -6,25 +6,27 @@ package app.l2nx.highfive.chat;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.faction.FactionSides;
+import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.repository.character.model.Faction;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+@ExtendWith(WorldLoopExtension.class)
+@Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock("FactionSystemConfig")
+@ResourceLock(WorldLoopExtension.LOCK)
 class ChatRulesTest {
-    enum Faction {
-        GOOD,
-        EVIL,
-        NONE
-    }
-
     private boolean factionSystem;
     private boolean factionChat;
 
@@ -49,15 +51,16 @@ class ChatRulesTest {
             "true,  true,  GOOD, GOOD, true",
             "true,  true,  EVIL, EVIL, true",
             "true,  true,  GOOD, EVIL, false",
-            "true,  true,  NONE, NONE, false",
-            "true,  true,  NONE, GOOD, false"
+            "true,  true,  , , false",
+            "true,  true,  , GOOD, false"
         })
         void sameFactionOrNone_shouldFollowTheFactionChatConfig(
                 boolean system, boolean factionChat, Faction sender, Faction receiver, boolean expected) {
             FactionSystemConfig.FACTION_SYSTEM_ENABLED = system;
             FactionSystemConfig.FACTION_SPECIFIC_CHAT = factionChat;
 
-            assertThat(ChatRules.sameFactionOrNone(player(sender), player(receiver)))
+            assertThat(WorldLoopExtension.callInPass(
+                            () -> ChatRules.sameFactionOrNone(player(sender), player(receiver))))
                     .isEqualTo(expected);
         }
     }
@@ -71,22 +74,24 @@ class ChatRulesTest {
             "true,  true,  GOOD, EVIL, true",
             "true,  true,  EVIL, GOOD, true",
             "true,  true,  GOOD, GOOD, false",
-            "true,  true,  NONE, EVIL, false"
+            "true,  true,  , EVIL, false"
         })
         void opposingFactions_shouldFollowTheFactionChatConfig(
                 boolean system, boolean factionChat, Faction sender, Faction receiver, boolean expected) {
             FactionSystemConfig.FACTION_SYSTEM_ENABLED = system;
             FactionSystemConfig.FACTION_SPECIFIC_CHAT = factionChat;
 
-            assertThat(ChatRules.opposingFactions(player(sender), player(receiver)))
+            assertThat(WorldLoopExtension.callInPass(
+                            () -> ChatRules.opposingFactions(player(sender), player(receiver))))
                     .isEqualTo(expected);
         }
     }
 
     private static Player player(Faction faction) {
         final Player player = mock(Player.class);
-        when(player.isGood()).thenReturn(faction == Faction.GOOD);
-        when(player.isEvil()).thenReturn(faction == Faction.EVIL);
+        if (faction != null) {
+            FactionSides.join(player, faction);
+        }
         return player;
     }
 }

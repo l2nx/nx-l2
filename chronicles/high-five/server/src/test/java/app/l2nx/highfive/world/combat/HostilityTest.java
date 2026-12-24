@@ -67,6 +67,7 @@ import app.l2nx.highfive.entity.groups.CommandChannel;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.type.SiegeZone;
+import app.l2nx.highfive.faction.FactionSides;
 import app.l2nx.highfive.geo.Geo;
 import app.l2nx.highfive.managers.CastleManager;
 import app.l2nx.highfive.managers.TerritoryWarManager;
@@ -81,6 +82,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.olympiad.OlympiadMatches;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.pvp.PvpFlag;
+import app.l2nx.highfive.repository.character.model.Faction;
 import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.world.casting.CastRules;
 import java.util.EnumSet;
@@ -294,10 +296,10 @@ class HostilityTest {
             when(t.castle.isFirstMidVictory()).thenReturn(true);
             when(t.castle.getOwner()).thenReturn(mock(Clan.class));
         }),
-        TWO_FACTIONS(t -> {
-            t.both("good", true, false);
-            t.both("evil", false, true);
-        });
+        TWO_FACTIONS(t -> WorldLoopExtension.runInPass(() -> {
+            FactionSides.join(t.attacker, Faction.GOOD);
+            FactionSides.join(t.target, Faction.EVIL);
+        }));
 
         private final Consumer<HostilityTest> set;
 
