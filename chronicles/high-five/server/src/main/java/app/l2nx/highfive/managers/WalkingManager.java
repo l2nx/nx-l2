@@ -279,7 +279,7 @@ public class WalkingManager implements IXmlReader {
                             .scheduleAtFixedRate(
                                     () -> startMoving(npc, routeName), 10000, 10000, TimeUnit.MILLISECONDS));
 
-                    npc.setWalker();
+                    npc.setWalker(true);
                     activeRoutes.put(npc.getObjectId(), walk);
                 } else if (!startMoveTasks.containsKey(npc.getObjectId())) {
                     final int objectId = npc.getObjectId();
@@ -331,6 +331,7 @@ public class WalkingManager implements IXmlReader {
         cancel(arriveTasks.remove(objectId));
         if (walk != null) {
             cancel(walk.getWalkCheckTask());
+            npc.setWalker(false);
         }
     }
 

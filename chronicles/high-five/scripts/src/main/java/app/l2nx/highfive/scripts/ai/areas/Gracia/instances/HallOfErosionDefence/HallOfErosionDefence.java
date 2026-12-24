@@ -159,7 +159,10 @@ public class HallOfErosionDefence extends Script {
     private static final int TUMOR_DEAD = 32535;
     private static final int SEED = 32541;
 
-    private static final int ROOM_OF_A_TUMOR = 1500;
+    /** The next room begins 1,160 from a tumor, behind rock. */
+    private static final int ROOM_OF_A_TUMOR = 1000;
+    /** In {@code Routes.xml}, with the number of the seed in {@link #SEEDS_SPAWN}, from 1. */
+    private static final String ROUTE_TO_SEED = "hall_of_erosion_defence_";
 
     private static final int[] ENTER_TELEPORT = {-179659, 211061, -12784};
 
@@ -504,13 +507,14 @@ public class HallOfErosionDefence extends Script {
         }
 
         final Npc seed = Collections.min(world.seeds, Comparator.comparingDouble(tumor::calculateDistance2D));
+        final String route = ROUTE_TO_SEED + (world.seeds.indexOf(seed) + 1);
         world.undead.stream()
                 .filter(npc -> !npc.isDead() && npc.isSpawned() && !world.marches.includes(npc))
                 .sorted(Comparator.comparingDouble(tumor::calculateDistance2D))
                 .takeWhile(npc -> npc.isInsideRadius2D(tumor, ROOM_OF_A_TUMOR))
                 .limit(GraciaSeedsConfig.EROSION_DEFENCE_UNDEAD)
                 .toList()
-                .forEach(npc -> world.marches.send(npc, seed, tumor));
+                .forEach(npc -> world.marches.send(npc, seed, tumor, route));
         WorldPartition.loop()
                 .schedule(
                         () -> callUndead(world, tumor),

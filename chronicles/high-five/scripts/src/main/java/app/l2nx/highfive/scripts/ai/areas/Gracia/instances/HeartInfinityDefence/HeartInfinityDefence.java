@@ -176,7 +176,8 @@ public class HeartInfinityDefence extends Script {
     private static final int DEADTUMOR = 32535;
     private static final int SOULWAGON = 22523;
     private static final int REGENERATION_COFFIN = 18709;
-    private static final Location EKIMUS = new Location(-179534, 208510, -15496);
+    /** Behind the door the hall ends before his room: solid rock lies between them, nobody walks in. */
+    private static final Location BEFORE_EKIMUS = new Location(-179553, 207400, -15496);
 
     private static final int[] ENTER_TELEPORT = {-179284, 205990, -15520};
 
@@ -570,7 +571,7 @@ public class HeartInfinityDefence extends Script {
         }
 
         final Npc wagon = addSpawn(SOULWAGON, getRandomEntry(SOULWAGON_SPAWN), world.getInstanceId());
-        world.marches.send(wagon.asAttackable(), EKIMUS);
+        world.marches.send(wagon.asAttackable(), BEFORE_EKIMUS);
         world.setWagonSpawnTask(WorldPartition.loop()
                 .schedule(
                         () -> callWagon(world),
