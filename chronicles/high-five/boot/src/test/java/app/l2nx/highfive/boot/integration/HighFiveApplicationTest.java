@@ -268,6 +268,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -7477,6 +7478,129 @@ class HighFiveApplicationTest extends BootSmokeTest {
         @FunctionalInterface
         private interface AtACrowd {
             void play(RecordedFight fight, Creature boss, List<Creature> crowd);
+        }
+    }
+
+    /** Force and souls as the client counts them. */
+    @Nested
+    @Order(3)
+    class ChargesAndSouls {
+        private static final int SONIC_FOCUS = 8;
+        private static final int BREAK_DURESS = 461;
+        private static final int SOUL_MASTERY = 467;
+        private static final int LIFE_TO_SOUL = 502;
+        private static final int CREATE_DARK_SEED = 513;
+        private static final Map<Integer, String> MESSAGES =
+                Map.of(323, "force is", 324, "force is full", 2162, "souls are", 2163, "souls are full");
+        private static final Pattern GOT = Pattern.compile("(\\d+) hero gets (f9|62)([0-9a-f]+)");
+
+        @Test
+        void client_shouldBeToldOfEachChange() {
+            assertThat(shown(fight -> {
+                        for (int i = 0; i < 4; i++) {
+                            hit(fight, SONIC_FOCUS, 3);
+                        }
+                        cast(fight, BREAK_DURESS);
+                        for (int i = 0; i < 3; i++) {
+                            hit(fight, LIFE_TO_SOUL, 3);
+                        }
+                        cast(fight, CREATE_DARK_SEED);
+                    }))
+                    .extracting(Shown::what)
+                    .containsExactly(
+                            "force is",
+                            "1 and 0",
+                            "force is",
+                            "2 and 0",
+                            "force is full",
+                            "3 and 0",
+                            "force is full",
+                            "1 and 0",
+                            "souls are",
+                            "1 and 3",
+                            "souls are",
+                            "1 and 5",
+                            "souls are full",
+                            "1 and 4");
+        }
+
+        /** Ten minutes after the last change of its own. */
+        @Test
+        void forceAndSouls_shouldEndEachInItsTime() {
+            assertThat(shown(fight -> {
+                        hit(fight, SONIC_FOCUS, 3);
+                        hit(fight, LIFE_TO_SOUL, 1);
+                        fight.play(Duration.ofMinutes(4));
+                        hit(fight, LIFE_TO_SOUL, 1);
+                        fight.play(Duration.ofMinutes(5));
+                        hit(fight, SONIC_FOCUS, 3);
+                        fight.play(Duration.ofMinutes(11));
+                    }))
+                    .filteredOn(shown -> shown.what.contains("and"))
+                    .containsExactly(
+                            new Shown(0, "1 and 0"),
+                            new Shown(0, "1 and 1"),
+                            new Shown(4, "1 and 2"),
+                            new Shown(9, "2 and 2"),
+                            new Shown(14, "2 and 0"),
+                            new Shown(19, "0 and 0"));
+        }
+
+        private record Shown(long minute, String what) {}
+
+        private List<Shown> shown(Consumer<RecordedFight> scene) {
+            final List<Shown> shown = new ArrayList<>();
+            StatCalculation.onLoop(() -> {
+                final List<String> lines = RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                    fight.act(() -> Skills.grant(
+                            fight.player("hero", PlayerClass.TROOPER, 1),
+                            SkillSource.LEARNED,
+                            List.of(skill(SOUL_MASTERY, 1), skill(BREAK_DURESS, 1), skill(CREATE_DARK_SEED, 1))));
+                    fight.play(Duration.ofSeconds(1));
+                    fight.record();
+                    scene.accept(fight);
+                });
+                for (String line : lines) {
+                    final Matcher got = GOT.matcher(line);
+                    if (!got.matches()) {
+                        continue;
+                    }
+                    final String body = got.group(3);
+                    final String what = got.group(2).equals("f9")
+                            ? number(body, 0) + " and " + number(body, 8)
+                            : MESSAGES.get(number(body, 0));
+                    if (what != null) {
+                        shown.add(new Shown(Long.parseLong(got.group(1)) / 60_000, what));
+                    }
+                }
+                return null;
+            });
+            return shown;
+        }
+
+        /** @param at which number of the packet, all of four bytes with the lowest first */
+        private static int number(String hex, int at) {
+            return Integer.reverseBytes(Integer.parseUnsignedInt(hex.substring(at * 8, at * 8 + 8), 16));
+        }
+
+        private static void hit(RecordedFight fight, int skillId, int level) {
+            fight.act(() -> {
+                final Creature hero = fight.creature("hero");
+                skill(skillId, level).applyEffects(hero, hero);
+            });
+        }
+
+        private static void cast(RecordedFight fight, int skillId) {
+            fight.act(() -> {
+                final Player hero = fight.creature("hero");
+                assertThat(hero.useMagic(hero.getKnownSkill(skillId), false, false))
+                        .isTrue();
+            });
+            fight.playUntil(() -> !fight.<Player>creature("hero").isCastingNow());
+        }
+
+        private static Skill skill(int id, int level) {
+            return SkillData.getInstance().getSkill(id, level);
         }
     }
 
