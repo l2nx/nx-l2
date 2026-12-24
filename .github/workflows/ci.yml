@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [red, green, "summons 1", "summons 2", "summons 3", "alone 1", "alone 2", "alone 3"]
+        part: ["true gc", "true none", "false gc", "false none"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

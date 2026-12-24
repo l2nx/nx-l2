@@ -253,61 +253,77 @@ public final class CrowdLeaves {
                 AttackStanceTaskManager.getInstance().removeAttackStanceTask(player);
             }
         }));
-        System.gc();
+        if (System.getenv("GC").equals("gc")) {
+            System.gc();
+        }
+        settle(2);
         final long[] late = new long[2];
         final boolean[] over = new boolean[1];
         fight.act(() -> probe(late, over));
-        final List<Long> passes = new ArrayList<>();
+        final List<long[]> passes = new ArrayList<>();
+        final List<String> where = new ArrayList<>();
         final long begin = now;
-        // As the sessions close: each by its own.
-        for (GameClient client : clients) {
-            final long took = System.nanoTime();
-            fight.act(client::onDisconnection);
-            passes.add(System.nanoTime() - took);
-        }
-        final long closed = passes.stream().mapToLong(Long::longValue).max().orElse(0);
-        passes.clear();
         long first = 0;
         long last = 0;
-        long longest = 0;
-        int longestAt = 0;
-        int over20 = 0;
-        int over50 = 0;
         long busy = 0;
-        int most = 0;
         int left = 300;
+        int gone = 0;
         long stepMillis = 1;
+        boolean closing = true;
         while (left > 0 && now - begin < 90_000) {
-            now += stepMillis;
+            PlayerLifecycles.STEPS.clear();
+            final long collections = collections();
             final long start = System.nanoTime();
-            fight.skip(Duration.ofMillis(stepMillis));
+            if (closing) {
+                // The line is cut: all of them in one pass.
+                fight.act(() -> clients.forEach(GameClient::onDisconnection));
+                closing = false;
+            } else {
+                now += stepMillis;
+                fight.skip(Duration.ofMillis(stepMillis));
+            }
             final long took = System.nanoTime() - start;
             stepMillis = Math.max(1, (took + 999_999) / 1_000_000);
+            final long drained = System.nanoTime();
             connections.drain();
-            final int[] online = new int[1];
+            final long drain = System.nanoTime() - drained;
+            int online = 0;
             for (Player player : lost) {
-                online[0] += player.isOnline() ? 1 : 0;
+                online += player.isOnline() ? 1 : 0;
             }
-            if (online[0] < left) {
+            if (online < left) {
                 first = first == 0 ? now : first;
                 last = now;
-                most = Math.max(most, left - online[0]);
-                busy += took;
-                left = online[0];
-                over20 += took > 20_000_000 ? 1 : 0;
-                over50 += took > 50_000_000 ? 1 : 0;
-                if (took > longest) {
-                    longest = took;
-                    longestAt = 300 - left;
-                }
             }
+            busy += took > 1_000_000 ? took : 0;
+            gone = left - online;
+            left = online;
+            passes.add(new long[] {took, passes.size()});
+            final StringBuilder steps = new StringBuilder("at ms " + (now - begin) + " left the world " + gone + " in all " + (300 - left)
+                    + " collector cycles " + (collections() - collections) + " drain us " + drain / 1_000);
+            PlayerLifecycles.STEPS.entrySet().stream()
+                    .sorted(Map.Entry.<String, Long>comparingByValue().reversed())
+                    .limit(5)
+                    .forEach(step -> steps.append(" | ").append(step.getKey()).append(' ').append(step.getValue() / 1_000));
+            where.add(steps.toString());
         }
         over[0] = true;
         settle(3);
-        return "left " + left + " first after ms " + (first - begin) + " all gone in ms " + (last - first) + " longest pass us "
-                + longest / 1_000 + " when gone " + longestAt + " most in one pass " + most + " passes over 20 ms " + over20
-                + " over 50 ms " + over50 + " busy ms " + busy / 1_000_000 + " other timers late by ms at most " + late[0]
-                + " closing us at most " + closed / 1_000;
+        passes.sort((one, other) -> Long.compare(other[0], one[0]));
+        final StringBuilder longest = new StringBuilder();
+        for (long[] pass : passes.subList(0, Math.min(14, passes.size()))) {
+            longest.append("\nPASS us ").append(pass[0] / 1_000).append(" no ").append(pass[1]).append(' ').append(where.get((int) pass[1]));
+        }
+        return "left " + left + " first after ms " + (first - begin) + " all gone in ms " + (last - first) + " passes over 20 ms "
+                + passes.stream().filter(pass -> pass[0] > 20_000_000).count() + " over 50 ms "
+                + passes.stream().filter(pass -> pass[0] > 50_000_000).count() + " busy ms " + busy / 1_000_000
+                + " other timers late by ms at most " + late[0] + longest;
+    }
+
+    private static long collections() {
+        return java.lang.management.ManagementFactory.getGarbageCollectorMXBeans().stream()
+                .mapToLong(java.lang.management.GarbageCollectorMXBean::getCollectionCount)
+                .sum();
     }
 
     /** A timer of somebody else, every 20 ms. */

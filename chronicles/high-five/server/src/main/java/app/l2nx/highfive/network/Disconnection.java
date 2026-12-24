@@ -230,6 +230,16 @@ public class Disconnection {
         }
     }
 
+    /** The connection ends at once and asks for nothing more; the character leaves in its turn, for many may be thrown out together. */
+    public static void throwOut(Player player, ServerPacket packet) {
+        final GameClient client = player.getClient();
+        if (client != null) {
+            client.session().hold();
+            client.close(packet);
+        }
+        MassWork.run(Kind.PLAYER, () -> of(player).storeAndDelete());
+    }
+
     public void storeAndDeleteWith(ServerPacket packet) {
         storeAndDelete();
 
