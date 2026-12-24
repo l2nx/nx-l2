@@ -21,6 +21,7 @@ package app.l2nx.highfive.entity.zone;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.engine.core.session.outbound.ViewEvent;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.Parting;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.ScratchBuffers.Snapshot;
@@ -360,8 +361,10 @@ public abstract class ZoneType extends ListenersContainer {
         WorldPartition.assertOwner();
     }
 
-    public void onPlayerLoginInside(Player player) {
+    /** @return where a character goes that was saved inside, {@code null} when it may enter the game where it is */
+    public Location wayOutAtEntry(Player player) {
         WorldPartition.assertOwner();
+        return null;
     }
 
     /** Read-only snapshot in entry order. */

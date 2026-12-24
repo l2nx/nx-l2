@@ -19,6 +19,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.entity.LateLeavers;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneTestObjects;
@@ -93,6 +94,44 @@ class BossZoneTest {
             });
 
             assertThat(actual).containsExactlyElementsOf(entrants);
+        }
+    }
+
+    /** Asked before the character is in the world: the entry itself is taken when it comes in. */
+    @Nested
+    class WayOutAtEntry {
+        @Test
+        void wayOutAtEntry_shouldBeThePlaceBeforeTheLair_forWhomNobodyLetIn() {
+            final BossZone zone = bossZone();
+
+            final Location actual = WorldLoopExtension.callInPass(() -> zone.wayOutAtEntry(first));
+
+            assertThat(actual).isEqualTo(new Location(1_000, 2_000, -300));
+        }
+
+        @Test
+        void wayOutAtEntry_shouldLeaveTheEntryUnused_forWhoComesBackInTime() {
+            final BossZone zone = bossZone();
+
+            WorldLoopExtension.runInPass(() -> {
+                zone.allowPlayerEntry(first, 60);
+                assertThat(zone.wayOutAtEntry(first)).isNull();
+                zone.revalidateInZone(first);
+            });
+
+            verify(first, never()).teleToLocation(anyInt(), anyInt(), anyInt());
+        }
+
+        @Test
+        void wayOutAtEntry_shouldBeThePlaceBeforeTheLair_whenTheTimeIsOver() {
+            final BossZone zone = bossZone();
+
+            final Location actual = WorldLoopExtension.callInPass(() -> {
+                zone.allowPlayerEntry(first, 0);
+                return zone.wayOutAtEntry(first);
+            });
+
+            assertThat(actual).isEqualTo(new Location(1_000, 2_000, -300));
         }
     }
 

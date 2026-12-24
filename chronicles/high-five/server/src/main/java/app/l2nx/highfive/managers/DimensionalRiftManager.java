@@ -31,6 +31,7 @@ import app.l2nx.highfive.data.holders.RiftRoomTemplate;
 import app.l2nx.highfive.data.holders.RiftSpawn;
 import app.l2nx.highfive.data.holders.SpawnPoint;
 import app.l2nx.highfive.data.xml.DimensionalRiftData;
+import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
@@ -143,7 +144,12 @@ public class DimensionalRiftManager {
 
     public void teleportToWaitingRoom(Player player) {
         WorldPartition.assertOwner();
-        player.teleToLocation(getRoom((byte) 0, (byte) 0).getTeleportCoorinates());
+        player.teleToLocation(waitingRoom());
+    }
+
+    public Location waitingRoom() {
+        WorldPartition.assertOwner();
+        return getRoom((byte) 0, (byte) 0).getTeleportCoorinates();
     }
 
     public void start(Player player, byte type, Npc npc) {

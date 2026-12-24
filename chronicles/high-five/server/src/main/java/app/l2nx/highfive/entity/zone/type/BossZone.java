@@ -22,6 +22,7 @@ package app.l2nx.highfive.entity.zone.type;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.WorldLoader;
 import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.data.xml.MapRegionData;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.Parting;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -203,8 +204,29 @@ public class BossZone extends ZoneType {
         return false;
     }
 
+    /** The same question as {@link #onEnter}, which takes the entry when the character is in the world. */
+    @Override
+    public Location wayOutAtEntry(Player player) {
+        WorldPartition.assertOwner();
+        final UUID characterId = player.getCharacterId();
+        final boolean admitted = playersAllowed.contains(characterId)
+                && (playerAllowedReEntryTimes.containsKey(characterId)
+                        ? playerAllowedReEntryTimes.getLong(characterId) > ClockBridge.gameMillis()
+                        : WorldLoader.getStartTime() > (ClockBridge.gameMillis() - timeInvade));
+        if (admitted) {
+            return null;
+        }
+        return hasPlaceBefore()
+                ? new Location(oustLoc[0], oustLoc[1], oustLoc[2])
+                : MapRegionData.getInstance().getTeleToLocation(player, TeleportWhereType.TOWN);
+    }
+
+    private boolean hasPlaceBefore() {
+        return (oustLoc[0] != 0) && (oustLoc[1] != 0) && (oustLoc[2] != 0);
+    }
+
     private void oust(Player player) {
-        if ((oustLoc[0] != 0) && (oustLoc[1] != 0) && (oustLoc[2] != 0)) {
+        if (hasPlaceBefore()) {
             player.teleToLocation(oustLoc[0], oustLoc[1], oustLoc[2]);
         } else {
             player.teleToLocation(TeleportWhereType.TOWN);

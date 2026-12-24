@@ -269,10 +269,10 @@ class SelectCharacterHandler implements ContextCommandHandler<GameClient, Select
             cha.setInvisible(true);
         }
 
-        EntryPlace.settle(cha);
-
         cha.setClient(client);
         client.setPlayer(cha);
+        // Whether it is jailed may depend on its address.
+        EntryPlace.settle(cha);
 
         client.port().emit(new SevenSignsSkyShown(SevenSigns.getInstance().sky()));
         client.port()
