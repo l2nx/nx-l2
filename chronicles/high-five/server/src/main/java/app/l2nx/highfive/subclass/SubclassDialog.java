@@ -166,12 +166,12 @@ public final class SubclassDialog {
             return page(trainer, player, "SubClass_ChangeNo.htm");
         }
         final StringBuilder list = new StringBuilder();
-        if (trainer.checkVillageMaster(
+        if (trainer.isMasterOf(
                 PlayerClass.getPlayerClass(PlayerClasses.of(player).getBase()))) {
             list.append(link(5, 0, PlayerClasses.of(player).getBase()));
         }
         for (Subclass subclass : PlayerClasses.of(player).getAll()) {
-            if (trainer.checkVillageMaster(subclass.getPlayerClass())) {
+            if (trainer.isMasterOf(subclass.getPlayerClass())) {
                 list.append(link(5, subclass.getClassIndex(), subclass.getId()));
             }
         }
@@ -242,7 +242,7 @@ public final class SubclassDialog {
         final PlayerClass next = classIndex == 0
                 ? PlayerClass.getPlayerClass(PlayerClasses.of(player).getBase())
                 : PlayerClasses.of(player).get(classIndex).getPlayerClass();
-        if (trainer.checkVillageMaster(next) && Subclasses.change(player, classIndex)) {
+        if (trainer.isMasterOf(next) && Subclasses.change(player, classIndex)) {
             leaveTheOlympiadQueue(player);
             player.tell(MessageKey.YOU_HAVE_SUCCESSFULLY_SWITCHED_TO_YOUR_SUBCLASS);
         }

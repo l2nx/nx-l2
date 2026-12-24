@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -19,20 +23,20 @@
  */
 package app.l2nx.highfive.scripts.ai.others.SymbolMaker;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.henna.HennaMerchant;
-import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.npcservice.NpcService;
 import app.l2nx.highfive.npcservice.NpcServices;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 
 /**
- * Symbol Maker AI.
+ * The symbol makers draw and delete symbols.
+ *
  * @author Adry_85
  */
-public class SymbolMaker extends Script {
-    // NPCs
-    private static final int[] NPCS = {
+public final class SymbolMaker implements Script {
+    private static final int[] SYMBOL_MAKERS = {
         31046, // Marsden
         31047, // Kell
         31048, // McDermott
@@ -46,44 +50,22 @@ public class SymbolMaker extends Script {
         31953, // Rankar
     };
 
-    private SymbolMaker() {
-        addFirstTalkId(NPCS);
-        addStartNpc(NPCS);
-        addTalkId(NPCS);
-    }
-
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = null;
-        switch (event) {
-            case "symbol_maker.htm":
-            case "symbol_maker-1.htm":
-            case "symbol_maker-2.htm":
-            case "symbol_maker-3.htm": {
-                htmltext = event;
-                break;
-            }
-            case "Draw": {
-                NpcServices.open(player, NpcService.HENNA_DRAW, npc);
-                HennaMerchant.showOffers(player);
-                break;
-            }
-            case "Remove": {
-                NpcServices.open(player, NpcService.HENNA_ERASE, npc);
-                HennaMerchant.showDrawn(player);
-                break;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        on.npc(SYMBOL_MAKERS)
+                .firstTalk("symbol_maker.htm")
+                .pages("symbol_maker.htm", "symbol_maker-1.htm", "symbol_maker-2.htm", "symbol_maker-3.htm")
+                .link("Draw", SymbolMaker::draw)
+                .link("Remove", SymbolMaker::remove);
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        return "symbol_maker.htm";
+    private static void draw(Click click) {
+        NpcServices.open(click.player(), NpcService.HENNA_DRAW, click.npc());
+        HennaMerchant.showOffers(click.player());
     }
 
-    public static void main(String[] args) {
-        new SymbolMaker();
+    private static void remove(Click click) {
+        NpcServices.open(click.player(), NpcService.HENNA_ERASE, click.npc());
+        HennaMerchant.showDrawn(click.player());
     }
 }
