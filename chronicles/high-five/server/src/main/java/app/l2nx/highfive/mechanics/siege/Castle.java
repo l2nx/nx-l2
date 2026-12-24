@@ -138,9 +138,9 @@ public class Castle extends AbstractResidence {
 
     @SingleWriter
     public class CastleFunction extends AbstractResidenceFunction {
-        public CastleFunction(int type, int lvl, int lease, long rate, long time, boolean cwh) {
-            super(type, lvl, lease, rate, time);
-            startFee(cwh);
+        public CastleFunction(int type, int lvl, int lease, long rate, long endTime) {
+            super(type, lvl, lease, rate, endTime);
+            startFee();
         }
 
         @Override
@@ -554,8 +554,7 @@ public class Castle extends AbstractResidence {
                     row.functionLevel(),
                     row.lease(),
                     row.rateMs(),
-                    epochMillisOrZero(row.endsAt()),
-                    true));
+                    row.endsAt().toEpochMilli()));
         }
     }
 
@@ -575,8 +574,9 @@ public class Castle extends AbstractResidence {
                                 type,
                                 lvl,
                                 lease,
+                                rate,
                                 addNew,
-                                endTime -> new CastleFunction(type, lvl, lease, rate, endTime, false)));
+                                endTime -> new CastleFunction(type, lvl, lease, rate, endTime)));
     }
 
     public void activateInstance() {
@@ -852,7 +852,7 @@ public class Castle extends AbstractResidence {
                 .functionLevel(castleFunction.getLevel())
                 .lease(castleFunction.getLease())
                 .rateMs(castleFunction.getRate())
-                .endsAt(instantOrNull(castleFunction.getEndTime()))
+                .endsAt(Instant.ofEpochMilli(castleFunction.getEndTime()))
                 .build());
     }
 
