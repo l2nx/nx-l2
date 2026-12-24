@@ -19,6 +19,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.identity.EntityIds;
+import app.l2nx.engine.core.persistence.aggregate.AggregateIds;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.data.sql.ClanTable;
@@ -32,12 +33,14 @@ import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.entity.zone.type.SiegeZone;
+import app.l2nx.highfive.managers.CastleSiegeAggregate;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.MercTicketManager;
 import app.l2nx.highfive.managers.SiegeManager;
 import app.l2nx.highfive.mechanics.events.EventDispatcher;
 import app.l2nx.highfive.partition.BusyMassWork;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.replication.RelationUpdates;
 import app.l2nx.highfive.repository.residence.model.CastleMercenary;
 import app.l2nx.highfive.repository.siege.model.CastleSiege;
@@ -307,6 +310,44 @@ class SiegeCourseTest {
 
         assertThat(siege.inProgress).isTrue();
         verify(zone, times(2)).setActive(true);
+    }
+
+    @Test
+    void midVictory_shouldSaveTheSiegeTogetherWithTheCastle() {
+        bridges.add(mockStatic(RelationUpdates.class));
+        WorldLoopExtension.runInPass(siege::startSiege);
+        when(castle.getOwnerId()).thenReturn(ATTACKER);
+
+        final List<Boolean> linked = WorldLoopExtension.callInPass(() -> {
+            siege.midVictory();
+            return List.of(
+                    WorldPartition.writeBehind().isLinked(castle.getPersistentId()),
+                    WorldPartition.writeBehind().isLinked(AggregateIds.named(CastleSiegeAggregate.TYPE, CASTLE_ID)));
+        });
+
+        assertThat(linked).containsExactly(true, true);
+        verify(castle).removeUpgrade();
+    }
+
+    @Test
+    void midVictory_shouldLeaveNoRuinsToTheNewOwner_beforeTheGatesStandAgain() {
+        bridges.add(mockStatic(RelationUpdates.class));
+        final Door gate = mock(Door.class);
+        when(gate.isDead()).thenReturn(true);
+        when(castle.getDoors()).thenReturn(List.of(gate));
+        WorldLoopExtension.runInPass(siege::startSiege);
+        assertThat(WorldLoopExtension.callInPass(siege::ruinRows)).hasSize(1);
+        when(castle.getOwnerId()).thenReturn(ATTACKER);
+
+        try (BusyMassWork others = new BusyMassWork()) {
+            WorldLoopExtension.runInPass(siege::midVictory);
+
+            assertThat(WorldLoopExtension.callInPass(siege::ruinRows)).isEmpty();
+            others.end();
+        }
+
+        verify(castle).spawnDoor(true);
+        assertThat(WorldLoopExtension.callInPass(siege::ruinRows)).hasSize(1);
     }
 
     @Test
