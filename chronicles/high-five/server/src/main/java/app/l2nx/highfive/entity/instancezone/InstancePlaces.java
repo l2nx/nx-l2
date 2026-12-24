@@ -71,7 +71,6 @@ public final class InstancePlaces {
     }
 
     private static Instance instanceOf(Player player) {
-        // 0 is the open world, an instance like the others.
-        return player.getInstanceId() > 0 ? InstanceManager.getInstance().getInstance(player.getInstanceId()) : null;
+        return InstanceManager.getInstance().getInstance(player.getInstanceId());
     }
 }

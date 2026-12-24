@@ -107,7 +107,7 @@ public final class ReflectionScope<R> {
     }
 
     private boolean isInside(WorldObject object) {
-        final Instance reflection = object.getInstanceId() > 0 ? reflectionOf(object) : null;
+        final Instance reflection = reflectionOf(object);
         return (reflection != null) && (reflection.getTemplateId() == templateId);
     }
 

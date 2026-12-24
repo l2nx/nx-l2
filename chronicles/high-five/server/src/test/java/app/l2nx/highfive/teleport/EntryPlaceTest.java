@@ -124,9 +124,7 @@ class EntryPlaceTest {
         when(player.getClanId()).thenReturn(OTHERS);
         when(player.changedState(any())).thenReturn(new ChangedState());
         restoresInstances = GeneralConfig.RESTORE_PLAYER_INSTANCE;
-        // As the server is shipped: who is in no instance is in the number 0, the open world.
-        GeneralConfig.RESTORE_PLAYER_INSTANCE = true;
-        when(instances.getInstance(0)).thenReturn(mock(Instance.class));
+        GeneralConfig.RESTORE_PLAYER_INSTANCE = true; // As the server is shipped.
     }
 
     @AfterEach
@@ -422,8 +420,7 @@ class EntryPlaceTest {
     }
 
     private void comesBackToItsInstance() {
-        when(instances.getPlayer(anyInt())).thenReturn(300_001);
-        when(instances.getInstance(300_001)).thenReturn(instance);
+        when(instances.findByPlayer(anyInt())).thenReturn(instance);
         places.when(() -> InstancePlaces.comeBack(player, instance)).thenReturn(true);
     }
 

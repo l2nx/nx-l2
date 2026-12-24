@@ -982,9 +982,9 @@ abstract class PlayerScenes extends HighFiveServerTest {
                 EntryPlace.settle(back);
 
                 assertThat(placeOf(back)).isEqualTo(placeOf(called));
-                assertThat(InstanceManager.getInstance().getPlayer(player.getObjectId()))
+                assertThat(InstanceManager.getInstance().findByPlayer(player.getObjectId()))
                         .as("the instance it enters")
-                        .isZero();
+                        .isNull();
                 InstanceManager.getInstance().destroyInstance(made.getId());
                 return null;
             });

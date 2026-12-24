@@ -28,11 +28,13 @@ import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Pailaka - Devil's Legacy (129)
  * @author Gnacik, St3eT
  */
+@Slf4j
 public class Q00129_PailakaDevilsLegacy extends Quest {
     // NPCs
     private static final int KAMS = 18629; // Kams (Panuka)
@@ -206,6 +208,11 @@ public class Q00129_PailakaDevilsLegacy extends Quest {
                     htmltext = "32511-02.htm";
                 } else {
                     final Instance inst = InstanceManager.getInstance().getInstance(npc.getInstanceId());
+                    if (inst == null) {
+                        log.warn("{} stands in the open world and ends no instance", npc);
+                        break;
+                    }
+
                     qs.exitQuest(false, true);
                     inst.setDuration(EXIT_TIME * 60000);
                     inst.setEmptyDestroyTime(0);

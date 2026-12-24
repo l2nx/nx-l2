@@ -170,12 +170,8 @@ public final class EntryPlace {
     }
 
     private static Instance instanceOf(Player player) {
-        if (!GeneralConfig.RESTORE_PLAYER_INSTANCE) {
-            return null;
-        }
-        final InstanceManager instances = InstanceManager.getInstance();
-        final int id = instances.getPlayer(player.getObjectId());
-        // The open world is an instance there too, with the number 0.
-        return id > 0 ? instances.getInstance(id) : null;
+        return GeneralConfig.RESTORE_PLAYER_INSTANCE
+                ? InstanceManager.getInstance().findByPlayer(player.getObjectId())
+                : null;
     }
 }
