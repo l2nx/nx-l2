@@ -41,13 +41,11 @@ import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.scripts.quests.FortressDungeonPause;
 import app.l2nx.highfive.scripts.quests.Q00727_HopeWithinTheDarkness.Q00727_HopeWithinTheDarkness;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 
 public class Q00726_LightWithinTheDarkness extends Quest {
     @SingleWriter
@@ -243,7 +241,7 @@ public class Q00726_LightWithinTheDarkness extends Quest {
         instance.setExitLoc(new Location(player));
         FortressDungeonPause.begin(dungeon);
         InstanceManager.getInstance().addWorld(world);
-        WorldPartition.loop().schedule(new spawnNpcs((PAWORLD) world), 10000, TimeUnit.MILLISECONDS);
+        world.timers().after(Duration.ofMillis(10000), new spawnNpcs((PAWORLD) world));
         try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
             party.collectMembers(members);
             for (Player partyMember : members) {
@@ -348,42 +346,19 @@ public class Q00726_LightWithinTheDarkness extends Quest {
     }
 
     protected void FirstWave(PAWORLD world) {
-        WorldPartition.loop()
-                .schedule(
-                        () -> {
-                            addSpawn(SEDUCED_KNIGHT, 49384, -12232, -9384, 0, false, 0, false, world.getInstanceId());
-                            addSpawn(SEDUCED_RANGER, 49192, -12232, -9384, 0, false, 0, false, world.getInstanceId());
-                            addSpawn(SEDUCED_MAGE, 49192, -12456, -9392, 0, false, 0, false, world.getInstanceId());
-                            addSpawn(SEDUCED_WARRIOR, 49192, -11992, -9392, 0, false, 0, false, world.getInstanceId());
-                            addSpawn(
-                                    KANADIS_GUIDE1,
-                                    50536,
-                                    -12232,
-                                    -9384,
-                                    32768,
-                                    false,
-                                    0,
-                                    false,
-                                    world.getInstanceId());
-                            tell(world, ScreenLineShown.of(NpcStringId.BEGIN_STAGE_1, Duration.ofSeconds(3)));
-                            for (int i = 0; i < 10; i++) {
-                                addSpawn(
-                                        KANADIS_FOLLOWER1,
-                                        50536,
-                                        -12232,
-                                        -9384,
-                                        32768,
-                                        false,
-                                        0,
-                                        false,
-                                        world.getInstanceId());
-                            }
+        world.timers().after(Duration.ofMillis(10000), () -> {
+            addSpawn(SEDUCED_KNIGHT, 49384, -12232, -9384, 0, false, 0, false, world.getInstanceId());
+            addSpawn(SEDUCED_RANGER, 49192, -12232, -9384, 0, false, 0, false, world.getInstanceId());
+            addSpawn(SEDUCED_MAGE, 49192, -12456, -9392, 0, false, 0, false, world.getInstanceId());
+            addSpawn(SEDUCED_WARRIOR, 49192, -11992, -9392, 0, false, 0, false, world.getInstanceId());
+            addSpawn(KANADIS_GUIDE1, 50536, -12232, -9384, 32768, false, 0, false, world.getInstanceId());
+            tell(world, ScreenLineShown.of(NpcStringId.BEGIN_STAGE_1, Duration.ofSeconds(3)));
+            for (int i = 0; i < 10; i++) {
+                addSpawn(KANADIS_FOLLOWER1, 50536, -12232, -9384, 32768, false, 0, false, world.getInstanceId());
+            }
 
-                            WorldPartition.loop()
-                                    .schedule(() -> SecondWave(world), 8 * 60 * 1000, TimeUnit.MILLISECONDS);
-                        },
-                        10000,
-                        TimeUnit.MILLISECONDS);
+            world.timers().after(Duration.ofMillis(8 * 60 * 1000), () -> SecondWave(world));
+        });
     }
 
     protected void SecondWave(PAWORLD world) {
@@ -393,7 +368,7 @@ public class Q00726_LightWithinTheDarkness extends Quest {
             addSpawn(KANADIS_FOLLOWER2, 50536, -12232, -9384, 32768, false, 0, false, world.getInstanceId());
         }
 
-        WorldPartition.loop().schedule(() -> ThirdWave(world), 8 * 60 * 1000, TimeUnit.MILLISECONDS);
+        world.timers().after(Duration.ofMillis(8 * 60 * 1000), () -> ThirdWave(world));
     }
 
     protected void ThirdWave(PAWORLD world) {

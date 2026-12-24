@@ -61,13 +61,12 @@ import app.l2nx.highfive.network.enums.Movie;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.reflection.EntryRefusals;
 import app.l2nx.highfive.reflection.Reentries;
+import app.l2nx.highfive.script.TimerScope;
 import app.l2nx.highfive.util.LocationUtil;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ArrayUtils;
 
@@ -86,8 +85,8 @@ public class HeartInfinityAttack extends Script {
         private int tumorCount = 0;
         private boolean bossAttacked = false;
         private long startTime = 0;
-        private ScheduledFuture<?> timerTask;
-        private ScheduledFuture<?> idleTask;
+        private TimerScope timerTask;
+        private TimerScope idleTask;
         private long tumorRespawnTime = 180 * 1000;
         private boolean conquestBegun = false;
         private boolean conquestEnded = false;
@@ -188,26 +187,6 @@ public class HeartInfinityAttack extends Script {
         public void setStartTime(long startTime) {
             WorldPartition.assertOwner();
             this.startTime = startTime;
-        }
-
-        public ScheduledFuture<?> getTimerTask() {
-            WorldPartition.assertOwner();
-            return timerTask;
-        }
-
-        public void setTimerTask(ScheduledFuture<?> timerTask) {
-            WorldPartition.assertOwner();
-            this.timerTask = timerTask;
-        }
-
-        public ScheduledFuture<?> getIdleTask() {
-            WorldPartition.assertOwner();
-            return idleTask;
-        }
-
-        public void setIdleTask(ScheduledFuture<?> idleTask) {
-            WorldPartition.assertOwner();
-            this.idleTask = idleTask;
         }
 
         public long getTumorRespawnTime() {
@@ -515,15 +494,10 @@ public class HeartInfinityAttack extends Script {
         }
 
         world.setConquestBegun(true);
-        WorldPartition.loop()
-                .schedule(
-                        () -> {
-                            playMovie(world, Movie.SC_ECHMUS_OPENING);
-                            WorldPartition.loop()
-                                    .schedule(() -> conquestBegins(world, challenger), 62500, TimeUnit.MILLISECONDS);
-                        },
-                        20000,
-                        TimeUnit.MILLISECONDS);
+        world.timers().after(Duration.ofMillis(20000), () -> {
+            playMovie(world, Movie.SC_ECHMUS_OPENING);
+            world.timers().after(Duration.ofMillis(62500), () -> conquestBegins(world, challenger));
+        });
     }
 
     protected void conquestBegins(HIAWorld world, String challenger) {
@@ -576,10 +550,11 @@ public class HeartInfinityAttack extends Script {
         world.addHounds(addSpawn(HOUND, -179224, 209624, -15504, 16384, false, 0, false, world.getInstanceId()));
         world.addHounds(addSpawn(HOUND, -179880, 209464, -15504, 16384, false, 0, false, world.getInstanceId()));
         world.setStartTime(ClockBridge.gameMillis());
-        world.setTimerTask(WorldPartition.loop()
-                .scheduleAtFixedRate(new TimerTask(world), 298 * 1000, 5 * 60 * 1000, TimeUnit.MILLISECONDS));
+        world.timerTask = world.timers();
+        world.timerTask.every(Duration.ofMillis(298 * 1000), Duration.ofMillis(5 * 60 * 1000), new TimerTask(world));
         // Delayed so it does not replace the start message on screen; a hit meanwhile cancels the announcement.
-        world.setIdleTask(WorldPartition.loop().schedule(() -> announceIdleLimit(world), 8, TimeUnit.SECONDS));
+        world.idleTask = world.timers();
+        world.idleTask.after(Duration.ofSeconds(8), () -> announceIdleLimit(world));
     }
 
     private void announceIdleLimit(HIAWorld world) {
@@ -592,12 +567,11 @@ public class HeartInfinityAttack extends Script {
     }
 
     private void restartIdleLimit(HIAWorld world) {
-        world.getIdleTask().cancel(false);
-        world.setIdleTask(WorldPartition.loop()
-                .schedule(
-                        () -> endConquest(world, NpcStringId.YOU_HAVE_FAILED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE),
-                        EKIMUS_IDLE_LIMIT,
-                        TimeUnit.SECONDS));
+        world.idleTask.cancelAll();
+        world.idleTask = world.timers();
+        world.idleTask.after(
+                Duration.ofSeconds(EKIMUS_IDLE_LIMIT),
+                () -> endConquest(world, NpcStringId.YOU_HAVE_FAILED_AT_S1_S2_THE_INSTANCE_WILL_SHORTLY_EXPIRE));
     }
 
     @Override
@@ -751,11 +725,9 @@ public class HeartInfinityAttack extends Script {
                 npc.deleteMe();
                 final Npc deadTumor = addSpawn(DEADTUMOR, loc, world.getInstanceId());
                 world.addDeadTumors(deadTumor);
-                WorldPartition.loop()
-                        .schedule(
-                                new TumorRevival(deadTumor, world), world.getTumorRespawnTime(), TimeUnit.MILLISECONDS);
-                WorldPartition.loop()
-                        .schedule(new RegenerationCoffinSpawn(deadTumor, world), 20000, TimeUnit.MILLISECONDS);
+                world.timers()
+                        .after(Duration.ofMillis(world.getTumorRespawnTime()), new TumorRevival(deadTumor, world));
+                world.timers().after(Duration.ofMillis(20000), new RegenerationCoffinSpawn(deadTumor, world));
                 if (world.getTumorCount() < 1) {
                     world.setHoundBlocked(true);
                     // Out of Ekimus' control the hounds stand helpless but stay mortal.
@@ -910,19 +882,18 @@ public class HeartInfinityAttack extends Script {
             }
         }
 
-        WorldPartition.loop()
-                .schedule(
+        world.timers()
+                .after(
+                        Duration.ofMillis(10000),
                         () -> world.tell(ScreenLineShown.of(
                                 NpcStringId
                                         .EKIMUS_HAS_SENSED_ABNORMAL_ACTIVITY_NTHE_ADVANCING_PARTY_IS_FORCEFULLY_EXPELLED,
-                                Duration.ofSeconds(8))),
-                        10000,
-                        TimeUnit.MILLISECONDS);
+                                Duration.ofSeconds(8))));
     }
 
     private void endConquest(HIAWorld world, NpcStringId result) {
-        world.getTimerTask().cancel(false);
-        world.getIdleTask().cancel(false);
+        world.timerTask.cancelAll();
+        world.idleTask.cancelAll();
         world.tell(ScreenLineShown.of(result, Duration.ofSeconds(8), HALL, SIDE));
         world.setConquestEnded(true);
         final Instance inst = InstanceManager.getInstance().getInstance(world.getInstanceId());
