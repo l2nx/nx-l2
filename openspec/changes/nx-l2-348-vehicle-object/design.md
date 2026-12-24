@@ -8,6 +8,14 @@ An airship is not `Damageable`. A player cannot select one, monsters leave it al
 
 The model of spec 003 (entities, 1.2) has one final `Vehicle`. Rejected: keeping three subclasses, since the difference is which packets are sent, how one gets on board and who steers, and that is data. Rejected: an interface "what moves" in `Movement`. A ship knows no geodata, no obstacle and no pursuit; one line would be shared.
 
+## The object in the world, the rules in the slice
+
+`Vehicle` stands in `entity.actor` beside `Door`: where it is, how it sails and who is on board. Tickets, routes, docks, the helm, the licence, the commands and the view events are in the slice `vehicle`. Rejected: the class itself in the slice. Movement asks a player for its ship, and the slice ends the walk of a player who steps ashore, so the two would depend on each other.
+
+## Commands and events before the move
+
+The rules of the slices forbid them any packet, and the old ship classes built packets themselves. So the ships speak in view events first, with the same bytes, and only then their code moves into the slice.
+
 ## Its place follows from the time
 
 The place is computed from the start of the leg, not added up step by step. The guard that wakes a ship which has stopped (`monitorTask`) is no longer needed. A long pass may end several legs at once: they are finished one after another, each with what it does at its end.

@@ -19,44 +19,27 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.Location;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.replication.CrowdEvent;
+import app.l2nx.highfive.vehicle.view.PassengerWalked;
 import app.l2nx.network.codec.PacketWriter;
 
-/**
- * @author Maktakien
- */
-public class MoveToLocationInVehicle extends ServerPacket implements CrowdEvent {
-    private final int objectId;
-    private final int boatId;
-    private final Location destination;
-    private final Location origin;
+public class MoveToLocationInVehicle extends ServerPacket {
+    private final PassengerWalked event;
 
-    /** @param boatId a player that walks to the deck is not on board yet */
-    public MoveToLocationInVehicle(Player player, int boatId, Location destination, Location origin) {
-        objectId = player.getObjectId();
-        this.boatId = boatId;
-        this.destination = destination;
-        this.origin = origin;
+    public MoveToLocationInVehicle(PassengerWalked event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.MOVE_TO_LOCATION_IN_VEHICLE.writeId(this, buffer);
-        buffer.writeInt(objectId);
-        buffer.writeInt(boatId);
-        buffer.writeInt(destination.getX());
-        buffer.writeInt(destination.getY());
-        buffer.writeInt(destination.getZ());
-        buffer.writeInt(origin.getX());
-        buffer.writeInt(origin.getY());
-        buffer.writeInt(origin.getZ());
-    }
-
-    @Override
-    public Kind crowdKind() {
-        return Kind.MOVEMENT;
+        buffer.writeInt(event.handle());
+        buffer.writeInt(event.vehicleHandle());
+        buffer.writeInt(event.x());
+        buffer.writeInt(event.y());
+        buffer.writeInt(event.z());
+        buffer.writeInt(event.originX());
+        buffer.writeInt(event.originY());
+        buffer.writeInt(event.originZ());
     }
 }
