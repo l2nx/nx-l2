@@ -358,6 +358,9 @@ class ViewersTest {
         when(player.getObjectId()).thenReturn(channels.size());
         final ClientPort port = new GameClientAdapter(connection);
         when(player.getPort()).thenReturn(port);
+        final ClientView view = mock(ClientView.class);
+        when(view.address()).thenReturn(port);
+        when(player.clientView()).thenReturn(view);
         return player;
     }
 }

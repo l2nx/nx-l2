@@ -290,7 +290,7 @@ final class Viewers {
             handles = IntArrays.grow(handles, at + 1);
             handles[at] = viewer.getObjectId();
             if (clients != null) {
-                clients.add(viewer.getPort());
+                clients.add(viewer.clientView().address());
             }
         }
 
@@ -314,11 +314,12 @@ final class Viewers {
 
         private ClientPort port() {
             if (players.size() == 1) {
-                return players.get(0).getPort();
+                return players.get(0).clientView().address();
             }
             if (clients == null) {
-                clients = new GameClientGroup(
-                        Arrays.stream(players.copy()).map(Player::getPort).toArray(ClientPort[]::new));
+                clients = new GameClientGroup(Arrays.stream(players.copy())
+                        .map(viewer -> viewer.clientView().address())
+                        .toArray(ClientPort[]::new));
             }
             return clients;
         }

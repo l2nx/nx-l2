@@ -79,6 +79,7 @@ public class GroupPortBenchmark {
         for (int i = 0; i < CROWD; i++) {
             final Player player = Bare.of(Player.class);
             Bare.set(Player.class, player, "client", Bare.client(connections.connect()));
+            Bare.set(Player.class, player, "clientView", new ClientView(player));
             final Viewer viewer = new Viewer(player, GameClientGroup.laneOf(player.getPort()));
             all.add(viewer);
             viewers.add(viewer.player(), viewer.lane());
