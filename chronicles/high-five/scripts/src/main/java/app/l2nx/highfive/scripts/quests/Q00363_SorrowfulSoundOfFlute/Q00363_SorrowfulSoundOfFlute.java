@@ -19,18 +19,25 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00363_SorrowfulSoundOfFlute;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.message.view.SoundPlayed;
+import app.l2nx.highfive.quest.QuestCounter;
+import app.l2nx.highfive.quest.QuestProgress;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Sorrowful Sound of Flute (363)
  * @author Adry_85
  */
-public class Q00363_SorrowfulSoundOfFlute extends Quest {
+@RequiredArgsConstructor
+public final class Q00363_SorrowfulSoundOfFlute implements Script {
     // NPCs
     private static final int ALDO = 30057;
     private static final int HOLVAS = 30058;
@@ -48,258 +55,93 @@ public class Q00363_SorrowfulSoundOfFlute extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 15;
+    private static final int WISHES = 3;
+    private static final int CHANCE_FOR_EACH_FRIEND_ASKED = 20;
 
-    public Q00363_SorrowfulSoundOfFlute() {
-        super(363);
-        addStartNpc(NANARIN);
-        addTalkId(NANARIN, POITAN, RANSPO, ALDO, HOLVAS, OPIX, BARBADO);
-        registerQuestItems(EVENT_CLOTHES, NANARINS_FLUTE, SABRINS_BLACK_BEER);
-    }
+    private static final int LISTEN_TO_THE_DWARVES = 1;
+    private static final int LEARN_THE_FAVORITES = 2;
+    private static final int DELIVER_THE_GIFT = 3;
+    private static final int TELL_THE_RESPONSE = 4;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    private static final Map<Integer, QuestCounter> FRIENDS_ASKED = Map.of(
+            ALDO, QuestCounter.named("aldoAsked"),
+            HOLVAS, QuestCounter.named("holvasAsked"),
+            POITAN, QuestCounter.named("poitanAsked"),
+            RANSPO, QuestCounter.named("ranspoAsked"),
+            OPIX, QuestCounter.named("opixAsked"));
+    private static final QuestCounter GIFT_LIKED = QuestCounter.named("giftLiked");
 
-        String htmltext = null;
-        switch (event) {
-            case "START": {
-                if (player.getLevel() >= MIN_LEVEL) {
-                    qs.startQuest();
-                    qs.setMemoState(2);
-                    htmltext = "30956-02.htm";
-                } else {
-                    htmltext = "30956-03.htm";
-                }
-                break;
-            }
-            case "30956-05.html": {
-                if (qs.isMemoState(2)) {
-                    giveItems(player, EVENT_CLOTHES, 1);
-                    qs.setMemoState(4);
-                    qs.setCond(3, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30956-06.html": {
-                if (qs.isMemoState(2)) {
-                    giveItems(player, NANARINS_FLUTE, 1);
-                    qs.setMemoState(4);
-                    qs.setCond(3, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30956-07.html": {
-                if (qs.isMemoState(2)) {
-                    giveItems(player, SABRINS_BLACK_BEER, 1);
-                    qs.setMemoState(4);
-                    qs.setCond(3, true);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                if (npc.getId() == NANARIN) {
-                    htmltext = "30956-01.htm";
-                }
-                break;
-            }
-            case State.STARTED: {
-                switch (npc.getId()) {
-                    case NANARIN: {
-                        switch (qs.getMemoState()) {
-                            case 2: {
-                                htmltext = "30956-04.html";
-                                break;
-                            }
-                            case 4: {
-                                htmltext = "30956-08.html";
-                                break;
-                            }
-                            case 5: {
-                                rewardItems(player, THEME_OF_SOLITUDE, 1);
-                                qs.exitQuest(true, true);
-                                htmltext = "30956-09.html";
-                                break;
-                            }
-                            case 6: {
-                                qs.exitQuest(true, false);
-                                playSound(player, QuestSound.ITEMSOUND_QUEST_GIVEUP);
-                                htmltext = "30956-10.html";
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    case POITAN: {
-                        if (qs.isMemoState(2) && ((qs.getInt("ex") % 100) < 10)) {
-                            final int ex = qs.getInt("ex");
-                            qs.set("ex", ex + 11);
-                            switch (getRandom(3)) {
-                                case 0: {
-                                    htmltext = "30458-01.html";
-                                    break;
-                                }
-                                case 1: {
-                                    htmltext = "30458-02.html";
-                                    break;
-                                }
-                                case 2: {
-                                    htmltext = "30458-03.html";
-                                    break;
-                                }
-                            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 363).items(EVENT_CLOTHES, NANARINS_FLUTE, SABRINS_BLACK_BEER);
 
-                            qs.setCond(2, true);
-                        } else if ((qs.getMemoState() >= 2) && ((qs.getInt("ex") % 100) >= 10)) {
-                            htmltext = "30458-04.html";
-                        }
-                        break;
-                    }
-                    case RANSPO: {
-                        if (qs.isMemoState(2) && ((qs.getInt("ex") % 10000) < 1000)) {
-                            final int ex = qs.getInt("ex");
-                            qs.set("ex", ex + 1001);
-                            switch (getRandom(3)) {
-                                case 0: {
-                                    htmltext = "30594-01.html";
-                                    break;
-                                }
-                                case 1: {
-                                    htmltext = "30594-02.html";
-                                    break;
-                                }
-                                case 2: {
-                                    htmltext = "30594-03.html";
-                                    break;
-                                }
-                            }
+        quest.start(NANARIN)
+                .offer("30956-01.htm")
+                .requires(click -> click.player().getLevel() >= MIN_LEVEL, "30956-03.htm")
+                .accept("START", click -> click.open("30956-02.htm"));
+        quest.talk(NANARIN).atStep(LISTEN_TO_THE_DWARVES, LEARN_THE_FAVORITES).open("30956-04.html");
+        quest.talk(NANARIN).atStep(DELIVER_THE_GIFT).open("30956-08.html");
+        quest.talk(NANARIN).atStep(TELL_THE_RESPONSE).run(this::hearTheResponse);
+        gift(quest, "30956-05.html", EVENT_CLOTHES);
+        gift(quest, "30956-06.html", NANARINS_FLUTE);
+        gift(quest, "30956-07.html", SABRINS_BLACK_BEER);
 
-                            qs.setCond(2, true);
-                        } else if ((qs.getMemoState() >= 2) && ((qs.getInt("ex") % 10000) >= 1000)) {
-                            htmltext = "30594-04.html";
-                        }
-                        break;
-                    }
-                    case ALDO: {
-                        if (qs.isMemoState(2) && ((qs.getInt("ex") % 100000) < 10000)) {
-                            final int ex = qs.getInt("ex");
-                            qs.set("ex", ex + 10001);
-                            switch (getRandom(3)) {
-                                case 0: {
-                                    htmltext = "30057-01.html";
-                                    break;
-                                }
-                                case 1: {
-                                    htmltext = "30057-02.html";
-                                    break;
-                                }
-                                case 2: {
-                                    htmltext = "30057-03.html";
-                                    break;
-                                }
-                            }
+        FRIENDS_ASKED.forEach((friend, asked) -> quest.talk(friend).atAnyStep().run(talk -> askFriend(talk, asked)));
 
-                            qs.setCond(2, true);
-                        } else if ((qs.getMemoState() >= 2) && ((qs.getInt("ex") % 100000) >= 10000)) {
-                            htmltext = "30057-04.html";
-                        }
-                        break;
-                    }
-                    case HOLVAS: {
-                        if (qs.isMemoState(2) && ((qs.getInt("ex") % 1000) < 100)) {
-                            final int ex = qs.getInt("ex");
-                            qs.set("ex", ex + 101);
-                            switch (getRandom(3)) {
-                                case 0: {
-                                    htmltext = "30058-01.html";
-                                    break;
-                                }
-                                case 1: {
-                                    htmltext = "30058-02.html";
-                                    break;
-                                }
-                                case 2: {
-                                    htmltext = "30058-03.html";
-                                    break;
-                                }
-                            }
+        quest.talk(BARBADO).atStep(DELIVER_THE_GIFT).run(this::deliver);
+        quest.talk(BARBADO).atStep(TELL_THE_RESPONSE).open("30959-03.html");
+    }
 
-                            qs.setCond(2, true);
-                        } else if ((qs.getMemoState() >= 2) && ((qs.getInt("ex") % 1000) >= 100)) {
-                            htmltext = "30058-04.html";
-                        }
-                        break;
-                    }
-                    case OPIX: {
-                        if (qs.isMemoState(2) && (qs.getInt("ex") < 100000)) {
-                            final int ex = qs.getInt("ex");
-                            qs.set("ex", ex + 100001);
-                            switch (getRandom(3)) {
-                                case 0: {
-                                    htmltext = "30595-01.html";
-                                    break;
-                                }
-                                case 1: {
-                                    htmltext = "30595-02.html";
-                                    break;
-                                }
-                                case 2: {
-                                    htmltext = "30595-03.html";
-                                    break;
-                                }
-                            }
+    private void gift(QuestRegistration quest, String page, int gift) {
+        quest.link(NANARIN, page)
+                .atStep(LISTEN_TO_THE_DWARVES, LEARN_THE_FAVORITES)
+                .run(click -> {
+                    items.give(click.player(), gift, 1);
+                    click.progress().advanceTo(DELIVER_THE_GIFT);
+                    click.open(page);
+                });
+    }
 
-                            qs.setCond(2, true);
-                        } else if ((qs.getMemoState() >= 2) && (qs.getInt("ex") >= 100000)) {
-                            htmltext = "30595-04.html";
-                        }
-                        break;
-                    }
-                    case BARBADO: {
-                        if (qs.isMemoState(4)) {
-                            final int ex = (qs.getInt("ex") % 10) * 20;
-                            if (getRandom(100) < ex) {
-                                if (hasQuestItems(player, EVENT_CLOTHES)) {
-                                    takeItems(player, EVENT_CLOTHES, -1);
-                                } else if (hasQuestItems(player, NANARINS_FLUTE)) {
-                                    takeItems(player, NANARINS_FLUTE, -1);
-                                } else if (hasQuestItems(player, SABRINS_BLACK_BEER)) {
-                                    takeItems(player, SABRINS_BLACK_BEER, -1);
-                                }
-
-                                qs.setMemoState(5);
-                                qs.setCond(4, true);
-                                htmltext = "30959-01.html";
-                            } else {
-                                qs.setMemoState(6);
-                                qs.setCond(4, true);
-                                htmltext = "30959-02.html";
-                            }
-                        } else if (qs.getMemoState() >= 5) {
-                            htmltext = "30959-03.html";
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
+    private void askFriend(QuestTalk talk, QuestCounter asked) {
+        final QuestProgress progress = talk.progress();
+        final int friend = talk.npc().getId();
+        if (progress.get(asked) > 0) {
+            talk.open(friend + "-04.html");
+        } else if (progress.isAtStep(LISTEN_TO_THE_DWARVES, LEARN_THE_FAVORITES)) {
+            progress.set(asked, 1);
+            progress.advanceTo(LEARN_THE_FAVORITES);
+            talk.open(friend + "-0" + (ClockBridge.random().nextInt(WISHES) + 1) + ".html");
+        } else {
+            talk.openNothingHere();
         }
+    }
 
-        return htmltext;
+    private void deliver(QuestTalk talk) {
+        final QuestProgress progress = talk.progress();
+        final long friendsAsked = FRIENDS_ASKED.values().stream()
+                .filter(asked -> progress.get(asked) > 0)
+                .count();
+        final boolean liked = ClockBridge.random().nextInt(100) < (friendsAsked * CHANCE_FOR_EACH_FRIEND_ASKED);
+        if (liked) {
+            items.takeAll(talk.player(), EVENT_CLOTHES, NANARINS_FLUTE, SABRINS_BLACK_BEER);
+            progress.set(GIFT_LIKED, 1);
+        }
+        progress.advanceTo(TELL_THE_RESPONSE);
+        talk.open(liked ? "30959-01.html" : "30959-02.html");
+    }
+
+    private void hearTheResponse(QuestTalk talk) {
+        if (talk.progress().get(GIFT_LIKED) > 0) {
+            items.reward(talk.player(), THEME_OF_SOLITUDE, 1);
+            talk.progress().finishRepeatable();
+            talk.open("30956-09.html");
+        } else {
+            talk.progress().drop();
+            talk.player().tell(new SoundPlayed("ItemSound.quest_giveup"));
+            talk.open("30956-10.html");
+        }
     }
 }

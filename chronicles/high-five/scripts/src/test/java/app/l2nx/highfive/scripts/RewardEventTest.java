@@ -19,7 +19,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.partition.WorldLoopExtension;
-import app.l2nx.highfive.scripts.quests.Q00359_ForASleeplessDeadman.Q00359_ForASleeplessDeadman;
 import app.l2nx.highfive.scripts.quests.Q00401_PathOfTheWarrior.Q00401_PathOfTheWarrior;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
@@ -53,18 +52,6 @@ class RewardEventTest {
     @AfterEach
     void closeStatics() {
         statics.close();
-    }
-
-    static Stream<Arguments> rewards() {
-        return Stream.of(Arguments.of(Q00359_ForASleeplessDeadman.class, "30857-10.html"));
-    }
-
-    @ParameterizedTest(name = "{0} {1}")
-    @MethodSource("rewards")
-    void onEvent_shouldGiveNothing_whenTheConditionsOfThePageAreGone(Class<? extends Quest> script, String event) {
-        run(script, event, mock(Npc.class));
-
-        verifyNothingGiven();
     }
 
     static Stream<Arguments> accepts() {

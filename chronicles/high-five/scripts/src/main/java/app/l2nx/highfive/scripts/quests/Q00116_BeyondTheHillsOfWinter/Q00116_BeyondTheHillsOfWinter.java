@@ -19,26 +19,32 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00116_BeyondTheHillsOfWinter;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.item.holders.ItemHolder;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Beyond the Hills of Winter (116)
  * @author Adry_85
  */
-public class Q00116_BeyondTheHillsOfWinter extends Quest {
+@RequiredArgsConstructor
+public final class Q00116_BeyondTheHillsOfWinter implements Script {
     // NPCs
     private static final int FILAUR = 30535;
     private static final int OBI = 32052;
 
     // Items
-    private static final ItemHolder THIEF_KEY = new ItemHolder(1661, 10);
-    private static final ItemHolder BANDAGE = new ItemHolder(1833, 20);
-    private static final ItemHolder ENERGY_STONE = new ItemHolder(5589, 5);
+    private static final int THIEF_KEY = 1661;
+    private static final int BANDAGE = 1833;
+    private static final int ENERGY_STONE = 5589;
     private static final int SUPPLYING_GOODS = 8098;
 
     // Reward
@@ -46,107 +52,66 @@ public class Q00116_BeyondTheHillsOfWinter extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 30;
+    private static final List<ItemHolder> SUPPLIES =
+            List.of(Items.item(BANDAGE, 20), Items.item(ENERGY_STONE, 5), Items.item(THIEF_KEY, 10));
 
-    public Q00116_BeyondTheHillsOfWinter() {
-        super(116);
-        addStartNpc(FILAUR);
-        addTalkId(FILAUR, OBI);
-        registerQuestItems(SUPPLYING_GOODS);
-    }
+    private static final int GATHER = 1;
+    private static final int DELIVER = 2;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = null;
-        switch (event) {
-            case "30535-02.htm": {
-                qs.startQuest();
-                qs.setMemoState(1);
-                htmltext = event;
-                break;
-            }
-            case "30535-05.html": {
-                if (qs.isMemoState(1)) {
-                    qs.setMemoState(2);
-                    qs.setCond(2, true);
-                    giveItems(player, SUPPLYING_GOODS, 1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "32052-02.html": {
-                if (qs.isMemoState(2)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "MATERIAL": {
-                if (qs.isMemoState(2)) {
-                    rewardItems(player, SOULSHOT_D, 1740);
-                    addExpAndSp(player, 82792, 4981);
-                    qs.exitQuest(false, true);
-                    htmltext = "32052-03.html";
-                }
-                break;
-            }
-            case "ADENA": {
-                if (qs.isMemoState(2)) {
-                    giveAdena(player, 17387, true);
-                    addExpAndSp(player, 82792, 4981);
-                    qs.exitQuest(false, true);
-                    htmltext = "32052-03.html";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.COMPLETED: {
-                if (npc.getId() == FILAUR) {
-                    htmltext = getAlreadyCompletedMsg(player);
-                }
-                break;
-            }
-            case State.CREATED: {
-                if (npc.getId() == FILAUR) {
-                    htmltext = (player.getLevel() >= MIN_LEVEL) ? "30535-01.htm" : "30535-03.htm";
-                }
-                break;
-            }
-            case State.STARTED: {
-                switch (npc.getId()) {
-                    case FILAUR: {
-                        if (qs.isMemoState(1)) {
-                            htmltext = (hasAllItems(player, true, THIEF_KEY, BANDAGE, ENERGY_STONE))
-                                    ? "30535-04.html"
-                                    : "30535-06.html";
-                        } else if (qs.isMemoState(2)) {
-                            htmltext = "30535-07.html";
-                        }
-                        break;
-                    }
-                    case OBI: {
-                        if (qs.isMemoState(2) && hasQuestItems(player, SUPPLYING_GOODS)) {
-                            htmltext = "32052-01.html";
-                        }
-                        break;
-                    }
-                }
-                break;
-            }
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 116).items(SUPPLYING_GOODS);
 
-        return htmltext;
+        quest.start(FILAUR)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30535-03.htm")
+                .offer("30535-01.htm")
+                .accept("30535-02.htm");
+        quest.talk(FILAUR)
+                .atStep(GATHER)
+                .run(talk -> talk.open(hasSupplies(talk.player()) ? "30535-04.html" : "30535-06.html"));
+        quest.link(FILAUR, "30535-05.html").atStep(GATHER).run(click -> {
+            if (!items.take(click.player(), SUPPLIES)) {
+                click.open("30535-06.html");
+                return;
+            }
+
+            click.progress().advanceTo(DELIVER);
+            items.give(click.player(), SUPPLYING_GOODS, 1);
+            click.open("30535-05.html");
+        });
+        quest.giveAgain(items, FILAUR, SUPPLYING_GOODS, DELIVER);
+        quest.talk(FILAUR).atStep(DELIVER).open("30535-07.html");
+
+        quest.talk(OBI).atStep(DELIVER).run(this::meetObi);
+        quest.link(OBI, "32052-02.html").atStep(DELIVER).open();
+        quest.link(OBI, "MATERIAL").atStep(DELIVER).run(click -> {
+            items.reward(click.player(), SOULSHOT_D, 1740);
+            complete(click);
+        });
+        quest.link(OBI, "ADENA").atStep(DELIVER).run(click -> {
+            items.rewardAdena(click.player(), 17387);
+            complete(click);
+        });
+    }
+
+    private boolean hasSupplies(Player player) {
+        return SUPPLIES.stream().allMatch(supply -> items.count(player, supply.getId()) >= supply.getCount());
+    }
+
+    private void meetObi(QuestTalk talk) {
+        if (items.has(talk.player(), SUPPLYING_GOODS)) {
+            talk.open("32052-01.html");
+        } else {
+            talk.openNothingHere();
+        }
+    }
+
+    private void complete(QuestClick click) {
+        quests.rewardExperience(click.player(), 82792, 4981);
+        click.progress().finish();
+        click.open("32052-03.html");
     }
 }

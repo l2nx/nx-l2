@@ -19,17 +19,22 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00190_LostDream;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q00187_NikolasHeart.Q00187_NikolasHeart;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Lost Dream (190)
  * @author ivantotov
  */
-public class Q00190_LostDream extends Quest {
+@RequiredArgsConstructor
+public final class Q00190_LostDream implements Script {
     // NPCs
     private static final int JURIS = 30113;
     private static final int HEAD_BLACKSMITH_KUSTO = 30512;
@@ -40,121 +45,61 @@ public class Q00190_LostDream extends Quest {
     private static final int MIN_LEVEL = 42;
     private static final int MAX_LEVEL_FOR_EXP_SP = 48;
 
-    public Q00190_LostDream() {
-        super(190);
-        addStartNpc(HEAD_BLACKSMITH_KUSTO);
-        addTalkId(HEAD_BLACKSMITH_KUSTO, RESEARCHER_LORAIN, MAESTRO_NIKOLA, JURIS);
-    }
+    private static final int ASK_JURIS = 1;
+    private static final int TELL_KUSTO = 2;
+    private static final int VISIT_LORAIN = 3;
+    private static final int VISIT_NIKOLA = 4;
+    private static final int RETURN_TO_KUSTO = 5;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 190);
 
-        String htmltext = null;
-        switch (event) {
-            case "30512-03.htm": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    qs.setMemoState(1);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30512-06.html": {
-                if (qs.isMemoState(2)) {
-                    qs.setMemoState(3);
-                    qs.setCond(3, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30113-02.html": {
-                if (qs.isMemoState(1)) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30113-03.html": {
-                if (qs.isMemoState(1)) {
-                    qs.setMemoState(2);
-                    qs.setCond(2, true);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
+        quest.start(HEAD_BLACKSMITH_KUSTO)
+                .onlyFor(player -> quests.of(player, Q00187_NikolasHeart.class).isCompleted())
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30512-02.htm")
+                .offer("30512-01.htm")
+                .accept("30512-03.htm");
+        quest.talk(HEAD_BLACKSMITH_KUSTO).atStep(ASK_JURIS).open("30512-04.html");
+        quest.talk(HEAD_BLACKSMITH_KUSTO).atStep(TELL_KUSTO).open("30512-05.html");
+        quest.link(HEAD_BLACKSMITH_KUSTO, "30512-06.html").atStep(TELL_KUSTO).run(click -> {
+            click.progress().advanceTo(VISIT_LORAIN);
+            click.open("30512-06.html");
+        });
+        quest.talk(HEAD_BLACKSMITH_KUSTO).atStep(VISIT_LORAIN, VISIT_NIKOLA).open("30512-07.html");
+        quest.talk(HEAD_BLACKSMITH_KUSTO).atStep(RETURN_TO_KUSTO).run(this::reward);
 
-        return htmltext;
+        quest.talk(JURIS).atStep(ASK_JURIS).open("30113-01.html");
+        quest.link(JURIS, "30113-02.html").atStep(ASK_JURIS).open();
+        quest.link(JURIS, "30113-03.html").atStep(ASK_JURIS).run(click -> {
+            click.progress().advanceTo(TELL_KUSTO);
+            click.open("30113-03.html");
+        });
+        quest.talk(JURIS).atStep(TELL_KUSTO).open("30113-04.html");
+
+        quest.talk(RESEARCHER_LORAIN).atStep(VISIT_LORAIN).run(talk -> {
+            talk.progress().advanceTo(VISIT_NIKOLA);
+            talk.open("30673-01.html");
+        });
+        quest.talk(RESEARCHER_LORAIN).atStep(VISIT_NIKOLA).open("30673-02.html");
+
+        quest.talk(MAESTRO_NIKOLA).atStep(VISIT_NIKOLA).run(talk -> {
+            talk.progress().advanceTo(RETURN_TO_KUSTO);
+            talk.open("30621-01.html");
+        });
+        quest.talk(MAESTRO_NIKOLA).atStep(RETURN_TO_KUSTO).open("30621-02.html");
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        final int memoState = qs.getMemoState();
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            if (npc.getId() == HEAD_BLACKSMITH_KUSTO) {
-                final QuestState q187 = player.getQuestState(Q00187_NikolasHeart.class.getSimpleName());
-                if ((q187 != null) && q187.isCompleted()) {
-                    htmltext = (player.getLevel() >= MIN_LEVEL) ? "30512-01.htm" : "30512-02.htm";
-                }
-            }
-        } else if (qs.isStarted()) {
-            switch (npc.getId()) {
-                case HEAD_BLACKSMITH_KUSTO: {
-                    if (memoState == 1) {
-                        htmltext = "30512-04.html";
-                    } else if (memoState == 2) {
-                        htmltext = "30512-05.html";
-                    } else if ((memoState >= 3) && (memoState <= 4)) {
-                        htmltext = "30512-07.html";
-                    } else if (memoState == 5) {
-                        htmltext = "30512-08.html";
-                        giveAdena(player, 109427, true);
-                        if (player.getLevel() < MAX_LEVEL_FOR_EXP_SP) {
-                            addExpAndSp(player, 309467, 20614);
-                        }
-
-                        qs.exitQuest(false, true);
-                    }
-                    break;
-                }
-                case JURIS: {
-                    if (memoState == 1) {
-                        htmltext = "30113-01.html";
-                    } else if (memoState == 2) {
-                        htmltext = "30113-04.html";
-                    }
-                    break;
-                }
-                case MAESTRO_NIKOLA: {
-                    if (memoState == 4) {
-                        qs.setMemoState(5);
-                        qs.setCond(5, true);
-                        htmltext = "30621-01.html";
-                    } else if (memoState == 5) {
-                        htmltext = "30621-02.html";
-                    }
-                    break;
-                }
-                case RESEARCHER_LORAIN: {
-                    if (memoState == 3) {
-                        qs.setMemoState(4);
-                        qs.setCond(4, true);
-                        htmltext = "30673-01.html";
-                    } else if (memoState == 4) {
-                        htmltext = "30673-02.html";
-                    }
-                    break;
-                }
-            }
-        } else if (qs.isCompleted() && (npc.getId() == HEAD_BLACKSMITH_KUSTO)) {
-            htmltext = getAlreadyCompletedMsg(player);
+    private void reward(QuestTalk talk) {
+        final Player player = talk.player();
+        items.rewardAdena(player, 109427);
+        if (player.getLevel() < MAX_LEVEL_FOR_EXP_SP) {
+            quests.rewardExperience(player, 309467, 20614);
         }
-
-        return htmltext;
+        talk.progress().finish();
+        talk.open("30512-08.html");
     }
 }
