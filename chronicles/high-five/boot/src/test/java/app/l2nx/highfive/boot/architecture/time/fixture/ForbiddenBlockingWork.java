@@ -4,14 +4,20 @@
  */
 package app.l2nx.highfive.boot.architecture.time.fixture;
 
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.BrokenBarrierException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.LockSupport;
 
 public final class ForbiddenBlockingWork {
@@ -20,6 +26,48 @@ public final class ForbiddenBlockingWork {
     public static final class Sleep {
         void pause() throws InterruptedException {
             Thread.sleep(1000);
+        }
+    }
+
+    public static final class TimeUnitSleep {
+        void pause() throws InterruptedException {
+            TimeUnit.SECONDS.sleep(1);
+        }
+    }
+
+    public static final class ConditionAwait {
+        boolean pause(Condition condition) throws InterruptedException {
+            return condition.await(1, TimeUnit.SECONDS);
+        }
+    }
+
+    public static final class BarrierAwait {
+        void pause(CyclicBarrier barrier) throws InterruptedException, BrokenBarrierException {
+            barrier.await();
+        }
+    }
+
+    public static final class QueueTake {
+        Object pause(LinkedBlockingQueue<?> queue) throws InterruptedException {
+            return queue.take();
+        }
+    }
+
+    public static final class QueuePut {
+        void pause(BlockingQueue<Object> queue) throws InterruptedException {
+            queue.put("work");
+        }
+    }
+
+    public static final class ExecutorAwait {
+        boolean pause(ExecutorService executor) throws InterruptedException {
+            return executor.awaitTermination(1, TimeUnit.SECONDS);
+        }
+    }
+
+    public static final class ProcessWait {
+        int pause(Process process) throws InterruptedException {
+            return process.waitFor();
         }
     }
 

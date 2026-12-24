@@ -100,6 +100,33 @@ public final class SliceLayoutRules {
             "residence",
             "cursedweapon",
             "identity");
+    /** What is not moved to slices yet and what is no slice, such as the network. Shrinks; new code goes into a slice. */
+    static final List<String> OUTSIDE_SLICES = List.of(
+            "ai",
+            "boot",
+            "cache",
+            "clock",
+            "config",
+            "data",
+            "entity",
+            "geo",
+            "handler",
+            "interfaces",
+            "loot",
+            "managers",
+            "mechanics",
+            "network",
+            "reload",
+            "repository",
+            "schedule",
+            "scripting",
+            "scripts",
+            "security",
+            "session",
+            "taskmanagers",
+            "util",
+            "world");
+
     static final SliceLayoutRules CHRONICLE = new SliceLayoutRules(CHRONICLE_ROOT, MIGRATED);
     public static final String ENGINE_ROOT = "app.l2nx.engine";
     static final SliceLayoutRules ENGINE = new SliceLayoutRules(ENGINE_ROOT, List.of("mail"));
@@ -132,6 +159,21 @@ public final class SliceLayoutRules {
                 .resideInAnyPackage(slicePackages())
                 .as("slice classes reside in the slice root or a fixed subpackage")
                 .allowEmptyShould(true);
+    }
+
+    ArchRule everyPackageIsNamed(List<String> outsideSlices) {
+        final String[] outside =
+                outsideSlices.stream().map(name -> root + "." + name + "..").toArray(String[]::new);
+        return classes()
+                .that()
+                .resideInAPackage(root + "..")
+                .should()
+                .resideInAPackage(root)
+                .orShould()
+                .resideInAnyPackage(sliceTrees())
+                .orShould()
+                .resideInAnyPackage(outside)
+                .as("a new package is a slice, listed in MIGRATED");
     }
 
     ArchRule handlers() {

@@ -13,4 +13,7 @@ import com.tngtech.archunit.lang.ArchRule;
 class TimeAndRandomnessArchitectureTest {
     @ArchTest
     static final ArchRule noSystemTimeOrGlobalRandom = TimeAndRandomnessRules.NO_SYSTEM_TIME_OR_GLOBAL_RANDOM;
+
+    @ArchTest
+    static final ArchRule noGeneratorOfItsOwn = TimeAndRandomnessRules.NO_GENERATOR_OF_ITS_OWN;
 }

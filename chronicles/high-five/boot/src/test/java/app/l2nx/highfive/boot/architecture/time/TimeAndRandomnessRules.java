@@ -12,6 +12,7 @@ import com.tngtech.archunit.core.domain.JavaAccess;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaConstructor;
 import com.tngtech.archunit.lang.ArchRule;
+import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -30,9 +31,11 @@ import java.util.GregorianCalendar;
 import java.util.List;
 import java.util.Locale;
 import java.util.Random;
+import java.util.SplittableRandom;
 import java.util.TimeZone;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.random.RandomGenerator;
+import java.util.random.RandomGeneratorFactory;
 import java.util.stream.Stream;
 
 final class TimeAndRandomnessRules {
@@ -81,6 +84,21 @@ final class TimeAndRandomnessRules {
             .dependOnClassesThat()
             .belongToAnyOf(ThreadLocalRandom.class)
             .because("game code reads time and randomness through GameClock and ClockBridge, never globally");
+
+    /** A captcha and the key a game server registers with: nobody may guess them from what the game has drawn. */
+    private static final List<String> SECRETS =
+            List.of("app.l2nx.highfive.mechanics.captcha.Captcha", "app.l2nx.highfive.network.gslink.LoginServerLink");
+
+    static final ArchRule NO_GENERATOR_OF_ITS_OWN = noClasses()
+            .that()
+            .resideInAPackage("app.l2nx.highfive..")
+            .and()
+            .resideOutsideOfPackages(EXEMPT_PACKAGES)
+            .and(DescribedPredicate.describe("keep no secret", type -> !SECRETS.contains(type.getName())))
+            .should()
+            .dependOnClassesThat()
+            .belongToAnyOf(SecureRandom.class, SplittableRandom.class, RandomGeneratorFactory.class)
+            .because("the draws of the game come from its one generator, which a test can seed");
 
     private TimeAndRandomnessRules() {}
 

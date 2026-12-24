@@ -77,7 +77,7 @@ class ScheduledWorkRulesTest {
 
         @Test
         void blocking_shouldCoverEveryFixture() {
-            assertThat(blocking()).hasSize(10);
+            assertThat(blocking()).hasSize(17);
         }
     }
 
