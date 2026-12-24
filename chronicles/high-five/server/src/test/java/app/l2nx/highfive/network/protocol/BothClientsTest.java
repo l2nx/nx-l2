@@ -17,6 +17,15 @@ import app.l2nx.highfive.chat.view.TimerShown;
 import app.l2nx.highfive.communityboard.command.OpenBoard;
 import app.l2nx.highfive.communityboard.command.WriteOnBoard;
 import app.l2nx.highfive.communityboard.view.BoardShown;
+import app.l2nx.highfive.duel.DuelAnswer;
+import app.l2nx.highfive.duel.command.AnswerDuelChallenge;
+import app.l2nx.highfive.duel.command.ChallengeToDuel;
+import app.l2nx.highfive.duel.command.SurrenderDuel;
+import app.l2nx.highfive.duel.view.DuelAsked;
+import app.l2nx.highfive.duel.view.DuelEnded;
+import app.l2nx.highfive.duel.view.DuelReady;
+import app.l2nx.highfive.duel.view.DuelStarted;
+import app.l2nx.highfive.duel.view.OpponentShown;
 import app.l2nx.highfive.entity.actor.enums.player.MountType;
 import app.l2nx.highfive.inventory.command.CrystallizeItem;
 import app.l2nx.highfive.item.Inventory;
@@ -46,6 +55,7 @@ import app.l2nx.highfive.shop.view.TriedOnShown;
 import app.l2nx.highfive.shop.view.TryOnOffersShown;
 import app.l2nx.highfive.skill.view.HpRecoveryShown;
 import app.l2nx.highfive.skill.view.SoulTaken;
+import app.l2nx.highfive.world.view.VitalsView;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import java.nio.charset.StandardCharsets;
@@ -95,6 +105,23 @@ class BothClientsTest {
 
     private static Arguments row(String name, ViewEvent event, String p267, String p557) {
         return Arguments.of(name, event, p267, p557);
+    }
+
+    private record Vitals(double hp, int maxHp, double mp, int maxMp, double cp, int maxCp) implements VitalsView {
+        @Override
+        public boolean looksDead() {
+            return false;
+        }
+
+        @Override
+        public double hpShare() {
+            return hp / maxHp;
+        }
+
+        @Override
+        public double cpShare() {
+            return cp / maxCp;
+        }
     }
 
     private static MountChanged mount(MountType type, int npcId) {
@@ -202,6 +229,27 @@ class BothClientsTest {
                         clock(null),
                         "fe 8e00" + CLOCK + "ffffffff 0000",
                         "fe 8f00" + CLOCK + "ffffffff 0000"),
+                row(
+                        "a challenge to a duel",
+                        new DuelAsked("Al", true),
+                        "fe 4c00" + text("Al") + "01000000",
+                        "fe 4d00" + text("Al") + "01000000"),
+                row("a duel is ready", new DuelReady(false), "fe 4d00 00000000", "fe 4e00 00000000"),
+                row("a duel starts", new DuelStarted(true), "fe 4e00 01000000", "fe 4f00 01000000"),
+                row("a duel is over", new DuelEnded(false), "fe 4f00 00000000", "fe 5000 00000000"),
+                row(
+                        "an opponent",
+                        OpponentShown.builder()
+                                .handle(PLAYER)
+                                .name("Al")
+                                .classId(2)
+                                .level(76)
+                                .vitals(new Vitals(10, 20, 30, 40, 50, 60))
+                                .build(),
+                        "fe 5000" + text("Al")
+                                + "01000010 02000000 4c000000 0a000000 14000000 1e000000 28000000 32000000 3c000000",
+                        "fe 5100" + text("Al")
+                                + "01000010 02000000 4c000000 0a000000 14000000 1e000000 28000000 32000000 3c000000"),
                 row("the window of a servitor", new SummonWindowShown(false), "b1 01000000", "b1 01000000"),
                 row("the window of a pet", new SummonWindowShown(true), "b1 02000000", "b1 02000000"),
                 row(
@@ -248,6 +296,19 @@ class BothClientsTest {
                         "c9 00000000 04000000" + text("")),
                 Arguments.of(ListGameMasters.INSTANCE, "8b", "8b"),
                 Arguments.of(new EndMovie(15), "d0 5b00 0f000000", "d0 5800 0f000000"),
+                Arguments.of(
+                        new ChallengeToDuel("Al", true),
+                        "d0 1b00" + text("Al") + "01000000",
+                        "d0 1b00" + text("Al") + "01000000"),
+                Arguments.of(
+                        new AnswerDuelChallenge(DuelAnswer.ACCEPTED),
+                        "d0 1c00 00000000 00000000 01000000",
+                        "d0 1c00 00000000 00000000 01000000"),
+                Arguments.of(
+                        new AnswerDuelChallenge(DuelAnswer.REFUSES_ALL),
+                        "d0 1c00 00000000 00000000 ffffffff",
+                        "d0 1c00 00000000 00000000 ffffffff"),
+                Arguments.of(SurrenderDuel.INSTANCE, "d0 4500", "d0 4200"),
                 Arguments.of(new PressTutorialMark(7), "87 07000000", "87 07000000"),
                 Arguments.of(new ReportTutorialEvent(2), "88 02000000", "88 02000000"),
                 Arguments.of(

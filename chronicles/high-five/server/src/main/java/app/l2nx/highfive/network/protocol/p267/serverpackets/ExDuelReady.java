@@ -26,9 +26,6 @@ import app.l2nx.network.codec.PacketWriter;
  * @author KenM
  */
 public class ExDuelReady extends ServerPacket {
-    public static final ExDuelReady PLAYER_DUEL = new ExDuelReady(false);
-    public static final ExDuelReady PARTY_DUEL = new ExDuelReady(true);
-
     private final boolean partyDuel;
 
     public ExDuelReady(boolean isPartyDuel) {

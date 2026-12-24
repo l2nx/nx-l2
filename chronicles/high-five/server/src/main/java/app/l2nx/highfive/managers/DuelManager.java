@@ -23,13 +23,13 @@
 package app.l2nx.highfive.managers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
+import app.l2nx.engine.core.session.outbound.ViewEvent;
 import app.l2nx.highfive.duel.Duels;
 import app.l2nx.highfive.entity.ScratchBuffers;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.holders.player.Duel;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.ServerText;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
 import app.l2nx.highfive.partition.WorldPartition;
 import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 
@@ -155,7 +155,7 @@ public class DuelManager {
         }
     }
 
-    public void broadcastToOppositTeam(Player player, ServerPacket packet) {
+    public void broadcastToOppositTeam(Player player, ViewEvent event) {
         WorldPartition.assertOwner();
         if ((player == null) || !Duels.isInDuel(player)) {
             return;
@@ -171,16 +171,16 @@ public class DuelManager {
         }
 
         if (duel.getPlayerA() == player) {
-            duel.broadcastToTeam2(packet);
+            duel.broadcastToTeam2(event);
         } else if (duel.getPlayerB() == player) {
-            duel.broadcastToTeam1(packet);
+            duel.broadcastToTeam1(event);
         } else if (duel.isPartyDuel()) {
             if ((duel.getPlayerA().getParty() != null)
                     && duel.getPlayerA().getParty().containsPlayer(player)) {
-                duel.broadcastToTeam2(packet);
+                duel.broadcastToTeam2(event);
             } else if ((duel.getPlayerB().getParty() != null)
                     && duel.getPlayerB().getParty().containsPlayer(player)) {
-                duel.broadcastToTeam1(packet);
+                duel.broadcastToTeam1(event);
             }
         }
     }
