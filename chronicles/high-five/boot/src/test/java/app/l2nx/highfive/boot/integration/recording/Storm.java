@@ -246,7 +246,8 @@ final class Storm {
             }
             if (at >= nextCurse) {
                 nextCurse += CURSE_EVERY;
-                loop.execute(() -> Hits.hit(boss, curse, curse.getTargetList(boss, false)));
+                // By a timer, as a cast ends.
+                loop.execute(() -> loop.schedule(() -> Hits.hit(boss, curse, curse.getTargetList(boss, false)), 0, TimeUnit.MILLISECONDS));
             }
             if (!left && at >= LEAVE_AT) {
                 left = true;
