@@ -96,7 +96,7 @@ public class Recommendations implements PlayerLifecycle {
         show(player);
     }
 
-    /** Holds the bonus time: the bonus counts, its time does not run out. */
+    /** Holds the bonus time: the bonus counts and does not run out. Without any time left there is no bonus. */
     public static void pauseBonus(Player player) {
         final Recommendation recommendation = Recommendation.KEY.require(player);
         stopCountdown(recommendation, recommendation.timeLeftMillis());
@@ -140,9 +140,9 @@ public class Recommendations implements PlayerLifecycle {
                         .bonusSecondsLeft(secondsLeft)
                         .bonusPercent(bonusPercent(player))
                         .bonusTime(
-                                recommendation.isPaused()
-                                        ? BonusTime.PAUSED
-                                        : secondsLeft > 0 ? BonusTime.RUNNING : BonusTime.OVER)
+                                !hasBonusTime(recommendation)
+                                        ? BonusTime.OVER
+                                        : recommendation.isPaused() ? BonusTime.PAUSED : BonusTime.RUNNING)
                         .build());
     }
 
@@ -221,12 +221,15 @@ public class Recommendations implements PlayerLifecycle {
     private static int bonusPercent(Player player) {
         final Recommendation recommendation = Recommendation.KEY.require(player);
         final int received = recommendation.getReceived();
-        if (!player.isOnline()
-                || (received == 0)
-                || (!recommendation.isPaused() && (secondsLeft(recommendation) == 0))) {
+        if (!player.isOnline() || (received == 0) || !hasBonusTime(recommendation)) {
             return 0;
         }
         return BONUS_PERCENT[player.getLevel() / 10][(Math.min(100, received) - 1) / 10];
+    }
+
+    // A pause holds the time that is left: it gives none to a bonus that has run out.
+    private static boolean hasBonusTime(Recommendation recommendation) {
+        return recommendation.isPaused() ? recommendation.getBonusMillisLeft() > 0 : secondsLeft(recommendation) > 0;
     }
 
     private static int secondsLeft(Recommendation recommendation) {
