@@ -11,6 +11,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -66,7 +67,6 @@ import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -281,9 +281,9 @@ class FlagWarTest {
     }
 
     /** A clan may have two hundred members online. */
-    @ParameterizedTest(name = "still loading: {0}")
-    @ValueSource(booleans = {false, true})
-    void owner_shouldBeBroughtIn_memberByMember(boolean loading) {
+    @ParameterizedTest(name = "still loading: {0}, still a member: {1}")
+    @CsvSource({"false, true", "true, true", "false, false"})
+    void owner_shouldBeBroughtIn_memberByMember(boolean loading, boolean stays) {
         exists(OWNER);
         owner = OWNER;
         final ClanHallSiege<?> siege = warOf(War.BANDITS, FIRST, SECOND);
@@ -296,10 +296,13 @@ class FlagWarTest {
         try (BusyMassWork work = new BusyMassWork()) {
             WorldLoopExtension.runInPass(siege::startSiege);
             verify(member, never()).teleToLocation(inTheHall, false);
+            if (!stays) {
+                when(member.getClan()).thenReturn(null);
+            }
             work.end();
         }
 
-        verify(member).teleToLocation(inTheHall, false);
+        verify(member, stays ? times(1) : never()).teleToLocation(inTheHall, false);
     }
 
     @Test
