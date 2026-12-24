@@ -71,6 +71,7 @@ public class PetitionManager {
         log.info("Pending petition queue cleared. {} petitions removed.", numPetitions);
     }
 
+    /** @return {@code false} also when the player talks in another petition: the lines and the rating are for one game master */
     public boolean acceptPetition(Player respondingAdmin, int petitionId) {
         WorldPartition.assertOwner();
         if (!isValidPetition(petitionId)) {
@@ -78,7 +79,7 @@ public class PetitionManager {
         }
 
         final Petition currPetition = pendingPetitions.get(petitionId);
-        if (currPetition.getResponder() != null) {
+        if ((currPetition.getResponder() != null) || isPlayerInConsultation(currPetition.getPetitioner())) {
             return false;
         }
 
