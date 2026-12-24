@@ -89,6 +89,19 @@ public abstract class AbstractOlympiadGame {
         return stadiumId;
     }
 
+    /** @param change what the match has given or taken already */
+    protected static OlympiadInfo resultOf(Participant participant, int damage, int change) {
+        return OlympiadInfo.builder()
+                .name(participant.getName())
+                .clanName(participant.getClanName())
+                .clanId(participant.getClanId())
+                .classId(participant.getBaseClass())
+                .damage(damage)
+                .currentPoints(participant.getStats().getInt(POINTS))
+                .diffPoints(change)
+                .build();
+    }
+
     protected boolean makeCompetitionStart() {
         startTime = ClockBridge.wallMillis();
         return !aborted;

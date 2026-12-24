@@ -406,18 +406,9 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
                 if (teamOneDefaulted) {
                     for (int i = teamOneSize; --i >= 0; ) {
                         par = teamOne[i];
-                        points = par.getStats().getInt(POINTS) / getDivider();
                         final int val = Math.min(par.getStats().getInt(POINTS) / 3, OlympiadConfig.OLYMPIAD_MAX_POINTS);
                         removePointsFromParticipant(par, val);
-                        list1.add(OlympiadInfo.builder()
-                                .name(par.getName())
-                                .clanName(par.getClanName())
-                                .clanId(par.getClanId())
-                                .classId(par.getBaseClass())
-                                .damage(damageT1)
-                                .currentPoints(points - val)
-                                .diffPoints(-val)
-                                .build());
+                        list1.add(resultOf(par, damageT1, -val));
                     }
 
                     winside = 2;
@@ -426,18 +417,9 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
                 if (teamTwoDefaulted) {
                     for (int i = teamTwoSize; --i >= 0; ) {
                         par = teamTwo[i];
-                        points = par.getStats().getInt(POINTS) / getDivider();
                         final int val = Math.min(par.getStats().getInt(POINTS) / 3, OlympiadConfig.OLYMPIAD_MAX_POINTS);
                         removePointsFromParticipant(par, val);
-                        list2.add(OlympiadInfo.builder()
-                                .name(par.getName())
-                                .clanName(par.getClanName())
-                                .clanId(par.getClanId())
-                                .classId(par.getBaseClass())
-                                .damage(damageT2)
-                                .currentPoints(points - val)
-                                .diffPoints(-val)
-                                .build());
+                        list2.add(resultOf(par, damageT2, -val));
                     }
 
                     if (winside == 2) {
@@ -445,6 +427,12 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
                     } else {
                         winside = 1;
                     }
+                }
+
+                if (!teamOneDefaulted) {
+                    addUnchanged(list1, teamOne, teamOneSize, damageT1);
+                } else if (!teamTwoDefaulted) {
+                    addUnchanged(list2, teamTwo, teamTwoSize, damageT2);
                 }
 
                 stadium.tell(OlympiadMatchDecided.of(tie, winside, list1, list2));
@@ -537,15 +525,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
                         par.updateStat(COMP_LOST, 1);
                         points = pointsTeamTwo[i];
                         removePointsFromParticipant(par, points);
-                        list2.add(OlympiadInfo.builder()
-                                .name(par.getName())
-                                .clanName(par.getClanName())
-                                .clanId(par.getClanId())
-                                .classId(par.getBaseClass())
-                                .damage(damageT2)
-                                .currentPoints(par.getStats().getInt(POINTS) - points)
-                                .diffPoints(-points)
-                                .build());
+                        list2.add(resultOf(par, damageT2, -points));
                     }
 
                     points = min / MAX_TEAM_SIZE;
@@ -553,15 +533,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
                         par = teamOne[i];
                         par.updateStat(COMP_WON, 1);
                         addPointsToParticipant(par, points);
-                        list1.add(OlympiadInfo.builder()
-                                .name(par.getName())
-                                .clanName(par.getClanName())
-                                .clanId(par.getClanId())
-                                .classId(par.getBaseClass())
-                                .damage(damageT1)
-                                .currentPoints(par.getStats().getInt(POINTS) + points)
-                                .diffPoints(points)
-                                .build());
+                        list1.add(resultOf(par, damageT1, points));
                     }
 
                     for (int i = 0; i < teamOneSize; i++) {
@@ -579,15 +551,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
                         par.updateStat(COMP_LOST, 1);
                         points = pointsTeamOne[i];
                         removePointsFromParticipant(par, points);
-                        list1.add(OlympiadInfo.builder()
-                                .name(par.getName())
-                                .clanName(par.getClanName())
-                                .clanId(par.getClanId())
-                                .classId(par.getBaseClass())
-                                .damage(damageT1)
-                                .currentPoints(par.getStats().getInt(POINTS) - points)
-                                .diffPoints(-points)
-                                .build());
+                        list1.add(resultOf(par, damageT1, -points));
                     }
 
                     points = min / MAX_TEAM_SIZE;
@@ -595,15 +559,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
                         par = teamTwo[i];
                         par.updateStat(COMP_WON, 1);
                         addPointsToParticipant(par, points);
-                        list2.add(OlympiadInfo.builder()
-                                .name(par.getName())
-                                .clanName(par.getClanName())
-                                .clanId(par.getClanId())
-                                .classId(par.getBaseClass())
-                                .damage(damageT2)
-                                .currentPoints(par.getStats().getInt(POINTS) + points)
-                                .diffPoints(points)
-                                .build());
+                        list2.add(resultOf(par, damageT2, points));
                     }
 
                     winside = 2;
@@ -618,30 +574,14 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
                         par = teamOne[i];
                         par.updateStat(COMP_LOST, 1);
                         removePointsFromParticipant(par, pointsTeamOne[i]);
-                        list1.add(OlympiadInfo.builder()
-                                .name(par.getName())
-                                .clanName(par.getClanName())
-                                .clanId(par.getClanId())
-                                .classId(par.getBaseClass())
-                                .damage(damageT1)
-                                .currentPoints(par.getStats().getInt(POINTS) - pointsTeamOne[i])
-                                .diffPoints(-pointsTeamOne[i])
-                                .build());
+                        list1.add(resultOf(par, damageT1, -pointsTeamOne[i]));
                     }
 
                     for (int i = teamTwoSize; --i >= 0; ) {
                         par = teamTwo[i];
                         par.updateStat(COMP_LOST, 1);
                         removePointsFromParticipant(par, pointsTeamTwo[i]);
-                        list2.add(OlympiadInfo.builder()
-                                .name(par.getName())
-                                .clanName(par.getClanName())
-                                .clanId(par.getClanId())
-                                .classId(par.getBaseClass())
-                                .damage(damageT2)
-                                .currentPoints(par.getStats().getInt(POINTS) - pointsTeamOne[i])
-                                .diffPoints(-pointsTeamOne[i])
-                                .build());
+                        list2.add(resultOf(par, damageT2, -pointsTeamTwo[i]));
                     }
 
                     tie = true;
@@ -712,15 +652,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
                     par.updateStat(COMP_LOST, 1);
                     points = pointsTeamTwo[i];
                     removePointsFromParticipant(par, points);
-                    list2.add(OlympiadInfo.builder()
-                            .name(par.getName())
-                            .clanName(par.getClanName())
-                            .clanId(par.getClanId())
-                            .classId(par.getBaseClass())
-                            .damage(damageT2)
-                            .currentPoints(par.getStats().getInt(POINTS) - points)
-                            .diffPoints(-points)
-                            .build());
+                    list2.add(resultOf(par, damageT2, -points));
                 }
 
                 points = min / MAX_TEAM_SIZE;
@@ -728,15 +660,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
                     par = teamOne[i];
                     par.updateStat(COMP_WON, 1);
                     addPointsToParticipant(par, points);
-                    list1.add(OlympiadInfo.builder()
-                            .name(par.getName())
-                            .clanName(par.getClanName())
-                            .clanId(par.getClanId())
-                            .classId(par.getBaseClass())
-                            .damage(damageT1)
-                            .currentPoints(par.getStats().getInt(POINTS) + points)
-                            .diffPoints(points)
-                            .build());
+                    list1.add(resultOf(par, damageT1, points));
                 }
 
                 winside = 1;
@@ -755,15 +679,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
                     par.updateStat(COMP_LOST, 1);
                     points = pointsTeamOne[i];
                     removePointsFromParticipant(par, points);
-                    list1.add(OlympiadInfo.builder()
-                            .name(par.getName())
-                            .clanName(par.getClanName())
-                            .clanId(par.getClanId())
-                            .classId(par.getBaseClass())
-                            .damage(damageT1)
-                            .currentPoints(par.getStats().getInt(POINTS) - points)
-                            .diffPoints(-points)
-                            .build());
+                    list1.add(resultOf(par, damageT1, -points));
                 }
 
                 points = min / MAX_TEAM_SIZE;
@@ -771,15 +687,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
                     par = teamTwo[i];
                     par.updateStat(COMP_WON, 1);
                     addPointsToParticipant(par, points);
-                    list2.add(OlympiadInfo.builder()
-                            .name(par.getName())
-                            .clanName(par.getClanName())
-                            .clanId(par.getClanId())
-                            .classId(par.getBaseClass())
-                            .damage(damageT2)
-                            .currentPoints(par.getStats().getInt(POINTS) + points)
-                            .diffPoints(points)
-                            .build());
+                    list2.add(resultOf(par, damageT2, points));
                 }
 
                 winside = 2;
@@ -795,15 +703,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
                     par.updateStat(COMP_DRAWN, 1);
                     points = Math.min(par.getStats().getInt(POINTS) / getDivider(), OlympiadConfig.OLYMPIAD_MAX_POINTS);
                     removePointsFromParticipant(par, points);
-                    list1.add(OlympiadInfo.builder()
-                            .name(par.getName())
-                            .clanName(par.getClanName())
-                            .clanId(par.getClanId())
-                            .classId(par.getBaseClass())
-                            .damage(damageT1)
-                            .currentPoints(par.getStats().getInt(POINTS) - points)
-                            .diffPoints(-points)
-                            .build());
+                    list1.add(resultOf(par, damageT1, -points));
                 }
 
                 for (int i = 0; i < teamTwoSize; i++) {
@@ -811,15 +711,7 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
                     par.updateStat(COMP_DRAWN, 1);
                     points = Math.min(par.getStats().getInt(POINTS) / getDivider(), OlympiadConfig.OLYMPIAD_MAX_POINTS);
                     removePointsFromParticipant(par, points);
-                    list2.add(OlympiadInfo.builder()
-                            .name(par.getName())
-                            .clanName(par.getClanName())
-                            .clanId(par.getClanId())
-                            .classId(par.getBaseClass())
-                            .damage(damageT2)
-                            .currentPoints(par.getStats().getInt(POINTS) - points)
-                            .diffPoints(-points)
-                            .build());
+                    list2.add(resultOf(par, damageT2, -points));
                 }
 
                 tie = true;
@@ -979,6 +871,12 @@ public class OlympiadGameTeams extends AbstractOlympiadGame {
             if (participant.getPlayer() != null) {
                 participant.getPlayer().setInvul(false);
             }
+        }
+    }
+
+    private static void addUnchanged(List<OlympiadInfo> result, Participant[] team, int size, int damage) {
+        for (int i = size; --i >= 0; ) {
+            result.add(resultOf(team[i], damage, 0));
         }
     }
 }
