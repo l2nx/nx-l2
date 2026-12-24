@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -19,49 +23,46 @@
  */
 package app.l2nx.highfive.scripts.ai.others.Kier;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.Script;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Talk;
 import app.l2nx.highfive.scripts.quests.Q00115_TheOtherSideOfTruth.Q00115_TheOtherSideOfTruth;
 import app.l2nx.highfive.scripts.quests.Q10283_RequestOfIceMerchant.Q10283_RequestOfIceMerchant;
 
 /**
- * Kier AI.
+ * Kier greets a player by how far they are in the story of the other side of truth and of the ice merchant.
+ *
  * @author Adry_85
- * @since 2.6.0.0
  */
-public class Kier extends Script {
-    // NPC
+public final class Kier implements Script {
     private static final int KIER = 32022;
 
-    private Kier() {
-        addFirstTalkId(KIER);
+    @Override
+    public void register(ScriptRegistration on) {
+        on.npc(KIER).firstTalk(this::welcome);
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        String htmltext = null;
-        final QuestState qs115 = player.getQuestState(Q00115_TheOtherSideOfTruth.class.getSimpleName());
-        if (qs115 == null) {
-            htmltext = "32022-02.html";
-        } else if (!qs115.isCompleted()) {
-            htmltext = "32022-01.html";
+    private void welcome(Talk talk) {
+        String page = null;
+        final QuestState truth = talk.player().getQuestState(Q00115_TheOtherSideOfTruth.class.getSimpleName());
+        if (truth == null) {
+            page = "32022-02.html";
+        } else if (!truth.isCompleted()) {
+            page = "32022-01.html";
         }
 
-        final QuestState qs10283 = player.getQuestState(Q10283_RequestOfIceMerchant.class.getSimpleName());
-        if (qs10283 != null) {
-            if (qs10283.isMemoState(2)) {
-                htmltext = "32022-03.html";
-            } else if (qs10283.isCompleted()) {
-                htmltext = "32022-04.html";
+        final QuestState merchant = talk.player().getQuestState(Q10283_RequestOfIceMerchant.class.getSimpleName());
+        if (merchant != null) {
+            if (merchant.isMemoState(2)) {
+                page = "32022-03.html";
+            } else if (merchant.isCompleted()) {
+                page = "32022-04.html";
             }
         }
 
-        return htmltext;
-    }
-
-    public static void main(String[] args) {
-        new Kier();
+        if (page != null) {
+            talk.open(page);
+        }
     }
 }

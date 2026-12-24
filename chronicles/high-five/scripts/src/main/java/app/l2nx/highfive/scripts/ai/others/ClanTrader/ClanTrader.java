@@ -1,4 +1,8 @@
 /*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+/*
  * SPDX-FileCopyrightText: L2J Mobius contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
@@ -19,102 +23,73 @@
  */
 package app.l2nx.highfive.scripts.ai.others.ClanTrader;
 
+import app.l2nx.highfive.clan.ClanReputation;
 import app.l2nx.highfive.config.FeatureConfig;
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanAccess;
-import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
-import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.script.Click;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import app.l2nx.highfive.script.Talk;
+import lombok.RequiredArgsConstructor;
 
 /**
- * Clan Trader AI.
+ * Mulia and Ilia give a clan reputation for the rewards of its sieges.
+ *
  * @author St3eT
  */
-public class ClanTrader extends Script {
-    // Npc
-    private static final int[] CLAN_TRADER = {
-        32024, // Mulia
-        32025, // Ilia
-    };
+@RequiredArgsConstructor
+public final class ClanTrader implements Script {
+    private static final int MULIA = 32024;
+    private static final int ILIA = 32025;
+    private static final int BLOOD_ALLIANCE = 9911;
+    private static final int BLOOD_OATH = 9910;
+    private static final int KNIGHTS_EPAULETTE = 9912;
+    /** Below it a clan has no reputation. */
+    private static final int MIN_CLAN_LEVEL = 5;
 
-    // Items
-    private static final int BLOOD_ALLIANCE = 9911; // Blood Alliance
-    private static final int BLOOD_ALLIANCE_COUNT = 1; // Blood Alliance Count
-    private static final int BLOOD_OATH = 9910; // Blood Oath
-    private static final int BLOOD_OATH_COUNT = 10; // Blood Oath Count
-    private static final int KNIGHTS_EPAULETTE = 9912; // Knight's Epaulette
-    private static final int KNIGHTS_EPAULETTE_COUNT = 100; // Knight's Epaulette Count
-
-    private ClanTrader() {
-        addStartNpc(CLAN_TRADER);
-        addTalkId(CLAN_TRADER);
-        addFirstTalkId(CLAN_TRADER);
-    }
-
-    private String giveReputation(Npc npc, Player player, int count, int itemId, int itemCount) {
-        if (getQuestItemsCount(player, itemId) >= itemCount) {
-            WorldPartition.writeBehind().move(() -> {
-                takeItems(player, itemId, itemCount);
-                player.getClan().addReputationScore(count);
-            });
-
-            final MessageShownBuilder sm =
-                    MessageShown.builder(MessageKey.YOUR_CLAN_HAS_ADDED_1S_POINTS_TO_ITS_CLAN_REPUTATION_SCORE);
-            sm.number(count);
-            player.tell(sm.build());
-            return npc.getId() + "-04.html";
-        }
-
-        return npc.getId() + "-03.html";
-    }
+    private final ClanReputation reputation;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = null;
-        switch (event) {
-            case "32024.html":
-            case "32024-02.html":
-            case "32025.html":
-            case "32025-02.html": {
-                htmltext = event;
-                break;
-            }
-            case "repinfo": {
-                htmltext = (player.getClan().getLevel() > 4) ? npc.getId() + "-02.html" : npc.getId() + "-05.html";
-                break;
-            }
-            case "exchange-ba": {
-                htmltext = giveReputation(
-                        npc, player, FeatureConfig.BLOODALLIANCE_POINTS, BLOOD_ALLIANCE, BLOOD_ALLIANCE_COUNT);
-                break;
-            }
-            case "exchange-bo": {
-                htmltext = giveReputation(npc, player, FeatureConfig.BLOODOATH_POINTS, BLOOD_OATH, BLOOD_OATH_COUNT);
-                break;
-            }
-            case "exchange-ke": {
-                htmltext = giveReputation(
-                        npc, player, FeatureConfig.KNIGHTSEPAULETTE_POINTS, KNIGHTS_EPAULETTE, KNIGHTS_EPAULETTE_COUNT);
-                break;
-            }
-        }
-
-        return htmltext;
+    public void register(ScriptRegistration on) {
+        registerTrader(on, MULIA);
+        registerTrader(on, ILIA);
     }
 
-    @Override
-    public String onFirstTalk(Npc npc, Player player) {
-        if (player.hasAccess(ClanAccess.MEMBER_FAME)) {
-            return npc.getId() + ".html";
-        }
-
-        return npc.getId() + "-01.html";
+    private void registerTrader(ScriptRegistration on, int trader) {
+        on.npc(trader)
+                .firstTalk(ClanTrader::welcome)
+                .pages(trader + ".html")
+                .link("repinfo", ClanTrader::tellOfReputation)
+                .link("exchange-ba", click -> exchange(click, BLOOD_ALLIANCE, 1, FeatureConfig.BLOODALLIANCE_POINTS))
+                .link("exchange-bo", click -> exchange(click, BLOOD_OATH, 10, FeatureConfig.BLOODOATH_POINTS))
+                .link(
+                        "exchange-ke",
+                        click -> exchange(click, KNIGHTS_EPAULETTE, 100, FeatureConfig.KNIGHTSEPAULETTE_POINTS));
     }
 
-    public static void main(String[] args) {
-        new ClanTrader();
+    private static void welcome(Talk talk) {
+        final String page = talk.player().hasAccess(ClanAccess.MEMBER_FAME) ? ".html" : "-01.html";
+        talk.open(talk.npc().getId() + page);
+    }
+
+    private static void tellOfReputation(Click click) {
+        final Clan clan = click.player().getClan();
+        final boolean mayHaveIt = (clan != null) && (clan.getLevel() >= MIN_CLAN_LEVEL);
+        click.open(click.npc().getId() + (mayHaveIt ? "-02.html" : "-05.html"));
+    }
+
+    private void exchange(Click click, int item, int count, int points) {
+        if (!reputation.buyWithItems(click.player(), item, count, points)) {
+            click.open(click.npc().getId() + "-03.html");
+            return;
+        }
+        click.player()
+                .tell(MessageShown.builder(MessageKey.YOUR_CLAN_HAS_ADDED_1S_POINTS_TO_ITS_CLAN_REPUTATION_SCORE)
+                        .number(points)
+                        .build());
+        click.open(click.npc().getId() + "-04.html");
     }
 }
