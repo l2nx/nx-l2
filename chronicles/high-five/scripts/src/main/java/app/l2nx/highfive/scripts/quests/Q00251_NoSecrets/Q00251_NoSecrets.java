@@ -25,7 +25,7 @@ import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestSound;
 import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.mechanics.script.State;
-import app.l2nx.highfive.util.ArrayUtil;
+import org.apache.commons.lang3.ArrayUtils;
 
 /**
  * No Secrets (251)
@@ -68,14 +68,14 @@ public class Q00251_NoSecrets extends Quest {
         final QuestState qs = getQuestState(player, false);
         if ((qs != null) && qs.isStarted() && qs.isCond(1)) {
             final int npcId = npc.getId();
-            if (ArrayUtil.contains(MOBS, npcId) && (getRandom(100) < 10) && (getQuestItemsCount(player, DIARY) < 10)) {
+            if (ArrayUtils.contains(MOBS, npcId) && (getRandom(100) < 10) && (getQuestItemsCount(player, DIARY) < 10)) {
                 collectItems(player, DIARY, 1);
                 if ((getQuestItemsCount(player, DIARY) >= 10) && (getQuestItemsCount(player, TABLE) >= 5)) {
                     qs.setCond(2, true);
                 } else {
                     playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
                 }
-            } else if (ArrayUtil.contains(MOBS2, npcId)
+            } else if (ArrayUtils.contains(MOBS2, npcId)
                     && (getRandom(100) < 5)
                     && (getQuestItemsCount(player, TABLE) < 5)) {
                 collectItems(player, TABLE, 1);

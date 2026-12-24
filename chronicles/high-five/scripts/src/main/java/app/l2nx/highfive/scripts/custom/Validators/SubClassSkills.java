@@ -38,11 +38,11 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.skill.SkillSource;
 import app.l2nx.highfive.skill.Skills;
-import app.l2nx.highfive.util.ArrayUtil;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
+import org.apache.commons.lang3.ArrayUtils;
 
 /**
  * Sub-class skills validator.<br>
@@ -165,7 +165,7 @@ public class SubClassSkills extends Script {
                             }
 
                             if (skill != null) {
-                                if (!ArrayUtil.contains(certSkillsByLevel[i], id)) {
+                                if (!ArrayUtils.contains(certSkillsByLevel[i], id)) {
                                     // should remove this skill ?
                                     PunishmentManager.handleIllegalPlayerAction(
                                             player,
@@ -216,7 +216,7 @@ public class SubClassSkills extends Script {
                             }
 
                             if (item != null) {
-                                if (!ArrayUtil.contains(certItemsByLevel[i], item.getId())) {
+                                if (!ArrayUtils.contains(certItemsByLevel[i], item.getId())) {
                                     PunishmentManager.handleIllegalPlayerAction(
                                             player,
                                             "Invalid cert variable:" + qName + "=" + qValue

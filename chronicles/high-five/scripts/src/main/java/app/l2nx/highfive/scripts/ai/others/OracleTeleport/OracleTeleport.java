@@ -29,7 +29,7 @@ import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.script.State;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.quest.QuestLog;
-import app.l2nx.highfive.util.ArrayUtil;
+import org.apache.commons.lang3.ArrayUtils;
 
 /**
  * Oracle teleport AI.
@@ -146,11 +146,11 @@ public class OracleTeleport extends Script {
         final QuestState qs = getQuestState(player, true);
         final int npcId = npc.getId();
         if (event.equalsIgnoreCase("Return")) {
-            if (ArrayUtil.contains(TEMPLE_PRIEST, npcId) && (qs.getState() == State.STARTED)) {
+            if (ArrayUtils.contains(TEMPLE_PRIEST, npcId) && (qs.getState() == State.STARTED)) {
                 player.teleToLocation(RETURN_LOCS[qs.getInt("id")]);
                 player.setIn7sDungeon(false);
                 qs.exitQuest(true);
-            } else if (ArrayUtil.contains(RIFT_POSTERS, npcId) && (qs.getState() == State.STARTED)) {
+            } else if (ArrayUtils.contains(RIFT_POSTERS, npcId) && (qs.getState() == State.STARTED)) {
                 player.teleToLocation(RETURN_LOCS[qs.getInt("id")]);
                 htmltext = "rift_back.htm";
                 qs.exitQuest(true);
@@ -162,10 +162,10 @@ public class OracleTeleport extends Script {
             }
         } else if (event.equalsIgnoreCase("Festival")) {
             final int id = qs.getInt("id");
-            if (ArrayUtil.contains(TOWN_DAWN, id)) {
+            if (ArrayUtils.contains(TOWN_DAWN, id)) {
                 player.teleToLocation(new Location(-80157, 111344, -4901));
                 player.setIn7sDungeon(true);
-            } else if (ArrayUtil.contains(TOWN_DUSK, id)) {
+            } else if (ArrayUtils.contains(TOWN_DUSK, id)) {
                 player.teleToLocation(new Location(-81261, 86531, -5157));
                 player.setIn7sDungeon(true);
             } else {
@@ -235,7 +235,7 @@ public class OracleTeleport extends Script {
         String htmltext = "";
         final QuestState qs = getQuestState(player, true);
         final int npcId = npc.getId();
-        if (ArrayUtil.contains(TOWN_DAWN, npcId)) {
+        if (ArrayUtils.contains(TOWN_DAWN, npcId)) {
             qs.setState(State.STARTED);
             int i = 0;
             for (int dawn : TELEPORTERS) {
@@ -252,7 +252,7 @@ public class OracleTeleport extends Script {
             player.setIn7sDungeon(true);
         }
 
-        if (ArrayUtil.contains(TOWN_DUSK, npcId)) {
+        if (ArrayUtils.contains(TOWN_DUSK, npcId)) {
             qs.setState(State.STARTED);
             int i = 0;
             for (int dusk : TELEPORTERS) {
