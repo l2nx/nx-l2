@@ -400,6 +400,9 @@ What a real 557 client has confirmed and what not:
 | bookmarks | the answer for a player without any | |
 | nothing at all | | titles and mounts of others, states of NPCs, the name of a pet, crystallizing, trying on, dice, the calculator, the community board, petitions, films, clocks, the duel, the windows of a siege; quest and tutorial windows, summons, ships, fishing, the bag of a pet, party matching, the command channel, reentry locks, `S_EX_AUTO_SOULSHOT`, an item linked in the chat |
 
+What is tried on goes out for the first 19 slots of the paperdoll, up to the left bracelet: there the packet of High Five
+ends. How the 557 client wants the others (talismans, the belt) is not known, and no merchant lets a player try them on.
+
 A block of quest items is not told, since its layout would be a guess; the game refuses their use anyway.
 
 The load bot is `tools/load/protocol-p557`. It has to run by the thousand: 4.6 KB of heap per bot, 512 KB of direct
