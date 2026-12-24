@@ -33,6 +33,7 @@ import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.InstanceScript;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
+import app.l2nx.highfive.reflection.EntryRefusals;
 import app.l2nx.highfive.util.LocationUtil;
 
 /**
@@ -116,42 +117,57 @@ public class RankuFloor extends InstanceScript {
             party.collectMembers(members);
             for (Player partyMember : members) {
                 if (partyMember.getLevel() < MIN_LV) {
-                    party.tell(MessageShown.builder(
-                                    MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY)
-                            .player(partyMember.getAppearance().getVisibleName())
-                            .build());
+                    EntryRefusals.tell(
+                            player,
+                            party,
+                            MessageShown.builder(
+                                            MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY)
+                                    .player(partyMember.getAppearance().getVisibleName())
+                                    .build());
                     return false;
                 }
 
                 if (!LocationUtil.checkIfInRange(500, player, partyMember, true)) {
-                    party.tell(MessageShown.builder(
-                                    MessageKey
-                                            .C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED)
-                            .player(partyMember.getAppearance().getVisibleName())
-                            .build());
+                    EntryRefusals.tell(
+                            player,
+                            party,
+                            MessageShown.builder(
+                                            MessageKey
+                                                    .C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED)
+                                    .player(partyMember.getAppearance().getVisibleName())
+                                    .build());
                     return false;
                 }
 
                 if (InstanceManager.getInstance().getPlayerWorld(partyMember) != null) {
-                    party.tell(MessageShown.builder(MessageKey.IN_ANOTHER_INSTANCE_ZONE)
-                            .player(partyMember.getAppearance().getVisibleName())
-                            .build());
+                    EntryRefusals.tell(
+                            player,
+                            party,
+                            MessageShown.builder(MessageKey.IN_ANOTHER_INSTANCE_ZONE)
+                                    .player(partyMember.getAppearance().getVisibleName())
+                                    .build());
                     return false;
                 }
 
                 final Long reenterTime = InstanceManager.getInstance().getInstanceTime(partyMember, TEMPLATE_ID);
                 if (ClockBridge.wallMillis() < reenterTime) {
-                    party.tell(MessageShown.builder(MessageKey.C1_MAY_NOT_RE_ENTER_YET)
-                            .player(partyMember.getAppearance().getVisibleName())
-                            .build());
+                    EntryRefusals.tell(
+                            player,
+                            party,
+                            MessageShown.builder(MessageKey.C1_MAY_NOT_RE_ENTER_YET)
+                                    .player(partyMember.getAppearance().getVisibleName())
+                                    .build());
                     return false;
                 }
 
                 if (partyMember.getInventory().getInventoryItemCount(SEAL_BREAKER_10, -1, false) < 1) {
-                    party.tell(MessageShown.builder(
-                                    MessageKey.C1_S_QUEST_REQUIREMENT_IS_NOT_SUFFICIENT_AND_CANNOT_BE_ENTERED)
-                            .player(partyMember.getAppearance().getVisibleName())
-                            .build());
+                    EntryRefusals.tell(
+                            player,
+                            party,
+                            MessageShown.builder(
+                                            MessageKey.C1_S_QUEST_REQUIREMENT_IS_NOT_SUFFICIENT_AND_CANNOT_BE_ENTERED)
+                                    .player(partyMember.getAppearance().getVisibleName())
+                                    .build());
                     return false;
                 }
             }

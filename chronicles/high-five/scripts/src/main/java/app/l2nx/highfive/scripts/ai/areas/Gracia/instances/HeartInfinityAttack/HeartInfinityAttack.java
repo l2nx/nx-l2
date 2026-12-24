@@ -60,6 +60,7 @@ import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.enums.Movie;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.reflection.EntryRefusals;
 import app.l2nx.highfive.reflection.Reentries;
 import app.l2nx.highfive.util.LocationUtil;
 import java.time.Duration;
@@ -417,8 +418,10 @@ public class HeartInfinityAttack extends Script {
 
         if ((party.getCommandChannel().getMemberCount() < GraciaSeedsConfig.HEART_ATTACK_MIN_PLAYERS)
                 || (party.getCommandChannel().getMemberCount() > GraciaSeedsConfig.HEART_ATTACK_MAX_PLAYERS)) {
-            party.getCommandChannel()
-                    .tell(MessageShown.of(MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY));
+            EntryRefusals.tell(
+                    player,
+                    party.getCommandChannel(),
+                    MessageShown.of(MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY));
             return false;
         }
 
@@ -429,7 +432,7 @@ public class HeartInfinityAttack extends Script {
                     final MessageShownBuilder sm = MessageShown.builder(
                             MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
                     sm.player(partyMember.getAppearance().getVisibleName());
-                    party.getCommandChannel().tell(sm.build());
+                    EntryRefusals.tell(player, party.getCommandChannel(), sm.build());
                     return false;
                 }
 
@@ -437,7 +440,7 @@ public class HeartInfinityAttack extends Script {
                     final MessageShownBuilder sm = MessageShown.builder(
                             MessageKey.C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED);
                     sm.player(partyMember.getAppearance().getVisibleName());
-                    party.getCommandChannel().tell(sm.build());
+                    EntryRefusals.tell(player, party.getCommandChannel(), sm.build());
                     return false;
                 }
 
@@ -445,7 +448,7 @@ public class HeartInfinityAttack extends Script {
                 if (ClockBridge.wallMillis() < reentertime) {
                     final MessageShownBuilder sm = MessageShown.builder(MessageKey.C1_MAY_NOT_RE_ENTER_YET);
                     sm.player(partyMember.getAppearance().getVisibleName());
-                    party.getCommandChannel().tell(sm.build());
+                    EntryRefusals.tell(player, party.getCommandChannel(), sm.build());
                     return false;
                 }
             }
