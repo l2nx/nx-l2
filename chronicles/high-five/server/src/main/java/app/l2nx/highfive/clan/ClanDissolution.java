@@ -15,7 +15,6 @@ import app.l2nx.highfive.combat.LostExp;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.sql.ClanHallTable;
 import app.l2nx.highfive.data.sql.ClanTable;
-import app.l2nx.highfive.data.sql.CrestTable;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.clan.ClanMember;
@@ -49,7 +48,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
-import java.util.stream.IntStream;
 import org.springframework.stereotype.Component;
 import org.springframework.util.backoff.BackOffExecution;
 
@@ -242,15 +240,14 @@ public class ClanDissolution {
             }
         }
 
-        whenSaved(clan, ScheduledRetry.pauses(), () -> deleteRow(clan));
+        whenSaved(clan, ScheduledRetry.pauses(), () -> deleteRow(clanId, clan.getPersistentId()));
     }
 
     /**
      * The clan leaves the write-behind once no save of it is in flight, and its row is deleted with its notice,
      * privileges, skills, sub-units and wars as a write of the clan: a save begun meanwhile would race the delete.
      */
-    private void deleteRow(Clan clan) {
-        final UUID id = clan.getPersistentId();
+    private void deleteRow(int clanId, UUID id) {
         final InFlightAggregates inFlight = WorldPartition.inFlightAggregates();
         inFlight.whenIdle(id, () -> {
             WorldPartition.writeBehind().unregister(id);
@@ -264,18 +261,10 @@ public class ClanDissolution {
                     WorldPartition::offer,
                     deleted -> {
                         inFlight.end(id);
-                        removeCrests(clan);
-                        IdManager.getInstance().releaseId(clan.getId());
+                        IdManager.getInstance().releaseId(clanId);
                     },
                     refusal -> inFlight.end(id));
         });
-    }
-
-    /** After the row that names them: a server that dies in between deletes at its start the crests nobody uses. */
-    private static void removeCrests(Clan clan) {
-        IntStream.of(clan.getCrestId(), clan.getCrestLargeId())
-                .filter(crestId -> crestId != 0)
-                .forEach(CrestTable.getInstance()::removeCrest);
     }
 
     /**
