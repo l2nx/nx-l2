@@ -24,9 +24,9 @@
 package app.l2nx.highfive.chat;
 
 import app.l2nx.highfive.block.BlockLists;
+import app.l2nx.highfive.block.Silence;
 import app.l2nx.highfive.chat.view.ChatMessage;
 import app.l2nx.highfive.config.GeneralConfig;
-import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.FakePlayersConfig;
 import app.l2nx.highfive.data.xml.FakePlayerData;
 import app.l2nx.highfive.entity.World;
@@ -58,9 +58,7 @@ public class Whispers {
         }
 
         // Who refuses messages still takes the answer of the one he writes to.
-        if (PlayerConfig.SILENCE_MODE_EXCLUDE && speaker.isSilenceMode()) {
-            speaker.addSilenceModeExcluded(receiver.getObjectId());
-        }
+        Silence.hasWritten(speaker, receiver);
 
         final ChatMessage message = ChatService.whisper(speaker, receiver, text);
         chat.deliver(receiver, message);
@@ -76,7 +74,7 @@ public class Whispers {
                             : MessageKey.PLAYER_NOT_ONLINE);
         }
 
-        if ((receiver == null) || receiver.isSilenceMode(speaker.getObjectId())) {
+        if ((receiver == null) || Silence.refuses(receiver, speaker)) {
             return ChatRefusal.of(MessageKey.PLAYER_NOT_ONLINE);
         }
 

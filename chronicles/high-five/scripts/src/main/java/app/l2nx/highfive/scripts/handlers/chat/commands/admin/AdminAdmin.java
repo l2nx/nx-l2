@@ -23,6 +23,7 @@
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.highfive.admin.ValueDeed;
+import app.l2nx.highfive.block.Silence;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.RatesConfig;
@@ -91,12 +92,12 @@ public class AdminAdmin implements IAdminCommandHandler {
             activeChar.sendSysMessage("Removed from GM list.");
             AdminHtml.showAdminHtml(activeChar, "gm_menu.htm");
         } else if (command.startsWith("admin_silence")) {
-            if (activeChar.isSilenceMode()) // already in message refusal mode
+            if (Silence.isKeptBy(activeChar)) // already in message refusal mode
             {
-                activeChar.setSilenceMode(false);
+                Silence.keep(activeChar, false);
                 activeChar.tell(MessageKey.MESSAGE_ACCEPTANCE_MODE);
             } else {
-                activeChar.setSilenceMode(true);
+                Silence.keep(activeChar, true);
                 activeChar.tell(MessageKey.IN_MESSAGE_REFUSAL_MODE);
             }
 

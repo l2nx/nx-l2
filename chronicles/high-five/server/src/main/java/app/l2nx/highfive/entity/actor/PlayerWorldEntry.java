@@ -30,6 +30,7 @@ import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.action.view.ActionsListed;
 import app.l2nx.highfive.block.Blocks;
+import app.l2nx.highfive.block.Silence;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.character.ExperienceSwitch;
 import app.l2nx.highfive.character.PlayTimes;
@@ -280,7 +281,7 @@ public final class PlayerWorldEntry {
 
                 if (GeneralConfig.GM_STARTUP_SILENCE
                         && AdminData.getInstance().hasAccess("admin_silence", player.getAccessLevel())) {
-                    player.setSilenceMode(true);
+                    Silence.keep(player, true);
                 }
 
                 if (GeneralConfig.GM_STARTUP_DIET_MODE

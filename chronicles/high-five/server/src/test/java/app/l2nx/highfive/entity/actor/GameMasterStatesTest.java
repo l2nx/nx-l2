@@ -13,6 +13,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.highfive.block.Silence;
 import app.l2nx.highfive.chat.ChatService;
 import app.l2nx.highfive.data.GmListTable;
 import app.l2nx.highfive.data.holders.AccessLevel;
@@ -84,6 +85,7 @@ class GameMasterStatesTest {
         WorldLoopExtension.runInPass(() -> {
             Skills.add(player, SkillSource.GAME_MASTER, gameMasterSkill);
             Skills.add(player, SkillSource.LEARNED, ownSkill);
+            Silence.keep(player, true);
         });
     }
 
@@ -94,7 +96,7 @@ class GameMasterStatesTest {
                 state(
                         "admin_invisible",
                         test -> verify(test.player, test.once()).setInvisible(false)),
-                state("admin_silence", test -> verify(test.player, test.once()).setSilenceMode(false)),
+                state("admin_silence", test -> assertThat(test.isSilent()).isEqualTo(test.ends == 0)),
                 state("admin_teleto", test -> verify(test.player, test.once()).setTeleMode(0)),
                 state("admin_diet", test -> verify(test.player, test.once()).setDietMode(false)),
                 state(
@@ -111,6 +113,10 @@ class GameMasterStatesTest {
 
     private static Arguments state(String command, Consumer<GameMasterStatesTest> ended) {
         return Arguments.of(command, ended);
+    }
+
+    private boolean isSilent() {
+        return WorldLoopExtension.callInPass(() -> Silence.isKeptBy(player));
     }
 
     private VerificationMode once() {
@@ -184,7 +190,7 @@ class GameMasterStatesTest {
 
         verify(player, never()).setInvul(anyBoolean());
         verify(player, never()).setInvisible(anyBoolean());
-        verify(player, never()).setSilenceMode(anyBoolean());
+        assertThat(isSilent()).isTrue();
     }
 
     private Set<Integer> knownSkills() {
