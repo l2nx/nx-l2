@@ -14,6 +14,7 @@ import app.l2nx.load.app.integration.crash.LearnClient.Lesson;
 import app.l2nx.load.app.integration.crash.LearnClient.PaidSkill;
 import app.l2nx.load.app.integration.crash.TownClient.Window;
 import app.l2nx.load.app.integration.crash.model.Duty;
+import app.l2nx.load.app.integration.crash.model.HeldCastle;
 import app.l2nx.load.app.integration.crash.model.Holder;
 import app.l2nx.load.app.integration.crash.model.Holder.Place;
 import app.l2nx.load.app.integration.crash.model.Letter;
@@ -153,6 +154,10 @@ class CrashRunTest {
     private static final Round CASTLE_ENDS =
             Round.builder().name("castle-ends").goodsOnlySold(true).build();
 
+    /** A lord deals with the chamberlain of its castle, and a kill in the middle of it. */
+    private static final Round CASTLE_LORD =
+            Round.builder().name("castle-lord").goodsOnlySold(true).build();
+
     /** Before a round that wants traders put back: they open their stores, and the server is killed. */
     private static final Round TRADERS_LEAVE =
             Round.builder().name("traders-leave").goodsOnlySold(true).build();
@@ -259,6 +264,8 @@ class CrashRunTest {
             Pattern.compile(".*(java\\.lang\\.AssertionError|Ownership violation of loop).*");
 
     private static final int LINES_OF_A_PLACE = 12;
+
+    private static final int LAST_DEEDS_OF_THE_LORD = 3;
     private static final Pattern RESTORED = Pattern.compile("Loaded (\\d+) offline traders");
     private static final Pattern FAILED_SAVE =
             Pattern.compile(".*(Save of .* failed and was rolled back|Could not save .* on logout; it stays loaded).*");
@@ -298,6 +305,7 @@ class CrashRunTest {
     private ShopScenes shops;
     private AuctionScenes auctions;
     private HallScenes halls;
+    private LordScenes castle;
     /** Turns of {@link DeathScenes} that came to their end, each with a death. */
     private int wholeDeaths;
     /** Not in every round. */
@@ -427,6 +435,13 @@ class CrashRunTest {
     }
 
     @Test
+    @Tag("crash-castle-lord")
+    @Timeout(value = 12, unit = TimeUnit.MINUTES)
+    void kill_shouldNeitherLoseNorDoubleAnItem_whenALordPaysForACastle() throws Exception {
+        killAfterEach(List.of(CASTLE_LORD));
+    }
+
+    @Test
     @Tag("crash-late-commits")
     @Timeout(value = 13, unit = TimeUnit.MINUTES)
     void kill_shouldNeitherLoseNorDoubleAnItem_whenCommitsAreLate() throws Exception {
@@ -548,17 +563,25 @@ class CrashRunTest {
                 auctions.letThemEnd();
                 halls.letThemEnd(AuctionScenes.UNTIL_THE_HELD_END);
             }
+            if (round == CASTLE_LORD) {
+                castle.letGatesBeSold();
+            }
             startGame(connection, round);
             if (round == OPEN_COMMIT) {
                 startDuringAnOpenCommit(connection, loop);
             } else if (round == CASTLE_BIDS || round == CASTLE_ENDS) {
                 playAuctions(connection, loop, round);
+            } else if (round == CASTLE_LORD) {
+                playLord(connection, loop);
             } else {
                 playAndKill(connection, loop, round);
             }
         }
         if (rounds.contains(CASTLE_ENDS)) {
             halls.letTheLeasesFallDue();
+        }
+        if (rounds.contains(CASTLE_LORD)) {
+            castle.letGatesBeSold();
         }
         startGame(connection, LAST);
         final List<CrashBot> bots = enter(connection, loop, names);
@@ -586,6 +609,13 @@ class CrashRunTest {
         if (rounds.contains(CASTLE_ENDS)) {
             auctions.assertEnded(protocol(servers.loginPort(), servers.serverId()));
             halls.assertSold();
+        }
+        if (rounds.contains(CASTLE_LORD)) {
+            final LordClient lord = castle.enter(protocol(servers.loginPort(), servers.serverId()));
+            await(
+                    "deeds of the lord after the last restart",
+                    () -> deeds(loop, lord, lord::told) >= LAST_DEEDS_OF_THE_LORD);
+            leave(lord);
         }
         final SubclassClient changing = enterChanging(connection, loop);
         final EnchantClient enchanting = enterEnchanting(connection, loop);
@@ -651,7 +681,8 @@ class CrashRunTest {
                 LearnClient.NAME,
                 SubclassClient.NAME,
                 EnchantClient.NAME,
-                SmithClient.NAME));
+                SmithClient.NAME,
+                LordClient.NAME));
         others.addAll(ShopClient.NAMES);
         others.addAll(DeathScenes.NAMES);
         others.addAll(LootScenes.NAMES);
@@ -717,6 +748,10 @@ class CrashRunTest {
         halls = new HallScenes(loop, connection, random.split());
         halls.store();
         CommitStream.mark(connection, StreamMark.HALL_BIDDERS_STORED);
+        connection.commit();
+        castle = new LordScenes(loop, connection, random.split());
+        castle.store();
+        CommitStream.mark(connection, StreamMark.LORD_STORED);
         connection.commit();
         connection.setAutoCommit(true);
     }
@@ -944,6 +979,9 @@ class CrashRunTest {
                                 AuctionScenes.PLACE,
                                 Stream.concat(AuctionScenes.NAMES.stream(), HallScenes.NAMES.stream())
                                         .collect(Collectors.joining("', '"))));
+        execute(
+                connection,
+                "UPDATE game.characters SET %s WHERE name = '%s'".formatted(LordScenes.PLACE, LordClient.NAME));
         DeathScenes.store(connection);
         LootScenes.store(connection, round.groundSaved());
         CommitStream.mark(connection, StreamMark.MORTALS_STORED);
@@ -1007,22 +1045,32 @@ class CrashRunTest {
         } else {
             killGame(connection);
             for (HallBidClient client : halls.clients()) {
-                assertOneToldIsStored(
-                        client.account(),
-                        halls.stored(client.account()),
-                        loop.submit(client::told).get(),
-                        loop.submit(client::asked).get(),
-                        killedAtNanos);
+                assertOneToldIsStored(loop, client, halls.stored(client.account()), killedAtNanos);
             }
         }
         for (AuctionClient client : auctions.clients()) {
-            assertOneToldIsStored(
-                    client.account(),
-                    auctions.stored(client.account()),
-                    loop.submit(client::told).get(),
-                    loop.submit(client::asked).get(),
-                    killedAtNanos);
+            assertOneToldIsStored(loop, client, auctions.stored(client.account()), killedAtNanos);
         }
+        assertLawsAndNoErrors(connection, round);
+    }
+
+    private void playLord(Connection connection, EventLoop loop) throws Exception {
+        final LordClient lord = castle.enter(protocol(servers.loginPort(), servers.serverId()));
+        castle.play();
+        if (lord.stopped().isDone()) {
+            lord.stopped().get();
+            throw new AssertionError("the lord was thrown out");
+        }
+        final long killedAtNanos = System.nanoTime();
+        killGame(connection);
+        final HeldCastle stored = castle.stored();
+        assertOneToldIsStored(loop, lord, stored, killedAtNanos);
+        assertThat(stored.gates()).as("gates the lord has paid for").isNotEmpty();
+        assertThat(stored.functions()).as("functions the lord has paid for").isNotEmpty();
+        assertLawsAndNoErrors(connection, CASTLE_LORD);
+    }
+
+    private void assertLawsAndNoErrors(Connection connection, Round round) throws Exception {
         assertItemLaws(connection);
         assertNoRowIsGone(round.name());
         assertNoErrors(round.name());
@@ -1482,6 +1530,16 @@ class CrashRunTest {
     }
 
     /** The laws see a deed that is lost as a whole no more than one that never was. */
+    private static <T> void assertOneToldIsStored(EventLoop loop, DialogClient<T> client, T stored, long killedAtNanos)
+            throws Exception {
+        assertOneToldIsStored(
+                client.account(),
+                stored,
+                loop.submit(client::told).get(),
+                loop.submit(client::asked).get(),
+                killedAtNanos);
+    }
+
     private static <T> void assertOneToldIsStored(
             String name, T stored, List<Told<T>> told, List<T> asked, long killedAtNanos) {
         log.info(
@@ -3128,7 +3186,7 @@ class CrashRunTest {
     /** Whether the bots play long enough for one of them to have done so. */
     private static boolean sendsFreight(Round round) {
         return !round.lateCommits()
-                && !Set.of(OPEN_COMMIT, CASTLE_BIDS, CASTLE_ENDS).contains(round);
+                && !Set.of(OPEN_COMMIT, CASTLE_BIDS, CASTLE_ENDS, CASTLE_LORD).contains(round);
     }
 
     private void assertFreightShown(Connection connection, EventLoop loop, List<Round> rounds) throws Exception {
@@ -3245,11 +3303,13 @@ class CrashRunTest {
         final CafeLaws cafe = new CafeLaws();
         final AuctionLaws bidding = new AuctionLaws(Set.copyOf(AuctionScenes.NAMES), AuctionScenes.PRIZES);
         final HallLaws sale = new HallLaws(Set.copyOf(HallScenes.NAMES), HallScenes.HALLS, HallScenes.LEASE);
+        final LordLaws ruling = new LordLaws(LordClient.NAME, LordScenes.CASTLE);
         commits.forEach(commit -> {
             dying.accept(commit);
             war.accept(commit);
             loot.accept(commit);
-            laws.accept(sale.accept(bidding.accept(forging.accept(hennas.accept(shopping.accept(commit))))));
+            laws.accept(
+                    ruling.accept(sale.accept(bidding.accept(forging.accept(hennas.accept(shopping.accept(commit)))))));
             learning.accept(commit);
             classes.accept(commit);
             enchants.accept(commit);
@@ -3301,6 +3361,11 @@ class CrashRunTest {
                 .isTrue();
         assertThat(sale.violation()).as("the laws of the hall").isEmpty();
         log.info("{} auctions of items have ended, {} halls are sold", bidding.ended(), sale.sold());
+        assertThat(ruling.hasBegun())
+                .as("the laws of the lord know the beginning")
+                .isTrue();
+        assertThat(ruling.violation()).as("the laws of the lord").isEmpty();
+        log.info("{} gates and functions of the castle are paid for", ruling.purchases());
         return laws;
     }
 
