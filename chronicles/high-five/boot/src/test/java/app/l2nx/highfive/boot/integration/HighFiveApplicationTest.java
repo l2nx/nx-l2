@@ -7694,6 +7694,63 @@ class HighFiveApplicationTest extends BootSmokeTest {
             });
         }
 
+        @Test
+        void measure_theReturnOfMany() {
+            StatCalculation.onLoop(() -> RecordedFight.stageForMeasuring(context, StatScenario::player, 7, fight -> {
+                fight.act(() -> {
+                    for (int i = 0; i < 50; i++) {
+                        fight.player("viewer" + i, PlayerClass.WARLORD, 80, i * 10)
+                                .setInvul(true);
+                    }
+                });
+                fight.play(Duration.ofSeconds(5));
+                measured(fight, "Core, 17 at once", 29_006, 1, 360);
+                measured(fight, "Nurka, 19 at once", 35_375, 1, 60);
+                measured(fight, "100 captains, 400 at once, cold", 22_370, 100, 120);
+                measured(fight, "100 captains, 400 at once, again", 22_370, 100, 120);
+            }));
+        }
+
+        private static void measured(RecordedFight fight, String what, int leaderId, int leaders, int seconds) {
+            final List<Monster> all = ask(
+                    fight,
+                    () -> IntStream.range(0, leaders)
+                            .mapToObj(i -> (Monster) Quest.addSpawn(
+                                    leaderId, new Location(100 + (i % 10 * 60), 100 + (i / 10 * 60), 0), false, 0))
+                            .toList());
+            fight.play(Duration.ofSeconds(20));
+            final int before = ask(
+                    fight,
+                    () -> all.stream()
+                            .mapToInt(l -> l.getMinionList().getSpawnedMinionCount())
+                            .sum());
+            fight.act(
+                    () -> all.forEach(l -> l.getMinionList().getSpawnedMinions().forEach(m -> m.doDie(null))));
+            fight.play(Duration.ofSeconds(seconds - 12));
+            final long quiet = longest(fight, 10);
+            final long busy = longest(fight, 6);
+            final int after = ask(
+                    fight,
+                    () -> all.stream()
+                            .mapToInt(l -> l.getMinionList().getSpawnedMinionCount())
+                            .sum());
+            System.err.printf(
+                    "MEASURE %s: %d fell, %d are back; longest pass before %.1f ms, while they come %.1f ms%n",
+                    what, before, after, quiet / 1e6, busy / 1e6);
+            fight.act(() -> all.forEach(Monster::deleteMe));
+            fight.play(Duration.ofSeconds(10));
+        }
+
+        private static long longest(RecordedFight fight, int seconds) {
+            long longest = 0;
+            for (long left = seconds * 1_000L / 50; left > 0; left--) {
+                final long since = System.nanoTime();
+                fight.play(Duration.ofMillis(1));
+                longest = Math.max(longest, System.nanoTime() - since);
+            }
+            return longest;
+        }
+
         private void withTheLeader(int leaderId, BiConsumer<RecordedFight, Monster> life) {
             StatCalculation.onLoop(() -> RecordedFight.stageAlive(context, StatScenario::player, 7, fight -> {
                 final Monster leader = ask(
