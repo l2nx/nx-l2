@@ -19,19 +19,24 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00654_JourneyToASettlement;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q00119_LastImperialPrince.Q00119_LastImperialPrince;
-import java.util.HashMap;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Journey to a Settlement (654)
  * @author Adry_85
  */
-public class Q00654_JourneyToASettlement extends Quest {
+@RequiredArgsConstructor
+public final class Q00654_JourneyToASettlement implements Script {
     // NPC
     private static final int NAMELESS_SPIRIT = 31453;
 
@@ -42,85 +47,57 @@ public class Q00654_JourneyToASettlement extends Quest {
     // Misc
     private static final int MIN_LEVEL = 74;
 
-    private static final Map<Integer, Double> MOBS_SKIN = new HashMap<>();
+    private static final Map<Integer, Double> CHANCES_OF_A_SKIN = Map.of(
+            21294, 0.840, // Canyon Antelope
+            21295, 0.893); // Canyon Antelope Slave
 
-    static {
-        MOBS_SKIN.put(21294, 0.840); // Canyon Antelope
-        MOBS_SKIN.put(21295, 0.893); // Canyon Antelope Slave
-    }
+    private static final int HEAR_THE_SPIRIT = 1;
+    private static final int HUNT = 2;
+    private static final int RETURN = 3;
 
-    public Q00654_JourneyToASettlement() {
-        super(654);
-        addStartNpc(NAMELESS_SPIRIT);
-        addTalkId(NAMELESS_SPIRIT);
-        addKillId(MOBS_SKIN.keySet());
-        registerQuestItems(ANTELOPE_SKIN);
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 654).items(ANTELOPE_SKIN);
 
-        String htmltext = null;
-        switch (event) {
-            case "31453-02.htm": {
-                qs.startQuest();
-                qs.setMemoState(1);
-                htmltext = event;
-                break;
-            }
-            case "31453-03.html": {
-                if (qs.isMemoState(1)) {
-                    qs.setMemoState(2);
-                    qs.setCond(2, true);
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31453-07.html": {
-                if (qs.isMemoState(2) && hasQuestItems(player, ANTELOPE_SKIN)) {
-                    giveItems(player, FRINTEZZAS_SCROLL, 1);
-                    qs.exitQuest(true, true);
-                    htmltext = event;
-                }
-                break;
-            }
-        }
+        quest.start(NAMELESS_SPIRIT)
+                .requires(this::mayHearTheSpirit, "31453-04.htm")
+                .offer("31453-01.htm")
+                .accept("31453-02.htm");
+        quest.talk(NAMELESS_SPIRIT).atStep(HEAR_THE_SPIRIT).run(talk -> {
+            talk.progress().advanceTo(HUNT);
+            talk.open("31453-03.html");
+        });
+        quest.link(NAMELESS_SPIRIT, "31453-03.html").atStep(HEAR_THE_SPIRIT).run(click -> {
+            click.progress().advanceTo(HUNT);
+            click.open("31453-03.html");
+        });
+        quest.talk(NAMELESS_SPIRIT).atStep(HUNT).open("31453-05.html");
+        quest.talk(NAMELESS_SPIRIT).atStep(RETURN).open("31453-06.html");
+        quest.link(NAMELESS_SPIRIT, "31453-07.html").atStep(RETURN).run(this::reward);
 
-        return htmltext;
+        CHANCES_OF_A_SKIN.forEach((antelope, chance) ->
+                quest.kill(antelope).atStep(HUNT).byRandomMember().run(kill -> skin(kill, chance)));
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, 2, 3, npc);
-        if ((qs != null)
-                && giveItemRandomly(qs.getPlayer(), npc, ANTELOPE_SKIN, 1, 1, MOBS_SKIN.get(npc.getId()), true)) {
-            qs.setCond(3);
+    private boolean mayHearTheSpirit(Player player) {
+        return (player.getLevel() >= MIN_LEVEL)
+                && quests.of(player, Q00119_LastImperialPrince.class).isCompleted();
+    }
+
+    private void skin(QuestKill kill, double chance) {
+        if (items.collect(kill.player(), kill.npc(), ANTELOPE_SKIN, 1, 1, chance)) {
+            kill.progress().advanceQuietlyTo(RETURN);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            qs = player.getQuestState(Q00119_LastImperialPrince.class.getSimpleName());
-            htmltext = ((player.getLevel() >= MIN_LEVEL) && (qs != null) && (qs.isCompleted()))
-                    ? "31453-01.htm"
-                    : "31453-04.htm";
-        } else if (qs.isStarted()) {
-            if (qs.isMemoState(1)) {
-                qs.setMemoState(2);
-                qs.setCond(2, true);
-                htmltext = "31453-03.html";
-            } else if (qs.isMemoState(2)) {
-                htmltext = (hasQuestItems(player, ANTELOPE_SKIN) ? "31453-06.html" : "31453-05.html");
-            }
+    private void reward(QuestClick click) {
+        if (items.has(click.player(), ANTELOPE_SKIN)) {
+            items.give(click.player(), FRINTEZZAS_SCROLL, 1);
+            click.progress().finishRepeatable();
+            click.open("31453-07.html");
         }
-
-        return htmltext;
     }
 }
