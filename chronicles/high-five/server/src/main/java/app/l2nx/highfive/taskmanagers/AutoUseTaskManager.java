@@ -24,6 +24,8 @@ package app.l2nx.highfive.taskmanagers;
 
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.autoplay.AutoPlayChoices;
+import app.l2nx.highfive.autoplay.AutoPlayers;
+import app.l2nx.highfive.character.OfflinePlays;
 import app.l2nx.highfive.config.custom.AutoPlayConfig;
 import app.l2nx.highfive.data.xml.PetSkillData;
 import app.l2nx.highfive.entity.ScratchBuffers;
@@ -94,7 +96,7 @@ public class AutoUseTaskManager {
                         continue;
                     }
 
-                    if (!player.isOnline() || (player.isInOfflineMode() && !player.isOfflinePlay())) {
+                    if (!player.isOnline() || (player.isInOfflineMode() && !OfflinePlays.isOn(player))) {
                         stopAutoUseTask(player);
                         continue;
                     }
@@ -271,7 +273,7 @@ public class AutoUseTaskManager {
                             }
                         }
 
-                        if (!player.isAutoPlaying()) {
+                        if (!AutoPlayers.isPlaying(player)) {
                             continue;
                         }
 

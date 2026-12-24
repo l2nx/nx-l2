@@ -25,6 +25,8 @@ package app.l2nx.highfive.taskmanagers;
 import app.l2nx.engine.core.loop.SingleWriter;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.autoplay.AutoPlayChoices;
+import app.l2nx.highfive.autoplay.AutoPlayers;
+import app.l2nx.highfive.character.OfflinePlays;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.AutoPlayConfig;
 import app.l2nx.highfive.entity.Location;
@@ -92,7 +94,7 @@ public class AutoPlayTaskManager {
                     }
 
                     if (!player.isOnline()
-                            || (player.isInOfflineMode() && !player.isOfflinePlay())
+                            || (player.isInOfflineMode() && !OfflinePlays.isOn(player))
                             || !AutoPlayConfig.ENABLE_AUTO_PLAY) {
                         stopAutoPlay(player);
                         continue PLAY;
@@ -367,7 +369,7 @@ public class AutoPlayTaskManager {
             }
         }
 
-        player.setAutoPlaying(true);
+        AutoPlayers.begin(player);
 
         for (ObjectLinkedOpenHashSet<Player> pool : pools) {
             if (pool.size() < POOL_SIZE) {
@@ -388,7 +390,7 @@ public class AutoPlayTaskManager {
         WorldPartition.assertOwner();
         for (ObjectLinkedOpenHashSet<Player> pool : pools) {
             if (pool.remove(player)) {
-                player.setAutoPlaying(false);
+                AutoPlayers.end(player);
 
                 if (player.hasServitor() || player.hasPet()) {
                     player.getSummon().followOwner();

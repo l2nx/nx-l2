@@ -15,6 +15,7 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.persistence.SpringDataJdbc;
 import app.l2nx.highfive.autoplay.AutoPlayChoices;
 import app.l2nx.highfive.autoplay.AutoPlaySettings;
+import app.l2nx.highfive.autoplay.AutoPlayers;
 import app.l2nx.highfive.autoplay.repository.AutoPlaySettingsTable;
 import app.l2nx.highfive.autoplay.repository.AutoUseTable;
 import app.l2nx.highfive.autoplay.repository.CharacterAutoPlaySettingsRepository;
@@ -112,7 +113,7 @@ class AutoPlaySettingsTest extends RepositoryTest {
         final AutoUseTaskManager use = mock(AutoUseTaskManager.class);
         final Player loaded = WorldLoopExtension.callInPass(() -> {
             final Player hunting = load();
-            when(hunting.isAutoPlaying()).thenReturn(true);
+            AutoPlayers.begin(hunting);
             save(hunting);
             return load();
         });

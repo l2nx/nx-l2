@@ -15,6 +15,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.engine.core.session.outbound.ClientPort;
+import app.l2nx.highfive.character.OfflinePlays;
 import app.l2nx.highfive.entity.ClientView;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.instance.Trap;
@@ -88,7 +89,7 @@ class PlayerPortTest {
 
             WorldLoopExtension.runInPass(() -> {
                 player.setClient(client);
-                player.startOfflinePlay();
+                OfflinePlays.leave(player);
             });
 
             final InOrder inOrder = inOrder(client, view);

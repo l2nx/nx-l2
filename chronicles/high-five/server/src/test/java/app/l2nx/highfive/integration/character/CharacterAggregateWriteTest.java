@@ -28,6 +28,7 @@ import app.l2nx.engine.core.persistence.value.ValueTransactionSubmitter;
 import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.ai.CreatureAI;
 import app.l2nx.highfive.character.CharacterAggregate;
+import app.l2nx.highfive.character.OfflinePlays;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.character.repository.CharacterParts;
 import app.l2nx.highfive.character.repository.OfflinePlaySettingWriter;
@@ -231,6 +232,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
             new PetRepository(JDBC, registry));
     private final CharacterParts parts = parts();
     private final Player player = mock(Player.class);
+    private final MockedStatic<OfflinePlays> offline = mockStatic(OfflinePlays.class);
     private final ItemHolding holding = new ItemHolding(() -> null, _ -> {});
     private final List<SaveOutcome> outcomes = new ArrayList<>();
 
@@ -243,6 +245,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
 
     @AfterEach
     void restoreOfflineTrade() {
+        offline.close();
         OfflineTradeConfig.OFFLINE_TRADE_ENABLE = offlineTradeEnabled;
     }
 
@@ -606,7 +609,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                     setting(characterId, OfflinePlayEntryType.ACTIVE_SOULSHOT, 1835);
             DATA.template().insertAll(List.of(playing, potions));
             when(player.characterRow()).thenReturn(loaded);
-            when(player.offlinePlaySettingRows()).thenReturn(List.of(playing, soulshot));
+            offline.when(() -> OfflinePlays.settingRowsOf(player)).thenReturn(List.of(playing, soulshot));
             final WriteBehind writeBehind = writeBehind(loop);
             final StoredCharacter stored = storedCharacter(characterId, loaded, List.of()).toBuilder()
                     .offlinePlaySettings(List.of(playing, potions))
@@ -633,7 +636,7 @@ class CharacterAggregateWriteTest extends RepositoryTest {
                     .distributionType(PartyDistributionType.BY_TURN)
                     .build();
             when(player.characterRow()).thenReturn(loaded);
-            when(player.offlinePlayPartyMemberRow()).thenReturn(Optional.of(member));
+            offline.when(() -> OfflinePlays.partyRowOf(player)).thenReturn(Optional.of(member));
             final WriteBehind writeBehind = writeBehind(loop);
 
             WorldLoopExtension.runInPass(() -> {

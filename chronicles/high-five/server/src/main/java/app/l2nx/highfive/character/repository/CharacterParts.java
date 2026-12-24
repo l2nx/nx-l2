@@ -9,6 +9,7 @@ import app.l2nx.engine.core.persistence.aggregate.AggregatePart;
 import app.l2nx.engine.core.persistence.aggregate.HolderReader;
 import app.l2nx.engine.core.persistence.aggregate.TemplatePartWriter;
 import app.l2nx.highfive.character.CharacterAggregate;
+import app.l2nx.highfive.character.OfflinePlays;
 import app.l2nx.highfive.character.OfflineStores;
 import app.l2nx.highfive.character.StoredCharacter;
 import app.l2nx.highfive.config.custom.PremiumSystemConfig;
@@ -197,7 +198,7 @@ public class CharacterParts {
                 part(
                         "character_offline_play_party_members",
                         optional(stored.offlinePlayPartyMember()),
-                        () -> player.offlinePlayPartyMemberRow().stream().toList(),
+                        () -> OfflinePlays.partyRowOf(player).stream().toList(),
                         CharacterRows.of(
                                 characterId,
                                 offlinePlayPartyMembers::findAllById,
@@ -206,7 +207,7 @@ public class CharacterParts {
                 AggregatePart.keyed(
                         "character_offline_play_settings",
                         stored.offlinePlaySettings(),
-                        player::offlinePlaySettingRows,
+                        () -> OfflinePlays.settingRowsOf(player),
                         offlinePlaySettingWriter,
                         CharacterRows.of(
                                 characterId,

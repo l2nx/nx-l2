@@ -23,6 +23,7 @@
 package app.l2nx.highfive.mechanics.skill;
 
 import app.l2nx.highfive.autoplay.AutoPlayChoices;
+import app.l2nx.highfive.autoplay.AutoPlayers;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.config.GeneralConfig;
 import app.l2nx.highfive.config.PlayerConfig;
@@ -615,7 +616,7 @@ public class Skill {
                     return false;
                 }
 
-                if (player.isAutoPlaying()) {
+                if (AutoPlayers.isPlaying(player)) {
                     final int targetMode = AutoPlayChoices.huntOf(player).getNextTargetMode();
                     if ((targetMode == 1 /* Monster */) || (targetMode == 3 /* NPC */)) {
                         return false;
@@ -661,7 +662,8 @@ public class Skill {
                     return false;
                 }
 
-                if (player.isAutoPlaying() && ((PvpFlag.of(targetPlayer) == 0) || (targetPlayer.getKarma() < 1))) {
+                if (AutoPlayers.isPlaying(player)
+                        && ((PvpFlag.of(targetPlayer) == 0) || (targetPlayer.getKarma() < 1))) {
                     final int targetMode = AutoPlayChoices.huntOf(player).getNextTargetMode();
                     if ((targetMode != 0 /* Any Target */) && (targetMode != 2 /* Characters */)) {
                         return false;
