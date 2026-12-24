@@ -56,6 +56,10 @@ public final class QuestProgress {
         doAnswer(call -> notes.put(call.getArgument(0), call.getArgument(1)))
                 .when(state)
                 .set(anyString(), anyString());
+        when(state.remembers(anyString(), any())).thenAnswer(call -> {
+            final String id = call.getArgument(1).toString();
+            return id.equals(notes.computeIfAbsent(call.getArgument(0), _ -> id));
+        });
         doAnswer(call -> notes.remove(call.<String>getArgument(0))).when(state).unset(anyString());
         doAnswer(_ -> ended = true).when(state).exitQuest(anyBoolean());
         doAnswer(_ -> ended = true).when(state).exitQuest(anyBoolean(), anyBoolean());
@@ -70,6 +74,10 @@ public final class QuestProgress {
 
     public String set(String name, int value) {
         return notes.put(name, Integer.toString(value));
+    }
+
+    public String write(String name, String value) {
+        return notes.put(name, value);
     }
 
     public int step() {
