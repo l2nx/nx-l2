@@ -5,7 +5,6 @@
 package app.l2nx.highfive.managers;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -21,6 +20,7 @@ import app.l2nx.highfive.data.xml.AdminData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.petition.PetitionRatings;
 import app.l2nx.highfive.petition.view.PetitionRatingAsked;
 import java.time.Clock;
 import java.time.Duration;
@@ -82,6 +82,10 @@ class PetitionManagerTest {
         private final Player petitioner = player(268_435_456, "Petitioner");
         private final Player gm = player(268_435_457, "Gm");
 
+        private static Integer whomToRate(Player player) {
+            return WorldLoopExtension.callInPass(() -> PetitionRatings.whomToRate(player));
+        }
+
         // The petition the game master sent himself comes first, so a search by either side would find it.
         @BeforeEach
         void accept() {
@@ -113,7 +117,7 @@ class PetitionManagerTest {
                 }
             });
 
-            verify(petitioner).setLastPetitionGmId(268_435_457);
+            assertThat(whomToRate(petitioner)).isEqualTo(268_435_457);
             verify(petitioner).tell(PetitionRatingAsked.INSTANCE);
         }
 
@@ -134,7 +138,7 @@ class PetitionManagerTest {
                 }
             });
 
-            verify(waiting, never()).setLastPetitionGmId(anyInt());
+            assertThat(whomToRate(waiting)).isNull();
             verify(waiting, never()).tell(PetitionRatingAsked.INSTANCE);
         }
 

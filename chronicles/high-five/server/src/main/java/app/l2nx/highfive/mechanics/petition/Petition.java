@@ -31,6 +31,7 @@ import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.petition.PetitionRatings;
 import app.l2nx.highfive.petition.view.PetitionRatingAsked;
 import java.util.ArrayList;
 import java.util.List;
@@ -130,7 +131,7 @@ public class Petition {
         }
 
         if (consulted && petitioner.isOnline()) {
-            petitioner.setLastPetitionGmId(responder.getObjectId());
+            PetitionRatings.await(petitioner, responder);
             petitioner.tell(
                     MessageKey.THIS_ENDS_THE_GM_PETITION_CONSULTATION_NPLEASE_GIVE_US_FEEDBACK_ON_THE_PETITION_SERVICE);
             petitioner.tell(PetitionRatingAsked.INSTANCE);
