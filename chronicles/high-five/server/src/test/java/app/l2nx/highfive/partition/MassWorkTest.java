@@ -206,6 +206,40 @@ class MassWorkTest {
     }
 
     @Test
+    void begin_shouldNotWait_whenThereIsNoTimeLeft() {
+        WorldLoopExtension.runInPass(() -> {
+            ask(Kind.CROWD, 3);
+            MassWork.begin(Kind.CROWD, () -> piece(10));
+
+            assertThat(done).containsExactly(0, 1, 10);
+        });
+    }
+
+    @Test
+    void begin_shouldTakeItsTimeFromThePiecesItAsksFor() {
+        WorldLoopExtension.runInPass(() -> MassWork.begin(Kind.HIT, () -> {
+            nanos += MassWork.SHARE.toNanos();
+            ask(Kind.HIT, 3);
+        }));
+        assertThat(done).isEmpty();
+
+        WorldLoopExtension.passAfter(MassWork.INTERVAL);
+        assertThat(done).containsExactly(0, 1);
+    }
+
+    @Test
+    void begin_shouldDoThePiecesItAsksForAtOnce_whileThereIsTime() {
+        WorldLoopExtension.runInPass(() -> {
+            MassWork.begin(Kind.HIT, () -> {
+                ask(Kind.HIT, 2);
+                done.add(-1);
+            });
+
+            assertThat(done).containsExactly(-1, 0, 1);
+        });
+    }
+
+    @Test
     void kinds_shouldEachStandInOneOfTheTwoLists() {
         assertThat(Kind.values())
                 .allSatisfy(
