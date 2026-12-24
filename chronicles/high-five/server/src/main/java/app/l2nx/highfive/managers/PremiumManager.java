@@ -268,7 +268,6 @@ public class PremiumManager {
             register(accountId, List.of());
         }
         accountPremiums.put(accountId, Instant.ofEpochMilli(endsAt));
-        WorldPartition.writeBehind().join(aggregateId);
         onlineHolders(accountId).forEach(player -> premiumUntil(player, endsAt, now));
         return endsAt;
     }
