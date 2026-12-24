@@ -131,7 +131,7 @@ public final class RainbowRegistrations implements SiegeRegistrations {
                 .forEach(this::forget);
         finalists.clear();
         decrees.entrySet().stream()
-                .sorted(Map.Entry.<Integer, Long>comparingByValue().reversed())
+                .sorted(Map.Entry.<Integer, Long>comparingByValue())
                 .limit(RainbowArenas.PLACES.size())
                 .forEach(clan -> finalists.add(clan.getKey()));
     }
@@ -148,7 +148,6 @@ public final class RainbowRegistrations implements SiegeRegistrations {
         decrees.clear();
         clans.clear();
         finalists.clear();
-        arenas.sendEverybodyHome();
     }
 
     /** The owner is enlisted before each siege again: it has no row, and nothing to get back. */

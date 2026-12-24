@@ -207,7 +207,7 @@ public final class RainbowGames implements HallBattle {
     public void broken(Kill gourd) {
         final Clan clan = gourd.player().getClan();
         final int own = registrations.arenaOf(clan);
-        if (own >= 0 && arenas.get(own).gourd == gourd.npc()) {
+        if (own >= 0) {
             siege.wonBy(clan);
         }
     }
