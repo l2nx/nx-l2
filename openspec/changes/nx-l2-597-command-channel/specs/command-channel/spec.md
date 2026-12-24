@@ -48,12 +48,17 @@ When another member becomes the leader of the party that leads the channel, or t
 
 ### Requirement: A channel has at least two parties
 
-A channel SHALL end when its leader dissolves it, when one party is left, or when the party of its leader disperses. Everybody in it SHALL be told once, however many parties there are.
+A channel SHALL end when its leader dissolves it, when one party is left, or when the party of its leader disperses or leaves it. Everybody in it SHALL be told once, however many parties there are.
 
 #### Scenario: The second last party leaves
 
 - **WHEN** one of two parties leaves the channel
 - **THEN** the channel ends for the other one too
+
+#### Scenario: The party of the leader leaves
+
+- **WHEN** the leader of a channel of three parties takes its party out of it
+- **THEN** the channel ends for all three
 
 ### Requirement: Members see the channel whatever client they play
 

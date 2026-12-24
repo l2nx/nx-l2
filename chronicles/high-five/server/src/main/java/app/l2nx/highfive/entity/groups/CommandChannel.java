@@ -140,6 +140,11 @@ public class CommandChannel extends AbstractPlayerGroup {
         if (party == null) {
             return;
         }
+        // Nobody of those who stay has the right to lead it.
+        if (party.containsPlayer(leader)) {
+            disbandChannel();
+            return;
+        }
 
         party.getMembers().forEach(RelationUpdates::changedBothWays);
         parties.remove(party);
