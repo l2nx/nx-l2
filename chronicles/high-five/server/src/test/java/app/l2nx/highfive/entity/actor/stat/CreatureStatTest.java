@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import app.l2nx.engine.core.identity.IdentityRegistry;
 import app.l2nx.engine.core.identity.WireHandleAllocator;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
+import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.entity.actor.Attackable;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.templates.NpcTemplate;
@@ -23,6 +24,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -30,6 +32,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
 @Execution(ExecutionMode.SAME_THREAD)
@@ -54,6 +58,30 @@ class CreatureStatTest {
             });
 
             assertThat(actual).isEqualTo(15);
+        }
+    }
+
+    @Nested
+    class GetMCriticalHit {
+        private final int most = PlayerConfig.MAX_MCRIT_RATE;
+
+        @BeforeEach
+        void allow() {
+            PlayerConfig.MAX_MCRIT_RATE = 200;
+        }
+
+        @AfterEach
+        void restore() {
+            PlayerConfig.MAX_MCRIT_RATE = most;
+        }
+
+        @ParameterizedTest(name = "WIT {0}")
+        @CsvSource({"20, 100", "21, 105", "22, 110", "23, 116", "50, 200"})
+        void getMCriticalHit_shouldKeepTheTenthOfAPercent(int wit, int expected) {
+            final int actual =
+                    WorldLoopExtension.callInPass(() -> creature(wit).getStat().getMCriticalHit(null, null));
+
+            assertThat(actual).isEqualTo(expected);
         }
     }
 
@@ -156,7 +184,12 @@ class CreatureStatTest {
     }
 
     private static Creature creature() {
-        final NpcTemplate template = new NpcTemplate(new StatSet(Map.of("id", NPC_ID, "baseHpMax", 1_000)));
+        return creature(0);
+    }
+
+    private static Creature creature(int wit) {
+        final NpcTemplate template =
+                new NpcTemplate(new StatSet(Map.of("id", NPC_ID, "baseHpMax", 1_000, "baseWIT", wit)));
         template.setSkills(Map.of());
         template.setParameters(new StatSet());
         return new Attackable(template);

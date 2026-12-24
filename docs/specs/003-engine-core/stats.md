@@ -82,6 +82,10 @@ source.
   multiplied; a shield without a defence of its own gives 0 instead of 1; the attack range is the weapon's and never a
   shield's; a buff cast again or an item for another costs no HP at full HP; two items with the same augmentation option
   both count; a servitor or an NPC has 0 CP.
+- **A magic critical rate is rounded to a tenth of a percent, as a physical one is**
+  ([#580](https://github.com/l2nx/nx-l2/issues/580)): the fraction was cut before, so WIT 21 gave no more than WIT 20.
+  Decided by the machine, not by the owner and not from a source: every open table of the bonus of WIT has hundredths,
+  and none says how the game rounds.
 
 ## 7. What is standard and what is ours
 

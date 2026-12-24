@@ -232,9 +232,10 @@ public class CreatureStat {
         return (int) val;
     }
 
+    /** Out of 1,000. */
     public int getMCriticalHit(Damageable target, Skill skill) {
         WorldPartition.assertOwner();
-        int val = (int) calc(Stat.MCRITICAL_RATE, 1, target, skill) * 10;
+        double val = calc(Stat.MCRITICAL_RATE, 1, target, skill) * 10;
 
         if ((skill != null) && (target != null) && activeChar.isPlayable()) {
             if (target.isPlayable()) {
@@ -248,7 +249,7 @@ public class CreatureStat {
 
         val = Math.min(val, PlayerConfig.MAX_MCRIT_RATE);
 
-        return val;
+        return (int) (val + .5);
     }
 
     /** What the class of a playable attacker makes of the magical defence of everybody but a player, 1 without a skill. */
