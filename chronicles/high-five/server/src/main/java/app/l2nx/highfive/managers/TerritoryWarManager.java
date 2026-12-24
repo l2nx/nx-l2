@@ -970,6 +970,9 @@ public class TerritoryWarManager implements Siegable {
                 continue;
             }
             final boolean outpost = headquarters.id().outpost();
+            if (outpost) {
+                continue;
+            }
             final SiegeFlag flag = SiegeFlag.standInWar(clan, outpost, headquarters);
             if (outpost) {
                 setHQForClan(clan, flag);
