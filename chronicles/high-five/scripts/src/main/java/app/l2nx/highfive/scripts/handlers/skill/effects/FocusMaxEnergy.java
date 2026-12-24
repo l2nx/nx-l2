@@ -23,6 +23,7 @@ import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.mechanics.effects.AbstractEffect;
 import app.l2nx.highfive.mechanics.skill.Skill;
+import app.l2nx.highfive.skill.Charges;
 import app.l2nx.highfive.util.StatSet;
 
 /**
@@ -49,8 +50,8 @@ public class FocusMaxEnergy extends AbstractEffect {
                     : (focusMastery != null) ? focusMastery.getLevel() : 0;
             if (maxCharge != 0) {
                 final Player player = effected.asPlayer();
-                final int count = maxCharge - player.getCharges();
-                player.increaseCharges(count, maxCharge);
+                final int count = maxCharge - Charges.of(player);
+                Charges.add(player, count, maxCharge);
             }
         }
     }
