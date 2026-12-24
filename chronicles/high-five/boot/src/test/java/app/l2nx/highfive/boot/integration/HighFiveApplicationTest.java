@@ -143,6 +143,7 @@ import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.handler.VoicedCommandHandler;
 import app.l2nx.highfive.html.DialogAction.ScriptEvent;
 import app.l2nx.highfive.html.DialogLinks;
+import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.html.command.FollowLink;
 import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.item.Inventory;
@@ -1861,6 +1862,275 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         private static Quest script() {
             return ScriptManager.getInstance().getScript("DrChaos");
+        }
+    }
+
+    /** What the clients are sent when a script outside the quests is played, to compare a rewritten one with the old one. */
+    @Nested
+    @Order(3)
+    class RecordsOfScripts {
+        private static final int ADENA = 57;
+        private static final Location DRILL_GROUND = new Location(88_347, 56_213, -3_495);
+
+        private enum Play {
+            ASHER(false),
+            PRIEST(false),
+            FLEE(false),
+            TREES(false),
+            POLYMORPH(false),
+            WARPGATE(true),
+            DRILL(true),
+            ICE_CASTLE(true),
+            SHYEED(true),
+            ORFEN(true);
+
+            private final boolean alive;
+
+            Play(boolean alive) {
+                this.alive = alive;
+            }
+        }
+
+        @ParameterizedTest
+        @EnumSource(Play.class)
+        void record(Play play) {
+            final Consumer<RecordedFight> scene = fight -> {
+                fight.record();
+                switch (play) {
+                    case ASHER -> asher(fight);
+                    case PRIEST -> priest(fight);
+                    case FLEE -> flee(fight);
+                    case TREES -> trees(fight);
+                    case POLYMORPH -> polymorph(fight);
+                    case WARPGATE -> warpgate(fight);
+                    case DRILL -> drill(fight);
+                    case ICE_CASTLE -> iceCastle(fight);
+                    case SHYEED -> shyeed(fight);
+                    case ORFEN -> orfen(fight);
+                }
+            };
+            final List<String> lines = StatCalculation.onLoop(() -> play.alive
+                    ? RecordedFight.stageAlive(context, StatScenario::player, 7, scene)
+                    : RecordedFight.stage(context, StatScenario::player, 7, scene));
+            lines.forEach(line -> System.out.println("REC|" + play + "|" + line));
+        }
+
+        private void click(RecordedFight fight, String player, Npc npc, String... links) {
+            fight.act(() -> npc.openTalk(fight.creature(player), 0));
+            for (String link : links) {
+                fight.play(Duration.ofSeconds(1));
+                follow(fight, player, link);
+            }
+            fight.play(Duration.ofSeconds(1));
+        }
+
+        private void follow(RecordedFight fight, String player, String link) {
+            fight.act(() -> ((ContextCommandHandler<Player, FollowLink>)
+                            context.getBean(FollowLink.class.getPackageName() + ".FollowLinkHandler"))
+                    .handle(fight.creature(player), new FollowLink("Script " + link)));
+        }
+
+        private static void arrive(RecordedFight fight, String player) {
+            fight.act(() -> fight.<Player>creature(player).onTeleported());
+            fight.play(Duration.ofSeconds(1));
+        }
+
+        private static void go(RecordedFight fight, String player, Location place) {
+            fight.act(() -> fight.<Player>creature(player).teleToLocation(place, 0, 0));
+            arrive(fight, player);
+        }
+
+        private static Player hero(RecordedFight fight, int level) {
+            final Player[] hero = new Player[1];
+            fight.act(() -> {
+                hero[0] = fight.player("hero", PlayerClass.WARLORD, level, 0);
+                hero[0].setInvul(true);
+            });
+            return hero[0];
+        }
+
+        private static Npc npc(RecordedFight fight, String name, int id, int x) {
+            final Npc[] npc = new Npc[1];
+            fight.act(() -> npc[0] = fight.monster(name, id, x));
+            return npc[0];
+        }
+
+        private void asher(RecordedFight fight) {
+            final Player hero = hero(fight, 80);
+            final Npc asher = npc(fight, "asher", 32_714, 50);
+            fight.act(() -> fight.give(hero, ADENA, 99_999));
+            click(fight, "hero", asher, "Asher 32714-01.html", "Asher teleport");
+            arrive(fight, "hero");
+            go(fight, "hero", new Location(0, 1, 0));
+            click(fight, "hero", asher, "Asher teleport");
+        }
+
+        private void priest(RecordedFight fight) {
+            final Player hero = hero(fight, 19);
+            final Npc priest = npc(fight, "priest", 32_783, 50);
+            click(fight, "hero", priest, "PriestOfBlessing 32783-1.htm");
+            click(fight, "hero", priest, "PriestOfBlessing 32783-2.htm");
+            click(fight, "hero", priest, "PriestOfBlessing buy_voice");
+            click(fight, "hero", priest, "PriestOfBlessing buy_hourglass");
+            fight.act(() -> fight.give(hero, ADENA, 300_000));
+            for (int day = 0; day < 2; day++) {
+                for (int i = 0; i < 2; i++) {
+                    click(fight, "hero", priest, "PriestOfBlessing buy_voice");
+                    click(fight, "hero", priest, "PriestOfBlessing buy_hourglass");
+                    fight.skip(Duration.ofMinutes(61));
+                }
+                fight.skip(Duration.ofHours(20));
+            }
+            for (int level : new int[] {20, 39, 40, 52, 61, 76, 80, 85}) {
+                fight.act(() -> hero.getStat().setLevel((byte) level));
+                click(fight, "hero", priest);
+            }
+        }
+
+        private static void flee(RecordedFight fight) {
+            final Player hero = hero(fight, 40);
+            final Npc elpy = npc(fight, "elpy", 20_432, 100);
+            for (int i = 0; i < 3; i++) {
+                fight.act(() -> elpy.reduceCurrentHp(1, hero, null));
+                fight.play(Duration.ofSeconds(2));
+            }
+        }
+
+        private static void trees(RecordedFight fight) {
+            final Player hero = hero(fight, 60);
+            final Npc near = npc(fight, "near", 27_185, 100);
+            final Npc far = npc(fight, "far", 27_188, 1_700);
+            fight.play(Duration.ofSeconds(5));
+            fight.act(() -> far.reduceCurrentHp(far.getMaxHp() + 1, hero, null));
+            fight.play(Duration.ofSeconds(3));
+            fight.act(() -> near.reduceCurrentHp(near.getMaxHp() + 1, hero, null));
+            fight.play(Duration.ofSeconds(35));
+        }
+
+        private static void polymorph(RecordedFight fight) {
+            final Player hero = hero(fight, 60);
+            int x = 100;
+            for (int id : new int[] {21_258, 21_261, 21_265, 21_271, 21_521}) {
+                final Npc monster = npc(fight, "monster" + id, id, x);
+                x += 150;
+                for (int i = 0; i < 20; i++) {
+                    fight.act(() -> monster.reduceCurrentHp(monster.getMaxHp() * 0.04, hero, null));
+                    fight.play(Duration.ofMillis(500));
+                }
+            }
+        }
+
+        private void warpgate(RecordedFight fight) {
+            final Player hero = hero(fight, 80);
+            final Npc gate = npc(fight, "gate", 32_314, 50);
+            final Location inside = new Location(-11_272, 236_464, -3_248);
+            click(fight, "hero", gate, "Warpgate enter");
+            go(fight, "hero", inside);
+            fight.play(Duration.ofSeconds(2));
+            arrive(fight, "hero");
+            fight.act(() -> ScriptManager.getInstance()
+                    .getScript("Q00130_PathToHellbound")
+                    .newQuestState(hero)
+                    .setState(State.COMPLETED));
+            fight.act(() -> fight.give(hero, 9_994, 1));
+            go(fight, "hero", inside);
+            fight.play(Duration.ofSeconds(3));
+            go(fight, "hero", new Location(0, 1, 0));
+            click(fight, "hero", gate, "Warpgate enter");
+            arrive(fight, "hero");
+            fight.play(Duration.ofSeconds(3));
+        }
+
+        private static void drill(RecordedFight fight) {
+            final Player hero = hero(fight, 85);
+            go(fight, "hero", DRILL_GROUND);
+            fight.play(Duration.ofSeconds(70));
+            for (int i = 0; i < 15; i++) {
+                fight.act(() -> nearest(hero, 22_782).reduceCurrentHp(1, hero, null));
+                fight.play(Duration.ofSeconds(1));
+            }
+            fight.act(() -> {
+                final Npc chief = nearest(hero, 22_775);
+                chief.reduceCurrentHp(chief.getMaxHp() + 1, hero, null);
+            });
+            fight.play(Duration.ofSeconds(130));
+        }
+
+        private void iceCastle(RecordedFight fight) {
+            final Player hero = hero(fight, 81);
+            final Npc jinia = npc(fight, "jinia", 32_781, 50);
+            offerTheCastle(fight, hero, jinia);
+            fight.act(() -> hero.getStat().setLevel((byte) 82));
+            offerTheCastle(fight, hero, jinia);
+            arrive(fight, "hero");
+            fight.play(Duration.ofSeconds(215));
+            arrive(fight, "hero");
+        }
+
+        private void offerTheCastle(RecordedFight fight, Player hero, Npc jinia) {
+            fight.act(() -> hero.showHtml(new HtmlDialog(
+                    jinia.getObjectId(),
+                    "<html><body><a action=\"bypass -h Script IceQueensCastle\">In</a></body></html>")));
+            follow(fight, "hero", "IceQueensCastle");
+            fight.play(Duration.ofSeconds(1));
+        }
+
+        private static void shyeed(RecordedFight fight) {
+            fight.act(() -> begin("QueenShyeed", 25_671, "respawn"));
+            final Player hero = hero(fight, 80);
+            go(fight, "hero", new Location(79_634, -55_000, -6_104));
+            fight.play(Duration.ofSeconds(5));
+            fight.act(() -> nearest(hero, 25_671).reduceCurrentHp(1e9, hero, null));
+            fight.play(Duration.ofSeconds(8));
+            fight.skip(Duration.ofDays(1));
+            fight.play(Duration.ofSeconds(5));
+            fight.act(() -> forget(hero));
+        }
+
+        private static void orfen(RecordedFight fight) {
+            fight.act(() -> begin("Orfen", 29_014, "orfen_unlock"));
+            final Player hero = hero(fight, 50);
+            final Location[] place = new Location[1];
+            fight.act(() -> place[0] = new Location(any(29_014)));
+            go(fight, "hero", place[0]);
+            fight.play(Duration.ofSeconds(12));
+            for (int i = 0; i < 12; i++) {
+                fight.act(() -> any(29_014).reduceCurrentHp(any(29_014).getMaxHp() * 0.05, hero, null));
+                fight.play(Duration.ofSeconds(2));
+                fight.act(hero::onTeleported);
+            }
+            fight.play(Duration.ofSeconds(12));
+            fight.act(() -> any(29_014).reduceCurrentHp(1e9, hero, null));
+            fight.play(Duration.ofSeconds(8));
+            fight.act(() -> forget(hero));
+        }
+
+        /** Whoever stands there has lived by the clock of the server. */
+        private static void begin(String script, int boss, String comes) {
+            ScriptManager.getInstance().getScript(script).cancelAllQuestTimers();
+            World.getVisibleObjects().stream()
+                    .filter(object -> (object instanceof Npc npc) && (npc.getId() == boss))
+                    .map(Npc.class::cast)
+                    .toList()
+                    .forEach(Npc::deleteMe);
+            ServerValue.named(script, "comesAt").set(0);
+            ScriptManager.getInstance().getScript(script).onEvent(comes, null, null);
+        }
+
+        private static Npc any(int id) {
+            return World.getVisibleObjects().stream()
+                    .filter(object -> (object instanceof Npc npc) && !npc.isDead() && (npc.getId() == id))
+                    .map(Npc.class::cast)
+                    .findFirst()
+                    .orElseThrow();
+        }
+
+        private static Npc nearest(Player player, int id) {
+            return World.getVisibleObjects().stream()
+                    .filter(object -> (object instanceof Npc npc) && !npc.isDead() && (npc.getId() == id))
+                    .map(Npc.class::cast)
+                    .min(Comparator.comparingDouble(player::calculateDistance3D).thenComparingInt(Npc::getObjectId))
+                    .orElseThrow();
         }
     }
 
