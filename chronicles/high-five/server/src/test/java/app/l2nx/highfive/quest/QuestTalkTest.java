@@ -9,6 +9,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.item.Bag;
 import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
@@ -18,6 +19,8 @@ import app.l2nx.highfive.script.ScriptPlay;
 import app.l2nx.highfive.script.ScriptRegistration;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
@@ -31,6 +34,7 @@ class QuestTalkTest {
     private static final int GIVER = 1;
     private static final int HELPER = 2;
     private static final int MONSTER = 3;
+    private static final int LETTER = 7571;
 
     @Test
     void talk_shouldSayThereIsNothing_whenNoHandlerFitsTheProgress() {
@@ -118,6 +122,27 @@ class QuestTalkTest {
             assertThat(play.pagesOf(player)).containsExactly("closed.htm", "closed.htm");
             assertThat(WorldLoopExtension.<QuestState>callInPass(() -> player.getQuestState("Closed")))
                     .isNull();
+        }
+    }
+
+    @Test
+    void giveAgain_shouldGiveOneItem_whileItIsOwed() {
+        final Bag bag = new Bag();
+        try (ScriptPlay play = new ScriptPlay(new Letter(bag))) {
+            final Player player = play.player();
+            play.startQuest(player, "Letter", 1);
+            play.talk(player, GIVER);
+            assertThat(bag.content()).as("at another step").isEmpty();
+
+            play.startQuest(player, "Letter", 2);
+            play.talk(player, GIVER);
+            play.talk(player, GIVER);
+            assertThat(bag.content()).isEqualTo(Map.of(LETTER, 1L));
+
+            play.click(player, GIVER, "hand it in");
+            play.talk(player, GIVER);
+            assertThat(bag.content()).as("handed in").isEmpty();
+            assertThat(play.pagesOf(player)).hasSize(4).containsOnly("go.htm");
         }
     }
 
@@ -239,6 +264,24 @@ class QuestTalkTest {
         @Override
         public void register(ScriptRegistration on) {
             new Quests().define(on, 1).start(GIVER).closed("closed.htm");
+        }
+    }
+
+    @RequiredArgsConstructor
+    private static final class Letter implements Script {
+        private static final QuestCounter HANDED_IN = QuestCounter.named("handedIn");
+
+        private final Bag bag;
+
+        @Override
+        public void register(ScriptRegistration on) {
+            final QuestRegistration quest = new Quests().define(on, 1);
+            quest.talk(GIVER).atAnyStep().open("go.htm");
+            quest.giveAgain(bag, GIVER, LETTER, progress -> progress.get(HANDED_IN) == 0, 2);
+            quest.link(GIVER, "hand it in").atStep(2).run(click -> {
+                bag.takeAll(click.player(), LETTER);
+                click.progress().set(HANDED_IN, 1);
+            });
         }
     }
 

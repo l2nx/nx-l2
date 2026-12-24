@@ -70,6 +70,7 @@ public final class Q00010_IntoTheWorld implements Script {
 
         quest.talk(REED).atStep(VISIT_REED).open("30520-01.html");
         quest.talk(REED).atStep(VISIT_GERALD).open("30520-03.html");
+        quest.giveAgain(items, REED, VERY_EXPENSIVE_NECKLACE, VISIT_GERALD);
         quest.talk(REED).atStep(REPORT_TO_REED).open("30520-04.html");
         quest.talk(REED).atStep(RETURN_TO_BALANKI).open("30520-06.html");
         quest.link(REED, "30520-02.html").atStep(VISIT_REED).run(this::handOverNecklace);

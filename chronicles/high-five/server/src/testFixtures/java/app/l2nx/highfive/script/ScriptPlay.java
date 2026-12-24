@@ -87,6 +87,7 @@ public final class ScriptPlay implements AutoCloseable {
         statics.add(npcData);
 
         final ItemTemplate anyItem = mock(ItemTemplate.class);
+        when(anyItem.isQuestItem()).thenReturn(true);
         final ItemData items = mock(ItemData.class);
         when(items.getTemplate(anyInt())).thenReturn(anyItem);
         final MockedStatic<ItemData> itemData = mockStatic(ItemData.class);

@@ -4,8 +4,6 @@
  */
 package app.l2nx.highfive.quest;
 
-import java.util.HashSet;
-import java.util.Set;
 import java.util.function.Function;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -16,12 +14,7 @@ public final class StepChoice<T> {
     private final Function<Steps, T> next;
 
     public T atStep(int step, int... more) {
-        final Set<Integer> numbers = new HashSet<>();
-        numbers.add(step);
-        for (int other : more) {
-            numbers.add(other);
-        }
-        return next.apply(new Steps(numbers));
+        return next.apply(Steps.of(step, more));
     }
 
     /** At every step of a started quest. */

@@ -89,8 +89,11 @@ public final class Q00034_InSearchOfCloth implements Script {
         quest.talk(VARAN).atStep(RETURN_TO_RADIA_FROM_VARAN).open("30294-03.html");
         quest.talk(RALFORD).atStep(GO_TO_RALFORD).open("30165-01.html");
         quest.talk(RALFORD).atStep(SQUASH_THE_SPIDERS).open("30165-03.html");
-        quest.talk(RALFORD).atStep(RETURN_TO_RALFORD).open("30165-04.html");
+        quest.talk(RALFORD)
+                .atStep(RETURN_TO_RALFORD)
+                .run(talk -> talk.open(hasSpinnerets(talk.player()) ? "30165-04.html" : "30165-03.html"));
         quest.talk(RALFORD).atStep(RETURN_TO_RADIA).open("30165-06.html");
+        quest.giveAgain(items, RALFORD, SKEIN_OF_YARN, RETURN_TO_RADIA);
 
         quest.link(VARAN, "30294-02.html").atStep(GO_TO_VARAN).run(click -> {
             click.progress().advanceTo(RETURN_TO_RADIA_FROM_VARAN);
@@ -107,7 +110,14 @@ public final class Q00034_InSearchOfCloth implements Script {
         quest.link(RALFORD, "30165-05.html").atStep(RETURN_TO_RALFORD).run(this::spin);
         quest.link(RADIA, "30088-10.html").atStep(RETURN_TO_RADIA).run(this::weave);
 
-        quest.kill(MOBS).atStep(SQUASH_THE_SPIDERS).byRandomMember().run(this::collect);
+        quest.kill(MOBS)
+                .atStep(SQUASH_THE_SPIDERS, RETURN_TO_RALFORD)
+                .byRandomMember(player -> !hasSpinnerets(player))
+                .run(this::collect);
+    }
+
+    private boolean hasSpinnerets(Player player) {
+        return items.count(player, SPINNERET) >= SPINNERET_COUNT;
     }
 
     private void collect(QuestKill kill) {

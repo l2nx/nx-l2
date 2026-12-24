@@ -77,6 +77,7 @@ public final class Q00131_BirdInACage implements Script {
         quest.talk(KANIS).atStep(HEAR_THE_STORY).run(this::continueTheStory);
         quest.talk(KANIS).atStep(RESCUE_PARME).open("32264-13.html");
         quest.talk(KANIS).atStep(DELIVER_THE_LETTER).run(this::askForTheLetter);
+        quest.giveAgain(items, KANIS, ECHO_CRYSTAL_OF_FREE_THOUGHT, RESCUE_PARME, DELIVER_THE_LETTER);
 
         quest.link(KANIS, "32264-06.html")
                 .atStep(HEAR_THE_STORY)
@@ -91,9 +92,14 @@ public final class Q00131_BirdInACage implements Script {
         quest.link(KANIS, "32264-19.html").atStep(DELIVER_THE_LETTER).run(this::reward);
 
         quest.talk(PARME).atStep(HEAR_THE_STORY).open("32271-01.html");
-        quest.talk(PARME).atStep(RESCUE_PARME).open("32271-02.html");
-        quest.link(PARME, "32271-03.html").atStep(RESCUE_PARME).open();
-        quest.link(PARME, "32271-04.html").atStep(RESCUE_PARME).run(this::leaveTheCave);
+        // Who has lost her letter comes back for another one.
+        quest.talk(PARME).atStep(RESCUE_PARME, DELIVER_THE_LETTER).open("32271-02.html");
+        quest.link(PARME, "32271-03.html")
+                .atStep(RESCUE_PARME, DELIVER_THE_LETTER)
+                .open();
+        quest.link(PARME, "32271-04.html")
+                .atStep(RESCUE_PARME, DELIVER_THE_LETTER)
+                .run(this::leaveTheCave);
     }
 
     private void continueTheStory(QuestTalk talk) {
@@ -126,8 +132,12 @@ public final class Q00131_BirdInACage implements Script {
     }
 
     private void leaveTheCave(QuestClick click) {
-        items.give(click.player(), PARMES_LETTER, 1);
-        click.progress().advanceTo(DELIVER_THE_LETTER);
+        if ((click.progress().get(LETTER_HANDED_OVER) == 0) && !items.has(click.player(), PARMES_LETTER)) {
+            items.give(click.player(), PARMES_LETTER, 1);
+        }
+        if (click.progress().isAtStep(RESCUE_PARME)) {
+            click.progress().advanceTo(DELIVER_THE_LETTER);
+        }
         movements.teleport(click.player(), INSTANCE_EXIT, 0);
         click.open("32271-04.html");
     }

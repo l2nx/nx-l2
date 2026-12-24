@@ -6,6 +6,8 @@ package app.l2nx.highfive.quest;
 
 import app.l2nx.highfive.data.xml.ItemData;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.item.ItemTemplate;
+import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Arrays;
@@ -54,6 +56,23 @@ public final class QuestRegistration {
     /** As {@link #talkAfterwards(int)}, only for these players: to the others the NPC talks as without it. */
     public QuestTalkAnswer talkAfterwards(int npcId, Predicate<Player> who) {
         return new QuestTalkAnswer(on, talksAt(npcId), Steps.COMPLETED, who, on.begin("a talk with the NPC " + npcId));
+    }
+
+    /**
+     * A lost item does not lock the quest: the NPC who gave it gives it again to whoever talks with them at these
+     * steps and has none. Only for an item that nobody else can get from the player.
+     */
+    public void giveAgain(Items items, int npcId, int itemId, int step, int... more) {
+        giveAgain(items, npcId, itemId, _ -> true, step, more);
+    }
+
+    /** @param owed whether the player has not handed the item in yet, where the step does not tell */
+    public void giveAgain(Items items, int npcId, int itemId, Predicate<QuestProgress> owed, int step, int... more) {
+        final ItemTemplate item = ItemData.getInstance().getTemplate(itemId);
+        if ((item == null) || !item.isQuestItem()) {
+            on.mistake("no quest item " + itemId + " to give again");
+        }
+        talksAt(npcId).giveAgain(items, itemId, Steps.of(step, more), owed);
     }
 
     /** @param events the fixed texts of the links after the name of the script */
