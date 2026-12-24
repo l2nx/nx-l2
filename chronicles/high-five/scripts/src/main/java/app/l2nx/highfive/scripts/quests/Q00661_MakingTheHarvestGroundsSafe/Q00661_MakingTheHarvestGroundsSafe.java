@@ -22,20 +22,22 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00661_MakingTheHarvestGroundsSafe;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.holders.ItemChanceHolder;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import java.util.HashMap;
-import java.util.Map;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Making the Harvest Grounds Safe (661)
  * @author Mobius
  */
-public class Q00661_MakingTheHarvestGroundsSafe extends Quest {
+@RequiredArgsConstructor
+public final class Q00661_MakingTheHarvestGroundsSafe implements Script {
     // NPC
     private static final int NORMAN = 30210;
 
@@ -45,102 +47,62 @@ public class Q00661_MakingTheHarvestGroundsSafe extends Quest {
     private static final int YOUNG_ARANEID_CLAW = 8285;
 
     // Monsters
-    private static final Map<Integer, ItemChanceHolder> MONSTER_CHANCES = new HashMap<>();
-
-    static {
-        MONSTER_CHANCES.put(21095, new ItemChanceHolder(BIG_HORNET_STING, 0.508)); // Giant Poison Bee
-        MONSTER_CHANCES.put(21096, new ItemChanceHolder(CLOUD_GEM, 0.5)); // Cloudy Beast
-        MONSTER_CHANCES.put(21097, new ItemChanceHolder(YOUNG_ARANEID_CLAW, 0.516)); // Young Araneid
-    }
+    private static final int GIANT_POISON_BEE = 21095;
+    private static final int CLOUDY_BEAST = 21096;
+    private static final int YOUNG_ARANEID = 21097;
 
     // Misc
     private static final int MIN_LEVEL = 21;
+    private static final int TROPHIES_FOR_BONUS = 10;
+    private static final int BONUS = 5773;
+    private static final int NO_LIMIT = 0;
 
-    public Q00661_MakingTheHarvestGroundsSafe() {
-        super(661);
-        addStartNpc(NORMAN);
-        addTalkId(NORMAN);
-        addKillId(MONSTER_CHANCES.keySet());
-        registerQuestItems(BIG_HORNET_STING, CLOUD_GEM, YOUNG_ARANEID_CLAW);
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs == null) {
-            return htmltext;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 661).items(BIG_HORNET_STING, CLOUD_GEM, YOUNG_ARANEID_CLAW);
 
-        switch (event) {
-            case "30210-01.htm":
-            case "30210-02.htm":
-            case "30210-04.html":
-            case "30210-06.html": {
-                htmltext = event;
-                break;
-            }
-            case "30210-03.htm": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    htmltext = event;
-                }
-                break;
-            }
-            case "30210-08.html": {
-                final long stingCount = getQuestItemsCount(player, BIG_HORNET_STING);
-                final long gemCount = getQuestItemsCount(player, CLOUD_GEM);
-                final long clawCount = getQuestItemsCount(player, YOUNG_ARANEID_CLAW);
-                long reward = (57 * stingCount) + (56 * gemCount) + (60 * clawCount);
-                if ((stingCount + gemCount + clawCount) >= 10) {
-                    reward += 5773;
-                }
+        quest.start(NORMAN)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30210-02.htm")
+                .offer("30210-01.htm")
+                .accept("30210-03.htm");
+        quest.talk(NORMAN).atAnyStep().run(this::showProgress);
+        quest.link(NORMAN, "30210-08.html").atAnyStep().run(this::sellTrophies);
+        quest.link(NORMAN, "30210-06.html").atAnyStep().open();
+        quest.link(NORMAN, "30210-09.html").atAnyStep().run(this::leave);
 
-                takeItems(player, BIG_HORNET_STING, -1);
-                takeItems(player, CLOUD_GEM, -1);
-                takeItems(player, YOUNG_ARANEID_CLAW, -1);
-                giveAdena(player, reward, true);
-                htmltext = event;
-                break;
-            }
-            case "30210-09.html": {
-                qs.exitQuest(true, true);
-                htmltext = event;
-                break;
-            }
-        }
-
-        return htmltext;
+        quest.kill(GIANT_POISON_BEE).atAnyStep().byRandomMember().run(kill -> collect(kill, BIG_HORNET_STING, 0.508));
+        quest.kill(CLOUDY_BEAST).atAnyStep().byRandomMember().run(kill -> collect(kill, CLOUD_GEM, 0.5));
+        quest.kill(YOUNG_ARANEID).atAnyStep().byRandomMember().run(kill -> collect(kill, YOUNG_ARANEID_CLAW, 0.516));
     }
 
-    @Override
-    public String onTalk(Npc npc, Player talker) {
-        final QuestState qs = getQuestState(talker, true);
-        String htmltext = getNoQuestMsg(talker);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (talker.getLevel() >= MIN_LEVEL) ? "30210-01.htm" : "30210-02.htm";
-                break;
-            }
-            case State.STARTED: {
-                if (hasQuestItems(talker, BIG_HORNET_STING, CLOUD_GEM, YOUNG_ARANEID_CLAW)) {
-                    htmltext = "30210-04.html";
-                } else {
-                    htmltext = "30210-05.html";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+    private void collect(QuestKill kill, int item, double chance) {
+        items.collect(kill.player(), kill.npc(), item, 1, NO_LIMIT, chance);
     }
 
-    @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, -1, 3, npc);
-        if (qs != null) {
-            final ItemChanceHolder item = MONSTER_CHANCES.get(npc.getId());
-            giveItemRandomly(qs.getPlayer(), npc, item.getId(), item.getCount(), 0, item.getChance(), true);
+    private void showProgress(QuestTalk talk) {
+        final boolean hasEveryKind = items.hasAll(talk.player(), BIG_HORNET_STING, CLOUD_GEM, YOUNG_ARANEID_CLAW);
+        talk.open(hasEveryKind ? "30210-04.html" : "30210-05.html");
+    }
+
+    private void sellTrophies(QuestClick click) {
+        final long stings = items.count(click.player(), BIG_HORNET_STING);
+        final long gems = items.count(click.player(), CLOUD_GEM);
+        final long claws = items.count(click.player(), YOUNG_ARANEID_CLAW);
+        long reward = (57 * stings) + (56 * gems) + (60 * claws);
+        if ((stings + gems + claws) >= TROPHIES_FOR_BONUS) {
+            reward += BONUS;
         }
+
+        items.takeAll(click.player(), BIG_HORNET_STING, CLOUD_GEM, YOUNG_ARANEID_CLAW);
+        items.rewardAdena(click.player(), reward);
+        click.open("30210-08.html");
+    }
+
+    private void leave(QuestClick click) {
+        click.progress().finishRepeatable();
+        click.open("30210-09.html");
     }
 }

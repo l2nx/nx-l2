@@ -19,42 +19,25 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00638_SeekersOfTheHolyGrail;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.item.holders.ItemChanceHolder;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import java.util.HashMap;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
-import lombok.Getter;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Seekers Of The Holy Grail (638)
  * @author netvirus
  */
-public class Q00638_SeekersOfTheHolyGrail extends Quest {
-    private static class DropInfo extends ItemChanceHolder {
-        @Getter
-        private final int keyId;
-
-        @Getter
-        private final int keyChance;
-
-        @Getter
-        private final int keyCount;
-
-        public DropInfo(int itemId, double chance) {
-            this(itemId, chance, 0, 0, 0);
-        }
-
-        public DropInfo(int itemId, double chance, int keyId, int keyChance, int count) {
-            super(itemId, chance);
-            this.keyId = keyId;
-            this.keyChance = keyChance;
-            keyCount = count;
-        }
-    }
-
+@RequiredArgsConstructor
+public final class Q00638_SeekersOfTheHolyGrail implements Script {
     // NPC
     private static final int INNOCENTIN = 31328;
 
@@ -64,153 +47,132 @@ public class Q00638_SeekersOfTheHolyGrail extends Quest {
     private static final int CHAPEL_KEY = 8274;
     private static final int KEY_OF_DARKNESS = 8275;
 
-    // Misc
-    private static final int MIN_LEVEL = 73;
-    private static final int TOTEMS_REQUIRED_COUNT = 2000;
-
     // Rewards
     private static final int SCROLL_ENCHANT_W_S = 959;
     private static final int SCROLL_ENCHANT_A_S = 960;
+    private static final int ADENA = 3576000;
 
-    // Mobs
-    private static final Map<Integer, DropInfo> MOBS_DROP_CHANCES = new HashMap<>();
+    // Misc
+    private static final int MIN_LEVEL = 73;
+    private static final int REQUIRED_TOTEM_COUNT = 2000;
+    private static final int PERCENT_OF_A_SCROLL = 80;
+    private static final int NO_LIMIT = 0;
 
-    static {
-        MOBS_DROP_CHANCES.put(22136, new DropInfo(TOTEM, 0.55)); // Gatekeeper Zombie
-        MOBS_DROP_CHANCES.put(22137, new DropInfo(TOTEM, 0.06)); // Penance Guard
-        MOBS_DROP_CHANCES.put(22138, new DropInfo(TOTEM, 0.06)); // Chapel Guard
-        MOBS_DROP_CHANCES.put(22139, new DropInfo(TOTEM, 0.54)); // Old Aristocrat's Soldier
-        MOBS_DROP_CHANCES.put(22140, new DropInfo(TOTEM, 0.54)); // Zombie Worker
-        MOBS_DROP_CHANCES.put(22141, new DropInfo(TOTEM, 0.55)); // Forgotten Victim
-        MOBS_DROP_CHANCES.put(22142, new DropInfo(TOTEM, 0.54)); // Triol's Layperson
-        MOBS_DROP_CHANCES.put(22143, new DropInfo(TOTEM, 0.62, CHAPEL_KEY, 100, 1)); // Triol's Believer
-        MOBS_DROP_CHANCES.put(22144, new DropInfo(TOTEM, 0.54)); // Resurrected Temple Knight
-        MOBS_DROP_CHANCES.put(22145, new DropInfo(TOTEM, 0.53)); // Ritual Sacrifice
-        MOBS_DROP_CHANCES.put(22146, new DropInfo(TOTEM, 0.54, KEY_OF_DARKNESS, 10, 1)); // Triol's Priest
-        MOBS_DROP_CHANCES.put(22147, new DropInfo(TOTEM, 0.55)); // Ritual Offering
-        MOBS_DROP_CHANCES.put(22148, new DropInfo(TOTEM, 0.45)); // Triol's Believer
-        MOBS_DROP_CHANCES.put(22149, new DropInfo(TOTEM, 0.54, ANTEROOM_KEY, 100, 6)); // Ritual Offering
-        MOBS_DROP_CHANCES.put(22150, new DropInfo(TOTEM, 0.46)); // Triol's Believer
-        MOBS_DROP_CHANCES.put(22151, new DropInfo(TOTEM, 0.62, KEY_OF_DARKNESS, 10, 1)); // Triol's Priest
-        MOBS_DROP_CHANCES.put(22152, new DropInfo(TOTEM, 0.55)); // Temple Guard
-        MOBS_DROP_CHANCES.put(22153, new DropInfo(TOTEM, 0.54)); // Temple Guard Captain
-        MOBS_DROP_CHANCES.put(22154, new DropInfo(TOTEM, 0.53)); // Ritual Sacrifice
-        MOBS_DROP_CHANCES.put(22155, new DropInfo(TOTEM, 0.75)); // Triol's High Priest
-        MOBS_DROP_CHANCES.put(22156, new DropInfo(TOTEM, 0.67)); // Triol's Priest
-        MOBS_DROP_CHANCES.put(22157, new DropInfo(TOTEM, 0.66)); // Triol's Priest
-        MOBS_DROP_CHANCES.put(22158, new DropInfo(TOTEM, 0.67)); // Triol's Believer
-        MOBS_DROP_CHANCES.put(22159, new DropInfo(TOTEM, 0.75)); // Triol's High Priest
-        MOBS_DROP_CHANCES.put(22160, new DropInfo(TOTEM, 0.67)); // Triol's Priest
-        MOBS_DROP_CHANCES.put(22161, new DropInfo(TOTEM, 0.78)); // Ritual Sacrifice
-        MOBS_DROP_CHANCES.put(22162, new DropInfo(TOTEM, 0.67)); // Triol's Believer
-        MOBS_DROP_CHANCES.put(22163, new DropInfo(TOTEM, 0.87)); // Triol's High Priest
-        MOBS_DROP_CHANCES.put(22164, new DropInfo(TOTEM, 0.67)); // Triol's Believer
-        MOBS_DROP_CHANCES.put(22165, new DropInfo(TOTEM, 0.66)); // Triol's Priest
-        MOBS_DROP_CHANCES.put(22166, new DropInfo(TOTEM, 0.66)); // Triol's Believer
-        MOBS_DROP_CHANCES.put(22167, new DropInfo(TOTEM, 0.75)); // Triol's High Priest
-        MOBS_DROP_CHANCES.put(22168, new DropInfo(TOTEM, 0.66)); // Triol's Priest
-        MOBS_DROP_CHANCES.put(22169, new DropInfo(TOTEM, 0.78)); // Ritual Sacrifice
-        MOBS_DROP_CHANCES.put(22170, new DropInfo(TOTEM, 0.67)); // Triol's Believer
-        MOBS_DROP_CHANCES.put(22171, new DropInfo(TOTEM, 0.87)); // Triol's High Priest
-        MOBS_DROP_CHANCES.put(22172, new DropInfo(TOTEM, 0.78)); // Ritual Sacrifice
-        MOBS_DROP_CHANCES.put(22173, new DropInfo(TOTEM, 0.66)); // Triol's Priest
-        MOBS_DROP_CHANCES.put(22174, new DropInfo(TOTEM, 0.67)); // Triol's Priest
-        MOBS_DROP_CHANCES.put(22175, new DropInfo(TOTEM, 0.03)); // Andreas' Captain of the Royal Guard
-        MOBS_DROP_CHANCES.put(22176, new DropInfo(TOTEM, 0.03)); // Andreas' Royal Guards
-        MOBS_DROP_CHANCES.put(22188, new DropInfo(TOTEM, 0.03)); // Andreas' Captain of the Royal Guard
-        MOBS_DROP_CHANCES.put(22189, new DropInfo(TOTEM, 0.03)); // Andreas' Royal Guards
-        MOBS_DROP_CHANCES.put(22190, new DropInfo(TOTEM, 0.03)); // Ritual Sacrifice
-        MOBS_DROP_CHANCES.put(22191, new DropInfo(TOTEM, 0.03)); // Andreas' Captain of the Royal Guard
-        MOBS_DROP_CHANCES.put(22192, new DropInfo(TOTEM, 0.03)); // Andreas' Royal Guards
-        MOBS_DROP_CHANCES.put(22193, new DropInfo(TOTEM, 0.03)); // Andreas' Royal Guards
-        MOBS_DROP_CHANCES.put(22194, new DropInfo(TOTEM, 0.03)); // Penance Guard
-        MOBS_DROP_CHANCES.put(22194, new DropInfo(TOTEM, 0.03)); // Ritual Sacrifice
-    }
+    @Builder(toBuilder = true)
+    private record Key(int itemId, int count, int percent) {}
 
-    public Q00638_SeekersOfTheHolyGrail() {
-        super(638);
-        addStartNpc(INNOCENTIN);
-        addTalkId(INNOCENTIN);
-        addKillId(MOBS_DROP_CHANCES.keySet());
-        registerQuestItems(TOTEM);
-    }
+    // Keys, which fall together with a totem.
+    private static final Map<Integer, Key> KEYS = Map.of(
+            22143, Key.builder().itemId(CHAPEL_KEY).count(1).percent(100).build(), // Triol's Believer
+            22146, Key.builder().itemId(KEY_OF_DARKNESS).count(1).percent(10).build(), // Triol's Priest
+            22149, Key.builder().itemId(ANTEROOM_KEY).count(6).percent(100).build(), // Ritual Offering
+            22151, Key.builder().itemId(KEY_OF_DARKNESS).count(1).percent(10).build()); // Triol's Priest
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs == null) {
-            return htmltext;
-        }
+    // Monsters
+    private static final Map<Integer, Double> CHANCES_OF_A_TOTEM = Map.ofEntries(
+            Map.entry(22136, 0.55), // Gatekeeper Zombie
+            Map.entry(22137, 0.06), // Penance Guard
+            Map.entry(22138, 0.06), // Chapel Guard
+            Map.entry(22139, 0.54), // Old Aristocrat's Soldier
+            Map.entry(22140, 0.54), // Zombie Worker
+            Map.entry(22141, 0.55), // Forgotten Victim
+            Map.entry(22142, 0.54), // Triol's Layperson
+            Map.entry(22143, 0.62), // Triol's Believer
+            Map.entry(22144, 0.54), // Resurrected Temple Knight
+            Map.entry(22145, 0.53), // Ritual Sacrifice
+            Map.entry(22146, 0.54), // Triol's Priest
+            Map.entry(22147, 0.55), // Ritual Offering
+            Map.entry(22148, 0.45), // Triol's Believer
+            Map.entry(22149, 0.54), // Ritual Offering
+            Map.entry(22150, 0.46), // Triol's Believer
+            Map.entry(22151, 0.62), // Triol's Priest
+            Map.entry(22152, 0.55), // Temple Guard
+            Map.entry(22153, 0.54), // Temple Guard Captain
+            Map.entry(22154, 0.53), // Ritual Sacrifice
+            Map.entry(22155, 0.75), // Triol's High Priest
+            Map.entry(22156, 0.67), // Triol's Priest
+            Map.entry(22157, 0.66), // Triol's Priest
+            Map.entry(22158, 0.67), // Triol's Believer
+            Map.entry(22159, 0.75), // Triol's High Priest
+            Map.entry(22160, 0.67), // Triol's Priest
+            Map.entry(22161, 0.78), // Ritual Sacrifice
+            Map.entry(22162, 0.67), // Triol's Believer
+            Map.entry(22163, 0.87), // Triol's High Priest
+            Map.entry(22164, 0.67), // Triol's Believer
+            Map.entry(22165, 0.66), // Triol's Priest
+            Map.entry(22166, 0.66), // Triol's Believer
+            Map.entry(22167, 0.75), // Triol's High Priest
+            Map.entry(22168, 0.66), // Triol's Priest
+            Map.entry(22169, 0.78), // Ritual Sacrifice
+            Map.entry(22170, 0.67), // Triol's Believer
+            Map.entry(22171, 0.87), // Triol's High Priest
+            Map.entry(22172, 0.78), // Ritual Sacrifice
+            Map.entry(22173, 0.66), // Triol's Priest
+            Map.entry(22174, 0.67), // Triol's Priest
+            Map.entry(22175, 0.03), // Andreas' Captain of the Royal Guard
+            Map.entry(22176, 0.03), // Andreas' Royal Guards
+            Map.entry(22188, 0.03), // Andreas' Captain of the Royal Guard
+            Map.entry(22189, 0.03), // Andreas' Royal Guards
+            Map.entry(22190, 0.03), // Ritual Sacrifice
+            Map.entry(22191, 0.03), // Andreas' Captain of the Royal Guard
+            Map.entry(22192, 0.03), // Andreas' Royal Guards
+            Map.entry(22193, 0.03), // Andreas' Royal Guards
+            Map.entry(22194, 0.03), // Penance Guard
+            Map.entry(22195, 0.03)); // Ritual Sacrifice
 
-        switch (event) {
-            case "31328-03.htm": {
-                if (qs.isCreated()) {
-                    qs.startQuest();
-                    htmltext = event;
-                }
-                break;
-            }
-            case "31328-06.html": {
-                if (qs.isStarted()) {
-                    htmltext = event;
-                }
-                break;
-            }
-            case "reward": {
-                if (qs.isStarted() && (getQuestItemsCount(player, TOTEM) >= TOTEMS_REQUIRED_COUNT)) {
-                    if (getRandom(100) < 80) {
-                        if (getRandomBoolean()) {
-                            giveItems(player, SCROLL_ENCHANT_A_S, 1);
-                        } else {
-                            giveItems(player, SCROLL_ENCHANT_W_S, 1);
-                        }
-
-                        htmltext = "31328-07.html";
-                    } else {
-                        giveAdena(player, 3576000, true);
-                        htmltext = "31328-08.html";
-                    }
-
-                    takeItems(player, TOTEM, 2000);
-                }
-                break;
-            }
-            case "31328-09.html": {
-                if (qs.isStarted()) {
-                    qs.exitQuest(true, true);
-                    htmltext = "31328-09.html";
-                }
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player killer, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(killer, -1, 3, npc);
-        if (qs != null) {
-            final DropInfo info = MOBS_DROP_CHANCES.get(npc.getId());
-            if (giveItemRandomly(qs.getPlayer(), npc, info.getId(), 1, 0, info.getChance(), true)
-                    && (info.getKeyId() > 0)
-                    && (getRandom(100) < info.getKeyChance())) {
-                giveItems(qs.getPlayer(), info.getKeyId(), info.getKeyCount());
-            }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 638).items(TOTEM);
+
+        quest.start(INNOCENTIN)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "31328-02.htm")
+                .offer("31328-01.htm")
+                .accept("31328-03.htm");
+        quest.talk(INNOCENTIN).atAnyStep().run(this::report);
+        quest.link(INNOCENTIN, "31328-06.html").atAnyStep().open();
+        quest.link(INNOCENTIN, "reward").atAnyStep().run(this::reward);
+        quest.link(INNOCENTIN, "31328-09.html").atAnyStep().run(this::quit);
+
+        CHANCES_OF_A_TOTEM.forEach((monster, chance) ->
+                quest.kill(monster).atAnyStep().byRandomMember().run(kill -> collect(kill, chance)));
+    }
+
+    private void collect(QuestKill kill, double chance) {
+        if (!items.collect(kill.player(), kill.npc(), TOTEM, 1, NO_LIMIT, chance)) {
+            return;
+        }
+
+        final Key key = KEYS.get(kill.npc().getId());
+        if ((key != null) && (ClockBridge.random().nextInt(100) < key.percent())) {
+            items.give(kill.player(), key.itemId(), key.count());
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            htmltext = ((player.getLevel() >= MIN_LEVEL) ? "31328-01.htm" : "31328-02.htm");
-        } else if (qs.isStarted()) {
-            htmltext =
-                    ((getQuestItemsCount(player, TOTEM) >= TOTEMS_REQUIRED_COUNT) ? "31328-04.html" : "31328-05.html");
+    private void report(QuestTalk talk) {
+        talk.open(items.count(talk.player(), TOTEM) >= REQUIRED_TOTEM_COUNT ? "31328-04.html" : "31328-05.html");
+    }
+
+    private void reward(QuestClick click) {
+        if (items.count(click.player(), TOTEM) < REQUIRED_TOTEM_COUNT) {
+            return;
         }
 
-        return htmltext;
+        if (ClockBridge.random().nextInt(100) < PERCENT_OF_A_SCROLL) {
+            final int scroll = ClockBridge.random().nextBoolean() ? SCROLL_ENCHANT_A_S : SCROLL_ENCHANT_W_S;
+            items.give(click.player(), scroll, 1);
+            click.open("31328-07.html");
+        } else {
+            items.rewardAdena(click.player(), ADENA);
+            click.open("31328-08.html");
+        }
+        items.take(click.player(), TOTEM, REQUIRED_TOTEM_COUNT);
+    }
+
+    private void quit(QuestClick click) {
+        click.progress().finishRepeatable();
+        click.open("31328-09.html");
     }
 }
