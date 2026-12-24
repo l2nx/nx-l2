@@ -23,15 +23,17 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.hellbound.Hellbound;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.holders.SkillHolder;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.HellboundEngine;
 
 /**
  * Manages Naia's cast on the Hellbound Core
  * @author GKR
  */
 public class HellboundCore extends Script {
+    private static final Hellbound HELLBOUND = new Hellbound();
+
     // NPCs
     private static final int NAIA = 18484;
     private static final int HELLBOUND_CORE = 32331;
@@ -45,7 +47,7 @@ public class HellboundCore extends Script {
 
     @Override
     public String onEvent(String event, Npc npc, Player player) {
-        if (event.equalsIgnoreCase("cast") && (HellboundEngine.getInstance().getLevel() <= 6)) {
+        if (event.equalsIgnoreCase("cast") && (HELLBOUND.level() <= 6)) {
             World.forEachVisibleObjectInRange(npc, Creature.class, 900, naia -> {
                 if ((naia != null)
                         && naia.isMonster()

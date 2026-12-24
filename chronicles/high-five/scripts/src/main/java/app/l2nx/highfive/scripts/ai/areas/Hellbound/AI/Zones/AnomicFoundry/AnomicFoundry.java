@@ -31,9 +31,9 @@ import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.instance.Monster;
 import app.l2nx.highfive.entity.spawns.Spawn;
+import app.l2nx.highfive.hellbound.Hellbound;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.mechanics.skill.Skill;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.HellboundEngine;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -42,6 +42,8 @@ import java.util.Map;
  * @author GKR
  */
 public class AnomicFoundry extends Script {
+    private static final Hellbound HELLBOUND = new Hellbound();
+
     // NPCs
     private static int LABORER = 22396;
     private static int FOREMAN = 22397;
@@ -80,7 +82,7 @@ public class AnomicFoundry extends Script {
     @Override
     public String onEvent(String event, Npc npc, Player player) {
         if (event.equalsIgnoreCase("make_spawn_1")) {
-            if (HellboundEngine.getInstance().getLevel() >= 10) {
+            if (HELLBOUND.level() >= 10) {
                 final int idx = getRandom(3);
                 if (spawned[idx] < SPAWNS[idx][5]) {
                     addSpawn(

@@ -21,14 +21,16 @@ package app.l2nx.highfive.scripts.ai.areas.Hellbound.AI.NPC.Jude;
 
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.hellbound.Hellbound;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.HellboundEngine;
 
 /**
  * Jude AI.
  * @author DS
  */
 public class Jude extends Script {
+    private static final Hellbound HELLBOUND = new Hellbound();
+
     // NPCs
     private static final int JUDE = 32356;
     private static final int NATIVE_TREASURE = 9684;
@@ -43,8 +45,7 @@ public class Jude extends Script {
     @Override
     public String onEvent(String event, Npc npc, Player player) {
         if ("TreasureSacks".equalsIgnoreCase(event)) {
-            if ((HellboundEngine.getInstance().getLevel() == 3)
-                    && (getQuestItemsCount(player, NATIVE_TREASURE) >= 40)) {
+            if ((HELLBOUND.level() == 3) && (getQuestItemsCount(player, NATIVE_TREASURE) >= 40)) {
                 takeItems(player, NATIVE_TREASURE, 40);
                 giveItems(player, RING_OF_WIND_MASTERY, 1);
                 return "32356-02.htm";
@@ -58,7 +59,7 @@ public class Jude extends Script {
 
     @Override
     public String onFirstTalk(Npc npc, Player player) {
-        switch (HellboundEngine.getInstance().getLevel()) {
+        switch (HELLBOUND.level()) {
             case 0:
             case 1:
             case 2: {

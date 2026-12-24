@@ -31,6 +31,7 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.entity.instancezone.InstanceWorld;
 import app.l2nx.highfive.entity.item.enums.ItemProcessType;
+import app.l2nx.highfive.hellbound.Hellbound;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.InstanceScript;
@@ -41,7 +42,6 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.reflection.EntryRefusals;
 import app.l2nx.highfive.script.TimerScope;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.HellboundEngine;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.world.combat.Disposition;
 import java.time.Duration;
@@ -51,6 +51,8 @@ import java.time.Duration;
  * @author GKR
  */
 public class UrbanArea extends InstanceScript {
+    private static final Hellbound HELLBOUND = new Hellbound();
+
     // NPCs
     private static final int TOMBSTONE = 32343;
     private static final int KANAF = 32346;
@@ -107,7 +109,7 @@ public class UrbanArea extends InstanceScript {
         String htmltext = null;
         if (npc.getId() == KANAF) {
             if (!player.isGM()) {
-                if (HellboundEngine.getInstance().getLevel() < 10) {
+                if (HELLBOUND.level() < 10) {
                     htmltext = "32346-lvl.htm";
                 }
 
@@ -175,7 +177,7 @@ public class UrbanArea extends InstanceScript {
 
                     npc.say(ChatType.NPC_GENERAL, NATIVES_NPCSTRING_ID[0]);
                     npc.say(ChatType.NPC_GENERAL, NATIVES_NPCSTRING_ID[1]);
-                    HellboundEngine.getInstance().updateTrust(10, true);
+                    HELLBOUND.addTrust(10);
                     npc.scheduleDespawn(3000);
 
                     // Try to call Amaskari

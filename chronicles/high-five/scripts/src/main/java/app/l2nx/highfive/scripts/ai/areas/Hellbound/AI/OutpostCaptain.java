@@ -24,14 +24,16 @@ import app.l2nx.highfive.door.Doors;
 import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.hellbound.Hellbound;
 import app.l2nx.highfive.mechanics.script.Script;
-import app.l2nx.highfive.scripts.ai.areas.Hellbound.HellboundEngine;
 
 /**
  * Outpost Captain's AI.
  * @author DS
  */
 public class OutpostCaptain extends Script {
+    private static final Hellbound HELLBOUND = new Hellbound();
+
     // NPCs
     private static final int CAPTAIN = 18466;
     private static final int[] DEFENDERS = {
@@ -52,8 +54,8 @@ public class OutpostCaptain extends Script {
             Doors.open(door);
         }
 
-        if (HellboundEngine.getInstance().getLevel() == 8) {
-            HellboundEngine.getInstance().setLevel(9);
+        if (HELLBOUND.level() == 8) {
+            HELLBOUND.setLevel(9);
         }
     }
 
@@ -62,7 +64,7 @@ public class OutpostCaptain extends Script {
         npc.setRandomWalking(false);
 
         if (npc.getId() == CAPTAIN) {
-            final int hellboundLevel = HellboundEngine.getInstance().getLevel();
+            final int hellboundLevel = HELLBOUND.level();
             if ((hellboundLevel < 7) || (hellboundLevel > 8)) {
                 npc.deleteMe();
                 npc.getSpawn().stopRespawn();
