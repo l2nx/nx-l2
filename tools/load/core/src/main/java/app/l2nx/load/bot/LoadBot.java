@@ -29,6 +29,7 @@ import app.l2nx.load.bot.observation.ObjectGone;
 import app.l2nx.load.bot.observation.ObjectMoved;
 import app.l2nx.load.bot.observation.ObjectSeen;
 import app.l2nx.load.bot.observation.Observation;
+import app.l2nx.load.bot.observation.RaiseOffered;
 import app.l2nx.load.bot.observation.Revived;
 import app.l2nx.load.bot.observation.RunSpeedChanged;
 import app.l2nx.load.bot.observation.StatusChanged;
@@ -126,6 +127,7 @@ public final class LoadBot implements LoadBotView {
     private int hp;
     private int mp;
     private boolean dead;
+    private boolean raiseOffered;
     private int attackTarget;
     private int lastFailedTarget;
     private Union invitation;
@@ -297,6 +299,11 @@ public final class LoadBot implements LoadBotView {
     @Override
     public boolean inClan() {
         return inClan;
+    }
+
+    @Override
+    public boolean raiseOffered() {
+        return raiseOffered;
     }
 
     @Override
@@ -840,6 +847,7 @@ public final class LoadBot implements LoadBotView {
             }
             case CastStarted cast -> castEnd = timeline.now() + cast.hitTime().toNanos();
             case Died died -> died(died.objectId());
+            case RaiseOffered _ -> raiseOffered = true;
             case Revived revived -> revived(revived.objectId());
         }
     }
@@ -861,6 +869,7 @@ public final class LoadBot implements LoadBotView {
     private void revived(int objectId) {
         if (objectId == selfObjectId) {
             dead = false;
+            raiseOffered = false;
         } else {
             markDead(objectId, false);
         }
