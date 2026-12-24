@@ -23,6 +23,7 @@
 package app.l2nx.highfive.scripts.handlers.chat.commands.admin;
 
 import app.l2nx.engine.geo.GeoPoint;
+import app.l2nx.highfive.admin.Drawing;
 import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.config.DevelopmentConfig;
 import app.l2nx.highfive.entity.Location;
@@ -30,7 +31,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.AdminCommandHandler;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExServerPrimitive;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.util.LocationUtil;
 import java.awt.Color;
@@ -345,7 +345,7 @@ public class AdminDebug implements IAdminCommandHandler {
         if (!path.isEmpty()) {
             final List<GeoPoint> prevPath = PLAYER_MOVE_PATHS.get(player);
             if ((prevPath == null) || !prevPath.equals(path)) {
-                final ExServerPrimitive exsp = new ExServerPrimitive("DebugMove", player.getX(), player.getY(), -16000);
+                final Drawing exsp = new Drawing("DebugMove", player.getX(), player.getY(), -16000);
                 exsp.addLine(
                         Color.GREEN,
                         player.getX(),
@@ -360,7 +360,7 @@ public class AdminDebug implements IAdminCommandHandler {
                     exsp.addLine(Color.BLUE, current.x(), current.y(), current.z(), next.x(), next.y(), next.z());
                 }
 
-                player.sendPacket(exsp);
+                player.tell(exsp.shown());
 
                 PLAYER_MOVE_PATHS.put(player, path);
             }
@@ -372,7 +372,7 @@ public class AdminDebug implements IAdminCommandHandler {
                                 false,
                                 false)
                         > 15)) {
-            final ExServerPrimitive exsp = new ExServerPrimitive("DebugMove", player.getX(), player.getY(), -16000);
+            final Drawing exsp = new Drawing("DebugMove", player.getX(), player.getY(), -16000);
             exsp.addLine(
                     Color.GREEN,
                     player.getX(),
@@ -381,7 +381,7 @@ public class AdminDebug implements IAdminCommandHandler {
                     player.getXdestination(),
                     player.getYdestination(),
                     player.getZdestination());
-            player.sendPacket(exsp);
+            player.tell(exsp.shown());
 
             PLAYER_MOVE_PATHS.remove(player);
             PLAYER_MOVE_TO_LOCATIONS.put(
@@ -394,9 +394,9 @@ public class AdminDebug implements IAdminCommandHandler {
             return;
         }
 
-        final ExServerPrimitive exsp = new ExServerPrimitive("DebugMove", player.getX(), player.getY(), -16000);
+        final Drawing exsp = new Drawing("DebugMove", player.getX(), player.getY(), -16000);
         exsp.addLine(Color.BLACK, player.getX(), player.getY(), -16000, player.getX(), player.getY(), -16000);
-        player.sendPacket(exsp);
+        player.tell(exsp.shown());
 
         PLAYER_MOVE_TO_LOCATIONS.remove(player);
         PLAYER_MOVE_PATHS.remove(player);

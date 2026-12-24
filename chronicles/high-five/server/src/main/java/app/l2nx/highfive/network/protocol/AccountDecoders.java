@@ -4,13 +4,16 @@
  */
 package app.l2nx.highfive.network.protocol;
 
+import app.l2nx.highfive.character.command.ListStartingClasses;
 import app.l2nx.highfive.character.command.RecolorTitle;
 import app.l2nx.highfive.character.command.ResetTitle;
 import app.l2nx.highfive.mail.command.AddMailContact;
 import app.l2nx.highfive.mail.command.RemoveMailContact;
 import app.l2nx.highfive.mail.command.ShowMailContacts;
+import app.l2nx.highfive.mail.command.ShowMailFriends;
 import app.l2nx.highfive.network.GameConnection;
 import app.l2nx.highfive.npcservice.command.TakePremiumItem;
+import app.l2nx.highfive.replication.command.ResendSurroundings;
 import app.l2nx.protocol.codec.Bodies;
 import app.l2nx.protocol.codec.Wire;
 import io.netty.buffer.ByteBuf;
@@ -48,5 +51,17 @@ public final class AccountDecoders {
                 "RequestWithDrawPremiumItem",
                 frame,
                 in -> new TakePremiumItem(in.readIntLE(), in.readIntLE(), in.readLongLE()));
+    }
+
+    public static Object startingClasses(ByteBuf frame, GameConnection connection) {
+        return new ListStartingClasses();
+    }
+
+    public static Object mailFriends(ByteBuf frame, GameConnection connection) {
+        return ShowMailFriends.INSTANCE;
+    }
+
+    public static Object surroundings(ByteBuf frame, GameConnection connection) {
+        return ResendSurroundings.INSTANCE;
     }
 }

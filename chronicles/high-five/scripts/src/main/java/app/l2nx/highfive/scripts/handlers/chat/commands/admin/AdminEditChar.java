@@ -50,6 +50,7 @@ import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.groups.PartyDistributionType;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.html.HtmlDialog;
+import app.l2nx.highfive.item.view.InventoryInspected;
 import app.l2nx.highfive.managers.AdminCharacterManager;
 import app.l2nx.highfive.mechanics.html.PageBuilder;
 import app.l2nx.highfive.mechanics.html.PageResult;
@@ -60,7 +61,6 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.GMViewItemList;
 import app.l2nx.highfive.partition.OfflineRows;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.party.PartyWindows;
@@ -627,7 +627,7 @@ public class AdminEditChar implements IAdminCommandHandler {
             }
 
             if ((target != null) && target.isPet()) {
-                activeChar.sendPacket(new GMViewItemList(target.asPet()));
+                activeChar.tell(InventoryInspected.of(target.asPet()));
             } else {
                 activeChar.sendSysMessage("Usable only with Pets");
             }

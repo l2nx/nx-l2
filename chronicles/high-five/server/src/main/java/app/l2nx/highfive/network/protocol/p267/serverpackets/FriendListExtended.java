@@ -24,21 +24,21 @@
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.friend.view.FriendView;
+import app.l2nx.highfive.mail.view.MailFriendsShown;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 
 /** The friends to choose from when a mail is written. */
 @RequiredArgsConstructor
 public class FriendListExtended extends ServerPacket {
-    private final List<FriendView> friends;
+    private final MailFriendsShown event;
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.FRIEND_LIST.writeId(this, buffer);
-        buffer.writeInt(friends.size());
-        for (FriendView friend : friends) {
+        buffer.writeInt(event.friends().size());
+        for (FriendView friend : event.friends()) {
             buffer.writeInt(friend.handle());
             buffer.writeString(friend.name());
             buffer.writeInt(friend.online());

@@ -12,9 +12,11 @@ import app.l2nx.highfive.inventory.view.AutoShotsSwitched;
 import app.l2nx.highfive.inventory.view.GroupReuseShown;
 import app.l2nx.highfive.inventory.view.LinkedItemShown;
 import app.l2nx.highfive.inventory.view.StorageLimitsShown;
+import app.l2nx.highfive.item.view.ChristmasSealShown;
 import app.l2nx.highfive.item.view.InventoryChanged;
 import app.l2nx.highfive.item.view.InventoryChanged.Change;
 import app.l2nx.highfive.item.view.InventoryChanged.Kind;
+import app.l2nx.highfive.item.view.InventoryInspected;
 import app.l2nx.highfive.item.view.InventoryShown;
 import app.l2nx.highfive.item.view.ItemView;
 import app.l2nx.highfive.network.protocol.ViewMapping;
@@ -22,11 +24,13 @@ import app.l2nx.highfive.network.protocol.p267.serverpackets.ExAutoSoulShot;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExRpItemLink;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExStorageMaxCount;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ExUseSharedGroupItem;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.GMViewItemList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryContent;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.InventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PetInventoryUpdate;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.PetItemList;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
+import app.l2nx.highfive.network.protocol.p267.serverpackets.ShowXMasSeal;
 import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.pet.view.PetBagChanged;
 import app.l2nx.highfive.pet.view.PetBagShown;
@@ -46,6 +50,15 @@ final class InventoryMappers implements P267Table {
     @Override
     public List<ViewMapping<?>> rows() {
         return List.of(
+                shared(
+                        InventoryInspected.class,
+                        event -> new GMViewItemList(
+                                event.ownerName(),
+                                event.limit(),
+                                event.items().stream()
+                                        .map(item -> info(item, IN_A_LIST))
+                                        .toList())),
+                shared(ChristmasSealShown.class, event -> new ShowXMasSeal(event.itemTemplateId())),
                 shared(InventoryChanged.class, this::changed),
                 shared(InventoryShown.class, this::shown),
                 shared(

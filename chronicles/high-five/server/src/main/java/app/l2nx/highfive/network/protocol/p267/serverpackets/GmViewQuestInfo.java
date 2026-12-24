@@ -19,46 +19,35 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
 import app.l2nx.highfive.network.GameClient;
-import app.l2nx.highfive.quest.QuestLog;
+import app.l2nx.highfive.quest.view.QuestLogShown.Entry;
+import app.l2nx.highfive.quest.view.QuestsInspected;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.List;
 
 /**
  * @author Tempy
  */
 public class GmViewQuestInfo extends ServerPacket {
-    private final Player player;
+    private final QuestsInspected event;
 
-    public GmViewQuestInfo(Player player) {
-        this.player = player;
+    public GmViewQuestInfo(QuestsInspected event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.GM_VIEW_QUEST_INFO.writeId(this, buffer);
-        buffer.writeString(player.getName());
-        final List<Quest> questList = QuestLog.startedBy(player);
-        if (questList.isEmpty()) {
+        buffer.writeString(event.playerName());
+        if (event.quests().isEmpty()) {
             buffer.writeByte(0);
             buffer.writeShort(0);
             buffer.writeShort(0);
             return;
         }
-
-        buffer.writeShort(questList.size()); // quest count
-        for (Quest q : questList) {
-            buffer.writeInt(q.getId());
-            final QuestState qs = player.getQuestState(q.getName());
-            if (qs == null) {
-                buffer.writeInt(0);
-                continue;
-            }
-
-            buffer.writeInt(qs.getCond()); // stage of quest progress
+        buffer.writeShort(event.quests().size());
+        for (Entry quest : event.quests()) {
+            buffer.writeInt(quest.questId());
+            buffer.writeInt(quest.step());
         }
     }
 }

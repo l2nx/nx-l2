@@ -32,13 +32,11 @@ import app.l2nx.highfive.entity.actor.instance.Chest;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.mechanics.skill.AbnormalVisualEffect;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.message.view.DayTimeShown;
 import app.l2nx.highfive.message.view.EarthquakeFelt;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MusicPlayed;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExRedSky;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ServerPacket;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SunRise;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.SunSet;
+import app.l2nx.highfive.message.view.RedSkyShown;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.replication.view.EmitterSwitched;
 import app.l2nx.highfive.sevensigns.SevenSignsSky;
@@ -513,7 +511,6 @@ public class AdminEffects implements IAdminCommandHandler {
      * @param activeChar
      */
     private void adminAtmosphere(String type, String state, int duration, Player activeChar) {
-        ServerPacket packet = null;
         if (type.equals("signsky")) {
             if (state.equals("dawn")) {
                 World.broadcastToAllOnlinePlayers(new SevenSignsSkyShown(SevenSignsSky.DAWN));
@@ -522,22 +519,14 @@ public class AdminEffects implements IAdminCommandHandler {
             }
         } else if (type.equals("sky")) {
             if (state.equals("night")) {
-                packet = SunSet.STATIC_PACKET;
+                World.broadcastToAllOnlinePlayers(new DayTimeShown(true));
             } else if (state.equals("day")) {
-                packet = SunRise.STATIC_PACKET;
+                World.broadcastToAllOnlinePlayers(new DayTimeShown(false));
             } else if (state.equals("red")) {
-                if (duration != 0) {
-                    packet = new ExRedSky(duration);
-                } else {
-                    packet = new ExRedSky(10);
-                }
+                World.broadcastToAllOnlinePlayers(new RedSkyShown(Duration.ofSeconds((duration == 0) ? 10 : duration)));
             }
         } else {
             activeChar.sendSysMessage("Usage: //atmosphere <signsky dawn|dusk>|<sky day|night|red> <duration>");
-        }
-
-        if (packet != null) {
-            World.broadcastToAllOnlinePlayers(packet);
         }
     }
 

@@ -22,38 +22,30 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.entity.actor.instance.Pet;
-import app.l2nx.highfive.entity.item.instance.Item;
+import app.l2nx.highfive.entity.item.holders.ItemInfo;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
 import java.util.List;
 
 public class GMViewItemList extends AbstractItemPacket {
-    private final List<Item> items;
+    private final String ownerName;
     private final int limit;
-    private final String playerName;
+    private final List<ItemInfo> items;
 
-    public GMViewItemList(Player player) {
-        playerName = player.getName();
-        limit = player.getInventoryLimit();
-        items = player.getInventory().getItems();
-    }
-
-    public GMViewItemList(Pet cha) {
-        playerName = cha.getName();
-        limit = cha.getInventoryLimit();
-        items = cha.getInventory().getItems();
+    public GMViewItemList(String ownerName, int limit, List<ItemInfo> items) {
+        this.ownerName = ownerName;
+        this.limit = limit;
+        this.items = items;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.GM_VIEW_ITEM_LIST.writeId(this, buffer);
-        buffer.writeString(playerName);
+        buffer.writeString(ownerName);
         buffer.writeInt(limit);
         buffer.writeShort(1);
         buffer.writeShort(items.size());
-        for (Item item : items) {
+        for (ItemInfo item : items) {
             writeItem(item, buffer);
         }
     }

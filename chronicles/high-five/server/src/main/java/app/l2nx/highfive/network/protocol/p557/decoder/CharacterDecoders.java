@@ -8,7 +8,6 @@ import app.l2nx.highfive.character.command.CheckCharacterName;
 import app.l2nx.highfive.character.command.CreateCharacter;
 import app.l2nx.highfive.character.command.DeleteCharacter;
 import app.l2nx.highfive.character.command.ListCharacters;
-import app.l2nx.highfive.character.command.ListStartingClasses;
 import app.l2nx.highfive.character.command.Logout;
 import app.l2nx.highfive.character.command.Restart;
 import app.l2nx.highfive.character.command.RestoreCharacter;
@@ -59,10 +58,6 @@ public final class CharacterDecoders {
 
     public static Object restart(ByteBuf frame, GameConnection connection) {
         return Restart.INSTANCE;
-    }
-
-    public static Object newCharacter(ByteBuf frame, GameConnection connection) {
-        return new ListStartingClasses();
     }
 
     public static Object checkCharName(ByteBuf frame, GameConnection connection) {
