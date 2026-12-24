@@ -20,24 +20,27 @@
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
 import app.l2nx.highfive.network.GameClient;
+import app.l2nx.highfive.olympiad.view.OlympiadModeChanged;
 import app.l2nx.network.codec.PacketWriter;
 
 /**
  * @author godson
  */
 public class ExOlympiadMode extends ServerPacket {
-    private final int mode;
+    private final OlympiadModeChanged event;
 
-    /**
-     * @param mode (0 = return, 3 = spectate)
-     */
-    public ExOlympiadMode(int mode) {
-        this.mode = mode;
+    public ExOlympiadMode(OlympiadModeChanged event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.EX_OLYMPIAD_MODE.writeId(this, buffer);
-        buffer.writeByte(mode);
+        buffer.writeByte(
+                switch (event.mode()) {
+                    case OUTSIDE -> 0;
+                    case FIGHTS -> 2;
+                    case WATCHES -> 3;
+                });
     }
 }

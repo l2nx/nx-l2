@@ -44,7 +44,8 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.ExOlympiadMode;
+import app.l2nx.highfive.olympiad.view.OlympiadModeChanged;
+import app.l2nx.highfive.olympiad.view.OlympiadModeChanged.Mode;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.skill.Cooldowns;
@@ -202,7 +203,7 @@ public abstract class AbstractOlympiadGame {
                     .getZone()
                     .getInstanceId());
             player.teleToLocation(loc, false);
-            player.sendPacket(new ExOlympiadMode(2));
+            player.tell(new OlympiadModeChanged(Mode.FIGHTS));
 
             // FIXME: Make sure player has no buffs.
             cleanEffects(player);
@@ -363,7 +364,7 @@ public abstract class AbstractOlympiadGame {
             }
 
             if (player.isInOlympiadMode()) {
-                player.sendPacket(new ExOlympiadMode(0));
+                player.tell(new OlympiadModeChanged(Mode.OUTSIDE));
             }
 
             player.setInOlympiadMode(false);

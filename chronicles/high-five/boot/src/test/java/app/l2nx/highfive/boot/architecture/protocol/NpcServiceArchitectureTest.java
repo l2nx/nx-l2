@@ -45,8 +45,6 @@ class NpcServiceArchitectureTest {
             "ExChangeNpcState",
             "ExCubeGameChangePoints",
             "ExCubeGameExtendedChangePoints",
-            "ExHeroList",
-            "ExOlympiadMatchList",
             "ExPVPMatchCCRetire",
             "ExShowQuestInfo",
             "InventoryUpdate",
