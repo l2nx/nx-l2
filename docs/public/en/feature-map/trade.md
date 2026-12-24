@@ -90,7 +90,7 @@ days limit · name colour · no-damage flag · peace-zone restriction.
 
 Entry points
 
-- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/sql/OfflineTraderTable.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/OfflineTradeConfig.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/voiced/Offline.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/OfflineTrade.ini`, `nx-l2:chronicles/high-five/server/src/main/resources/db/liquibase/000-baseline.sql`
+- `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/data/sql/OfflineTraderTable.java`, `nx-l2:chronicles/high-five/server/src/main/java/app/l2nx/highfive/config/custom/OfflineTradeConfig.java`, `nx-l2:chronicles/high-five/scripts/src/main/java/app/l2nx/highfive/scripts/handlers/chat/commands/voiced/Offline.java`, `nx-l2:chronicles/high-five/datapack/config/Custom/OfflineTrade.ini`, `nx-l2:chronicles/high-five/server/src/main/resources/db/game/000-baseline.sql`
 - `mobius-il:java/org/l2jmobius/gameserver/data/sql/OfflineTraderTable.java`, `mobius-il:dist/game/data/scripts/handlers/chat/commands/voiced/Offline.java`, `mobius-il:dist/game/config/Custom/OfflineTrade.ini`
 - `mobius-ess:java/org/l2jmobius/gameserver/data/sql/OfflineTraderTable.java`, `mobius-ess:dist/game/data/scripts/handlers/chat/commands/voiced/Offline.java`, `mobius-ess:dist/game/config/Custom/OfflineTrade.ini`
 
