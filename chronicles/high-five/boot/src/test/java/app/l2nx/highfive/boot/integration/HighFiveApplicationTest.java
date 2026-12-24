@@ -10251,7 +10251,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                 admin_kill other                           | admin_res                        | other  | exp:
                                                            | admin_kill other                 | other  | exp:
                                                            | admin_kill_monster               | other  | exp:
-                                                           | admin_kill 500                   | -      | players killed: [other]
+                                                           | admin_kill 500                   | -      | killed of the players and their pets: [other]
                                                            | admin_add_game_points 0          | other  | nothing changed
                                                            | admin_give_item_target 99999999  | -      | nothing changed
                 """;
@@ -10354,25 +10354,25 @@ class HighFiveApplicationTest extends BootSmokeTest {
             appender.start();
             channel.addAppender(appender);
             try {
-                StatCalculation.onLoop(() -> RecordedFight.stage(
-                        context,
-                        StatScenario::player,
-                        1,
-                        fight -> fight.act(() -> {
-                            final Player master = fight.player("master", PlayerClass.WARRIOR, 1);
-                            final Player other = fight.player("other", PlayerClass.WARRIOR, 2);
-                            // Some commands name the player.
-                            CharInfoTable.getInstance().addName(other);
-                            try {
-                                CLOTHES.forEach(template -> fight.equip(other, template));
-                                for (String command : commands) {
-                                    master.setTarget(other);
-                                    run(master, withTheItemOf(other, command));
-                                }
-                            } finally {
-                                CharInfoTable.getInstance().removeName(other.getObjectId());
+                StatCalculation.onLoop(() -> RecordedFight.stage(context, StatScenario::player, 1, fight -> {
+                    fight.act(() -> {
+                        final Player master = fight.player("master", PlayerClass.WARRIOR, 1);
+                        final Player other = fight.player("other", PlayerClass.WARRIOR, 2);
+                        // Some commands name the player.
+                        CharInfoTable.getInstance().addName(other);
+                        try {
+                            CLOTHES.forEach(template -> fight.equip(other, template));
+                            for (String command : commands) {
+                                master.setTarget(other);
+                                run(master, withTheItemOf(other, command));
                             }
-                        })));
+                        } finally {
+                            CharInfoTable.getInstance().removeName(other.getObjectId());
+                        }
+                    });
+                    // What a crowd gets comes in portions.
+                    fight.play(Duration.ofSeconds(1));
+                }));
                 // The logger writes in the background, in the order of the lines.
                 channel.info(END);
                 await().until(() -> lines.contains(END));

@@ -32,8 +32,10 @@ import app.l2nx.highfive.entity.actor.Door;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.partition.MassWork.Kind;
 import app.l2nx.highfive.taskmanagers.DecayTaskManager;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * This class handles following admin commands: - res = resurrects target Creature
@@ -82,8 +84,7 @@ public class AdminRes implements IAdminCommandHandler {
                 // Otherwise, check if the param was a radius.
                 try {
                     final int radius = Integer.parseInt(resParam);
-                    World.forEachVisibleObjectInRange(activeChar, Player.class, radius, this::doResurrect);
-                    activeChar.sendSysMessage("Resurrected all players within a " + radius + " unit radius.");
+                    resurrectAround(activeChar, radius);
                     return;
                 } catch (NumberFormatException e) {
                     activeChar.sendSysMessage("Enter a valid player name or radius.");
@@ -110,13 +111,17 @@ public class AdminRes implements IAdminCommandHandler {
             int radius = 0;
             if (!radiusStr.isEmpty()) {
                 radius = Integer.parseInt(radiusStr);
-                World.forEachVisibleObjectInRange(activeChar, Creature.class, radius, knownChar -> {
-                    if (!knownChar.isPlayer()) {
-                        doResurrect(knownChar);
-                    }
-                });
-
-                activeChar.sendSysMessage("Resurrected all non-players within a " + radius + " unit radius.");
+                final int within = radius;
+                Crowd.<Creature>each(
+                        Kind.CROWD,
+                        World.getVisibleObjectsInRange(activeChar, Creature.class, within),
+                        near -> {
+                            if (!near.isPlayer()) {
+                                doResurrect(near);
+                            }
+                        },
+                        () -> activeChar.sendSysMessage(
+                                "Resurrected all non-players within a " + within + " unit radius."));
             }
         } catch (NumberFormatException e) {
             activeChar.sendSysMessage("Enter a valid radius.");
@@ -134,6 +139,25 @@ public class AdminRes implements IAdminCommandHandler {
         }
 
         doResurrect(obj.asCreature());
+    }
+
+    private void resurrectAround(Player activeChar, int radius) {
+        final Consumer<String> audit = ValueDeed.answerLater();
+        Crowd.<Player>each(
+                Kind.CROWD,
+                World.getVisibleObjectsInRange(activeChar, Player.class, radius),
+                player -> {
+                    final long before = player.getExp();
+                    doResurrect(player);
+                    if (player.getExp() != before) {
+                        audit.accept("%s [%d] exp: %d -> %d"
+                                .formatted(player.getName(), player.getObjectId(), before, player.getExp()));
+                    }
+                },
+                () -> {
+                    activeChar.sendSysMessage("Resurrected all players within a " + radius + " unit radius.");
+                    audit.accept("those were all who got experience back");
+                });
     }
 
     private void doResurrect(Creature targetChar) {
