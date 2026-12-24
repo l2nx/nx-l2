@@ -232,6 +232,7 @@ import app.l2nx.highfive.partition.AccountState;
 import app.l2nx.highfive.partition.LoadedGameAccounts;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.penalty.LoadPenalty;
 import app.l2nx.highfive.pet.PetInventory;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.pvp.Kills;
@@ -353,8 +354,6 @@ public class Player extends Playable {
     private final PlayerAppearance appearance;
 
     private ScheduledFuture<?> teleportWatchdog;
-
-    private int curWeightPenalty = 0;
 
     private final ContactList contactList = new ContactList(this);
 
@@ -1073,45 +1072,7 @@ public class Player extends Playable {
 
     public int getWeightPenalty() {
         WorldPartition.assertOwner();
-        return dietMode ? 0 : curWeightPenalty;
-    }
-
-    public void refreshOverloaded() {
-        WorldPartition.assertOwner();
-        final int maxLoad = getMaxLoad();
-        if (maxLoad > 0) {
-            final long weightproc = ((getCurrentLoad() - getBonusWeightPenalty()) * 1000) / getMaxLoad();
-            int newWeightPenalty;
-            if ((weightproc < 500) || dietMode) {
-                newWeightPenalty = 0;
-            } else if (weightproc < 666) {
-                newWeightPenalty = 1;
-            } else if (weightproc < 800) {
-                newWeightPenalty = 2;
-            } else if (weightproc < 1000) {
-                newWeightPenalty = 3;
-            } else {
-                newWeightPenalty = 4;
-            }
-
-            if (curWeightPenalty != newWeightPenalty) {
-                curWeightPenalty = newWeightPenalty;
-                if ((newWeightPenalty > 0) && !dietMode) {
-                    Skills.grant(
-                            this,
-                            SkillSource.WEIGHT,
-                            List.of(SkillData.getInstance()
-                                    .getSkill(CommonSkill.WEIGHT_PENALTY.getId(), newWeightPenalty)));
-                    setOverloaded(getCurrentLoad() > maxLoad);
-                } else {
-                    Skills.revoke(this, SkillSource.WEIGHT);
-                    setOverloaded(false);
-                }
-
-                broadcastUserInfo();
-                showStatusIcons();
-            }
-        }
+        return LoadPenalty.of(this);
     }
 
     public void refreshExpertisePenalty() {
@@ -2088,7 +2049,7 @@ public class Player extends Playable {
             updateAndBroadcastStatusTask = WorldPartition.loop()
                     .schedule(
                             () -> {
-                                refreshOverloaded();
+                                LoadPenalty.refresh(this);
                                 refreshExpertisePenalty();
                                 updateAndBroadcastStatusTask = null;
                             },
@@ -2354,7 +2315,7 @@ public class Player extends Playable {
             player.getSummon().setOwner(player);
         }
 
-        player.refreshOverloaded();
+        LoadPenalty.refresh(player);
         player.refreshExpertisePenalty();
         FriendLists.restore(player, handles(stored.friends()));
         player.setOnline(true);

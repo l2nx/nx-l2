@@ -482,7 +482,7 @@ public class PlayerInventory extends Inventory {
     public void refreshWeight() {
         WorldPartition.assertOwner();
         super.refreshWeight();
-        owner.refreshOverloaded();
+        PlayerInventoryHooks.current().weightChanged(owner);
     }
 
     @Override

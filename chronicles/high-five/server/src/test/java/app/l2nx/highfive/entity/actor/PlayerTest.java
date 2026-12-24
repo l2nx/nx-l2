@@ -33,6 +33,7 @@ import app.l2nx.highfive.html.view.TutorialClosed;
 import app.l2nx.highfive.mechanics.script.timers.TimerExecutor;
 import app.l2nx.highfive.mechanics.script.timers.TimerHolder;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.penalty.LoadPenalty;
 import java.lang.reflect.Field;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -210,16 +211,17 @@ class PlayerTest {
         @Test
         void updateAndBroadcastStatus_shouldShowThePlayerOnce_andRefreshThePenaltiesLater() {
             doNothing().when(player).broadcastUserInfo();
-            doNothing().when(player).refreshOverloaded();
             doNothing().when(player).refreshExpertisePenalty();
 
             WorldLoopExtension.runInPass(player::updateAndBroadcastStatus);
             verify(player).broadcastUserInfo();
-            verify(player, never()).refreshOverloaded();
-            WorldLoopExtension.passAfter(Duration.ofMillis(50));
+            verify(player, never()).refreshExpertisePenalty();
+            try (MockedStatic<LoadPenalty> load = mockStatic(LoadPenalty.class)) {
+                WorldLoopExtension.passAfter(Duration.ofMillis(50));
+                load.verify(() -> LoadPenalty.refresh(player));
+            }
 
             verify(player).broadcastUserInfo();
-            verify(player).refreshOverloaded();
             verify(player).refreshExpertisePenalty();
         }
     }
