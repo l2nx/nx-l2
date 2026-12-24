@@ -41,7 +41,7 @@ import lombok.RequiredArgsConstructor;
 public final class Asher implements Script {
     private static final int ASHER = 32714;
     private static final Location DESTINATION = new Location(43835, -47749, -792);
-    private static final int PRICE = 50_000;
+    private static final int PRICE = 5_000;
 
     private final Items items;
     private final Movements movements;

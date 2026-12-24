@@ -83,7 +83,7 @@ public final class SelMahumDrill implements Script {
     @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
     private enum Exercise {
         A(1, 4, 0, 2, Duration.ofMillis(2_333)),
-        B(4, 1, 0, 2, Duration.ofMillis(4_333)),
+        B(4, 1, 0, 1, Duration.ofMillis(4_333)),
         C(5, 6, 5, 4, Duration.ofSeconds(1)),
         D(7, 7, 0, 2, Duration.ofSeconds(1));
 

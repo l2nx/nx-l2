@@ -50,7 +50,7 @@ public final class FairyTrees implements Script {
 
     private static final int SOUL_OF_TREE_GUARDIAN = 27189;
     private static final int GUARDIANS = 20;
-    private static final Duration GUARDIANS_STAY = Duration.ofSeconds(30);
+    private static final Duration GUARDIANS_STAY = Duration.ofSeconds(60);
     private static final SkillHolder VENOMOUS_POISON = new SkillHolder(4243, 1);
     private static final int NEARBY = 1500;
 

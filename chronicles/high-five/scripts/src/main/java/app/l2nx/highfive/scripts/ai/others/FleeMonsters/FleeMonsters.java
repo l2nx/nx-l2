@@ -58,6 +58,6 @@ public final class FleeMonsters implements Script {
 
     private void flee(Attack attack) {
         ai.pause(attack.npc());
-        movements.fleeFrom(attack.npc(), new Location(attack.attacker()), DISTANCE);
+        movements.fleeFrom(attack.npc(), new Location(attack.npc()), DISTANCE);
     }
 }
