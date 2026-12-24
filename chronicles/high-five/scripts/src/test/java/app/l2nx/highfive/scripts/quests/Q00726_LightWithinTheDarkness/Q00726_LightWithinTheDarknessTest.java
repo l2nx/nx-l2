@@ -5,6 +5,8 @@
 package app.l2nx.highfive.scripts.quests.Q00726_LightWithinTheDarkness;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Named.named;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
@@ -12,6 +14,7 @@ import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -19,16 +22,20 @@ import app.l2nx.highfive.cache.HtmCache;
 import app.l2nx.highfive.config.RatesConfig;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
 import app.l2nx.highfive.item.HeldItems;
+import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.scripts.quests.QuestProgress;
 import java.util.Collection;
 import java.util.List;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,7 +44,9 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
 
 /** The recorder opens no dungeon of a fortress. */
@@ -64,6 +73,7 @@ class Q00726_LightWithinTheDarknessTest {
     private final QuestProgress ofTheMember = QuestProgress.of(member);
     private final Npc guide = mock(Npc.class);
     private final Npc warden = mock(Npc.class);
+    private final Party party = mock(Party.class);
 
     @BeforeEach
     void enterTheDungeon() {
@@ -85,15 +95,21 @@ class Q00726_LightWithinTheDarknessTest {
         when(warden.getFort()).thenReturn(fortress);
         final Clan clan = mock(Clan.class);
         when(clan.getFortId()).thenReturn(FORTRESS);
-        final Party party = mock(Party.class);
         doAnswer(call -> call.<Collection<Player>>getArgument(0).addAll(List.of(killer, member)))
                 .when(party)
                 .collectMembers(any());
+        final PlayerAppearance appearance = mock(PlayerAppearance.class);
+        when(appearance.getVisibleName()).thenReturn("Knight");
         for (Player player : List.of(killer, member)) {
             when(player.getParty()).thenReturn(party);
             when(player.getClan()).thenReturn(clan);
             when(player.isInsideRadius3D(guide, 1_000)).thenReturn(true);
+            when(player.isInsideRadius3D(killer, 1_000)).thenReturn(true);
+            when(player.getLevel()).thenReturn(70);
+            when(player.getAppearance()).thenReturn(appearance);
         }
+        when(party.getLeader()).thenReturn(killer);
+        when(manager.createDynamicInstance(anyInt())).thenReturn(dungeon);
     }
 
     @AfterEach
@@ -159,5 +175,40 @@ class Q00726_LightWithinTheDarknessTest {
 
         assertThat(epaulettes(killer)).isZero();
         assertThat(ofTheKiller.hasEnded()).isFalse();
+    }
+
+    static Stream<Arguments> refusals() {
+        return Stream.of(
+                refusal(
+                        "another member leads the party",
+                        test -> when(test.party.getLeader()).thenReturn(test.member)),
+                refusal(
+                        "a member is far away",
+                        test -> when(test.member.isInsideRadius3D(test.killer, 1_000))
+                                .thenReturn(false)),
+                refusal(
+                        "a member is below level 70",
+                        test -> when(test.member.getLevel()).thenReturn(69)));
+    }
+
+    private static Arguments refusal(String name, Consumer<Q00726_LightWithinTheDarknessTest> given) {
+        return arguments(named(name, given));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("refusals")
+    void warden_shouldLetNobodyIn_whenThePartyMayNotEnter(Consumer<Q00726_LightWithinTheDarknessTest> given) {
+        given.accept(this);
+
+        try (MockedStatic<GlobalVariablesManager> variables = mockStatic(GlobalVariablesManager.class)) {
+            variables.when(GlobalVariablesManager::getInstance).thenReturn(mock(GlobalVariablesManager.class));
+            WorldLoopExtension.runInPass(() -> quest.onEvent("enter", warden, killer));
+        }
+
+        verify(manager, never()).createDynamicInstance(anyInt());
+        for (Player player : List.of(killer, member)) {
+            verify(player, never()).setInstanceId(anyInt());
+            verify(player, never()).teleToLocation(anyInt(), anyInt(), anyInt());
+        }
     }
 }

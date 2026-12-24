@@ -263,6 +263,7 @@ public class Q00726_LightWithinTheDarkness extends Quest {
         player.teleToLocation(coords[0], coords[1], coords[2]);
     }
 
+    /** @return {@code null} when the party may enter, empty when the player has been told why not */
     private String checkConditions(Player player) {
         final Party party = player.getParty();
         if (party == null) {
@@ -270,7 +271,7 @@ public class Q00726_LightWithinTheDarkness extends Quest {
             return "FortWarden-10.htm";
         } else if (party.getLeader() != player) {
             player.tell(MessageKey.ONLY_A_PARTY_LEADER_CAN_MAKE_THE_REQUEST_TO_ENTER);
-            return null;
+            return "";
         }
 
         try (ScratchBuffers.Snapshot<Player> members = ScratchBuffers.empty()) {
@@ -281,7 +282,7 @@ public class Q00726_LightWithinTheDarkness extends Quest {
                             MessageKey.C1_IS_IN_A_LOCATION_WHICH_CANNOT_BE_ENTERED_THEREFORE_IT_CANNOT_BE_PROCESSED);
                     sm.player(partymember.getAppearance().getVisibleName());
                     player.tell(sm.build());
-                    return null;
+                    return "";
                 }
 
                 if (partymember.getLevel() < 70) {
@@ -289,7 +290,7 @@ public class Q00726_LightWithinTheDarkness extends Quest {
                             MessageKey.C1_S_LEVEL_DOES_NOT_CORRESPOND_TO_THE_REQUIREMENTS_FOR_ENTRY);
                     sm.player(partymember.getAppearance().getVisibleName());
                     player.tell(sm.build());
-                    return null;
+                    return "";
                 }
             }
         }
