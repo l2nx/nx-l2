@@ -31,6 +31,7 @@ import app.l2nx.highfive.mechanics.effects.EffectFlag;
 import app.l2nx.highfive.mechanics.effects.EffectType;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.mechanics.stats.Stat;
+import app.l2nx.highfive.pet.ServitorShares;
 import app.l2nx.highfive.util.StatSet;
 import java.util.HashMap;
 import java.util.Map;
@@ -67,7 +68,7 @@ public class ServitorShare extends AbstractEffect {
         super.onStart(effector, effected, skill);
 
         final Player player = effected.asPlayer();
-        player.setServitorShare(stats);
+        ServitorShares.begin(player, stats);
 
         final Summon summon = player.getSummon();
         if (summon != null) {
@@ -79,7 +80,7 @@ public class ServitorShare extends AbstractEffect {
     @Override
     public void onExit(Creature effector, Creature effected, Skill skill) {
         final Player player = effected.asPlayer();
-        player.setServitorShare(null);
+        ServitorShares.end(player);
 
         final Summon summon = player.getSummon();
         if (summon != null) {
