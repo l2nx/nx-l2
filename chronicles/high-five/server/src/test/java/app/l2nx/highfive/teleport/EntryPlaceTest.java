@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: 2026 L2NX contributors
  * SPDX-License-Identifier: Apache-2.0
  */
-package app.l2nx.highfive.siege;
+package app.l2nx.highfive.teleport;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -46,6 +46,7 @@ import app.l2nx.highfive.mechanics.siege.Siege;
 import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.ChangedState;
+import app.l2nx.highfive.siege.SiegeSides;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
