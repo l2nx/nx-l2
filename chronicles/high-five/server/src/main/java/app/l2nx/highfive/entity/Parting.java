@@ -36,7 +36,7 @@ public final class Parting {
     private Parting() {}
 
     /**
-     * As {@link MassWork#forEach}.
+     * In turns. Who is on its way already is left alone: its zones let it go only when it arrives.
      *
      * @param stillDue asked at the beginning and when its turn comes; who stays after all is shown to the others again, and they to it
      * @param piece takes the player away from here
