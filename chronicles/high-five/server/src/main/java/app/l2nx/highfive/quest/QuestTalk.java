@@ -4,6 +4,7 @@
  */
 package app.l2nx.highfive.quest;
 
+import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.script.Talk;
 import lombok.AccessLevel;
@@ -19,8 +20,17 @@ public final class QuestTalk {
         return talk.player();
     }
 
+    public Npc npc() {
+        return talk.npc();
+    }
+
     public QuestProgress progress() {
         return progress;
+    }
+
+    /** The page of an NPC that has nothing for the player. */
+    public void openNothingHere() {
+        talk.openNothingHere();
     }
 
     public void open(String page) {

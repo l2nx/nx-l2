@@ -18,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 public final class QuestRegistration {
     private final ScriptRegistration on;
     private final Quest quest;
+    private final Quests quests;
     private final Map<Integer, QuestTalks> talks = new HashMap<>();
 
     /** The items that leave the player with the end of the quest. */
@@ -44,6 +45,11 @@ public final class QuestRegistration {
         return new StepChoice<>(steps -> new QuestTalkAnswer(on, talksOfNpc, steps, finished));
     }
 
+    /** To a player who has completed the quest: else the NPC of the start says so, and the others have nothing for them. */
+    public QuestTalkAnswer talkAfterwards(int npcId) {
+        return new QuestTalkAnswer(on, talksAt(npcId), Steps.COMPLETED, on.begin("a talk with the NPC " + npcId));
+    }
+
     /** @param events the fixed texts of the links after the name of the script */
     public StepChoice<QuestLinkAnswer> link(int npcId, String... events) {
         final Runnable finished = on.begin("the link " + Arrays.toString(events) + " of the NPC " + npcId);
@@ -56,7 +62,11 @@ public final class QuestRegistration {
     }
 
     QuestProgress progressOf(Player player) {
-        return new QuestProgress(quest, player);
+        return quests.progressOf(player, quest);
+    }
+
+    void repeatDaily() {
+        quests.repeatDaily(quest);
     }
 
     /** The talks with one NPC share one handler, which chooses by the progress of the player. */
