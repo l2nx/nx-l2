@@ -8,7 +8,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doAnswer;
@@ -22,7 +21,6 @@ import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.clan.Clan;
 import app.l2nx.highfive.entity.groups.Party;
 import app.l2nx.highfive.entity.instancezone.Instance;
-import app.l2nx.highfive.managers.GlobalVariablesManager;
 import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.mechanics.script.QuestState;
@@ -30,13 +28,13 @@ import app.l2nx.highfive.mechanics.siege.Fort;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.script.Lives;
 import app.l2nx.highfive.script.ScriptPlay;
+import app.l2nx.highfive.script.ServerValuesFixture;
 import app.l2nx.highfive.scripts.quests.Q00511_AwlUnderFoot.Q00511_AwlUnderFoot;
 import app.l2nx.highfive.scripts.quests.Q00726_LightWithinTheDarkness.Q00726_LightWithinTheDarkness;
 import app.l2nx.highfive.util.LocationUtil;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -50,6 +48,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
+import org.springframework.test.util.ReflectionTestUtils;
 
 /** Two quests lead into dungeons under a fortress. A script begins anew with the server, what is stored stays. */
 @Execution(ExecutionMode.SAME_THREAD)
@@ -64,21 +63,12 @@ class FortressDungeonPauseTest {
     @RegisterExtension
     static final WorldLoopExtension LOOP = WorldLoopExtension.perTest();
 
-    private final Map<String, Long> stored = new HashMap<>();
     private final List<Integer> runs = new ArrayList<>();
     private final List<MockedStatic<?>> statics = new ArrayList<>();
 
     @BeforeEach
     void stubTheWorld() {
-        final GlobalVariablesManager variables = mock(GlobalVariablesManager.class);
-        doAnswer(call -> stored.put(call.getArgument(0), call.getArgument(1)))
-                .when(variables)
-                .set(anyString(), anyLong());
-        when(variables.getLong(anyString(), anyLong()))
-                .thenAnswer(call -> stored.getOrDefault(call.<String>getArgument(0), call.getArgument(1)));
-        final MockedStatic<GlobalVariablesManager> managerOfVariables = mockStatic(GlobalVariablesManager.class);
-        managerOfVariables.when(GlobalVariablesManager::getInstance).thenReturn(variables);
-        statics.add(managerOfVariables);
+        ServerValuesFixture.startEmpty();
 
         final InstanceManager instances = mock(InstanceManager.class);
         when(instances.createDynamicInstance(anyInt())).thenAnswer(call -> {
@@ -133,6 +123,18 @@ class FortressDungeonPauseTest {
         enter(type, WARDEN_OF_ANOTHER_FORTRESS);
 
         assertThat(runs).hasSize(2).doesNotHaveDuplicates();
+    }
+
+    @ParameterizedTest
+    @MethodSource("quests")
+    @SuppressWarnings("unchecked")
+    void pause_shouldBeKnownForEveryDungeon(Class<? extends Quest> type) {
+        final Map<Integer, Integer> dungeons = (Map<Integer, Integer>) ReflectionTestUtils.getField(type, "DUNGEONS");
+
+        assertThat(dungeons).hasSize(21);
+        WorldLoopExtension.runInPass(() -> dungeons.values()
+                .forEach(dungeon ->
+                        assertThat(FortressDungeonPause.isOn(dungeon)).isFalse()));
     }
 
     /** Every time a script the server has just loaded, and a party that has never been there. */
