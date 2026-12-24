@@ -398,7 +398,7 @@ other and checks that no crash loses or doubles one
 | two at a merchant | buy, sell, take back, the last piece at once | `ShopLaws`: goods, stock, adena and the treasury make one sum |
 | `AuctionScenes` | bids at the auctions of items, bids taken back, ends with a winner at home and away | `AuctionLaws`: adena and bids go together, the item goes once, to the highest bid |
 | `HallScenes` | clans bid for halls of the server and of a clan, move a bid to another hall, sell their own, cancel a sale | `HallLaws`: the warehouses change by the bids, the tenth kept, the deposit and the first lease |
-| the lord of a castle | the treasury, stronger gates, functions | `LordLaws`: the lord, the clan, the grower and the treasury lose what was bought and nothing else |
+| the lord of a castle | the treasury, stronger gates, functions, Blood Alliances of the clan | `LordLaws`: the lord, the clan, the grower and the treasury lose what was bought and nothing else; a Blood Alliance is with the clan, in the bag or exchanged |
 | a grower | buys seeds of the manor and sells crops to it; a new period begins with a start | `ManorLaws`: seeds, crops, rewards and the harvest go with the stock |
 | `ClanClient` | has a clan grow ten levels, and brings it reputation for oaths, alliances, epaulettes and fame | `ClanLaws`: each level is there with all it costs, and whatever goes comes back as reputation |
 | `CurseScenes` | a game master gives a cursed weapon; it falls in a death, is picked up, and ends with its holder in the game and out of it | `CurseLaws`: the weapon, its row and the curse go together, and karma and PK count are those of before |
