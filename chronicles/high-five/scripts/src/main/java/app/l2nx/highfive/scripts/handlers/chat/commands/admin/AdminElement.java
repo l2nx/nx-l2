@@ -29,6 +29,7 @@ import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.handler.IAdminCommandHandler;
 import app.l2nx.highfive.item.Inventory;
 import app.l2nx.highfive.message.MessageKey;
+import java.util.Set;
 
 /**
  * This class handles following admin commands: - delete = deletes target
@@ -83,6 +84,11 @@ public class AdminElement implements IAdminCommandHandler {
     @Override
     public String[] getCommandList() {
         return ADMIN_COMMANDS;
+    }
+
+    @Override
+    public Set<String> valueCommands() {
+        return Set.of(ADMIN_COMMANDS);
     }
 
     private void setElement(Player activeChar, byte type, int value, int armorType) {
