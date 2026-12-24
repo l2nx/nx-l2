@@ -701,16 +701,6 @@ public class MapRegionData implements IXmlReader {
     }
 
     /**
-     * Retrieves the town name for the specified region.
-     * @param regionName
-     * @return the town name or {@code null} if region not found.
-     */
-    public String getMapRegionTown(String regionName) {
-        final RegionData region = regions.get(regionName);
-        return region != null ? region.town : null;
-    }
-
-    /**
      * Retrieves the bulletin board system ID for the specified location.<br>
      * Falls back to default respawn region BBS if location has no region.
      * @param loc

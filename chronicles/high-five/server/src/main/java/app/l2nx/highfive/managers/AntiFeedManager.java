@@ -37,13 +37,9 @@ import it.unimi.dsi.fastutil.ints.IntSet;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import java.util.HashMap;
 import java.util.Map;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 @SingleWriter
 public class AntiFeedManager {
-
-    private static final Logger ACCOUNTING_LOG = LoggerFactory.getLogger("accounting");
 
     public static final int GAME_ID = 0;
     public static final int OLYMPIAD_ID = 1;

@@ -712,52 +712,6 @@ public class ZoneManager implements IXmlReader {
         return null;
     }
 
-    /**
-     * Gets the olympiad stadium.
-     * @param creature the creature
-     * @return the olympiad stadium
-     */
-    public OlympiadStadiumZone getOlympiadStadium(Creature creature) {
-        WorldPartition.assertOwner();
-        if (creature == null) {
-            return null;
-        }
-
-        for (ZoneType zone : getInstance().getZones(creature.getX(), creature.getY(), creature.getZ())) {
-            if ((zone instanceof OlympiadStadiumZone) && zone.isCharacterInZone(creature)) {
-                return (OlympiadStadiumZone) zone;
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * For testing purposes only.
-     * @param <T> the generic type
-     * @param obj the obj
-     * @param type the type
-     * @return the closest zone
-     */
-    @SuppressWarnings("unchecked")
-    public <T extends ZoneType> T getClosestZone(WorldObject obj, Class<T> type) {
-        WorldPartition.assertOwner();
-        T zone = getZone(obj, type);
-        if (zone == null) {
-            double closestdis = Double.MAX_VALUE;
-            for (ZoneType candidate : classZones.get(type).values()) {
-                final T temp = (T) candidate;
-                final double distance = temp.getDistanceToZone(obj);
-                if (distance < closestdis) {
-                    closestdis = distance;
-                    zone = temp;
-                }
-            }
-        }
-
-        return zone;
-    }
-
     public ZoneRegion getRegion(int x, int y) {
         WorldPartition.assertOwner();
         try {

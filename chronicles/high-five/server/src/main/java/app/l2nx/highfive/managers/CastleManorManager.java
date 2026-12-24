@@ -714,11 +714,6 @@ public class CastleManorManager implements IXmlReader {
         return result;
     }
 
-    public Set<Integer> getSeedIds() {
-        WorldPartition.assertOwner();
-        return Set.copyOf(seeds.keySet());
-    }
-
     public Set<Integer> getCropIds() {
         WorldPartition.assertOwner();
         final Set<Integer> result = new HashSet<>();

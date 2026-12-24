@@ -71,11 +71,6 @@ public class FenceData implements IXmlReader {
         return Map.copyOf(fences);
     }
 
-    public int getLoadedElementsCount() {
-        WorldPartition.assertOwner();
-        return fences.size();
-    }
-
     private void spawnFence(Node fenceNode) {
         final StatSet set = new StatSet(parseAttributes(fenceNode));
         spawnFence(
@@ -116,11 +111,6 @@ public class FenceData implements IXmlReader {
     public void removeFence(Fence fence) {
         WorldPartition.assertOwner();
         fences.remove(fence.getObjectId());
-    }
-
-    public Fence getFence(int objectId) {
-        WorldPartition.assertOwner();
-        return fences.get(objectId);
     }
 
     public boolean checkIfFenceBetween(int x, int y, int z, int tx, int ty, int tz, int instanceId) {

@@ -97,17 +97,6 @@ public class SkillData {
         enchantable = Set.copyOf(loadedEnchantable);
     }
 
-    public List<Skill> loadSkills(File file) {
-        if (file == null) {
-            log.warn("Skill file not found.");
-            return null;
-        }
-
-        final DocumentSkill doc = new DocumentSkill(file);
-        doc.parse();
-        return doc.getSkills();
-    }
-
     private void loadAllSkills(Map<Integer, Skill> allSkills) {
         final List<File> skillFiles = new ArrayList<>();
         processDirectory("data/stats/skills", skillFiles);

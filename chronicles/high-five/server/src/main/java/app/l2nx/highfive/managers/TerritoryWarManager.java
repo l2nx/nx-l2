@@ -423,11 +423,6 @@ public class TerritoryWarManager implements Siegable {
         clanFlags.put(clan, flag);
     }
 
-    public boolean isClanHasFlag(Clan clan) {
-        WorldPartition.assertOwner();
-        return clanFlags.containsKey(clan);
-    }
-
     public SiegeFlag getFlagForClan(Clan clan) {
         WorldPartition.assertOwner();
         return clanFlags.get(clan);
@@ -436,17 +431,6 @@ public class TerritoryWarManager implements Siegable {
     public void removeClanFlag(Clan clan) {
         WorldPartition.assertOwner();
         clanFlags.remove(clan);
-    }
-
-    public TerritoryWard getTerritoryWardForOwner(int castleId) {
-        WorldPartition.assertOwner();
-        for (TerritoryWard twWard : allTerritoryWards) {
-            if (twWard.getTerritoryId() == castleId) {
-                return twWard;
-            }
-        }
-
-        return null;
     }
 
     public TerritoryWard getTerritoryWard(int territoryId) {
@@ -579,20 +563,6 @@ public class TerritoryWarManager implements Siegable {
                     + territory.getQuestDone()[1]
                     + territory.getOwnedWardIds().size()
         };
-    }
-
-    public void debugReward(Player player) {
-        WorldPartition.assertOwner();
-        final int territoryId = getRegisteredTerritoryId(player);
-        player.sendMessage("Registred TerrId: " + territoryId);
-        player.sendMessage(WarPointsOfPlayers.describe(player, lastWar()));
-
-        if (territoryList.containsKey(territoryId - 80)) {
-            player.sendMessage("Your Territory's jobs:");
-            player.sendMessage("npcKill: " + territoryList.get(territoryId - 80).getQuestDone()[0]);
-            player.sendMessage(
-                    "WardCaptured: " + territoryList.get(territoryId - 80).getQuestDone()[1]);
-        }
     }
 
     public Npc spawnNPC(int npcId, Location loc) {
@@ -1264,11 +1234,6 @@ public class TerritoryWarManager implements Siegable {
         public boolean isInProgress() {
             WorldPartition.assertOwner();
             return inProgress;
-        }
-
-        public void setInProgress(boolean inProgress) {
-            WorldPartition.assertOwner();
-            this.inProgress = inProgress;
         }
 
         public int[] getQuestDone() {

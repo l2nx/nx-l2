@@ -45,8 +45,6 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public abstract class AbstractEffect {
 
-    private final Condition attachCond;
-
     @Getter
     private final List<ModifierTemplate> modifiers = new ArrayList<>(0);
 
@@ -64,7 +62,6 @@ public abstract class AbstractEffect {
      * @param params the parameters
      */
     protected AbstractEffect(Condition attachCond, Condition applyCond, StatSet set, StatSet params) {
-        this.attachCond = attachCond;
         name = set.getString("name");
         ticks = set.getInt("ticks", 0);
     }
@@ -104,17 +101,6 @@ public abstract class AbstractEffect {
         }
 
         return null;
-    }
-
-    /**
-     * Tests the attach condition.
-     * @param caster the caster
-     * @param target the target
-     * @param skill the skill
-     * @return {@code true} if there isn't a condition to test or it's passed, {@code false} otherwise
-     */
-    public boolean testConditions(Creature caster, Creature target, Skill skill) {
-        return (attachCond == null) || attachCond.test(caster, target, skill);
     }
 
     public void addModifier(ModifierTemplate modifier) {
@@ -200,10 +186,6 @@ public abstract class AbstractEffect {
     public String toString() {
         return "Effect " + name;
     }
-
-    public void decreaseForce() {}
-
-    public void increaseEffect() {}
 
     public boolean checkCondition(Object obj) {
         return true;
