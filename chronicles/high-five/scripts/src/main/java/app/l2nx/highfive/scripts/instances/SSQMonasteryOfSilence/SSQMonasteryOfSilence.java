@@ -425,11 +425,15 @@ public class SSQMonasteryOfSilence extends InstanceScript {
                     break;
                 }
                 case "TELEPORT_SPACE": {
+                    // Who goes to the fight by the link does not wait for the end of the movie.
+                    cancelQuestTimer("TELEPORT_SPACE", npc, player);
                     teleportPlayer(player, SPACE_LOC, world.getInstanceId());
                     world.getParameters()
                             .getObject("elcadia", Npc.class)
                             .teleToLocation(SPACE_LOC, world.getInstanceId(), 0);
-                    addSpawn(ETIS_VAN_ETINA, ETIS_VAN_ETINA_LOC, false, 0, false, world.getInstanceId());
+                    if (world.getAliveNpcs(ETIS_VAN_ETINA).isEmpty()) {
+                        addSpawn(ETIS_VAN_ETINA, ETIS_VAN_ETINA_LOC, false, 0, false, world.getInstanceId());
+                    }
                     break;
                 }
                 case "TELEPORT_TO_PLAYER": {
