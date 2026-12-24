@@ -1634,6 +1634,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
             // In one pass, so nothing else changes the numbers meanwhile.
             final List<Map<String, Integer>> actual = StatCalculation.onLoop(() -> {
+                spendTheShare();
                 final Map<String, Integer> before = held();
                 assertThat(warmUp.run()).as("went through").isTrue();
                 return List.of(before, held());
@@ -1642,6 +1643,16 @@ class HighFiveApplicationTest extends BootSmokeTest {
             assertThat(actual.get(1)).isEqualTo(actual.get(0));
             assertThat(rows()).isEqualTo(rowsBefore);
             assertThat(isKnown("The warm-up of the login")).isFalse();
+        }
+
+        /** From now on every piece waits for its turn, as on a machine that is slow. */
+        private static void spendTheShare() {
+            MassWork.run(MassWork.Kind.FLAG, () -> {
+                final long end = System.nanoTime() + Duration.ofMillis(20).toNanos();
+                while (System.nanoTime() < end) {
+                    Thread.onSpinWait();
+                }
+            });
         }
 
         /** With an item of no known template, which gets a handle all the same. */
