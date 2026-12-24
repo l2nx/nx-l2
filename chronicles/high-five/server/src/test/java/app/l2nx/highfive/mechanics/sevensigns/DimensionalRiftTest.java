@@ -7,6 +7,7 @@ package app.l2nx.highfive.mechanics.sevensigns;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyByte;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -14,16 +15,26 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import app.l2nx.engine.core.session.outbound.ClientPort;
 import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.config.GeneralConfig;
+import app.l2nx.highfive.entity.Location;
+import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.groups.Party;
+import app.l2nx.highfive.interfaces.ILocational;
 import app.l2nx.highfive.managers.DimensionalRiftManager;
+import app.l2nx.highfive.managers.ScriptManager;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.partition.WorldPartition;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -32,6 +43,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
 @ExtendWith({ClockBridgeExtension.class, WorldLoopExtension.class})
@@ -50,6 +64,7 @@ class DimensionalRiftTest {
             new DimensionalRiftRoom(TYPE, ROOM, -1000, 1000, -1000, 1000, -100, 100, 0, 0, 0, false);
 
     private MockedStatic<DimensionalRiftManager> managers;
+    private DimensionalRift entered;
     private int jumpMin;
     private int jumpMax;
     private int maxJumps;
@@ -74,6 +89,10 @@ class DimensionalRiftTest {
 
     @AfterEach
     void restore() {
+        // Its timers would go on in the rooms of the next test.
+        if (entered != null) {
+            WorldLoopExtension.runInPass(entered::killRift);
+        }
         managers.close();
         GeneralConfig.RIFT_AUTO_JUMPS_TIME_MIN = jumpMin;
         GeneralConfig.RIFT_AUTO_JUMPS_TIME_MAX = jumpMax;
@@ -141,9 +160,250 @@ class DimensionalRiftTest {
         }
     }
 
+    /** A party of six in rooms 1 to 6, of which the last is that of the boss. */
+    @Nested
+    class Journey {
+        private static final int WAITING_ROOM = 0;
+        private static final int BOSS_ROOM = 6;
+
+        private final int minParty = GeneralConfig.RIFT_MIN_PARTY_SIZE;
+        private final float bossTime = GeneralConfig.RIFT_BOSS_ROOM_TIME_MUTIPLY;
+        private final Map<Integer, DimensionalRiftRoom> rooms = new TreeMap<>();
+        private final List<Player> members = new ArrayList<>();
+        /** Where each member has been teleported to, by the number of the room. */
+        private final Map<Player, List<Integer>> way = new HashMap<>();
+
+        private MockedStatic<ScriptManager> scripts;
+
+        @BeforeEach
+        void gather() {
+            final DimensionalRiftManager manager = DimensionalRiftManager.getInstance();
+            GeneralConfig.RIFT_MIN_PARTY_SIZE = 5;
+            GeneralConfig.RIFT_BOSS_ROOM_TIME_MUTIPLY = 1.5f;
+            GeneralConfig.RIFT_AUTO_JUMPS_TIME_MAX = JUMP_MIN_SECONDS;
+            scripts = mockStatic(ScriptManager.class);
+            scripts.when(ScriptManager::getInstance).thenReturn(mock(ScriptManager.class));
+            for (int number = 1; number <= BOSS_ROOM; number++) {
+                rooms.put(number, roomNumber(number));
+            }
+            when(manager.getRoom(anyByte(), anyByte())).thenAnswer(call -> rooms.get((int) call.<Byte>getArgument(1)));
+            when(manager.getFreeRooms(TYPE))
+                    .thenAnswer(_ -> rooms.entrySet().stream()
+                            .filter(entry -> !entry.getValue().isPartyInside())
+                            .map(entry -> entry.getKey().byteValue())
+                            .collect(Collectors.toCollection(ArrayList::new)));
+            doAnswer(call -> way.get(call.<Player>getArgument(0)).add(WAITING_ROOM))
+                    .when(manager)
+                    .teleportToWaitingRoom(any());
+            for (int i = 1; i <= 6; i++) {
+                members.add(member(i));
+            }
+            when(party.getMemberCount()).thenAnswer(_ -> members.size());
+            when(party.getLeaderObjectId()).thenReturn(1);
+            when(party.getMembers()).thenAnswer(_ -> List.copyOf(members));
+            when(party.isInDimensionalRift()).thenReturn(true);
+            doAnswer(call -> call.<List<Player>>getArgument(0).addAll(members))
+                    .when(party)
+                    .collectMembers(any());
+        }
+
+        @AfterEach
+        void leave() {
+            scripts.close();
+            GeneralConfig.RIFT_MIN_PARTY_SIZE = minParty;
+            GeneralConfig.RIFT_BOSS_ROOM_TIME_MUTIPLY = bossTime;
+        }
+
+        private static DimensionalRiftRoom roomNumber(int number) {
+            return new DimensionalRiftRoom(
+                    TYPE, (byte) number, -1000, 1000, -1000, 1000, -100, 100, number, 0, 0, number == BOSS_ROOM);
+        }
+
+        private Player member(int objectId) {
+            final Player player = mock(Player.class);
+            final List<Integer> own = new ArrayList<>();
+            way.put(player, own);
+            when(player.getObjectId()).thenReturn(objectId);
+            when(player.getParty()).thenReturn(party);
+            when(player.getPort()).thenReturn(ClientPort.DETACHED);
+            doAnswer(call -> own.add(call.<Location>getArgument(0).getX()))
+                    .when(player)
+                    .teleToLocation(any(ILocational.class));
+            return player;
+        }
+
+        private void onTheLoop(Consumer<DimensionalRift> action, DimensionalRift rift) {
+            WorldLoopExtension.runInPass(() -> action.accept(rift));
+        }
+
+        private void passTheTimeOfARoom() {
+            WorldLoopExtension.passAfter(Duration.ofSeconds(JUMP_MIN_SECONDS));
+        }
+
+        private List<Integer> occupied() {
+            return WorldLoopExtension.callInPass(() -> rooms.entrySet().stream()
+                    .filter(entry -> entry.getValue().isPartyInside())
+                    .map(Map.Entry::getKey)
+                    .toList());
+        }
+
+        @Test
+        void party_shouldSeeFourDifferentRooms_andThenLeave() {
+            rooms.remove(BOSS_ROOM);
+            enter();
+            for (int i = 0; i < 4; i++) {
+                passTheTimeOfARoom();
+            }
+
+            final List<Integer> seen = way.get(members.getFirst());
+            assertThat(seen).hasSize(5).doesNotHaveDuplicates().startsWith(1).endsWith(WAITING_ROOM);
+            assertThat(way.values()).as("they stay together").allMatch(seen::equals);
+            assertThat(occupied()).isEmpty();
+        }
+
+        @Test
+        void party_shouldHaveOneRoomAtATime() {
+            enter();
+            passTheTimeOfARoom();
+
+            assertThat(occupied()).containsExactly(way.get(members.getFirst()).getLast());
+        }
+
+        @Test
+        void party_shouldStayLonger_withTheBoss() {
+            rooms.keySet().removeIf(number -> (number != 1) && (number != BOSS_ROOM));
+            enter();
+            passTheTimeOfARoom();
+
+            passTheTimeOfARoom();
+            assertThat(way.get(members.getFirst())).containsExactly(1, BOSS_ROOM);
+
+            WorldLoopExtension.passAfter(Duration.ofSeconds(JUMP_MIN_SECONDS / 2));
+            assertThat(way.get(members.getFirst())).hasSize(3);
+        }
+
+        @Test
+        void party_shouldLeave_whenNobodyIsAliveAtTheJump() {
+            final DimensionalRift rift = enter();
+            onTheLoop(it -> members.forEach(it::memberDead), rift);
+
+            passTheTimeOfARoom();
+
+            assertThat(way.values()).allMatch(List.of(1, WAITING_ROOM)::equals);
+        }
+
+        @Test
+        void party_shouldGoOn_whenOneOfTheDeadIsRaised() {
+            final DimensionalRift rift = enter();
+            onTheLoop(
+                    it -> {
+                        members.forEach(it::memberDead);
+                        it.memberRessurected(members.getFirst());
+                    },
+                    rift);
+
+            passTheTimeOfARoom();
+
+            assertThat(way.get(members.getFirst())).hasSize(2).doesNotContain(WAITING_ROOM);
+        }
+
+        private void teleportOut(DimensionalRift rift, Player player) {
+            when(player.getX()).thenReturn(50_000);
+            onTheLoop(it -> it.memberTeleported(player), rift);
+        }
+
+        /** Raised or not: it is out for good. */
+        @ParameterizedTest(name = "the leader jumps before the time: {0}")
+        @ValueSource(booleans = {false, true})
+        void whoHasLeft_shouldStayOutside_whenTheOthersJump(boolean leaderJumps) {
+            final Player gone = members.getLast();
+            final DimensionalRift rift = enter();
+            teleportOut(rift, gone);
+            onTheLoop(it -> it.memberRessurected(gone), rift);
+
+            if (leaderJumps) {
+                onTheLoop(it -> it.manualTeleport(members.getFirst(), null), rift);
+            } else {
+                passTheTimeOfARoom();
+            }
+
+            assertThat(way.get(gone)).containsExactly(1);
+            assertThat(way.get(members.getFirst())).hasSize(2);
+        }
+
+        /** Of six, five are enough and four are not. */
+        @Test
+        void party_shouldLeave_whenTooFewAreLeftInside() {
+            final DimensionalRift rift = enter();
+
+            teleportOut(rift, members.get(5));
+            assertThat(occupied()).containsExactly(1);
+
+            teleportOut(rift, members.get(4));
+            assertThat(occupied()).isEmpty();
+            assertThat(way.get(members.getFirst())).containsExactly(1, WAITING_ROOM);
+            assertThat(way.get(members.get(4))).as("outside already").containsExactly(1);
+        }
+
+        @Test
+        void member_shouldStillBeInside_afterATeleportWithinTheRoom() {
+            final DimensionalRift rift = enter();
+
+            onTheLoop(it -> members.forEach(it::memberTeleported), rift);
+
+            assertThat(occupied()).containsExactly(1);
+        }
+
+        @Test
+        void party_shouldLeave_whenItHasTooFewMembers() {
+            final DimensionalRift rift = enter();
+
+            onTheLoop(it -> it.partyMemberExited(members.removeLast()), rift);
+            assertThat(occupied()).containsExactly(1);
+
+            onTheLoop(it -> it.partyMemberExited(members.removeLast()), rift);
+            assertThat(occupied()).isEmpty();
+            assertThat(way.get(members.getFirst())).containsExactly(1, WAITING_ROOM);
+        }
+
+        /** Its members alone may be inside. */
+        @Test
+        void party_shouldLeaveInFiveSeconds_whenSomebodyIsInvited() {
+            final DimensionalRift rift = enter();
+
+            onTheLoop(DimensionalRift::partyMemberInvited, rift);
+            WorldLoopExtension.passAfter(Duration.ofSeconds(5));
+
+            assertThat(way.get(members.getFirst())).containsExactly(1, WAITING_ROOM);
+        }
+
+        @ParameterizedTest(name = "member {0} asks for {1} jumps: rooms seen {2}")
+        @CsvSource({"1, 1, 2", "1, 9, 4", "2, 1, 1"})
+        void leader_shouldJumpBeforeTheTime_butNotMoreOftenThanAllowed(int asking, int times, int seen) {
+            final DimensionalRift rift = enter();
+
+            for (int i = 0; i < times; i++) {
+                onTheLoop(it -> it.manualTeleport(members.get(asking - 1), null), rift);
+            }
+
+            assertThat(way.get(members.getFirst())).hasSize(seen).doesNotHaveDuplicates();
+            assertThat(occupied()).hasSize(1);
+        }
+
+        @ParameterizedTest(name = "member {0}: inside {1}")
+        @CsvSource({"1, false", "2, true"})
+        void leader_shouldEndTheJourney(int asking, boolean inside) {
+            final DimensionalRift rift = enter();
+
+            onTheLoop(it -> it.manualExitRift(members.get(asking - 1), null), rift);
+
+            assertThat(occupied().isEmpty()).isEqualTo(!inside);
+            assertThat(way.get(members.getLast()).contains(WAITING_ROOM)).isEqualTo(!inside);
+        }
+    }
+
     private DimensionalRift enter() {
-        final AtomicReference<DimensionalRift> rift = new AtomicReference<>();
-        WorldLoopExtension.runInPass(() -> rift.set(new DimensionalRift(party, TYPE, ROOM)));
-        return rift.get();
+        entered = WorldLoopExtension.callInPass(() -> new DimensionalRift(party, TYPE, ROOM));
+        return entered;
     }
 }
