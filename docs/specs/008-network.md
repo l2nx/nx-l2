@@ -328,7 +328,8 @@ What has been decided for its features; where nothing is said, the commands and 
 - **A key mapping is opaque bytes of one client,** so the game stores one per format: with one for both, a client would
   read garbage. It is bounded at 12 KiB, a limit of ours that the table checks too, costs ten of the rate limit and is
   saved by write-behind in `character_key_mappings`. Rejected: a variable of the character, a store of named strings
-  that is being taken apart.
+  that is being taken apart. An empty one is
+  not stored: whether a client sends it on its own is not known, and the player would lose every key.
 - **Chat.** A channel the client has and the game has not is dropped; the connection closes only for one no client of
   the protocol has. A whisper shows the level of its speaker and marks friends, clan mates and game masters, a hidden
   one never.
