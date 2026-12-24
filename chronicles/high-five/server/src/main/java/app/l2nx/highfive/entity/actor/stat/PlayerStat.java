@@ -46,7 +46,6 @@ import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
-import app.l2nx.highfive.network.protocol.p267.serverpackets.StatusUpdate;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.playerclass.PlayerClasses;
 import app.l2nx.highfive.playerclass.Subclass;
@@ -261,13 +260,6 @@ public class PlayerStat extends PlayableStat {
             }
         }
 
-        final StatusUpdate su = new StatusUpdate(player);
-        su.addAttribute(StatusUpdate.LEVEL, getLevel());
-        su.addAttribute(StatusUpdate.MAX_CP, getMaxCp());
-        su.addAttribute(StatusUpdate.MAX_HP, getMaxHp());
-        su.addAttribute(StatusUpdate.MAX_MP, getMaxMp());
-        player.sendPacket(su);
-
         player.refreshOverloaded();
 
         player.refreshExpertisePenalty();
@@ -289,11 +281,7 @@ public class PlayerStat extends PlayableStat {
             return false;
         }
 
-        final Player player = getActiveChar();
-        final StatusUpdate su = new StatusUpdate(player);
-        su.addAttribute(StatusUpdate.SP, (int) getSp());
-        player.sendPacket(su);
-
+        getActiveChar().updateUserInfo();
         return true;
     }
 
