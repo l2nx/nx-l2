@@ -652,7 +652,7 @@ public class PlayerInventory extends Inventory {
         }
         items.stream().filter(item -> !item.isEquipped()).forEach(PlayerInventory::wearOutWithoutEnergy);
         if (entered) {
-            owner.refreshExpertisePenalty();
+            PlayerInventoryHooks.current().wornChanged(owner);
             // Only a complete set allows it.
             if (!isPaperdollSlotEmpty(PAPERDOLL_CLOAK)) {
                 owner.checkItemRestriction();

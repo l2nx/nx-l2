@@ -33,6 +33,7 @@ import app.l2nx.highfive.html.view.TutorialClosed;
 import app.l2nx.highfive.mechanics.script.timers.TimerExecutor;
 import app.l2nx.highfive.mechanics.script.timers.TimerHolder;
 import app.l2nx.highfive.partition.WorldLoopExtension;
+import app.l2nx.highfive.penalty.GradePenalty;
 import app.l2nx.highfive.penalty.LoadPenalty;
 import java.lang.reflect.Field;
 import java.time.Duration;
@@ -211,18 +212,18 @@ class PlayerTest {
         @Test
         void updateAndBroadcastStatus_shouldShowThePlayerOnce_andRefreshThePenaltiesLater() {
             doNothing().when(player).broadcastUserInfo();
-            doNothing().when(player).refreshExpertisePenalty();
 
-            WorldLoopExtension.runInPass(player::updateAndBroadcastStatus);
-            verify(player).broadcastUserInfo();
-            verify(player, never()).refreshExpertisePenalty();
-            try (MockedStatic<LoadPenalty> load = mockStatic(LoadPenalty.class)) {
+            try (MockedStatic<LoadPenalty> load = mockStatic(LoadPenalty.class);
+                    MockedStatic<GradePenalty> grade = mockStatic(GradePenalty.class)) {
+                WorldLoopExtension.runInPass(player::updateAndBroadcastStatus);
+                verify(player).broadcastUserInfo();
+                load.verifyNoInteractions();
                 WorldLoopExtension.passAfter(Duration.ofMillis(50));
-                load.verify(() -> LoadPenalty.refresh(player));
-            }
 
-            verify(player).broadcastUserInfo();
-            verify(player).refreshExpertisePenalty();
+                verify(player).broadcastUserInfo();
+                load.verify(() -> LoadPenalty.refresh(player));
+                grade.verify(() -> GradePenalty.refresh(player));
+            }
         }
     }
 

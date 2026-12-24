@@ -143,7 +143,6 @@ import app.l2nx.highfive.entity.item.holders.PremiumItem;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.entity.item.instance.ItemHolding;
 import app.l2nx.highfive.entity.item.type.ActionType;
-import app.l2nx.highfive.entity.item.type.EtcItemType;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.entity.zone.ZoneRegion;
 import app.l2nx.highfive.entity.zone.ZoneType;
@@ -233,6 +232,7 @@ import app.l2nx.highfive.partition.AccountState;
 import app.l2nx.highfive.partition.LoadedGameAccounts;
 import app.l2nx.highfive.partition.MassWork;
 import app.l2nx.highfive.partition.WorldPartition;
+import app.l2nx.highfive.penalty.GradePenalty;
 import app.l2nx.highfive.penalty.LoadPenalty;
 import app.l2nx.highfive.pet.PetInventory;
 import app.l2nx.highfive.playerclass.PlayerClasses;
@@ -453,8 +453,6 @@ public class Player extends Playable {
     private Instant premiumEndsAt;
     private final IntLinkedOpenHashSet transmogItemIds = new IntLinkedOpenHashSet();
     private List<Integer> rebirthSkillIds = List.of();
-
-    private int expertisePenaltyBonus = 0;
 
     protected boolean inventoryDisabled = false;
 
@@ -855,11 +853,6 @@ public class Player extends Playable {
         return Int2ObjectMaps.unmodifiable(new Int2ObjectLinkedOpenHashMap<>(accountChars));
     }
 
-    public void setExpertisePenaltyBonus(int expertisePenaltyBonus) {
-        WorldPartition.assertOwner();
-        this.expertisePenaltyBonus = expertisePenaltyBonus;
-    }
-
     public boolean isInventoryDisabled() {
         WorldPartition.assertOwner();
         return inventoryDisabled;
@@ -1074,47 +1067,6 @@ public class Player extends Playable {
     public int getWeightPenalty() {
         WorldPartition.assertOwner();
         return LoadPenalty.of(this);
-    }
-
-    public void refreshExpertisePenalty() {
-        WorldPartition.assertOwner();
-        if (!PlayerConfig.EXPERTISE_PENALTY) {
-            return;
-        }
-
-        final int expertiseLevel = getExpertiseLevel();
-        int armorPenalty = 0;
-        int weaponPenalty = 0;
-        int crystaltype;
-        for (int slot = 0; slot < Inventory.PAPERDOLL_TOTALSLOTS; slot++) {
-            final Item item = inventory.getPaperdollItem(slot);
-            if ((item != null)
-                    && (item.getItemType() != EtcItemType.ARROW)
-                    && (item.getItemType() != EtcItemType.BOLT)) {
-                crystaltype = item.getTemplate().getCrystalType().getLevel();
-                if (crystaltype > expertiseLevel) {
-                    if (item.isWeapon() && (crystaltype > weaponPenalty)) {
-                        weaponPenalty = crystaltype;
-                    } else if (crystaltype > armorPenalty) {
-                        armorPenalty = crystaltype;
-                    }
-                }
-            }
-        }
-
-        weaponPenalty = Math.clamp((long) weaponPenalty - expertiseLevel - expertisePenaltyBonus, 0, 4);
-        armorPenalty = Math.clamp((long) armorPenalty - expertiseLevel - expertisePenaltyBonus, 0, 4);
-        final List<Skill> penalties = new ArrayList<>(2);
-        if (weaponPenalty > 0) {
-            penalties.add(SkillData.getInstance().getSkill(CommonSkill.WEAPON_GRADE_PENALTY.getId(), weaponPenalty));
-        }
-        if (armorPenalty > 0) {
-            penalties.add(SkillData.getInstance().getSkill(CommonSkill.ARMOR_GRADE_PENALTY.getId(), armorPenalty));
-        }
-        if (Skills.grant(this, SkillSource.GRADE_PENALTY, penalties)) {
-            sendSkillList();
-            showStatusIcons();
-        }
     }
 
     public void useEquippableItem(Item item, boolean abortAttack) {
@@ -2051,7 +2003,7 @@ public class Player extends Playable {
                     .schedule(
                             () -> {
                                 LoadPenalty.refresh(this);
-                                refreshExpertisePenalty();
+                                GradePenalty.refresh(this);
                                 updateAndBroadcastStatusTask = null;
                             },
                             50,
@@ -2317,7 +2269,7 @@ public class Player extends Playable {
         }
 
         LoadPenalty.refresh(player);
-        player.refreshExpertisePenalty();
+        GradePenalty.refresh(player);
         FriendLists.restore(player, handles(stored.friends()));
         player.setOnline(true);
     }
