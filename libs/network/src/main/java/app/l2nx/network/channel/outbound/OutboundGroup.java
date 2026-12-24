@@ -6,49 +6,37 @@ package app.l2nx.network.channel.outbound;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.util.concurrent.EventExecutor;
-import java.util.Arrays;
 import java.util.List;
 
 /** Connections of one event loop that get their frames together. Its members come and go between two sends, at no more than the price of an array. */
 public final class OutboundGroup {
     private final EventExecutor eventLoop;
-    private OutboundBatch.Receiver[] receivers;
-    private int size;
-    // A batch still reads the array on the event loop, so only what lies behind its members may change.
-    private boolean handedOver;
+    private final Members<OutboundBatch.Receiver> receivers;
 
     /** @param queues at least one, all of one event loop */
     public OutboundGroup(List<OutboundQueue> queues) {
-        eventLoop = queues.getFirst().eventLoop();
-        receivers = new OutboundBatch.Receiver[queues.size()];
-        while (size < receivers.length) {
-            receivers[size] = queues.get(size).receiver();
-            size++;
-        }
+        this(
+                queues.getFirst().eventLoop(),
+                queues.stream().map(OutboundQueue::receiver).toArray(OutboundBatch.Receiver[]::new));
     }
 
-    /** By a quarter: in a crowd of n there are n of each group, and half empty they would be a third of its memory. */
-    public static int grown(int size) {
-        return size + size / 4 + 1;
+    OutboundGroup(EventExecutor eventLoop, OutboundBatch.Receiver... receivers) {
+        this.eventLoop = eventLoop;
+        this.receivers = new Members<>(receivers, receivers.length);
     }
 
     /** @param queue of the same event loop */
     public void add(OutboundQueue queue) {
-        if (size == receivers.length) {
-            receivers = Arrays.copyOf(receivers, grown(size));
-            handedOver = false;
-        }
-        receivers[size++] = queue.receiver();
+        add(queue.receiver());
     }
 
-    /** @param index in the order the members were added; those behind it move up */
+    void add(OutboundBatch.Receiver receiver) {
+        receivers.add(receiver);
+    }
+
+    /** @param index the last one takes it */
     public void remove(int index) {
-        if (handedOver) {
-            receivers = receivers.clone();
-            handedOver = false;
-        }
-        System.arraycopy(receivers, index + 1, receivers, index, size - index - 1);
-        receivers[--size] = null;
+        receivers.remove(index);
     }
 
     /**
@@ -57,7 +45,6 @@ public final class OutboundGroup {
      * @param handoff an open one: outside a pass there is no batch, and each queue takes the frame by itself
      */
     public void send(ByteBuf frame, OutboundHandoff handoff) {
-        handedOver = true;
-        handoff.add(eventLoop, receivers, size, frame, false);
+        receivers.lentUntil(handoff.add(eventLoop, receivers.array(), receivers.size(), frame, false));
     }
 }
