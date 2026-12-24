@@ -294,19 +294,28 @@ class AuctioneerTest {
             assertThat(shownPage()).contains(page);
         }
 
-        /** The hideout of a clan that has two halls may be the one it has won. */
+        @Test
+        void cancelAuction_shouldAskAboutTheHallTheClanHasBought() {
+            ownHallOnSaleWithABid();
+            when(sale.getItemId()).thenReturn(HALL);
+
+            say("cancelAuction");
+
+            assertThat(shownPage()).contains("AgitSaleCancel.htm");
+        }
+
         @Test
         void doCancelAuction_shouldCancelTheSaleOfTheHallTheClanHasBought() {
             ownHallOnSaleWithABid();
-            when(clan.getHideoutId()).thenReturn(WON_HALL);
 
             say("doCancelAuction");
 
             verify(sale).cancelAuction(member);
         }
 
+        /** Its hideout is another hall, which it has won: the auctioneer has to ask for the one it has bought. */
         private void ownHall() {
-            when(clan.getHideoutId()).thenReturn(HALL);
+            when(clan.getHideoutId()).thenReturn(WON_HALL);
             when(halls.getClanHallByOwner(clan)).thenReturn(hall);
             when(halls.getAuctionableHallById(HALL)).thenReturn(hall);
         }
