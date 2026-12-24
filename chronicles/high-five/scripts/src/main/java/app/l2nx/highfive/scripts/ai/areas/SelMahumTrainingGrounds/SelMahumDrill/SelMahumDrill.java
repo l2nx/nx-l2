@@ -29,6 +29,7 @@ import app.l2nx.highfive.chat.Speech;
 import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.entity.spawns.Spawn;
 import app.l2nx.highfive.message.view.GestureShown;
 import app.l2nx.highfive.replication.Replication;
 import app.l2nx.highfive.script.Attack;
@@ -196,7 +197,8 @@ public final class SelMahumDrill implements Script {
         if (!soldier.isDead()
                 && !isAtItsPost(soldier)
                 && ((intention == Intention.ACTIVE) || (intention == Intention.IDLE))) {
-            movements.teleport(soldier, soldier.getSpawn().getLocation());
+            final Spawn post = soldier.getSpawn();
+            movements.teleport(soldier, new Location(post.getX(), post.getY(), post.getZ(), post.getHeading()));
         }
     }
 
