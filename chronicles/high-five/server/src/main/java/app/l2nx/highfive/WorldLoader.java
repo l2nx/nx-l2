@@ -129,7 +129,6 @@ import app.l2nx.highfive.managers.InstanceManager;
 import app.l2nx.highfive.managers.ItemAuctionManager;
 import app.l2nx.highfive.managers.ItemsOnGroundManager;
 import app.l2nx.highfive.managers.MercTicketManager;
-import app.l2nx.highfive.managers.PcCafePointsManager;
 import app.l2nx.highfive.managers.PetitionManager;
 import app.l2nx.highfive.managers.PlayerPersistenceManager;
 import app.l2nx.highfive.managers.PrecautionaryRestartManager;
@@ -243,7 +242,6 @@ public class WorldLoader {
         FishingRodsData.getInstance();
         HennaData.getInstance();
         PrimeShopData.getInstance();
-        PcCafePointsManager.getInstance();
         ItemLifeTimeTaskManager.getInstance();
 
         printSection("Characters");
