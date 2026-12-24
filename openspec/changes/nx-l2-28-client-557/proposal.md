@@ -21,6 +21,7 @@
 - **Trying on** goes by the rule of what a race may wear: a Kamael sees the weapons of its race on itself, others do not. A forged list is punished like any other that does not exist.
 - **The other matches of the Olympiad** open for a viewer who asks for them in the arena. The request had no handler.
 - **The words of a hero** are stored without the spaces around them, and only then their length counts.
+- **The crops a player may sell** are listed by their id. The order used to be that of a hash table.
 - **The level of a pet** reaches its owner and those who have it as their target see its new health; the other viewers were told level and health too, which no client shows.
 - **Players with the other client:** what section 1 of the tasks lists.
 - **Data:** none.

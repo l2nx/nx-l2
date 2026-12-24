@@ -34,7 +34,7 @@
 - [x] 8.2 The second password.
 - [x] 8.3 The Olympiad, heroes, observers.
 - [x] 8.4 Territories.
-- [ ] 8.5 Manors.
+- [x] 8.5 Manors.
 - [ ] 8.6 Seven Signs, records of raids and of fishing.
 - [ ] 8.7 The address book of the mail, colours of a name, premium items.
 - [ ] 8.8 The auction of items, the item mall.
