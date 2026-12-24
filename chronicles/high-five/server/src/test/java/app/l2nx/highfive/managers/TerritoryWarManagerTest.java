@@ -6,13 +6,10 @@ package app.l2nx.highfive.managers;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -36,7 +33,6 @@ import app.l2nx.highfive.repository.territory.TerritoryWarRepository;
 import app.l2nx.highfive.repository.territory.TerritoryWarRuinRepository;
 import app.l2nx.highfive.repository.territory.model.TerritoryRegistrantType;
 import app.l2nx.highfive.repository.territory.model.TerritoryRegistration;
-import app.l2nx.highfive.repository.territory.model.TerritoryWar;
 import app.l2nx.highfive.territory.WarPointsOfPlayers;
 import app.l2nx.highfive.territory.model.WarPoints;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
@@ -46,7 +42,6 @@ import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -116,13 +111,9 @@ class TerritoryWarManagerTest {
         private static final int TERRITORY = CASTLE_ID + 80;
 
         private final Player fighter = mock(Player.class);
-        private final GlobalVariablesManager variables = mock(GlobalVariablesManager.class);
-        private MockedStatic<GlobalVariablesManager> bridge;
 
         @BeforeEach
         void endAWar() {
-            bridge = mockStatic(GlobalVariablesManager.class);
-            bridge.when(GlobalVariablesManager::getInstance).thenReturn(variables);
             lastWarBeganAt(WAR);
             final Int2ObjectMap<Territory> territories =
                     (Int2ObjectMap<Territory>) ReflectionTestUtils.getField(manager, "territoryList");
@@ -148,13 +139,8 @@ class TerritoryWarManagerTest {
             });
         }
 
-        @AfterEach
-        void close() {
-            bridge.close();
-        }
-
         private void lastWarBeganAt(Instant start) {
-            when(variables.getLong("lastTWStartDate", 0)).thenReturn(start.toEpochMilli());
+            ReflectionTestUtils.setField(manager, "lastWar", start);
         }
 
         private int[] reward() {
@@ -177,7 +163,6 @@ class TerritoryWarManagerTest {
                     manager,
                     "interrupted",
                     InterruptedWar.builder()
-                            .course(TerritoryWar.builder().beganAt(WAR).build())
                             .ruins(List.of())
                             .headquarters(List.of())
                             .build());
@@ -186,7 +171,6 @@ class TerritoryWarManagerTest {
 
             assertThat(WorldLoopExtension.callInPass(manager::getTWStartTimeInMillis))
                     .isEqualTo(WAR.toEpochMilli());
-            verify(variables, never()).set(any(), anyLong());
             assertThat(reward()).isEqualTo(before);
         }
 
@@ -194,7 +178,7 @@ class TerritoryWarManagerTest {
         void takeUp_shouldBeginLate_whenTheServerWasDownAtTheHourOfTheWar() {
             ReflectionTestUtils.setField(
                     manager, "warLength", Duration.ofHours(2).toMillis());
-            when(variables.getLong(TerritoryWarManager.GLOBAL_VARIABLE, 0)).thenReturn(WAR.toEpochMilli());
+            ReflectionTestUtils.setField(manager, "nextWar", WAR);
 
             WorldLoopExtension.runInPass(manager::takeUp);
 

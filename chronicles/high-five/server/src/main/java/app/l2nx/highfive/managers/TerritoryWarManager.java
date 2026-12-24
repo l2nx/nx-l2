@@ -70,6 +70,7 @@ import app.l2nx.highfive.repository.territory.model.TerritoryRegistrantType;
 import app.l2nx.highfive.repository.territory.model.TerritoryRegistration;
 import app.l2nx.highfive.repository.territory.model.TerritoryState;
 import app.l2nx.highfive.repository.territory.model.TerritoryWar;
+import app.l2nx.highfive.repository.territory.model.TerritoryWar.Course;
 import app.l2nx.highfive.repository.territory.model.TerritoryWarHeadquarters;
 import app.l2nx.highfive.repository.territory.model.TerritoryWarRuin;
 import app.l2nx.highfive.siege.SiegeSides;
@@ -110,8 +111,6 @@ public class TerritoryWarManager implements Siegable {
             Map.of(81, 13757, 82, 13758, 83, 13759, 84, 13760, 85, 13761, 86, 13762, 87, 13763, 88, 13764, 89, 13765);
 
     private static final String qn = "TerritoryWarSuperClass";
-    public static final String GLOBAL_VARIABLE = "nextTWStartDate";
-    private static final String LAST_WAR = "lastTWStartDate";
 
     private int playerMinLevel;
     private int minTwBadgeForNobless;
@@ -148,6 +147,10 @@ public class TerritoryWarManager implements Siegable {
     private final TerritoryWarHeadquartersRepository headquartersRepository;
     // Null when the server did not go down in a war, or the war stands again.
     private InterruptedWar interrupted;
+    // Null before the first war.
+    private Instant lastWar;
+    // Null until it is planned.
+    private Instant nextWar;
     private final JdbcAggregateOperations template;
 
     public TerritoryWarManager(
@@ -511,8 +514,8 @@ public class TerritoryWarManager implements Siegable {
     }
 
     /** The war that runs, or the last one. */
-    private static Instant lastWar() {
-        return Instant.ofEpochMilli(GlobalVariablesManager.getInstance().getLong(LAST_WAR, 0));
+    private Instant lastWar() {
+        return lastWar == null ? Instant.EPOCH : lastWar;
     }
 
     public void giveTWQuestPoint(Player player) {
@@ -602,12 +605,21 @@ public class TerritoryWarManager implements Siegable {
 
     public List<TerritoryWar> warRows() {
         WorldPartition.assertOwner();
-        if (interrupted != null) {
-            return List.of(interrupted.course());
+        final List<TerritoryWar> rows = new ArrayList<>();
+        if (lastWar != null) {
+            final boolean underWay = twInProgress || (interrupted != null);
+            rows.add(TerritoryWar.builder()
+                    .beginsAt(lastWar)
+                    .course(underWay ? Course.UNDER_WAY : Course.OVER)
+                    .build());
         }
-        return twInProgress
-                ? List.of(TerritoryWar.builder().beganAt(twStart.toInstant()).build())
-                : List.of();
+        if ((nextWar != null) && !nextWar.equals(lastWar)) {
+            rows.add(TerritoryWar.builder()
+                    .beginsAt(nextWar)
+                    .course(Course.PLANNED)
+                    .build());
+        }
+        return rows;
     }
 
     public List<TerritoryWarRuin> ruinRows() {
@@ -784,13 +796,19 @@ public class TerritoryWarManager implements Siegable {
         final List<TerritoryWar> wars = warRepository.findAll();
         final List<TerritoryWarRuin> ruins = ruinRepository.findAll();
         final List<TerritoryWarHeadquarters> headquarters = headquartersRepository.findAll();
-        interrupted = wars.isEmpty()
-                ? null
-                : InterruptedWar.builder()
-                        .course(wars.getFirst())
-                        .ruins(ruins)
-                        .headquarters(headquarters)
-                        .build();
+        for (TerritoryWar war : wars) {
+            switch (war.course()) {
+                case PLANNED -> nextWar = war.beginsAt();
+                case OVER -> lastWar = war.beginsAt();
+                case UNDER_WAY -> {
+                    lastWar = war.beginsAt();
+                    interrupted = InterruptedWar.builder()
+                            .ruins(ruins)
+                            .headquarters(headquarters)
+                            .build();
+                }
+            }
+        }
 
         WorldPartition.writeBehind()
                 .register(new TerritoryWarAggregate(
@@ -814,7 +832,7 @@ public class TerritoryWarManager implements Siegable {
                                         "territory_wars",
                                         wars,
                                         this::warRows,
-                                        TerritoryWar::beganAt,
+                                        TerritoryWar::beginsAt,
                                         new TemplatePartWriter<>(template),
                                         warRepository::findAll),
                                 AggregatePart.keyed(
@@ -911,7 +929,7 @@ public class TerritoryWarManager implements Siegable {
         }
 
         // From here on nobody has a point. Named by its date, so it stays the same war whenever it is asked for.
-        GlobalVariablesManager.getInstance().set(LAST_WAR, twStart.getTimeInMillis());
+        lastWar = twStart.toInstant();
 
         if (goesOn != null) {
             restore(goesOn);
@@ -960,12 +978,11 @@ public class TerritoryWarManager implements Siegable {
     /** After a start of the server: a war that was going on goes on, or ends when its time has passed meanwhile. */
     public void takeUp() {
         WorldPartition.assertOwner();
-        final long planned = GlobalVariablesManager.getInstance().getLong(GLOBAL_VARIABLE, 0);
         if (interrupted != null) {
-            final long began = interrupted.course().beganAt().toEpochMilli();
+            final long began = lastWar.toEpochMilli();
             log.info(
                     "Territory war: began at {} before the restart, {}.",
-                    interrupted.course().beganAt(),
+                    lastWar,
                     isUnderWay(began) ? "goes on" : "is over by now");
             if (isUnderWay(began)) {
                 setTWStartTimeInMillis(began);
@@ -973,9 +990,9 @@ public class TerritoryWarManager implements Siegable {
                 twStart.setTimeInMillis(began);
                 WorldPartition.loop().schedule(this::endMissed, 1000, TimeUnit.MILLISECONDS);
             }
-        } else if (isUnderWay(planned)) {
+        } else if ((nextWar != null) && isUnderWay(nextWar.toEpochMilli())) {
             // The server was down at its hour: it begins late and ends at its time.
-            setTWStartTimeInMillis(planned);
+            setTWStartTimeInMillis(nextWar.toEpochMilli());
         } else {
             setNextTWDate();
         }
@@ -993,10 +1010,9 @@ public class TerritoryWarManager implements Siegable {
     }
 
     protected void endTerritoryWar() {
-        // Together: a server that dies in it does not take up a war that is over, nor keep its registrations.
+        // One save: a server that dies in it does not take up a war that is over, nor keep its registrations.
         WorldPartition.writeBehind().move(() -> {
             WorldPartition.writeBehind().join(AggregateIds.named(TerritoryWarAggregate.TYPE));
-            WorldPartition.writeBehind().join(AggregateIds.named(GlobalVariablesAggregate.TYPE));
             end();
         });
     }
@@ -1086,9 +1102,8 @@ public class TerritoryWarManager implements Siegable {
     public void setNextTWDate() {
         WorldPartition.assertOwner();
         final Calendar cal = ClockBridge.calendar();
-        final long nextSiegeDate = GlobalVariablesManager.getInstance().getLong(GLOBAL_VARIABLE, 0);
-        if (nextSiegeDate > ClockBridge.wallMillis()) {
-            cal.setTimeInMillis(nextSiegeDate);
+        if ((nextWar != null) && (nextWar.toEpochMilli() > ClockBridge.wallMillis())) {
+            cal.setTimeInMillis(nextWar.toEpochMilli());
         } else {
             if (cal.before(ClockBridge.calendar())) {
                 cal.setTimeInMillis(ClockBridge.wallMillis());
@@ -1102,11 +1117,15 @@ public class TerritoryWarManager implements Siegable {
             if (cal.before(ClockBridge.calendar())) {
                 cal.add(Calendar.WEEK_OF_YEAR, 2);
             }
-
-            GlobalVariablesManager.getInstance().set(GLOBAL_VARIABLE, cal.getTimeInMillis());
         }
 
-        setTWStartTimeInMillis(cal.getTimeInMillis());
+        planWar(cal.getTimeInMillis());
+    }
+
+    public void planWar(long time) {
+        WorldPartition.assertOwner();
+        nextWar = Instant.ofEpochMilli(time);
+        setTWStartTimeInMillis(time);
     }
 
     private void tellFighters() {

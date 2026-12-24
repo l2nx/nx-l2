@@ -648,9 +648,10 @@ CREATE TABLE territory_states (
     catapult_destroyed       boolean NOT NULL DEFAULT false
 );
 
--- The territory war under way, one row or none.
+-- The last territory war and the next one. Who fought in the last one takes the badges for it until the next one begins.
 CREATE TABLE territory_wars (
-    began_at timestamptz PRIMARY KEY
+    begins_at timestamptz PRIMARY KEY,
+    course    text NOT NULL CHECK (course IN ('PLANNED', 'UNDER_WAY', 'OVER'))
 );
 
 -- The gates and walls of castles and fortresses that have fallen in the war under way.

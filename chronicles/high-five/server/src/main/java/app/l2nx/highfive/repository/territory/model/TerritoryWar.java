@@ -9,7 +9,13 @@ import lombok.Builder;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.relational.core.mapping.Table;
 
-/** The war under way. */
+/** The last war or the next one. */
 @Table("territory_wars")
 @Builder(toBuilder = true)
-public record TerritoryWar(@Id Instant beganAt) {}
+public record TerritoryWar(@Id Instant beginsAt, Course course) {
+    public enum Course {
+        PLANNED,
+        UNDER_WAY,
+        OVER
+    }
+}

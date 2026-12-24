@@ -42,6 +42,7 @@ import app.l2nx.highfive.repository.territory.TerritoryWarHeadquartersRepository
 import app.l2nx.highfive.repository.territory.TerritoryWarRepository;
 import app.l2nx.highfive.repository.territory.TerritoryWarRuinRepository;
 import app.l2nx.highfive.repository.territory.model.TerritoryWar;
+import app.l2nx.highfive.repository.territory.model.TerritoryWar.Course;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.time.Instant;
@@ -173,6 +174,10 @@ class TerritoryWarAggregateWriteTest extends RepositoryTest {
         });
     }
 
+    private static TerritoryWar war(Course course) {
+        return TerritoryWar.builder().beginsAt(BEGAN).course(course).build();
+    }
+
     @Nested
     class Save {
         @Test
@@ -225,7 +230,7 @@ class TerritoryWarAggregateWriteTest extends RepositoryTest {
         /** Until it stands again nothing shows a war, and that must not take it for ended. */
         @Test
         void save_shouldKeepTheWarTheServerWentDownIn() {
-            JDBC.sql("INSERT INTO territory_wars VALUES (?)")
+            JDBC.sql("INSERT INTO territory_wars VALUES (?, 'UNDER_WAY')")
                     .param(JdbcTimes.utc(BEGAN))
                     .update();
             JDBC.sql("INSERT INTO territory_war_ruins VALUES (7)").update();
@@ -241,9 +246,7 @@ class TerritoryWarAggregateWriteTest extends RepositoryTest {
                             () -> WorldPartition.writeBehind().hasUnsavedChanges(TERRITORY_WAR_ID)))
                     .isFalse();
             WorldLoopExtension.runInPass(() -> {
-                assertThat(restarted.warRows())
-                        .extracting(TerritoryWar::beganAt)
-                        .containsExactly(BEGAN);
+                assertThat(restarted.warRows()).containsExactly(war(Course.UNDER_WAY));
                 assertThat(restarted.ruinRows()).hasSize(1);
                 assertThat(restarted.headquartersRows()).hasSize(1);
                 ReflectionTestUtils.setField(restarted, "interrupted", null);
@@ -252,7 +255,7 @@ class TerritoryWarAggregateWriteTest extends RepositoryTest {
             save();
 
             assertThat(outcomes).containsExactly(new SaveOutcome.Committed());
-            assertThat(warRows.findAll()).isEmpty();
+            assertThat(warRows.findAll()).containsExactly(war(Course.OVER));
             assertThat(ruinRows.findAll()).isEmpty();
             assertThat(headquartersRows.findAll()).isEmpty();
         }

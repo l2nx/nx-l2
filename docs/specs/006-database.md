@@ -166,7 +166,7 @@ later, together with the module that owns them.
   restored at its stored position; the datapack spawn point is used after a respawn.
 
 - **A castle siege and a territory war go on after a restart until their usual end;** the time the server was down counts.
-  The row of `castle_sieges` or `territory_wars` means that one is under way and holds its begin. Beside it stand what has
+  A row of `castle_sieges`, or one of `territory_wars` that is `UNDER_WAY`, holds the begin. Beside it stand what has
   fallen (`castle_siege_ruins`, `territory_war_ruins`, `territory_states.catapult_destroyed`) and the headquarters and outposts
   (`castle_siege_headquarters`, `territory_war_headquarters`). The HP of what is only damaged are not stored, it stands whole.
   - The rows are read off the world with each save: a dead gate, a dead tower, a flag that stands. Until the siege stands
