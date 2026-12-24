@@ -86,8 +86,14 @@ public final class P267StatePackets implements StateSender, AppearanceSender {
         }
         if (changes.contains(StateChange.APPEARANCE)) {
             sendAppearance(creature);
-        } else if (changes.contains(StateChange.SPEED)) {
-            sendSpeed(creature);
+        } else {
+            if (changes.contains(StateChange.SPEED)) {
+                sendSpeed(creature);
+            }
+            // An appearance brings it along.
+            if (changes.contains(StateChange.RELATION_TO_VIEWERS)) {
+                RelationUpdates.tellViewersIfChanged(creature.controller());
+            }
         }
         if (changes.contains(StateChange.STATUS)) {
             sendStatus(creature);
