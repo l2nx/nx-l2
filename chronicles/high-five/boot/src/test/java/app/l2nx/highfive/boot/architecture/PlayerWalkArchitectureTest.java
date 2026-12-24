@@ -48,6 +48,7 @@ class PlayerWalkArchitectureTest {
             Set.of(
                     "Shutdown",
                     "chat.OpenChannels",
+                    "matching.RoomAnnouncements",
                     "partition.WorldLifecycle",
                     "replication.system.CrowdReplication",
                     "script.Scenes"),

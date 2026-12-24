@@ -63,11 +63,12 @@ class OpenChannels {
     ChatChannel shoutChannel() {
         return ChatChannel.builder()
                 .type(ChatType.SHOUT)
-                .refusal(speaker -> isBelowMinimum(speaker)
-                        ? ChatRefusal.of(ServerTextShown.builder(ServerText.SHOUT_LEVEL)
-                                .number(GeneralConfig.MINIMUM_CHAT_LEVEL)
-                                .build())
-                        : refusedBy(GeneralConfig.DEFAULT_GLOBAL_CHAT, speaker, ServerText.SHOUT_TOO_OFTEN))
+                .refusal(speaker -> {
+                    final ChatRefusal level = refusedByLevel(speaker);
+                    return level != null
+                            ? level
+                            : refusedBy(GeneralConfig.DEFAULT_GLOBAL_CHAT, speaker, ServerText.SHOUT_TOO_OFTEN);
+                })
                 .audience(speaker -> reachedBy(GeneralConfig.DEFAULT_GLOBAL_CHAT, speaker))
                 .factions(Factions.OWN)
                 .build();
@@ -97,6 +98,24 @@ class OpenChannels {
                 .build();
     }
 
+    /** To everybody, whatever the settings say of the shout; how often is up to the caller. */
+    static ChatRefusal refusedToEverybody(Player speaker) {
+        final ChatRefusal level = refusedByLevel(speaker);
+        return level != null ? level : refusedByWeapon(speaker);
+    }
+
+    private static ChatRefusal refusedByLevel(Player speaker) {
+        return isBelowMinimum(speaker)
+                ? ChatRefusal.of(ServerTextShown.builder(ServerText.SHOUT_LEVEL)
+                        .number(GeneralConfig.MINIMUM_CHAT_LEVEL)
+                        .build())
+                : null;
+    }
+
+    private static ChatRefusal refusedByWeapon(Player speaker) {
+        return speaker.isCursedWeaponEquipped() ? ChatRefusal.of(MessageKey.CANNOT_SHOUT_WITH_CURSED_WEAPON) : null;
+    }
+
     private static boolean isBelowMinimum(Player speaker) {
         return (speaker.getLevel() < GeneralConfig.MINIMUM_CHAT_LEVEL) && !speaker.isGM();
     }
@@ -112,10 +131,10 @@ class OpenChannels {
     }
 
     private static ChatRefusal refusedBy(ChatBroadcastType reach, Player speaker, TextKey tooOften) {
-        if (speaker.isCursedWeaponEquipped()) {
-            return ChatRefusal.of(MessageKey.CANNOT_SHOUT_WITH_CURSED_WEAPON);
+        final ChatRefusal weapon = refusedByWeapon(speaker);
+        if (weapon != null) {
+            return weapon;
         }
-
         return switch (reach) {
             case ON -> refusedTooOften(speaker);
             case GM -> speaker.isGM() ? null : ChatRefusal.SILENT;
