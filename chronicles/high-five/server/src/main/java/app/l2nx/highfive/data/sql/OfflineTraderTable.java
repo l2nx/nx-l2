@@ -266,7 +266,7 @@ public class OfflineTraderTable {
         }
 
         client.setDetached(true);
-        player.clientView().clear();
+        player.clientView().close();
 
         player.leaveParty();
         OlympiadManager.getInstance().unRegisterNoble(player);

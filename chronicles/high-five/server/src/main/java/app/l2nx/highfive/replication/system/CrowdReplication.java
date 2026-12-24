@@ -169,8 +169,8 @@ final class CrowdReplication {
             }
             if (summon != null && summon.crowd() != null) {
                 chosen.add(shown.player);
-                chosen.removeIf(viewer -> !summon.crowd().isSeenBy(viewer));
                 summon.crowd().forEachVictimSince(now - AttackStanceTaskManager.COMBAT_TIME, chosen::add);
+                chosen.removeIf(viewer -> !summon.crowd().isSeenBy(viewer));
                 showWholeToChosen(summon, summon.crowd());
             }
         } catch (RuntimeException | StackOverflowError | LinkageError e) {

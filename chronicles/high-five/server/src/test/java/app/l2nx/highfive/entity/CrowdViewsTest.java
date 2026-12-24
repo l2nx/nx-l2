@@ -396,12 +396,13 @@ class CrowdViewsTest {
         final Random random = new Random(seed);
         final List<Player> here = new ArrayList<>(crowd(32));
         final Map<Integer, Player> owners = new HashMap<>();
+        final Set<Player> gone = Collections.newSetFromMap(new IdentityHashMap<>());
         int givenAgain = 0;
         try (BusyMassWork work = new BusyMassWork()) {
             for (int step = 0; step < 60; step++) {
                 Collections.shuffle(here, random);
                 final List<Player> some = new ArrayList<>(here.subList(0, Math.min(here.size(), random.nextInt(8))));
-                switch (random.nextInt(4)) {
+                switch (random.nextInt(5)) {
                     case 0 -> {
                         here.removeAll(some);
                         WorldLoopExtension.runInPass(() -> Parting.sendAway(some, _ -> true, this::leave));
@@ -409,6 +410,11 @@ class CrowdViewsTest {
                     case 1 -> {
                         here.removeAll(some);
                         WorldLoopExtension.runInPass(() -> some.forEach(this::leave));
+                    }
+                    case 3 -> {
+                        here.removeAll(some);
+                        gone.addAll(some);
+                        WorldLoopExtension.runInPass(() -> some.forEach(this::loseClientAndLeave));
                     }
                     case 2 ->
                         WorldLoopExtension.runInPass(() -> some.stream()
@@ -426,7 +432,14 @@ class CrowdViewsTest {
                 }
 
                 givenAgain += WorldLoopExtension.callInPass(() -> {
-                    players.forEach(CrowdViewsTest::requireTheNumbersOfItsViewers);
+                    players.forEach(shown -> {
+                        requireTheNumbersOfItsViewers(shown);
+                        // From the pass of its exit on, though it is still in the lists of the others.
+                        shown.forEachViewer(viewer -> assertThat(gone).doesNotContain(viewer));
+                        if (shown.crowd() != null) {
+                            assertThat(gone).noneMatch(shown.crowd()::isSeenBy);
+                        }
+                    });
                     int changed = 0;
                     for (Player player : players) {
                         final int number = player.clientView().number();
@@ -452,9 +465,57 @@ class CrowdViewsTest {
         assertThat(givenAgain).as("numbers that went to somebody else").isPositive();
     }
 
+    /** Its lists are left in turns; the same character may be back before they are done. */
+    @Test
+    void whoLeavesTheGame_shouldKeepItsNumberToTheEnd_whenTheSameCharacterComesBackMeanwhile() {
+        final List<Player> crowd = crowd(6);
+        final Player leaves = crowd.get(2);
+        final Player shown = crowd.getFirst();
+        final Player back = player();
+        ReflectionTestUtils.setField(back, "objectId", WorldLoopExtension.callInPass(leaves::getObjectId));
+        final List<String> happened = new ArrayList<>();
+        final int number =
+                WorldLoopExtension.callInPass(() -> leaves.clientView().number());
+
+        try (BusyMassWork work = new BusyMassWork()) {
+            WorldLoopExtension.runInPass(() -> {
+                loseClientAndLeave(leaves);
+                leaves.clientView().whenLeft(() -> happened.add("left"));
+                assertThat(leaves.clientView().isEmpty()).isTrue();
+                assertThat(leaves.clientView().number()).isEqualTo(number);
+
+                enter(back);
+                assertThat(back.clientView().number()).isNotEqualTo(number);
+                shown.forEachViewer(viewer -> assertThat(viewer).isNotSameAs(leaves));
+            });
+            assertThat(happened).isEmpty();
+            work.end();
+        }
+
+        assertThat(happened).containsExactly("left");
+        WorldLoopExtension.runInPass(() -> {
+            assertThat(leaves.clientView().number()).isNegative();
+            final List<Player> viewers = new ArrayList<>();
+            shown.forEachViewer(viewers::add);
+            assertThat(viewers).hasSize(5).anyMatch(viewer -> viewer == back).noneMatch(viewer -> viewer == leaves);
+            assertThat(shown.viewerCount()).isEqualTo(5);
+        });
+    }
+
+    private void loseClientAndLeave(Player player) {
+        ReflectionTestUtils.setField(player, "client", null);
+        player.clientView().close();
+        leave(player);
+        ReflectionTestUtils.setField(player, "online", false);
+    }
+
+    /** Those of its list, who leaves it in turns included: until then nobody else may get the number. */
     private static void requireTheNumbersOfItsViewers(WorldObject shown) {
+        final Viewers viewers = (Viewers) ReflectionTestUtils.getField(shown, "viewers");
         final BitSet expected = new BitSet();
-        shown.forEachViewer(viewer -> expected.set(viewer.clientView().number()));
+        if (viewers != null) {
+            viewers.forEach(viewer -> expected.set(viewer.clientView().number()));
+        }
         final BitSet actual = new BitSet();
         shown.collectViewers(actual);
         assertThat(actual).isEqualTo(expected);
