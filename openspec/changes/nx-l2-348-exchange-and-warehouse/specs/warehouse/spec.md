@@ -1,7 +1,7 @@
 ## Purpose
 
-Depositing items into a warehouse and withdrawing them: the own warehouse, the one of the clan and the freight of a character, at a warehouse keeper or in the fort of the clan. How the
-containers are stored, and how a package is sent to another character, is not covered here.
+Depositing items into a warehouse and withdrawing them: the own warehouse, the one of the clan and the freight of a character, at a warehouse keeper or in the fort of the clan, and sending items into the freight of another
+character. How the containers are stored is not covered here.
 
 ## ADDED Requirements
 

@@ -15,6 +15,7 @@
 
 ## Impact
 
+- **Specs:** new capability `door`.
 - **Code:** combat, formulas, conditions of skills, the AI of who attacks, thirteen effects that do damage and a few more, walks over the creatures of the world (tasks, section 3).
 - **Players:** the same numbers and the same packets, but for the regeneration and the cannon.
 - **Data:** none.
