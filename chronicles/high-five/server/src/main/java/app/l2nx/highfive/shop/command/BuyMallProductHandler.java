@@ -18,13 +18,11 @@ import app.l2nx.highfive.item.ItemTransfers.Transfer;
 import app.l2nx.highfive.item.Items;
 import app.l2nx.highfive.item.PlayerInventory;
 import app.l2nx.highfive.managers.PrimeShopManager;
-import app.l2nx.highfive.message.ServerText;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.session.GameContexts;
 import app.l2nx.highfive.shop.view.GamePointsShown;
 import app.l2nx.highfive.shop.view.MallPurchaseEnded;
 import app.l2nx.highfive.shop.view.MallPurchaseEnded.Result;
-import app.l2nx.highfive.util.PacketLimit;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.stereotype.Component;
@@ -40,12 +38,6 @@ class BuyMallProductHandler implements ContextCommandHandler<Player, BuyMallProd
 
     @Override
     public void handle(Player player, BuyMallProduct command) {
-        // The client sends no number with a purchase: a double click is a second purchase like any other.
-        if (!player.getClient().getFloodProtectors().admits(PacketLimit.TRANSACTION)) {
-            player.tell(ServerText.BUYING_TOO_FAST);
-            player.tell(new MallPurchaseEnded(Result.TOO_FAST));
-            return;
-        }
         final int count = command.count();
         if ((count <= 0) || (count > MOST_AT_ONCE)) {
             return;
