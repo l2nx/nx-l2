@@ -57,8 +57,11 @@ class MassWorkTest {
     }
 
     private void runInOnePass(int pieces) {
-        WorldLoopExtension.runInPass(() ->
-                IntStream.range(0, pieces).forEach(number -> MassWork.run(Kind.CROWD, () -> piece(number))));
+        WorldLoopExtension.runInPass(() -> ask(Kind.CROWD, pieces));
+    }
+
+    private void ask(Kind kind, int pieces) {
+        IntStream.range(0, pieces).forEach(number -> MassWork.run(kind, () -> piece(number)));
     }
 
     @Test
@@ -139,6 +142,25 @@ class MassWorkTest {
         assertThat(done).containsExactly(0, 1, 2, 3, 4, 5);
     }
 
+    /** Or five hundred would all begin to leave, and the first of them be gone last. */
+    @Test
+    void goOnLeaving_shouldEndOneExitBeforeTheNext_whateverKindItIsOf() {
+        WorldLoopExtension.runInPass(() -> {
+            ask(Kind.CROWD, 2);
+            for (int number : List.of(10, 20)) {
+                MassWork.run(Kind.PLAYER, () -> {
+                    piece(number);
+                    MassWork.goOnLeaving(() -> piece(number + 1));
+                });
+            }
+        });
+        for (int i = 0; i < 4; i++) {
+            WorldLoopExtension.passAfter(MassWork.INTERVAL);
+        }
+
+        assertThat(done).containsExactly(0, 1, 10, 11, 20, 21);
+    }
+
     @Test
     void run_shouldGoOn_whenAPieceFails() {
         WorldLoopExtension.runInPass(() -> {
@@ -163,6 +185,39 @@ class MassWorkTest {
         WorldLoopExtension.passAfter(MassWork.INTERVAL);
 
         assertThat(done).hasSize(4).startsWith(0, 1).contains(2, 10);
+    }
+
+    @Test
+    void run_shouldDoWhatDecidesAFightFirst_whateverWaitsLonger() {
+        WorldLoopExtension.runInPass(() -> {
+            IntStream.range(0, 4).forEach(number -> MassWork.run(Kind.PLAYER, () -> piece(number)));
+            IntStream.range(10, 12).forEach(number -> MassWork.run(Kind.HIT, () -> piece(number)));
+        });
+        assertThat(done).containsExactly(0, 1);
+
+        WorldLoopExtension.passAfter(MassWork.INTERVAL);
+        assertThat(done).containsExactly(0, 1, 10, 11);
+
+        WorldLoopExtension.passAfter(MassWork.INTERVAL);
+        assertThat(done).containsExactly(0, 1, 10, 11, 2, 3);
+    }
+
+    /** Or a fight that lasts would keep everybody from leaving. Who looks at a screen has three turns, who is gone one. */
+    @Test
+    void run_shouldKeepAQuarterForTheOthers_inTurns_whileAFightLasts() {
+        WorldLoopExtension.runInPass(() -> {
+            IntStream.range(0, 20).forEach(number -> MassWork.run(Kind.HIT, () -> piece(number)));
+            IntStream.range(100, 104).forEach(number -> MassWork.run(Kind.PLAYER, () -> piece(number)));
+            IntStream.range(200, 204).forEach(number -> MassWork.run(Kind.LEAVING, () -> piece(number)));
+        });
+        for (int interval = 1; interval < 8; interval++) {
+            WorldLoopExtension.passAfter(MassWork.INTERVAL);
+        }
+
+        assertThat(done).hasSize(16);
+        assertThat(done.stream().filter(number -> number >= 100)).containsExactly(100, 101, 102, 200);
+        assertThat(done.stream().filter(number -> number < 100))
+                .containsExactlyElementsOf(IntStream.range(0, 12).boxed().toList());
     }
 
     @Test
