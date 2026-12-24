@@ -754,6 +754,26 @@ class ClanTest {
     }
 
     @Nested
+    class HallSales {
+        @Test
+        void ban_shouldEndAtItsTime() {
+            final Duration week = Duration.ofDays(7);
+            assertThat(isBanned()).isFalse();
+
+            WorldLoopExtension.runInPass(() -> clan.banHallSalesUntil(ClockBridge.wallMillis() + week.toMillis()));
+            WorldLoopExtension.passAfter(week.minusMillis(1));
+            assertThat(isBanned()).isTrue();
+            WorldLoopExtension.passAfter(Duration.ofMillis(1));
+
+            assertThat(isBanned()).isFalse();
+        }
+
+        private boolean isBanned() {
+            return WorldLoopExtension.callInPass(clan::isBannedFromHallSales);
+        }
+    }
+
+    @Nested
     class JoinMove {
         // The side that pays or gets paid in a move: the move links nothing when it touches the clan alone.
         private static final UUID PAYER = EntityIds.next();
@@ -792,7 +812,8 @@ class ClanTest {
                     Named.of("learn", c -> ClanSkillGrants.learn(c, skill)),
                     Named.of("resetBloodAllianceCount", Clan::resetBloodAllianceCount),
                     Named.of("resetBloodOathCount", Clan::resetBloodOathCount),
-                    Named.of("setAuctionBiddedAt", c -> c.setAuctionBiddedAt(22)));
+                    Named.of("setAuctionBiddedAt", c -> c.setAuctionBiddedAt(22)),
+                    Named.of("banHallSalesUntil", c -> c.banHallSalesUntil(1)));
         }
     }
 

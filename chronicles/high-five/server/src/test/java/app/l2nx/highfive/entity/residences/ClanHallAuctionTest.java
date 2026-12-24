@@ -17,6 +17,7 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -647,6 +648,33 @@ class ClanHallAuctionTest {
             verify(seller).tell(expected);
         }
 
+        @Test
+        void cancelAuction_shouldBanTheClanFromSellingForAWeek() {
+            final long now = WorldLoopExtension.callInPass(() -> {
+                sale.confirmAuction(seller);
+                sale.cancelAuction(seller);
+                return ClockBridge.wallMillis();
+            });
+
+            verify(sellerClan).banHallSalesUntil(now + WEEK.toMillis());
+        }
+
+        /** The page may have been opened before the ban. */
+        @Test
+        void sale_shouldBeRefused_whileTheClanIsBanned() {
+            when(sellerClan.isBannedFromHallSales()).thenReturn(true);
+
+            final List<Boolean> refused = WorldLoopExtension.callInPass(() -> {
+                sale.confirmAuction(seller);
+                return List.of(
+                        ClanHallAuction.prepare(seller, WEEK, STARTING_BID) == null, auctions.getAuction(HALL) == null);
+            });
+
+            assertThat(refused).containsExactly(true, true);
+            assertThat(taken).isEmpty();
+            verify(seller, times(2)).tell(MessageKey.IT_HAS_NOT_YET_BEEN_SEVEN_DAYS_SINCE_CANCELING_AN_AUCTION);
+        }
+
         static Stream<Arguments> refusedSellers() {
             return Stream.of(
                     refused(
@@ -795,6 +823,8 @@ class ClanHallAuctionTest {
 
         private static Player seller() {
             final Player seller = mock(Player.class);
+            final Clan clan = mock(Clan.class);
+            when(seller.getClan()).thenReturn(clan);
             when(seller.getClanId()).thenReturn(SELLER);
             when(seller.hasAccess(ClanAccess.HALL_AUCTION)).thenReturn(true);
             return seller;

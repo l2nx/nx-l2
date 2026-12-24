@@ -151,6 +151,8 @@ public class Clan {
 
     private long dissolvingExpiryTime;
 
+    private long hallSaleBanEndsAt;
+
     private int bloodAllianceCount;
 
     private int bloodOathCount;
@@ -701,6 +703,7 @@ public class Clan {
                 .allyPenaltyType(allyPenaltyExpiryTime == 0 ? null : nullIfZero(allyPenaltyType))
                 .characterPenaltyEndsAt(instantOrNull(charPenaltyExpiryTime))
                 .dissolvingEndsAt(instantOrNull(dissolvingExpiryTime))
+                .hallSaleBanEndsAt(instantOrNull(hallSaleBanEndsAt))
                 .build();
     }
 
@@ -752,6 +755,7 @@ public class Clan {
         }
 
         setDissolvingExpiryTime(epochMillisOrZero(clanData.dissolvingEndsAt()));
+        hallSaleBanEndsAt = epochMillisOrZero(clanData.hallSaleBanEndsAt());
 
         setCrestId(zeroIfNull(clanData.crestId()));
         setCrestLargeId(zeroIfNull(clanData.crestLargeId()));
@@ -1015,6 +1019,18 @@ public class Clan {
     public void setAuctionBiddedAt(int id) {
         WorldPartition.assertOwner();
         auctionBiddedAt = id;
+        WorldPartition.writeBehind().join(persistentId);
+    }
+
+    public boolean isBannedFromHallSales() {
+        WorldPartition.assertOwner();
+        return hallSaleBanEndsAt > ClockBridge.wallMillis();
+    }
+
+    /** @param endsAt epoch milliseconds */
+    public void banHallSalesUntil(long endsAt) {
+        WorldPartition.assertOwner();
+        hallSaleBanEndsAt = endsAt;
         WorldPartition.writeBehind().join(persistentId);
     }
 

@@ -36,6 +36,8 @@ CREATE TABLE clans (
     ally_penalty_type         integer CHECK (ally_penalty_type BETWEEN 1 AND 4),
     character_penalty_ends_at timestamptz,
     dissolving_ends_at        timestamptz,
+    -- After a cancelled sale of its clan hall the clan may not sell one before.
+    hall_sale_ban_ends_at     timestamptz,
     CONSTRAINT clans_name_key UNIQUE (name),
     CONSTRAINT clans_ally_penalty_check CHECK ((ally_penalty_ends_at IS NULL) = (ally_penalty_type IS NULL)),
     -- One-way only: ON DELETE SET NULL of ally_clan_id leaves ally_name for the alliance check to clear.
