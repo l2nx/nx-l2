@@ -8,7 +8,7 @@ case "$1" in
 arch) exec bash bench/part.sh green 60 :chronicles:high-five:boot:test '*architecture*' ;;
 stance) exec bash bench/part.sh green 5 :chronicles:high-five:server:test '*taskmanagers*' ;;
 esac
-for PART in "$@"; do export STORM_SECONDS=12; export SCENE=${PART%@*}; export PASS_FORM=${PART#*@}; FORM=new
+for PART in "$@"; do export SCENE=${PART%@*}; export PASS_FORM=${PART#*@}; FORM=new
 git checkout -q $GITHUB_SHA -- $N $P; [ $FORM = new ] || { git rm -rq --cached $N $P; find $N $P -name '*.java' -delete; git checkout -q 2759b5c5cd -- $N $P; }
 echo "FORM == $PART $(grep -c DueInTurns $N/taskmanagers/AttackStanceTaskManager.java)"
 timeout 900 ./gradlew :chronicles:high-five:boot:measureFights --tests '*HighFiveApplicationTest$CrowdSpeed' > /tmp/t.log 2>&1

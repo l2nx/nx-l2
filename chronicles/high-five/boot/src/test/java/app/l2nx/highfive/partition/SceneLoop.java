@@ -63,6 +63,8 @@ public final class SceneLoop {
             EngineProperties settings() {
                 final EngineProperties.EnginePropertiesBuilder of = EngineProperties.defaults().toBuilder();
                 return switch (String.valueOf(System.getenv("PASS_FORM"))) {
+                    case "d30" -> of.passLine(Duration.ofMillis(30)).build();
+                    case "d40" -> of.passLine(Duration.ofMillis(40)).build();
                     case "b" -> of.deadlineBudget(Duration.ofMillis(15)).build();
                     case "c30" -> of.passLine(Duration.ofMillis(30)).keptAfterTimers(Duration.ofMillis(15)).build();
                     case "c40" -> of.passLine(Duration.ofMillis(40)).keptAfterTimers(Duration.ofMillis(15)).build();

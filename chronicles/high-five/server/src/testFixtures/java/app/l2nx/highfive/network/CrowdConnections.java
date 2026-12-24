@@ -26,6 +26,8 @@ import java.util.stream.Stream;
 public final class CrowdConnections implements AutoCloseable {
     private final GameProtocolAdapter adapter;
     private final int version;
+    /** Written since the last look. */
+    public long bytes;
     // Of each only its event loop is used.
     private final List<EmbeddedChannel> eventLoops;
     private final List<EmbeddedChannel> channels = new ArrayList<>();
@@ -70,6 +72,9 @@ public final class CrowdConnections implements AutoCloseable {
             channel.runPendingTasks();
             if (!channel.outboundMessages().isEmpty()) {
                 reached++;
+                for (Object message : channel.outboundMessages()) {
+                    bytes += ((io.netty.buffer.ByteBuf) message).readableBytes();
+                }
                 channel.releaseOutbound();
             }
         }

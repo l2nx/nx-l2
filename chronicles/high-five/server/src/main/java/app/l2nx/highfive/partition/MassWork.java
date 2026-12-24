@@ -311,12 +311,15 @@ public final class MassWork {
         return true;
     }
 
+    public static final List<List<Long>> ALL_WAITS =
+            Arrays.stream(Kind.values()).<List<Long>>map(_ -> new ArrayList<>()).toList();
     public static final long[] DONE = new long[Kind.values().length];
     public static final long[] WAITED = new long[Kind.values().length];
 
     private void runTimed(Piece piece) {
         final long start = nanoClock.getAsLong();
         DONE[piece.kind.ordinal()]++;
+        ALL_WAITS.get(piece.kind.ordinal()).add(WorldPartition.loop().gameNow() - piece.since);
         WAITED[piece.kind.ordinal()] = Math.max(WAITED[piece.kind.ordinal()], WorldPartition.loop().gameNow() - piece.since);
         try {
             runOne(piece);
@@ -328,6 +331,11 @@ public final class MassWork {
     private boolean hasTime() {
         final Loop loop = WorldPartition.loop();
         final long now = loop.gameNow();
+        if (FORM.startsWith("d")) {
+            // Replication comes after it.
+            intervalUntil = now + 1;
+            return loop.passNanosLeft() > Duration.ofMillis(10).toNanos();
+        }
         if (now >= intervalUntil) {
             intervalUntil = now + (loop.isBehind() ? BUSY_INTERVAL : INTERVAL).toMillis();
             spentNanos = 0;
@@ -340,6 +348,17 @@ public final class MassWork {
         wakeUpDue = false;
         running = true;
         try {
+            if (FORM.startsWith("o") || FORM.startsWith("d")) {
+                while (anyWaits() && hasTime()) {
+                    runTimed(firstByRank());
+                }
+                // Whoever goes last has a turn as well.
+                final Piece other = next();
+                if (other != null) {
+                    runTimed(other);
+                }
+                return;
+            }
             while (anyWaits() && hasTime()) {
                 final Piece piece = next();
                 warnOfLongWait(piece);
@@ -362,6 +381,20 @@ public final class MassWork {
         if ((waited > LONG_WAIT.toMillis()) && rate.tryAcquire(piece.kind.name())) {
             log.warn("Mass work {} has waited for {} ms, {} more wait", piece.kind, waited, waiting(piece.kind));
         }
+    }
+
+    private static final String FORM = String.valueOf(System.getenv("PASS_FORM"));
+    private static final Kind[] RANK = {
+        Kind.HIT, Kind.FLAG, Kind.WAY, Kind.CROWD, Kind.HOUR, Kind.LOGIN, Kind.LOOT, Kind.CRAFT, Kind.PLAYER
+    };
+
+    private Piece firstByRank() {
+        for (Kind kind : RANK) {
+            if (waiting(kind) > 0) {
+                return take(kind);
+            }
+        }
+        return null;
     }
 
     private boolean anyWaits() {

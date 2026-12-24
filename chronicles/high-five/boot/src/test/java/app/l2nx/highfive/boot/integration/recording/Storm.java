@@ -249,7 +249,9 @@ final class Storm {
             fighting[2] += player.hasSummon() && player.getSummon().isAttackingNow() ? 1 : 0;
         }));
         say(System.getenv("PASS_FORM"), "after the run to the boss: strike " + fighting[0] + ", walk " + fighting[1] + ", servitors that strike " + fighting[2]);
-        watch(Thread.currentThread());
+        MassWork.ALL_WAITS.forEach(List::clear);
+        connections.drain();
+        connections.bytes = 0;
         Arrays.fill(MassWork.DONE, 0);
         Arrays.fill(MassWork.WAITED, 0);
         final ThreadMXBean threads = ManagementFactory.getThreadMXBean();
@@ -260,6 +262,9 @@ final class Storm {
         long took = 0;
         int asleep = 0;
         long nextCurse = 1_000;
+        long gone = 0;
+        final long[] most = new long[3];
+        final List<Player> leavers = List.copyOf(all.subList(all.size() - LEAVERS, all.size()));
         boolean left = false;
         int walker = 0;
         while (at < SECONDS * 1_000L) {
@@ -304,6 +309,15 @@ final class Storm {
                 worstInbox[2] = at;
             }
             connections.drain();
+            if (connections.bytes > most[0]) {
+                most[0] = connections.bytes;
+                most[1] = at;
+            }
+            most[2] += connections.bytes;
+            connections.bytes = 0;
+            if (left && gone == 0 && online(leavers) == 0) {
+                gone = at - LEAVE_AT;
+            }
         }
         stacks.entrySet().stream()
                 .sorted(java.util.Map.Entry.<String, Integer>comparingByValue().reversed())
@@ -316,7 +330,23 @@ final class Storm {
         say(form, "done: timers " + (long) (sum("timer") - timersBefore) + ", input " + (long) (sum("input") - inputBefore) + ", pieces " + Arrays.toString(MassWork.DONE) + ", their longest wait ms " + Arrays.toString(MassWork.WAITED));
         say(form, "timers late us: " + timers.all() + ", by ten seconds" + timers.parts());
         say(form, "input waits us: " + input.all() + ", by ten seconds" + input.parts());
+        say(form, "the last of those who leave is gone after ms " + gone + ", bytes in all " + most[2] / 1_000_000 + " MB, most in one pass " + most[0] / 1_000 + " KB at " + most[1]);
+        for (MassWork.Kind kind : MassWork.Kind.values()) {
+            final long[] waits = MassWork.ALL_WAITS.get(kind.ordinal()).stream().mapToLong(Long::longValue).sorted().toArray();
+            if (waits.length > 0) {
+                say(form, "waits ms of " + kind + ": " + waits.length + " median " + waits[waits.length / 2] + " p90 " + waits[(int) (waits.length * 0.9)] + " worst " + waits[waits.length - 1]);
+            }
+        }
         say(form, "messages alone, worst pass: " + worstInbox[0] + " us, " + worstInbox[1] + " messages, at " + worstInbox[2]);
+    }
+
+    /** In the world, or still in the lists of others. */
+    private long online(List<Player> some) {
+        final long[] count = new long[1];
+        for (Player player : some) {
+            count[0] += (boolean) ReflectionTestUtils.getField(player, "online") || ReflectionTestUtils.getField(ReflectionTestUtils.getField(player, "clientView"), "toLeave") != null ? 1 : 0;
+        }
+        return count[0];
     }
 
     private static long over(List<long[]> passes, int millis) {
