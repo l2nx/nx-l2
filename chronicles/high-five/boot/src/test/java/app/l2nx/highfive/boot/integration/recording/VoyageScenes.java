@@ -11,7 +11,9 @@ import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.mechanics.script.Quest;
 import app.l2nx.highfive.vehicle.AirShipManager;
+import app.l2nx.highfive.vehicle.BoatManager;
 import app.l2nx.highfive.vehicle.Passengers;
+import app.l2nx.highfive.vehicle.VehicleKind;
 import app.l2nx.highfive.vehicle.VehiclePathPoint;
 import app.l2nx.highfive.vehicle.Voyages;
 import java.time.Duration;
@@ -198,6 +200,49 @@ public final class VoyageScenes {
             }
             throw new IllegalStateException("The airship has not come home");
         });
+    }
+
+    /** A ship that teleports takes its passenger along; a passenger who is teleported away stays away. */
+    public static void teleports(RecordedFight fight, VehicleKind kind) {
+        VoyageStage.sail(fight, voyages -> {
+            final Vehicle[] ship = new Vehicle[1];
+            fight.act(() -> {
+                final Location at = SUMMONED_AT;
+                ship[0] = voyages.take(
+                        kind == VehicleKind.BOAT
+                                ? BoatManager.getInstance().getNewBoat(at.getX(), at.getY(), at.getZ(), 0)
+                                : AirShipManager.getInstance().getNewAirShip(at.getX(), at.getY(), at.getZ(), 0));
+                ship[0].setOnDeck(voyages.player("rider", PlayerClass.WARRIOR, at), new Location(0, 0, 0));
+            });
+            fight.act(() -> Voyages.follow(ship[0], new VehiclePathPoint(-186_373, 234_000, 2_500, 0, 0)));
+            fight.play(A_MOMENT);
+            voyages.appear("rider");
+            fight.require("the ship is at its goal", () -> ship[0].getX() == -186_373);
+            fight.require(
+                    "with its passenger on board",
+                    () -> ship[0].carries(fight.creature("rider")) && isNear(fight, ship[0]));
+
+            // The bare one, which every other way to teleport ends in.
+            fight.act(() -> {
+                final Player rider = fight.creature("rider");
+                rider.teleToLocation(
+                        SEED_OF_DESTRUCTION.getX(),
+                        SEED_OF_DESTRUCTION.getY(),
+                        SEED_OF_DESTRUCTION.getZ(),
+                        0,
+                        rider.getInstanceId(),
+                        0);
+            });
+            voyages.appear("rider");
+            fight.play(A_MOMENT);
+            fight.require("the passenger is off the ship", () -> !ship[0].carries(fight.creature("rider")));
+            fight.require("and not fetched back", () -> !isNear(fight, ship[0]));
+        });
+    }
+
+    private static boolean isNear(RecordedFight fight, Vehicle ship) {
+        final Player rider = fight.creature("rider");
+        return ship.isNear(rider.getX(), rider.getY(), rider.getZ());
     }
 
     private static void airshipOfAClan(RecordedFight fight) {

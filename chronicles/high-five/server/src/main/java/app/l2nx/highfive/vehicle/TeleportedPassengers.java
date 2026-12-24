@@ -20,7 +20,7 @@ class TeleportedPassengers {
         }
         final Vehicle vehicle = Vehicle.of(player);
         // One that teleports takes its passengers along.
-        if ((vehicle != null) && !vehicle.isTeleporting()) {
+        if ((vehicle != null)) {
             Passengers.takeOff(player);
         }
     }
