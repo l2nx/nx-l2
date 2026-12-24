@@ -553,8 +553,17 @@ to get it back. `compose.yaml` allows no swap (`memswap_limit` equals `mem_limit
 or set `vm.swappiness=1`, and leave some memory of the machine free.
 
 Let no monitoring read `/proc/<pid>/smaps` or `smaps_rollup` of the game server. The kernel locks the memory of the process
-meanwhile (with a heap of 9 GB 34 ms as a rule, sometimes 0.4 s), and whatever the server asks of the system then waits. The
-process collector of Grafana Alloy does it unless `gather_smaps = false` is set. The metrics of the server itself do not.
+meanwhile (with a heap of 9 GB 34 ms as a rule, sometimes 0.4 s), and whatever the server asks of the system then waits: the world
+was seen to stand still for 0.15 s. The metrics of the server itself do not read them. Of the usual tools:
+
+| Tool | By default | What to do |
+| --- | --- | --- |
+| process-exporter | reads them | `-gather-smaps=false` |
+| Grafana Alloy, `prometheus.exporter.process` | reads them | `gather_smaps = false` |
+| cAdvisor | does not | leave `referenced_memory` among the disabled metrics |
+| Netdata, `apps.plugin` | does not | do not set `--pss` |
+| htop | does not | do not show the columns PSS, SWAP, PSSWP and EPSS |
+| node_exporter, kubelet | do not | nothing |
 
 When the heap runs out, the JVM writes a heap dump to `log/heap.hprof` and exits with code 3. The dump is as
 large as the used heap, so leave that much free disk space; the server answers nobody while it is written. It holds
