@@ -19,8 +19,10 @@ import static org.mockito.Mockito.when;
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.data.xml.RecipeData;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Postures;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.item.recipe.RecipeList;
+import app.l2nx.highfive.movement.Seats;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.recipe.model.RecipeBook;
 import app.l2nx.highfive.recipe.model.Workshop;
@@ -63,6 +65,7 @@ class WorkshopWindowsTest {
     private final Player master = mock(Player.class);
     private final Player customer = mock(Player.class);
     private final MockedStatic<PrivateStores> stores = mockStatic(PrivateStores.class);
+    private final MockedStatic<Postures> postures = mockStatic(Postures.class);
     private final MockedStatic<BuffSales> sales = mockStatic(BuffSales.class);
     private final MockedStatic<Replication> replication = mockStatic(Replication.class);
     private final MockedStatic<RecipeData> recipeData = mockStatic(RecipeData.class);
@@ -94,6 +97,7 @@ class WorkshopWindowsTest {
         replication.close();
         sales.close();
         stores.close();
+        postures.close();
     }
 
     @Nested
@@ -120,13 +124,13 @@ class WorkshopWindowsTest {
         @Test
         void edit_shouldCloseTheOpenStore_andGetTheOwnerUp() {
             stores.when(() -> PrivateStores.isOpen(master)).thenReturn(true);
-            when(master.isSitting()).thenReturn(true);
+            WorldLoopExtension.runInPass(() -> Seats.take(master));
 
             edit(true);
 
             stores.verify(() -> PrivateStores.close(master));
             verify(master).broadcastUserInfo();
-            verify(master).standUp();
+            postures.verify(() -> Postures.standUp(master));
         }
 
         static Stream<Arguments> refusals() {

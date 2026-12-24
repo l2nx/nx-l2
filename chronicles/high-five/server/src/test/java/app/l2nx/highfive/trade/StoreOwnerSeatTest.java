@@ -21,9 +21,11 @@ import app.l2nx.highfive.entity.Location;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Postures;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.actor.holders.creature.EffectList;
 import app.l2nx.highfive.entity.actor.templates.CreatureTemplate;
+import app.l2nx.highfive.movement.Seats;
 import app.l2nx.highfive.movement.SitAnimation;
 import app.l2nx.highfive.partition.WorldLoopExtension;
 import app.l2nx.highfive.replication.Replication;
@@ -82,7 +84,7 @@ class StoreOwnerSeatTest {
 
     private void opensAStore() {
         WorldLoopExtension.runInPass(() -> {
-            owner.sitDown();
+            Postures.sitDown(owner);
             PrivateStores.open(owner, PrivateStoreType.SELL);
         });
     }
@@ -119,7 +121,7 @@ class StoreOwnerSeatTest {
     }
 
     private void assertSits(boolean sits) {
-        assertThat(WorldLoopExtension.callInPass(owner::isSitting)).isEqualTo(sits);
+        assertThat(WorldLoopExtension.callInPass(() -> Seats.isSitting(owner))).isEqualTo(sits);
         assertThat(WorldLoopExtension.callInPass(owner::isParalyzed)).isEqualTo(sits);
     }
 
@@ -187,7 +189,7 @@ class StoreOwnerSeatTest {
         WorldLoopExtension.passAfter(SEATED);
         closesTheStore();
         opensAStore();
-        WorldLoopExtension.runInPass(owner::standUp);
+        WorldLoopExtension.runInPass(() -> Postures.standUp(owner));
         WorldLoopExtension.passAfter(SEATED);
         WorldLoopExtension.passAfter(SEATED);
 
@@ -207,9 +209,9 @@ class StoreOwnerSeatTest {
 
     @Test
     void player_shouldStand_whenTheyAskForItWhileTheySitDown() {
-        WorldLoopExtension.runInPass(owner::sitDown);
+        WorldLoopExtension.runInPass(() -> Postures.sitDown(owner));
         WorldLoopExtension.passAfter(ONE_SECOND);
-        WorldLoopExtension.runInPass(owner::standUp);
+        WorldLoopExtension.runInPass(() -> Postures.standUp(owner));
         WorldLoopExtension.passAfter(SEATED);
         WorldLoopExtension.passAfter(SEATED);
 
@@ -218,9 +220,9 @@ class StoreOwnerSeatTest {
 
     @Test
     void player_shouldKeepTheSeat_whenTheyChangeTheirMindTwice() {
-        WorldLoopExtension.runInPass(owner::sitDown);
-        WorldLoopExtension.runInPass(owner::standUp);
-        WorldLoopExtension.runInPass(owner::sitDown);
+        WorldLoopExtension.runInPass(() -> Postures.sitDown(owner));
+        WorldLoopExtension.runInPass(() -> Postures.standUp(owner));
+        WorldLoopExtension.runInPass(() -> Postures.sitDown(owner));
         WorldLoopExtension.passAfter(SEATED);
         WorldLoopExtension.passAfter(SEATED);
 

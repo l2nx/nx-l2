@@ -16,6 +16,7 @@ import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.data.xml.RecipeData;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Postures;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.item.recipe.RecipeList;
 import app.l2nx.highfive.mechanics.skill.CommonSkill;
@@ -53,6 +54,7 @@ class OpenWorkshopHandlerTest {
     private final RecipeList recipe = mock(RecipeList.class);
     private final long maxAdena = PlayerConfig.MAX_ADENA;
     private MockedStatic<RecipeData> data;
+    private MockedStatic<Postures> postures;
 
     @BeforeEach
     void setUp() {
@@ -64,6 +66,7 @@ class OpenWorkshopHandlerTest {
         final RecipeData recipes = mock(RecipeData.class);
         when(recipes.getRecipeList(RECIPE_ID)).thenReturn(recipe);
         data = mockStatic(RecipeData.class);
+        postures = mockStatic(Postures.class);
         data.when(RecipeData::getInstance).thenReturn(recipes);
         WorldLoopExtension.runInPass(() -> {
             RecipeBook.KEY.attach(player, new RecipeBook(List.of(), Map.of(0, List.of(RECIPE_ID))));
@@ -75,6 +78,7 @@ class OpenWorkshopHandlerTest {
     @AfterEach
     void tearDown() {
         data.close();
+        postures.close();
         PlayerConfig.MAX_ADENA = maxAdena;
     }
 

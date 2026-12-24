@@ -27,21 +27,40 @@ import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.ai.Action;
 import app.l2nx.highfive.ai.Intention;
 import app.l2nx.highfive.ai.NextAction;
+import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Postures;
 import app.l2nx.highfive.entity.actor.instance.StaticObject;
 import app.l2nx.highfive.movement.view.SeatTaken;
 import app.l2nx.highfive.replication.Replication;
 
+/** Who sits. How one sits down and gets up is for {@link Postures}. */
 public final class Seats {
     private static final int SEAT = 1;
+    private static final ComponentKey<Seated> SEATED = ComponentKey.of(Seated.class);
 
     private Seats() {}
+
+    private record Seated() {}
+
+    /** From the moment one begins to sit down until one is up again. */
+    public static boolean isSitting(Player player) {
+        return SEATED.get(player) != null;
+    }
+
+    public static void take(Player player) {
+        SEATED.attach(player, new Seated());
+    }
+
+    public static void leave(Player player) {
+        SEATED.detach(player);
+    }
 
     /** A player on the way sits down once there. */
     public static void sitOrStand(Player player) {
         final WorldObject target = player.getTarget();
-        if (player.isSitting() || !player.isMoving()) {
+        if (isSitting(player) || !player.isMoving()) {
             sitOrStand(player, target);
         } else {
             player.getAI()
@@ -52,18 +71,18 @@ public final class Seats {
     private static void sitOrStand(Player player, WorldObject target) {
         if (player.isMounted()) {
             player.tell(ActionCancelled.INSTANCE);
-        } else if (player.isSitting()) {
-            player.standUp();
+        } else if (isSitting(player)) {
+            Postures.standUp(player);
         } else if ((target instanceof StaticObject seat)
                 && (seat.getType() == SEAT)
                 && player.isInsideRadius2D(seat, StaticObject.INTERACTION_DISTANCE)) {
             final SeatTaken taken = new SeatTaken(player.getObjectId(), seat.getId());
             // The client of the player itself wants to know the seat before it sits down.
             player.tell(taken);
-            player.sitDown();
+            Postures.sitDown(player);
             Replication.emit(player, taken);
         } else {
-            player.sitDown();
+            Postures.sitDown(player);
         }
     }
 }

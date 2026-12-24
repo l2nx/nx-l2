@@ -30,6 +30,7 @@ import app.l2nx.highfive.entity.PlayerLifecycles;
 import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.WorldTestObjects;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Postures;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.managers.IdManager;
 import app.l2nx.highfive.managers.PunishmentManager;
@@ -129,7 +130,8 @@ class OfflineTraderTableTest {
 
             final List<BuffOffer> actual = WorldLoopExtension.callInPass(() -> {
                 PlayTimes.startWith(trader, 0, null);
-                try (MockedStatic<PlayerLifecycles> lifecycles = mockStatic(PlayerLifecycles.class)) {
+                try (MockedStatic<PlayerLifecycles> lifecycles = mockStatic(PlayerLifecycles.class);
+                        MockedStatic<Postures> _ = mockStatic(Postures.class)) {
                     lifecycles.when(PlayerLifecycles::current).thenReturn(mock(PlayerLifecycles.class));
                     table.restoreOfflineTraders();
                 }

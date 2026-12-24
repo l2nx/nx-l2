@@ -69,6 +69,7 @@ import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.MessageKey;
 import app.l2nx.highfive.message.view.MessageShown;
 import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
+import app.l2nx.highfive.movement.Seats;
 import app.l2nx.highfive.util.LocationUtil;
 import app.l2nx.highfive.util.MathUtil;
 import java.util.ArrayList;
@@ -164,7 +165,7 @@ public class Formulas {
                 hpRegenBonus += hpBonus;
             }
 
-            if (player.isSitting()) {
+            if (Seats.isSitting(player)) {
                 hpRegenMultiplier *= 1.5;
             } else if (!player.isMoving()) {
                 hpRegenMultiplier *= 1.1;
@@ -247,7 +248,7 @@ public class Formulas {
                 }
             }
 
-            if (player.isSitting()) {
+            if (Seats.isSitting(player)) {
                 mpRegenMultiplier *= 1.5;
             } else if (!player.isMoving()) {
                 mpRegenMultiplier *= 1.1;
@@ -269,7 +270,7 @@ public class Formulas {
                 * player.getLevelMod()
                 * BaseStat.CON.calcBonus(player);
         double cpRegenMultiplier = PlayerConfig.CP_REGEN_MULTIPLIER;
-        if (player.isSitting()) {
+        if (Seats.isSitting(player)) {
             cpRegenMultiplier *= 1.5;
         } else if (!player.isMoving()) {
             cpRegenMultiplier *= 1.1;

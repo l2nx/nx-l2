@@ -31,6 +31,7 @@ import app.l2nx.highfive.entity.actor.Vehicle;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.MessageKey;
+import app.l2nx.highfive.movement.Seats;
 import app.l2nx.highfive.shape.Shapes;
 import app.l2nx.highfive.siege.CombatFlags;
 import app.l2nx.highfive.vehicle.AirShipManager;
@@ -176,7 +177,7 @@ public class AirShipGludioGracia extends Script implements Runnable {
         } else if (Duels.isInDuel(player)) {
             player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_IN_A_DUEL);
             return null;
-        } else if (player.isSitting()) {
+        } else if (Seats.isSitting(player)) {
             player.tell(MessageKey.YOU_CANNOT_BOARD_AN_AIRSHIP_WHILE_SITTING);
             return null;
         } else if (player.isCastingNow()) {

@@ -409,7 +409,7 @@ class ReportedPlacesTest {
         @ParameterizedTest(name = "{0} above the place of the server, corrected: {1}")
         @CsvSource({"-150, false", "-900, true", "900, true"})
         void follow_shouldTellAHeldPlayer_thatItIsOnAnotherHeight(int height, boolean corrected) {
-            when(player.isSitting()).thenReturn(true);
+            WorldLoopExtension.runInPass(() -> Seats.take(player));
 
             assertThat(reports(START, 0, height)).isFalse();
 
@@ -614,7 +614,7 @@ class ReportedPlacesTest {
                     Named.of(
                             "out of control",
                             held -> when(held.isOutOfControl()).thenReturn(true)),
-                    Named.of("sitting", held -> when(held.isSitting()).thenReturn(true)),
+                    Named.of("sitting", held -> WorldLoopExtension.runInPass(() -> Seats.take(held))),
                     Named.of("casting", held -> when(held.isCastingNow()).thenReturn(true)),
                     Named.of("attacking", held -> when(held.isAttackingNow()).thenReturn(true)));
         }

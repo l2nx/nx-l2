@@ -9900,7 +9900,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
                     1_010, fight -> fight.<Pet>creature("strider").vitals().setDead(true));
             // Its pet is in battle with it, so the message about the rider (1012) is never told.
             hindrances.put(1_011, fight -> rider(fight).getAI().setAutoAttacking(true));
-            hindrances.put(1_013, fight -> rider(fight).setSitting(true));
+            hindrances.put(1_013, fight -> Seats.take(rider(fight)));
             hindrances.put(
                     1_470,
                     fight -> Angling.cast(
@@ -11448,7 +11448,7 @@ class HighFiveApplicationTest extends BootSmokeTest {
 
         private static boolean sits(RecordedFight fight) {
             final boolean[] sits = new boolean[1];
-            fight.act(() -> sits[0] = fight.<Player>creature("hero").isSitting());
+            fight.act(() -> sits[0] = Seats.isSitting(fight.<Player>creature("hero")));
             return sits[0];
         }
 

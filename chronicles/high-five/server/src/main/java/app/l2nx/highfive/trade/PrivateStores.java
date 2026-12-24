@@ -27,6 +27,7 @@ import app.l2nx.highfive.entity.ComponentKey;
 import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Postures;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.zone.ZoneId;
 import app.l2nx.highfive.item.PlayerInventoryHook;
@@ -75,7 +76,7 @@ public class PrivateStores implements PlayerInventoryHook {
         BuffSales.close(player);
         PRIVATE_STORE.detach(player);
         if (!player.isInOfflineMode()) {
-            player.standUp();
+            Postures.standUp(player);
         }
         DomainEvents.publish(new PrivateStoreClosed(player));
     }

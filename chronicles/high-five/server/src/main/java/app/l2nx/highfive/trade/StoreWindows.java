@@ -6,6 +6,7 @@ package app.l2nx.highfive.trade;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.entity.actor.Player;
+import app.l2nx.highfive.entity.actor.Postures;
 import app.l2nx.highfive.entity.actor.enums.player.PrivateStoreType;
 import app.l2nx.highfive.entity.item.instance.Item;
 import app.l2nx.highfive.item.ItemViews;
@@ -65,7 +66,7 @@ public final class StoreWindows {
             default -> {}
         }
         if (!PrivateStores.isOpen(owner)) {
-            owner.standUp();
+            Postures.standUp(owner);
             PrivateStores.open(owner, PrivateStoreType.SELL_MANAGE);
             showSellEditor(owner, soldAsAWhole);
         }
@@ -81,7 +82,7 @@ public final class StoreWindows {
             default -> {}
         }
         if (!PrivateStores.isOpen(owner)) {
-            owner.standUp();
+            Postures.standUp(owner);
             PrivateStores.open(owner, PrivateStoreType.BUY_MANAGE);
             showBuyEditor(owner);
         }
