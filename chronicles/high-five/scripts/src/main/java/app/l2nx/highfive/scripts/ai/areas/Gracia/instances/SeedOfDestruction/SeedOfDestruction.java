@@ -1246,7 +1246,7 @@ public class SeedOfDestruction extends Script {
             } else if ((world.getStatus() == 3) && (npc.getId() == OBELISK)) {
                 world.setStatus(4);
                 spawn(world, SQUARE_SPAWNS_HALF, false, false);
-            } else if ((world.getStatus() <= 8) && (npc.getId() == TIAT)) {
+            } else if ((world.getStatus() <= 8) && (npc.getId() == TIAT) && !npc.isDead()) {
                 if ((npc.getCurrentHp() < (npc.getMaxHp() / 2)) && !world.warriorsCalled) {
                     tell(
                             world,
