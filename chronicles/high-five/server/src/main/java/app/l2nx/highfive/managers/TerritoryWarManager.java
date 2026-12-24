@@ -63,9 +63,15 @@ import app.l2nx.highfive.message.view.MessageShown.MessageShownBuilder;
 import app.l2nx.highfive.partition.WorldPartition;
 import app.l2nx.highfive.repository.territory.TerritoryRegistrationRepository;
 import app.l2nx.highfive.repository.territory.TerritoryStateRepository;
+import app.l2nx.highfive.repository.territory.TerritoryWarHeadquartersRepository;
+import app.l2nx.highfive.repository.territory.TerritoryWarRepository;
+import app.l2nx.highfive.repository.territory.TerritoryWarRuinRepository;
 import app.l2nx.highfive.repository.territory.model.TerritoryRegistrantType;
 import app.l2nx.highfive.repository.territory.model.TerritoryRegistration;
 import app.l2nx.highfive.repository.territory.model.TerritoryState;
+import app.l2nx.highfive.repository.territory.model.TerritoryWar;
+import app.l2nx.highfive.repository.territory.model.TerritoryWarHeadquarters;
+import app.l2nx.highfive.repository.territory.model.TerritoryWarRuin;
 import app.l2nx.highfive.siege.SiegeSides;
 import app.l2nx.highfive.territory.WarPoint;
 import app.l2nx.highfive.territory.WarPointsOfPlayers;
@@ -86,6 +92,7 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.jdbc.core.JdbcAggregateOperations;
 import org.springframework.stereotype.Component;
@@ -136,14 +143,25 @@ public class TerritoryWarManager implements Siegable {
 
     private final TerritoryRegistrationRepository registrationRepository;
     private final TerritoryStateRepository stateRepository;
+    private final TerritoryWarRepository warRepository;
+    private final TerritoryWarRuinRepository ruinRepository;
+    private final TerritoryWarHeadquartersRepository headquartersRepository;
+    // Null when the server did not go down in a war, or the war stands again.
+    private InterruptedWar interrupted;
     private final JdbcAggregateOperations template;
 
     public TerritoryWarManager(
             TerritoryRegistrationRepository registrationRepository,
             TerritoryStateRepository stateRepository,
+            TerritoryWarRepository warRepository,
+            TerritoryWarRuinRepository ruinRepository,
+            TerritoryWarHeadquartersRepository headquartersRepository,
             JdbcAggregateOperations template) {
         this.registrationRepository = registrationRepository;
         this.stateRepository = stateRepository;
+        this.warRepository = warRepository;
+        this.ruinRepository = ruinRepository;
+        this.headquartersRepository = headquartersRepository;
         this.template = template;
         instance = this;
     }
@@ -338,6 +356,7 @@ public class TerritoryWarManager implements Siegable {
     public void territoryCatapultDestroyed(int castleId) {
         WorldPartition.assertOwner();
         if (territoryList.get(castleId) != null) {
+            territoryList.get(castleId).catapultDestroyed = true;
             territoryList.get(castleId).changeNPCsSpawn(2, false);
         }
 
@@ -581,6 +600,64 @@ public class TerritoryWarManager implements Siegable {
         return null;
     }
 
+    public List<TerritoryWar> warRows() {
+        WorldPartition.assertOwner();
+        if (interrupted != null) {
+            return List.of(interrupted.course());
+        }
+        return twInProgress
+                ? List.of(TerritoryWar.builder().beganAt(twStart.toInstant()).build())
+                : List.of();
+    }
+
+    public List<TerritoryWarRuin> ruinRows() {
+        WorldPartition.assertOwner();
+        if (interrupted != null) {
+            return interrupted.ruins();
+        }
+        return twInProgress
+                ? gates().filter(Door::isDead)
+                        .map(door ->
+                                TerritoryWarRuin.builder().doorId(door.getId()).build())
+                        .toList()
+                : List.of();
+    }
+
+    public List<TerritoryWarHeadquarters> headquartersRows() {
+        WorldPartition.assertOwner();
+        if (interrupted != null) {
+            return interrupted.headquarters();
+        }
+        if (!twInProgress) {
+            return List.of();
+        }
+        final List<TerritoryWarHeadquarters> rows = new ArrayList<>();
+        clanFlags.forEach((clan, flag) -> rows.add(row(clan, flag, false)));
+        for (Territory territory : territoryList.values()) {
+            if ((territory.getHQ() != null) && (territory.getOwnerClan() != null)) {
+                rows.add(row(territory.getOwnerClan(), territory.getHQ(), true));
+            }
+        }
+        return rows;
+    }
+
+    private static TerritoryWarHeadquarters row(Clan clan, SiegeFlag flag, boolean outpost) {
+        return TerritoryWarHeadquarters.builder()
+                .id(new TerritoryWarHeadquarters.Key(clan.getPersistentId(), outpost))
+                .x(flag.getX())
+                .y(flag.getY())
+                .z(flag.getZ())
+                .heading(flag.getHeading())
+                .build();
+    }
+
+    /** Of all castles and fortresses. */
+    private static Stream<Door> gates() {
+        return Stream.concat(
+                CastleManager.getInstance().getCastles().stream().flatMap(castle -> castle.getDoors().stream()),
+                FortManager.getInstance().getForts().stream().flatMap(fort -> fort.getDoors().stream()));
+    }
+
     /** A mercenary whose character is no longer stored has no row. */
     public List<TerritoryRegistration> registrationRows() {
         WorldPartition.assertOwner();
@@ -611,6 +688,7 @@ public class TerritoryWarManager implements Siegable {
                         .ownedWardTerritoryIds(territory.getOwnedWardIds())
                         .npcKillCount(territory.getQuestDone()[0])
                         .capturedWardCount(territory.getQuestDone()[1])
+                        .catapultDestroyed(territory.catapultDestroyed)
                         .build()));
         return rows;
     }
@@ -664,6 +742,7 @@ public class TerritoryWarManager implements Siegable {
             final Territory territory = territoryList.get(state.territoryId() - 80);
             territory.getQuestDone()[0] = state.npcKillCount();
             territory.getQuestDone()[1] = state.capturedWardCount();
+            territory.catapultDestroyed = state.catapultDestroyed();
         }
 
         final Map<Integer, List<Integer>> storedWards = storedStates.stream()
@@ -702,6 +781,17 @@ public class TerritoryWarManager implements Siegable {
             }
         }
 
+        final List<TerritoryWar> wars = warRepository.findAll();
+        final List<TerritoryWarRuin> ruins = ruinRepository.findAll();
+        final List<TerritoryWarHeadquarters> headquarters = headquartersRepository.findAll();
+        interrupted = wars.isEmpty()
+                ? null
+                : InterruptedWar.builder()
+                        .course(wars.getFirst())
+                        .ruins(ruins)
+                        .headquarters(headquarters)
+                        .build();
+
         WorldPartition.writeBehind()
                 .register(new TerritoryWarAggregate(
                         AggregateIds.named(TerritoryWarAggregate.TYPE),
@@ -719,7 +809,28 @@ public class TerritoryWarManager implements Siegable {
                                         this::registrationRows,
                                         TerritoryRegistration::id,
                                         new TemplatePartWriter<>(template),
-                                        registrationRepository::findAll))));
+                                        registrationRepository::findAll),
+                                AggregatePart.keyed(
+                                        "territory_wars",
+                                        wars,
+                                        this::warRows,
+                                        TerritoryWar::beganAt,
+                                        new TemplatePartWriter<>(template),
+                                        warRepository::findAll),
+                                AggregatePart.keyed(
+                                        "territory_war_ruins",
+                                        ruins,
+                                        this::ruinRows,
+                                        TerritoryWarRuin::doorId,
+                                        new TemplatePartWriter<>(template),
+                                        ruinRepository::findAll),
+                                AggregatePart.keyed(
+                                        "territory_war_headquarters",
+                                        headquarters,
+                                        this::headquartersRows,
+                                        TerritoryWarHeadquarters::id,
+                                        new TemplatePartWriter<>(template),
+                                        headquartersRepository::findAll))));
     }
 
     protected void startTerritoryWar() {
@@ -740,6 +851,8 @@ public class TerritoryWarManager implements Siegable {
             }
         }
 
+        final InterruptedWar goesOn = interrupted;
+        interrupted = null;
         if (activeTerritoryList.size() < 2) {
             return;
         }
@@ -790,14 +903,19 @@ public class TerritoryWarManager implements Siegable {
                 }
             }
 
-            t.getQuestDone()[0] = 0; // killed npc
-            t.getQuestDone()[1] = 0; // captured wards
+            if (goesOn == null) {
+                t.getQuestDone()[0] = 0; // killed npc
+                t.getQuestDone()[1] = 0; // captured wards
+                t.catapultDestroyed = false;
+            }
         }
 
         // From here on nobody has a point. Named by its date, so it stays the same war whenever it is asked for.
         GlobalVariablesManager.getInstance().set(LAST_WAR, twStart.getTimeInMillis());
 
-        if (returnWardsWhenTwStarts) {
+        if (goesOn != null) {
+            restore(goesOn);
+        } else if (returnWardsWhenTwStarts) {
             try (Snapshot<TerritoryWard> wards = ScratchBuffers.snapshot(allTerritoryWards)) {
                 for (TerritoryWard ward : wards) {
                     if (allTerritoryWards.contains(ward) && (ward.getOwnerCastleId() != (ward.getTerritoryId() - 80))) {
@@ -813,7 +931,77 @@ public class TerritoryWarManager implements Siegable {
         World.broadcastToAllOnlinePlayers(MessageShown.of(MessageKey.TERRITORY_WAR_HAS_BEGUN));
     }
 
+    /** What had fallen falls again, the outposts and headquarters stand; what was only damaged is whole. */
+    private void restore(InterruptedWar war) {
+        final Set<Integer> fallen =
+                war.ruins().stream().map(TerritoryWarRuin::doorId).collect(Collectors.toSet());
+        gates().filter(door -> fallen.contains(door.getId())).forEach(Door::destroy);
+        for (Territory territory : territoryList.values()) {
+            if (territory.catapultDestroyed) {
+                territoryCatapultDestroyed(territory.getCastleId());
+            }
+        }
+        for (TerritoryWarHeadquarters headquarters : war.headquarters()) {
+            final Clan clan = ClanTable.getInstance()
+                    .getClan(IdManager.getInstance().handleOf(headquarters.id().clanId()));
+            if (clan == null) {
+                continue;
+            }
+            final boolean outpost = headquarters.id().outpost();
+            final SiegeFlag flag = SiegeFlag.standInWar(clan, outpost, headquarters);
+            if (outpost) {
+                setHQForClan(clan, flag);
+            } else {
+                addClanFlag(clan, flag);
+            }
+        }
+    }
+
+    /** After a start of the server: a war that was going on goes on, or ends when its time has passed meanwhile. */
+    public void takeUp() {
+        WorldPartition.assertOwner();
+        final long planned = GlobalVariablesManager.getInstance().getLong(GLOBAL_VARIABLE, 0);
+        if (interrupted != null) {
+            final long began = interrupted.course().beganAt().toEpochMilli();
+            log.info(
+                    "Territory war: began at {} before the restart, {}.",
+                    interrupted.course().beganAt(),
+                    isUnderWay(began) ? "goes on" : "is over by now");
+            if (isUnderWay(began)) {
+                setTWStartTimeInMillis(began);
+            } else {
+                twStart.setTimeInMillis(began);
+                WorldPartition.loop().schedule(this::endMissed, 1000, TimeUnit.MILLISECONDS);
+            }
+        } else if (isUnderWay(planned)) {
+            // The server was down at its hour: it begins late and ends at its time.
+            setTWStartTimeInMillis(planned);
+        } else {
+            setNextTWDate();
+        }
+    }
+
+    private boolean isUnderWay(long begin) {
+        final long now = ClockBridge.wallMillis();
+        return (begin <= now) && (now < (begin + warLength));
+    }
+
+    private void endMissed() {
+        interrupted = null;
+        fighting = registered;
+        endTerritoryWar();
+    }
+
     protected void endTerritoryWar() {
+        // Together: a server that dies in it does not take up a war that is over, nor keep its registrations.
+        WorldPartition.writeBehind().move(() -> {
+            WorldPartition.writeBehind().join(AggregateIds.named(TerritoryWarAggregate.TYPE));
+            WorldPartition.writeBehind().join(AggregateIds.named(GlobalVariablesAggregate.TYPE));
+            end();
+        });
+    }
+
+    private void end() {
         twInProgress = false;
         SiegeSides.territoryWarEnded();
         if (territoryList == null) {
@@ -1188,6 +1376,8 @@ public class TerritoryWarManager implements Siegable {
         private SiegeFlag hq = null;
 
         private final int[] questDone;
+
+        private boolean catapultDestroyed;
 
         public Territory(int castleId) {
             this.castleId = castleId;

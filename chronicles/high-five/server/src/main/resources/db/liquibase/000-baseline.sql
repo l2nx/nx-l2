@@ -643,7 +643,30 @@ CREATE TABLE territory_states (
     territory_id             integer PRIMARY KEY,
     owned_ward_territory_ids integer[] NOT NULL CHECK (cardinality(owned_ward_territory_ids) <= 9),
     npc_kill_count           integer NOT NULL DEFAULT 0 CHECK (npc_kill_count >= 0),
-    captured_ward_count      integer NOT NULL DEFAULT 0 CHECK (captured_ward_count >= 0)
+    captured_ward_count      integer NOT NULL DEFAULT 0 CHECK (captured_ward_count >= 0),
+    -- In the last war: the gates of the castle stand open from then on and its guards are gone.
+    catapult_destroyed       boolean NOT NULL DEFAULT false
+);
+
+-- The territory war under way, one row or none.
+CREATE TABLE territory_wars (
+    began_at timestamptz PRIMARY KEY
+);
+
+-- The gates and walls of castles and fortresses that have fallen in the war under way.
+CREATE TABLE territory_war_ruins (
+    door_id integer PRIMARY KEY
+);
+
+-- The outposts and headquarters in the war under way.
+CREATE TABLE territory_war_headquarters (
+    clan_id uuid NOT NULL REFERENCES clans (id) ON DELETE CASCADE,
+    outpost boolean NOT NULL,
+    x       integer NOT NULL,
+    y       integer NOT NULL,
+    z       integer NOT NULL,
+    heading integer NOT NULL,
+    PRIMARY KEY (clan_id, outpost)
 );
 
 -- registrant_id is a clan or, for a mercenary, a character: no foreign key (target varies).
