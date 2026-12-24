@@ -1,0 +1,18 @@
+/*
+ * SPDX-FileCopyrightText: 2026 L2NX contributors
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package app.l2nx.highfive.manor.command;
+
+import app.l2nx.engine.core.session.command.Command;
+import java.util.List;
+import lombok.Builder;
+
+public record BuySeeds(int castleId, List<Line> lines) implements Command {
+    public BuySeeds {
+        lines = List.copyOf(lines);
+    }
+
+    @Builder(toBuilder = true)
+    public record Line(int seedId, long count) {}
+}

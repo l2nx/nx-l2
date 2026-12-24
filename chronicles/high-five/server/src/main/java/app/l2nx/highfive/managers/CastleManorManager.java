@@ -571,13 +571,13 @@ public class CastleManorManager implements IXmlReader {
 
     public CropProcure getCropProcure(int castleId, int cropId, boolean nextPeriod) {
         WorldPartition.assertOwner();
-        for (CropProcure cp : procurements(castleId, nextPeriod)) {
-            if (cp.getId() == cropId) {
-                return cp;
-            }
-        }
-
-        return null;
+        final List<CropProcure> procurements = procurements(castleId, nextPeriod);
+        return procurements == null
+                ? null
+                : procurements.stream()
+                        .filter(crop -> crop.getId() == cropId)
+                        .findFirst()
+                        .orElse(null);
     }
 
     public long getManorCost(int castleId, boolean nextPeriod) {
@@ -652,10 +652,10 @@ public class CastleManorManager implements IXmlReader {
             return;
         }
 
-        procure.get(castleId).clear();
-        procureNext.get(castleId).clear();
-        production.get(castleId).clear();
-        productionNext.get(castleId).clear();
+        procure.put(castleId, new ArrayList<>());
+        procureNext.put(castleId, new ArrayList<>());
+        production.put(castleId, new ArrayList<>());
+        productionNext.put(castleId, new ArrayList<>());
     }
 
     public boolean isUnderMaintenance() {

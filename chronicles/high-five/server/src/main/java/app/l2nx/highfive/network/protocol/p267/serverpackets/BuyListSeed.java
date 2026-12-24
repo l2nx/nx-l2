@@ -19,68 +19,52 @@
  */
 package app.l2nx.highfive.network.protocol.p267.serverpackets;
 
-import app.l2nx.highfive.managers.CastleManorManager;
-import app.l2nx.highfive.mechanics.siege.manor.SeedProduction;
+import app.l2nx.highfive.manor.view.SeedsForSaleShown;
+import app.l2nx.highfive.manor.view.SeedsForSaleShown.Offer;
 import app.l2nx.highfive.network.GameClient;
 import app.l2nx.network.codec.PacketWriter;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * @author l3x
  */
 public class BuyListSeed extends ServerPacket {
-    private final int manorId;
-    private final long money;
-    private final List<SeedProduction> list = new ArrayList<>();
+    private final SeedsForSaleShown event;
 
-    public BuyListSeed(long currentMoney, int castleId) {
-        money = currentMoney;
-        manorId = castleId;
-        for (SeedProduction s : CastleManorManager.getInstance().getSeedProduction(castleId, false)) {
-            if ((s.getAmount() > 0) && (s.getPrice() > 0)) {
-                list.add(s);
-            }
-        }
+    public BuyListSeed(SeedsForSaleShown event) {
+        this.event = event;
     }
 
     @Override
     public void writeImpl(GameClient client, PacketWriter buffer) {
         ServerPackets.BUY_LIST_SEED.writeId(this, buffer);
-        buffer.writeLong(money); // current money
-        buffer.writeInt(manorId); // manor id
-        if (!list.isEmpty()) {
-            buffer.writeShort(list.size()); // list length
-            for (SeedProduction s : list) {
-                buffer.writeInt(s.getId());
-                buffer.writeInt(s.getId());
-                buffer.writeInt(0);
-                buffer.writeLong(s.getAmount()); // item count
-                buffer.writeShort(5); // Custom Type 2
-                buffer.writeShort(0); // Custom Type 1
-                buffer.writeShort(0); // Equipped
-                buffer.writeInt(0); // Body Part
-                buffer.writeShort(0); // Enchant
-                buffer.writeShort(0); // Custom Type
-                buffer.writeInt(0); // Augment
-                buffer.writeInt(-1); // Mana
-                buffer.writeInt(-9999); // Time
-                buffer.writeShort(0); // Element Type
-                buffer.writeShort(0); // Element Power
-                for (byte i = 0; i < 6; i++) {
-                    buffer.writeShort(0);
-                }
-
-                // Enchant Effects
+        buffer.writeLong(event.adena());
+        buffer.writeInt(event.castleId());
+        buffer.writeShort(event.offers().size());
+        for (Offer offer : event.offers()) {
+            buffer.writeInt(offer.seedId());
+            buffer.writeInt(offer.seedId());
+            buffer.writeInt(0);
+            buffer.writeLong(offer.count());
+            buffer.writeShort(5); // Custom Type 2
+            buffer.writeShort(0); // Custom Type 1
+            buffer.writeShort(0); // Equipped
+            buffer.writeInt(0); // Body Part
+            buffer.writeShort(0); // Enchant
+            buffer.writeShort(0); // Custom Type
+            buffer.writeInt(0); // Augment
+            buffer.writeInt(-1); // Mana
+            buffer.writeInt(-9999); // Time
+            buffer.writeShort(0); // Element Type
+            buffer.writeShort(0); // Element Power
+            for (byte i = 0; i < 6; i++) {
                 buffer.writeShort(0);
-                buffer.writeShort(0);
-                buffer.writeShort(0);
-                buffer.writeLong(s.getPrice()); // price
             }
 
-            list.clear();
-        } else {
+            // Enchant Effects
             buffer.writeShort(0);
+            buffer.writeShort(0);
+            buffer.writeShort(0);
+            buffer.writeLong(offer.price());
         }
     }
 }
