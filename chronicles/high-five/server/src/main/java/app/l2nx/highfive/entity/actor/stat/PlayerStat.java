@@ -149,7 +149,8 @@ public class PlayerStat extends PlayableStat {
 
         final long finalExp = Math.round(addToExp);
         final long finalSp = Math.round(addToSp);
-        final boolean expAdded = addExp(finalExp);
+        // Not what a death has taken: that is given back in any case.
+        final boolean expAdded = !player.getVariables().getBoolean("EXPOFF", false) && addExp(finalExp);
         final boolean spAdded = addSp(finalSp);
         if (!expAdded && spAdded) {
             final MessageShownBuilder sm = MessageShown.builder(MessageKey.YOU_HAVE_ACQUIRED_S1_SP);

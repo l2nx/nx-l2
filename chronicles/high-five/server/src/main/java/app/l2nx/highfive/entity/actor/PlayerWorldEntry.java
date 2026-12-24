@@ -554,7 +554,6 @@ public final class PlayerWorldEntry {
         }
 
         if (player.getVariables().getBoolean("EXPOFF", false)) {
-            player.disableExpGain();
             player.tell(ServerText.EXPERIENCE_GAIN_DISABLED);
         }
 
