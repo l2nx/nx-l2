@@ -19,22 +19,25 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00310_OnlyWhatRemains;
 
-import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q00240_ImTheOnlyOneYouCanTrust.Q00240_ImTheOnlyOneYouCanTrust;
-import java.util.HashMap;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Only What Remains (310)<br>
  * Original Jython script by Gnacik
  * @author malyelfik
  */
-public class Q00310_OnlyWhatRemains extends Quest {
+@RequiredArgsConstructor
+public final class Q00310_OnlyWhatRemains implements Script {
     // NPC
     private static final int KINTAIJIN = 32640;
 
@@ -43,111 +46,79 @@ public class Q00310_OnlyWhatRemains extends Quest {
     private static final int MULTI_COLORED_JEWEL = 14835;
     private static final int DIRTY_BEAD = 14880;
 
-    // Monsters
-    private static final Map<Integer, Integer> MOBS = new HashMap<>();
+    // Chances in a thousand, by the monster
+    private static final Map<Integer, Integer> MONSTERS = Map.ofEntries(
+            Map.entry(22617, 646),
+            Map.entry(22618, 646),
+            Map.entry(22619, 646),
+            Map.entry(22620, 666),
+            Map.entry(22621, 630),
+            Map.entry(22622, 940),
+            Map.entry(22623, 622),
+            Map.entry(22624, 630),
+            Map.entry(22625, 678),
+            Map.entry(22626, 940),
+            Map.entry(22627, 646),
+            Map.entry(22628, 646),
+            Map.entry(22629, 646),
+            Map.entry(22630, 638),
+            Map.entry(22631, 880),
+            Map.entry(22632, 722),
+            Map.entry(22633, 638));
 
-    static {
-        MOBS.put(22617, 646);
-        MOBS.put(22618, 646);
-        MOBS.put(22619, 646);
-        MOBS.put(22620, 666);
-        MOBS.put(22621, 630);
-        MOBS.put(22622, 940);
-        MOBS.put(22623, 622);
-        MOBS.put(22624, 630);
-        MOBS.put(22625, 678);
-        MOBS.put(22626, 940);
-        MOBS.put(22627, 646);
-        MOBS.put(22628, 646);
-        MOBS.put(22629, 646);
-        MOBS.put(22630, 638);
-        MOBS.put(22631, 880);
-        MOBS.put(22632, 722);
-        MOBS.put(22633, 638);
-    }
+    // Misc
+    private static final int MIN_LEVEL = 81;
+    private static final int PRICE = 500;
+    private static final int NO_LIMIT = 0;
 
-    public Q00310_OnlyWhatRemains() {
-        super(310);
-        addStartNpc(KINTAIJIN);
-        addTalkId(KINTAIJIN);
-        addKillId(MOBS.keySet());
-        registerQuestItems(DIRTY_BEAD);
-    }
+    private static final int COLLECT = 1;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
-
-        String htmltext = event;
-        switch (event) {
-            case "32640-04.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "32640-quit.html": {
-                qs.exitQuest(true, true);
-                break;
-            }
-            case "32640-02.htm":
-            case "32640-03.htm":
-            case "32640-05.html":
-            case "32640-06.html":
-            case "32640-07.html": {
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
-        }
-
-        return htmltext;
-    }
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, 1, npc);
-        if (qs == null) {
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 310).items(DIRTY_BEAD);
+
+        quest.start(KINTAIJIN)
+                .requires(this::mayStart, "32640-00.htm")
+                .offer("32640-01.htm")
+                .pages("32640-02.htm", "32640-03.htm")
+                .accept("32640-04.htm");
+        quest.talk(KINTAIJIN).atAnyStep().run(this::trade);
+        quest.link(KINTAIJIN, "32640-05.html", "32640-06.html", "32640-07.html")
+                .atAnyStep()
+                .open();
+        quest.link(KINTAIJIN, "32640-quit.html").atAnyStep().run(click -> {
+            click.progress().finishRepeatable();
+            click.open("32640-quit.html");
+        });
+
+        MONSTERS.forEach((monster, chance) ->
+                quest.kill(monster).atStep(COLLECT).byRandomMember().run(kill -> collect(kill, chance)));
+    }
+
+    private boolean mayStart(Player player) {
+        return (player.getLevel() >= MIN_LEVEL)
+                && quests.of(player, Q00240_ImTheOnlyOneYouCanTrust.class).isCompleted();
+    }
+
+    private void collect(QuestKill kill, int chance) {
+        items.collect(kill.player(), kill.npc(), DIRTY_BEAD, 1, NO_LIMIT, chance / 1000.0);
+    }
+
+    private void trade(QuestTalk talk) {
+        if (!items.has(talk.player(), DIRTY_BEAD)) {
+            talk.open("32640-08.html");
+            return;
+        }
+        if (!items.take(talk.player(), DIRTY_BEAD, PRICE)) {
+            talk.open("32640-09.html");
             return;
         }
 
-        final Player partyMember = qs.getPlayer();
-        if (getRandom(1000) < MOBS.get(npc.getId())) {
-            collectItems(partyMember, DIRTY_BEAD, 1);
-            playSound(partyMember, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-        }
-    }
-
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                final QuestState prev = player.getQuestState(Q00240_ImTheOnlyOneYouCanTrust.class.getSimpleName());
-                htmltext = ((player.getLevel() >= 81) && (prev != null) && prev.isCompleted())
-                        ? "32640-01.htm"
-                        : "32640-00.htm";
-                break;
-            }
-            case State.STARTED: {
-                if (!hasQuestItems(player, DIRTY_BEAD)) {
-                    htmltext = "32640-08.html";
-                } else if (getQuestItemsCount(player, DIRTY_BEAD) < 500) {
-                    htmltext = "32640-09.html";
-                } else {
-                    takeItems(player, DIRTY_BEAD, 500);
-                    giveItems(player, GROW_ACCELERATOR, 1);
-                    giveItems(player, MULTI_COLORED_JEWEL, 1);
-                    htmltext = "32640-10.html";
-                }
-                break;
-            }
-        }
-
-        return htmltext;
+        items.give(talk.player(), GROW_ACCELERATOR, 1);
+        items.give(talk.player(), MULTI_COLORED_JEWEL, 1);
+        talk.open("32640-10.html");
     }
 }

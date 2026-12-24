@@ -19,37 +19,31 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00700_CursedLife;
 
-import app.l2nx.highfive.entity.actor.Npc;
+import app.l2nx.highfive.clock.ClockBridge;
 import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import app.l2nx.highfive.scripts.quests.Q10273_GoodDayToFly.Q10273_GoodDayToFly;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.List;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Cursed Life (700)
  * @author xban1x
  */
-public class Q00700_CursedLife extends Quest {
+@RequiredArgsConstructor
+public final class Q00700_CursedLife implements Script {
     // NPC
     private static final int ORBYU = 32560;
 
-    // Monsters
+    // Monster
     private static final int ROK = 25624;
-    private static final Map<Integer, Integer[]> MONSTERS = new HashMap<>();
-    // @formatter:off
-    static {
-        MONSTERS.put(22602, new Integer[] {15, 139, 965}); // Mutant Bird lvl 1
-        MONSTERS.put(22603, new Integer[] {15, 143, 999}); // Mutant Bird lvl 2
-        MONSTERS.put(25627, new Integer[] {14, 125, 993}); // Mutant Bird lvl 3
-        MONSTERS.put(22604, new Integer[] {5, 94, 994}); // Dra Hawk lvl 1
-        MONSTERS.put(22605, new Integer[] {5, 99, 993}); // Dra Hawk lvl 2
-        MONSTERS.put(25628, new Integer[] {3, 73, 991}); // Dra Hawk lvl 3
-    }
-    // @formatter:on
 
     // Items
     private static final int SWALLOWED_BONES = 13874;
@@ -58,161 +52,151 @@ public class Q00700_CursedLife extends Quest {
 
     // Misc
     private static final int MIN_LEVEL = 75;
-    private static final int SWALLOWED_BONES_ADENA = 500;
-    private static final int SWALLOWED_STERNUM_ADENA = 5000;
-    private static final int SWALLOWED_SKULL_ADENA = 50000;
+    private static final int BONES_ADENA = 500;
+    private static final int STERNUM_ADENA = 5000;
+    private static final int SKULL_ADENA = 50000;
     private static final int BONUS = 16670;
+    private static final int BONUS_FROM = 10;
+    private static final int NO_LIMIT = 0;
 
-    public Q00700_CursedLife() {
-        super(700);
-        addStartNpc(ORBYU);
-        addTalkId(ORBYU);
-        addKillId(ROK);
-        addKillId(MONSTERS.keySet());
-        registerQuestItems(SWALLOWED_BONES, SWALLOWED_STERNUM, SWALLOWED_SKULL);
-    }
+    private static final int HUNT = 1;
 
-    @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        QuestState qs = getQuestState(player, false);
-        String htmltext = null;
-        if (qs != null) {
-            switch (event) {
-                case "32560-02.htm": {
-                    qs = player.getQuestState(Q10273_GoodDayToFly.class.getSimpleName());
-                    htmltext = ((player.getLevel() < MIN_LEVEL) || (qs == null) || (!qs.isCompleted()))
-                            ? "32560-03.htm"
-                            : event;
-                    break;
-                }
-                case "32560-04.htm":
-                case "32560-09.html": {
-                    htmltext = event;
-                    break;
-                }
-                case "32560-05.htm": {
-                    qs.startQuest();
-                    htmltext = event;
-                    break;
-                }
-                case "32560-10.html": {
-                    qs.exitQuest(true, true);
-                    htmltext = event;
-                    break;
-                }
-            }
-        }
+    /** One roll of 1000 for a monster: each bound is where the next trophy begins. */
+    @Builder(toBuilder = true)
+    private record Prey(int npc, int bones, int sternum, int skull) {}
 
-        return htmltext;
-    }
+    private static final List<Prey> PREY = List.of(
+            // Mutant Bird lvl 1
+            Prey.builder().npc(22602).bones(15).sternum(139).skull(965).build(),
+            // Mutant Bird lvl 2
+            Prey.builder().npc(22603).bones(15).sternum(143).skull(999).build(),
+            // Mutant Bird lvl 3
+            Prey.builder().npc(25627).bones(14).sternum(125).skull(993).build(),
+            // Dra Hawk lvl 1
+            Prey.builder().npc(22604).bones(5).sternum(94).skull(994).build(),
+            // Dra Hawk lvl 2
+            Prey.builder().npc(22605).bones(5).sternum(99).skull(993).build(),
+            // Dra Hawk lvl 3
+            Prey.builder().npc(25628).bones(3).sternum(73).skull(991).build());
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = "32560-01.htm";
-                break;
-            }
-            case State.STARTED: {
-                final long bones = getQuestItemsCount(player, SWALLOWED_BONES);
-                final long ribs = getQuestItemsCount(player, SWALLOWED_STERNUM);
-                final long skulls = getQuestItemsCount(player, SWALLOWED_SKULL);
-                final long sum = bones + ribs + skulls;
-                if (sum > 0) {
-                    giveAdena(
-                            player,
-                            ((bones * SWALLOWED_BONES_ADENA)
-                                    + (ribs * SWALLOWED_STERNUM_ADENA)
-                                    + (skulls * SWALLOWED_SKULL_ADENA)
-                                    + (sum >= 10 ? BONUS : 0)),
-                            true);
-                    takeItems(player, -1, SWALLOWED_BONES, SWALLOWED_STERNUM, SWALLOWED_SKULL);
-                    htmltext = sum < 10 ? "32560-07.html" : "32560-08.html";
-                } else {
-                    htmltext = "32560-06.html";
-                }
-                break;
-            }
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest =
+                quests.define(on, 700).items(SWALLOWED_BONES, SWALLOWED_STERNUM, SWALLOWED_SKULL);
 
-        return htmltext;
+        quest.start(ORBYU)
+                .offer("32560-01.htm")
+                .link("32560-02.htm", player -> isReady(player) ? "32560-02.htm" : "32560-03.htm")
+                .pages("32560-04.htm")
+                .accept("32560-05.htm");
+        quest.talk(ORBYU).atStep(HUNT).run(this::pay);
+        quest.link(ORBYU, "32560-09.html").atStep(HUNT).open();
+        quest.link(ORBYU, "32560-10.html").atStep(HUNT).run(click -> {
+            click.progress().finishRepeatable();
+            click.open("32560-10.html");
+        });
+
+        quest.kill(ROK).atStep(HUNT).byKiller().run(this::collectFromRok);
+        PREY.forEach(prey -> quest.kill(prey.npc()).atStep(HUNT).byKiller().run(kill -> collect(kill, prey)));
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs != null) {
-            if (npc.getId() == ROK) {
-                int amount = 0;
-                int chance = getRandom(1000);
-                if (chance < 700) {
-                    amount = 1;
-                } else if (chance < 885) {
-                    amount = 2;
-                } else if (chance < 949) {
-                    amount = 3;
-                } else if (chance < 966) {
-                    amount = getRandom(5) + 4;
-                } else if (chance < 985) {
-                    amount = getRandom(9) + 4;
-                } else if (chance < 993) {
-                    amount = getRandom(7) + 13;
-                } else if (chance < 997) {
-                    amount = getRandom(15) + 9;
-                } else if (chance < 999) {
-                    amount = getRandom(23) + 53;
-                } else {
-                    amount = getRandom(49) + 76;
-                }
+    private boolean isReady(Player player) {
+        return (player.getLevel() >= MIN_LEVEL)
+                && quests.of(player, Q10273_GoodDayToFly.class).isCompleted();
+    }
 
-                collectItems(player, SWALLOWED_BONES, amount);
-                chance = getRandom(1000);
-                if (chance < 520) {
-                    amount = 1;
-                } else if (chance < 771) {
-                    amount = 2;
-                } else if (chance < 836) {
-                    amount = 3;
-                } else if (chance < 985) {
-                    amount = getRandom(2) + 4;
-                } else if (chance < 995) {
-                    amount = getRandom(4) + 5;
-                } else {
-                    amount = getRandom(8) + 6;
-                }
-
-                collectItems(player, SWALLOWED_STERNUM, amount);
-                chance = getRandom(1000);
-                if (chance < 185) {
-                    amount = getRandom(2) + 1;
-                } else if (chance < 370) {
-                    amount = getRandom(6) + 2;
-                } else if (chance < 570) {
-                    amount = getRandom(6) + 7;
-                } else if (chance < 850) {
-                    amount = getRandom(6) + 12;
-                } else {
-                    amount = getRandom(6) + 17;
-                }
-
-                collectItems(player, SWALLOWED_SKULL, amount);
-                playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-            } else {
-                final Integer[] chances = MONSTERS.get(npc.getId());
-                final int chance = getRandom(1000);
-                if (chance < chances[0]) {
-                    collectItems(player, SWALLOWED_BONES, 1);
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                } else if (chance < chances[1]) {
-                    collectItems(player, SWALLOWED_STERNUM, 1);
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                } else if (chance < chances[2]) {
-                    collectItems(player, SWALLOWED_SKULL, 1);
-                    playSound(player, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-                }
-            }
+    private void collect(QuestKill kill, Prey prey) {
+        // Each trophy is asked only after the earlier ones gave nothing, so its chance is a part of what is left.
+        if (!collect(kill, SWALLOWED_BONES, prey.bones() / 1000.0)
+                && !collect(kill, SWALLOWED_STERNUM, (prey.sternum() - prey.bones()) / (1000.0 - prey.bones()))) {
+            collect(kill, SWALLOWED_SKULL, (prey.skull() - prey.sternum()) / (1000.0 - prey.sternum()));
         }
+    }
+
+    private boolean collect(QuestKill kill, int item, double chance) {
+        return items.collect(kill.player(), kill.npc(), item, 1, NO_LIMIT, chance);
+    }
+
+    private void collectFromRok(QuestKill kill) {
+        collectQuietly(kill, SWALLOWED_BONES, rollBones());
+        collectQuietly(kill, SWALLOWED_STERNUM, rollSternums());
+        items.collect(kill.player(), kill.npc(), SWALLOWED_SKULL, rollSkulls(), NO_LIMIT);
+    }
+
+    private void collectQuietly(QuestKill kill, int item, int count) {
+        items.collect(kill.player(), kill.npc(), item, count, count, NO_LIMIT, 1, false);
+    }
+
+    private static int rollBones() {
+        final int roll = ClockBridge.random().nextInt(1000);
+        if (roll < 700) {
+            return 1;
+        } else if (roll < 885) {
+            return 2;
+        } else if (roll < 949) {
+            return 3;
+        } else if (roll < 966) {
+            return 4 + ClockBridge.random().nextInt(5);
+        } else if (roll < 985) {
+            return 4 + ClockBridge.random().nextInt(9);
+        } else if (roll < 993) {
+            return 13 + ClockBridge.random().nextInt(7);
+        } else if (roll < 997) {
+            return 9 + ClockBridge.random().nextInt(15);
+        } else if (roll < 999) {
+            return 53 + ClockBridge.random().nextInt(23);
+        }
+        return 76 + ClockBridge.random().nextInt(49);
+    }
+
+    private static int rollSternums() {
+        final int roll = ClockBridge.random().nextInt(1000);
+        if (roll < 520) {
+            return 1;
+        } else if (roll < 771) {
+            return 2;
+        } else if (roll < 836) {
+            return 3;
+        } else if (roll < 985) {
+            return 4 + ClockBridge.random().nextInt(2);
+        } else if (roll < 995) {
+            return 5 + ClockBridge.random().nextInt(4);
+        }
+        return 6 + ClockBridge.random().nextInt(8);
+    }
+
+    private static int rollSkulls() {
+        final int roll = ClockBridge.random().nextInt(1000);
+        if (roll < 185) {
+            return 1 + ClockBridge.random().nextInt(2);
+        } else if (roll < 370) {
+            return 2 + ClockBridge.random().nextInt(6);
+        } else if (roll < 570) {
+            return 7 + ClockBridge.random().nextInt(6);
+        } else if (roll < 850) {
+            return 12 + ClockBridge.random().nextInt(6);
+        }
+        return 17 + ClockBridge.random().nextInt(6);
+    }
+
+    private void pay(QuestTalk talk) {
+        final long bones = items.count(talk.player(), SWALLOWED_BONES);
+        final long sternums = items.count(talk.player(), SWALLOWED_STERNUM);
+        final long skulls = items.count(talk.player(), SWALLOWED_SKULL);
+        final long sum = bones + sternums + skulls;
+        if (sum == 0) {
+            talk.open("32560-06.html");
+            return;
+        }
+
+        final boolean bonus = sum >= BONUS_FROM;
+        items.rewardAdena(
+                talk.player(),
+                (bones * BONES_ADENA) + (sternums * STERNUM_ADENA) + (skulls * SKULL_ADENA) + (bonus ? BONUS : 0));
+        items.takeAll(talk.player(), SWALLOWED_BONES, SWALLOWED_STERNUM, SWALLOWED_SKULL);
+        talk.open(bonus ? "32560-08.html" : "32560-07.html");
     }
 }

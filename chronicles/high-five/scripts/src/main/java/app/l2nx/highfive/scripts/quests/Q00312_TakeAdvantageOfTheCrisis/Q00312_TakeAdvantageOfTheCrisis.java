@@ -19,115 +19,78 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00312_TakeAdvantageOfTheCrisis;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestSound;
-import app.l2nx.highfive.mechanics.script.QuestState;
-import app.l2nx.highfive.mechanics.script.State;
-import java.util.HashMap;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Take Advantage of the Crisis! (312)
  * @author malyelfik
  */
-public class Q00312_TakeAdvantageOfTheCrisis extends Quest {
+@RequiredArgsConstructor
+public final class Q00312_TakeAdvantageOfTheCrisis implements Script {
     // NPC
     private static final int FILAUR = 30535;
 
     // Monsters
-    private static final Map<Integer, Integer> MOBS = new HashMap<>();
-
-    static {
-        MOBS.put(22678, 291); // Grave Robber Summoner (Lunatic)
-        MOBS.put(22679, 596); // Grave Robber Magician (Lunatic)
-        MOBS.put(22680, 610); // Grave Robber Worker (Lunatic)
-        MOBS.put(22681, 626); // Grave Robber Warrior (Lunatic)
-        MOBS.put(22682, 692); // Grave Robber Warrior of Light (Lunatic)
-        MOBS.put(22683, 650); // Servitor of Darkness
-        MOBS.put(22684, 310); // Servitor of Darkness
-        MOBS.put(22685, 626); // Servitor of Darkness
-        MOBS.put(22686, 626); // Servitor of Darkness
-        MOBS.put(22687, 308); // Phantoms of the Mine
-        MOBS.put(22688, 416); // Evil Spirits of the Mine
-        MOBS.put(22689, 212); // Mine Bug
-        MOBS.put(22690, 748); // Earthworm's Descendant
-    }
+    private static final Map<Integer, Double> CHANCES = Map.ofEntries(
+            Map.entry(22678, 0.291), // Grave Robber Summoner (Lunatic)
+            Map.entry(22679, 0.596), // Grave Robber Magician (Lunatic)
+            Map.entry(22680, 0.610), // Grave Robber Worker (Lunatic)
+            Map.entry(22681, 0.626), // Grave Robber Warrior (Lunatic)
+            Map.entry(22682, 0.692), // Grave Robber Warrior of Light (Lunatic)
+            Map.entry(22683, 0.650), // Servitor of Darkness
+            Map.entry(22684, 0.310), // Servitor of Darkness
+            Map.entry(22685, 0.626), // Servitor of Darkness
+            Map.entry(22686, 0.626), // Servitor of Darkness
+            Map.entry(22687, 0.308), // Phantoms of the Mine
+            Map.entry(22688, 0.416), // Evil Spirits of the Mine
+            Map.entry(22689, 0.212), // Mine Bug
+            Map.entry(22690, 0.748)); // Earthworm's Descendant
 
     // Item
     private static final int MINERAL_FRAGMENT = 14875;
 
     // Misc
     private static final int MIN_LEVEL = 80;
+    private static final int NO_LIMIT = 0;
 
-    public Q00312_TakeAdvantageOfTheCrisis() {
-        super(312);
-        addStartNpc(FILAUR);
-        addTalkId(FILAUR);
-        addKillId(MOBS.keySet());
-        registerQuestItems(MINERAL_FRAGMENT);
-    }
+    private static final int COLLECT = 1;
+
+    private final Quests quests;
+    private final Items items;
 
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return null;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 312).items(MINERAL_FRAGMENT);
 
-        String htmltext = event;
-        switch (event) {
-            case "30535-02.html":
-            case "30535-03.html":
-            case "30535-04.html":
-            case "30535-05.htm":
-            case "30535-09.html":
-            case "30535-10.html": {
-                break;
-            }
-            case "30535-06.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "30535-11.html": {
-                qs.exitQuest(true, true);
-                break;
-            }
-            default: {
-                htmltext = null;
-                break;
-            }
-        }
+        quest.start(FILAUR)
+                .requires(player -> player.getLevel() >= MIN_LEVEL, "30535-00.htm")
+                .offer("30535-01.htm")
+                .pages("30535-02.html", "30535-03.html", "30535-04.html", "30535-05.htm")
+                .accept("30535-06.htm");
+        quest.talk(FILAUR).atAnyStep().run(this::report);
+        quest.link(FILAUR, "30535-09.html", "30535-10.html").atAnyStep().open();
+        quest.link(FILAUR, "30535-11.html").atAnyStep().run(click -> {
+            click.progress().finishRepeatable();
+            click.open("30535-11.html");
+        });
 
-        return htmltext;
+        CHANCES.forEach((monster, chance) ->
+                quest.kill(monster).atStep(COLLECT).byRandomMember().run(kill -> collect(kill, chance)));
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, 1, npc);
-        if ((qs != null) && (getRandom(1000) < MOBS.get(npc.getId()))) {
-            final Player member = qs.getPlayer();
-            collectItems(member, MINERAL_FRAGMENT, 1);
-            playSound(member, QuestSound.ITEMSOUND_QUEST_ITEMGET);
-        }
+    private void collect(QuestKill kill, double chance) {
+        items.collect(kill.player(), kill.npc(), MINERAL_FRAGMENT, 1, NO_LIMIT, chance);
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        switch (qs.getState()) {
-            case State.CREATED: {
-                htmltext = (player.getLevel() >= MIN_LEVEL) ? "30535-01.htm" : "30535-00.htm";
-                break;
-            }
-            case State.STARTED: {
-                htmltext = (hasQuestItems(player, MINERAL_FRAGMENT)) ? "30535-08.html" : "30535-07.html";
-                break;
-            }
-        }
-
-        return htmltext;
+    private void report(QuestTalk talk) {
+        talk.open(items.has(talk.player(), MINERAL_FRAGMENT) ? "30535-08.html" : "30535-07.html");
     }
 }

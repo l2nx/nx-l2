@@ -19,134 +19,112 @@
  */
 package app.l2nx.highfive.scripts.quests.Q00278_HomeSecurity;
 
-import app.l2nx.highfive.entity.actor.Npc;
-import app.l2nx.highfive.entity.actor.Player;
-import app.l2nx.highfive.mechanics.script.Quest;
-import app.l2nx.highfive.mechanics.script.QuestState;
+import app.l2nx.highfive.clock.ClockBridge;
+import app.l2nx.highfive.entity.item.holders.ItemHolder;
+import app.l2nx.highfive.item.Items;
+import app.l2nx.highfive.quest.QuestClick;
+import app.l2nx.highfive.quest.QuestKill;
+import app.l2nx.highfive.quest.QuestRegistration;
+import app.l2nx.highfive.quest.QuestTalk;
+import app.l2nx.highfive.quest.Quests;
+import app.l2nx.highfive.script.Script;
+import app.l2nx.highfive.script.ScriptRegistration;
+import java.util.TreeMap;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Home Security (278)
  * @author malyelfik
  */
-public class Q00278_HomeSecurity extends Quest {
+@RequiredArgsConstructor
+public final class Q00278_HomeSecurity implements Script {
     // NPC
     private static final int TUNATUN = 31537;
-    private static final int[] MONSTER = {18905, 18906, 18907};
+
+    // Monsters
+    private static final int FARM_RAVAGER = 18905;
+    private static final int FARM_BANDIT = 18906;
+    private static final int BEAST_DEVOURER = 18907;
 
     // Item
     private static final int SEL_MAHUM_MANE = 15531;
 
     // Misc
+    private static final int MIN_LEVEL = 82;
     private static final int SEL_MAHUM_MANE_COUNT = 300;
+    private static final double CHANCE = 0.85;
 
-    public Q00278_HomeSecurity() {
-        super(278);
-        addStartNpc(TUNATUN);
-        addTalkId(TUNATUN);
-        addKillId(MONSTER);
-        registerQuestItems(SEL_MAHUM_MANE);
+    private static final int HUNT = 1;
+    private static final int RETURN = 2;
+
+    // By the upper bound of a draw of 100
+    private static final TreeMap<Integer, ItemHolder> REWARDS = new TreeMap<>();
+
+    static {
+        REWARDS.put(10, Items.item(960, 1));
+        REWARDS.put(19, Items.item(960, 2));
+        REWARDS.put(27, Items.item(960, 3));
+        REWARDS.put(34, Items.item(960, 4));
+        REWARDS.put(40, Items.item(960, 5));
+        REWARDS.put(45, Items.item(960, 6));
+        REWARDS.put(49, Items.item(960, 7));
+        REWARDS.put(52, Items.item(960, 8));
+        REWARDS.put(54, Items.item(960, 9));
+        REWARDS.put(55, Items.item(960, 10));
+        REWARDS.put(75, Items.item(9553, 1));
+        REWARDS.put(90, Items.item(9553, 2));
+        REWARDS.put(100, Items.item(959, 1));
     }
 
+    private final Quests quests;
+    private final Items items;
+
     @Override
-    public String onEvent(String event, Npc npc, Player player) {
-        String htmltext = event;
-        final QuestState qs = getQuestState(player, false);
-        if (qs == null) {
-            return htmltext;
-        }
+    public void register(ScriptRegistration on) {
+        final QuestRegistration quest = quests.define(on, 278).items(SEL_MAHUM_MANE);
 
-        switch (event) {
-            case "31537-02.htm": {
-                htmltext = (player.getLevel() >= 82) ? "31537-02.htm" : "31537-03.html";
-                break;
-            }
-            case "31537-04.htm": {
-                qs.startQuest();
-                break;
-            }
-            case "31537-07.html": {
-                if ((qs.getCond() != 2) || (getQuestItemsCount(player, SEL_MAHUM_MANE) < SEL_MAHUM_MANE_COUNT)) {
-                    return null;
-                }
+        quest.start(TUNATUN)
+                .offer("31537-01.htm")
+                .requires(click -> click.player().getLevel() >= MIN_LEVEL, "31537-03.html")
+                .link("31537-02.htm", player -> player.getLevel() >= MIN_LEVEL ? "31537-02.htm" : "31537-03.html")
+                .accept("31537-04.htm");
+        quest.talk(TUNATUN).atStep(HUNT).open("31537-06.html");
+        quest.talk(TUNATUN).atStep(RETURN).run(this::greet);
+        quest.link(TUNATUN, "31537-07.html").atStep(RETURN).run(this::reward);
 
-                final int i0 = getRandom(100);
-                if (i0 < 10) {
-                    giveItems(player, 960, 1);
-                } else if (i0 < 19) {
-                    giveItems(player, 960, 2);
-                } else if (i0 < 27) {
-                    giveItems(player, 960, 3);
-                } else if (i0 < 34) {
-                    giveItems(player, 960, 4);
-                } else if (i0 < 40) {
-                    giveItems(player, 960, 5);
-                } else if (i0 < 45) {
-                    giveItems(player, 960, 6);
-                } else if (i0 < 49) {
-                    giveItems(player, 960, 7);
-                } else if (i0 < 52) {
-                    giveItems(player, 960, 8);
-                } else if (i0 < 54) {
-                    giveItems(player, 960, 9);
-                } else if (i0 < 55) {
-                    giveItems(player, 960, 10);
-                } else if (i0 < 75) {
-                    giveItems(player, 9553, 1);
-                } else if (i0 < 90) {
-                    giveItems(player, 9553, 2);
-                } else {
-                    giveItems(player, 959, 1);
-                }
-
-                qs.exitQuest(true, true);
-                htmltext = "31537-07.html";
-                break;
-            }
-        }
-
-        return htmltext;
+        quest.kill(FARM_RAVAGER).atStep(HUNT).byRandomMember().run(this::collectFromRavager);
+        quest.kill(FARM_BANDIT, BEAST_DEVOURER).atStep(HUNT).byRandomMember().run(this::collectOne);
     }
 
-    @Override
-    public void onKill(Npc npc, Player player, boolean isSummon) {
-        final QuestState qs = getRandomPartyMemberState(player, 1, 3, npc);
-        if (qs != null) {
-            switch (npc.getId()) {
-                case 18905: // Farm Ravager (Crazy)
-                {
-                    final int itemCount = (getRandom(1000) < 486) ? getRandom(6) + 1 : getRandom(5) + 1;
-                    if (giveItemRandomly(
-                            qs.getPlayer(), npc, SEL_MAHUM_MANE, itemCount, SEL_MAHUM_MANE_COUNT, 1, true)) {
-                        qs.setCond(2, true);
-                    }
-                    break;
-                }
-                case 18906: // Farm Bandit
-                case 18907: // Beast Devourer
-                {
-                    if (giveItemRandomly(qs.getPlayer(), npc, SEL_MAHUM_MANE, 1, SEL_MAHUM_MANE_COUNT, 0.85, true)) {
-                        qs.setCond(2, true);
-                    }
-                    break;
-                }
-            }
+    private void collectFromRavager(QuestKill kill) {
+        final int count = ClockBridge.random().nextInt(1000) < 486
+                ? ClockBridge.random().nextInt(6) + 1
+                : ClockBridge.random().nextInt(5) + 1;
+        if (items.collect(kill.player(), kill.npc(), SEL_MAHUM_MANE, count, SEL_MAHUM_MANE_COUNT)) {
+            kill.progress().advanceQuietlyTo(RETURN);
         }
     }
 
-    @Override
-    public String onTalk(Npc npc, Player player) {
-        final QuestState qs = getQuestState(player, true);
-        String htmltext = getNoQuestMsg(player);
-        if (qs.isCreated()) {
-            htmltext = "31537-01.htm";
-        } else if (qs.isStarted()) {
-            if (qs.isCond(1) || (getQuestItemsCount(player, SEL_MAHUM_MANE) < SEL_MAHUM_MANE_COUNT)) {
-                htmltext = "31537-06.html";
-            } else if (qs.isCond(2) && (getQuestItemsCount(player, SEL_MAHUM_MANE) >= SEL_MAHUM_MANE_COUNT)) {
-                htmltext = "31537-05.html";
-            }
+    private void collectOne(QuestKill kill) {
+        if (items.collect(kill.player(), kill.npc(), SEL_MAHUM_MANE, 1, SEL_MAHUM_MANE_COUNT, CHANCE)) {
+            kill.progress().advanceQuietlyTo(RETURN);
+        }
+    }
+
+    private void greet(QuestTalk talk) {
+        talk.open(
+                items.count(talk.player(), SEL_MAHUM_MANE) < SEL_MAHUM_MANE_COUNT ? "31537-06.html" : "31537-05.html");
+    }
+
+    private void reward(QuestClick click) {
+        if (items.count(click.player(), SEL_MAHUM_MANE) < SEL_MAHUM_MANE_COUNT) {
+            return;
         }
 
-        return htmltext;
+        final ItemHolder reward =
+                REWARDS.higherEntry(ClockBridge.random().nextInt(100)).getValue();
+        items.give(click.player(), reward.getId(), reward.getCount());
+        click.progress().finishRepeatable();
+        click.open("31537-07.html");
     }
 }
