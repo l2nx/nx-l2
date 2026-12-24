@@ -73,7 +73,7 @@ public class FloodProtectors {
     }
 
     public boolean canUseItem() {
-        return useItem.canPerformAction();
+        return useItem.canPerformAction() && admits(PacketLimit.USE_ITEM);
     }
 
     public boolean canRollDice() {

@@ -18,6 +18,11 @@ public enum PacketLimit {
     /** A step on the deck of a boat or an airship. */
     DECK(20, 10, 1),
     TITLE(5, 1, 1),
+    /**
+     * An item out of the own bag or that of the pet. All 17 worn pieces changed by macros go through at once, and it takes
+     * nothing from the other limits, for a fight goes on after them.
+     */
+    USE_ITEM(20, 10, 1),
     /** A leader, a way to share, a party room: everybody in the party or the room is told. Leaving asks for nothing. */
     GROUP_CHANGE(10, 1, 1),
     /** Opens a window in front of another player: a leader can invite a whole party one after another. */

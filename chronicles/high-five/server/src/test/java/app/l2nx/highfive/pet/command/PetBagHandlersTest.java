@@ -21,6 +21,7 @@ import static org.mockito.Mockito.when;
 
 import app.l2nx.highfive.action.view.ActionCancelled;
 import app.l2nx.highfive.ai.SummonAI;
+import app.l2nx.highfive.config.FloodProtectorConfig;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.enchant.EnchantWindows;
 import app.l2nx.highfive.entity.World;
@@ -368,6 +369,22 @@ class PetBagHandlersTest {
             use();
 
             verify(player).tell(ActionCancelled.INSTANCE);
+        }
+
+        @Test
+        void handle_shouldFeedNoMoreThanTheLimitOfItems() {
+            FloodProtectorConfig.load();
+            final FloodProtectors own = new FloodProtectors(player.getClient());
+            when(player.getClient().getFloodProtectors()).thenReturn(own);
+            final IItemHandler food = mock(IItemHandler.class);
+            when(food.onItemUse(pet, item, false)).thenReturn(true);
+
+            for (int packet = 0; packet < 50; packet++) {
+                useWith(food);
+            }
+
+            verify(food, times(20)).onItemUse(pet, item, false);
+            verify(player, times(30)).tell(ActionCancelled.INSTANCE);
         }
 
         @Test
