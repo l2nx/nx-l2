@@ -161,7 +161,6 @@ Mistakes made with the first five scripts and with the trial of 2026-12-24:
 | `scriptValue`, `NpcVariables`, a map by NPC | `ScriptState<T>`, a small class with named fields |
 | a `busy` flag while an NPC a player has called is there | `CalledNpc`; one for each bookshelf or instance: `ScriptState<CalledNpc>`. The timer that sends it away belongs to the NPC, not to the player |
 | `getVariables().getLong(...)` of the player | `CharacterValue.named("<Script>", "<value>")`, a `static final` field; several places become several numbers |
-| `GlobalVariablesManager` | `ServerValue.named("<Script>", "<value>")` |
 | a stored date with a timer to it | `dates.runAt(COMES_AT, instant, code)`, and in `whenLoaded` `dates.resume(COMES_AT, code)` |
 | fields and `static` fields of one fight | one object for the fight, made at its begin |
 | `InstanceManager.getWorld(npc)` and a check for `null` | `reflections.of(...)` in the constructor, `scope.npc(on, ..)` in `register`; its handlers run only inside |
