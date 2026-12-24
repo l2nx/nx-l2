@@ -83,6 +83,7 @@ service of its module, so `script` knows none of them and a boss does not depend
   - Of the end of a fight a script hears in this order: `ON_CREATURE_DEATH` (`died`) with the death itself, where a boss records it; then the last
     `onAttack` (`attack`), whose NPC is dead already; then, seconds later, `onKill` (`kill`). So a script that listens to both the
     blow and the death asks `isDead` before it acts on a blow.
+    The HP that `onAttack` reads are those after the blow, so full HP are no sign of the first one: a mark on the NPC is.
   - The killer themselves is always in reach: the hook runs seconds after the kill, when they may have walked on. The other members
     are measured from the corpse.
 
