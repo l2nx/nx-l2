@@ -53,10 +53,7 @@ public class MagicalSoulDamage extends DamageEffect {
         final boolean mcrit = Formulas.calcMCrit(effector.getMCriticalHit(effected, skill));
         final byte shld = Formulas.calcShldUse(effector, effected, skill);
         int damage = (int) Formulas.calcMagicDam(effector, effected, skill, shld, sps, bss, mcrit);
-        if ((skill.getMaxSoulConsumeCount() > 0) && effector.isPlayer()) {
-            final int chargedSouls = Math.min(Souls.of(effector.asPlayer()), skill.getMaxSoulConsumeCount());
-            damage *= 1 + (chargedSouls * 0.048);
-        }
+        damage *= Souls.powerOf(effector, skill);
 
         hurtByMagic(effector, effected, damage, skill, mcrit);
     }

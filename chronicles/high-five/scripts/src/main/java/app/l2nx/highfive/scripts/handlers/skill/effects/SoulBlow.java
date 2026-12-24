@@ -59,11 +59,7 @@ public class SoulBlow extends DamageEffect {
         final boolean ss = skill.useSoulShot() && effector.isChargedShot(ShotType.SOULSHOTS);
         final byte shld = Formulas.calcShldUse(effector, effected, skill);
         double damage = Formulas.calcBlowDamage(effector, effected, skill, shld, ss);
-        if ((skill.getMaxSoulConsumeCount() > 0) && effector.isPlayer()) {
-            // Souls Formula (each soul increase +4.8%).
-            final int chargedSouls = Math.min(Souls.of(effector.asPlayer()), skill.getMaxSoulConsumeCount());
-            damage *= 1 + (chargedSouls * 0.048);
-        }
+        damage *= Souls.powerOf(effector, skill);
 
         Damage.strike(effected, damage, effector, skill);
         Damage.announce(effected, damage, effector, skill, false, false);
