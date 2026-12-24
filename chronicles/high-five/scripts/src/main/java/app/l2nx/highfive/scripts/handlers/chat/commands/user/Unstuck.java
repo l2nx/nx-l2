@@ -28,6 +28,7 @@ import app.l2nx.highfive.config.custom.FactionSystemConfig;
 import app.l2nx.highfive.data.xml.SkillData;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.TeleportWhereType;
+import app.l2nx.highfive.faction.FactionSides;
 import app.l2nx.highfive.handler.IUserCommandHandler;
 import app.l2nx.highfive.mechanics.skill.Skill;
 import app.l2nx.highfive.message.Gauge;
@@ -58,7 +59,7 @@ public class Unstuck implements IUserCommandHandler {
             return false;
         }
 
-        if (FactionSystemConfig.FACTION_SYSTEM_ENABLED && !player.isGood() && !player.isEvil()) {
+        if (FactionSystemConfig.FACTION_SYSTEM_ENABLED && !FactionSides.isGood(player) && !FactionSides.isEvil(player)) {
             player.tell(ScriptText.UNSTUCK_NEUTRAL);
             return false;
         }

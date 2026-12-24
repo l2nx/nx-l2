@@ -163,6 +163,7 @@ import app.l2nx.highfive.entity.zone.type.NoRestartZone;
 import app.l2nx.highfive.entity.zone.type.ResidenceZone;
 import app.l2nx.highfive.entity.zone.type.SiegableHallZone;
 import app.l2nx.highfive.entity.zone.type.SiegeZone;
+import app.l2nx.highfive.faction.FactionSides;
 import app.l2nx.highfive.fishing.Angling;
 import app.l2nx.highfive.gracia.GraciaSeed;
 import app.l2nx.highfive.gracia.GraciaSeeds;
@@ -11477,10 +11478,10 @@ class HighFiveApplicationTest extends BootSmokeTest {
             played(fight -> {
                 assertThat(storedFaction(fight)).isNull();
 
-                fight.act(() -> fight.<Player>creature("hero").setGood());
+                fight.act(() -> FactionSides.join(fight.creature("hero"), Faction.GOOD));
                 assertThat(storedFaction(fight)).isEqualTo(Faction.GOOD);
 
-                fight.act(() -> fight.<Player>creature("hero").setEvil());
+                fight.act(() -> FactionSides.join(fight.creature("hero"), Faction.EVIL));
                 fight.act(() -> fight.reenter("hero", StatScenario::saved));
                 assertThat(storedFaction(fight)).isEqualTo(Faction.EVIL);
             });

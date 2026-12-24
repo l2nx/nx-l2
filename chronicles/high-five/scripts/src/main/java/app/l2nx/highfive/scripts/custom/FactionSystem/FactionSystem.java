@@ -29,10 +29,12 @@ import app.l2nx.highfive.entity.World;
 import app.l2nx.highfive.entity.actor.Npc;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.appearance.PlayerAppearance;
+import app.l2nx.highfive.faction.FactionSides;
 import app.l2nx.highfive.html.HtmlDialog;
 import app.l2nx.highfive.mechanics.script.Script;
 import app.l2nx.highfive.message.view.ServerTextShown;
 import app.l2nx.highfive.replication.Replication;
+import app.l2nx.highfive.repository.character.model.Faction;
 import app.l2nx.highfive.scripts.ScriptText;
 
 /**
@@ -78,7 +80,7 @@ public class FactionSystem extends Script {
                     player.setNoble(true);
                 }
 
-                player.setGood();
+                FactionSides.join(player, Faction.GOOD);
                 final PlayerAppearance appearance = player.getAppearance();
                 appearance.setNameColor(FactionSystemConfig.FACTION_GOOD_NAME_COLOR);
                 appearance.setTitleColor(FactionSystemConfig.FACTION_GOOD_NAME_COLOR);
@@ -110,7 +112,7 @@ public class FactionSystem extends Script {
                     player.setNoble(true);
                 }
 
-                player.setEvil();
+                FactionSides.join(player, Faction.EVIL);
                 final PlayerAppearance appearance = player.getAppearance();
                 appearance.setNameColor(FactionSystemConfig.FACTION_EVIL_NAME_COLOR);
                 appearance.setTitleColor(FactionSystemConfig.FACTION_EVIL_NAME_COLOR);

@@ -32,6 +32,7 @@ import app.l2nx.highfive.entity.WorldObject;
 import app.l2nx.highfive.entity.actor.Creature;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.zone.ZoneId;
+import app.l2nx.highfive.faction.FactionSides;
 import app.l2nx.highfive.replication.RelationUpdates;
 import java.util.HashSet;
 import java.util.Set;
@@ -100,9 +101,7 @@ public final class PvpFlag {
         if ((enemy == null) || (player == enemy)) {
             return;
         }
-        if (FactionSystemConfig.FACTION_SYSTEM_ENABLED
-                && target.isPlayer()
-                && ((player.isGood() && enemy.isEvil()) || (player.isEvil() && enemy.isGood()))) {
+        if (FactionSystemConfig.FACTION_SYSTEM_ENABLED && target.isPlayer() && FactionSides.areOpposed(player, enemy)) {
             return;
         }
         if (Duels.areInOneDuel(player, enemy)
