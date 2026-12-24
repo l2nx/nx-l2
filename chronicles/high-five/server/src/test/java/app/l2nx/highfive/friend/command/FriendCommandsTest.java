@@ -18,13 +18,16 @@ import static org.mockito.Mockito.when;
 import app.l2nx.engine.core.persistence.query.BackgroundQueries;
 import app.l2nx.engine.core.session.command.Command;
 import app.l2nx.engine.core.session.command.ContextCommandHandler;
+import app.l2nx.engine.core.session.outbound.RecordingPort;
 import app.l2nx.highfive.data.sql.CharInfoTable;
+import app.l2nx.highfive.entity.actor.HiddenGameMasters;
 import app.l2nx.highfive.entity.actor.Player;
 import app.l2nx.highfive.entity.actor.enums.player.PlayerClass;
 import app.l2nx.highfive.friend.FriendLists;
 import app.l2nx.highfive.friend.Friendships;
 import app.l2nx.highfive.friend.view.FriendAdded;
 import app.l2nx.highfive.friend.view.FriendInvited;
+import app.l2nx.highfive.friend.view.FriendPresenceChanged;
 import app.l2nx.highfive.friend.view.FriendSaid;
 import app.l2nx.highfive.friend.view.FriendView;
 import app.l2nx.highfive.friend.view.FriendsShown;
@@ -265,5 +268,60 @@ class FriendCommandsTest {
 
         assertThat(queries).isEmpty();
         verify(ann).tell(new FriendsShown(List.of(view(bob))));
+    }
+
+    private void hideBob(boolean hidden) {
+        when(bob.isGM()).thenReturn(true);
+        when(bob.isInvisible()).thenReturn(hidden);
+        WorldLoopExtension.runInPass(() -> HiddenGameMasters.refresh(bob));
+    }
+
+    private void befriendAnnAndBob() {
+        WorldLoopExtension.runInPass(() -> {
+            FriendLists.restore(ann, List.of(bob.getObjectId()));
+            FriendLists.restore(bob, List.of(ann.getObjectId()));
+        });
+    }
+
+    @Test
+    void hiddenGameMaster_shouldBeAway_whereverAFriendLooks() {
+        befriendAnnAndBob();
+        hideBob(true);
+
+        send(new ShowFriendsHandler(friendships), ann, new ShowFriends());
+        send(new ListFriendsHandler(), ann, new ListFriends());
+        send(new SayToFriendHandler(), ann, new SayToFriend("Bob", "Hello"));
+
+        verify(ann)
+                .tell(new FriendsShown(
+                        List.of(view(bob).toBuilder().online(false).build())));
+        verify(ann)
+                .tell(MessageShown.builder(MessageKey.S1_CURRENTLY_OFFLINE)
+                        .text("Bob")
+                        .build());
+        verify(ann).tell(MessageKey.PLAYER_NOT_ONLINE);
+        verify(bob, never()).tell(any(FriendSaid.class));
+    }
+
+    @Test
+    void hiddenGameMaster_shouldEnterAndLeaveUnnoticed_andShowUpWhenVisible() {
+        final RecordingPort annsPort = new RecordingPort();
+        when(ann.getPort()).thenReturn(annsPort);
+        befriendAnnAndBob();
+        hideBob(true);
+
+        WorldLoopExtension.runInPass(() -> friendships.entered(bob));
+        WorldLoopExtension.runInPass(() -> friendships.leaving(bob));
+        assertThat(annsPort.events()).isEmpty();
+
+        WorldLoopExtension.runInPass(() -> friendships.hidingChanged(bob));
+        hideBob(false);
+        WorldLoopExtension.runInPass(() -> friendships.hidingChanged(bob));
+        WorldLoopExtension.runInPass(() -> friendships.leaving(bob));
+
+        final FriendPresenceChanged here = new FriendPresenceChanged(view(bob));
+        final FriendPresenceChanged away =
+                new FriendPresenceChanged(view(bob).toBuilder().online(false).build());
+        assertThat(annsPort.events()).containsExactly(away, here, away);
     }
 }
