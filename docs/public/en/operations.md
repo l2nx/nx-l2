@@ -25,6 +25,33 @@ fraction is the chance of one more: `0.5` gives one item in two kills, `1.5` giv
 `0` gives none, and nobody gets more than the quest asks for. The rate multiplies quest items only: what a hunt gives that can be
 sold comes as written.
 
+**What this server adds to the official game is switched off out of the box.** To switch an addition on, set its key to `True` and
+restart:
+
+| Addition                                                              | Where                                                                   |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| A private store or workshop goes on after its player has left         | `Custom/OfflineTrade.ini`: `OfflineTradeEnable`, `OfflineCraftEnable`   |
+| Monsters appear at a random place near their own                      | `Custom/RandomSpawns.ini`: `EnableRandomMonsterSpawns`                  |
+| `.expoff` and `.expon`: a player gains no experience for a while      | `Custom/ExperienceCommand.ini`: `EnableExperienceCommand`               |
+| `/time` also shows the time of the server                             | `Custom/ServerTime.ini`: `DisplayServerTime`                            |
+| Nevit's Blessing is not limited by hunting time                       | `Player.ini`: `NevitIgnoreAdventTime`                                   |
+| Songs and dances are kept when a player leaves                        | `Player.ini`: `AltStoreDances`                                          |
+| The buffs of a clan hall cost no MP                                   | `Feature.ini`: `AltClanHallMpBuffFree`                                  |
+| Everybody may trade with the Merchant and the Blacksmith of Mammon    | `Feature.ini`: `StrictSevenSigns`, here `False` is the addition         |
+| Anything else in `Custom/`: auto play, premium, champions and the like | the file of its name                                                    |
+
+Four additions are on, each for a reason:
+
+| Addition                                                                       | Where                                                              | Why it is on                                    |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------ | ----------------------------------------------- |
+| Whoever lost the connection comes back into the instance                       | `General.ini`: `RestorePlayerInstance`                             | a broken line throws nobody out of a raid       |
+| Private stores keep a distance of 50 from each other and 100 from an NPC       | `Custom/PrivateStoreRange.ini`                                     | the towns stay passable                         |
+| Four languages, asked for at the first login and changed with `.lang`          | `Custom/MultilingualSupport.ini`                                   | they change texts and no rule                   |
+| Tools for the staff, as chat bans by voiced commands                           | `Custom/ChatModeration.ini`, `GMStartup*` in `General.ini`         | no player can use them                          |
+
+A match of the Olympiad needs 11 registered players, as in the official game. A small server lowers `OlympiadClassedParticipants` and
+`OlympiadNonClassedParticipants` in `Olympiad.ini`, or it never begins.
+
 The shared defaults of both servers:
 
 ```yaml

@@ -476,7 +476,9 @@ class CrashRunTest {
                         Map.entry("PremiumRateDropChanceByItemId", "57,1"),
                         Map.entry("PremiumRateDropAmountByItemId", "57,1")));
         servers.askNothingBefore("premium_add1");
-        servers.configureGame("Custom/OfflineTrade.ini", Map.of("RestoreOffliners", "True"));
+        servers.configureGame(
+                "Custom/OfflineTrade.ini",
+                Map.of("OfflineTradeEnable", "True", "OfflineCraftEnable", "True", "RestoreOffliners", "True"));
         servers.configureGame(
                 "Player.ini",
                 Map.of(

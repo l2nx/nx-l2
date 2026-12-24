@@ -39,6 +39,7 @@ import app.l2nx.highfive.clock.ClockBridgeExtension;
 import app.l2nx.highfive.combat.Health;
 import app.l2nx.highfive.config.PlayerConfig;
 import app.l2nx.highfive.config.custom.AutoPlayConfig;
+import app.l2nx.highfive.config.custom.ExperienceCommandConfig;
 import app.l2nx.highfive.config.custom.OfflinePlayConfig;
 import app.l2nx.highfive.config.custom.OfflineTradeConfig;
 import app.l2nx.highfive.data.holders.PetData;
@@ -182,9 +183,9 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
@@ -1017,6 +1018,13 @@ class PlayerLoadTest {
 
     @Nested
     class CharacterRow {
+        private final boolean experienceCommand = ExperienceCommandConfig.ENABLE_EXPERIENCE_COMMAND;
+
+        @AfterEach
+        void restoreConfig() {
+            ExperienceCommandConfig.ENABLE_EXPERIENCE_COMMAND = experienceCommand;
+        }
+
         @Test
         void characterRow_shouldKeepTheStoredBookmarkSlots() {
             final StoredCharacter stored = stored(null);
@@ -1030,9 +1038,11 @@ class PlayerLoadTest {
             assertThat(actual).isEqualTo(3);
         }
 
-        @ParameterizedTest
-        @ValueSource(booleans = {true, false})
-        void characterRow_shouldKeepWhetherThePlayerRefusesExperience(boolean refused) {
+        @ParameterizedTest(name = "refused {0}, the command allowed {1} -> {2}")
+        @CsvSource({"true, true, true", "false, true, false", "true, false, false"})
+        void characterRow_shouldKeepWhetherThePlayerRefusesExperience_whileItCanAskForItAgain(
+                boolean refused, boolean allowed, boolean expected) {
+            ExperienceCommandConfig.ENABLE_EXPERIENCE_COMMAND = allowed;
             final StoredCharacter stored = stored(null);
             final StoredCharacter asLeft = stored.toBuilder()
                     .character(
@@ -1042,7 +1052,7 @@ class PlayerLoadTest {
             final boolean actual =
                     inWorld(() -> Player.load(asLeft).characterRow().expGainOff());
 
-            assertThat(actual).isEqualTo(refused);
+            assertThat(actual).isEqualTo(expected);
         }
 
         @Test
